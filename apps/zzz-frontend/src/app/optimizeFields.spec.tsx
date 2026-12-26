@@ -8,6 +8,7 @@ import {
   CalcContext,
   DebugReadContext,
   DebugReadProvider,
+  TagContext,
   useSetDebugTarget,
 } from '@genshin-optimizer/game-opt/formula-ui'
 import {
@@ -15,7 +16,6 @@ import {
   ConditionalValuesContext,
   FormulaTextContext,
   SetConditionalContext,
-  SrcDstDisplayContext,
   TagFieldDisplay,
 } from '@genshin-optimizer/game-opt/sheet-ui'
 import {
@@ -253,6 +253,7 @@ class SheetCalculator extends Calculator {
     return new DebugCalculator(this)
   }
 }
+const anbyTag = { src: 'Anby', dst: 'Anby' }
 const calc = new SheetCalculator(
   keys,
   compileTagMapValues(keys, [{ tag: { q: 'atk' }, value: constant(17) }])
@@ -342,27 +343,22 @@ it('evaluates conditional options only when opened and returns focus on Escape',
     const [value, setValue] = useState(0)
     return (
       <ThemeProvider theme={theme}>
-        <CalcContext.Provider value={calc}>
-          <ConditionalValuesContext.Provider
-            value={
-              value
-                ? [
-                    {
-                      sheet: 'Anby',
-                      condKey: 'test',
-                      src: 'Anby',
-                      dst: null,
-                      condValue: value,
-                    },
-                  ]
-                : []
-            }
-          >
-            <SrcDstDisplayContext.Provider
-              value={{
-                srcDisplay: { Anby: 'Anby' },
-                dstDisplay: { Anby: 'Anby' },
-              }}
+        <TagContext.Provider value={anbyTag}>
+          <CalcContext.Provider value={calc}>
+            <ConditionalValuesContext.Provider
+              value={
+                value
+                  ? [
+                      {
+                        sheet: 'Anby',
+                        condKey: 'test',
+                        src: 'Anby',
+                        dst: null,
+                        condValue: value,
+                      },
+                    ]
+                  : []
+              }
             >
               <SetConditionalContext.Provider
                 value={(...args) => {
@@ -382,9 +378,9 @@ it('evaluates conditional options only when opened and returns focus on Escape',
                   }}
                 />
               </SetConditionalContext.Provider>
-            </SrcDstDisplayContext.Provider>
-          </ConditionalValuesContext.Provider>
-        </CalcContext.Provider>
+            </ConditionalValuesContext.Provider>
+          </CalcContext.Provider>
+        </TagContext.Provider>
       </ThemeProvider>
     )
   }
@@ -415,7 +411,6 @@ it('evaluates conditional options only when opened and returns focus on Escape',
 })
 
 it('updates a conditional without repainting sibling controls when the calculator changes', () => {
-  const members = { srcDisplay: { Anby: 'Anby' }, dstDisplay: { Anby: 'Anby' } }
   const renderSibling = vi.fn()
   const testTheme = {
     ...theme,
@@ -448,31 +443,29 @@ it('updates a conditional without repainting sibling controls when the calculato
       <CalcContext.Provider
         value={new SheetCalculator(keys, compileTagMapValues(keys, []))}
       >
-        <SrcDstDisplayContext.Provider value={members}>
-          <ConditionalValuesContext.Provider
-            value={
-              enabled
-                ? [
-                    {
-                      sheet: 'Anby',
-                      condKey: 'one',
-                      condValue: 1,
-                      src: 'Anby',
-                      dst: null,
-                    },
-                  ]
-                : []
-            }
-          >
-            <ConditionalsDisplay conditional={sibling} />
-            <ConditionalsDisplay
-              conditional={{
-                metadata: { type: 'bool', sheet: 'Anby', name: 'one' },
-                label: 'First',
-              }}
-            />
-          </ConditionalValuesContext.Provider>
-        </SrcDstDisplayContext.Provider>
+        <ConditionalValuesContext.Provider
+          value={
+            enabled
+              ? [
+                  {
+                    sheet: 'Anby',
+                    condKey: 'one',
+                    condValue: 1,
+                    src: 'Anby',
+                    dst: null,
+                  },
+                ]
+              : []
+          }
+        >
+          <ConditionalsDisplay conditional={sibling} />
+          <ConditionalsDisplay
+            conditional={{
+              metadata: { type: 'bool', sheet: 'Anby', name: 'one' },
+              label: 'First',
+            }}
+          />
+        </ConditionalValuesContext.Provider>
       </CalcContext.Provider>
     </ThemeProvider>
   )
@@ -484,7 +477,6 @@ it('updates a conditional without repainting sibling controls when the calculato
 })
 
 it('keeps an unrelated conditional label stable and applies toggles to the right member', () => {
-  const members = { srcDisplay: { Anby: 'Anby' }, dstDisplay: { Anby: 'Anby' } }
   const set = vi.fn()
   const label = vi.fn(() => 'After third basic attack')
   const conditional = {
@@ -497,8 +489,8 @@ it('keeps an unrelated conditional label stable and applies toggles to the right
   }
   const show = (condKey: string) => (
     <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc}>
-        <SrcDstDisplayContext.Provider value={members}>
+      <TagContext.Provider value={anbyTag}>
+        <CalcContext.Provider value={calc}>
           <SetConditionalContext.Provider value={set}>
             <ConditionalValuesContext.Provider
               value={[
@@ -514,8 +506,8 @@ it('keeps an unrelated conditional label stable and applies toggles to the right
               <ConditionalsDisplay conditional={conditional} />
             </ConditionalValuesContext.Provider>
           </SetConditionalContext.Provider>
-        </SrcDstDisplayContext.Provider>
-      </CalcContext.Provider>
+        </CalcContext.Provider>
+      </TagContext.Provider>
     </ThemeProvider>
   )
   const view = render(show('m1After4thBasicHit'))

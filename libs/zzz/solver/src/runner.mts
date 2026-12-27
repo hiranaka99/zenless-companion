@@ -3,8 +3,14 @@ import {
   workerErrorReason,
 } from '@genshin-optimizer/common/util'
 import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
+import createCoordinator from '@genshin-optimizer/zzz/solver/backend'
 import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
+
+export type SolverOptions = {
+  /** Create a fresh coordinator that speaks the OptimizeRequest/StopRequest protocol. */
+  experimentalBackend?: () => Worker
+}
 
 // Keep one coordinator per Optimize workspace. Its child workers are pooled
 // by Solver. Terminating it also stops its children, even during synchronous
@@ -14,6 +20,11 @@ export class OptimizeRunner {
   private loaded = false
   private reject?: (error: unknown) => void
   private timeout?: ReturnType<typeof setTimeout>
+  private readonly createWorker: () => Worker
+
+  constructor({ experimentalBackend }: SolverOptions = {}) {
+    this.createWorker = experimentalBackend ?? createCoordinator
+  }
 
   terminate(error: unknown = 'cancelled') {
     clearTimeout(this.timeout)
@@ -32,8 +43,12 @@ export class OptimizeRunner {
 
   /** Makes the run in progress resolve with its best builds so far. */
   stop() {
-    if (this.reject)
+    if (!this.reject) return
+    try {
       this.worker?.postMessage({ ty: 'stop' } satisfies StopRequest)
+    } catch (error) {
+      this.terminate(error)
+    }
   }
 
   run(request: OptimizeRequest, onProgress: (progress: Progress) => void) {
@@ -43,19 +58,26 @@ export class OptimizeRunner {
       this.reject = reject
       let worker: Worker
       try {
-        worker = this.worker ??= new Worker(
-          new URL('./coordinator.ts', import.meta.url),
-          { type: 'module' }
-        )
+        worker = this.worker ??= this.createWorker()
       } catch (error) {
-        this.terminate(error)
+        this.terminate(
+          new WorkerLoadError(
+            error instanceof Error ? error.message : String(error),
+            { cause: error }
+          )
+        )
         return
       }
-      worker.onerror = (event) =>
-        this.terminate(workerErrorReason(event, this.loaded))
+      // Detaching listeners cannot retract an already queued callback.
+      const fail = (error: unknown) => {
+        if (this.worker === worker && (!this.reject || this.reject === reject))
+          this.terminate(error)
+      }
+      worker.onerror = (event) => fail(workerErrorReason(event, this.loaded))
       worker.onmessageerror = () =>
-        this.terminate(new Error('Could not decode search response'))
+        fail(new Error('Could not decode search response'))
       worker.onmessage = ({ data }: MessageEvent<OptimizeResponse>) => {
+        if (this.reject !== reject) return
         this.loaded = true
         switch (data.ty) {
           case 'progress': {

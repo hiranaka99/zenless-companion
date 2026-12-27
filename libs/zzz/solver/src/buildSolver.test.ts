@@ -1,3 +1,5 @@
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { objKeyMap } from '@genshin-optimizer/common/util'
 import { type Progress, Solver } from '@genshin-optimizer/game-opt/solver'
 import {
@@ -30,7 +32,7 @@ import {
   zzzCalculatorWithEntries,
 } from '@genshin-optimizer/zzz/formula'
 import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
-import { afterEach, beforeAll, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, expect, onTestFinished, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { createOptimizeConfig } from './config'
 import {
@@ -159,7 +161,37 @@ test('builds name their gear and keep the solver order for ties, with progress',
       value,
     }))
   ).toEqual(await reference.results)
-  expect(progress).toEqual({ ...reference.progress, best: 6 })
+  expect(progress).toEqual({
+    ...reference.progress,
+    // Rust evaluates each six-disc build once for the two identical engines.
+    ...(process.env['ZZZ_WASM'] === 'only' && { computed: 64, skipped: 64 }),
+    best: 6,
+  })
+})
+
+test('the experimental coordinator handles Cancel, a fresh Search and Stop independently of the default', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
+  const entry = pathToFileURL(
+    join(__dirname, 'fixtures/alternateCoordinator.mts')
+  )
+  solver = createBuildSolver({
+    experimentalBackend: () => new Worker(entry, { type: 'module' }),
+  })
+  const query = args()
+  await expect(
+    solver.findBuilds(query, () => solver.cancel())
+  ).rejects.toMatchObject({ name: 'AbortError' })
+  const result = await solver.findBuilds(query, () => solver.stop())
+  expect(result).toMatchObject([{ value: 42 }])
+
+  const standard = createBuildSolver()
+  try {
+    await expect(standard.findBuilds(query, () => {})).resolves.toMatchObject([
+      { value: 6 },
+    ])
+  } finally {
+    standard.cancel()
+  }
 })
 
 test('Ellen’s default search pairs her best discs, though the game doesn’t recommend their set', async () => {
@@ -244,6 +276,19 @@ test('stopping asks the worker for its best builds, and only while it searches',
   expect((await builds)[0].value).toBe(3)
   solver.stop()
   expect(requests).toHaveLength(2)
+})
+
+test('only the experimental backend handles Stop before sheet loading finishes', async () => {
+  const { requests } = fakeWorker(3)
+  const call = solver.findBuilds(args(), () => {})
+  solver.stop()
+  if (process.env['ZZZ_WASM'] === 'only') {
+    await expect(call).resolves.toEqual([])
+    expect(requests).toHaveLength(0)
+    return
+  }
+  await expect(call).resolves.toMatchObject([{ value: 3 }])
+  expect(requests).toHaveLength(1)
 })
 
 test('loads the sheets of W-Engines the team calculator does not know', async () => {
@@ -576,3 +621,576 @@ test('propagates a child solver worker load error from the coordinator', async (
     name: 'WorkerLoadError',
   })
 })
+
+async function pairedSolvers() {
+  const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+  vi.stubGlobal('Worker', SolverWorker)
+  solver = createBuildSolver({ experimentalBackend: rustWasm })
+  const ts = createBuildSolver()
+  onTestFinished(ts.cancel)
+  return { ts, rust: solver }
+}
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches the TypeScript top N, exact score bits, gear order and total',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    const query = args({
+      target: [
+        {
+          tag: own.common.count.sheet('AstralVoice').tag,
+          multiplier: 1.0000000000000002,
+        },
+      ],
+      wengines: [
+        engine('second', 'DemaraBatteryMarkII'),
+        engine('first', 'DemaraBatteryMarkII'),
+      ],
+      numOfBuilds: 9,
+    })
+    const expected = await ts.findBuilds(query, () => {})
+    const updates: Progress[] = []
+    const actual = await rust.findBuilds(query, (p) => updates.push(p))
+    expect(actual).toHaveLength(9)
+    expect(actual).toStrictEqual(expected)
+    const final = updates.at(-1)!
+    expect(final).toMatchObject({
+      total: 128,
+      remaining: 0,
+      best: expected[0].value,
+    })
+    expect(final.computed + final.skipped).toBe(final.total)
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM reports unreachable minima and maxima and respects two-piece filters in rainbow Searches',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    const query = args({
+      setFilter2: ['BloodwingNocturne'],
+      statFilters: [
+        limit(atk, 999999),
+        limit(atk, 0, { isMax: true }),
+        limit(crit, 1, { disabled: true }),
+      ],
+      numOfBuilds: 8,
+    })
+    const expected = await ts.checkLimits(query)
+    expect(expected?.map(({ blocks }) => blocks)).toEqual([true, true])
+    expect(await rust.checkLimits(query)).toStrictEqual(expected)
+    let final: Progress | undefined
+    expect(
+      await rust.findBuilds(query, (p) => {
+        final = p
+      })
+    ).toStrictEqual([])
+    expect(final).toMatchObject({ total: 64, remaining: 0 })
+    expect(final!.computed + final!.skipped).toBe(64)
+    const active = {
+      ...query,
+      statFilters: [limit(atk, 999999, { isMax: true })],
+    }
+    const builds = await ts.findBuilds(active, () => {})
+    expect(builds).toHaveLength(8)
+    expect(await rust.findBuilds(active, () => {})).toStrictEqual(builds)
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM ranks all 4+2, distinct 4+1+1, five-piece and six-piece ties exactly once',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    const query = args({
+      setFilter4: ['AstralVoice', 'AstralVoice'],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'BloodwingNocturne'),
+        disc(slot, 'AstralVoice'),
+        disc(slot, 'ChaoticMetal'),
+      ]),
+      numOfBuilds: 100,
+    })
+    for (const allowRainbow of [true, false]) {
+      const request = { ...query, allowRainbow }
+      const expected = await ts.findBuilds(request, () => {})
+      const updates: Progress[] = []
+      const builds = await rust.findBuilds(request, (p) => updates.push(p))
+      expect(builds).toStrictEqual(expected)
+      // 15 choices of off-slots. Each allows two matched pairs or
+      // four rainbow choices. A fifth match leaves one of six slots.
+      const total = allowRainbow ? 15 * 4 + 6 * 2 + 1 : 15 * 2
+      expect(builds).toHaveLength(total)
+      expect(updates.at(-1)).toMatchObject({ total, remaining: 0 })
+      for (const p of updates)
+        expect(p.computed + p.skipped + p.remaining).toBe(total)
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM scores separated W-Engine copies once and returns tied builds in inventory order',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    const wengines = [
+      engine('z', 'DemaraBatteryMarkII'),
+      engine('y', 'DeepSeaVisitor'),
+      engine('b', 'DemaraBatteryMarkII'),
+      engine('a', 'DeepSeaVisitor'),
+    ]
+    for (const allowRainbow of [true, false]) {
+      for (const inventory of [wengines, [wengines[0], wengines[2]]]) {
+        const query = args({
+          wengines: inventory,
+          allowRainbow,
+          discsBySlot: objKeyMap(allDiscSlotKeys, (slot, i) => [
+            disc(slot, i < 4 ? 'AstralVoice' : 'BloodwingNocturne'),
+          ]),
+          numOfBuilds: 4,
+        })
+        const expected = await ts.findBuilds(query, () => {})
+        const updates: Progress[] = []
+        const builds = await rust.findBuilds(query, (p) => updates.push(p))
+        expect(builds).toStrictEqual(expected)
+        expect(builds.map((b) => b.wengineId)).toEqual(
+          inventory.map((w) => w.id)
+        )
+        expect(updates.at(-1)).toMatchObject({
+          total: inventory.length,
+          computed: inventory.length / 2,
+          skipped: inventory.length / 2,
+          remaining: 0,
+        })
+      }
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM matches every ATK score across W-Engine levels, modifications, phases and copies',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    // The configurations and disc choices follow solver.test.ts's ATK
+    // fixture. Both solvers load the same tables through the real sheets.
+    const base = engine('base', 'DemaraBatteryMarkII')
+    const query = args({
+      target: [{ tag: own.final.atk.tag, multiplier: 1 }],
+      wengines: [
+        { ...base, id: 'weak', level: 1, modification: 0 },
+        base,
+        { ...base, id: 'phase', phase: 2 },
+        { ...base, id: 'level', level: 50 },
+        { ...base, id: 'mod', level: 50, modification: 4 },
+        { ...base, id: 'copy' },
+        engine('oven', 'SteamOven'),
+      ],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        {
+          ...disc(slot, 'SwingJazz'),
+          substats: [{ key: 'atk_' as const, upgrades: Number(slot) }],
+        },
+        disc(slot, 'HormonePunk'),
+      ]),
+      numOfBuilds: 500,
+    })
+    const all = await ts.findBuilds(query, () => {})
+    expect(all).toHaveLength(7 * 64)
+    expect(await rust.findBuilds(query, () => {})).toStrictEqual(all)
+    query.statFilters = [limit({ q: 'atk', qt: 'final' }, all[100].value)]
+    query.setFilter4 = ['SwingJazz']
+    for (const allowRainbow of [true, false]) {
+      const request = { ...query, allowRainbow }
+      const expected = await ts.findBuilds(request, () => {})
+      expect(expected.length).toBeGreaterThan(0)
+      expect(await rust.findBuilds(request, () => {})).toStrictEqual(expected)
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM resets specialized graphs and high cutoffs across worker counts',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    const inventory = args({
+      setFilter4: ['AstralVoice'],
+      wengines: [
+        engine('z', 'DemaraBatteryMarkII'),
+        engine('a', 'SteamOven'),
+        engine('copy', 'DemaraBatteryMarkII'),
+      ],
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'BloodwingNocturne'),
+        disc(slot, 'AstralVoice'),
+        disc(slot, 'ChaoticMetal'),
+      ]),
+      numOfBuilds: 9,
+    })
+    const targets = [
+      own.final.atk.tag,
+      own.common.count.sheet('BloodwingNocturne').tag,
+    ]
+    for (const numWorkers of [4, 2, 1, 3]) {
+      for (const tag of targets) {
+        const query = { ...inventory, target: [{ tag, multiplier: 1 }] }
+        const expected = await ts.findBuilds(query, () => {})
+        const progress: Progress[] = []
+        const builds = await rust.findBuilds({ ...query, numWorkers }, (p) =>
+          progress.push(p)
+        )
+        expect(builds).toHaveLength(9)
+        expect(builds).toStrictEqual(expected)
+        expect(progress.at(-1)).toMatchObject({
+          remaining: 0,
+          total: 3 * 73,
+          best: expected[0].value,
+        })
+        for (const p of progress)
+          expect(p.computed + p.skipped + p.remaining).toBe(p.total)
+      }
+    }
+  }
+)
+
+function observedSolver() {
+  const events: string[] = []
+  const entry = pathToFileURL(
+    join(__dirname, 'fixtures/observedCoordinator.mts')
+  )
+  solver = createBuildSolver({
+    experimentalBackend() {
+      const worker = new SolverWorker(entry)
+      worker.on('message', (data) => {
+        if (data.event) events.push(data.event)
+      })
+      worker.on('exit', () => events.push('exit'))
+      return worker as unknown as Worker
+    },
+  })
+  return events
+}
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM distributes the seeded engines and rainbow Search across eight children',
+  async () => {
+    const { benchmarkSearches } = await import('../benchmarkSearches.js')
+    const { inventory } = await import('../benchmarkInventory.js')
+    const query = {
+      ...(await benchmarkSearches())['engines, rainbow'],
+      discsBySlot: inventory(300),
+      numWorkers: 8,
+      numOfBuilds: 5,
+    }
+    const events = observedSolver()
+    vi.stubEnv('ZZZ_WASM_TEST', 'parallel')
+    vi.stubGlobal('Worker', SolverWorker)
+    const ts = createBuildSolver()
+    try {
+      const expected = await ts.findBuilds(query, () => {})
+      expect(await solver.findBuilds(query, () => {})).toStrictEqual(expected)
+      expect(events.filter((e) => e === 'scored')).toHaveLength(8)
+    } finally {
+      vi.unstubAllEnvs()
+      ts.cancel()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM reuses children and compilation until the 30 second idle timeout',
+  async () => {
+    const events = observedSolver()
+    const query = args({ numWorkers: 3, numOfBuilds: 5 })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const expected = await solver.findBuilds(query, () => {})
+      expect(events).toEqual(['compile', 'worker', 'worker', 'worker'])
+      await vi.advanceTimersByTimeAsync(29_000)
+      expect(await solver.findBuilds(query, () => {})).toStrictEqual(expected)
+      expect(events).toEqual(['compile', 'worker', 'worker', 'worker'])
+      await vi.advanceTimersByTimeAsync(30_000)
+    } finally {
+      vi.useRealTimers()
+    }
+    await vi.waitFor(() => expect(events.at(-1)).toBe('exit'))
+    expect(await solver.findBuilds(query, () => {})).toHaveLength(5)
+    expect(events.filter((e) => e === 'compile')).toHaveLength(2)
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM stops while compilation is still pending',
+  async () => {
+    vi.stubEnv('ZZZ_WASM_TEST', 'pending')
+    try {
+      const events = observedSolver()
+      const progress: Progress[] = []
+      const call = solver.findBuilds(args(), (p) => progress.push(p))
+      await vi.waitFor(() => expect(events).toContain('compile'))
+      solver.stop()
+      await expect(call).resolves.toEqual([])
+      expect(progress).toEqual([
+        { total: 0, remaining: 0, computed: 0, skipped: 0, failed: 0 },
+      ])
+      await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
+        { value: 6 },
+      ])
+      expect(events).toEqual(['compile', 'worker'])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM retries compilation if it failed after Stop',
+  async () => {
+    vi.stubEnv('ZZZ_WASM_TEST', 'pending-failure')
+    try {
+      const events = observedSolver()
+      const call = solver.findBuilds(args(), () => {})
+      await vi.waitFor(() => expect(events).toContain('compile'))
+      solver.stop()
+      await expect(call).resolves.toEqual([])
+      await vi.waitFor(() => expect(events).toContain('failed'))
+      await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
+        { value: 6 },
+      ])
+      expect(events).toEqual(['compile', 'failed', 'compile', 'worker'])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM stops while loading sheets and never dispatches that Search',
+  async () => {
+    const events = observedSolver()
+    let release!: () => void
+    vi.mocked(calculatorForWengines).mockImplementationOnce(
+      (calc) =>
+        new Promise((resolve) => {
+          release = () => resolve(calc)
+        })
+    )
+    const call = solver.findBuilds(args(), () => {})
+    solver.stop()
+    await expect(call).resolves.toEqual([])
+    release()
+    expect(events).toEqual([])
+  }
+)
+
+function longSearch() {
+  return args({
+    numWorkers: 3,
+    numOfBuilds: 32,
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) =>
+      Array.from({ length: 24 }, (_, i) => ({
+        ...disc(slot, 'AstralVoice'),
+        id: `${slot}-${i}`,
+      }))
+    ),
+  })
+}
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM stops scoring cooperatively, drains partial scores and reuses the children',
+  async () => {
+    const events = observedSolver()
+    const progress: Progress[] = []
+    const builds = await solver.findBuilds(longSearch(), (p) => {
+      progress.push(p)
+      if (p.best !== undefined) solver.stop()
+    })
+    expect(builds).toHaveLength(32)
+    const last = progress.at(-1)!
+    expect(last.best).toBe(builds[0].value)
+    expect(last.remaining).toBeGreaterThan(0)
+    expect(last.computed + last.remaining + last.skipped).toBe(24 ** 6)
+    await vi.waitFor(() =>
+      expect(events.filter((e) => e === 'stopped')).toHaveLength(3)
+    )
+    const next = await solver.findBuilds(args({ numWorkers: 3 }), () => {})
+    expect(next).toMatchObject([
+      { value: 6, discIds: { '1': 'AstralVoice-1' } },
+    ])
+    expect(events.filter((e) => e === 'worker')).toHaveLength(3)
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM rejects a coordinator script startup failure as a load error',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal(
+      'Worker',
+      class {
+        constructor() {
+          throw new Error('Coordinator blocked')
+        }
+      }
+    )
+    solver = createBuildSolver({ experimentalBackend: rustWasm })
+    await expect(solver.findBuilds(args(), () => {})).rejects.toMatchObject({
+      name: 'WorkerLoadError',
+      message: 'Coordinator blocked',
+    })
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1').each(['cancel', 'replace'])(
+  'Rust WASM %s ends the running worker tree and isolates the next Search',
+  async (action) => {
+    const events = observedSolver()
+    let replacement: Promise<unknown> | undefined
+    const snapshots: Progress[] = []
+    const next = () =>
+      solver.findBuilds(args({ numWorkers: 2 }), (p) => snapshots.push(p))
+    const pending = solver.findBuilds(longSearch(), (p) => {
+      if (!p.computed) return
+      if (action === 'cancel') solver.cancel()
+      else replacement = next()
+    })
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(replacement ?? next()).resolves.toMatchObject([{ value: 6 }])
+    await vi.waitFor(() => expect(events).toContain('exit'))
+    expect(events.filter((e) => e === 'compile')).toHaveLength(2)
+    expect(snapshots.every((p) => p.total === 64)).toBe(true)
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1').each([
+  ['script', 'WorkerLoadError'],
+  ['compile', 'WorkerLoadError'],
+  ['module', 'WorkerLoadError'],
+  ['runtime', 'Error'],
+])('Rust WASM reports a %s failure as %s and recovers', async (fault, name) => {
+  const events = observedSolver()
+  vi.stubEnv('ZZZ_WASM_TEST', fault)
+  try {
+    await expect(
+      solver.findBuilds(args({ numWorkers: 2 }), () => {})
+    ).rejects.toMatchObject({ name })
+  } finally {
+    vi.unstubAllEnvs()
+  }
+  await vi.waitFor(() => expect(events).toContain('exit'))
+  await expect(solver.findBuilds(args(), () => {})).resolves.toMatchObject([
+    { value: 6 },
+  ])
+})
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM ignores a late failure arriving through a reused child port',
+  async () => {
+    observedSolver()
+    vi.stubEnv('ZZZ_WASM_TEST', 'late')
+    try {
+      const expected = await solver.findBuilds(args(), () => {})
+      expect(await solver.findBuilds(args(), () => {})).toStrictEqual(expected)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM rejects if the child port fails while sending Stop',
+  async () => {
+    observedSolver()
+    vi.stubEnv('ZZZ_WASM_TEST', 'stop')
+    try {
+      await expect(
+        solver.findBuilds(longSearch(), (p) => {
+          if (p.computed) solver.stop()
+        })
+      ).rejects.toThrow('Child unavailable')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM shares one large 4+2 group and keeps the first inventory ties',
+  async () => {
+    const events = observedSolver()
+    const size = 12
+    const query = args({
+      allowRainbow: false,
+      setFilter4: ['AstralVoice'],
+      numWorkers: 4,
+      numOfBuilds: size,
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot, index) =>
+        Array.from({ length: size }, (_, i) => ({
+          ...disc(slot, index < 4 ? 'AstralVoice' : 'BloodwingNocturne'),
+          id: `${slot}-${i}`,
+        }))
+      ),
+    })
+    let last: Progress | undefined
+    const builds = await solver.findBuilds(query, (p) => {
+      last = p
+    })
+    expect(events.filter((e) => e === 'worker').length).toBeGreaterThan(1)
+    expect(last).toMatchObject({ total: size ** 6, remaining: 0, best: 4 })
+    expect(last!.computed + last!.skipped).toBe(size ** 6)
+    expect(builds).toStrictEqual(
+      Array.from({ length: size }, (_, i) => ({
+        value: 4,
+        wengineId: 'engine',
+        discIds: objKeyMap(
+          allDiscSlotKeys,
+          (slot) => `${slot}-${slot === '6' ? i : 0}`
+        ),
+      }))
+    )
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM ignores a queued coordinator failure after cancellation',
+  async () => {
+    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    vi.stubGlobal('Worker', SolverWorker)
+    let worker!: Worker
+    solver = createBuildSolver({
+      experimentalBackend: () => (worker = rustWasm()),
+    })
+    let fail!: () => void
+    const first = solver.findBuilds(longSearch(), () => {
+      const queued = worker.onerror!.bind(worker)
+      fail = () => queued(new ErrorEvent('error', { message: 'Late event' }))
+      solver.cancel()
+    })
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(
+      solver.findBuilds(args(), () => fail())
+    ).resolves.toMatchObject([{ value: 6 }])
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM can stop before a cold child delivers its first reply',
+  async () => {
+    const events = observedSolver()
+    vi.stubEnv('ZZZ_WASM_TEST', 'loading')
+    try {
+      const result = await solver.findBuilds(args(), () => solver.stop())
+      expect(result).toEqual([])
+      expect(events).toContain('worker')
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM rejects worker counts that would wrap to zero at the WASM boundary',
+  async () => {
+    observedSolver()
+    await expect(
+      solver.findBuilds(args({ numWorkers: 2 ** 32 }), () => {})
+    ).rejects.toThrow('Worker count')
+  }
+)

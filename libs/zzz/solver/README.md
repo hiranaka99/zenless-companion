@@ -6,6 +6,15 @@ sheets, runs the search in a worker and names the gear of each build.
 thing at a time, and `cancel` ends it at any point. `config.ts` is internal,
 for the solver and its tests.
 
+`createBuildSolver()` and `new OptimizeRunner()` use the TypeScript coordinator.
+For an experiment, pass either one `{ experimentalBackend: createWorker }`.
+The runner calls `createWorker` lazily and reuses the coordinator until idle
+timeout, cancellation or failure. Each call must return a fresh worker that
+accepts `OptimizeRequest | StopRequest` and sends `OptimizeResponse`. Keep
+`new Worker(new URL('./example.ts', import.meta.url), { type: 'module' })`
+inside the factory so Vite can bundle the worker. The Node test adapter
+resolves child worker URLs relative to the module that creates them.
+
 The `target` of a search is a list of frames, each a formula with a
 multiplier. The score of a build is the total of these formulas, each times
 its multiplier. A frame reads the conditionals of `preset0` unless it names
@@ -67,6 +76,115 @@ disc. A secant bounds positive fractions and a McCormick envelope bounds
 bilinear terms. Unsupported shapes retain interval bounds. Workers retain
 the original scoring graph and reject only bounds strictly below the cutoff.
 
+## Experimental Rust WASM Search
+
+Build from the crate directory so rustup and Cargo pick up its pinned toolchain
+and SIMD target flags. The default TypeScript site and tests require no Rust
+installation. With rustup installed, run the following from the repository root.
+
+```sh
+cd libs/zzz/solver/wasm
+cargo test --locked
+cd ../../../..
+node tools/scripts/check-zzz-wasm.mjs
+ZZZ_WASM=only node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
+ZZZ_WASM=1 node node_modules/vitest/vitest.mjs run --config libs/zzz/solver/vitest.config.mts
+node tools/scripts/measure-startup.mjs --check --compare-wasm
+```
+
+In PowerShell, set `$env:ZZZ_WASM` to `'only'` or `'1'` before the respective
+Vitest command, then run `Remove-Item Env:ZZZ_WASM`. Rebuild after editing Rust.
+Vite and the Node test workers use the same ignored release artifact in the
+crate's `target` directory. The CI job and local check build
+the locked release again in a clean target directory and compare its bytes.
+For a quicker rebuild, run `cargo build --locked --release --target wasm32-unknown-unknown`
+in the crate directory. For Vitest, `only` replays the original tests with the
+Rust coordinator selected. Tests of the underlying Game-opt Solver still
+exercise that TypeScript library. The `1` run keeps the TypeScript default and
+adds differential and lifecycle tests that explicitly select the Rust worker.
+
+For an experimental production build, set `ZZZ_WASM=1` for the Vite command
+only. See the [production profiler](../../../docs/zzz-performance.md#comparing-the-experimental-search-worker)
+for side-by-side builds. A caller can also select the backend explicitly.
+
+```ts
+import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
+import { rustWasm } from '@genshin-optimizer/zzz/solver/wasm'
+
+const solver = createBuildSolver({ experimentalBackend: rustWasm })
+```
+
+The Rust backend runs grouped, rainbow and unrestricted Searches with up
+to `numWorkers` child workers. Without a four-piece filter, rainbow uses
+the unrestricted product and a two-piece filter remains a formula constraint.
+The worker supports numeric reads, constants, sums, products, min, max,
+sumfrac, threshold, match, lookup and subscript. Interned strings and
+missing table entries retain their types through comparisons. ZZZ registers
+no JavaScript custom operations.
+Unsupported modes and custom functions reject without a TypeScript fallback.
+
+Preparation folds branches, projects affine expressions into candidate
+columns, and filters infeasible and dominated choices. Multiple W-Engine
+configurations share a basis chosen before filtering. The worker splits
+large products and bounds prefixes of smaller ones, including one-hot set
+bonuses. It evaluates four builds at a time with two WebAssembly f64x2
+vectors. Traversal can change, while addition and tie-breaking keep the
+original slot order.
+
+For grouped Searches the coordinator constructs legal products from numeric
+set IDs. Each assignment references shared slot lists and graphs specialized
+by set counts. Stat limits filter the union once. Dominance decisions are
+cached per list and direction signature, excluding distinct off-slots.
+Ordinary 4+2 groups choose affine columns using their original ranges before
+pruning. Rainbow partitions and multiple W-Engine configurations share a
+basis chosen across the eligible union. Workers count only compatible partners
+when skipping a prefix, regardless of traversal order.
+
+The Rust coordinator bounds each W-Engine configuration over the eligible
+union and expands the most promising one when a worker requests work.
+Identical copies share one score. The coordinator restores their original
+inventory ranks before updating the cutoff, counting the saved evaluations
+as skipped. Each assignment carries that cutoff and any new graphs or lists
+the worker needs.
+
+The coordinator divides unrestricted products after normalization and queues
+groups in descending bound order. Idle workers take queued work first, then
+request a donation from the busiest worker. A worker can give up pending
+groups, split branches or an unvisited suffix of a live traversal. A stolen
+subtree retains its original group so the receiving worker reconstructs the
+same arithmetic before narrowing the rows. Raised cutoffs prune queued,
+deferred and active work. Equal bounds stay eligible. The coordinator checks
+the score bounds for each W-Engine configuration and the reachable cells of
+integer-indexed tables. If NaN is still possible, one traversal preserves
+JavaScript insertion order.
+
+Children check a six-millisecond deadline between bounded chunks and yield
+to control messages. The coordinator reports progress at 50 ms intervals
+and sends a final snapshot on completion or Stop. During compilation, Stop
+reports zero progress and returns immediately. The next Search shares the
+pending compilation or retries if it failed. After preparation, Stop freezes
+assignments and collects each started child's last scores. Children still loading
+rejoin the pool only after acknowledging Stop. Cancel and replacement
+terminate the coordinator and its children.
+The coordinator caches the compiled module, tags child messages by Search
+and starts fresh Rust state on reuse. Both the coordinator and surplus
+children expire after 30 seconds idle.
+
+The product projection above applies to the shared basis. For ordinary 4+2
+groups it orders work, and the worker checks the bound again after choosing
+its local affine columns. This protects ties when projection changes the
+last bit of a score.
+
+The coordinator converts gear with the same stat helpers as TypeScript. It
+keeps string IDs in inventory order and sends numeric columns and a detached
+graph to the Rust coordinator. The Postcard encoding in `src/wasm/codec.ts`
+follows the Rust field and variant order and preserves f64 bits. Keep both
+ends in sync when changing `Search`, `SetRules`, `Node`, `Progress` or `Build`.
+The coordinator transfers assignment and update buffers between workers.
+It uses structured cloning to share the compiled module and copy the same
+initialization buffer to each child. No shared memory or special hosting
+headers are required.
+
 ## Benchmarking whole searches (#756)
 
 `searchBenchmark.ts` runs complete searches with the real coordinator and
@@ -79,11 +197,21 @@ node_modules/.bin/esbuild libs/zzz/solver/searchBenchmark.ts --bundle --platform
 node tmp/solver-search.mjs 2 500,1000,2000
 ```
 
-It searches the best five 4+2 builds for Ellen with one W-Engine, no set
-preferences and no stat limits. `benchmarkInventory.ts` uses seed 42 for each
-inventory size. The targets are one direct hit, three direct hits, and those
-three with an Attribute Anomaly and a Disorder, each with its own count. In
-the mixed case, the enemy isn't Stunned for one of the three. Each time is
+To compare both backends, prefix the Node command with `ZZZ_WASM=1` or set
+`$env:ZZZ_WASM='1'` in PowerShell. For example, run
+`ZZZ_WASM=1 node tmp/solver-search.mjs 2 500,2000 '5 hits'`. Each measured
+Search must return the same ranked builds. The benchmark reports time through
+the first progress message (`readyMs`, including preparation) and completion
+(`totalMs`). The additional `limits` and `engines, rainbow` cases use
+two-sided stat limits and a four-piece filter with separate W-Engine
+configurations and a duplicate, respectively.
+
+The original benchmark searches the best five 4+2 builds for Ellen with one
+W-Engine, no set preferences and no stat limits. `benchmarkInventory.ts` uses
+seed 42 for each inventory size. The targets are one direct hit, three direct
+hits, and those three with an Attribute Anomaly and a Disorder, each with
+its own count. In the mixed case, the enemy is not Stunned for one of the
+three. Each time is
 that of the fastest run after a warm-up. Run on an idle computer to limit
 interference from other work.
 

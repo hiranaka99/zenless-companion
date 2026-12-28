@@ -9,6 +9,7 @@ import { originPattern } from './origin'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
 // Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/0cc4715/contracts/live-import/v1
+// Account data was added in https://github.com/hiranaka99/ZZZ-Fetcher/tree/4d4363c/contracts/live-import/v1
 const serializedOrigin = z.string().regex(originPattern)
 const text = z.string().regex(/\S/)
 const { seq, account: verified } = snapshot.shape
@@ -94,6 +95,14 @@ const serverMessage = z.discriminatedUnion('type', [
   ]),
   validatedSnapshot,
   validatedDelta,
+  z.strictObject({
+    ...capture,
+    type: z.literal('account_data'),
+    account: verified,
+    // Open for later parts. What can't be read is left out when it is saved, so
+    // that a surprise in here can't stop the gear.
+    data: z.record(z.string(), z.unknown()),
+  }),
   z.strictObject({ ...version, type: z.literal('pong'), id: text.optional() }),
   z
     .strictObject({
@@ -114,6 +123,7 @@ const serverMessage = z.discriminatedUnion('type', [
 ])
 type ServerMessage = z.infer<typeof serverMessage>
 export type LiveDelta = Extract<ServerMessage, { type: 'delta' }>
+export type LiveAccountData = Extract<ServerMessage, { type: 'account_data' }>
 export type CaptureStatus = Extract<ServerMessage, { type: 'status' }>
 
 // Use the protocol's close codes for failed frames.

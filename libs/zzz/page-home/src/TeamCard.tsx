@@ -158,7 +158,7 @@ export default function TeamCard() {
               for supplying the SVGs for stats.
             </Typography>
             <Typography>
-              A huge thank you to our community for using Zenless Optimizer and
+              A huge thank you to our community for using Zenless Companion and
               supporting the project!
             </Typography>
           </CardContent>

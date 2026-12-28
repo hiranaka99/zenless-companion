@@ -50,13 +50,13 @@ If a change needs work in ZZZ-Fetcher, say so and offer to do it there too. In t
 
 ## Releasing
 
-Releases and the public site follow `RELEASING.md`. Tags are `vX.Y.Z`; ignore the inherited upstream tags.
+Releases and the public site follow `RELEASING.md`. Tags are `vX.Y.Z`; ignore tags without the `v`, which older clones inherited.
 
 ## Agent skills
 
 ### Issue tracker
 
-GitHub Issues on `hiranaka99/zzz-optimizer` (never upstream `frzyc/genshin-optimizer`), via `gh`. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `hiranaka99/zenless-companion`, via `gh`. Never use the archived `hiranaka99/zzz-optimizer` or `frzyc/genshin-optimizer`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

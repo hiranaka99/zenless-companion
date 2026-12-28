@@ -1,18 +1,18 @@
 # Releasing
 
-A release is a published GitHub release on `hiranaka99/zzz-optimizer`. Publishing it deploys that release to the public site, https://hiranaka99.github.io/zzz-optimizer/. Nothing else deploys the site. The reasons are in [ADR 0001](docs/adr/0001-own-release-line-and-release-deploys.md).
+A release is a published GitHub release on `hiranaka99/zenless-companion`. Publishing it deploys that release to the public site, https://hiranaka99.github.io/zenless-companion/. Nothing else deploys the site. The reasons are in [ADR 0001](docs/adr/0001-own-release-line-and-release-deploys.md).
 
 ## Versions and tags
 
 - Tags are `v` plus the version, such as `v1.0.0`, `v1.0.1`, `v1.1.0`. The first release is `v1.0.0`.
-- The repo also holds about 600 tags inherited from upstream frzyc/genshin-optimizer: Genshin Optimizer's `1.0.0` to `10.40.0`, and Zenless Optimizer's `1.0.0+zo` to `1.15.0+zo`. They are not releases of this fork. Ignore every tag without the `v` prefix when finding the last release, and never move or delete them.
-- The `upstream` remote must not fetch tags, so upstream's new tags never mix in: `git config remote.upstream.tagOpt --no-tags`.
+- Versions up to `v1.5.0` were released from [hiranaka99/zzz-optimizer](https://github.com/hiranaka99/zzz-optimizer/releases). Their tags are here too, but their release notes are only there.
+- Tags without the `v` prefix come from frzyc/genshin-optimizer. They were left out of this repo, but an older clone can still have them. Ignore them and never push them.
 
 ## Where the version lives
 
 - `apps/zzz-frontend/package.json` `version` is the only version to bump. Write it without the `v`, such as `1.0.0`. The site shows it in the footer and uses it to load the release notes for the home page.
 - Leave these alone, even though a search for the old version finds them:
-  - the root `package.json` `version` (`10.40.0`), which is upstream's monorepo version
+  - the root `package.json` `version` (`10.40.0`), which is inherited from genshin-optimizer
   - `optimizerVersion` values in `libs/zzz/db/src/lib/liveImport/examples/*.json`, which are protocol fixtures
 - There is no changelog file. The GitHub release notes are the changelog.
 
@@ -35,10 +35,10 @@ Publishing the release starts **Deploy site** (`.github/workflows/deploy-site.ym
 
 A release is not finished until:
 
-- the Deploy site run for its tag succeeds: `gh run list -R hiranaka99/zzz-optimizer --workflow deploy-site.yml`
-- the live site serves the new version. Check that https://hiranaka99.github.io/zzz-optimizer/ loads and its footer shows the new version. Pages can take a few minutes to update after the run.
+- the Deploy site run for its tag succeeds: `gh run list -R hiranaka99/zenless-companion --workflow deploy-site.yml`
+- the live site serves the new version. Check that https://hiranaka99.github.io/zenless-companion/ loads and its footer shows the new version. Pages can take a few minutes to update after the run.
 
-If the deploy fails for a transient reason, rerun it. To deploy an existing release again, run Deploy site by hand with its tag: `gh workflow run deploy-site.yml -R hiranaka99/zzz-optimizer -f tag=v1.0.0`. Releases up to `v1.3.0` don't contain the browser test, so their run skips it and says so in a notice.
+If the deploy fails for a transient reason, rerun it. To deploy an existing release again, run Deploy site by hand with its tag: `gh workflow run deploy-site.yml -R hiranaka99/zenless-companion -f tag=v1.0.0`. Releases up to `v1.3.0` don't contain the browser test, so their run skips it and says so in a notice.
 
 ## One-time repository setup
 

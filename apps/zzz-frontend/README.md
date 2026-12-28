@@ -1,6 +1,6 @@
 # zzz-frontend
 
-Frontend code for static Zenless Optimizer.
+Frontend code for static Zenless Companion.
 
 Development, production builds and frontend tests use the [Rust search
 engine](../../libs/zzz/solver/README.md#rust-wasm-search) by default. Install

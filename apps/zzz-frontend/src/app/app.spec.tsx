@@ -301,12 +301,12 @@ describe('App', () => {
         throw new Error('Broken page')
       })
       expect(screen.getByRole('progressbar')).toBeTruthy()
-      expect(document.title).toBe('Discs - Zenless Optimizer')
+      expect(document.title).toBe('Discs - Zenless Companion')
       await act(async () => page.resolve({ default: () => 'The discs page' }))
       await screen.findByText('The discs page')
       openPage('settings')
       await screen.findByRole('alert')
-      expect(document.title).toBe('Settings - Zenless Optimizer')
+      expect(document.title).toBe('Settings - Zenless Companion')
     })
 
     it('reloads once by itself, without a message, when the page cannot be loaded', async () => {
@@ -337,7 +337,7 @@ describe('App', () => {
         within(message).getByRole('button', { name: 'Download database' })
       ).toBeTruthy()
       expect(screen.getByRole('banner').textContent).toContain(
-        'Zenless Optimizer'
+        'Zenless Companion'
       )
       expect(screen.getByRole('contentinfo').textContent).toContain('HoYoverse')
     })
@@ -879,7 +879,7 @@ describe('App', () => {
       await open()
       const message = screen.getByRole('alert')
       expect(message.textContent).toContain(
-        'Your data was saved by a newer version of Zenless Optimizer, which this version can’t open. Your data is unchanged. Reload to get the new version.'
+        'Your data was saved by a newer version of Zenless Companion, which this version can’t open. Your data is unchanged. Reload to get the new version.'
       )
       const buttons = within(message).getAllByRole('button')
       expect(buttons.map((button) => button.textContent)).toEqual([
@@ -926,7 +926,7 @@ describe('App', () => {
     })
 
     const text =
-      'Zenless Optimizer was updated in another tab. Changes in this tab are no longer saved.'
+      'Zenless Companion was updated in another tab. Changes in this tab are no longer saved.'
     function expectMessage() {
       const message = screen.getByRole('alert')
       expect(message.textContent).toContain(text)
@@ -1193,7 +1193,7 @@ describe('App', () => {
       const alerts = screen.getAllByRole('alert')
       expect(alerts).toHaveLength(1)
       expect(alerts[0].textContent).toContain(
-        'Zenless Optimizer was updated in another tab.'
+        'Zenless Companion was updated in another tab.'
       )
       closeApp(app)
     })

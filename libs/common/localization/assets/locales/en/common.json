@@ -2,14 +2,14 @@
   "inventory": "Inventory",
   "storage": {
     "title": "Storage Usage",
-    "info": "Zenless Optimizer stores your databases in your browser. The active database uses extra space for a working copy. If you approach the 5 MB storage limit, changes may fail to save or data may be lost without warning.",
+    "info": "Zenless Companion stores your databases in your browser. The active database uses extra space for a working copy. If you approach the 5 MB storage limit, changes may fail to save or data may be lost without warning.",
     "warning": "You are near the local storage limit, data may fail to save or may get erased without warning.",
     "category": "Category",
     "size": "Space Used",
-    "activeZo": "Active ZO Database",
-    "zoDb1": "ZO Database 1",
-    "zoDb2": "ZO Database 2",
-    "zoDb3": "ZO Database 3",
-    "zoDb4": "ZO Database 4"
+    "activeZo": "Active database",
+    "zoDb1": "Database 1",
+    "zoDb2": "Database 2",
+    "zoDb3": "Database 3",
+    "zoDb4": "Database 4"
   }
 }

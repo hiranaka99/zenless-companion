@@ -130,19 +130,19 @@ it('moves between the Agents with Back and Forward', async () => {
   await switchAgent('Anby', 'Billy')
   await switchAgent('Billy', 'Nicole')
   expect(address()).toBe('/optimize/Nicole')
-  expect(document.title).toBe('Optimize - Nicole - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Nicole - Zenless Companion')
   await travel(-1)
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
-  expect(document.title).toBe('Optimize - Billy - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Billy - Zenless Companion')
   await travel(-1)
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
-  expect(document.title).toBe('Optimize - Anby - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Anby - Zenless Companion')
   await travel(2)
   await shows('Nicole')
   expect(address()).toBe('/optimize/Nicole')
-  expect(document.title).toBe('Optimize - Nicole - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Nicole - Zenless Companion')
 })
 
 it('names the open page in the browser tab, as the header does', async () => {
@@ -154,7 +154,7 @@ it('names the open page in the browser tab, as the header does', async () => {
     ).getByLabelText(name)
   save(['Anby'], 'Anby')
   await open('/')
-  expect(document.title).toBe('Zenless Optimizer')
+  expect(document.title).toBe('Zenless Companion')
   for (const [path, name] of [
     ['/discs', 'Discs'],
     ['/wengines', 'W-Engines'],
@@ -163,21 +163,21 @@ it('names the open page in the browser tab, as the header does', async () => {
   ]) {
     await openFromHeader('/optimize')
     await shows('Anby')
-    expect(document.title).toBe('Optimize - Anby - Zenless Optimizer')
+    expect(document.title).toBe('Optimize - Anby - Zenless Companion')
     await openFromHeader(path)
     await waitFor(() => headerName(path, name))
-    expect(document.title).toBe(`${name} - Zenless Optimizer`)
+    expect(document.title).toBe(`${name} - Zenless Companion`)
   }
   await travel(-1)
   await shows('Anby')
-  expect(document.title).toBe('Optimize - Anby - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Anby - Zenless Companion')
   await travel(1)
-  expect(document.title).toBe('Settings - Zenless Optimizer')
+  expect(document.title).toBe('Settings - Zenless Companion')
   await openFromHeader('/')
-  expect(document.title).toBe('Zenless Optimizer')
+  expect(document.title).toBe('Zenless Companion')
   // The editor of an Agent opens on top of the roster.
   await open('/characters/Anby')
-  expect(document.title).toBe('Characters - Zenless Optimizer')
+  expect(document.title).toBe('Characters - Zenless Companion')
 })
 
 it('opens the Agent used last from the header, and leaves its own address out of the history', async () => {
@@ -219,7 +219,7 @@ it.each<[string, CharacterKey[], CharacterKey | undefined]>([
     await picker()
     await heading('Choose an Agent to optimize')
     expect(address()).toBe('/optimize')
-    expect(document.title).toBe('Optimize - Zenless Optimizer')
+    expect(document.title).toBe('Optimize - Zenless Companion')
     expect(storedAgents()).toEqual(agents)
     expect(lastUsed()).toBe(last)
   }
@@ -247,7 +247,7 @@ it('asks before it adds the Agent in the address', async () => {
   save(['Anby'], 'Anby')
   await open('/optimize/Billy')
   await heading('Add Billy to your roster?')
-  expect(document.title).toBe('Optimize - Billy - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Billy - Zenless Companion')
   expect(storedAgents()).toEqual(['Anby'])
   expect(lastUsed()).toBe('Anby')
   await act(async () => {
@@ -338,7 +338,7 @@ it.each([
   )
   expect(errors).not.toHaveBeenCalled()
   expect(address()).toBe(unknown)
-  expect(document.title).toBe('Zenless Optimizer')
+  expect(document.title).toBe('Zenless Companion')
   expect(storedAgents()).toEqual(['Anby'])
   expect(lastUsed()).toBe('Anby')
   expect(
@@ -354,7 +354,7 @@ it('ignores a slash at the end of the address', async () => {
   save(['Anby', 'Billy'], 'Anby')
   await open('/optimize/Billy/')
   await shows('Billy')
-  expect(document.title).toBe('Optimize - Billy - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Billy - Zenless Companion')
   cleanup()
   await open('/optimize/')
   await shows('Billy')
@@ -529,7 +529,7 @@ it('goes to the last Agent of a new database that doesn’t have the Agent', asy
   expect(databaseName()).toBe('Database 2')
   await shows('Nicole')
   expect(address()).toBe('/optimize/Nicole')
-  expect(document.title).toBe('Optimize - Nicole - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Nicole - Zenless Companion')
   expect(storedAgents()).toEqual(['Anby', 'Nicole'])
   await travel(-1)
   expect(address()).toBe('/wengines')
@@ -542,7 +542,7 @@ it('goes to the Agent choice in a new database without the Agent or a last one',
   await switchDatabase([])
   await heading('Choose an Agent to optimize')
   expect(address()).toBe('/optimize')
-  expect(document.title).toBe('Optimize - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Zenless Companion')
   expect(storedAgents()).toEqual([])
 })
 
@@ -607,7 +607,7 @@ it('keeps the open tab while it checks what another tab saved', async () => {
   await inOtherTab(({ database }) => database.chars.set('Billy', { level: 60 }))
   await shows('Anby')
   expect(titles).not.toHaveBeenCalled()
-  expect(document.title).toBe('Optimize - Anby - Zenless Optimizer')
+  expect(document.title).toBe('Optimize - Anby - Zenless Companion')
   const builds = { name: 'Optimize & Builds', selected: true }
   expect(await screen.findByRole('tab', builds)).toBeTruthy()
   // An Agent without a squad starts on Setup.

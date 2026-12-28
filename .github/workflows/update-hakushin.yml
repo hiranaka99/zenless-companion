@@ -9,7 +9,7 @@ concurrency: update-hakushin
 
 jobs:
   update:
-    if: github.repository == 'hiranaka99/zzz-optimizer' && github.ref == 'refs/heads/master'
+    if: github.repository == 'hiranaka99/zenless-companion' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

@@ -4,7 +4,7 @@
 
 Only ZZZ has a glossary so far.
 
-- [ZZZ](./libs/zzz/GLOSSARY.md): Zenless Zone Zero optimizer: agents, W-Engines, Drive Discs, formulas, the ZZZ solver and pages. Where nearly all work in this fork happens.
+- [ZZZ](./libs/zzz/GLOSSARY.md): Zenless Zone Zero optimizer: agents, W-Engines, Drive Discs, formulas, the ZZZ solver and pages. Where nearly all work in this repo happens.
 - Pando: the formula engine the game libraries build their calculations on
 - Game-opt: game-agnostic optimizer pieces (engine, formula UI, sheet UI, solver)
 - Common: shared database, UI, utilities and data pipeline

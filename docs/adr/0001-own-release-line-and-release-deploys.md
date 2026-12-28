@@ -4,7 +4,7 @@ Date: 2026-12-14
 
 ## Status
 
-Accepted
+Accepted. [ADR 0002](0002-independent-repository.md) moved the releases to `hiranaka99/zenless-companion`.
 
 ## Context
 

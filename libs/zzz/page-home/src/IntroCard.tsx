@@ -6,7 +6,7 @@ export function IntroCard() {
   return (
     <ZCard>
       <CardContent>
-        <Typography variant="h4">Zenless Optimizer</Typography>
+        <Typography variant="h4">Zenless Companion</Typography>
         <Typography variant="subtitle1">
           {/* TODO: translation, will likely change as project evolve more */}
           <Trans t={t} i18nKey="intro_TODO">
@@ -18,7 +18,7 @@ export function IntroCard() {
             >
               <i>Zenless Zone Zero</i>
             </Link>{' '}
-            calculator! ZO will craft the best build, with what you have.
+            calculator! It will craft the best build, with what you have.
           </Trans>
         </Typography>
       </CardContent>

@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import type { IFormulaData } from '@zenless-companion/game-opt/engine'
 import type { Field, TagField } from '@zenless-companion/game-opt/sheet-ui'
 import type { Tag } from '@zenless-companion/zzz/formula'
@@ -35,11 +34,8 @@ export const cooldownField = (fieldValue: ReactNode): Field => ({
 const enerGenRateNote = (
   <>
     {' '}
-    <Box
-      component="span"
-      sx={{ typography: 'caption', color: 'text.secondary' }}
-    >
+    <span className="text-[0.8125rem] text-muted-foreground">
       {st('enerGenRateNote')}
-    </Box>
+    </span>
   </>
 )

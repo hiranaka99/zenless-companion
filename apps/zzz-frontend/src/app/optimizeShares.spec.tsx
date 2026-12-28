@@ -13,6 +13,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
 import { equipName, renderOptimize, setupAnby } from './optimizeTestUtils'
+import { targetRows } from './targetRows'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -392,9 +393,7 @@ it('marks every hit of the target in the damage formulas', async () => {
   await renderOptimize(database, false)
   click('Show stats')
   const marked = () =>
-    [...document.querySelectorAll('[data-tag-row]')]
-      .filter((row) => getComputedStyle(row).boxShadow.includes('inset'))
-      .map((row) => row.getAttribute('data-tag-row'))
+    targetRows().map((row) => row.getAttribute('data-tag-row'))
   expect(new Set(marked())).toEqual(
     new Set(['Anby:BasicAttackTurboVolt_0', 'Anby:anomalyDmgInst'])
   )

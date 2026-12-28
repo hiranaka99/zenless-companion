@@ -1,11 +1,10 @@
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, IconButton, ListSubheader, Typography } from '@mui/material'
 import { ImgIcon } from '@zenless-companion/common/ui'
 import {
   commonDefIcon,
   mindscapeDefIcon,
 } from '@zenless-companion/zzz/assets/common'
+import { cn } from 'cn'
+import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { type coreAndPotentialKeys, mindscapeLevels } from './char/consts'
 import type {
@@ -40,34 +39,15 @@ export function CharMechanicsSectionHeader({
   detail?: ReactNode
 }) {
   return (
-    <Box
-      sx={(theme) => ({
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: wrap ? 'wrap' : 'nowrap',
-        columnGap: 1,
-        px: 2,
-        py: 1.25,
-        borderBottom: `1px solid ${theme.palette.contentLight.light}`,
-      })}
-    >
+    <div className={cn('flex items-center gap-x-2', wrap && 'flex-wrap')}>
       {iconSrc && <ImgIcon src={iconSrc} size={1.5} />}
-      <Typography
-        variant="h6"
-        component="h3"
-        sx={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.3 }}
-      >
+      <h3 className="font-display text-2xl text-heading leading-tight">
         {title}
-      </Typography>
+      </h3>
       {detail && (
-        <Typography
-          variant="body2"
-          sx={{ ml: 'auto', color: 'text.secondary' }}
-        >
-          {detail}
-        </Typography>
+        <div className="ml-auto text-muted-foreground text-sm">{detail}</div>
       )}
-    </Box>
+    </div>
   )
 }
 
@@ -80,58 +60,37 @@ export function OptCollapsibleSectionHeader({
   sectionKey: OptFieldSectionKey
   children: ReactNode
 }) {
-  if (!collapse) {
-    return (
-      <ListSubheader
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          lineHeight: 2,
-          bgcolor: 'background.paper',
-        }}
-      >
-        {children}
-      </ListSubheader>
-    )
-  }
-
-  const collapsed = collapse.isCollapsed(sectionKey)
+  const collapsed = collapse?.isCollapsed(sectionKey)
   return (
-    <ListSubheader
-      disableSticky
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 0.5,
-        lineHeight: 2,
-        bgcolor: 'background.paper',
-        cursor: 'pointer',
-        pr: 0.5,
-      }}
-      onClick={(e) => {
-        e.stopPropagation()
-        collapse.toggleCollapsed(sectionKey)
-      }}
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the button inside takes the keyboard
+    <li
+      className={cn(
+        'flex min-h-9 items-center gap-2 pt-2 font-semibold text-heading text-sm',
+        collapse
+          ? 'cursor-pointer pointer-coarse:min-h-11'
+          : 'sticky top-0 z-[1] bg-background'
+      )}
+      onClick={
+        collapse
+          ? (e) => {
+              e.stopPropagation()
+              collapse.toggleCollapsed(sectionKey)
+            }
+          : undefined
+      }
     >
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-        {children}
-      </Box>
-      <IconButton
-        size="small"
-        aria-label={collapsed ? 'Expand section' : 'Collapse section'}
-        onClick={(e) => {
-          e.stopPropagation()
-          collapse.toggleCollapsed(sectionKey)
-        }}
-      >
-        {collapsed ? (
-          <ExpandMoreIcon fontSize="small" />
-        ) : (
-          <ExpandLessIcon fontSize="small" />
-        )}
-      </IconButton>
-    </ListSubheader>
+      {children}
+      {collapse && (
+        <button
+          type="button"
+          aria-label={collapsed ? 'Expand section' : 'Collapse section'}
+          className="-mr-1 ml-auto grid size-6 shrink-0 place-items-center rounded-sm text-muted-foreground outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <ChevronDownIcon
+            className={cn('size-4', !collapsed && 'rotate-180')}
+          />
+        </button>
+      )}
+    </li>
   )
 }

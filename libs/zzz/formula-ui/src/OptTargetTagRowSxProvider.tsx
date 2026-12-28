@@ -1,15 +1,9 @@
-import { Box } from '@mui/material'
 import type { Tag } from '@zenless-companion/game-opt/engine'
 import { TagRowIdContext } from '@zenless-companion/game-opt/sheet-ui'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import { isFormulaSheet, STAT_SHEET } from '@zenless-companion/zzz/formula'
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 import { useResolvedOptTarget } from './hooks'
-
-/** Inset ring so opt-target rows show on striped `FieldDisplayList` rows. */
-const optTargetRowSx = {
-  boxShadow: '0px 0px 0px 2px rgba(0, 200, 0, 0.55) inset',
-} as const
 
 // Every dimension of a catalog field shares its sheet and name. A single
 // selector on the workspace matches both catalog and mechanics rows.
@@ -20,6 +14,7 @@ function getTagRowId(tag: Tag) {
   return `${sheet}:${name}`
 }
 
+/** Marks the rows of the target's hits. */
 export function OptTargetTagRowSxProvider({
   children,
 }: {
@@ -27,15 +22,21 @@ export function OptTargetTagRowSxProvider({
 }) {
   const { hits, agent } = useResolvedOptTarget()
   const key = useCharacterContext()?.key
-  const sx: Record<string, typeof optTargetRowSx> = {}
+  const id = useId()
   // Another Agent's target can be a stat that this Agent has as well.
-  for (const { ref } of hits)
-    if (ref && agent === key)
-      sx[`& [data-tag-row="${ref.sheet}:${ref.name}"]`] = optTargetRowSx
+  const rows = hits.flatMap(({ ref }) =>
+    ref && agent === key
+      ? `[data-target-rows="${id}"] [data-tag-row="${ref.sheet}:${ref.name}"]`
+      : []
+  )
 
   return (
     <TagRowIdContext.Provider value={getTagRowId}>
-      <Box sx={sx}>{children}</Box>
+      {/* A style leaves the rows alone when the target changes. */}
+      {!!rows.length && (
+        <style>{`${rows.join()}{background:var(--accent);box-shadow:-8px 0 var(--accent),8px 0 var(--accent)}`}</style>
+      )}
+      <div data-target-rows={id}>{children}</div>
     </TagRowIdContext.Provider>
   )
 }

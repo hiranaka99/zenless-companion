@@ -1,4 +1,3 @@
-import { Box, Typography } from '@mui/material'
 import { getUnitStr, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
@@ -40,20 +39,9 @@ export function UpgradeBasis({
   const { hits, enemyStunned } = target
   const stunned = countStunned(hits, enemyStunned)
   return (
-    <Box
-      component="dl"
+    <dl
       aria-label={t('basis.title')}
-      sx={{
-        m: 0,
-        display: 'grid',
-        gridTemplateColumns: 'max-content minmax(0, 1fr)',
-        columnGap: 1.5,
-        typography: 'body2',
-        overflowWrap: 'anywhere',
-        fontVariantNumeric: 'tabular-nums',
-        '& > dt': { color: 'text.secondary' },
-        '& > dd': { m: 0 },
-      }}
+      className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm [overflow-wrap:anywhere] [&>dt]:text-muted-foreground"
     >
       <dt>{t('basis.target')}</dt>
       <dd>
@@ -128,11 +116,7 @@ export function UpgradeBasis({
           t('basis.notStunned')
         )}
         {enemyStats.map(({ tag, value }, i) => (
-          <Typography
-            key={`${tag.q}:${tag.attribute}:${i}`}
-            component="span"
-            variant="body2"
-          >
+          <span key={`${tag.q}:${tag.attribute}:${i}`}>
             {' · '}
             <TagDisplay
               tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
@@ -141,10 +125,10 @@ export function UpgradeBasis({
               {value}
               {getUnitStr(tag.q)}
             </strong>
-          </Typography>
+          </span>
         ))}
       </dd>
-    </Box>
+    </dl>
   )
 }
 

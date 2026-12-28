@@ -69,7 +69,7 @@ it.each([
   expect(
     menu
       .getAllByRole('menuitem')
-      .filter((item) => item.classList.contains('Mui-selected'))
+      .filter((item) => item.getAttribute('aria-current') === 'true')
       .map((item) => item.textContent)
   ).toEqual([`${label}Electric`])
   fireEvent.click(menu.getByRole('menuitem', { name: `${label}Genesis Flare` }))

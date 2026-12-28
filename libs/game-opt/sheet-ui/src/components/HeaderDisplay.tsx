@@ -1,6 +1,4 @@
-import { Divider } from '@mui/material'
-import { CardHeaderCustom } from '@zenless-companion/common/ui'
-import { createContext, useContext } from 'react'
+import { createContext, type ReactNode, useContext } from 'react'
 import type { Header } from '../types'
 
 export type DocumentHeading = 'h3' | 'h4' | 'h5' | 'h6'
@@ -9,27 +7,26 @@ export const DocumentGroupContext = createContext<DocumentHeading | undefined>(
 )
 
 export function HeaderDisplay({
-  header,
-  hideDivider,
-  compact = false,
+  header: { icon, text, additional },
+  children,
 }: {
   header: Header
-  hideDivider?: boolean
-  compact?: boolean
+  /** A control at the end of the line */
+  children?: ReactNode
 }) {
-  const { icon, text: title, additional: action } = header
-  const heading = useContext(DocumentGroupContext)
-
+  const Heading = useContext(DocumentGroupContext) ?? 'h6'
   return (
-    <>
-      <CardHeaderCustom
-        avatar={icon}
-        title={title}
-        action={action}
-        compact={compact}
-        titleComponent={heading}
-      />
-      {!hideDivider && <Divider />}
-    </>
+    <div className="flex min-h-8 items-center gap-2">
+      {icon}
+      <Heading className="min-w-0 flex-1 font-semibold text-heading text-sm">
+        {text}
+      </Heading>
+      {additional && (
+        <div className="text-[0.8125rem] text-muted-foreground">
+          {additional}
+        </div>
+      )}
+      {children}
+    </div>
   )
 }

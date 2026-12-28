@@ -1,12 +1,11 @@
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
-import type { TypographyOwnProps } from '@mui/material'
-import { Box, Collapse, Typography } from '@mui/material'
 import type { CardBackgroundColor } from '@zenless-companion/common/ui'
-import { CardThemed } from '@zenless-companion/common/ui'
 import { evalIfFunc } from '@zenless-companion/common/util'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
-import { type ReactNode, useContext, useState } from 'react'
-import type { Document, FieldsDocument, TextDocument } from '../types'
+import { cn } from 'cn'
+import { ChevronDownIcon } from 'lucide-react'
+import { type ReactNode, useCallback, useContext, useId, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { Document, TextDocument } from '../types'
 import { ConditionalsDisplay } from './ConditionalDisplay'
 import { FieldsDisplay } from './FieldDisplay'
 import {
@@ -15,7 +14,7 @@ import {
   HeaderDisplay,
 } from './HeaderDisplay'
 
-/** Enables grouped document layout inside a caller-provided card surface. */
+/** Sets the level of the headings of the documents inside. */
 export function DocumentGroupProvider({
   children,
   heading = 'h6',
@@ -30,178 +29,134 @@ export function DocumentGroupProvider({
   )
 }
 
-export function DocumentContent({
+type DocumentProps = {
+  document: Document
+  /** Has no effect: documents stand on whatever is behind them. */
+  bgt?: CardBackgroundColor
+  /** Shorten a long text until it is opened. */
+  collapse?: boolean
+  typoVariant?: 'body1' | 'body2'
+}
+
+export function DocumentDisplay({
   document,
-  bgt = 'normal',
   collapse = false,
   typoVariant = 'body1',
-}: {
-  document: Document
-  bgt?: CardBackgroundColor
-  collapse?: boolean
-  typoVariant?: TypographyOwnProps['variant']
-}) {
+}: DocumentProps) {
   switch (document.type) {
     case 'fields':
-      return <FieldsSectionContent fieldsDocument={document} bgt={bgt} />
+      return (
+        <div>
+          {document.header && <HeaderDisplay header={document.header} />}
+          <FieldsDisplay fields={document.fields} />
+        </div>
+      )
     case 'text':
-      return collapse ? (
-        <TextSectionDisplayCollapse
+      return (
+        <TextSection
           textDocument={document}
-          typoVariant={typoVariant}
+          collapse={collapse}
+          className={typoVariant === 'body2' ? 'text-sm' : 'text-[0.9375rem]'}
         />
-      ) : (
-        <TextSectionDisplay textDocument={document} typoVariant={typoVariant} />
       )
     case 'conditional':
-      return (
-        <ConditionalsDisplay conditional={document.conditional} bgt={bgt} />
-      )
+      return <ConditionalsDisplay conditional={document.conditional} />
     default:
       return null
   }
 }
 
-export function DocumentDisplay({
-  document,
-  bgt = 'normal',
-  collapse = false,
-  typoVariant = 'body1',
-}: {
-  document: Document
-  bgt?: CardBackgroundColor
-  collapse?: boolean
-  typoVariant?: TypographyOwnProps['variant']
-}) {
-  const content = (
-    <DocumentContent
-      document={document}
-      bgt={bgt}
-      collapse={collapse}
-      typoVariant={typoVariant}
-    />
-  )
-  if (document.type === 'fields') {
-    return <CardThemed bgt={bgt}>{content}</CardThemed>
-  }
-  return content
-}
+export const DocumentContent = DocumentDisplay
 
-function FieldsSectionContent({
-  fieldsDocument,
-  bgt = 'normal',
-}: {
-  fieldsDocument: FieldsDocument
-  bgt?: CardBackgroundColor
-}) {
-  return (
-    <>
-      {fieldsDocument.header && (
-        <HeaderDisplay
-          header={fieldsDocument.header}
-          hideDivider={fieldsDocument.fields.length === 0}
-        />
-      )}
-      <FieldsDisplay bgt={bgt} fields={fieldsDocument.fields} />
-    </>
-  )
-}
+/** About three lines. A text that is hardly longer is shown in full. */
+const collapsedHeight = 72
+const longHeight = 96
 
-function TextSectionDisplay({
-  textDocument,
-  typoVariant,
+function TextSection({
+  textDocument: { header, text },
+  collapse,
+  className,
 }: {
   textDocument: TextDocument
-  typoVariant?: TypographyOwnProps['variant']
+  collapse: boolean
+  className: string
 }) {
+  const { t } = useTranslation('ui')
   const calculator = useContext(CalcContext)
   const tag = useContext(TagContext)
-  const grouped = !!useContext(DocumentGroupContext)
+  const [expanded, setExpanded] = useState(false)
+  const [isLong, setIsLong] = useState(false)
+  const id = useId()
+  const measure = useCallback((element: HTMLElement | null) => {
+    if (!element) return
+    const observer = new ResizeObserver(() =>
+      setIsLong(element.offsetHeight > longHeight)
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
   if (!calculator) return null
-  const body = evalIfFunc(textDocument.text, calculator.withTag(tag))
+  const body = evalIfFunc(text, calculator.withTag(tag))
   const hasBody = body !== null && body !== undefined && body !== false
+  const canToggle = hasBody && collapse && isLong
+  const shortened = canToggle && !expanded
+  const toggle = canToggle && (
+    <button
+      type="button"
+      id={`${id}-toggle`}
+      aria-label={t('fullText')}
+      aria-labelledby={header && `${id}-toggle ${id}-header`}
+      aria-expanded={expanded}
+      aria-controls={`${id}-text`}
+      onClick={() => setExpanded(!expanded)}
+      className={cn(
+        'flex size-6 shrink-0 items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring',
+        // The whole shortened text opens it.
+        shortened && 'after:absolute after:inset-0'
+      )}
+    >
+      <ChevronDownIcon className={cn('size-4', expanded && 'rotate-180')} />
+    </button>
+  )
   return (
-    <>
-      {textDocument.header && (
+    <div className="relative">
+      {header && (
         <HeaderDisplay
-          header={textDocument.header}
-          hideDivider={!hasBody}
-          compact={grouped}
-        />
+          header={{
+            ...header,
+            text: <span id={`${id}-header`}>{header.text}</span>,
+          }}
+        >
+          {toggle}
+        </HeaderDisplay>
       )}
       {hasBody && (
-        <Typography
-          component="div"
-          variant={typoVariant}
-          sx={{
-            px: 2,
-            pb: grouped ? 1 : 2,
-            pt: textDocument.header ? 0 : 2,
-          }}
-        >
-          {body}
-        </Typography>
+        <div className={cn(!header && canToggle && 'flex items-start gap-2')}>
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: only opens the text for what is focused in it */}
+          <div
+            id={`${id}-text`}
+            // Terms with a tooltip can take focus while they are cut off.
+            onFocus={() => setExpanded(true)}
+            style={shortened ? { maxHeight: collapsedHeight } : undefined}
+            className={cn(
+              'min-w-0 flex-1',
+              shortened &&
+                'overflow-hidden [mask-image:linear-gradient(to_bottom,black_40%,transparent)]'
+            )}
+          >
+            <div
+              ref={collapse ? measure : undefined}
+              className={cn(
+                'max-w-[75ch] text-muted-foreground [&_ul]:list-disc [&_ul]:pl-5',
+                className
+              )}
+            >
+              {body}
+            </div>
+          </div>
+          {!header && toggle}
+        </div>
       )}
-    </>
-  )
-}
-
-function TextSectionDisplayCollapse({
-  textDocument,
-  typoVariant,
-}: {
-  textDocument: TextDocument
-  typoVariant?: TypographyOwnProps['variant']
-}) {
-  const [expanded, setExpanded] = useState(false)
-  return (
-    <Box
-      sx={{
-        position: 'relative',
-        '&:hover > .sheet-chevron': { transform: 'translateY(-5px)' },
-      }}
-    >
-      {!expanded && (
-        <Box
-          className="sheet-chevron"
-          sx={{
-            pointerEvents: 'none',
-            position: 'absolute',
-            mx: 'auto',
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            height: '100%',
-            alignItems: 'flex-end',
-            zIndex: '10',
-            transition: 'transform 0.3s ease',
-          }}
-        >
-          <KeyboardArrowDownIcon />
-        </Box>
-      )}
-      <Collapse
-        collapsedSize={55}
-        onClick={() => setExpanded((e) => !e)}
-        in={expanded}
-        sx={{
-          cursor: 'pointer',
-          position: 'relative',
-          maskImage: expanded
-            ? undefined
-            : 'linear-gradient(to bottom, black 0%, transparent 100%)',
-          '&:hover': {
-            maskImage: expanded
-              ? undefined
-              : 'linear-gradient(to bottom, black 50%, transparent 100%)',
-          },
-        }}
-      >
-        <TextSectionDisplay
-          textDocument={textDocument}
-          typoVariant={typoVariant}
-        />
-      </Collapse>
-    </Box>
+    </div>
   )
 }

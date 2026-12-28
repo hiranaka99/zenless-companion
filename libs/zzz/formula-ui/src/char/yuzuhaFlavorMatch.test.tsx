@@ -3,11 +3,10 @@ import { valueString } from '@zenless-companion/common/util'
 import type { SetConditionalFunc } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { own, ownBuff } from '@zenless-companion/zzz/formula'
-import { theme } from '@zenless-companion/zzz/theme'
 import { useState } from 'react'
 import { expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Yuzuha_gen.json'
-import { calc } from '../formulaTestUtils'
+import { attributeOfText, calc } from '../formulaTestUtils'
 import {
   OptTargetSelectedLabel,
   useTargetOptionLabel,
@@ -108,18 +107,14 @@ function expectAttribute(
   flavorMatch: number,
   squad?: CharacterKey[]
 ) {
-  const swatch = document.createElement('span')
-  swatch.style.color =
-    theme.palette[attribute.toLowerCase() as 'physical' | 'fire'].main
+  const color = attribute.toLowerCase()
   for (const name of hitNames) {
     const title = hits[name]
     const row = screen
       .getAllByText(title)
       .flatMap((el) => el.closest('li') ?? [])[0]
     expect(row.textContent).toContain(`${attribute} · ${title}`)
-    expect(getComputedStyle(within(row).getByText(title)).color).toBe(
-      swatch.style.color
-    )
+    expect(attributeOfText(within(row).getByText(title))).toBe(color)
     const [dmg, buildup] = values(name, flavorMatch, squad)
     expect(within(row).getByText(valueString(dmg))).toBeTruthy()
     expect(within(row).getByText(valueString(buildup))).toBeTruthy()
@@ -128,9 +123,7 @@ function expectAttribute(
       const target = screen.getByTestId(`${place}-${name}`)
       expect(target.textContent, place).toContain(title)
       expect(target.textContent, place).toContain(attribute)
-      expect(getComputedStyle(within(target).getByText(title)).color).toBe(
-        swatch.style.color
-      )
+      expect(attributeOfText(within(target).getByText(title))).toBe(color)
     }
   }
 }
@@ -157,7 +150,7 @@ it('offers every attribute under Sweet Scare and both Sugarburst Sparkles hits, 
   )
   expect(
     items
-      .filter((item) => item.classList.contains('Mui-selected'))
+      .filter((item) => item.getAttribute('aria-current') === 'true')
       .map((item) => item.textContent)
   ).toEqual([`${label}Physical`])
 })

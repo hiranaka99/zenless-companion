@@ -1,4 +1,3 @@
-import { Box, Typography } from '@mui/material'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,24 +6,22 @@ export function UpgradeMethod() {
   const { t } = useTranslation('upgrades')
   const titleId = useId()
   return (
-    <Box role="group" aria-labelledby={titleId}>
-      <Typography id={titleId} variant="body2" sx={{ fontWeight: 700 }}>
+    // biome-ignore lint/a11y/useSemanticElements: not a group of fields
+    <div role="group" aria-labelledby={titleId} className="text-sm">
+      <p id={titleId} className="font-semibold text-heading">
         {t('method.title')}
-      </Typography>
-      <Box
-        component="ul"
-        sx={{ m: 0, pl: 2.5, maxWidth: '75ch', color: 'text.secondary' }}
-      >
+      </p>
+      <ul className="mt-1 max-w-[75ch] list-disc space-y-1 pl-5 text-muted-foreground">
         {(['oneDisc', 'maxLevel', 'chances', 'newSubstat'] as const).map(
           (key) => (
-            <Typography key={key} component="li" variant="body2">
+            <li key={key}>
               {t(`method.${key}`)}
               {key === 'chances' && ` ${t('method.assumeOdds')}`}
               {key === 'newSubstat' && ` ${t('method.assumeOrder')}`}
-            </Typography>
+            </li>
           )
         )}
-      </Box>
-    </Box>
+      </ul>
+    </div>
   )
 }

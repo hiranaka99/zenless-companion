@@ -34,7 +34,6 @@ export function EnemyAnomalyBuilder({ trigger }: { trigger: CharacterKey }) {
   const { id: value } = builders.find(({ key }) => key === built)!
   return (
     <SheetSelect
-      transparent
       label={t('enemyAnomalyBuilder.label')}
       value={value}
       onChange={(value) => setConditional(sheet, name, trigger, null, value)}

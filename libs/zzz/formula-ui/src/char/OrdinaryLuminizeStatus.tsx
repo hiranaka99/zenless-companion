@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   anomalySources,
@@ -68,9 +67,9 @@ export function useLuminizeTargetNotices() {
 export function OrdinaryLuminizeEstimate() {
   const { t } = useTranslation('char_Remielle')
   return (
-    <Box component="span" role="note" sx={{ color: 'warning.main' }}>
+    <span role="note" className="text-rank-s">
       {t('voidflareEstimate')}
-    </Box>
+    </span>
   )
 }
 
@@ -125,7 +124,7 @@ export function OrdinaryLuminizeStatus({
     )
   }
   return (
-    <Box component="span" sx={{ display: 'grid', gap: 0.5 }}>
+    <span className="grid gap-1">
       {!onSheet && <span>{t('voidflareSource')}</span>}
       {(!!options.length || !!selected(name)) &&
         picker(name, t('voidflareSource'))}
@@ -134,41 +133,28 @@ export function OrdinaryLuminizeStatus({
         <OrdinaryLuminizeEstimate />
       )}
       {!!slots.length && !individual && (
-        <Box
-          component="span"
-          sx={{ color: slots[0].available ? 'inherit' : 'warning.main' }}
-        >
+        <span className={slots[0].available ? undefined : 'text-rank-s'}>
           {!!slots[0].id &&
             !slots[0].available &&
             `${slots.map(slotLabel).join(', ')} · `}
           {status(slots[0])}
-        </Box>
+        </span>
       )}
       {(options.length > 1 || individual) &&
         slots.map((slot) => {
           const label = slotLabel(slot)
           return (
-            <Box
-              component="span"
+            <span
               key={slot.name}
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 0.5,
-              }}
+              className="flex flex-wrap items-center justify-between gap-1"
             >
-              <Box
-                component="span"
-                sx={{ color: slot.available ? 'inherit' : 'warning.main' }}
-              >
+              <span className={slot.available ? undefined : 'text-rank-s'}>
                 {individual ? `${label} · ${status(slot)}` : label}
-              </Box>
+              </span>
               {picker(slot.name, label)}
-            </Box>
+            </span>
           )
         })}
-    </Box>
+    </span>
   )
 }

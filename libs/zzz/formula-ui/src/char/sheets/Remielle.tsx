@@ -1,4 +1,3 @@
-import { ColorText } from '@zenless-companion/common/ui'
 import type { Calculator } from '@zenless-companion/game-opt/engine'
 import type { Document, TagField } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
@@ -10,6 +9,7 @@ import {
 import * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
 import dm from '@zenless-companion/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
+import { AttributeText } from '../../components/AttributeText'
 import { fluxAttribute } from '../../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { fieldForBuff, trans } from '../../util'
@@ -111,10 +111,10 @@ function LuminizeTitle({
   const hits =
     new Set(attributes).size === 1 ? attributes.slice(0, 1) : attributes
   return (
-    <ColorText color={hits.length === 1 ? hits[0] : undefined}>
+    <AttributeText attribute={hits.length === 1 ? hits[0] : undefined}>
       {hits.map((attribute) => t(`attributes.${attribute}`)).join(' + ')} ·{' '}
       {ch(name)}
-    </ColorText>
+    </AttributeText>
   )
 }
 
@@ -139,9 +139,11 @@ function FullStoreTitle({ name }: { name: keyof typeof formula }) {
   )
   const attributes = new Set(groups.map(({ attribute }) => attribute))
   return (
-    <ColorText color={attributes.size === 1 ? [...attributes][0] : undefined}>
+    <AttributeText
+      attribute={attributes.size === 1 ? [...attributes][0] : undefined}
+    >
       {parts.join(' + ')} · {ch(name)}
-    </ColorText>
+    </AttributeText>
   )
 }
 

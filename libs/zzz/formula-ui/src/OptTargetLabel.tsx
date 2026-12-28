@@ -1,4 +1,3 @@
-import { Box, Typography } from '@mui/material'
 import { getUnitStr } from '@zenless-companion/common/util'
 import type { TargetHit } from '@zenless-companion/zzz/db'
 import { useTranslation } from 'react-i18next'
@@ -69,50 +68,29 @@ export function OptTargetLabel({
   const { t } = useTranslation('page_optimize')
   if (!several) return <TargetHitLabel hit={hits[0]} inline={inline} />
   return (
-    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+    <ul>
       {hits.map((hit, i) => (
-        <Box
+        <li
           key={`${i}:${hit.ref?.name}`}
-          component="li"
-          sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}
+          className="flex items-center gap-1.5 text-sm"
         >
           <TargetHitLabel hit={hit} inline={inline} />
-          <Typography
-            component="strong"
-            variant="body2"
-            sx={{ fontWeight: 700, flexShrink: 0 }}
-          >
+          <strong className="shrink-0 text-heading">
             {t('hitCount', { value: hit.count })}
-          </Typography>
+          </strong>
           {hit.stunned !== undefined && (
-            <Typography
-              component="span"
-              variant="body2"
-              sx={{ flexShrink: 0, color: 'text.secondary' }}
-            >
+            <span className="shrink-0 text-muted-foreground">
               <HitStunned hit={hit} />
-            </Typography>
+            </span>
           )}
           {hit.available && shares?.[i] && (
-            <Typography
-              component="span"
-              variant="body2"
-              sx={{ ml: 'auto', flexShrink: 0 }}
-            >
-              {shares[i]}
-            </Typography>
+            <span className="ml-auto shrink-0">{shares[i]}</span>
           )}
           {!hit.available && (
-            <Typography
-              component="span"
-              variant="body2"
-              sx={{ color: 'warning.light' }}
-            >
-              {t('unavailableTarget')}
-            </Typography>
+            <span className="text-rank-s">{t('unavailableTarget')}</span>
           )}
-        </Box>
+        </li>
       ))}
-    </Box>
+    </ul>
   )
 }

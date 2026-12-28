@@ -1,22 +1,24 @@
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import { Box, Button, MenuItem, Slider, Stack, Typography } from '@mui/material'
-import type { SliderOwnProps } from '@mui/material/Slider'
 import type { CardBackgroundColor } from '@zenless-companion/common/ui'
-import {
-  CardThemed,
-  DropdownButton,
-  NumberInputLazy,
-  SqBadge,
-  usePrev,
-} from '@zenless-companion/common/ui'
 import type {
   IListConditionalData,
   INumConditionalData,
 } from '@zenless-companion/game-opt/engine'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
+import { cn } from 'cn'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
 import type { ReactNode } from 'react'
-import { memo, use, useContext, useId, useMemo, useState } from 'react'
+import {
+  memo,
+  use,
+  useContext,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   ConditionalValuesContext,
   type CondValue,
@@ -26,29 +28,38 @@ import {
 import type { Conditional } from '../types'
 import { FieldsDisplay } from './FieldDisplay'
 import { HeaderDisplay } from './HeaderDisplay'
+import { NumberField } from './NumberField'
 
 type ConditionalsProps = {
+  /** Has no effect: conditionals stand on whatever is behind them. */
   bgt?: CardBackgroundColor
   conditional: Conditional
 }
 
-export function ConditionalsDisplay(props: ConditionalsProps) {
-  const { sheet, name } = props.conditional.metadata
+export function ConditionalsDisplay({ conditional }: ConditionalsProps) {
+  const { sheet, name } = conditional.metadata
   const values = useContext(ConditionalValuesContext)
   const selected = values.filter(
     (row) => row.condValue && row.sheet === sheet && row.condKey === name
   )
-  return <ConditionalRows {...props} filteredConditionals={selected} />
+  return (
+    <ConditionalRows
+      conditional={conditional}
+      filteredConditionals={selected}
+    />
+  )
 }
 
-type RowProps = ConditionalsProps & { filteredConditionals: CondValue[] }
+type RowProps = {
+  conditional: Conditional
+  filteredConditionals: CondValue[]
+}
 
 // Validation recreates even unchanged records. Compare only the values and
 // source/target pairs selected by this control.
 function sameRows(a: RowProps, b: RowProps) {
   return (
     a.conditional === b.conditional &&
-    a.bgt === b.bgt &&
     a.filteredConditionals.length === b.filteredConditionals.length &&
     a.filteredConditionals.every(({ src, dst, condValue }, i) => {
       const row = b.filteredConditionals[i]
@@ -59,7 +70,6 @@ function sameRows(a: RowProps, b: RowProps) {
 
 const ConditionalRows = memo(function ConditionalRows({
   conditional,
-  bgt,
   filteredConditionals,
 }: RowProps) {
   const { src: tagSrc } = useContext(TagContext)
@@ -72,7 +82,6 @@ const ConditionalRows = memo(function ConditionalRows({
       src={src}
       dst={dst}
       value={condValue}
-      bgt={bgt}
     />
   ))
   if (!rows.length)
@@ -84,10 +93,9 @@ const ConditionalRows = memo(function ConditionalRows({
         src={tagSrc!}
         dst={null}
         value={0}
-        bgt={bgt}
       />
     )
-  return <Stack spacing={1}>{rows}</Stack>
+  return <div className="flex flex-col gap-1">{rows}</div>
 }, sameRows)
 
 const ConditionalDisplay = memo(function ConditionalDisplay({
@@ -95,13 +103,11 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
   src,
   dst,
   value,
-  bgt = 'normal',
 }: {
   conditional: Conditional
   src: string
   dst: string | null
   value: number
-  bgt?: CardBackgroundColor
 }) {
   const { header, fields } = conditional
   const { sheet, name } = conditional.metadata
@@ -117,7 +123,7 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
     [tag, src, dst]
   )
   return (
-    <CardThemed bgt={bgt}>
+    <div>
       {!!header && <HeaderDisplay header={header} />}
       <ConditionalSelector
         conditional={conditional}
@@ -126,10 +132,13 @@ const ConditionalDisplay = memo(function ConditionalDisplay({
       />
       {!!fields && (
         <TagContext.Provider value={newTag}>
-          <FieldsDisplay bgt={bgt} fields={fields} />
+          {/* Lines up with the text of the control that turns them on. */}
+          <div className="pl-6.5">
+            <FieldsDisplay fields={fields} />
+          </div>
         </TagContext.Provider>
       )}
-    </CardThemed>
+    </div>
   )
 })
 type ConditionalProps = {
@@ -151,7 +160,11 @@ function ConditionalSelector(props: ConditionalProps) {
 }
 function Badge({ children }: { children: ReactNode }) {
   if (!children) return null
-  return <SqBadge sx={{ ml: 1 }}>{children}</SqBadge>
+  return (
+    <span className="ml-1 inline-block rounded-sm bg-accent px-1.5 text-[0.8125rem] text-accent-foreground tabular-nums">
+      {children}
+    </span>
+  )
 }
 
 // Static labels are independent of live formula values. Only functions need
@@ -166,39 +179,42 @@ function useConditionalText({ label, badge }: Conditional) {
   })
 }
 
-/** Most conditionals are off, so only those that are on get a fill. */
-const switchStyle = (on: boolean) =>
-  ({
-    variant: on ? 'contained' : 'outlined',
-    color: on ? 'success' : 'inherit',
-    sx: {
-      borderRadius: 0,
-      borderColor: 'secondary.main',
-      minHeight: { xs: 44, sm: 0 },
-    },
-  }) as const
+const controlClass =
+  'flex w-full items-center gap-2.5 rounded-md text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring min-h-9 pointer-coarse:min-h-11'
 
 function BoolConditional({ conditional, setValue, value }: ConditionalProps) {
   const text = useConditionalText(conditional)
   if (!text) return null
 
-  const { label: labelEle, badge: badgeEle } = text(value)
+  const { label, badge } = text(value)
+  const on = !!value
   return (
-    <Button
-      fullWidth
-      size="small"
-      {...switchStyle(!!value)}
-      aria-pressed={!!value}
+    <button
+      type="button"
+      className={cn(controlClass, 'group py-1', on && 'text-heading')}
+      aria-pressed={on}
       onClick={() => setValue(+!value)}
-      startIcon={value ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />}
     >
-      {labelEle} <Badge>{badgeEle}</Badge>
-    </Button>
+      <span
+        aria-hidden
+        className={cn(
+          'grid size-4 shrink-0 place-items-center rounded-sm border border-input group-hover:border-heading',
+          on && 'border-primary bg-primary text-primary-foreground'
+        )}
+      >
+        {on && <CheckIcon className="size-3.5" />}
+      </span>
+      <span className="min-w-0">
+        {label} <Badge>{badge}</Badge>
+      </span>
+    </button>
   )
 }
+
 function ListConditional({ conditional, setValue, value }: ConditionalProps) {
   const text = useConditionalText(conditional)
   const { list } = conditional.metadata as IListConditionalData
+  const [open, setOpen] = useState(false)
   if (!text) return null
 
   // 0 without an `unsetOption`, so only unset itself is the default.
@@ -208,37 +224,90 @@ function ListConditional({ conditional, setValue, value }: ConditionalProps) {
   const current = value === unsetIndex ? 0 : value
   const { label, badge } = text(current)
   return (
-    <DropdownButton
-      focusMenu
-      fullWidth
-      size="small"
-      {...switchStyle(!!current)}
-      title={
-        <>
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
+      <DropdownMenu.Trigger
+        className={cn(
+          controlClass,
+          'my-1 justify-between border border-input px-3 py-1 hover:border-heading',
+          current && 'text-heading'
+        )}
+        // Radix opens on press, which on a phone is also how a scroll starts.
+        onPointerDown={(event) => event.preventDefault()}
+        onClick={() => setOpen(true)}
+      >
+        <span className="min-w-0">
           {label} <Badge>{badge}</Badge>
-        </>
-      }
-    >
-      {/* Keep the default distinct from an explicit "0" option. */}
-      {() =>
-        [undefined, ...list].map((val, ind) => {
-          if (unsetIndex && !ind) return null
-          const optionValue = ind === unsetIndex ? 0 : ind
-          const option = text(optionValue)
-          return (
-            <MenuItem
-              key={val === undefined ? 'default' : `option:${val}`}
-              onClick={() => setValue(optionValue)}
-              selected={current === optionValue}
-              disabled={current === optionValue}
-            >
-              {option.label}
-              <Badge>{option.badge}</Badge>
-            </MenuItem>
+        </span>
+        <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
+      </DropdownMenu.Trigger>
+      {/* Options are only worked out for an open menu. */}
+      {open && (
+        <ConditionalMenu onTab={() => setOpen(false)}>
+          {[undefined, ...list].map((val, ind) => {
+            if (unsetIndex && !ind) return null
+            const optionValue = ind === unsetIndex ? 0 : ind
+            const option = text(optionValue)
+            const selected = current === optionValue
+            return (
+              <DropdownMenu.Item
+                // Keep the default distinct from an explicit "0" option.
+                key={val === undefined ? 'default' : `option:${val}`}
+                onSelect={() => setValue(optionValue)}
+                disabled={selected}
+                aria-current={selected || undefined}
+                className="flex min-h-9 cursor-default select-none items-center gap-2 rounded-sm px-2 py-1 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:text-heading pointer-coarse:min-h-11"
+              >
+                <span className="min-w-0 flex-1">
+                  {option.label}
+                  <Badge>{option.badge}</Badge>
+                </span>
+                {selected && <CheckIcon className="size-4 shrink-0" />}
+              </DropdownMenu.Item>
+            )
+          })}
+        </ConditionalMenu>
+      )}
+    </DropdownMenu.Root>
+  )
+}
+
+function ConditionalMenu({
+  onTab,
+  children,
+}: {
+  onTab: () => void
+  children: ReactNode
+}) {
+  const entered = useRef(false)
+  return (
+    <DropdownMenu.Portal>
+      <DropdownMenu.Content
+        align="start"
+        sideOffset={4}
+        collisionPadding={8}
+        // Above what is left of the MUI dialogs.
+        className="fade-in-0 z-[1500] max-h-[min(50vh,var(--radix-dropdown-menu-content-available-height))] min-w-(--radix-dropdown-menu-trigger-width) max-w-[calc(100vw-1rem)] animate-in overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-lg outline-none duration-150"
+        // Radix only starts at the first option if the keyboard opened the menu.
+        onFocus={({ target, currentTarget }) => {
+          if (entered.current || target !== currentTarget) return
+          entered.current = true
+          queueMicrotask(() =>
+            currentTarget
+              .querySelector<HTMLElement>(
+                '[role=menuitem]:not([data-disabled])'
+              )
+              ?.focus()
           )
-        })
-      }
-    </DropdownButton>
+        }}
+        onKeyDown={(event) => {
+          // Not for a dialog around it as well
+          if (event.key === 'Escape') event.stopPropagation()
+          if (event.key === 'Tab') onTab()
+        }}
+      >
+        {children}
+      </DropdownMenu.Content>
+    </DropdownMenu.Portal>
   )
 }
 
@@ -246,69 +315,100 @@ function NumConditional({ conditional, setValue, value }: ConditionalProps) {
   const text = useConditionalText(conditional)
   const inputId = useId()
   const { int_only, min, max } = conditional.metadata as INumConditionalData
+  // Follows the slider while it is dragged
+  const [draft, setDraft] = useState(value)
+  const [previous, setPrevious] = useState(value)
+  if (previous !== value) {
+    setPrevious(value)
+    setDraft(value)
+  }
   if (!text) return null
 
-  const { label: labelEle, badge: badgeEle } = text(value)
+  const { label, badge } = text(draft)
   if (typeof min === 'undefined' || typeof max === 'undefined')
     return (
-      <NumberInputLazy
-        id={inputId}
-        fullWidth
-        float={!int_only}
-        slotProps={{
-          htmlInput: { min, max },
-          input: {
-            startAdornment: labelEle && (
-              <Box component="label" htmlFor={inputId} sx={{ mr: 1 }}>
-                {labelEle}
-              </Box>
-            ),
-            endAdornment: <Badge>{badgeEle}</Badge>,
-          },
-        }}
-        value={value}
-        onChange={setValue}
-      />
+      <div className="flex items-center justify-between gap-3 py-1 text-sm">
+        <label htmlFor={inputId} className="min-w-0">
+          {label}
+        </label>
+        <NumberField
+          id={inputId}
+          float={!int_only}
+          min={min}
+          max={max}
+          value={value}
+          onChange={setValue}
+          className="w-28 shrink-0"
+          inputClassName="text-right"
+          end={
+            badge && (
+              <span className="shrink-0 pr-2">
+                <Badge>{badge}</Badge>
+              </span>
+            )
+          }
+        />
+      </div>
     )
   const labelId = `${inputId}-label`
   return (
-    <Box sx={{ px: 2 }}>
-      {(labelEle || badgeEle) && (
-        <Typography
-          component="div"
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-          }}
-        >
-          <div id={labelId}>{labelEle}</div> <Badge>{badgeEle}</Badge>
-        </Typography>
-      )}
-      <CondSlider
-        aria-labelledby={labelEle ? labelId : undefined}
-        max={max}
+    <div className="py-1 text-sm">
+      <div
+        className={cn('flex justify-between gap-3', !!value && 'text-heading')}
+      >
+        <div id={labelId}>{label}</div>
+        {badge ? (
+          <Badge>{badge}</Badge>
+        ) : (
+          <span className="tabular-nums">{draft}</span>
+        )}
+      </div>
+      <Slider
+        aria-labelledby={label ? labelId : undefined}
         min={min}
+        max={max}
         step={int_only ? 1 : 0.01}
-        value={value}
-        onChangeCommitted={(_e, v) => setValue(v)}
-        valueLabelDisplay="auto"
+        value={draft}
+        onDraft={setDraft}
+        onCommit={setValue}
       />
-    </Box>
+    </div>
   )
 }
-function CondSlider(props: Omit<SliderOwnProps<number>, 'onChange'>) {
-  const [innerValue, setInnerValue] = useState(props.value)
 
-  // Handle multiple sliders, currently only works in non strict mode
-  if (usePrev(props.value) !== props.value) {
-    setInnerValue(props.value)
-  }
-
+function Slider({
+  value,
+  onDraft,
+  onCommit,
+  ...props
+}: {
+  'aria-labelledby'?: string
+  min: number
+  max: number
+  step: number
+  value: number
+  onDraft: (value: number) => void
+  /** Once the slider is let go */
+  onCommit: (value: number) => void
+}) {
+  const ref = useRef<HTMLInputElement>(null)
+  const commit = useEffectEvent((next: number) => onCommit(next))
+  // React's `onChange` is the browser's `input` event, which follows a drag.
+  useEffect(() => {
+    const input = ref.current!
+    const onChange = () => commit(input.valueAsNumber)
+    input.addEventListener('change', onChange)
+    return () => input.removeEventListener('change', onChange)
+  }, [])
   return (
-    <Slider
+    <input
       {...props}
-      onChange={(_e, v) => setInnerValue(v)}
-      value={innerValue}
+      ref={ref}
+      type="range"
+      aria-valuenow={value}
+      value={value}
+      onChange={({ target }) => onDraft(target.valueAsNumber)}
+      className="h-6 w-full cursor-pointer accent-primary outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-11 rounded-sm"
     />
   )
 }

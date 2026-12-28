@@ -1,6 +1,3 @@
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import type { Theme } from '@mui/material'
-import { Box, ButtonBase } from '@mui/material'
 import type {
   StatParts,
   Tag,
@@ -14,6 +11,8 @@ import {
   statsIn,
 } from '@zenless-companion/game-opt/engine'
 import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
+import { cn } from 'cn'
+import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,36 +20,9 @@ import type { NestedStats, StatLabel } from '../context'
 import { NestedStatsContext, StatSourceNameContext } from '../context'
 import type { FormulaStat } from '../types'
 
-const rowStyle = {
-  display: 'flex',
-  justifyContent: 'flex-start',
-  width: '100%',
-  minHeight: 32,
-  gap: 0.5,
-  font: 'inherit',
-  textAlign: 'left',
-  borderRadius: 1,
-  '@media (hover: hover)': { '&:hover': { backgroundColor: 'action.hover' } },
-  '@media (pointer: coarse)': { minHeight: 44 },
-  '&.Mui-focusVisible': { outline: '2px solid currentColor' },
-}
-// Each level is indented, but little enough to leave room on a phone.
-const contentStyle = {
-  listStyle: 'none',
-  m: 0,
-  ml: { xs: 1, sm: 1.5 },
-  mb: 1,
-  pl: { xs: 1, sm: 1.5 },
-  borderLeft: (theme: Theme) => `1px solid ${theme.palette.divider}`,
-}
-const lineStyle = {
-  display: 'flex',
-  justifyContent: 'space-between',
-  gap: 2,
-  py: 0.25,
-}
-const valueStyle = { flexShrink: 0, ml: 'auto' }
-const summaryStyle = { ...lineStyle, opacity: 0.7 }
+const lineClass = 'flex justify-between gap-4 py-1'
+const summaryClass = cn(lineClass, 'text-muted-foreground')
+const valueClass = 'ml-auto shrink-0 text-heading'
 
 const tagId = (tag: Tag) => JSON.stringify(tag)
 
@@ -82,33 +54,35 @@ export function ExpandableRow({
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <Box>
-      <ButtonBase
-        sx={rowStyle}
+    <div>
+      <button
+        type="button"
+        className="flex min-h-8 w-full items-center gap-1 rounded-sm text-left outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
       >
-        <ExpandMoreIcon
-          fontSize="small"
-          sx={{ transform: open ? undefined : 'rotate(-90deg)' }}
+        <ChevronDownIcon
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground',
+            !open && '-rotate-90'
+          )}
         />
         <span>{label}</span>
         {value !== undefined && (
           <>
             {' '}
-            <Box component="span" sx={valueStyle}>
-              {value}
-            </Box>
+            <span className={valueClass}>{value}</span>
           </>
         )}
-      </ButtonBase>
+      </button>
       {open && (
-        <Box component="ul" id={id} sx={contentStyle}>
+        // Little enough of an indent to leave room on a phone
+        <ul id={id} className="mb-2 ml-2 border-l pl-2 sm:pl-3">
           {children}
-        </Box>
+        </ul>
       )}
-    </Box>
+    </div>
   )
 }
 
@@ -191,9 +165,9 @@ function SumOfTerms({ trace, format }: { trace: TraceStat; format: Format }) {
   const { terms, limits, total } = useMemo(() => statBreakdown(trace), [trace])
   if (!terms.length)
     return (
-      <Box component="li" sx={summaryStyle}>
+      <li className={summaryClass}>
         <span>{t('statSources.none')}</span>
-      </Box>
+      </li>
     )
   return (
     <>
@@ -202,7 +176,7 @@ function SumOfTerms({ trace, format }: { trace: TraceStat; format: Format }) {
         <Line
           label={t('statSources.total')}
           value={format(total)}
-          style={summaryStyle}
+          className={summaryClass}
         />
       )}
       {limits.map(({ op, val }) => (
@@ -210,7 +184,7 @@ function SumOfTerms({ trace, format }: { trace: TraceStat; format: Format }) {
           key={op}
           label={t(op === 'min' ? 'statSources.cap' : 'statSources.minimum')}
           value={format(val)}
-          style={summaryStyle}
+          className={summaryClass}
         />
       ))}
     </>
@@ -327,12 +301,12 @@ function linesOf(
 function Line({
   label,
   value,
-  style = lineStyle,
+  className = lineClass,
   children,
 }: {
   label: ReactNode
   value: string
-  style?: typeof lineStyle
+  className?: string
   children?: ReactNode
 }) {
   if (children)
@@ -344,12 +318,10 @@ function Line({
       </li>
     )
   return (
-    <Box component="li" sx={style}>
+    <li className={className}>
       <span>{label}</span>
-      <Box component="span" sx={valueStyle}>
-        {value}
-      </Box>
-    </Box>
+      <span className={valueClass}>{value}</span>
+    </li>
   )
 }
 

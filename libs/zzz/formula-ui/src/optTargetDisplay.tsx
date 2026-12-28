@@ -1,5 +1,3 @@
-import HelpIcon from '@mui/icons-material/Help'
-import { Box, Typography, useTheme } from '@mui/material'
 import { ImgIcon } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import type { Read } from '@zenless-companion/game-opt/engine'
@@ -20,6 +18,8 @@ import {
   isMember,
   lookupFormulaRef,
 } from '@zenless-companion/zzz/formula'
+import { cn } from 'cn'
+import { CircleQuestionMarkIcon } from 'lucide-react'
 import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
@@ -27,6 +27,7 @@ import { withLiveAttribute } from './catalogListing'
 import { abilityLabelParts } from './char/abilityFormulaLabels'
 import type { TalentSheetElementKey } from './char/consts'
 import { damageTypeKeysMap } from './char/util'
+import { attributeTextClass } from './components/AttributeText'
 import { TagTitle } from './components/TagTitle'
 import {
   dynamicAttribute,
@@ -69,7 +70,6 @@ export const OptTargetSelectedLabel = memo(function OptTargetSelectedLabel({
 export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
   // Resolves the ability names that `abilityLabelParts` reads
   useTranslation(`char_${key}_gen`)
-  const { palette } = useTheme()
   const dynamic = useMemo(
     () => (calc ? dynamicAttribute(key, calc) : undefined),
     [key, calc]
@@ -94,7 +94,7 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
       return (
         <>
           <ImgIcon src={commonDefIcon(`${parts.skill}Flat`)} size={1.25} />
-          <span style={{ color: variant ? palette[variant].main : undefined }}>
+          <span className={variant ? attributeTextClass[variant] : undefined}>
             {parts.name}
             {parts.hitLabel && (
               <>
@@ -107,7 +107,7 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
         </>
       )
     },
-    [key, dynamic, palette]
+    [key, dynamic]
   )
 }
 
@@ -142,101 +142,47 @@ function AbilityOptTargetLabel({
   const hitLabel = parts.hitLabel ?? null
   const damageType2Label = tag.damageType2 && damageTypeKeysMap[tag.damageType2]
   const iconSize = inline ? 1.1 : 1.25
-  const colorSx = variant ? { color: `${variant}.main` } : undefined
+  const color = variant && attributeTextClass[variant]
 
   if (inline) {
     return (
-      <Box
-        sx={{
-          display: 'inline-flex',
-          gap: 0.75,
-          alignItems: 'center',
-          minWidth: 0,
-          overflow: 'hidden',
-          ...colorSx,
-        }}
+      <span
+        className={cn(
+          'inline-flex min-w-0 items-center gap-1.5 overflow-hidden text-sm',
+          color
+        )}
       >
         <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={iconSize} />
-        <Typography
-          component="span"
-          variant="body2"
-          sx={{
-            minWidth: 0,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: { sm: 'nowrap' },
-            // Phones have room for two short lines, but not for the category
-            display: { xs: '-webkit-box', sm: 'block' },
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: 'vertical',
-          }}
-        >
+        {/* Phones have room for two short lines, but not for the category. */}
+        <span className="line-clamp-2 min-w-0 sm:line-clamp-1">
           {abilityName}
-          <Typography
-            component="span"
-            variant="body2"
-            sx={{
-              display: { xs: 'none', sm: 'inline' },
-              color: 'text.secondary',
-            }}
-          >
+          <span className="hidden text-muted-foreground sm:inline">
             {' · '}
             {skillName}
-          </Typography>
-        </Typography>
+          </span>
+        </span>
         {(hitLabel || damageType2Label) && (
-          <Typography
-            component="span"
-            variant="body2"
-            sx={{
-              flexShrink: 0,
-              maxWidth: '65%',
-              whiteSpace: 'normal',
-              overflowWrap: 'anywhere',
-              color: 'text.primary',
-            }}
-          >
+          <span className="max-w-[65%] shrink-0 whitespace-normal text-foreground [overflow-wrap:anywhere]">
             {' '}
             {[hitLabel, damageType2Label].filter(Boolean).join(' · ')}
-          </Typography>
+          </span>
         )}
-      </Box>
+      </span>
     )
   }
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        gap: 1,
-        alignItems: 'center',
-        minWidth: 0,
-        ...colorSx,
-      }}
-    >
+    <div className={cn('flex min-w-0 items-center gap-2', color)}>
       <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={iconSize} />
-      <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <Typography
-          component="span"
-          variant="body2"
-          sx={{ overflowWrap: 'anywhere' }}
-        >
-          {abilityName}
-        </Typography>
-        <Typography
-          component="span"
-          variant="caption"
-          sx={{
-            color: 'text.secondary',
-            overflowWrap: 'anywhere',
-          }}
-        >
+      <div className="flex min-w-0 flex-col text-sm [overflow-wrap:anywhere]">
+        <span>{abilityName}</span>
+        <span className="text-[0.8125rem] text-muted-foreground">
           {skillName}
           {hitLabel && ` · ${hitLabel}`}
           {damageType2Label && ` · ${damageType2Label}`}
-        </Typography>
-      </Box>
-    </Box>
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -272,14 +218,13 @@ export function OptTargetDebugHelp({
   if (!shouldShowDevComponents || !calcRead) return null
 
   return (
-    <HelpIcon
-      fontSize="small"
+    <CircleQuestionMarkIcon
       aria-label="Debug optimization target formula"
       onClick={(e) => {
         e.stopPropagation()
         setDebugTarget?.(calcRead, tag)
       }}
-      sx={{ flexShrink: 0, cursor: 'pointer' }}
+      className="size-5 shrink-0 cursor-pointer"
     />
   )
 }

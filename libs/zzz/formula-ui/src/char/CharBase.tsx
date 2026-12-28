@@ -1,4 +1,3 @@
-import { ColorText } from '@zenless-companion/common/ui'
 import type { TagField } from '@zenless-companion/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
@@ -7,6 +6,7 @@ import {
 } from '@zenless-companion/zzz/consts'
 import { own, specificDmgTypeKeys } from '@zenless-companion/zzz/formula'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
+import { AttributeText } from '../components/AttributeText'
 import { st, trans } from '../sheetTranslate'
 import { damageTypeKeysMap } from './util'
 export const charBaseUiSheet: TagField[] = (
@@ -54,10 +54,10 @@ charBaseUiSheet.push(
             ...(damageType1 && { damageType1 }),
           },
           title: (
-            <ColorText color={attribute}>
+            <AttributeText attribute={attribute}>
               {elementalData[attribute]}{' '}
               {damageType1 && `${damageTypeKeysMap[damageType1]} `}Damage
-            </ColorText>
+            </AttributeText>
           ),
         })
       )
@@ -72,7 +72,11 @@ charBaseUiSheet.push(
         attribute: attr,
         name: 'sheerDmgInst',
       },
-      title: <ColorText color={attr}>{elementalData[attr]} Damage</ColorText>,
+      title: (
+        <AttributeText attribute={attr}>
+          {elementalData[attr]} Damage
+        </AttributeText>
+      ),
     })
   ),
   ...allAttributeKeys.map(
@@ -86,7 +90,9 @@ charBaseUiSheet.push(
         name: 'anomalyDmgInst',
       },
       title: (
-        <ColorText color={attr}>{elementalData[attr]} Anomaly Damage</ColorText>
+        <AttributeText attribute={attr}>
+          {elementalData[attr]} Anomaly Damage
+        </AttributeText>
       ),
     })
   ),
@@ -102,10 +108,10 @@ charBaseUiSheet.push(
         name: `disorderDmgInst_${attr}`,
       },
       title: (
-        <ColorText color={attr_withoutFrost}>
+        <AttributeText attribute={attr_withoutFrost}>
           {attr === 'frost' ? 'Frost' : elementalData[attr_withoutFrost]}{' '}
           Disorder Damage
-        </ColorText>
+        </AttributeText>
       ),
     }
   }),
@@ -124,11 +130,11 @@ charBaseUiSheet.push(
         name: `vortexDmgInst_${attr}`,
       },
       title: (
-        <ColorText color={attr_withoutFrost}>
+        <AttributeText attribute={attr_withoutFrost}>
           {st('anomalyTiming.vortexDamage', {
             attribute: `$t(attributes.${attr})`,
           })}
-        </ColorText>
+        </AttributeText>
       ),
     }
   }),
@@ -142,9 +148,9 @@ charBaseUiSheet.push(
         name: 'anomalyBuildupInst',
       },
       title: (
-        <ColorText color={attr}>
+        <AttributeText attribute={attr}>
           {elementalData[attr]} Anomaly Buildup
-        </ColorText>
+        </AttributeText>
       ),
     })
   ),

@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { valueString } from '@zenless-companion/common/util'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import { read } from '@zenless-companion/pando/engine'
@@ -91,9 +90,9 @@ export function AttributionField({
         {agentOptions(options)}
       </VelinaSelect>
       {warn && !choice && (
-        <Box component="span" sx={{ display: 'block', color: 'warning.main' }}>
+        <span className="block text-rank-s">
           {t('windAbloomMissingContributor')}
-        </Box>
+        </span>
       )}
     </>
   )
@@ -116,13 +115,7 @@ function VortexDamage({
   const hit = rows
     .find(({ entry }) => entry.name === `vortexDmgInst_${attribute}`)
     ?.reads.get('anomalyDmg')
-  return member && hit ? (
-    <Box component="span" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      {valueString(member.compute(hit).val)}
-    </Box>
-  ) : (
-    '—'
-  )
+  return member && hit ? valueString(member.compute(hit).val) : '—'
 }
 
 export const vortexAttributionDocument: Document = {

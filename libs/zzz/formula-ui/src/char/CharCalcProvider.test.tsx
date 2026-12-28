@@ -45,7 +45,7 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
@@ -61,7 +61,12 @@ import yidhariLabels from '../../../localization/assets/locales/en/char_Yidhari.
 import zhaoLabels from '../../../localization/assets/locales/en/char_Zhao.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
-import { addSourceNames, hitTag, openRenderedPanel } from '../formulaTestUtils'
+import {
+  addSourceNames,
+  hitTag,
+  openRenderedPanel,
+  stubLongText,
+} from '../formulaTestUtils'
 import {
   ResolvedOptTargetProvider,
   useCharCatalogRows,
@@ -972,6 +977,11 @@ it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloo
 it('hovers a collapsed description without a React commit and still expands on click', async () => {
   await loadTeamSheets(['Anby'], [])
   const { wrapper } = setup()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  stubLongText()
   const onRender = vi.fn()
   const view = render(
     <Profiler id="description" onRender={onRender}>
@@ -987,7 +997,10 @@ it('hovers a collapsed description without a React commit and still expands on c
   fireEvent.mouseOver(text)
   fireEvent.mouseOut(text)
   expect(onRender).not.toHaveBeenCalled()
-  fireEvent.click(text)
+  const toggle = view.getByRole('button', { name: 'Full text' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
   expect(onRender).toHaveBeenCalled()
 })
 

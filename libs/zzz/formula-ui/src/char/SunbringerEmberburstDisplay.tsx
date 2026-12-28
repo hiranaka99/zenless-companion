@@ -1,21 +1,4 @@
-import AddIcon from '@mui/icons-material/Add'
-import RemoveIcon from '@mui/icons-material/Remove'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import {
-  Box,
-  Button,
-  FormControlLabel,
-  IconButton,
-  Radio,
-  RadioGroup,
-  Stack,
-  Typography,
-} from '@mui/material'
-import {
-  CardThemed,
-  ImgIcon,
-  NumberInputLazy,
-} from '@zenless-companion/common/ui'
+import { ImgIcon } from '@zenless-companion/common/ui'
 import type {
   IConditionalData,
   INumConditionalData,
@@ -24,6 +7,7 @@ import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   FieldDisplayList,
+  NumberField,
   TagFieldDisplay,
 } from '@zenless-companion/game-opt/sheet-ui'
 import {
@@ -34,7 +18,14 @@ import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
 import { allSkillKeys } from '@zenless-companion/zzz/consts'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import * as Sunbringer from '@zenless-companion/zzz/formula/meta/char/Sunbringer'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from '@zenless-companion/zzz/kit/radio-group'
 import dm from '@zenless-companion/zzz/stats/char/Sunbringer'
+import { cn } from 'cn'
+import { MinusIcon, PlusIcon, RotateCcwIcon } from 'lucide-react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -103,80 +94,42 @@ export function SunbringerEmberburstDisplay() {
   }
 
   return (
-    <Stack spacing={1}>
-      <CardThemed>
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            columnGap: 3,
-            rowGap: 1,
-            px: 2,
-            py: 1.5,
-          }}
-        >
-          <Typography
-            variant="body2"
-            sx={{
-              flex: '1 1 16rem',
-              maxWidth: '72ch',
-              color: 'text.secondary',
-              textWrap: 'pretty',
-            }}
-          >
+    <div className="flex flex-col gap-4">
+      <section className="rounded-lg bg-card px-4 py-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+          <p className="max-w-[72ch] flex-[1_1_16rem] text-pretty text-muted-foreground text-sm">
             {ui('desc')}
-          </Typography>
+          </p>
           <Button
-            size="small"
-            color="secondary"
-            startIcon={<RestartAltIcon />}
+            variant="outline"
             disabled={!filledInputs.length}
             onClick={reset}
-            sx={{ flexShrink: 0, ml: 'auto' }}
+            className="ml-auto pointer-coarse:h-11"
           >
+            <RotateCcwIcon />
             {ui('reset')}
           </Button>
-        </Box>
-        <FieldDisplayList bgt="normal" sx={{ borderRadius: 0 }}>
-          <TagFieldDisplay
-            field={sunbringerEmberburstField}
-            showZero
-            rowSx={{
-              px: 2,
-              py: 1,
-              '& .MuiTypography-root': {
-                fontWeight: 700,
-                fontVariantNumeric: 'tabular-nums',
-              },
-            }}
-          />
-        </FieldDisplayList>
+        </div>
+        <div className="mt-2 border-t pt-1">
+          <FieldDisplayList>
+            <TagFieldDisplay
+              field={sunbringerEmberburstField}
+              showZero
+              rowClassName="py-2 font-semibold text-base text-heading"
+            />
+          </FieldDisplayList>
+        </div>
         {mindscape >= 2 && (
-          <Box
-            component="ul"
-            sx={{
-              m: 0,
-              px: 2,
-              py: 1.25,
-              listStyle: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 0.25,
-              color: 'text.secondary',
-              typography: 'body2',
-            }}
-          >
+          <ul className="flex flex-col gap-0.5 text-muted-foreground text-sm">
             <li>{ui('m2Note', { pct: toPercent(dm.m2.embermark_bonus_) })}</li>
             {mindscape >= 6 && (
               <li>{ui('m6Note', { pct: toPercent(dm.m6.embermark_) })}</li>
             )}
-          </Box>
+          </ul>
         )}
-      </CardThemed>
+      </section>
 
-      <CardThemed>
+      <section className="rounded-lg bg-card px-4 py-3">
         <CharMechanicsSectionHeader
           wrap
           iconSrc={commonDefIcon('coreFlat')}
@@ -218,10 +171,10 @@ export function SunbringerEmberburstDisplay() {
             </InputGroup>
           )}
         </GroupGrid>
-      </CardThemed>
+      </section>
 
       {mindscape >= 2 ? (
-        <CardThemed>
+        <section className="rounded-lg bg-card px-4 py-3">
           <CharMechanicsSectionHeader
             wrap
             iconSrc={mindscapeDefIcon(2)}
@@ -241,63 +194,32 @@ export function SunbringerEmberburstDisplay() {
               </InputGroup>
             ))}
           </GroupColumns>
-        </CardThemed>
+        </section>
       ) : (
-        <Typography
-          variant="body2"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            px: 2,
-            py: 0.5,
-            color: 'text.secondary',
-          }}
-        >
+        <p className="flex items-center gap-2 px-4 text-muted-foreground text-sm">
           <ImgIcon src={mindscapeDefIcon(2)} size={1.25} alt="" />
           {ui('m2Locked', { pct: toPercent(dm.m2.embermark_) })}
-        </Typography>
+        </p>
       )}
-    </Stack>
+    </div>
   )
 }
-
-const groupColumnWidth = '18rem'
 
 /** Lays a few input groups out side by side, sharing the width of the card */
 function GroupGrid({ children }: { children: ReactNode }) {
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${groupColumnWidth}), 1fr))`,
-        alignItems: 'start',
-        columnGap: 4,
-        rowGap: 3,
-        px: 2,
-        pt: 2,
-        pb: 1.5,
-      }}
-    >
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] items-start gap-x-8 gap-y-6 pt-3">
       {children}
-    </Box>
+    </div>
   )
 }
 
 /** Packs many input groups of uneven length into balanced columns, read top to bottom */
 function GroupColumns({ children }: { children: ReactNode }) {
   return (
-    <Box
-      sx={{
-        columnWidth: groupColumnWidth,
-        columnGap: 4,
-        px: 2,
-        pt: 2,
-        '& > section': { breakInside: 'avoid', pb: 3 },
-      }}
-    >
+    <div className="columns-2xs gap-x-8 pt-3 [&>section]:break-inside-avoid [&>section]:pb-6">
       {children}
-    </Box>
+    </div>
   )
 }
 
@@ -315,42 +237,21 @@ function InputGroup({
 }) {
   const titleId = useId()
   return (
-    <Box component="section" aria-labelledby={titleId} sx={{ minWidth: 0 }}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1.5,
-          minHeight: 28,
-          pb: 0.5,
-        }}
-      >
-        <Typography
+    <section aria-labelledby={titleId} className="min-w-0 text-sm">
+      <div className="flex min-h-7 items-center justify-between gap-3 pb-1">
+        <h4
           id={titleId}
-          variant="subtitle2"
-          component="h4"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.75,
-            fontWeight: 700,
-          }}
+          className="flex items-center gap-1.5 font-semibold text-heading"
         >
           {iconSrc && <ImgIcon src={iconSrc} size={1.25} alt="" />}
           {title}
-        </Typography>
+        </h4>
         {detail && (
-          <Typography
-            variant="body2"
-            sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}
-          >
-            {detail}
-          </Typography>
+          <p className="whitespace-nowrap text-muted-foreground">{detail}</p>
         )}
-      </Box>
+      </div>
       {children}
-    </Box>
+    </section>
   )
 }
 
@@ -365,28 +266,12 @@ function InputRow({
   children: ReactNode
 }) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        columnGap: 1.5,
-        rowGap: 0.5,
-        minHeight: 44,
-        py: 0.5,
-        borderTop: '1px solid',
-        borderColor: 'divider',
-      }}
-    >
-      <Typography
-        id={labelId}
-        variant="body2"
-        sx={{ flex: '1 1 8rem', minWidth: 0, textWrap: 'pretty' }}
-      >
+    <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-t py-1">
+      <div id={labelId} className="min-w-0 flex-[1_1_8rem] text-pretty">
         {label}
-      </Typography>
-      <Box sx={{ flexShrink: 0, ml: 'auto' }}>{children}</Box>
-    </Box>
+      </div>
+      <div className="ml-auto shrink-0">{children}</div>
+    </div>
   )
 }
 
@@ -398,10 +283,7 @@ function AbilityName({ skill, ability }: { skill: SkillKey; ability: string }) {
   if (!rest) return name
   return (
     <>
-      <Box component="span" sx={{ color: 'text.secondary' }}>
-        {kind}
-      </Box>{' '}
-      {rest}
+      <span className="text-muted-foreground">{kind}</span> {rest}
     </>
   )
 }
@@ -442,63 +324,41 @@ function NumberRow({
   function stepButton(by: -1 | 1) {
     const fewer = by === -1
     return (
-      <IconButton
-        size="small"
+      <button
+        type="button"
         tabIndex={-1}
         aria-label={t(fewer ? 'emberburstUi.fewer' : 'emberburstUi.more')}
         aria-describedby={labelId}
         disabled={fewer && !filled}
         onClick={() => step(by)}
-        sx={{ p: 0.75 }}
+        className="grid h-full w-8 shrink-0 place-items-center text-muted-foreground hover:text-heading disabled:pointer-events-none disabled:opacity-40 pointer-coarse:w-11"
       >
-        {fewer ? <RemoveIcon fontSize="small" /> : <AddIcon fontSize="small" />}
-      </IconButton>
+        {fewer ? (
+          <MinusIcon className="size-4" />
+        ) : (
+          <PlusIcon className="size-4" />
+        )}
+      </button>
     )
   }
 
   return (
     <InputRow labelId={labelId} label={label}>
-      <NumberInputLazy
+      <NumberField
         value={value}
         onChange={setValue}
         float={!isCount}
-        size="small"
-        slotProps={{
-          htmlInput: {
-            min: metadata.min,
-            'aria-labelledby': labelId,
-            onKeyDown: isCount ? onKeyDown : undefined,
-          },
-          input: isCount
-            ? {
-                startAdornment: stepButton(-1),
-                endAdornment: stepButton(1),
-              }
-            : undefined,
-        }}
-        sx={[
-          {
-            ...(isCount && { '& .MuiOutlinedInput-root': { px: 0.25 } }),
-            '& .MuiOutlinedInput-input': {
-              width: isCount ? '2rem' : '5.5rem',
-              px: isCount ? 0 : 1.25,
-              py: 0.75,
-              textAlign: isCount ? 'center' : 'right',
-              fontVariantNumeric: 'tabular-nums',
-              color: 'text.secondary',
-            },
-          },
-          // A filled row stands out by weight and brightness as well as by colour
-          filled && {
-            '& .MuiOutlinedInput-input': {
-              color: 'text.primary',
-              fontWeight: 700,
-            },
-            '& .MuiOutlinedInput-notchedOutline': {
-              borderColor: 'success.main',
-            },
-          },
-        ]}
+        min={metadata.min}
+        aria-labelledby={labelId}
+        onKeyDown={isCount ? onKeyDown : undefined}
+        start={isCount && stepButton(-1)}
+        end={isCount && stepButton(1)}
+        className={cn(filled && 'border-heading')}
+        // A filled row stands out by weight as well as by colour
+        inputClassName={cn(
+          isCount ? 'w-8 px-0 text-center' : 'w-24 text-right',
+          filled ? 'font-semibold text-heading' : 'text-muted-foreground'
+        )}
       />
     </InputRow>
   )
@@ -509,20 +369,15 @@ function M4BonusPicker() {
   const labelId = useId()
   const [value, setValue] = useConditionalValue(cond.devoteesPhantom)
   return (
-    <Box
-      sx={{
-        pt: 1,
-        borderTop: '1px solid',
-        borderColor: 'divider',
-      }}
-    >
-      <Typography id={labelId} variant="body2" sx={{ color: 'text.secondary' }}>
+    <div className="border-t pt-2">
+      <p id={labelId} className="text-muted-foreground">
         {ui('m4Label')}
-      </Typography>
+      </p>
       <RadioGroup
         aria-labelledby={labelId}
-        value={value}
-        onChange={(_, newValue) => setValue(Number(newValue))}
+        value={String(value)}
+        onValueChange={(newValue) => setValue(Number(newValue))}
+        className="mt-1 gap-0"
       >
         <M4BonusOption value={0} label={ui('m4None')} />
         {cond.devoteesPhantom.list.map((option, index) => (
@@ -533,22 +388,18 @@ function M4BonusPicker() {
           />
         ))}
       </RadioGroup>
-    </Box>
+    </div>
   )
 }
 
 function M4BonusOption({ value, label }: { value: number; label: ReactNode }) {
+  const id = useId()
   return (
-    <FormControlLabel
-      value={value}
-      control={<Radio size="small" />}
-      label={label}
-      slotProps={{ typography: { variant: 'body2' } }}
-      sx={{
-        mr: 0,
-        alignItems: 'flex-start',
-        '& .MuiTypography-root': { pt: 1 },
-      }}
-    />
+    <div className="flex min-h-9 items-center gap-2.5 pointer-coarse:min-h-11">
+      <RadioGroupItem id={id} value={String(value)} />
+      <label htmlFor={id} className="flex-1 cursor-pointer py-1">
+        {label}
+      </label>
+    </div>
   )
 }

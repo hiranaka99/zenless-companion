@@ -1,4 +1,3 @@
-import { Stack, Typography } from '@mui/material'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   type Conditional,
@@ -61,22 +60,20 @@ function BangbooSkill({
   const { t } = useTranslation('page_optimize')
   const { names } = useCharacterNames()
   return (
-    <Stack spacing={1}>
-      <Typography variant="subtitle1" component="h4">
-        {title}
-      </Typography>
+    <div className="flex flex-col gap-2">
+      <h4 className="font-semibold text-heading">{title}</h4>
       {documents.map((document, i) =>
         document.type === 'fields' ? (
           reachedTag && (
             <TagContext.Provider key={i} value={reachedTag}>
               {agents.length < settings.members.length && (
-                <Typography variant="body2">
+                <p className="text-muted-foreground text-sm">
                   {t('bangboo.onlyFor', {
                     names: agents.map((key) => names[key]),
                   })}
-                </Typography>
+                </p>
               )}
-              <DocumentDisplay document={document} bgt="light" />
+              <DocumentDisplay document={document} />
             </TagContext.Provider>
           )
         ) : document.type === 'conditional' ? (
@@ -94,11 +91,10 @@ function BangbooSkill({
             document={document}
             typoVariant="body2"
             collapse
-            bgt="light"
           />
         )
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -138,7 +134,7 @@ function MemberConditional({
     <TagContext.Provider value={tag}>
       <ConditionalValuesContext.Provider value={values}>
         <SetConditionalContext.Provider value={set}>
-          <DocumentDisplay document={document} bgt="light" />
+          <DocumentDisplay document={document} />
         </SetConditionalContext.Provider>
       </ConditionalValuesContext.Provider>
     </TagContext.Provider>

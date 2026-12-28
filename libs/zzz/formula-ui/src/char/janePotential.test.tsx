@@ -8,7 +8,7 @@ it('shows only Assault CRIT DMG in Jane’s Potential card at Lv. 2', () => {
   const view = renderSheet('Jane', { potential: 2 })
   const card = view
     .getByRole('heading', { name: 'Potential' })
-    .closest('.MuiCard-root')!
+    .closest('section')!
   const rows = [...card.querySelectorAll('li')].map((row) => ({
     section: section(view, row),
     text: row.textContent!.trim(),

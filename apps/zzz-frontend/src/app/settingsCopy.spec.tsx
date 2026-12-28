@@ -42,6 +42,7 @@ async function fillSlot(slot: ZzzDatabase['dbIndex']) {
     slot === 1 ? new DBLocalStorage(localStorage) : new SandboxStorage()
   )
   db.chars.getOrCreate('Billy')
+  db.plans.receive([{ agent: 'Billy', level: 60, promotion: 5 }], false)
   db.accountData.receive({
     version: 1,
     interKnotLevel: 60,
@@ -774,6 +775,7 @@ it.each([
       'zzz_display_character',
       'zzz_display_disc',
       'zzz_display_wengine',
+      'zzz_plans',
       'zzz_pullHistory',
     ]
     expect(Object.keys(stored).sort()).toEqual(

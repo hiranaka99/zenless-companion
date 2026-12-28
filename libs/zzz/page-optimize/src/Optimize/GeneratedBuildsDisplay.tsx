@@ -1,4 +1,4 @@
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue, valueString } from '@zenless-companion/common/util'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import {
   countStunned,
@@ -59,7 +59,6 @@ import {
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, useChangeTexts } from './EquipBuild'
 import type { PreviousSearch } from './EquipReview'
-import { groupedValue } from './format'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { IconButton } from './IconButton'
 import { type Pin, PinButton } from './PinButton'

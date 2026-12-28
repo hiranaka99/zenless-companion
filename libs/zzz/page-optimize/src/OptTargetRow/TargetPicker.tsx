@@ -1,4 +1,4 @@
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import { isSkillKey } from '@zenless-companion/zzz/consts'
 import type { FormulaRef } from '@zenless-companion/zzz/db'
 import {
@@ -77,7 +77,7 @@ export function TargetPicker({
       const ref = refFromJoinedRow(row, dim)
       const read = ref && row.reads.get(ref.dim)
       if (!read) return []
-      const value = valueString(
+      const value = groupedValue(
         equippedValue(read) ?? 0,
         getUnitStr(read.tag.q ?? '')
       )

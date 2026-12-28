@@ -1,4 +1,8 @@
-import { type Unit, valueString } from '@zenless-companion/common/util'
+import {
+  groupedValue,
+  type Unit,
+  valueString,
+} from '@zenless-companion/common/util'
 import { isBetter, relativeGain } from '@zenless-companion/zzz/solver'
 import type { ReactNode } from 'react'
 
@@ -34,7 +38,7 @@ export function Gain({
  * both values, which can't be mistaken for one.
  */
 function gainText(value: number, current: number, unit: Unit) {
-  if (!current) return `${valueString(0, unit)} → ${valueString(value, unit)}`
+  if (!current) return `${groupedValue(0, unit)} → ${groupedValue(value, unit)}`
   const gain = relativeGain(value, current)
   const text = valueString(gain, '%', 1)
   // A small change isn't none.

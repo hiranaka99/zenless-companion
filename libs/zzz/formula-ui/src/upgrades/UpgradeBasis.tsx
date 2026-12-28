@@ -1,4 +1,4 @@
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BangbooEffect,
@@ -60,7 +60,7 @@ export function UpgradeBasis({
                 t={t}
                 i18nKey="basis.now"
                 values={{
-                  value: valueString(current, targetUnit(target)),
+                  value: groupedValue(current, targetUnit(target)),
                 }}
               />
             </>

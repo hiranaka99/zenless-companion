@@ -1,18 +1,12 @@
 import {
   getUnitStr,
+  groupedValue,
   type Unit,
-  valueString,
 } from '@zenless-companion/common/util'
 import {
   type DiscMainStatKey,
   statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
-
-/** `valueString` with thousands separators, for the values of builds. */
-export const groupedValue = (value: number, unit?: Unit) =>
-  valueString(value, unit).replace(/\d+/, (whole) =>
-    Number(whole).toLocaleString('en')
-  )
 
 /** A final stat. Every percentage has one decimal, so that columns line up. */
 export const statValue = (value: number, unit?: Unit) =>

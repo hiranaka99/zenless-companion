@@ -1,4 +1,4 @@
-import { getUnitStr } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   getSecondStat,
@@ -28,7 +28,6 @@ import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'
 import { useTargetAgent } from '../targetChoice'
-import { groupedValue } from './format'
 import { statLimitLabel } from './statLimits'
 
 /**

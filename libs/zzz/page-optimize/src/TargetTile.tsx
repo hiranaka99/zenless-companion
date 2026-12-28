@@ -1,3 +1,4 @@
+import { groupedValue } from '@zenless-companion/common/util'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import {
   OptTargetLabel,
@@ -13,7 +14,6 @@ import { cn } from 'cn'
 import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
-import { groupedValue } from './Optimize/format'
 import { EquippedSecondStat } from './Optimize/SecondStat'
 import { useTargetName } from './OptTargetRow/useTargetHits'
 import {

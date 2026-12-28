@@ -1,4 +1,4 @@
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipPlan,
@@ -26,7 +26,6 @@ import { cn } from 'cn'
 import { type CSSProperties, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './BuildSummary'
-import { groupedValue } from './format'
 
 type SideOf<Value> = { before: Value; after: Value }
 type AgentChange = { key: CharacterKey; setup: SideOf<AgentSetup> }

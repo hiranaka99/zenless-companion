@@ -1,4 +1,5 @@
 import { useDataManagerBase } from '@zenless-companion/common/database-ui'
+import { groupedValue } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { wornGear } from '@zenless-companion/zzz/db'
 import {
@@ -64,7 +65,6 @@ import { GearArt, GearNames, useWornPieces } from './BuildGear'
 import { BuildLists } from './BuildLists'
 import { CurrentKeyStats } from './BuildSummary'
 import { EquipConfirmation } from './EquipBuild'
-import { groupedValue } from './format'
 import { GearEffectWarning } from './GearEffect'
 import { HitWarnings } from './HitWarnings'
 import { Notice } from './Notice'

@@ -1,3 +1,4 @@
+import { groupedValue } from '@zenless-companion/common/util'
 import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
   BuildCalcProvider,
@@ -17,7 +18,6 @@ import {
   type PinnedBuild,
   useTargetDependsOnGear,
 } from './BuildSummary'
-import { groupedValue } from './format'
 import { EquippedSecondStat } from './SecondStat'
 
 type ScoreProps = {

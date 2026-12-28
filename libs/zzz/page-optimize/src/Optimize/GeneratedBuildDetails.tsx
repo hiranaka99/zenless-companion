@@ -1,4 +1,4 @@
-import { getUnitStr } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
 import type { BuildGear } from '@zenless-companion/zzz/db'
@@ -18,7 +18,6 @@ import { ChevronDownIcon } from 'lucide-react'
 import { memo, startTransition, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
-import { groupedValue } from './format'
 
 type DetailsProps = {
   build: BuildGear

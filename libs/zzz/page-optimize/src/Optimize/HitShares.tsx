@@ -1,4 +1,4 @@
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildGear,
@@ -27,7 +27,6 @@ import {
   useTargetDependsOnGear,
 } from './BuildSummary'
 import { BuildCalc } from './CurrentScore'
-import { groupedValue } from './format'
 
 /** What the hits of a build are compared with. */
 type Baseline = {

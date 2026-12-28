@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
-import { objKeyMap } from '@zenless-companion/common/util'
+import { groupedValue, objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -47,7 +47,6 @@ import discNames from '../../dm-localization/assets/locales/en/discNames_gen.jso
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import { Optimize } from './Optimize'
 import { EquipSession } from './Optimize/EquipSession'
-import { groupedValue } from './Optimize/format'
 import { SearchSettings } from './Optimize/SearchSettings'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { SearchButton } from './SearchControls'

@@ -634,5 +634,8 @@
   "showAllSets": "Show all sets",
   "showAllWengines": "Show all W-Engines",
   "showRelevantWengines": "Show relevant W-Engines",
-  "showRelevantSets": "Show relevant sets"
+  "showRelevantSets": "Show relevant sets",
+  "settingRow": {
+    "warning": "Needs attention"
+  }
 }

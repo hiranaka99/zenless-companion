@@ -17,7 +17,7 @@ import page_pulls from '../../localization/assets/locales/en/page_pulls.json'
 export type PullItem =
   | { kind: 'agent'; key: CharacterKey }
   | { kind: 'wengine'; key: WengineKey }
-  /** The app names more Bangboo than it has pictures of. */
+  /** Only the Bangboo that raise an Agent's DMG have a key. */
   | { kind: 'bangboo'; id: string; key?: BangbooKey }
   | { kind: 'unknown'; type: 'agent' | 'wengine' | 'bangboo' | 'item' }
 

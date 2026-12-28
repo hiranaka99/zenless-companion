@@ -120,9 +120,10 @@ function Channel({
       </div>
       {!!sRanks.length && (
         <div>
+          {/* Wide enough for "Sleepwalkerboo" on one line. */}
           <ol
             aria-labelledby={titleId}
-            className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-x-2 gap-y-5"
+            className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-2 gap-y-5"
           >
             {sRanks.slice(0, showsAll ? undefined : COLLAPSED).map((sRank) => (
               <SRankColumn

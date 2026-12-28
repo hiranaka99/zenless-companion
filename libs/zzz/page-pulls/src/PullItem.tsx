@@ -1,4 +1,7 @@
-import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
+import {
+  bangbooAsset,
+  otherBangbooIcon,
+} from '@zenless-companion/zzz/assets/bangboos'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { cn } from 'cn'
@@ -33,7 +36,9 @@ function itemImage(item: PullItem) {
     case 'wengine':
       return wengineThumbnail(item.key)
     case 'bangboo':
-      return item.key && bangbooAsset(item.key, 'icon')
+      return item.key
+        ? bangbooAsset(item.key, 'icon')
+        : otherBangbooIcon(item.id)
     case 'unknown':
       return undefined
   }

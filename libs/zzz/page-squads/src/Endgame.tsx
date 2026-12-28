@@ -21,7 +21,6 @@ import {
   type RoomPlace,
   roomOf,
   roomsOf,
-  ruleOf,
   sortStages,
 } from './endgame'
 import { FightRow } from './FightRow'
@@ -159,24 +158,16 @@ function Stage({
 }) {
   const { t } = useTranslation('page_squads')
   const [{ stage }] = places
-  const rule = ruleOf(stage)
   return (
     <section className="mt-6">
-      <div className="flex flex-wrap items-baseline gap-x-3 pb-2">
-        <h3 className="font-semibold text-heading text-lg">
-          {stage.number
-            ? t('endgame.stages.frontier', {
-                number: stage.number,
-                context: String(stage.number),
-              })
-            : t(`endgame.stages.${stage.kind}`)}
-        </h3>
-        {rule && (
-          <p className="text-muted-foreground text-sm">
-            {t(`endgame.rules.${rule}`)}
-          </p>
-        )}
-      </div>
+      <h3 className="pb-2 font-semibold text-heading text-lg">
+        {stage.number
+          ? t('endgame.stages.frontier', {
+              number: stage.number,
+              context: String(stage.number),
+            })
+          : t(`endgame.stages.${stage.kind}`)}
+      </h3>
       <ul>
         {places.map((place) => (
           <li key={place.fight.id} className="border-t">

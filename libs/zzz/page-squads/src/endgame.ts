@@ -11,7 +11,7 @@ import type {
 import type { EndgameFight, EndgameStage } from '@zenless-companion/zzz/db-ui'
 
 /** What the game lets only one squad of a stage use. */
-export type SquadRule = 'agentsAndBangboo' | 'agents'
+type SquadRule = 'agentsAndBangboo' | 'agents'
 
 /**
  * Only rules that the game states. ZZZ 3.4:
@@ -29,7 +29,7 @@ const rules: Partial<Record<EndgameStage['kind'], SquadRule>> = {
   trial: 'agentsAndBangboo',
   lastFrontier: 'agents',
 }
-export const ruleOf = ({ kind }: Pick<EndgameStage, 'kind'>) => rules[kind]
+const ruleOf = ({ kind }: Pick<EndgameStage, 'kind'>) => rules[kind]
 
 /** The rooms of a period count from 1 within their stage. */
 export type RoomPlace = {

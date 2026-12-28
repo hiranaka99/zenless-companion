@@ -92,10 +92,6 @@
       "frontier_5": "Fifth Frontier"
     },
     "earlier": "Earlier frontiers",
-    "rules": {
-      "agentsAndBangboo": "Each Agent and Bangboo can only be used once.",
-      "agents": "Each room needs different Agents."
-    },
     "room": "Room {{number}}",
     "level": "Lv. {{level}}",
     "weak": "Weak to",

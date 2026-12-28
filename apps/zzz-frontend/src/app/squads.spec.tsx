@@ -264,7 +264,12 @@ it('plans squads for the current fights, with facts and forbidden repeats', asyn
   row.getByRole('img', { name: 'Miyabi' })
   expect(row.queryByRole('img', { name: 'Billy' })).toBeNull()
   screen.getByText('Ends January 1, 2027, in 4 days')
-  screen.getByText('Each Agent and Bangboo can only be used once.')
+  screen.getByRole('heading', { name: 'Trial' })
+  await screen.findByRole('heading', { name: 'Fifth Frontier' })
+  expect(
+    screen.queryByText('Each Agent and Bangboo can only be used once.')
+  ).toBeNull()
+  expect(screen.queryByText('Each room needs different Agents.')).toBeNull()
 
   fireEvent.click(button('Choose a squad for Ye Shiyuan the Thrall'))
   const option = screen.getByRole('button', { name: /^Miyabi ?Nicole ?Ice/ })

@@ -1,4 +1,3 @@
-import { Alert, AlertTitle, Link, Stack } from '@mui/material'
 import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
 import { FormulaTextCacheContext } from '@zenless-companion/game-opt/sheet-ui'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
@@ -9,6 +8,12 @@ import {
   incompleteSheetIssueUrl,
   incompleteSheetLabel,
 } from '@zenless-companion/zzz/formula-ui'
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from '@zenless-companion/zzz/kit/alert'
+import { TriangleAlertIcon } from 'lucide-react'
 import { Fragment, memo, useContext, useDeferredValue } from 'react'
 
 export function CharSheetSection() {
@@ -17,14 +22,14 @@ export function CharSheetSection() {
   const cache = useDeferredValue(useContext(FormulaTextCacheContext))
   const incomplete = incompleteCharSheets[characterKey]
   return (
-    <Stack spacing={1}>
+    <div className="space-y-4">
       {incomplete && <IncompleteSheetAlert incomplete={incomplete} />}
       <CalcContext.Provider value={calc}>
         <FormulaTextCacheContext.Provider value={cache}>
           <DeferredMechanics charKey={characterKey} />
         </FormulaTextCacheContext.Provider>
       </CalcContext.Provider>
-    </Stack>
+    </div>
   )
 }
 
@@ -37,29 +42,35 @@ function IncompleteSheetAlert({
   incomplete: IncompleteCharSheet
 }) {
   return (
-    <Alert severity="warning">
-      <AlertTitle>{incompleteSheetLabel}</AlertTitle>
-      {note}{' '}
-      {issues.length ? (
-        <>
-          Tracked in{' '}
-          {issues.map((issue, index) => (
-            <Fragment key={issue}>
-              {index > 0 && ', '}
-              <Link
-                href={incompleteSheetIssueUrl(issue)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                #{issue}
-              </Link>
-            </Fragment>
-          ))}
-          .
-        </>
-      ) : (
-        'No GitHub issue yet.'
-      )}
+    <Alert>
+      <TriangleAlertIcon className="text-destructive!" />
+      <AlertTitle className="line-clamp-none">
+        {incompleteSheetLabel}
+      </AlertTitle>
+      <AlertDescription className="block text-foreground">
+        {note}{' '}
+        {issues.length ? (
+          <>
+            Tracked in{' '}
+            {issues.map((issue, index) => (
+              <Fragment key={issue}>
+                {index > 0 && ', '}
+                <a
+                  className="text-primary underline underline-offset-4"
+                  href={incompleteSheetIssueUrl(issue)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  #{issue}
+                </a>
+              </Fragment>
+            ))}
+            .
+          </>
+        ) : (
+          'No GitHub issue yet.'
+        )}
+      </AlertDescription>
     </Alert>
   )
 }

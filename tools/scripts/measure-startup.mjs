@@ -108,12 +108,18 @@ report('Startup including Characters with saved targets', savedRoster)
 for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  // In a circle, one chunk runs before the other has set its exports.
+  for (const [name, chunk] of chunks)
+    assert(
+      !staticImports(chunk.imports).has(name),
+      `Chunks import each other in a circle: ${name}`
+    )
   checkModules(home, /\/zzz\/solver\//, 'Search reached startup')
   const html = output.find((file) => file.fileName === 'index.html').source
   const font = output.find((file) =>
-    /\/inter-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
+    /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
   )
-  assert(font, 'Missing Latin Inter variable font')
+  assert(font, 'Missing Latin Libre Franklin variable font')
   const links = html.match(/<link\b[^>]+>/g)
   const preload = links.find((link) => link.includes(font.fileName))
   assert(
@@ -121,7 +127,7 @@ if (process.argv.includes('--check')) {
       ['rel="preload"', 'as="font"', 'type="font/woff2"', 'crossorigin'].every(
         (attr) => preload.includes(attr)
       ),
-    'Missing Latin Inter preload'
+    'Missing Latin Libre Franklin preload'
   )
   for (const origin of [
     'https://api.github.com',
@@ -146,6 +152,9 @@ if (process.argv.includes('--check')) {
     'discs',
     'settings',
     'optimize',
+    'squads',
+    'plan',
+    'pulls',
   ])
     assert(pages.has(page), `Missing lazy route: ${page}`)
   for (const chunk of chunks.values())

@@ -1,28 +1,36 @@
-import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue, valueString } from '@zenless-companion/common/util'
+import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import {
   countStunned,
   type GeneratedBuild,
   type GeneratedBuildList,
   isSameGear,
   planBuildEquip,
-  type StatFilterTag,
   wornGear,
 } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
-  useDiscs,
-  useWengine,
 } from '@zenless-companion/zzz/db-ui'
 import {
+  BuildCalcProvider,
   largestHit,
   targetMetricKey,
   useEquippedOptTargetValue,
 } from '@zenless-companion/zzz/formula-ui'
-import { type ComponentProps, memo, useMemo } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { BookmarkPlusIcon, ChevronDownIcon } from 'lucide-react'
+import {
+  type ComponentProps,
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  Suspense,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   bangbooText,
@@ -32,53 +40,61 @@ import {
 } from '../assumptions'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
-import { BuildRow } from './BuildRow'
+import { BuildDetails } from './BuildDetails'
+import {
+  ChangedVsPinned,
+  GearArt,
+  GearCircles,
+  GearNames,
+  MainStats,
+  useBuildPieces,
+} from './BuildGear'
 import {
   Comparison,
   changeText,
   KeyStats,
+  keyStatsOf,
   type PinnedBuild,
 } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
-import { EquipBuild } from './EquipBuild'
+import { EquipBuild, useChangeTexts } from './EquipBuild'
 import type { PreviousSearch } from './EquipReview'
 import { ResultHits, useCurrentHits } from './HitShares'
+import { IconButton } from './IconButton'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
 import { SecondStatValue, secondStatText } from './SecondStat'
 import { savedTime, targetBuildName } from './savedBuildName'
+import { TakenGear } from './TakenGear'
+
+type ListProps = {
+  current: boolean
+  generatedBuildList: GeneratedBuildList
+  pinned?: PinnedBuild
+  /** Missing if there is no other build to compare. */
+  onPin?: (pin: Pin | undefined) => void
+}
 
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   current,
   generatedBuildList,
   pinned,
   onPin,
-}: {
-  current: boolean
-  generatedBuildList: GeneratedBuildList
-  pinned?: PinnedBuild
-  /** Missing if there is no other build to compare. */
-  onPin?: (pin: Pin | undefined) => void
-}) {
+}: ListProps) {
   const { t } = useTranslation([
     'page_optimize',
     'charNames_gen',
     'bangbooNames_gen',
   ])
   const agentMetric = useAgentMetric()
-  const baseValue = useEquippedOptTargetValue()
-  const { key } = useCharacterContext()!
+  const equippedValue = useEquippedOptTargetValue()
   const running = useSearchState((state) => state.status === 'running')
   const {
     builds,
     target,
     targetLabel,
-    targetName,
     hits,
     buildDate,
-    critMode,
-    conditionals,
-    bangboo,
     partial,
     targetAgent,
     secondStat,
@@ -92,8 +108,105 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric,
     targetAgent
   )
-  const previous = useMemo(() => {
-    if (current) return undefined
+  const search = usePreviousSearch(generatedBuildList, metric)
+  const previous = current ? undefined : search
+  const baseValue =
+    current && Number.isFinite(equippedValue) ? equippedValue : undefined
+  // An integer and a rounded decimal can display the same value with different trailing zeros.
+  const rounded = builds.map(({ value }) => Number(valueString(value)))
+  const seconds = builds.map(({ secondValue }) =>
+    secondStat && secondValue !== undefined
+      ? secondStatText(secondStat, secondValue)
+      : undefined
+  )
+  // The stats of this Agent say little about a hit of another one.
+  const dims = builds.map((build) =>
+    targetAgent ? undefined : scoredDim(generatedBuildList, build)
+  )
+  // The hit that adds the most can differ, and so do the stats that matter.
+  const columns = dims.every((dim) => dim === dims[0])
+    ? keyStatsOf(dims[0])
+    : []
+  // A rank belongs to its Search. Invalidating a missing item must keep an
+  // open review mounted so confirmation can report the conflict.
+  const [best, ...next] = builds.map((build, i): [string, ResultProps] => [
+    `${buildDate}-${i}`,
+    {
+      build,
+      index: i,
+      dim: dims[i],
+      previous,
+      list: generatedBuildList,
+      baseValue,
+      hits: currentHits?.hits ?? hits,
+      baseHits: currentHits?.equipped,
+      valueLabel,
+      sameScore: rounded.some(
+        (value, other) => other !== i && value === rounded[i]
+      ),
+      tied: rounded.some(
+        (value, other) =>
+          other !== i && value === rounded[i] && seconds[other] === seconds[i]
+      ),
+      best: builds[0],
+      pinned,
+      onPin,
+    },
+  ])
+  return (
+    <div className="@container/builds flex flex-col gap-4">
+      {previous && (
+        <p role="status" className="text-muted-foreground">
+          {t('previousSearch', { search: previous })}
+          {!running && ` ${t('updatePrevious')}`}
+        </p>
+      )}
+      {partial && <p>{t('partialSearch')}</p>}
+      <BestBuild key={best[0]} {...best[1]} />
+      {!!next.length && (
+        <NextBuilds
+          valueLabel={valueLabel}
+          gainLabel={
+            pinned || baseValue === undefined
+              ? t('vsBuild', {
+                  name: pinned?.name ?? t('buildNumberInText', { number: 1 }),
+                })
+              : t('results.gain')
+          }
+          stats={columns.map((stat) => statKeyTextMap[stat])}
+        >
+          {next.map(([key, props]) => (
+            <NextBuild key={key} {...props} columns={columns.length} />
+          ))}
+        </NextBuilds>
+      )}
+    </div>
+  )
+})
+export default GeneratedBuildsDisplay
+
+/** Describes the search that a list came from. */
+function usePreviousSearch(
+  {
+    target,
+    targetLabel,
+    targetName,
+    hits,
+    buildDate,
+    critMode,
+    conditionals,
+    bangboo,
+    targetAgent,
+  }: GeneratedBuildList,
+  metric: string
+): PreviousSearch {
+  const { t } = useTranslation([
+    'page_optimize',
+    'charNames_gen',
+    'bangbooNames_gen',
+  ])
+  const { key } = useCharacterContext()!
+  return useMemo(() => {
     const parts = [targetName ?? targetLabel ?? t('unknownTarget'), metric]
     if (targetAgent) parts.unshift(t(`charNames_gen:${targetAgent}`))
     // Older lists don't say what they assumed.
@@ -111,7 +224,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     parts.push(savedTime(t, buildDate))
     return parts.join(' · ')
   }, [
-    current,
+    target,
     targetName,
     targetLabel,
     targetAgent,
@@ -124,173 +237,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     key,
     buildDate,
   ])
-  const scores = builds.map(({ value }) => valueString(value))
-  // An integer and a rounded decimal can display the same value with different trailing zeros.
-  const rounded = scores.map(Number)
-  const seconds = builds.map(({ secondValue }) =>
-    secondStat && secondValue !== undefined
-      ? secondStatText(secondStat, secondValue)
-      : undefined
-  )
-  return (
-    <Stack spacing={1} sx={{ container: 'builds / inline-size' }}>
-      {previous && (
-        <Typography color="textSecondary" role="status">
-          {t('previousSearch', { search: previous })}
-          {!running && ` ${t('updatePrevious')}`}
-        </Typography>
-      )}
-      {partial && (
-        <Typography sx={{ display: 'flex', gap: 0.5, color: 'warning.light' }}>
-          <WarningAmberIcon />
-          {t('partialSearch')}
-        </Typography>
-      )}
-      {/* A rank belongs to its Search. Invalidating a missing item must keep an
-          open review mounted so confirmation can report the conflict. */}
-      {builds.map((build, i) => (
-        <GeneratedBuildDisplay
-          key={`${buildDate}-${i}`}
-          build={build}
-          index={i}
-          score={scores[i]}
-          previous={previous}
-          list={generatedBuildList}
-          baseValue={current ? baseValue : undefined}
-          hits={currentHits?.hits ?? hits}
-          baseHits={currentHits?.equipped}
-          valueLabel={valueLabel}
-          sameScore={rounded.some(
-            (value, other) => other !== i && value === rounded[i]
-          )}
-          tied={rounded.some(
-            (value, other) =>
-              other !== i &&
-              value === rounded[i] &&
-              seconds[other] === seconds[i]
-          )}
-          best={builds[0]}
-          pinned={pinned}
-          onPin={onPin}
-        />
-      ))}
-    </Stack>
-  )
-})
-export default GeneratedBuildsDisplay
-
-const GeneratedBuildDisplay = memo(function GeneratedBuildDisplay({
-  previous,
-  onPin,
-  list,
-  hits,
-  baseHits,
-  ...score
-}: ResultScoreProps & {
-  previous?: PreviousSearch
-  list: GeneratedBuildList
-  /** Those of the search, if it was for several. */
-  hits: ComponentProps<typeof ResultHits>['hits']
-  /** What they add to the equipped gear, while the results still apply to it. */
-  baseHits: number[] | undefined
-  onPin?: (pin: Pin | undefined) => void
-}) {
-  const { build, index, tied, pinned } = score
-  const { database } = useDatabaseContext()
-  const character = useCharacterContext()!
-  const discs = useDiscs(build.discIds)
-  const wengine = useWengine(build.wengineId)
-  // The plan reads the current incoming and equipped records from the database.
-  const plan = useMemo(
-    () => planBuildEquip(database, character.key, build),
-    [database, character, build, discs, wengine]
-  )
-  const idleSet = useMemo(
-    () => idleFourPiece(character.key, Object.values(discs), list),
-    [character.key, discs, list]
-  )
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  const { targetAgent } = list
-  const listAgent = targetAgent ?? character.key
-  const usedAgent = useTargetAgent() ?? character.key
-  const number = index + 1
-  const title = t('buildNumber', { number })
-  const name = t('buildNumberInText', { number })
-  return (
-    <BuildRow
-      build={build}
-      title={title}
-      name={name}
-      score={
-        <ResultScore
-          {...score}
-          current={!previous}
-          secondStat={list.secondStat}
-        />
-      }
-      plan={plan}
-      tied={tied}
-      pinned={pinned}
-      discs={discs}
-      wengine={wengine}
-      // Those of this Agent say little about a hit of another one.
-      keyStats={!targetAgent && <KeyStats dim={scoredDim(list, build)} />}
-      hits={
-        <ResultHits
-          build={build}
-          hits={hits}
-          current={!previous}
-          agent={listAgent === usedAgent ? undefined : listAgent}
-          equipped={baseHits}
-          pinned={pinned}
-        />
-      }
-      idleSet={idleSet}
-      actions={
-        <>
-          {onPin && (
-            <PinButton
-              pin={{ list: 'results', buildDate: list.buildDate, index }}
-              name={name}
-              isPinned={pinned?.build === build}
-              onPin={onPin}
-            />
-          )}
-          <SaveBuild
-            gear={build}
-            search={list}
-            suggestion={
-              targetBuildName(
-                t,
-                list,
-                targetAgent && t(`charNames_gen:${targetAgent}`)
-              ) ?? title
-            }
-            button={(open) => (
-              <Tooltip title={t('saveBuild.result', { number })}>
-                <IconButton sx={{ width: 44, height: 44 }} onClick={open}>
-                  <BookmarkAddOutlinedIcon />
-                </IconButton>
-              </Tooltip>
-            )}
-          />
-          <EquipBuild
-            plan={plan}
-            build={build}
-            name={name}
-            previous={previous}
-            gainAgent={targetAgent}
-            gain={
-              score.baseValue === undefined
-                ? undefined
-                : changeText(build.value, score.baseValue)
-            }
-          />
-        </>
-      }
-    />
-  )
-})
+}
 
 /** The metric of its hit, or of the one that added the most to the build. */
 function scoredDim(
@@ -303,10 +250,11 @@ function scoredDim(
   return (largest ?? target ?? hits?.find(({ ref }) => ref)?.ref)?.dim
 }
 
-type ResultScoreProps = {
+type ResultProps = {
   build: GeneratedBuild
   index: number
-  score: string
+  /** Its metric, for the stats that matter to it. */
+  dim: string | undefined
   valueLabel: string
   /** Another build shows the same score. */
   sameScore: boolean
@@ -316,82 +264,484 @@ type ResultScoreProps = {
   baseValue?: number
   best: GeneratedBuild
   pinned?: PinnedBuild
+  previous?: PreviousSearch
+  list: GeneratedBuildList
+  /** Those of the search, if it was for several. */
+  hits: ComponentProps<typeof ResultHits>['hits']
+  /** What they add to the equipped gear, while the results still apply to it. */
+  baseHits: number[] | undefined
+  onPin?: (pin: Pin | undefined) => void
 }
 
-/** What the build scored in its search, against the pinned or equipped one. */
-function ResultScore({
+/** What the best build and the others have in common. */
+function useResult({ build, index, list, pinned }: ResultProps) {
+  const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const character = useCharacterContext()!
+  const pieces = useBuildPieces(build)
+  const { discs, wengine } = pieces
+  // The plan reads the current incoming and equipped records from the database.
+  const plan = useMemo(
+    () => planBuildEquip(database, character.key, build),
+    [database, character, build, discs, wengine]
+  )
+  const idleSet = useMemo(
+    () => idleFourPiece(character.key, Object.values(discs), list),
+    [character.key, discs, list]
+  )
+  const number = index + 1
+  return {
+    title: t('buildNumber', { number }),
+    name: t('buildNumberInText', { number }),
+    pieces,
+    plan,
+    idleSet,
+    /** The build to compare with, if it is another one. */
+    other: pinned?.build === build ? undefined : pinned,
+  }
+}
+
+type Result = ReturnType<typeof useResult>
+
+function ResultActions({
   build,
   index,
-  score,
-  valueLabel,
-  sameScore,
-  tied,
+  list,
+  previous,
   baseValue,
-  best,
   pinned,
-  current,
-  secondStat,
-}: ResultScoreProps & {
-  current: boolean
-  /** That of the search, whatever the player has chosen since. */
-  secondStat: StatFilterTag | undefined
+  onPin,
+  result: { title, name, plan },
+  main = false,
+  children,
+}: ResultProps & {
+  result: Result
+  /** Its equip button is the main one of the page. */
+  main?: boolean
+  children?: ReactNode
 }) {
-  const { t } = useTranslation('page_optimize')
-  const worn = wornGear(useCharacterContext()!)
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { targetAgent } = list
   return (
     <>
-      <Typography>
-        {t('buildNumber', { number: index + 1 })}: {valueLabel}{' '}
-        <strong>{score}</strong>
-      </Typography>
-      {secondStat && build.secondValue !== undefined && (
-        <SecondStatValue stat={secondStat} value={build.secondValue} />
+      {onPin && (
+        <PinButton
+          pin={{ list: 'results', buildDate: list.buildDate, index }}
+          name={name}
+          isPinned={pinned?.build === build}
+          onPin={onPin}
+        />
       )}
-      {pinned ? (
-        pinned.build !== build &&
-        (pinned.value !== undefined ? (
-          <Comparison
-            value={build.value}
-            base={pinned.value}
-            label={t('vsBuild', { name: pinned.name })}
-          />
-        ) : (
-          // The scores of a search don't compare with a saved build's.
-          <CurrentScore
-            build={build}
-            pinned={pinned}
-            show={current ? 'change' : 'now'}
-          />
-        ))
-      ) : (
-        <>
-          {baseValue !== undefined && Number.isFinite(baseValue) && (
-            <Comparison
-              value={build.value}
-              base={baseValue}
-              label={t('vsEquipped', { score: valueString(baseValue) })}
-            />
-          )}
-          {/* Wearing build 1 makes this the same comparison */}
-          {build !== best &&
-            !sameScore &&
-            !(baseValue !== undefined && isSameGear(best, worn)) && (
-              <Comparison
-                value={build.value}
-                base={best.value}
-                label={t('vsBuild', {
-                  name: t('buildNumberInText', { number: 1 }),
-                })}
-                muted
-              />
-            )}
-        </>
-      )}
-      {tied && (
-        <Typography variant="body2" color="textSecondary">
-          {t('displayedTie')}
-        </Typography>
-      )}
+      <SaveBuild
+        gear={build}
+        search={list}
+        suggestion={
+          targetBuildName(
+            t,
+            list,
+            targetAgent && t(`charNames_gen:${targetAgent}`)
+          ) ?? title
+        }
+        button={(open) => (
+          <IconButton
+            label={t('saveBuild.result', { number: index + 1 })}
+            onClick={open}
+          >
+            <BookmarkPlusIcon />
+          </IconButton>
+        )}
+      />
+      {children}
+      <EquipBuild
+        plan={plan}
+        build={build}
+        name={name}
+        main={main}
+        previous={previous}
+        gainAgent={targetAgent}
+        gain={
+          baseValue === undefined
+            ? undefined
+            : changeText(build.value, baseValue)
+        }
+      />
     </>
   )
 }
+
+function Hits({ build, hits, previous, list, baseHits, pinned }: ResultProps) {
+  const own = useCharacterContext()!.key
+  const listAgent = list.targetAgent ?? own
+  const usedAgent = useTargetAgent() ?? own
+  return (
+    <ResultHits
+      build={build}
+      hits={hits}
+      current={!previous}
+      agent={listAgent === usedAgent ? undefined : listAgent}
+      equipped={baseHits}
+      pinned={pinned}
+    />
+  )
+}
+
+/** Against a build of the same search, or for the target of now. */
+function VsPinned({
+  build,
+  pinned,
+  previous,
+  labelClass,
+}: Pick<ResultProps, 'build' | 'previous'> & {
+  pinned: PinnedBuild
+  labelClass?: string
+}) {
+  const { t } = useTranslation('page_optimize')
+  if (pinned.value === undefined)
+    // The scores of a search don't compare with a saved build's.
+    return (
+      <CurrentScore
+        build={build}
+        pinned={pinned}
+        show={previous ? 'now' : 'change'}
+      />
+    )
+  return (
+    <Comparison
+      value={build.value}
+      base={pinned.value}
+      label={t('vsBuild', { name: pinned.name })}
+      labelClass={labelClass}
+    />
+  )
+}
+
+const BestBuild = memo(function BestBuild(props: ResultProps) {
+  const { build, dim, valueLabel, tied, baseValue, previous, list } = props
+  const { t } = useTranslation('page_optimize')
+  const result = useResult(props)
+  const { title, name, pieces, plan, idleSet, other } = result
+  const { change } = useChangeTexts(plan)
+  const detailsId = useId()
+  const [expanded, setExpanded] = useState(false)
+  return (
+    <div
+      data-slot="build"
+      className="rounded-xl bg-card px-4 py-5 @3xl/builds:px-6"
+    >
+      <fieldset aria-label={title} className="min-w-0 flex flex-col gap-4">
+        <div className="flex flex-wrap items-end gap-x-7 gap-y-3">
+          <p className="flex items-baseline gap-2">
+            <span className="sr-only">
+              {title}: {valueLabel}{' '}
+            </span>
+            <strong className="font-display font-normal text-7xl text-heading leading-[0.9]">
+              {groupedValue(build.value)}
+            </strong>
+            <span aria-hidden className="text-muted-foreground">
+              {valueLabel}
+            </span>
+          </p>
+          <div className="min-w-0">
+            {other ? (
+              <VsPinned build={build} pinned={other} previous={previous} />
+            ) : (
+              !props.pinned &&
+              baseValue !== undefined && (
+                <GainOverGear value={build.value} base={baseValue} />
+              )
+            )}
+            {change && <p>{change}</p>}
+          </div>
+          <div className="flex w-full flex-wrap items-center gap-2 @3xl/builds:ml-auto @3xl/builds:w-auto">
+            <ResultActions {...props} result={result} main>
+              <Button
+                variant="outline"
+                aria-label={t('results.compareBuild', { name })}
+                aria-expanded={expanded}
+                aria-controls={expanded ? detailsId : undefined}
+                onClick={() => setExpanded(!expanded)}
+                className="h-11 grow border-primary bg-transparent! text-primary hover:bg-accent! @3xl/builds:h-10 @3xl/builds:grow-0"
+              >
+                {t('results.compare')}
+                <ChevronDownIcon
+                  className={cn(
+                    'transition-transform',
+                    expanded && 'rotate-180'
+                  )}
+                />
+              </Button>
+            </ResultActions>
+          </div>
+        </div>
+        <GearArt {...pieces} plan={plan} />
+        <div className="flex flex-col gap-1">
+          <BuildStats build={build} dim={dim} />
+          {list.secondStat && build.secondValue !== undefined && (
+            <SecondStatValue stat={list.secondStat} value={build.secondValue} />
+          )}
+          <div className="text-muted-foreground text-sm">
+            <GearNames {...pieces} slots={tied} />
+            {tied && <p>{t('displayedTie')}</p>}
+            {idleSet && <p>{t('idleSet')}</p>}
+            {other && <ChangedVsPinned build={build} pinned={other} />}
+          </div>
+        </div>
+        <Hits {...props} />
+      </fieldset>
+      {expanded && (
+        <div className="mt-5 border-t pt-3">
+          <BuildDetails
+            id={detailsId}
+            build={build}
+            title={title}
+            name={name}
+            pinned={props.pinned}
+          />
+        </div>
+      )}
+    </div>
+  )
+})
+
+/** How much better a build is than what the Agent wears. */
+function GainOverGear({ value, base }: { value: number; base: number }) {
+  const { t } = useTranslation('page_optimize')
+  const gain = changeText(value, base)
+  return (
+    <>
+      {base !== 0 && (
+        <p
+          className={cn(
+            'font-semibold text-lg leading-tight',
+            gain && (value > base ? 'text-positive' : 'text-destructive')
+          )}
+        >
+          {gain
+            ? t(value > base ? 'results.over' : 'results.under', { gain })
+            : t('results.same')}
+        </p>
+      )}
+      <p className="text-muted-foreground">
+        {t('results.gearValue', { value: groupedValue(base) })}
+      </p>
+    </>
+  )
+}
+
+/** The final stats that matter for its metric. */
+function BuildStats({
+  build,
+  dim,
+  columns = 0,
+}: Pick<ResultProps, 'build' | 'dim'> & {
+  /** How many columns of the table they fill. Without any, they are a line. */
+  columns?: number
+}) {
+  return (
+    // A new W-Engine loads its sheet first
+    <Suspense
+      fallback={Array.from({ length: columns }, (_, i) => (
+        <div key={i} className="hidden @3xl/builds:block" />
+      ))}
+    >
+      <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
+        <KeyStats dim={dim} cells={!!columns} />
+      </BuildCalcProvider>
+    </Suspense>
+  )
+}
+
+const gridStyle =
+  'grid grid-cols-1 gap-x-6 @3xl/builds:grid-cols-[minmax(0,1fr)_repeat(var(--columns),auto)_1rem]'
+
+/** Looks like a table where there is room for one. Every cell has its name. */
+function NextBuilds({
+  valueLabel,
+  gainLabel,
+  stats,
+  children,
+}: {
+  valueLabel: string
+  gainLabel: string
+  stats: (string | undefined)[]
+  children: ReactNode
+}) {
+  const { t } = useTranslation('page_optimize')
+  const titleId = useId()
+  return (
+    <section
+      aria-labelledby={titleId}
+      className={gridStyle}
+      style={{ '--columns': stats.length + 3 } as CSSProperties}
+    >
+      <div className="@3xl/builds:col-span-full @3xl/builds:grid @3xl/builds:grid-cols-subgrid items-end pb-2">
+        <h3
+          id={titleId}
+          className="font-semibold @3xl/builds:font-normal @3xl/builds:text-muted-foreground @3xl/builds:text-sm"
+        >
+          {t('results.next')}
+        </h3>
+        {[valueLabel, gainLabel, ...stats, t('results.changes')].map(
+          (label, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className="hidden max-w-32 text-right text-muted-foreground text-sm @3xl/builds:block"
+            >
+              {label}
+            </span>
+          )
+        )}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const NextBuild = memo(function NextBuild(
+  props: ResultProps & {
+    /** How many stats have their own column. */
+    columns: number
+  }
+) {
+  const { build, dim, valueLabel, tied, sameScore, baseValue } = props
+  const { best, pinned, previous, list, columns } = props
+  const { t } = useTranslation('page_optimize')
+  const worn = wornGear(useCharacterContext()!)
+  const result = useResult(props)
+  const { title, name, pieces, plan, idleSet, other } = result
+  const detailsId = useId()
+  const [expanded, setExpanded] = useState(false)
+  const count = plan?.slots.length
+  const vsBest = !pinned && !sameScore && (
+    <Comparison
+      value={build.value}
+      base={best.value}
+      label={t('vsBuild', { name: t('buildNumberInText', { number: 1 }) })}
+      labelClass={baseValue === undefined ? '@3xl/builds:sr-only' : undefined}
+      muted
+    />
+  )
+  // Its own values are for the target of now, so it needs more room.
+  const otherIsSaved = !!other && other.value === undefined
+  return (
+    <div
+      data-slot="build"
+      className="border-t @3xl/builds:col-span-full @3xl/builds:grid @3xl/builds:grid-cols-subgrid"
+    >
+      {/* biome-ignore lint/a11y/useSemanticElements: A fieldset cannot be a subgrid. */}
+      <div
+        role="group"
+        aria-label={title}
+        className="relative grid grid-cols-[auto_minmax(0,1fr)_1rem] items-center gap-x-4 gap-y-1.5 py-2.5 transition-colors hover:bg-accent/40 @3xl/builds:col-span-full @3xl/builds:grid-cols-subgrid @3xl/builds:gap-x-6"
+      >
+        <p className="@3xl/builds:text-right">
+          <span className="sr-only">
+            {title}: {valueLabel}{' '}
+          </span>
+          <strong className="font-semibold text-foreground">
+            {groupedValue(build.value)}
+          </strong>
+        </p>
+        <div className="@3xl/builds:text-right">
+          {other
+            ? !otherIsSaved && (
+                <VsPinned
+                  build={build}
+                  pinned={other}
+                  labelClass="@3xl/builds:sr-only"
+                />
+              )
+            : !pinned &&
+              (baseValue !== undefined ? (
+                <Comparison
+                  value={build.value}
+                  base={baseValue}
+                  label={t('vsEquipped', { score: groupedValue(baseValue) })}
+                  labelClass="sr-only"
+                />
+              ) : (
+                vsBest
+              ))}
+        </div>
+        <ChevronDownIcon
+          aria-hidden
+          className={cn(
+            'col-start-3 row-start-1 size-4 text-muted-foreground transition-transform @3xl/builds:order-last @3xl/builds:col-start-auto @3xl/builds:row-start-auto',
+            expanded && 'rotate-180'
+          )}
+        />
+        <div className="col-span-full flex flex-col gap-1 @3xl/builds:order-first @3xl/builds:col-span-1">
+          <GearCircles {...pieces} />
+          <div className="flex flex-wrap gap-x-5 text-muted-foreground text-sm">
+            <MainStats {...pieces} />
+            {idleSet && <p>{t('idleSet')}</p>}
+          </div>
+        </div>
+        {!!columns && (
+          <div className="col-span-full @3xl/builds:contents">
+            <BuildStats build={build} dim={dim} columns={columns} />
+          </div>
+        )}
+        <p className="col-span-full @3xl/builds:col-span-1 @3xl/builds:text-right">
+          {count === 0
+            ? t('equipped')
+            : count !== undefined && (
+                <>
+                  <span aria-hidden className="hidden @3xl/builds:inline">
+                    {count}
+                  </span>
+                  <span className="@3xl/builds:sr-only">
+                    {t('results.pieces', { count })}
+                  </span>
+                </>
+              )}
+        </p>
+        <div className="col-span-full flex flex-wrap gap-x-4 text-muted-foreground text-sm empty:hidden @3xl/builds:order-last">
+          {!columns && <BuildStats build={build} dim={dim} />}
+          {list.secondStat && build.secondValue !== undefined && (
+            <SecondStatValue stat={list.secondStat} value={build.secondValue} />
+          )}
+          {otherIsSaved && (
+            <VsPinned build={build} pinned={other} previous={previous} />
+          )}
+          {other && <ChangedVsPinned build={build} pinned={other} />}
+          <TakenGear plan={plan} />
+          {tied && (
+            <>
+              <p>{t('displayedTie')}</p>
+              <GearNames {...pieces} slots />
+            </>
+          )}
+          {!plan && !expanded && <p role="alert">{t('equipConflict')}</p>}
+        </div>
+        <button
+          type="button"
+          aria-label={t(expanded ? 'collapseBuild' : 'expandBuild', { name })}
+          aria-expanded={expanded}
+          aria-controls={expanded ? detailsId : undefined}
+          onClick={() => setExpanded(!expanded)}
+          className="absolute inset-0 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        />
+      </div>
+      {expanded && (
+        <div className="@3xl/builds:col-span-full">
+          <BuildDetails
+            id={detailsId}
+            build={build}
+            title={title}
+            name={name}
+            pinned={pinned}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <ResultActions {...props} result={result} />
+              {/* Wearing build 1 makes this the same comparison */}
+              {baseValue !== undefined && !isSameGear(best, worn) && vsBest}
+            </div>
+            <Hits {...props} />
+          </BuildDetails>
+        </div>
+      )}
+    </div>
+  )
+})

@@ -56,6 +56,7 @@ import remielle from '../../../localization/assets/locales/en/char_Remielle.json
 import sigrid from '../../../localization/assets/locales/en/char_Sigrid.json'
 import sunbringer from '../../../localization/assets/locales/en/char_Sunbringer.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
+import { attributeOfText, stubLongText } from '../formulaTestUtils'
 import { ResolvedOptTargetProvider, useEquippedOptTargetValue } from '../hooks'
 import { OptTargetSelectedLabel } from '../optTargetDisplay'
 import { charSheets, loadTeamSheets } from '../teamSheets'
@@ -72,6 +73,7 @@ const agents = [
   ['Sunbringer', sunbringer, sunbringerGenerated],
 ] as const
 
+beforeAll(stubLongText)
 beforeAll(async () => {
   await loadTeamSheets(
     agents.map(([agent]) => agent),
@@ -205,14 +207,8 @@ function checkLuminize(label: string, attribute: string) {
   const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
   expect(row.textContent).toContain(title)
   const key = allAttributeKeys.find((key) => key === attribute.toLowerCase())
-  const swatch = document.createElement('span')
-  if (key) swatch.style.color = theme.palette[key].main
   for (const container of [row, output.parentElement!]) {
-    const text = within(container).getByText(label)
-    const actual = getComputedStyle(text).color
-    expect(actual).toBe(
-      key ? swatch.style.color : getComputedStyle(container).color
-    )
+    expect(attributeOfText(within(container).getByText(label))).toBe(key)
   }
   expect(within(row).getByText(valueString(damage))).toBeTruthy()
   return damage
@@ -248,9 +244,7 @@ it.each([
     expect(screen.getByLabelText('Equipped target').textContent).toBe('')
     expect(screen.getByText(/Multiple possible sources/)).toBeTruthy()
     const target = screen.getByLabelText('Equipped target').parentElement!
-    expect(getComputedStyle(within(target).getByText(label)).color).toBe(
-      getComputedStyle(target).color
-    )
+    expect(attributeOfText(within(target).getByText(label))).toBeUndefined()
     function choose(agent: string, attribute: string) {
       chooseContributor('Ordinary Voidflare source', agent)
       return checkLuminize(label, attribute)
@@ -435,10 +429,8 @@ it('labels what the full store holds on the sheet and in Optimize', async () => 
     const row = screen.getByText(label, { selector: 'li *' }).closest('li')!
     for (const container of [row, output.parentElement!]) {
       expect(container.textContent).toContain(`${store} · ${label}`)
-      const swatch = document.createElement('span')
-      if (attribute) swatch.style.color = theme.palette[attribute].main
-      expect(getComputedStyle(within(container).getByText(label)).color).toBe(
-        attribute ? swatch.style.color : getComputedStyle(container).color
+      expect(attributeOfText(within(container).getByText(label))).toBe(
+        attribute
       )
     }
   }
@@ -698,16 +690,15 @@ function expectReadableMindscape(
   description: RegExp,
   flavor: RegExp
 ) {
-  // Collapsed text stays mounted, so check the expand arrow as well.
-  const arrowCount = () =>
-    screen.queryAllByTestId('KeyboardArrowDownIcon').length
-  const collapsed = arrowCount()
-  fireEvent.click(screen.getByText(name))
-  expect(arrowCount()).toBe(collapsed - 1)
+  // Shortened text stays mounted, so check its button as well.
+  const toggle = screen.getByRole('button', { name: `Full text ${name}` })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
   expect(screen.getByText(description)).toBeTruthy()
   expect(screen.getByText(flavor)).toBeTruthy()
-  fireEvent.click(screen.getByText(name))
-  expect(arrowCount()).toBe(collapsed)
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
 }
 
 function expectClaretM0() {

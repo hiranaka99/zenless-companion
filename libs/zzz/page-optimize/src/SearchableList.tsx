@@ -1,12 +1,6 @@
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Box,
-  IconButton,
-  InputAdornment,
-  type SxProps,
-  TextField,
-  type Theme,
-} from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { SearchIcon, XIcon } from 'lucide-react'
 import {
   Fragment,
   type HTMLAttributes,
@@ -55,7 +49,8 @@ export type SearchableItem<T> = {
 
 export type SearchableSection<T> = {
   id: string
-  title: string
+  /** Missing for options that need no heading, such as "None". */
+  title?: string
   items: readonly SearchableItem<T>[]
   /** Non-selectable rows rendered above `items`, e.g. disabled notices. */
   beforeItems?: ReactNode
@@ -74,36 +69,10 @@ export type ChooseActions = {
   setActiveKey: (key: string | undefined) => void
 }
 
-const baseListSx = {
-  overflowY: 'auto',
-  '& [role="option"]': {
-    minHeight: 44,
-    py: 1,
-    px: 1.5,
-    cursor: 'pointer',
-    // Clear the sticky heading when keys move up the list
-    scrollMarginTop: 32,
-    overflowWrap: 'anywhere',
-    '&:hover': { bgcolor: 'action.hover' },
-    '&[aria-disabled="true"]': { cursor: 'default', bgcolor: 'transparent' },
-    '&[data-active]': {
-      outline: '2px solid currentColor',
-      outlineOffset: -2,
-    },
-  },
-} as const
-
-const sectionHeadingSx = {
-  position: 'sticky',
-  top: 0,
-  zIndex: 1,
-  px: 1.5,
-  lineHeight: '32px',
-  fontSize: '0.8125rem',
-  fontWeight: 700,
-  color: 'text.secondary',
-  bgcolor: 'contentNormal.main',
-} as const
+// There can be hundreds of rows, so the list styles them as plain elements. A
+// key that moves up the list has to clear the sticky heading.
+const listStyle =
+  'overflow-y-auto overscroll-contain text-sm [&_[role=option]]:min-h-11 [&_[role=option]]:scroll-mt-9 [&_[role=option]]:cursor-pointer [&_[role=option]]:rounded-md [&_[role=option]]:px-3 [&_[role=option]]:py-2.5 [&_[role=option]]:[overflow-wrap:anywhere] [&_[role=option]:hover]:bg-accent/50 [&_[role=option][aria-selected=true]]:bg-secondary [&_[role=option][data-active]]:bg-accent [&_[role=option][data-active]]:outline-2 [&_[role=option][data-active]]:outline-ring [&_[role=option][data-active]]:-outline-offset-2 [&_[role=option][aria-disabled=true]]:cursor-default [&_[role=option][aria-disabled=true]]:bg-transparent'
 
 /** One option row inside a `SearchableList`. Keeps focus in the combobox. */
 export function SearchableOption({
@@ -145,9 +114,10 @@ export function SearchableOption({
 }
 
 /**
- * Searchable grouped listbox with combobox ARIA attributes, keyboard
- * navigation (ArrowUp/ArrowDown/Home/End/Enter), sticky section headings,
- * clear-search button, and active-row scrolling.
+ * Searchable grouped listbox in the look of the kit's `Command`, which would
+ * register every row and has none that can't be chosen. It has combobox ARIA
+ * attributes, keyboard navigation (ArrowUp/ArrowDown/Home/End/Enter), sticky
+ * section headings, a button that clears the search, and active-row scrolling.
  */
 export function SearchableList<T>({
   search,
@@ -162,7 +132,7 @@ export function SearchableList<T>({
   resetCursorKey,
   preserveScrollKey,
   listRef,
-  listSx,
+  listClassName,
   onChoose,
   renderItem,
 }: {
@@ -184,7 +154,7 @@ export function SearchableList<T>({
   /** When this reference changes while the list is already scrolled, avoid scrolling back to the active row. */
   preserveScrollKey?: unknown
   listRef?: RefObject<HTMLDivElement | null>
-  listSx?: SxProps<Theme>
+  listClassName?: string
   onChoose: (item: T, actions: ChooseActions) => void
   renderItem: (props: SearchableItemRenderProps<T>) => ReactNode
 }) {
@@ -226,130 +196,114 @@ export function SearchableList<T>({
       document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' })
   }, [activeId, isPending, list, preserveScrollKey, sections])
 
-  const searchField = (
-    <TextField
-      inputRef={input}
-      autoFocus
-      size="small"
-      fullWidth
-      label={searchLabel}
-      // Room for the floating label when not inside the search grid
-      sx={beforeSearch ? undefined : { mt: 0.75 }}
-      value={search.query}
-      onChange={(event) => {
-        search.setQuery(event.target.value)
-        setCursor(undefined)
-      }}
-      onKeyDown={(event) => {
-        if (event.nativeEvent.isComposing || !active || isPending) return
-        const last = rows.length - 1
-        const index = rows.indexOf(active)
-        const next = {
-          Home: 0,
-          End: last,
-          ArrowDown: index === last ? 0 : index + 1,
-          ArrowUp: index === 0 ? last : index - 1,
-        }[event.key]
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          choose(active.value)
-        } else if (next !== undefined) {
-          event.preventDefault()
-          setCursor(rows[next].key)
-        }
-      }}
-      slotProps={{
-        input: {
-          endAdornment: search.query && (
-            <InputAdornment position="end">
-              <IconButton
-                size="small"
-                edge="end"
-                aria-label={clearSearchLabel}
-                onClick={() => {
-                  search.setQuery('')
-                  setCursor(undefined)
-                  input.current?.focus()
-                }}
-              >
-                <CloseIcon fontSize="small" />
-              </IconButton>
-            </InputAdornment>
-          ),
-        },
-        htmlInput: {
-          role: 'combobox',
-          'aria-expanded': true,
-          'aria-controls': id,
-          'aria-autocomplete': 'list',
-          'aria-activedescendant': activeId,
-        },
-      }}
-    />
-  )
-
   return (
     <>
-      {beforeSearch ? (
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: 'minmax(0, 1fr)',
-              sm: 'minmax(0, 1fr) minmax(0, 1.3fr)',
-            },
-            gap: 1.5,
-            py: 1,
-          }}
-        >
-          {beforeSearch}
-          {searchField}
-        </Box>
-      ) : (
-        searchField
-      )}
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+        {beforeSearch}
+        <div className="relative min-w-0 flex-1">
+          <SearchIcon
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            ref={input}
+            // biome-ignore lint/a11y/noAutofocus: The player opened the list to search it.
+            autoFocus
+            type="text"
+            role="combobox"
+            autoComplete="off"
+            aria-label={searchLabel}
+            aria-expanded
+            aria-controls={id}
+            aria-autocomplete="list"
+            aria-activedescendant={activeId}
+            placeholder={searchLabel}
+            value={search.query}
+            onChange={(event) => {
+              search.setQuery(event.target.value)
+              setCursor(undefined)
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || !active || isPending) return
+              const last = rows.length - 1
+              const index = rows.indexOf(active)
+              const next = {
+                Home: 0,
+                End: last,
+                ArrowDown: index === last ? 0 : index + 1,
+                ArrowUp: index === 0 ? last : index - 1,
+              }[event.key]
+              if (event.key === 'Enter') {
+                // A shortcut of the page
+                if (event.ctrlKey || event.metaKey) return
+                event.preventDefault()
+                choose(active.value)
+              } else if (next !== undefined) {
+                event.preventDefault()
+                setCursor(rows[next].key)
+              }
+            }}
+            className="h-11 w-full rounded-md border border-input bg-transparent pr-11 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[0.9375rem]"
+          />
+          {search.query && (
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={clearSearchLabel}
+              onClick={() => {
+                search.setQuery('')
+                setCursor(undefined)
+                input.current?.focus()
+              }}
+              className="absolute top-0 right-0 size-11"
+            >
+              <XIcon />
+            </Button>
+          )}
+        </div>
+      </div>
       {status}
-      <Box
+      <div
         ref={list}
         id={id}
         role="listbox"
         aria-label={listLabel}
-        sx={[
-          baseListSx,
-          ...(Array.isArray(listSx) ? listSx : listSx ? [listSx] : []),
-        ]}
+        className={cn(listStyle, listClassName)}
       >
-        {sections.map(({ id: sectionId, title, beforeItems, items }) => (
-          <Box
-            key={sectionId}
-            role="group"
-            aria-labelledby={`${id}-section-${sectionId}`}
-          >
-            <Box
-              id={`${id}-section-${sectionId}`}
-              role="presentation"
-              sx={sectionHeadingSx}
+        {sections.map(({ id: sectionId, title, beforeItems, items }) => {
+          const headingId = `${id}-section-${sectionId}`
+          return (
+            // biome-ignore lint/a11y/useAriaPropsSupportedByRole: Both are only there with a heading
+            <div
+              key={sectionId}
+              role={title ? 'group' : 'presentation'}
+              aria-labelledby={title && headingId}
             >
-              {title}
-            </Box>
-            {beforeItems}
-            {items.map((item) => {
-              const itemId = `${id}-option-${item.key}`
-              return (
+              {title && (
+                <div
+                  id={headingId}
+                  role="presentation"
+                  className="sticky top-0 z-1 bg-background px-3 pt-2 pb-1.5 font-semibold text-muted-foreground"
+                >
+                  {title}
+                </div>
+              )}
+              {beforeItems}
+              {items.map((item) => (
                 <Fragment key={item.key}>
                   {renderItem({
                     item: item.value,
-                    id: itemId,
+                    id: `${id}-option-${item.key}`,
                     active: item.key === active?.key,
                     selected: !!item.selected,
                     choose: () => choose(item.value),
                   })}
                 </Fragment>
-              )
-            })}
-          </Box>
-        ))}
-      </Box>
+              ))}
+            </div>
+          )
+        })}
+      </div>
     </>
   )
 }

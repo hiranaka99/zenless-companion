@@ -55,7 +55,7 @@ async function pick(from: string, to: string) {
   expect(
     picker.getByText('Only Bangboo that raise an Agent’s DMG are listed.')
   ).toBeTruthy()
-  fireEvent.click(picker.getByRole('button', { name: to }))
+  fireEvent.click(picker.getByRole('option', { name: to }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 }
 

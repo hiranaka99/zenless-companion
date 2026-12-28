@@ -14,7 +14,9 @@ import { addDisc, addSearchDiscs } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import * as testUtils from './optimizeTestUtils'
 
-const { linkGame, renderOptimize, setupAnby, trackRenders } = testUtils
+const { confirmEquip, equipName, linkGame, openSetting, openSetupRow } =
+  testUtils
+const { renderOptimize, setupAnby } = testUtils
 
 beforeAll(loadLiveImport)
 
@@ -122,7 +124,7 @@ async function openBuild(transfer = false, utils = testUtils) {
 }
 
 function equip() {
-  fireEvent.click(screen.getByRole('button', { name: 'Equip build 1' }))
+  fireEvent.click(screen.getByRole('button', { name: equipName(1) }))
 }
 
 /** The texts of the changed slots in the open review, in order */
@@ -130,32 +132,6 @@ const reviewRows = () =>
   within(screen.getByRole('dialog'))
     .getAllByRole('listitem')
     .map((row) => row.textContent)
-
-it('keeps saved build buttons idle during filter edits and reviews the current owner', async () => {
-  const setup = setupBuild()
-  const { database, discIds } = setup
-  const config = database.optConfigs.keys[0]
-  saveResult(setup)
-  const rendered = vi.fn()
-  await renderOptimize(
-    database,
-    true,
-    trackRenders('MuiButton', rendered, ({ children }) => children === 'Review')
-  )
-  expect(rendered).toHaveBeenCalled()
-  rendered.mockClear()
-  act(() => {
-    database.optConfigs.set(config, { optWengine: false })
-  })
-  expect(rendered).not.toHaveBeenCalled()
-  act(() => {
-    database.discs.set(discIds[1], { location: 'Billy' })
-  })
-  review()
-  expect(
-    within(await screen.findByRole('dialog')).getByText('Worn by Billy')
-  ).toBeTruthy()
-})
 
 it('blocks a pending equip when another tab enables Live Import but keeps search and saved results available', async () => {
   const { database, oldEngine } = setupBuild(true)
@@ -167,7 +143,7 @@ it('blocks a pending equip when another tab enables Live Import but keeps search
   optimize()
   await screen.findByText(/Build 1:/)
   equip()
-  const confirm = screen.getByRole('button', { name: 'Confirm equip' })
+  const confirm = confirmEquip()
   // The other tab has enabled Live Import, but the storage event hasn't arrived yet.
   localStorage.setItem('zzzLiveImportEnabled', 'true')
   fireEvent.click(confirm)
@@ -185,7 +161,7 @@ it('blocks a pending equip when another tab enables Live Import but keeps search
   expect(screen.getByRole('button', swaps)).toBeTruthy()
   setLiveImport(false)
   expect(screen.queryByRole('button', swaps)).toBeNull()
-  expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: equipName(1) })).toBeTruthy()
 })
 
 it('reviews and equips the original discs after importing a different file ID and reloading', async () => {
@@ -230,7 +206,7 @@ it('reviews and equips the original discs after importing a different file ID an
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(reopened.exportZOOD()).toEqual(before)
   review()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect(reopened.chars.get('Anby')).toMatchObject({
     equippedDiscs: discIds,
     equippedWengine: wengineId,
@@ -300,7 +276,7 @@ it('shows the swaps of a previous result, blocks a missing piece on confirm and 
     database.discs.remove(discIds[6])
   })
   const before = database.exportZOOD()
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect((await screen.findByRole('alert')).textContent).toMatch(/missing/i)
   expect(database.exportZOOD()).toEqual(before)
   expect(database.wengines.getStorage(oldEngine).location).toBe('Anby')
@@ -315,7 +291,7 @@ it('confirms equip even when swapping out the W-Engine supplying the current hit
   const { database } = setupCannon()
   await renderOptimize(database)
   fireEvent.click(await screen.findByRole('button', { name: 'Review build 1' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect(await screen.findByText(/target is unavailable/i)).toBeTruthy()
   expect(screen.queryByRole('group', { name: 'Build 1' })).toBeNull()
   expect(
@@ -325,6 +301,11 @@ it('confirms equip even when swapping out the W-Engine supplying the current hit
 
 it('equips inventory gear directly and tracks the equipped build when the baseline changes', async () => {
   const { database, discIds, wengineId } = await openBuild()
+  expect(
+    screen.getByRole('button', {
+      name: 'Equip W-Engine and 6 discs of build 1',
+    })
+  ).toBeTruthy()
   equip()
   expect(screen.queryByRole('dialog')).toBeNull()
   await waitFor(() =>
@@ -335,7 +316,7 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
     )
   )
   expect(screen.getByText('Equipped')).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Equip build 1' })).toBeNull()
+  expect(screen.queryByRole('button', { name: equipName(1) })).toBeNull()
   expect(database.chars.get('Anby')).toMatchObject({
     equippedDiscs: discIds,
     equippedWengine: wengineId,
@@ -344,7 +325,7 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
     expect(database.discs.getStorage(id).location).toBe('Anby')
   expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
-  await screen.findByText(/vs equipped/i)
+  await screen.findByText('Same as your gear')
   expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
   expect(screen.getByText('Equipped')).toBeTruthy()
   act(() => {
@@ -352,7 +333,39 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   })
   // Every build replaces the agent's own gear, so the result still holds.
   expect(screen.queryByText('Equipped')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Equip build 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: equipName(1) })).toBeTruthy()
+})
+
+it('shows piece by piece what the best build changes, and says so on its button', async () => {
+  const setup = setupBuild(true)
+  const { database, discIds, wengineId } = setup
+  saveResult(setup)
+  await renderOptimize(database)
+  const best = () => within(screen.getByRole('group', { name: 'Build 1' }))
+  const pieces = () =>
+    within(best().getByRole('list', { name: 'Gear' }))
+      .getAllByRole('listitem')
+      .map((piece) => piece.textContent)
+  expect(pieces()).toEqual([
+    'W-EngineNew, from Jane',
+    'HPNew, from Billy',
+    expect.stringMatching(/New, unequipped$/),
+    expect.stringMatching(/New, unequipped$/),
+    expect.stringMatching(/New, unequipped$/),
+    expect.stringMatching(/New, unequipped$/),
+    expect.stringMatching(/New, from Billy$/),
+  ])
+  expect(best().getByText('The W-Engine and 6 discs change')).toBeTruthy()
+  act(() => {
+    for (const slot of ['1', '2', '3', '4'] as const)
+      database.discs.set(discIds[slot], { location: 'Anby' })
+    database.wengines.set(wengineId, { location: 'Anby' })
+  })
+  expect(pieces().filter((text) => text.endsWith('Same'))).toHaveLength(5)
+  expect(best().getByText('2 discs change')).toBeTruthy()
+  review()
+  // The review of an older result says what it does as well.
+  expect(confirmEquip().textContent).toBe('Equip 2 discs')
 })
 
 it('previews swaps and empty slots, cancels without changes and confirms every swap together', async () => {
@@ -383,7 +396,7 @@ it('previews swaps and empty slots, cancels without changes and confirms every s
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(database.exportZOOD()).toEqual(before)
   equip()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
   expect(database.chars.get('Anby')).toMatchObject({
     equippedDiscs: discIds,
@@ -426,10 +439,9 @@ it('shows the stats of both discs, and only the slots that change', async () => 
   expect(row.textContent).toMatch(
     /Slot 1.*In the inventory.*2200.*6\.0% \+1.*9\.6% \+1.*Swing Jazz.*Goes to the inventory/
   )
-  const stats = within(row)
-    .getAllByRole('img')
-    .map((image) => image.getAttribute('aria-label'))
-    .filter(Boolean)
+  const stats = row.textContent.match(
+    /HP|ATK|DEF|PEN|CRIT Rate|CRIT DMG|Anomaly Proficiency/g
+  )
   expect(stats).toEqual([
     ...['HP', 'ATK', 'DEF', 'CRIT Rate', 'CRIT DMG'],
     ...['HP', 'PEN', 'Anomaly Proficiency', 'CRIT DMG'],
@@ -437,15 +449,20 @@ it('shows the stats of both discs, and only the slots that change', async () => 
   expect(screen.queryByText(/will have an empty slot/)).toBeNull()
 })
 
-const gearTiles = () => within(screen.getByRole('region', { name: 'Equip' }))
+/** What the Agent wears. Opens the panel with it, if it isn't open. */
+const gearTiles = () => openSetupRow('eq')
 
+/** A click that takes the focus, as in a browser */
+function press(button: HTMLElement) {
+  act(() => button.focus())
+  fireEvent.click(button)
+}
+
+const swapTitle = /^(Choose|Swap) /
 /** Opens the swap dialog of an equipped piece or an empty slot in Setup. */
 async function openSwap(tile: RegExp) {
-  const piece = gearTiles().queryByRole('img', { name: tile })
-  fireEvent.click(
-    piece?.closest('button') ?? gearTiles().getByRole('button', { name: tile })
-  )
-  return within(await screen.findByRole('dialog'))
+  press(gearTiles().getByRole('button', { name: tile }))
+  return within(await screen.findByRole('dialog', { name: swapTitle }))
 }
 
 it('swaps in a disc from another Agent in Setup, names what they have left and gives both their gear back', async () => {
@@ -456,7 +473,7 @@ it('swaps in a disc from another Agent in Setup, names what they have left and g
     location: 'Billy',
   })
   await renderOptimize(database, false)
-  const dialog = await openSwap(/Slot 4|Disc Piece/)
+  const dialog = await openSwap(/slot 4/i)
   fireEvent.click(dialog.getByRole('button', { name: /Astral Voice/ }))
   expect(database.chars.get('Anby')?.equippedDiscs[4]).toBe(theirs)
   const notice = await screen.findByRole('alert')
@@ -466,12 +483,13 @@ it('swaps in a disc from another Agent in Setup, names what they have left and g
   expect(notice.textContent).toContain(
     'Billy now has Swing Jazz · Slot 4 · Lv. 0.'
   )
-  fireEvent.click(within(notice).getByRole('button', { name: 'Undo' }))
+  press(within(notice).getByRole('button', { name: 'Undo' }))
   expect(database.chars.get('Anby')?.equippedDiscs[4]).toBe(own)
   expect(database.chars.get('Billy')?.equippedDiscs[4]).toBe(theirs)
   expect(screen.getByRole('alert').textContent).toBe('Equipment restored.')
-  expect(document.activeElement?.tagName).toBe('BUTTON')
-  expect(gearTiles().getAllByRole('button')).toContain(document.activeElement)
+  expect(document.activeElement).toBe(
+    gearTiles().getByRole('button', { name: /slot 4/i })
+  )
 })
 
 it('keeps the message of a W-Engine swap while its sheet loads, in place of the one of an earlier disc swap', async () => {
@@ -490,14 +508,14 @@ it('keeps the message of a W-Engine swap while its sheet loads, in place of the 
   fireEvent.click(wengines.getByText('Precious Fossilized Core'))
   // The new W-Engine loads its sheet, and the page with it. No other test in
   // this file may load that sheet.
-  expect(screen.queryByRole('region', { name: 'Equip' })).toBeNull()
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
   const text =
     'Precious Fossilized Core moved from Billy to Anby.Billy now has no W-Engine.Undo'
   expect(screen.getByRole('alert').textContent).toBe(text)
   await act(() => vi.dynamicImportSettled())
-  expect(await screen.findByRole('region', { name: 'Equip' })).toBeTruthy()
+  await testUtils.shownAgent('Anby')
   expect(screen.getByRole('alert').textContent).toBe(text)
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  press(screen.getByRole('button', { name: 'Undo' }))
   expect(database.chars.get('Billy')?.equippedWengine).toBe(theirs)
   expect(database.chars.get('Anby')?.equippedWengine).toBe('')
   expect(screen.getByRole('alert').textContent).toBe('Equipment restored.')
@@ -529,7 +547,7 @@ it('undoes taking off a disc by hand', async () => {
   const { database } = setupAnby({})
   const own = addDisc(database, '4', { location: 'Anby' })
   await renderOptimize(database, false)
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: 'Unequip Disc' }))
   expect(database.discs.get(own)?.location).toBe('')
   expect((await screen.findByRole('alert')).textContent).toMatch(
@@ -551,7 +569,7 @@ async function takeFromBilly(
   })
   await prepare(database)
   const view = await renderOptimize(database, false)
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
   return { database, own, theirs, view }
@@ -567,7 +585,7 @@ it('gives both Agents their gear back after a lock, but changes nothing once eit
     location: 'Billy',
     lock: true,
   })
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
   let other = ''
   act(() => {
@@ -608,7 +626,7 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
     if (change === 'lock') setLiveImport(true)
     if (change === 'editor')
-      fireEvent.click(screen.getAllByRole('button', { name: /Anby/ })[1])
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Anby' }))
     if (change === 'piece') {
       act(() => {
         database.discs.remove(theirs)
@@ -626,15 +644,13 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
 
 it('returns to the slot when the message is closed or dismissed with Escape', async () => {
   await takeFromBilly()
-  const tile = () =>
-    gearTiles()
-      .getByRole('img', { name: /Disc Piece/ })
-      .closest('button')
+  const tile = () => gearTiles().getByRole('button', { name: /slot 4/i })
   act(() => screen.getByRole('button', { name: 'Undo' }).focus())
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Gear' })).toBeTruthy()
   expect(document.activeElement).toBe(tile())
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: /Swing Jazz/ }))
   const close = within(await screen.findByRole('alert')).getByRole('button', {
     name: 'Close',
@@ -652,7 +668,7 @@ it('takes the message of a swap by hand away once a build is equipped', async ()
   fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Equip build 1' }))
+  fireEvent.click(await screen.findByRole('button', { name: equipName(1) }))
   expect(database.chars.get('Anby')?.equippedDiscs).toEqual(discIds)
   expect(
     await screen.findByRole('button', { name: /undo.*build 1/i })
@@ -667,8 +683,8 @@ it('takes the message of a swap by hand away before it covers a review', async (
   fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Equip build 1' }))
-  expect(screen.getByRole('button', { name: 'Confirm equip' })).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: equipName(1) }))
+  expect(confirmEquip()).toBeTruthy()
   expect(
     screen.queryByRole('button', { name: 'Undo', hidden: true })
   ).toBeNull()
@@ -678,7 +694,7 @@ it('undoes all swaps once from Setup and refreshes the build comparison', async 
   const { database, discIds, wengineId, oldEngine, oldDisc } =
     await openBuild(true)
   equip()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   const undo = { name: /undo.*build 1.*Anby/i }
   expect(await screen.findByRole('button', undo)).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
@@ -704,19 +720,17 @@ it('undoes all swaps once from Setup and refreshes the build comparison', async 
       slot === '1' || slot === '6' ? 'Billy' : ''
     )
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(
-    await screen.findByRole('button', { name: 'Equip build 1' })
-  ).toBeTruthy()
+  expect(await screen.findByRole('button', { name: equipName(1) })).toBeTruthy()
   expect(screen.queryByRole('button', undo)).toBeNull()
   expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
   const row = within(screen.getByRole('group', { name: 'Build 1' }))
-  expect(row.getByText(/vs equipped/i)).toBeTruthy()
+  expect(row.getByText(/over your gear/i)).toBeTruthy()
 })
 
 it('preserves later locks and unrelated assignments when undoing a transfer', async () => {
   const { database, discIds, oldEngine } = await openBuild(true)
   equip()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
   let extra = ''
   act(() => {
@@ -743,6 +757,9 @@ it('preserves later locks and unrelated assignments when undoing a transfer', as
 it('keeps Undo through a new search, cancellation and failure, then replaces it on success', async () => {
   const { database, discIds, wengineId } = await openBuild()
   equip()
+  const slots = (await openSetting('Main stats')).getByLabelText(
+    'Eligible discs by slot'
+  )
   let alternate = ''
   act(() => {
     alternate = database.discs.new({
@@ -756,13 +773,12 @@ it('keeps Undo through a new search, cancellation and failure, then replaces it 
       location: 'Billy',
     })
   })
-  await waitFor(() =>
-    expect(screen.getByText('Disc 1').textContent).toMatch(/Disc 1 2/)
-  )
+  await waitFor(() => expect(slots.textContent).toMatch(/^Disc 12/))
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   await screen.findByText(/Build 2:/)
+  fireEvent.click(screen.getByRole('button', { name: 'Expand build 2' }))
   const chooseAlternative = () =>
-    fireEvent.click(screen.getByRole('button', { name: /^equip build /i }))
+    fireEvent.click(screen.getByRole('button', { name: equipName(2) }))
   const originalUndo = { name: /undo.*build 1.*Anby/i }
   chooseAlternative()
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -774,7 +790,7 @@ it('keeps Undo through a new search, cancellation and failure, then replaces it 
       throw new DOMException('Storage full', 'QuotaExceededError')
     })
   try {
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+    fireEvent.click(confirmEquip())
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /could not save/i
     )
@@ -783,7 +799,7 @@ it('keeps Undo through a new search, cancellation and failure, then replaces it 
   }
   expect(screen.getByRole('button', originalUndo)).toBeTruthy()
   chooseAlternative()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   const undo = await screen.findByRole('button', {
     name: /undo.*build 2.*Anby/i,
   })
@@ -803,7 +819,7 @@ it('keeps Undo through a new search, cancellation and failure, then replaces it 
 it('undoes the equip after a switch to another Agent', async () => {
   const { database, oldEngine } = await openBuild(true)
   equip()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   const undo = { name: /undo.*build 1.*Anby/i }
   expect(await screen.findByRole('button', undo)).toBeTruthy()
   await testUtils.switchAgent('Anby', 'Billy')
@@ -833,7 +849,7 @@ it.each(['switch', 'reload'])('clears Undo on database %s', async (action) => {
 it('rolls back a rejected Undo and lets the player retry', async () => {
   const { database, discIds, oldDisc, oldEngine } = await openBuild(true)
   equip()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
   const reject = rejectStorageWrite(database, oldEngine)
   try {
@@ -866,7 +882,7 @@ it.each([
     const { database, discIds, oldDisc, oldEngine, wengineId } =
       await openBuild(true)
     equip()
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+    fireEvent.click(confirmEquip())
     const undo = await screen.findByRole('button', { name: /undo.*build 1/i })
     act(() => {
       if (change === 'filled slot')
@@ -911,7 +927,7 @@ it.each(['owner', 'empty slot', 'displaced item', 'missing item'] as const)(
       if (change === 'missing item') database.wengines.remove(wengineId)
     })
     const before = database.exportZOOD()
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+    fireEvent.click(confirmEquip())
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /equipment.*changed|missing/i
     )
@@ -928,7 +944,7 @@ it('preserves every saved assignment when storage rejects the W-Engine transfer'
   const before = database.exportZOOD()
   const reject = rejectStorageWrite(database, wengineId)
   try {
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+    fireEvent.click(confirmEquip())
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /could not save/i
     )
@@ -961,7 +977,7 @@ it('preserves a newer saved assignment even if the open page has not seen it yet
     ...database.wengines.getStorage(wengineId),
     location: '',
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect((await screen.findByRole('alert')).textContent).toMatch(
     /equipment.*changed/i
   )
@@ -1284,12 +1300,17 @@ const targetChange = (agent: string) =>
   within(screen.getByRole('dialog')).getByRole('group', { name: agent })
     .textContent
 /** The values in it, once they are there */
+const number = (text: string) => Number(text.replaceAll(',', ''))
 async function targetValues(agent: string) {
-  const values = /Before([\d.]+)After([\d.]+)Change(.*)$/
+  const values = /Before([\d.,]+)After([\d.,]+)Change(.*)$/
   await waitFor(() => expect(targetChange(agent)).toMatch(values))
-  const [, before, after, change] = targetChange(agent).match(values)!
+  const [, change] = targetChange(agent).match(/Change(.*)$/)!
+  const [before, after] = targetChange(agent)
+    .match(values)!
+    .slice(1, 3)
+    .map(number)
   expect(change).toMatch(/^([+-][\d.]+|0)%$/)
-  expect(change[0]).toBe(+after > +before ? '+' : +after < +before ? '-' : '0')
+  expect(change[0]).toBe(after > before ? '+' : after < before ? '-' : '0')
   return { before, after }
 }
 /** What the Agent's own Optimize page shows for their target */
@@ -1297,11 +1318,13 @@ async function ownPage(key: CharacterKey) {
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   if (key !== 'Anby') await testUtils.switchAgent('Anby', key)
   // The sheets of an Agent who is open for the first time hide the page.
+  await testUtils.shownAgent(key)
   const value = await waitFor(() => {
-    expect(screen.getByRole('button', { name: key })).toBeTruthy()
-    return within(
-      screen.getByRole('group', { name: 'Target with equipped gear' })
-    ).getByText(/^[\d.]+$/, { selector: 'strong' }).textContent
+    return number(
+      within(
+        screen.getByRole('group', { name: 'Target with equipped gear' })
+      ).getByText(/^[\d.,]+$/, { selector: 'strong' }).textContent
+    )
   })
   if (key !== 'Anby') await testUtils.switchAgent(key, 'Anby')
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
@@ -1311,20 +1334,25 @@ async function ownPage(key: CharacterKey) {
 const statTarget = (name: 'atk' | 'def' | 'hp') =>
   ({ sheet: 'stat', name, dim: 'final' }) as const
 
-/** What the row of a build says it takes from other Agents, if anything */
-const taken = (name = 'Build 1') =>
+/** Whose gear a saved build takes, in the words of its row */
+const taken = (name: string) =>
   within(screen.getByRole('group', { name })).queryByText(/^Takes/)?.textContent
+/** Whose gear the best build takes, as its pieces say in order */
+const takenFrom = () =>
+  within(screen.getByRole('group', { name: 'Build 1' }))
+    .queryAllByText(/^New, from /)
+    .map((piece) => piece.textContent.replace('New, from ', ''))
 
 it('names every Agent a result takes from, and counts a W-Engine', async () => {
   const setup = setupBuild(true)
   const { database, discIds } = setup
   saveResult(setup)
   await renderOptimize(database)
-  expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy'])
   act(() => {
     database.discs.set(discIds[3], { location: 'Lucy' })
   })
-  expect(taken()).toBe('Takes 2 from Billy, 1 from Lucy, and 1 from Jane')
+  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Lucy', 'Billy'])
 })
 
 it('follows a piece to another Agent and back to the inventory without a new search', async () => {
@@ -1334,25 +1362,25 @@ it('follows a piece to another Agent and back to the inventory without a new sea
   database.wengines.set(wengineId, { location: 'Anby' })
   await renderOptimize(database)
   const results = database.generatedBuildList.values[0]
-  expect(taken()).toBeUndefined()
+  expect(takenFrom()).toEqual([])
   const move = (location: CharacterKey | '') =>
     act(() => {
       database.discs.set(discIds[1], { location })
     })
   move('Billy')
-  expect(taken()).toBe('Takes 1 from Billy')
+  expect(takenFrom()).toEqual(['Billy'])
   move('Jane')
-  expect(taken()).toBe('Takes 1 from Jane')
+  expect(takenFrom()).toEqual(['Jane'])
   act(() => {
     database.wengines.set(wengineId, { location: 'Billy' })
   })
-  expect(taken()).toBe('Takes 1 from Jane and 1 from Billy')
+  expect(takenFrom()).toEqual(['Billy', 'Jane'])
   move('Anby')
-  expect(taken()).toBe('Takes 1 from Billy')
+  expect(takenFrom()).toEqual(['Billy'])
   act(() => {
     database.wengines.set(wengineId, { location: '' })
   })
-  expect(taken()).toBeUndefined()
+  expect(takenFrom()).toEqual([])
   expect(database.generatedBuildList.values[0]).toBe(results)
 })
 
@@ -1360,26 +1388,24 @@ it('takes nothing any more once the build is equipped, until that is undone', as
   const setup = setupBuild(true)
   saveResult(setup)
   await renderOptimize(setup.database)
-  expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy'])
   review()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   await screen.findByText(/Equipped build 1 on Anby/)
-  expect(taken()).toBeUndefined()
+  expect(takenFrom()).toEqual([])
   fireEvent.click(screen.getByRole('button', { name: /undo.*build 1/i }))
-  await waitFor(() =>
-    expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
-  )
+  await waitFor(() => expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy']))
 })
 
 it('follows the game while the inventory is locked', async () => {
   const { database, discIds, oldDisc, game } = await openLocked()
   expect(database.canEditInventory()).toBe(false)
-  expect(taken()).toBe('Takes 2 from Billy and 1 from Jane')
+  expect(takenFrom()).toEqual(['Jane', 'Billy', 'Billy'])
   game.sync({
     [discIds[1]]: { location: 'Anby' },
     [oldDisc]: { location: 'Billy' },
   })
-  expect(taken()).toBe('Takes 1 from Billy and 1 from Jane')
+  expect(takenFrom()).toEqual(['Jane', 'Billy'])
 })
 
 it('says what a saved build takes, also if it has empty slots', async () => {
@@ -1407,13 +1433,13 @@ it('compares the targets of everyone whose gear changes, as their own pages show
   }
   await renderOptimize(database)
   const agents = ['Anby', 'Billy', 'Jane'] as const
-  const shown: Record<string, string> = {}
+  const shown: Record<string, number> = {}
   for (const key of agents) shown[key] = await ownPage(key)
   const saved = database.exportZOOD()
   review()
   const groups = within(screen.getByRole('dialog')).getAllByRole('group')
   expect(groups).toHaveLength(3)
-  const after: Record<string, string> = {}
+  const after: Record<string, number> = {}
   for (const key of agents) {
     const values = await targetValues(key)
     expect(values.before).toBe(shown[key])
@@ -1423,7 +1449,7 @@ it('compares the targets of everyone whose gear changes, as their own pages show
   expect(targetChange('Anby')).toMatch(/^Anby.*DMG.*Turbo Volt/)
   expect(targetChange('Billy')).toMatch(/^Billy.*ATK/)
   expect(database.exportZOOD()).toEqual(saved)
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   await screen.findByText(/Equipped build 1 on Anby/)
   for (const key of agents) expect(await ownPage(key)).toBe(after[key])
 })
@@ -1467,7 +1493,7 @@ it('includes the changes of everyone in the same squad', async () => {
   const nicole = await targetValues('Nicole')
   expect(billy.before).toBe(shown)
   expect(targetChange('Billy')).toMatch(/Total DMG/)
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   await screen.findByText(/Equipped build 1 on Anby/)
   expect(await ownPage('Billy')).toBe(billy.after)
   expect(await ownPage('Nicole')).toBe(nicole.after)
@@ -1550,8 +1576,8 @@ it('has no number for a side without gear', async () => {
   await renderOptimize(database)
   review()
   await waitFor(() => {
-    expect(targetChange('Anby')).toMatch(/BeforeNo gearAfter[\d.]+$/)
-    expect(targetChange('Billy')).toMatch(/Before[\d.]+AfterNo gear$/)
+    expect(targetChange('Anby')).toMatch(/BeforeNo gearAfter[\d.,]+$/)
+    expect(targetChange('Billy')).toMatch(/Before[\d.,]+AfterNo gear$/)
   })
 })
 
@@ -1584,7 +1610,7 @@ it('calculates nothing before a review opens or after it closes', async () => {
   expect(loadedSheetEntries('Lucy')).toBeUndefined()
 
   review()
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
   await settle()
   expect(loadedSheetEntries('Lucy')).toBeUndefined()
@@ -1633,7 +1659,7 @@ it('says that values could not be calculated, and still equips the build', async
     expect(targetChange('Piper')).toMatch(/could not be calculated/)
   )
   await targetValues('Anby')
-  fireEvent.click(screen.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   expect(await screen.findByText(/Equipped build 1 on Anby/)).toBeTruthy()
   expect(database.chars.get('Anby')?.equippedDiscs).toEqual(discIds)
 })

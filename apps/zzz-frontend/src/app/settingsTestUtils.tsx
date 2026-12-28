@@ -1,5 +1,12 @@
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import {
   DBLocalStorage,
   SandboxStorage,
@@ -10,7 +17,7 @@ import {
   LiveImportProvider,
 } from '@zenless-companion/zzz/db-ui'
 import { theme } from '@zenless-companion/zzz/theme'
-import { DatabaseCard } from '@zenless-companion/zzz/ui/settings'
+import { DatabaseSettings } from '@zenless-companion/zzz/ui/settings'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { beforeAll, expect, vi } from 'vitest'
@@ -32,13 +39,17 @@ export function settings() {
       <ThemeProvider theme={theme}>
         <DatabaseProvider>
           <LiveImportProvider>
-            <DatabaseCard />
+            <DatabaseSettings />
           </LiveImportProvider>
         </DatabaseProvider>
       </ThemeProvider>
     </I18nextProvider>
   )
 }
+
+/** The row of a slot. The slot in use has its file actions above the rows. */
+export const slotRow = (slot: number) =>
+  within(screen.getByRole('group', { name: `Slot ${slot}` }))
 
 export const disc = {
   setKey: 'FangedMetal',
@@ -67,7 +78,7 @@ export async function openUpload(
       files: [new File([JSON.stringify(source.exportZOOD())], 'import.json')],
     },
   })
-  const button = screen.getByText('Update Database').closest('button')!
+  const button = screen.getByText('Update database').closest('button')!
   await waitFor(() => expect(button.disabled).toBe(false))
   return button
 }

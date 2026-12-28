@@ -29,7 +29,7 @@ test('Scans the example disc and presents the remaining files in order', async (
     .locator('#disc-scan-file-input')
     .setInputFiles([full, invalid, card])
   await expect(page.getByAltText('full-sc.png')).toBeVisible()
-  await button(page, 'Add Disc').click()
+  await button(page, 'Add disc').click()
   await expect(page.getByText('Disc added', { exact: true })).toBeVisible()
   // The disc shown in the editor's full-sc.png example.
   const discs = await page.evaluate(() =>
@@ -88,7 +88,7 @@ test('Fallback scanning recovers from corrupt input and reuses OCR until idle', 
   })
   await input.setInputFiles(full)
   await expect(page.getByAltText('full-sc.png')).toBeVisible()
-  await expect(button(page, 'Clear file-queue')).toHaveCount(0)
+  await expect(button(page, 'Clear queue')).toHaveCount(0)
   const [worker] = ocr(page)
   expect(worker).toBeDefined()
   page.once('dialog', (dialog) => dialog.accept())
@@ -132,21 +132,21 @@ test('Closing the editor cancels a late capture grant without stopping the new s
     }
   })
   await button(page, 'Add disc').click()
-  await button(page, 'Capture Screen').click()
+  await button(page, 'Capture screen').click()
   await expect.poll(() => capture.evaluate((c) => c.requested())).toBe(true)
   await button(page, 'Close disc editor').click()
   await button(page, 'Add disc').click()
-  await button(page, 'Capture Screen').click()
+  await button(page, 'Capture screen').click()
   await expect(page.getByText(/Next capture in/)).toBeVisible()
   await capture.evaluate((c) => c.release())
   await expect
     .poll(() => capture.evaluate((c) => [c.previous.active, c.active.active]))
     .toEqual([false, true])
-  await button(page, 'Stop Capture').click()
+  await button(page, 'Stop capture').click()
   await expect.poll(() => capture.evaluate((c) => c.active.active)).toBe(false)
 })
 
-for (const action of ['Clear file-queue', 'Close disc editor', 'pagehide'])
+for (const action of ['Clear queue', 'Close disc editor', 'pagehide'])
   test(`${action} stops OCR during the model download`, async ({
     site,
     context,

@@ -1,5 +1,4 @@
-import { Box, Typography } from '@mui/material'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildGear,
@@ -19,6 +18,7 @@ import {
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
 import { AgentTargetProvider } from '@zenless-companion/zzz/formula-ui/upgrades'
+import { cn } from 'cn'
 import { Suspense, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -62,54 +62,30 @@ function HitShares({
       ? t('hitShares.vsBuild', { name: base.name })
       : t('hitShares.vsEquipped')
   return (
-    <Box
-      sx={{
-        // Phones have them right below the score, others below the whole row
-        order: { sm: 1 },
-        flexBasis: '100%',
-        minWidth: 0,
-        fontVariantNumeric: 'tabular-nums',
-      }}
-    >
-      <Typography id={titleId} variant="body2" color="textSecondary">
+    <div>
+      <p id={titleId} className="mb-1 text-muted-foreground">
         {now && `${t('scoreNow')} `}
         {title}
-      </Typography>
-      <Box
-        component="ul"
+      </p>
+      <ul
         aria-labelledby={titleId}
-        sx={{
-          m: 0,
-          p: 0,
-          listStyle: 'none',
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fill, minmax(min(100%, 24rem), 1fr))',
-          columnGap: 4,
-          typography: 'body2',
-        }}
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-x-8"
       >
         {hits.map((hit, i) => (
-          <Box
+          <li
             key={i}
-            component="li"
-            sx={{
-              display: 'flex',
-              flexWrap: differ ? { xs: 'wrap', sm: 'nowrap' } : undefined,
-              alignItems: 'center',
-              columnGap: 0.75,
-              py: 0.25,
-            }}
+            className={cn(
+              'flex items-center gap-x-1.5 py-1',
+              differ && 'flex-wrap sm:flex-nowrap'
+            )}
           >
             {/* The label can only shrink in a flex box */}
-            <Box
-              sx={{
-                display: 'flex',
-                minWidth: 0,
-                overflowWrap: 'anywhere',
+            <div
+              className={cn(
+                'flex min-w-0 [overflow-wrap:anywhere]',
                 // It shrinks instead of wrapping the line
-                flex: differ ? { xs: '1 1 0', sm: '0 1 auto' } : undefined,
-              }}
+                differ && 'flex-1 sm:flex-initial'
+              )}
             >
               {hit.ref ? (
                 <SetupOwnerTag>
@@ -118,44 +94,27 @@ function HitShares({
               ) : (
                 t('hitShares.unknownHit')
               )}
-            </Box>
-            <Box
-              component="span"
-              sx={differ ? { display: 'contents' } : { flexShrink: 0 }}
-            >
-              <Box component="span" sx={{ flexShrink: 0 }}>
-                {t('hitCount', { value: hit.count })}
-              </Box>
-              {differ && (
-                <>
-                  {' '}
-                  <Box
-                    component="span"
-                    sx={{
-                      color: 'text.secondary',
-                      flexShrink: 0,
-                      // On phones it has its own line, below the label
-                      order: { xs: 1, sm: 0 },
-                      flexBasis: { xs: '100%', sm: 'auto' },
-                      pl: { xs: 3, sm: 0 },
-                    }}
-                  >
-                    <HitStunned hit={hit} />
-                  </Box>
-                </>
-              )}
-            </Box>{' '}
-            <Box
-              component="strong"
-              sx={{ ml: 'auto', flexShrink: 0, textAlign: 'end' }}
-            >
+            </div>
+            <span className="shrink-0">
+              {t('hitCount', { value: hit.count })}
+            </span>
+            {differ && (
+              <>
+                {' '}
+                {/* On phones it has its own line, below the label */}
+                <span className="order-1 shrink-0 basis-full pl-6 text-muted-foreground sm:order-none sm:basis-auto sm:pl-0">
+                  <HitStunned hit={hit} />
+                </span>
+              </>
+            )}{' '}
+            <strong className="ml-auto shrink-0 text-right font-semibold">
               {shares[i]}
-            </Box>{' '}
+            </strong>{' '}
             {base && <HitChange value={values[i]} base={base.values[i]} />}
-          </Box>
+          </li>
         ))}
-      </Box>
-    </Box>
+      </ul>
+    </div>
   )
 }
 
@@ -169,23 +128,20 @@ function HitChange({ value, base }: { value: number; base: number }) {
   const change =
     base > 0 || !gain
       ? changeText(value, base)
-      : `${gain > 0 ? '+' : ''}${valueString(gain)}`
+      : `${gain > 0 ? '+' : ''}${groupedValue(gain)}`
   return (
-    <Box
-      component="span"
-      sx={{
-        flexShrink: 0,
-        minWidth: '3.75rem',
-        textAlign: 'end',
-        color: !change
-          ? 'text.secondary'
+    <span
+      className={cn(
+        'min-w-15 shrink-0 text-right',
+        !change
+          ? 'text-muted-foreground'
           : value > base
-            ? 'success.light'
-            : 'error.light',
-      }}
+            ? 'text-positive'
+            : 'text-destructive'
+      )}
     >
       {change ?? valueString(0, '%')}
-    </Box>
+    </span>
   )
 }
 

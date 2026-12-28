@@ -1,30 +1,32 @@
-import { visuallyHidden } from '@mui/utils'
-import { statValueString } from '@zenless-companion/common/util'
-import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
-import {
-  wenginePhaseIcon,
-  wengineThumbnail,
-} from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type {
   LocationKey,
   SpecialtyKey,
-  StatKey,
   WengineKey,
 } from '@zenless-companion/zzz/consts'
-import { ambiguousLevel, rarityColor } from '@zenless-companion/zzz/consts'
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useWengine } from '@zenless-companion/zzz/db-ui'
-import {
-  getWengineStat,
-  getWengineStats,
-} from '@zenless-companion/zzz/stats/wengine'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import { cn } from 'cn'
 import { memo } from 'react'
-import { StatDisplay } from '../Character/StatDisplay'
-import { InventoryActions } from '../Components/InventoryActions'
+import {
+  GearArt,
+  GearFace,
+  StatEntry,
+  StatList,
+  StatName,
+  WENGINE_ROW_CARD_HEIGHT_PX,
+} from '../Components/GearCard'
+import {
+  InventoryActions,
+  InventoryButtons,
+  InventoryOwner,
+} from '../Components/InventoryActions'
 import { WengineTooltipContent } from '../GameTooltip/WengineTooltip'
+import { SpecialtyIcon, WengineRank, wengineStatValues } from './WengineFace'
 import { wengineLevelLabel } from './wengineLevelLabel'
 
-export { WENGINE_ROW_CARD_HEIGHT_PX } from '../Components/InventoryStyles'
+export { WENGINE_ROW_CARD_HEIGHT_PX }
 
 type WengineLabels = {
   names: Record<WengineKey, string>
@@ -51,149 +53,179 @@ function rowDetails(wengine: ICachedWengine, labels: WengineLabels) {
 }
 
 function formatRow(wengine: ICachedWengine, labels: WengineLabels) {
-  const { key, level, phase, modification } = wengine
+  const { key, phase } = wengine
   const displayLevel = wengineLevelLabel(wengine)
   const copyLabel = (template: string) =>
     template
       .replaceAll('{{level}}', displayLevel)
       .replaceAll('{{phase}}', String(phase))
       .replaceAll('{{name}}', () => labels.names[key])
-  const wengineStat = getWengineStat(key)
-  const wengineStats = getWengineStats(key, level, modification)
-  const mainKey = wengineStat.base_statkey
-  const subKey = wengineStat.second_statkey
   return {
     labels,
-    wengineStat,
-    wengineStats,
-    mainKey,
-    subKey,
+    ...getWengineStat(key),
+    ...wengineStatValues(wengine),
     levelLabel: labels.level.replace('{{value}}', displayLevel),
     phaseLabel: labels.phase.replace('{{value}}', String(phase)),
     owner: copyLabel(labels.owner),
     actions: {
       edit: copyLabel(labels.edit),
       unlocked: copyLabel(labels.unlocked),
+      lock: copyLabel(labels.unlocked),
       locked: copyLabel(labels.locked),
     },
   }
 }
 
-/**
- * Compact horizontal W-Engine card for the inventory grid.
- * Keeps the actions of the full card (equip, lock, edit) at about a third of its height.
- */
-export const WengineRowCard = memo(function WengineRowCard({
-  wengine,
-  imagePriority,
-  locked,
-  labels,
-  onEdit,
-  onMove,
-}: {
+type WengineRowProps = {
   labels: WengineLabels
   wengine: ICachedWengine
   locked: boolean
   imagePriority?: 'high' | 'auto'
   onEdit?: (id: string) => void
   onMove: (id: string, location: LocationKey) => void
-}) {
+}
+
+function useWengineRow({
+  wengine,
+  labels,
+  locked,
+  onEdit,
+  onMove,
+}: WengineRowProps) {
   const { database } = useDatabaseContext()
-  const wengineId = wengine.id
-  const { key, level, phase, location, lock } = wengine
-  const {
-    wengineStat,
-    wengineStats,
-    mainKey,
-    subKey,
-    levelLabel,
-    phaseLabel,
-    owner,
-    actions,
-  } = rowDetails(wengine, labels)
+  const { id, location, lock } = wengine
+  const row = rowDetails(wengine, labels)
+  return {
+    row,
+    owner: {
+      inventoryLocked: locked,
+      wengineId: id,
+      location,
+      locationLabel: row.owner,
+      setLocation: (location: LocationKey) => onMove(id, location),
+    },
+    buttons: {
+      inventoryLocked: locked,
+      lock,
+      onLockToggle: () => database.wengines.set(id, { lock: !lock }),
+      onEdit: onEdit && (() => onEdit(id)),
+      labels: row.actions,
+    },
+  }
+}
+
+function NameButton({
+  wengine: { id, key },
+  labels,
+  className,
+}: WengineRowProps & { className: string }) {
+  return (
+    <button
+      type="button"
+      data-inventory-tooltip={id}
+      data-open-on-click
+      className={cn(
+        'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        className
+      )}
+    >
+      {labels.names[key]}
+    </button>
+  )
+}
+
+/** One W-Engine in the inventory grid, with everything to equip or edit it. */
+export const WengineRowCard = memo(function WengineRowCard(
+  props: WengineRowProps
+) {
+  const { wengine, imagePriority, labels } = props
+  const { row, owner, buttons } = useWengineRow(props)
   return (
     <div
-      className={`inventory-card wengine-row ${rarityColor[wengineStat.rarity]}`}
+      style={{ height: WENGINE_ROW_CARD_HEIGHT_PX }}
+      className="flex flex-col rounded-lg bg-card p-3 pb-1.5 text-card-foreground"
     >
-      <div className="art">
-        <img
-          alt=""
-          src={wengineThumbnail(key)}
-          loading={imagePriority ? 'eager' : 'lazy'}
-          fetchPriority={imagePriority}
-          decoding="async"
-        />
-        <span
-          className="level"
-          style={{ bottom: ambiguousLevel(level) ? 9 : 2 }}
-        >
-          {levelLabel}
-        </span>
-      </div>
-      <div className="details">
-        <button
-          type="button"
-          className="name"
-          data-inventory-tooltip={wengineId}
-          data-open-on-click
-        >
-          <bdi>{labels.names[key]}</bdi>
-        </button>
-        <div className="meta">
-          <strong>
-            <span style={visuallyHidden}>{labels.rank} </span>
-            {wengineStat.rarity}
-          </strong>
-          <img
-            className="specialty"
-            loading="lazy"
-            decoding="async"
-            src={specialtyDefIcon(wengineStat.type)}
-            alt={labels.specialties[wengineStat.type]}
-          />
-          <span className="phase">{phaseLabel}</span>
-          <img
-            className="phaseIcon"
-            loading="lazy"
-            decoding="async"
-            alt=""
-            src={wenginePhaseIcon(`p${phase}`)}
-          />
-        </div>
-        <StatRow statKey={mainKey} value={wengineStats[mainKey]} main />
-        <StatRow statKey={subKey} value={wengineStats[subKey]} />
-      </div>
-      <InventoryActions
-        inventoryLocked={locked}
-        wengineId={wengineId}
-        location={location}
-        locationLabel={owner}
-        setLocation={(location) => onMove(wengineId, location)}
-        lock={lock}
-        onLockToggle={() => database.wengines.set(wengineId, { lock: !lock })}
-        onEdit={onEdit && (() => onEdit(wengineId))}
-        labels={actions}
-      />
+      <GearFace
+        art={{
+          src: wengineThumbnail(wengine.key),
+          imagePriority,
+          rarity: row.rarity,
+        }}
+        level={row.levelLabel}
+        name={<NameButton {...props} className="line-clamp-2" />}
+        meta={
+          <>
+            <WengineRank rarity={row.rarity} label={labels.rank} />
+            <SpecialtyIcon
+              specialty={row.type}
+              name={labels.specialties[row.type]}
+            />
+            <span>{row.phaseLabel}</span>
+          </>
+        }
+        mainStatKey={row.mainKey}
+        mainValue={row.mainValue}
+      >
+        <StatList className="min-h-6 grid-cols-1">
+          <StatEntry statKey={row.subKey} value={row.subValue} />
+        </StatList>
+      </GearFace>
+      <InventoryActions {...owner} {...buttons} />
     </div>
   )
 })
 
-function StatRow({
-  statKey,
-  value,
-  main,
-}: {
-  statKey: StatKey
-  value: number
-  main?: boolean
-}) {
+export const wengineTableColumns =
+  'grid gap-x-3 grid-cols-[minmax(16rem,1.6fr)_7.5rem_4.5rem_5rem_minmax(9rem,1fr)_minmax(12rem,1fr)_12rem_4.75rem] pointer-coarse:grid-cols-[minmax(16rem,1.6fr)_7.5rem_4.5rem_5rem_minmax(9rem,1fr)_minmax(12rem,1fr)_12rem_5.75rem]'
+
+/** The cells for one W-Engine in the table. */
+export const WengineTableRow = memo(function WengineTableRow(
+  props: WengineRowProps
+) {
+  const { wengine, imagePriority, labels } = props
+  const { row, owner, buttons } = useWengineRow(props)
   return (
-    <div className={main ? 'stat main' : 'stat'}>
-      <StatDisplay statKey={statKey} />
-      <span>{statValueString(value, statKey)}</span>
-    </div>
+    <>
+      <td className="flex min-w-0 items-center gap-2">
+        <GearArt
+          src={wengineThumbnail(wengine.key)}
+          imagePriority={imagePriority}
+          size="row"
+        />
+        <span className="w-3">
+          <WengineRank rarity={row.rarity} label={labels.rank} />
+        </span>
+        <NameButton
+          {...props}
+          className="min-w-0 truncate font-medium text-heading"
+        />
+      </td>
+      <td className="flex items-center gap-1.5">
+        <SpecialtyIcon specialty={row.type} name="" />
+        {labels.specialties[row.type]}
+      </td>
+      <td>{wengineLevelLabel(wengine)}</td>
+      <td>{wengine.phase}</td>
+      {(
+        [
+          [row.mainKey, row.mainValue],
+          [row.subKey, row.subValue],
+        ] as const
+      ).map(([key, value]) => (
+        <td key={key} className="flex min-w-0 justify-between gap-2">
+          <StatName statKey={key} />
+          <span className="font-semibold text-heading">{value}</span>
+        </td>
+      ))}
+      <td>
+        <InventoryOwner {...owner} />
+      </td>
+      <td className="flex">
+        <InventoryButtons {...buttons} />
+      </td>
+    </>
   )
-}
+})
 
 export function WengineRowTooltip({ id }: { id: string }) {
   const item = useWengine(id)

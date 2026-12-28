@@ -1,14 +1,3 @@
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import {
-  Box,
-  Button,
-  ClickAwayListener,
-  Paper,
-  Popper,
-  Skeleton,
-} from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
@@ -18,6 +7,8 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { ChevronRightIcon, TriangleAlertIcon } from 'lucide-react'
 import {
   Fragment,
   type Ref,
@@ -29,6 +20,8 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { targetButtonId } from '../optimizeSections'
+import { PickerBody, PickerDialog } from '../PickerDialog'
+import { settingButtonStyle } from '../SettingRow'
 import { TargetChoiceContext } from '../targetChoice'
 import { TargetPicker } from './TargetPicker'
 import { useHitIssues, useTargetName } from './useTargetHits'
@@ -59,7 +52,7 @@ export function OptSelector({
   onEditHits: () => void
   onChooseAgent: () => void
 }) {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { t } = useTranslation(['page_optimize', 'charNames_gen', 'ui'])
   const { database } = useDatabaseContext()
   const key = useSetupOwner()!
   const target = useResolvedOptTarget()
@@ -81,90 +74,36 @@ export function OptSelector({
     }),
     []
   )
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
-  function dismiss() {
-    setAnchor(null)
-    anchor?.focus({ preventScroll: true })
+  const [picking, setPicking] = useState(false)
+  function open() {
+    if (agent) onChooseAgent()
+    else if (several) onEditHits()
+    else {
+      // Not every browser focuses a button on click, and the picker goes back.
+      button.current?.focus()
+      setPicking(true)
+    }
   }
 
   return (
     <>
-      <Button
+      <button
         ref={button}
         id={id}
+        type="button"
         aria-haspopup="dialog"
-        aria-controls={anchor ? `${id}-picker` : undefined}
-        aria-expanded={!!anchor}
-        endIcon={<KeyboardArrowDownIcon />}
-        onMouseDown={(event) => {
-          // Keep the search from dismissing on blur before the toggle click.
-          if (anchor) event.preventDefault()
-        }}
-        onClick={(event) => {
-          if (agent) onChooseAgent()
-          else if (several) onEditHits()
-          else if (anchor) dismiss()
-          else setAnchor(event.currentTarget)
-        }}
+        aria-expanded={picking}
+        onClick={open}
         onKeyDown={(event) => {
-          // The other two open like any other dialog
-          if (agent || several) return
-          if (event.key === 'Enter' || event.key === 'ArrowDown') {
-            event.preventDefault()
-            setAnchor(event.currentTarget)
-          }
+          if (event.key !== 'ArrowDown') return
+          event.preventDefault()
+          open()
         }}
-        color={available ? 'success' : 'inherit'}
-        variant="outlined"
-        startIcon={
-          !available ? (
-            <WarningAmberIcon color="warning" />
-          ) : (
-            !!issues.count && (
-              <WarningAmberIcon
-                color="warning"
-                titleAccess={t('hitsNotCounted', { count: issues.count })}
-              />
-            )
-          )
-        }
-        sx={{
-          minHeight: { xs: 44, sm: 36 },
-          minWidth: 0,
-          flex: '1 1 0',
-          maxWidth: { sm: 640 },
-          justifyContent: 'flex-start',
-          textAlign: 'start',
-          '& .MuiButton-endIcon': { ml: 'auto' },
-          ...(!available && { borderColor: 'text.secondary' }),
-        }}
+        className={settingButtonStyle}
       >
         {currentRef || lost ? (
-          <Box
-            sx={{
-              display: 'flex',
-              // Phones put the status above the name
-              flexDirection: { xs: 'column', sm: 'row' },
-              alignItems: { xs: 'flex-start', sm: 'center' },
-              columnGap: 0.75,
-              minWidth: 0,
-              overflow: 'hidden',
-              whiteSpace: 'normal',
-              overflowWrap: 'anywhere',
-            }}
-          >
-            <Box
-              component="strong"
-              // Phones leave it out for a chosen target of the Agent
-              sx={{
-                flexShrink: 0,
-                ...(available &&
-                  !agent &&
-                  !recommended && {
-                    '@media (max-width: 599.95px)': visuallyHidden,
-                  }),
-              }}
-            >
+          <>
+            <span className="text-muted-foreground [overflow-wrap:anywhere]">
               {agent
                 ? t('targetAgent.of', { agent: t(`charNames_gen:${agent}`) })
                 : t(
@@ -174,134 +113,114 @@ export function OptSelector({
                         ? 'recommended'
                         : 'target'
                   )}
-            </Box>
-            {agent && !available && <span>{t('unavailableTarget')}</span>}
-            <Box
-              sx={{
-                display: 'flex',
-                columnGap: 0.75,
-                alignItems: 'center',
-                minWidth: 0,
-                // Phones have no room for the counts next to the name.
-                ...(several && {
-                  flexDirection: { xs: 'column', sm: 'row' },
-                  alignItems: { xs: 'flex-start', sm: 'center' },
-                }),
-              }}
-            >
-              {lost ? null : several ? (
-                <>
-                  {name ? (
-                    <>
-                      <span>{name}</span>{' '}
-                      <Box
-                        component="span"
-                        sx={{ flexShrink: 0, color: 'text.secondary' }}
-                      >
-                        {t('hits', { count: hits.length })}
-                      </Box>
-                    </>
-                  ) : (
-                    <>
-                      <TargetHitLabel hit={target} inline />
-                      <Box component="span" sx={{ flexShrink: 0 }}>
-                        <strong>
-                          {t('hitCount', { value: target.count })}
-                        </strong>{' '}
-                        {target.stunned !== undefined && (
-                          <>
-                            <HitStunned hit={target} />{' '}
-                          </>
-                        )}
-                        {t('moreHits', { count: hits.length - 1 })}
-                      </Box>
-                    </>
-                  )}
-                  <span ref={label} hidden>
-                    {hits.map((hit, i) => (
-                      <Fragment key={i}>
-                        {!!i && hitSeparator}
-                        <TargetHitLabel hit={hit} inline />{' '}
-                        {t('hitCount', { value: hit.count })}
-                        {hit.stunned !== undefined && ' '}
-                        <HitStunned hit={hit} />
-                      </Fragment>
-                    ))}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <Box
-                    component="span"
-                    ref={label}
-                    sx={{ display: 'contents' }}
-                  >
-                    <TargetHitLabel hit={target} inline />
-                  </Box>
-                  {target.tag && (
-                    <OptTargetDebugHelp
-                      tag={target.tag}
-                      calcRead={target.calcRead}
-                    />
-                  )}
-                </>
+            </span>{' '}
+            <span className="flex min-w-0 items-center gap-2 font-semibold [overflow-wrap:anywhere]">
+              {(!available || !!issues.count) && (
+                <TriangleAlertIcon
+                  {...(available
+                    ? {
+                        role: 'img',
+                        'aria-label': t('hitsNotCounted', {
+                          count: issues.count,
+                        }),
+                      }
+                    : { 'aria-hidden': true })}
+                  className="size-4 shrink-0 text-destructive"
+                />
               )}
-            </Box>
-          </Box>
+              <span className="min-w-0">
+                {agent && !available && (
+                  <span className="block">{t('unavailableTarget')}</span>
+                )}
+                {lost ? null : several ? (
+                  <>
+                    {name ? (
+                      <>
+                        <span>{name}</span>{' '}
+                        <span className={detail}>
+                          {t('hits', { count: hits.length })}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className={hitLabel}>
+                          <TargetHitLabel hit={target} inline />
+                        </span>{' '}
+                        <span className={detail}>
+                          {t('hitCount', { value: target.count })}{' '}
+                          {target.stunned !== undefined && (
+                            <>
+                              <HitStunned hit={target} />{' '}
+                            </>
+                          )}
+                          {t('moreHits', { count: hits.length - 1 })}
+                        </span>
+                      </>
+                    )}
+                    <span ref={label} hidden>
+                      {hits.map((hit, i) => (
+                        <Fragment key={i}>
+                          {!!i && hitSeparator}
+                          <TargetHitLabel hit={hit} inline />{' '}
+                          {t('hitCount', { value: hit.count })}
+                          {hit.stunned !== undefined && ' '}
+                          <HitStunned hit={hit} />
+                        </Fragment>
+                      ))}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span ref={label} className={hitLabel}>
+                      <TargetHitLabel hit={target} inline />
+                    </span>
+                    {target.tag && (
+                      <OptTargetDebugHelp
+                        tag={target.tag}
+                        calcRead={target.calcRead}
+                      />
+                    )}
+                  </>
+                )}
+              </span>
+            </span>
+          </>
         ) : (
-          t('selectTarget')
+          <>
+            <span className="text-muted-foreground">{t('target')}</span>{' '}
+            <span className="font-semibold">{t('selectTarget')}</span>
+          </>
         )}
-      </Button>
-      <Popper
-        role="presentation"
-        disablePortal
-        anchorEl={anchor}
-        open={!!anchor}
-        placement="bottom-start"
-        sx={{ zIndex: 1 }}
+        <ChevronRightIcon
+          aria-hidden
+          className="size-4 text-muted-foreground group-hover:text-foreground"
+        />
+      </button>
+      <PickerDialog
+        open={picking}
+        onClose={() => setPicking(false)}
+        title={t('chooseTarget')}
+        closeLabel={t('ui:close')}
+        fullHeight
       >
-        <ClickAwayListener onClickAway={dismiss}>
-          <Paper
-            role="dialog"
-            id={`${id}-picker`}
-            aria-labelledby={id}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                dismiss()
-              }
-            }}
-            onBlur={(event) => {
-              if (
-                event.relatedTarget &&
-                !event.currentTarget.contains(event.relatedTarget)
-              )
-                setAnchor(null)
-            }}
-            sx={{
-              width: 440,
-              maxWidth: 'calc(100vw - 16px)',
-              maxHeight: '60dvh',
-              overflow: 'auto',
-              p: 1,
-              bgcolor: 'contentNormal.main',
-              border: 1,
-              borderColor: 'secondary.main',
-              boxShadow: 8,
-            }}
-          >
-            <Suspense fallback={<Skeleton height={64} />}>
-              <TargetPicker
-                currentRef={currentRef}
-                onSelect={(ref) => {
-                  database.teams.setTargetHit(key, ref)
-                  dismiss()
-                }}
-              />
-            </Suspense>
-          </Paper>
-        </ClickAwayListener>
-      </Popper>
+        <PickerBody className="flex flex-col gap-3 overflow-hidden">
+          <Suspense fallback={<Skeleton className="h-60" />}>
+            <TargetPicker
+              currentRef={currentRef}
+              listClassName="min-h-0 flex-1"
+              onSelect={(ref) => {
+                database.teams.setTargetHit(key, ref)
+                setPicking(false)
+              }}
+            />
+          </Suspense>
+        </PickerBody>
+      </PickerDialog>
     </>
   )
 }
+
+// The label is made for one line. Here, a long one goes on in the next.
+const hitLabel =
+  '[&>div]:block! [&_img]:mr-1.5 [&_img]:inline-block! [&_img]:align-[-0.25em] [&_span]:inline! [&_span]:max-w-none! [&_span]:whitespace-normal!'
+const detail = 'block font-normal text-muted-foreground text-sm'

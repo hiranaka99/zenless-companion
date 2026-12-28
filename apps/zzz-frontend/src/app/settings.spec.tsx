@@ -11,8 +11,13 @@ import {
   DBLocalStorage,
   SandboxStorage,
 } from '@zenless-companion/common/database'
-import { LocalStorageUsageCard } from '@zenless-companion/common/react-util'
-import { importZOOD, ZzzDatabase } from '@zenless-companion/zzz/db'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  importZOOD,
+  type UpgradePlan,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import { StorageUsage } from '@zenless-companion/zzz/page-settings'
 import { theme } from '@zenless-companion/zzz/theme'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -26,6 +31,7 @@ import {
   rejectWrites,
   savedSlot,
   settings,
+  slotRow,
   stubLiveImport,
 } from './settingsTestUtils'
 
@@ -39,7 +45,7 @@ function renderStorageUsage() {
   render(
     <I18nextProvider i18n={i18n}>
       <ThemeProvider theme={theme}>
-        <LocalStorageUsageCard />
+        <StorageUsage />
       </ThemeProvider>
     </I18nextProvider>
   )
@@ -52,12 +58,17 @@ it('reports only Zenless databases in the storage breakdown and total', async ()
   localStorage.setItem('extraDatabase_1', 'x'.repeat(262144))
   renderStorageUsage()
 
-  expect(await screen.findByText('Active database')).toBeTruthy()
-  expect(screen.getAllByText(/^Database [1-4]$/)).toHaveLength(4)
-  expect(screen.getByRole('row', { name: /Database 1 .*0\.25MB/ })).toBeTruthy()
-  expect(screen.queryByText(/GO Database|Genshin Optimizer/)).toBeNull()
-  expect(screen.getByText('0.75MB')).toBeTruthy()
-  expect(screen.getByText('15.00%')).toBeTruthy()
+  expect(await screen.findByText('0.75 MB of 5 MB used')).toBeTruthy()
+  // Slots without a saved database have no row.
+  expect(
+    screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => row.textContent)
+  ).toEqual(['Working copy0.50 MB', 'Slot 10.25 MB'])
+  const bar = screen.getByRole('progressbar', { name: 'Storage' })
+  expect(Number(bar.getAttribute('aria-valuenow'))).toBeCloseTo(15, 1)
+  expect(screen.queryByText(/almost full/)).toBeNull()
 })
 
 it('measures UTF-8 storage after render without allocating blobs or encoded copies', async () => {
@@ -69,7 +80,7 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
   const reads = vi.spyOn(Storage.prototype, 'getItem')
   renderStorageUsage()
   expect(reads).not.toHaveBeenCalledWith('zzz_dbMeta')
-  expect(await screen.findByText('1.00MB')).toBeTruthy()
+  expect(await screen.findByText('1.00 MB of 5 MB used')).toBeTruthy()
   expect(blob).not.toHaveBeenCalled()
   expect(encode.mock.calls.length).toBe(0)
 })
@@ -80,10 +91,10 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
   const id = db.discs.new({ ...disc, location: 'Anby' })
   const view = settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
-  const dialog = await screen.findByRole('dialog', { name: 'Database Upload' })
+  const dialog = await screen.findByRole('dialog', { name: 'Upload a file' })
   expect(dialog.getAttribute('aria-modal')).toBe('true')
   fireEvent.change(
-    within(dialog).getByRole('textbox', { name: /paste your data/i }),
+    within(dialog).getByRole('textbox', { name: /paste its text/i }),
     {
       target: {
         value: JSON.stringify({
@@ -93,7 +104,7 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
       },
     }
   )
-  const button = screen.getByText('Update Database').closest('button')!
+  const button = screen.getByText('Update database').closest('button')!
   const writes = vi.spyOn(Storage.prototype, 'setItem')
   const removals = vi.spyOn(Storage.prototype, 'removeItem')
   const reads = vi.spyOn(Storage.prototype, 'getItem')
@@ -143,7 +154,7 @@ it('previews large file uploads without placing the file in the paste box', asyn
   const picker = document.querySelector<HTMLInputElement>('input[type=file]')!
   const opened = vi.fn()
   picker.addEventListener('click', opened)
-  const openButton = screen.getByRole('button', { name: 'Open' })
+  const openButton = screen.getByRole('button', { name: 'Choose a file' })
   expect(openButton).toBeInstanceOf(HTMLButtonElement)
   fireEvent.click(openButton)
   expect(opened).toHaveBeenCalledOnce()
@@ -151,7 +162,7 @@ it('previews large file uploads without placing the file in the paste box', asyn
   expect(await screen.findByText('File preview')).toBeTruthy()
   const paste = screen.getByRole<HTMLTextAreaElement>('textbox')
   expect(paste.value.length).toBe(0)
-  fireEvent.click(screen.getByText('Detect Updates/Dupes'))
+  fireEvent.click(screen.getByText('Match with your gear'))
   expect(screen.getByText('File preview')).toBeTruthy()
   fireEvent.change(paste, {
     target: {
@@ -164,7 +175,7 @@ it('previews large file uploads without placing the file in the paste box', asyn
   })
   expect(screen.queryByText('File preview')).toBeNull()
   expect(screen.queryByText('Pasted')).toBeNull()
-  const confirm = screen.getByText('Update Database').closest('button')!
+  const confirm = screen.getByText('Update database').closest('button')!
   expect(confirm.disabled).toBe(true)
   fireEvent.change(paste, {
     target: { value: '{"format":"ZOOD","source":"Edited"}' },
@@ -180,7 +191,7 @@ it('previews large file uploads without placing the file in the paste box', asyn
     ''
   )
   expect(screen.queryByText('Edited')).toBeNull()
-  expect(screen.getByText('Update Database').closest('button')!.disabled).toBe(
+  expect(screen.getByText('Update database').closest('button')!.disabled).toBe(
     true
   )
 })
@@ -206,7 +217,7 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', async () => {
   const click = vi
     .spyOn(HTMLAnchorElement.prototype, 'click')
     .mockImplementation(() => {})
-  fireEvent.click(screen.getAllByText('Download')[1])
+  fireEvent.click(slotRow(2).getByText('Download'))
   expect(createObjectURL).toHaveBeenCalledOnce()
   const [blob] = createObjectURL.mock.calls[0]
   expect(blob.size).toBeGreaterThan(2_000_000)
@@ -229,6 +240,20 @@ it('downloads a multi-megabyte JSON Blob and restores every disc', async () => {
   importZOOD(restored, JSON.parse(await contents), false, false)
   expect(restored.dbMeta.get().name).toBe('Music 🎵')
   expect(restored.exportZOOD().discs).toEqual(source.exportZOOD().discs)
+})
+
+it('says when a database was copied as JSON', async () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.discs.new(disc)
+  await saved.toExtraLocalDB()
+  const writeText = vi.fn(async (_text: string) => {})
+  vi.stubGlobal('navigator', { clipboard: { writeText } })
+  settings()
+  // The slot in use is empty, so it has nothing to copy.
+  expect(screen.getAllByText('Copy JSON')).toHaveLength(1)
+  fireEvent.click(slotRow(2).getByText('Copy JSON'))
+  expect(await slotRow(2).findByText('Copied')).toBeTruthy()
+  expect(JSON.parse(writeText.mock.calls[0][0]).discs).toHaveLength(1)
 })
 
 it('persists an inactive rename even when another tab edits the active slot during compression', async () => {
@@ -292,13 +317,13 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   settings()
   const writes = rejectWrites('zzz_extraDatabase_2', Error('Storage full'))
-  fireEvent.click(screen.getAllByText('Delete')[1])
+  fireEvent.click(slotRow(2).getByText('Delete'))
   await waitFor(() => expect(alert).toHaveBeenCalledOnce())
   expect(localStorage.getItem(backup)).toBe('original')
   expect(screen.getByDisplayValue('Keep')).toBeTruthy()
   writes.mockRestore()
   const revision = localStorage.getItem('zzz_databaseRevision')
-  fireEvent.click(screen.getAllByText('Delete')[1])
+  fireEvent.click(slotRow(2).getByText('Delete'))
   // Closing the page before the copy is ready deletes nothing.
   act(() => {
     window.dispatchEvent(new Event('pagehide'))
@@ -335,7 +360,7 @@ it('retains a pending inactive rename while switching between two other slots', 
   const name = screen.getByDisplayValue('Before')
   fireEvent.change(name, { target: { value: 'After' } })
   fireEvent.blur(name)
-  fireEvent.click(screen.getAllByText('Swap')[1])
+  fireEvent.click(screen.getAllByText('Switch')[1])
   await waitFor(() =>
     expect(localStorage.getItem('zzz_extraDatabaseSummary_2')).toContain(
       'After'
@@ -439,15 +464,15 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
   ])
   expect(errors).not.toHaveBeenCalled()
   const rows = within(
-    screen.getByRole('region', { name: 'Discs: 14' })
+    screen.getByRole('region', { name: 'Drive Discs: 14' })
   ).getByRole<HTMLTextAreaElement>('textbox', { name: 'Invalid:' })
   expect(rows.disabled).toBe(true)
   expect(rows.value).toContain(`"setKey": "${'x'.repeat(60)}…"`)
   expect(screen.getByText('Removed:').textContent).toBe('Removed: 1')
   const warning =
-    "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected."
+    "Invalid discs don't count as present in the file. A disc you still own can be removed if its entry was rejected."
   expect(screen.getByText(warning)).toBeTruthy()
-  fireEvent.click(screen.getByText('Delete items not in import'))
+  fireEvent.click(screen.getByText('Delete gear that is not in the file'))
   expect(screen.queryByText('Removed:')).toBeNull()
   expect(screen.queryByText(warning)).toBeNull()
   expect(screen.getByText(/^Invalid:/)).toBeTruthy()
@@ -457,7 +482,7 @@ function previewSection(heading: string) {
   const card = screen.getByRole('region', {
     name: (name) => name.startsWith(heading),
   })
-  return Array.from(card.querySelectorAll('p'), (line) =>
+  return Array.from(card.querySelectorAll('h3, p'), (line) =>
     line.textContent?.trim()
   )
 }
@@ -487,18 +512,18 @@ it('previews new, updated and unchanged Agents as they are stored after confirmi
     'New: 2 / 5',
     'Unchanged: 1 / 5',
     'Updated: 1 / 5',
-    'Not in Import (kept): 2',
-    'Merged Total: 4 -> 6',
+    'Not in the file (kept): 2',
+    'Total after the upload: 4 → 6',
     'Invalid: 1 / 5',
   ]
   expect(previewSection('Agents:')).toEqual(lines)
   // Deleting is on, and only applies to the disc.
   expect(screen.getByText(/^Removed:/).textContent).toBe('Removed: 1')
-  fireEvent.click(screen.getByText('Delete items not in import'))
+  fireEvent.click(screen.getByText('Delete gear that is not in the file'))
   expect(previewSection('Agents:')).toEqual(lines)
-  fireEvent.click(screen.getByText('Delete items not in import'))
+  fireEvent.click(screen.getByText('Delete gear that is not in the file'))
 
-  fireEvent.click(screen.getByText('Update Database'))
+  fireEvent.click(screen.getByText('Update database'))
   await waitFor(() => expect(savedSlot(1).chars.size).toBe(6))
   const { chars } = savedSlot(1)
   expect([...chars.keys].sort()).toEqual([
@@ -541,7 +566,7 @@ it('previews what an upload does to W-Engines and stores exactly that', async ()
     ],
   })
   const removals =
-    "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
+    "Invalid W-Engines don't count as present in the file. A W-Engine you still own can be removed if its entry was rejected."
   expect(previewSection('W-Engines:')).toEqual([
     'W-Engines: 4',
     'New: 1 / 4',
@@ -549,11 +574,11 @@ it('previews what an upload does to W-Engines and stores exactly that', async ()
     'Upgraded: 1 / 4',
     'Removed: 1',
     removals,
-    'Merged Total: 3 -> 3',
+    'Total after the upload: 3 → 3',
     'Invalid: 1 / 4',
   ])
-  const option = screen.getByText('Delete items not in import')
-  const dups = screen.getByText('Detect Updates/Dupes')
+  const option = screen.getByText('Delete gear that is not in the file')
+  const dups = screen.getByText('Match with your gear')
   fireEvent.click(dups)
   expect(previewSection('W-Engines:')).toContain('New: 3 / 4')
   fireEvent.click(dups)
@@ -563,11 +588,11 @@ it('previews what an upload does to W-Engines and stores exactly that', async ()
     'New: 1 / 4',
     'Unchanged: 1 / 4',
     'Upgraded: 1 / 4',
-    'Not in Import: 1',
-    'Merged Total: 3 -> 4',
+    'Not in the file: 1',
+    'Total after the upload: 3 → 4',
     'Invalid: 1 / 4',
   ])
-  fireEvent.click(screen.getByText('Update Database'))
+  fireEvent.click(screen.getByText('Update database'))
   await waitFor(() =>
     expect(savedSlot(1).wengines.values).toEqual([
       { ...engine, phase: 2, location: 'Anby', id: 'zzz_wengine_0' },
@@ -578,14 +603,8 @@ it('previews what an upload does to W-Engines and stores exactly that', async ()
   )
 })
 
-async function tooltip(button: HTMLElement) {
-  fireEvent.mouseOver(button)
-  const text = (await screen.findByRole('tooltip')).textContent
-  fireEvent.mouseLeave(button)
-  await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
-  expect(screen.getByRole('button', { description: text! })).toBe(button)
-  return text
-}
+const explanation = (option: HTMLElement) =>
+  document.getElementById(option.getAttribute('aria-describedby')!)?.textContent
 
 function addSquad(db: ZzzDatabase, key: 'Anby' | 'Billy' | 'JuFufu', n = 0) {
   const optConfigId = db.optConfigs.new({
@@ -621,7 +640,7 @@ it('previews and stores the account data of ZZZ-Fetcher', async () => {
   const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
   db.accountData.receive(accountData(1, '11', '10'))
   settings()
-  expect(screen.getByText('Pulls:').textContent).toBe('Pulls: 2')
+  expect(slotRow(1).getByText(/^1 item type, 2 pulls/)).toBeTruthy()
   await previewUpload({ accountData: accountData(2, '20') })
   expect(previewSection('Account data')).toEqual([
     'Account data',
@@ -629,22 +648,48 @@ it('previews and stores the account data of ZZZ-Fetcher', async () => {
     'Item types: 1',
     'Pulls: 1',
     'New: 1 / 1',
-    'Merged Total: 2 -> 1',
+    'Total after the upload: 2 → 1',
     'This is from another game account, so it replaces the account data and pulls in this database.',
   ])
   await previewUpload({ accountData: accountData(1, '12', '11') })
   expect(previewSection('Account data').slice(3)).toEqual([
     'Pulls: 2',
     'New: 1 / 2',
-    'Merged Total: 2 -> 3',
+    'Total after the upload: 2 → 3',
   ])
-  fireEvent.click(screen.getByText('Update Database'))
+  fireEvent.click(screen.getByText('Update database'))
   await waitFor(() =>
     expect(
       new ZzzDatabase(1, new DBLocalStorage(localStorage)).pullHistory.get()
         .pulls
     ).toHaveLength(3)
   )
+})
+
+it('counts squads and plans, and previews those of a file', async () => {
+  const plan = (agent: CharacterKey): UpgradePlan => ({
+    agent,
+    level: 60,
+    promotion: 5,
+    core: 6,
+    basic: 11,
+    dodge: 11,
+    assist: 11,
+    special: 11,
+    chain: 11,
+  })
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  db.namedSquads.create({ name: 'Mine', agents: ['Anby'] })
+  db.plans.put(plan('Anby'))
+  settings()
+  expect(slotRow(1).getByText('1 squad, 1 plan')).toBeTruthy()
+  await previewUpload({
+    namedSquads: [{ name: 'New', agents: ['Billy'] }],
+    plans: [plan('Anby'), plan('Billy')],
+  })
+  const total = 'Total after the upload: 1 → 2'
+  expect(previewSection('Saved squads')).toEqual(['Saved squads', total])
+  expect(previewSection('Upgrade plans')).toEqual(['Upgrade plans', total])
 })
 
 it('explains each combination of the options, and does that', async () => {
@@ -663,53 +708,53 @@ it('explains each combination of the options, and does that', async () => {
     discs: [disc],
     wengines: [{ ...engine, key: 'TheVault' }],
   })
-  const dups = screen.getByRole('button', {
-    name: 'Detect Updates/Dupes',
-    pressed: true,
+  const dups = screen.getByRole('checkbox', {
+    name: 'Match with your gear',
+    checked: true,
   })
-  const option = screen.getByRole('button', {
-    name: 'Delete items not in import',
-    pressed: true,
+  const option = screen.getByRole('checkbox', {
+    name: 'Delete gear that is not in the file',
+    checked: true,
   })
   const replaces =
-    'Squads, search settings, search results and notes in the import replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the import are added.'
+    'Squads, search settings, search results and notes in the file replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the file are added.'
   const matching =
-    'Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.'
+    'Match the discs and W-Engines in the file with yours, and merge upgrades and duplicates.'
   const adding =
-    'Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.'
+    'Add the discs and W-Engines in the file without checking for upgrades or duplicates. None of yours will be deleted.'
   const partial =
-    'Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The import only adds squads and notes to Agents without them, and its saved builds.'
+    'Treat the file as part of your inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The file only adds squads and notes to Agents without them, and its saved builds.'
   const removed = () => screen.queryAllByText(/^Removed:/).length
   const replaced = () => previewSection('Squads:').includes('Replaced: 1 / 1')
 
-  expect(await tooltip(dups)).toBe(matching)
-  expect(await tooltip(option)).toBe(
-    `Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines. ${replaces}`
+  expect(explanation(dups)).toBe(matching)
+  expect(explanation(option)).toBe(
+    `Treat the file as your full inventory. If it contains any valid discs, discs missing from it are deleted. The same applies to W-Engines. ${replaces}`
   )
   expect([removed(), replaced()]).toEqual([2, true])
 
   fireEvent.click(dups)
-  expect(dups.getAttribute('aria-pressed')).toBe('false')
-  expect(await tooltip(dups)).toBe(adding)
-  expect(await tooltip(option)).toBe(
-    `No discs or W-Engines will be deleted while Detect Updates/Dupes is off. ${replaces}`
+  expect(dups.getAttribute('aria-checked')).toBe('false')
+  expect(explanation(dups)).toBe(adding)
+  expect(explanation(option)).toBe(
+    `No discs or W-Engines will be deleted while "Match with your gear" is off. ${replaces}`
   )
   expect([removed(), replaced()]).toEqual([0, true])
 
   fireEvent.click(option)
-  expect(option.getAttribute('aria-pressed')).toBe('false')
-  expect(await tooltip(dups)).toBe(adding)
-  expect(await tooltip(option)).toBe(partial)
+  expect(option.getAttribute('aria-checked')).toBe('false')
+  expect(explanation(dups)).toBe(adding)
+  expect(explanation(option)).toBe(partial)
   expect([removed(), replaced()]).toEqual([0, false])
 
   fireEvent.click(dups)
-  expect(await tooltip(dups)).toBe(matching)
-  expect(await tooltip(option)).toBe(partial)
+  expect(explanation(dups)).toBe(matching)
+  expect(explanation(option)).toBe(partial)
   expect([removed(), replaced()]).toEqual([0, false])
 })
 
 it.each([true, false])(
-  'previews which squads, notes and gear protection settings change and saves them (Delete items not in import: %s)',
+  'previews which squads, notes and gear protection settings change and saves them (Delete gear that is not in the file: %s)',
   async (replace) => {
     const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
     addSquad(db, 'Billy')
@@ -726,7 +771,7 @@ it.each([true, false])(
     settings()
     await previewUpload({ ...source.exportZOOD(), source: 'Scan' })
     if (!replace)
-      fireEvent.click(screen.getByText('Delete items not in import'))
+      fireEvent.click(screen.getByText('Delete gear that is not in the file'))
     expect(previewSection('Squads:')).toEqual([
       'Squads: 2',
       'New: 1 / 2',
@@ -734,23 +779,23 @@ it.each([true, false])(
       ...(replace
         ? [
             'Replaced: 1 / 2',
-            'Not in Import (kept): 1',
-            'Merged Total: 2 -> 3',
-            'The import replaces the squad, search settings and search results of: Ju Fufu',
-            'The import replaces the note of: Ju Fufu',
+            'Not in the file (kept): 1',
+            'Total after the upload: 2 → 3',
+            'The file replaces the squad, search settings and search results of: Ju Fufu',
+            'The file replaces the note of: Ju Fufu',
           ]
         : [
             'Replaced: 0 / 2',
-            'Different in Import (kept): 1 / 2',
-            'Not in Import (kept): 1',
-            'Merged Total: 2 -> 3',
+            'Different in the file (kept): 1 / 2',
+            'Not in the file (kept): 1',
+            'Total after the upload: 2 → 3',
           ]),
-      'The import turns on "Keep this Agent\'s gear" for: Anby',
+      'The file turns on "Keep this Agent\'s gear" for: Anby',
       ...(replace
-        ? ['The import turns off "Keep this Agent\'s gear" for: Billy']
+        ? ['The file turns off "Keep this Agent\'s gear" for: Billy']
         : []),
     ])
-    fireEvent.click(screen.getByText('Update Database'))
+    fireEvent.click(screen.getByText('Update database'))
     await waitFor(() => expect(savedSlot(1).teams.size).toBe(3))
     const saved = savedSlot(1)
     const levelLow = (key: 'Anby' | 'Billy' | 'JuFufu') =>
@@ -803,8 +848,8 @@ it('shows gear protection changes even when the file contains no squads', async 
     'New: 0 / 0',
     'Unchanged: 0 / 0',
     'Replaced: 0 / 0',
-    'Merged Total: 0 -> 0',
-    'The import turns on "Keep this Agent\'s gear" for: Anby',
+    'Total after the upload: 0 → 0',
+    'The file turns on "Keep this Agent\'s gear" for: Anby',
   ])
 })
 
@@ -839,8 +884,7 @@ it('lists unknown teammates only for squads the preview imports', async () => {
       },
     ],
   })
-  const omitted = () =>
-    listItems('The import leaves out unknown teammates from:')
+  const omitted = () => listItems('The file leaves out unknown teammates from:')
   const anby = `Anby: ${markup}, ${'x'.repeat(60)}…`
   expect(previewSection('Squads:')).toContain('Unchanged: 1 / 3')
   expect(omitted()).toEqual([
@@ -848,7 +892,7 @@ it('lists unknown teammates only for squads the preview imports', async () => {
     'Ju Fufu: FutureDealer',
     'Billy: FutureAgent',
   ])
-  fireEvent.click(screen.getByText('Delete items not in import'))
+  fireEvent.click(screen.getByText('Delete gear that is not in the file'))
   expect(omitted()).toEqual([anby, 'Billy: FutureAgent'])
 })
 
@@ -869,7 +913,7 @@ async function prepareInactiveEdit() {
 }
 
 const databaseChanged =
-  'Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select Update Database again.'
+  'Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select "Update database" again.'
 
 const refusals = [
   { slot: 1, state: 'active', when: 'before', event: true },
@@ -967,7 +1011,7 @@ it('keeps the refused file loaded when another tab swaps the slots', async () =>
   await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([[databaseChanged]])
   expect(screen.getByText('import.json')).toBeTruthy()
-  expect(screen.getByText('Update Database').closest('button')!.disabled).toBe(
+  expect(screen.getByText('Update database').closest('button')!.disabled).toBe(
     false
   )
 })
@@ -1059,7 +1103,7 @@ it.each([
   ],
   [
     'changes an option',
-    () => fireEvent.click(screen.getByText('Detect Updates/Dupes')),
+    () => fireEvent.click(screen.getByText('Match with your gear')),
   ],
 ] as const)(
   'says nothing when the user %s during an upload',
@@ -1119,14 +1163,16 @@ describe('in a tab that is older than the saved data', () => {
     const { loadBackupCodec } = await import('@zenless-companion/common/util')
     await loadBackupCodec()
     const tab = await import('@zenless-companion/zzz/db-ui')
-    const { DatabaseCard } = await import('@zenless-companion/zzz/ui/settings')
+    const { DatabaseSettings } = await import(
+      '@zenless-companion/zzz/ui/settings'
+    )
     const Outdated = () => tab.useOutdated() && 'This tab is outdated'
     render(
       <I18nextProvider i18n={i18n}>
         <ThemeProvider theme={theme}>
           <tab.DatabaseProvider>
             <tab.LiveImportProvider>
-              <DatabaseCard />
+              <DatabaseSettings />
               <Outdated />
             </tab.LiveImportProvider>
           </tab.DatabaseProvider>
@@ -1149,7 +1195,7 @@ describe('in a tab that is older than the saved data', () => {
     ['renaming the active database', () => rename('Inventory 1')],
     ['renaming the other database', () => rename('Inventory 2')],
     ...[
-      'Clipboard',
+      'Copy JSON',
       'Upload',
       'Download',
       'Delete',
@@ -1159,7 +1205,7 @@ describe('in a tab that is older than the saved data', () => {
       `${label} on the other database`,
       () => fireEvent.click(screen.getAllByText(label)[1]),
     ]),
-    ['Swap', () => fireEvent.click(screen.getAllByText('Swap')[0])],
+    ['Switch', () => fireEvent.click(screen.getAllByText('Switch')[0])],
   ])('only reports the update after %s', async (_, use) => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
     vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -1213,7 +1259,7 @@ describe('in a tab that is older than the saved data', () => {
       expect.arrayContaining([
         ...names,
         ...[
-          'Swap',
+          'Switch',
           'Unlink',
           'Upload',
           'Delete',
@@ -1230,7 +1276,7 @@ describe('in a tab that is older than the saved data', () => {
     })
     expect(screen.getByText('This tab is outdated')).toBeTruthy()
     // This tab still holds the active inventory, so it can hand out a copy.
-    expect(controls()).toEqual([button('Clipboard'), button('Download')])
+    expect(controls()).toEqual([button('Download'), button('Copy JSON')])
   })
 
   it('does not blame the storage when an upload fails after the update', async () => {
@@ -1258,7 +1304,7 @@ describe('in a tab that is older than the saved data', () => {
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
     const update = await openOlderTab()
     await openUpload(1)
-    const button = screen.getByText('Update Database').closest('button')!
+    const button = screen.getByText('Update database').closest('button')!
     await waitFor(() => expect(button.disabled).toBe(false))
     update()
     const before = { ...localStorage }

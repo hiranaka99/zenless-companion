@@ -1,5 +1,3 @@
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { Box, Button, Typography } from '@mui/material'
 import {
   type BangbooEffect,
   type critModeKey,
@@ -17,17 +15,19 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
-import { type ReactNode, type RefObject, useContext, useId } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { TriangleAlertIcon } from 'lucide-react'
+import { type ReactNode, useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bangbooText, countConditionals, stunnedText } from '../assumptions'
 import { openHitMode } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
-
-type Opener = RefObject<HTMLButtonElement | null>
+import { openSetting } from './settings'
 
 /**
  * What the next search takes for granted. Each part opens its control, as they
- * are spread over both tabs and two dialogs. Those of another Agent's setup are
+ * are spread over the whole page. Those of another Agent's setup are
  * on that Agent's page, which the page links to.
  */
 export function SearchAssumptions({
@@ -38,8 +38,6 @@ export function SearchAssumptions({
   setConditionals,
   openSetup,
   openHits,
-  wengineOpener,
-  discOpener,
 }: {
   critMode: critModeKey
   conditionals: readonly TeamConditional[]
@@ -51,8 +49,6 @@ export function SearchAssumptions({
   openSetup: (section: string) => void
   /** Opens the list of several hits, where each one has its Stunned state. */
   openHits: () => void
-  wengineOpener: Opener
-  discOpener: Opener
 }) {
   const { t } = useTranslation(['page_optimize', 'bangbooNames_gen'])
   const { key } = useCharacterContext()!
@@ -63,28 +59,18 @@ export function SearchAssumptions({
   const enemy = usePickedEnemy(useTeamSlice(useSetupOwner()!, getTeamEnemy))
   const titleId = useId()
   // A W-Engine that isn't searched has its conditionals on the Setup tab only.
-  const openWengine = () =>
-    wengineOpener.current
-      ? wengineOpener.current.click()
-      : openSetup('Conditionals')
-  const inSetup = (open: () => void) => (own ? open : undefined)
   const { optWengine } = useContext(OptConfigContext).optConfig
+  const openWengine = () =>
+    optWengine ? openSetting('wengine') : openSetup('Conditionals')
+  const inSetup = (open: () => void) => (own ? open : undefined)
   return (
-    <Box
-      role="group"
+    <fieldset
       aria-labelledby={titleId}
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        flex: '1 1 24rem',
-        columnGap: 0.5,
-        fontVariantNumeric: 'tabular-nums',
-      }}
+      className="min-w-0 flex flex-wrap items-center gap-x-1 text-muted-foreground text-sm"
     >
-      <Typography id={titleId} variant="body2" sx={{ mr: 0.5 }}>
+      <p id={titleId} className="mr-1">
         {t('assumptions.title')}
-      </Typography>
+      </p>
       <Part onClick={inSetup(openHitMode)}>
         {t('hitMode', { mode: t(`hitModes.${critMode}`) })}
       </Part>
@@ -114,11 +100,14 @@ export function SearchAssumptions({
         </Part>
       )}
       {(setConditionals || counts.disc > 0) && (
-        <Part warn={!counts.disc} onClick={() => discOpener.current?.click()}>
+        <Part
+          warn={!counts.disc}
+          onClick={() => openSetting('setConditionals')}
+        >
           {t('assumptions.disc', { count: counts.disc })}
         </Part>
       )}
-    </Box>
+    </fieldset>
   )
 }
 
@@ -132,35 +121,17 @@ function Part({
   onClick: (() => void) | undefined
   children: ReactNode
 }) {
-  if (!onClick)
-    return (
-      <Typography
-        component="span"
-        variant="body2"
-        color="textSecondary"
-        sx={{ px: 0.75 }}
-      >
-        {children}
-      </Typography>
-    )
+  if (!onClick) return <span className="px-1.5">{children}</span>
   return (
     <Button
-      variant="text"
-      size="small"
-      color="inherit"
-      startIcon={warn && <WarningAmberIcon />}
+      variant="link"
       onClick={onClick}
-      sx={{
-        minHeight: { xs: 44, sm: 32 },
-        minWidth: 0,
-        px: 0.75,
-        color: warn ? 'warning.light' : undefined,
-        textDecoration: 'underline',
-        textDecorationColor: 'currentColor',
-        textDecorationThickness: '1px',
-        textUnderlineOffset: '3px',
-      }}
+      className={cn(
+        'h-auto min-h-11 whitespace-normal px-1.5! py-1 text-left font-normal text-foreground underline decoration-1 decoration-input hover:decoration-current md:min-h-8',
+        warn && 'font-medium'
+      )}
     >
+      {warn && <TriangleAlertIcon className="text-destructive" />}
       {children}
     </Button>
   )

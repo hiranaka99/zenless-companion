@@ -9,18 +9,15 @@ import {
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n' // import to load translations
-import Refresh from '@mui/icons-material/Refresh'
 import {
-  Alert,
   Box,
-  Button,
-  Container,
   CssBaseline,
   Skeleton,
   StyledEngineProvider,
   ThemeProvider,
   useMediaQuery,
 } from '@mui/material'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { theme } from '@zenless-companion/zzz/theme'
 import { NotFound } from '@zenless-companion/zzz/ui/not-found'
 import { pageMissing } from '@zenless-companion/zzz/util'
@@ -36,12 +33,16 @@ import Header from './Header'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
 import { lazyPage, pageOf, renewFailedPages } from './pages'
+import { ReloadButton } from './ReloadButton'
 
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
 const PageOptimize = lazyPage('/optimize')
 const PageWengines = lazyPage('/wengines')
 const PageSettings = lazyPage('/settings')
+const PageSquads = lazyPage('/squads')
+const PagePlan = lazyPage('/plan')
+const PagePulls = lazyPage('/pulls')
 
 if (process.env.NODE_ENV === 'development')
   void import('@zenless-companion/pando/engine').then(({ setDebugMode }) =>
@@ -97,16 +98,9 @@ function WindowErrorBoundary({ children }: { children: ReactNode }) {
 
 function WindowMessage({ error }: { error?: unknown }) {
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        placeItems: 'center',
-        minHeight: '100vh',
-        p: 2,
-      }}
-    >
+    <div className="grid min-h-dvh place-items-center p-4">
       <ErrorMessage error={error} />
-    </Box>
+    </div>
   )
 }
 
@@ -123,9 +117,9 @@ function PageScrollTop() {
 function InventoryNotice() {
   const { t } = useTranslation('ui')
   return (
-    <Alert severity="info" sx={{ mb: 1 }}>
+    <Notice role="note" className="mb-6">
       {t('liveImport.lockedInventory')}
-    </Alert>
+    </Notice>
   )
 }
 
@@ -143,17 +137,9 @@ function UnknownGearNotice() {
   if (characters) parts.push(t('unknownGear.characters', { count: characters }))
   const items = new Intl.ListFormat(i18n.resolvedLanguage).format(parts)
   return (
-    <Alert
-      severity="warning"
-      sx={{ mb: 1 }}
-      action={
-        <Button startIcon={<Refresh />} onClick={() => location.reload()}>
-          {t('error.reload')}
-        </Button>
-      }
-    >
+    <Notice tone="warning" className="mb-6" action={<ReloadButton />}>
       {t('unknownGear.notice', { count: total, items })}
-    </Alert>
+    </Notice>
   )
 }
 
@@ -183,64 +169,72 @@ function Content() {
       }}
     >
       <Header />
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'flex-start',
-        }}
-      >
-        <Container maxWidth={false} sx={{ px: { xs: 0.5, sm: 1, md: 3 } }}>
-          <ErrorBoundary
-            resetKeys={[location, database]}
-            recover={(error, dialogOpen) => {
-              renewFailedPages()
-              return (
-                isLoadError(error) && pageMissing(pageOf(pathname), dialogOpen)
-              )
-            }}
-            pending={loading}
-            fallback={(error) => <ErrorMessage error={error} />}
-          >
-            <Suspense fallback={loading}>
-              <UnknownGearNotice />
-              {locked && pathname !== '/settings' && pathname !== '/' && (
-                <InventoryNotice />
-              )}
-              <Routes>
-                <Route index element={<PageHome key={slot} />} />
-                <Route
-                  caseSensitive
-                  path="/discs"
-                  element={<PageDiscs key={slot} />}
-                />
-                {/* Decides itself what a switch of the database changes. */}
-                <Route
-                  caseSensitive
-                  path="/optimize/*"
-                  element={<PageOptimize />}
-                />
-                <Route
-                  caseSensitive
-                  path="/characters/*"
-                  element={<CharactersRoute key={slot} />}
-                />
-                <Route
-                  caseSensitive
-                  path="/wengines"
-                  element={<PageWengines key={slot} />}
-                />
-                <Route
-                  caseSensitive
-                  path="/settings"
-                  element={<PageSettings key={slot} />}
-                />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </ErrorBoundary>
-        </Container>
-      </Box>
+      {/* Account reaches the edges of the window and sets its own margins. */}
+      <main className={pathname === '/' ? '' : 'px-4 pt-6 pb-12 md:px-8'}>
+        <ErrorBoundary
+          resetKeys={[location, database]}
+          recover={(error, dialogOpen) => {
+            renewFailedPages()
+            return (
+              isLoadError(error) && pageMissing(pageOf(pathname), dialogOpen)
+            )
+          }}
+          pending={loading}
+          fallback={(error) => <ErrorMessage error={error} />}
+        >
+          <Suspense fallback={loading}>
+            <UnknownGearNotice />
+            {locked && pathname !== '/settings' && pathname !== '/' && (
+              <InventoryNotice />
+            )}
+            <Routes>
+              <Route index element={<PageHome key={slot} />} />
+              <Route
+                caseSensitive
+                path="/discs"
+                element={<PageDiscs key={slot} />}
+              />
+              {/* Decides itself what a switch of the database changes. */}
+              <Route
+                caseSensitive
+                path="/optimize/*"
+                element={<PageOptimize />}
+              />
+              <Route
+                caseSensitive
+                path="/characters/*"
+                element={<CharactersRoute key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/wengines"
+                element={<PageWengines key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/settings"
+                element={<PageSettings key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/squads"
+                element={<PageSquads key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/plan"
+                element={<PagePlan key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/pulls"
+                element={<PagePulls key={slot} />}
+              />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
 
       {/* make sure footer is always at bottom */}
       <Box

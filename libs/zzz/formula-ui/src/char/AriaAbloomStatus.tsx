@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { SetConditionalContext } from '@zenless-companion/game-opt/sheet-ui'
 import {
   anomalySources,
@@ -44,7 +43,7 @@ export function AriaAbloomStatus() {
     warning = t('abloomLevel')
   }
   return (
-    <Box component="span" sx={{ display: 'grid', gap: 0.5 }}>
+    <span className="grid gap-1">
       <span>{t(name)}</span>
       <SheetSelect
         label={t(name)}
@@ -62,12 +61,8 @@ export function AriaAbloomStatus() {
           })}
         </span>
       )}
-      {warning && (
-        <Box component="span" sx={{ color: 'warning.main' }}>
-          {warning}
-        </Box>
-      )}
+      {warning && <span className="text-rank-s">{warning}</span>}
       <span>{t('abloomAssumption')}</span>
-    </Box>
+    </span>
   )
 }

@@ -1,0 +1,6 @@
+{
+  "name": "zzz-page-pulls",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/zzz/page-pulls/src",
+  "projectType": "library"
+}

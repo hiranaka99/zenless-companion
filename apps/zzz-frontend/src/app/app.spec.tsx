@@ -49,7 +49,7 @@ async function openApp(
   loadPage: (name: string) => () => ReactNode
 ) {
   vi.resetModules()
-  for (const name of ['discs', 'wengines', 'settings'])
+  for (const name of ['discs', 'wengines', 'squads', 'settings'])
     vi.doMock(`@zenless-companion/zzz/page-${name}`, () => ({
       default: loadPage(name),
     }))
@@ -84,7 +84,7 @@ async function expectNoReload(reload: ReturnType<typeof vi.fn>, earlier = 0) {
 }
 
 function openPage(path: string) {
-  const links = within(screen.getByRole('banner')).getAllByRole('tab')
+  const links = within(screen.getByRole('banner')).getAllByRole('link')
   fireEvent.click(links.find((l) => l.getAttribute('href') === `#/${path}`)!)
 }
 
@@ -407,7 +407,7 @@ describe('App', () => {
         name === 'discs' ? () => 'The discs page' : missingFile()
       )
       await screen.findByText('The discs page')
-      openPage('wengines')
+      openPage('squads')
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -433,7 +433,7 @@ describe('App', () => {
       )
       fireEvent.click(await screen.findByText('Break'))
       await screen.findByRole('alert')
-      openPage('wengines')
+      openPage('squads')
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
     })
 
@@ -458,8 +458,8 @@ describe('App', () => {
       const loadPage = vi.fn(missingFile)
       await openApp('discs', loadPage)
       await screen.findByRole('alert')
-      openPage('wengines')
-      await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith('wengines'))
+      openPage('squads')
+      await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith('squads'))
       expect(await screen.findByRole('alert')).toBeTruthy()
       await expectNoReload(reload, 1)
     })
@@ -571,9 +571,9 @@ describe('App', () => {
         name === 'discs' ? () => 'The discs page' : missingFile()
       )
       await screen.findByText('The discs page')
-      fireEvent.click(screen.getByLabelText('open drawer'))
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
       const menu = await screen.findByRole('dialog')
-      fireEvent.click(within(menu).getByText('W-Engines'))
+      fireEvent.click(within(menu).getByText('Squads'))
       await waitFor(() => expect(reload).toHaveBeenCalledOnce())
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -678,8 +678,8 @@ describe('App', () => {
         return () => `The ${name} page`
       })
       await screen.findByRole('alert')
-      openPage('wengines')
-      expect(await screen.findByText('The wengines page')).toBeTruthy()
+      openPage('squads')
+      expect(await screen.findByText('The squads page')).toBeTruthy()
       expect(screen.queryByRole('alert')).toBeNull()
 
       online = true
@@ -945,8 +945,8 @@ describe('App', () => {
       await openApp('discs', (name) => () => `The ${name} page`)
       await screen.findByText('The discs page')
       expect(screen.queryByRole('alert')).toBeNull()
-      openPage('wengines')
-      await screen.findByText('The wengines page')
+      openPage('squads')
+      await screen.findByText('The squads page')
       await expectNoReload(reload)
       expect(screen.queryByRole('alert')).toBeNull()
       await hearOfUpdate()
@@ -972,7 +972,7 @@ describe('App', () => {
       await settleImports()
       fireEvent.click(await screen.findByRole('tab', tab))
       await settleImports()
-      await screen.findByRole('button', { name: 'Disc filters' })
+      await screen.findByRole('region', { name: 'Search controls' })
     }
     // Picking an Agent would add them to the roster of this tab only.
     const openChoice = async () => {
@@ -983,7 +983,7 @@ describe('App', () => {
       await settleImports()
       const dialog = await screen.findByRole('dialog')
       const agent = { name: 'Anby' }
-      fireEvent.click(await within(dialog).findByRole('heading', agent))
+      fireEvent.click(await within(dialog).findByRole('option', agent))
       const add = { name: 'Add Anby' }
       const button = await screen.findByRole<HTMLButtonElement>('button', add)
       expect(button.disabled).toBe(true)
@@ -994,8 +994,10 @@ describe('App', () => {
         location.hash = '#/characters/Anby'
       })
       await settleImports()
-      const dialog = await screen.findByRole('dialog')
-      await within(dialog).findByText('Done')
+      await screen.findByRole('heading', { level: 1, name: 'Anby' })
+
+      // The build comes last, after the check of the saved teams.
+      await screen.findByRole('heading', { name: 'Gear' })
     }
     const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
     it.each<[string, () => Promise<void>, (db: ZzzDatabase) => unknown]>([
@@ -1104,7 +1106,7 @@ describe('App', () => {
       await screen.findByText('The discs page')
       await hearOfUpdate()
       fail = true
-      openPage('wengines')
+      openPage('squads')
       await waitFor(() => expect(screen.queryByRole('banner')).toBeNull())
       expect(
         screen.getAllByRole('alert').map((alert) => alert.textContent)

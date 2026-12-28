@@ -12,7 +12,8 @@ export function CharIconCircle({
       decoding="async"
       src={characterCircles[characterKey]}
       alt=""
-      style={{ display: 'flex', width: '1.5em', height: '1.5em' }}
+      style={{ width: '1.5em', height: '1.5em' }}
+      className="block shrink-0"
     />
   )
 }

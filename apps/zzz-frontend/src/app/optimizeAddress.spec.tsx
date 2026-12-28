@@ -34,7 +34,14 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import App from './App'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
-import { openBuildsTab, switchAgent, testApp } from './optimizeTestUtils'
+import {
+  confirmEquip,
+  openBuildsTab,
+  openSetupRow,
+  shownAgent,
+  switchAgent,
+  testApp,
+} from './optimizeTestUtils'
 import { stubPhone } from './stubPhone'
 
 // The first import compiles the page. On a busy machine that takes long.
@@ -85,14 +92,14 @@ async function open(address: string) {
 const settle = () => act(() => vi.dynamicImportSettled())
 const address = () => location.hash.slice(1)
 
-/** Waits for the Optimize page of an Agent. Its button opens the picker. */
-const shows = (agent: string) => screen.findByRole('button', { name: agent })
+/** Waits for the Optimize page of an Agent. */
+const shows = shownAgent
 
 it('opens the Agent in the address, whichever was used last', async () => {
   save(['Anby', 'Billy'], 'Anby')
   await open('/optimize/Billy')
   await shows('Billy')
-  expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
   expect(address()).toBe('/optimize/Billy')
 })
 
@@ -100,11 +107,7 @@ it('opens the Agent in the address, whichever was used last', async () => {
 const pick = async (agent: string) =>
   act(async () => {
     const dialog = await screen.findByRole('dialog')
-    fireEvent.click(
-      (await within(dialog).findByRole('heading', { name: agent })).closest(
-        'button'
-      )!
-    )
+    fireEvent.click(await within(dialog).findByRole('option', { name: agent }))
   })
 
 const travel = (steps: number) =>
@@ -117,7 +120,7 @@ const travel = (steps: number) =>
   })
 
 async function openFromHeader(path: string) {
-  const links = within(screen.getByRole('banner')).getAllByRole('tab')
+  const links = within(screen.getByRole('banner')).getAllByRole('link')
   await act(async () => {
     fireEvent.click(links.find((l) => l.getAttribute('href') === `#${path}`)!)
   })
@@ -146,27 +149,33 @@ it('moves between the Agents with Back and Forward', async () => {
 })
 
 it('names the open page in the browser tab, as the header does', async () => {
-  const headerName = (path: string, name: string) =>
-    within(
-      within(screen.getByRole('banner'))
-        .getAllByRole('tab', { selected: true })
-        .find((tab) => tab.getAttribute('href') === `#${path}`)!
-    ).getByLabelText(name)
+  const headerNames = (name: string) =>
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { current: 'page' })
+        .textContent
+    ).toContain(name)
   save(['Anby'], 'Anby')
   await open('/')
   expect(document.title).toBe('Zenless Companion')
-  for (const [path, name] of [
-    ['/discs', 'Discs'],
-    ['/wengines', 'W-Engines'],
-    ['/characters', 'Characters'],
+  for (const [path, entry, name = entry] of [
+    ['/discs', 'Gear', 'Discs'],
+    ['/wengines', 'Gear', 'W-Engines'],
+    ['/characters', 'Agents'],
     ['/settings', 'Settings'],
   ]) {
     await openFromHeader('/optimize')
     await shows('Anby')
     expect(document.title).toBe('Optimize - Anby - Zenless Companion')
-    await openFromHeader(path)
-    await waitFor(() => headerName(path, name))
-    expect(document.title).toBe(`${name} - Zenless Companion`)
+    // Gear in the header opens the Drive Discs.
+    if (path === '/wengines')
+      await act(async () => {
+        location.hash = path
+      })
+    else await openFromHeader(path)
+    await waitFor(() => headerNames(entry))
+    await waitFor(() =>
+      expect(document.title).toBe(`${name} - Zenless Companion`)
+    )
   }
   await travel(-1)
   await shows('Anby')
@@ -175,9 +184,8 @@ it('names the open page in the browser tab, as the header does', async () => {
   expect(document.title).toBe('Settings - Zenless Companion')
   await openFromHeader('/')
   expect(document.title).toBe('Zenless Companion')
-  // The editor of an Agent opens on top of the roster.
   await open('/characters/Anby')
-  expect(document.title).toBe('Characters - Zenless Companion')
+  expect(document.title).toBe('Agents - Anby - Zenless Companion')
 })
 
 it('opens the Agent used last from the header, and leaves its own address out of the history', async () => {
@@ -203,7 +211,7 @@ it('opens the Agent used last from the header, and leaves its own address out of
   expect(address()).toBe('/characters')
 })
 
-const picker = () => screen.findByRole('dialog', { name: 'Select Character' })
+const picker = () => screen.findByRole('dialog', { name: 'Select Agent' })
 const heading = (name: string) =>
   screen.findByRole('heading', { name, hidden: true })
 
@@ -342,7 +350,7 @@ it.each([
   expect(storedAgents()).toEqual(['Anby'])
   expect(lastUsed()).toBe('Anby')
   expect(
-    screen.getByRole('link', { name: 'Open Characters' }).getAttribute('href')
+    screen.getByRole('link', { name: 'Open Agents' }).getAttribute('href')
   ).toBe('#/characters')
   await act(async () => {
     fireEvent.click(screen.getByRole('link', { name: 'Open Optimize' }))
@@ -384,10 +392,13 @@ const follow = async (link: HTMLElement) => {
   })
   await settle()
 }
+/** The dialog on the Optimize page. */
 const editor = (agent: string) =>
   screen.findByRole('dialog', { name: `Edit ${agent}` })
+const agentPage = (agent: string) =>
+  screen.findByRole('heading', { level: 1, name: agent })
 
-it('opens the Optimize page of an Agent from their roster card, which still opens the editor', async () => {
+it('opens the Optimize page of an Agent from their roster card, which still opens their page', async () => {
   save(['Anby', 'Billy'], 'Anby')
   await open('/characters')
   const link = await optimizeLink('Billy')
@@ -398,21 +409,25 @@ it('opens the Optimize page of an Agent from their roster card, which still open
   await travel(-1)
   expect(address()).toBe('/characters')
   await act(async () => {
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit Billy' }))
+    fireEvent.click(await screen.findByRole('link', { name: 'Edit Billy' }))
   })
-  await editor('Billy')
+  await agentPage('Billy')
   expect(address()).toBe('/characters/Billy')
 })
 
-it('opens the Optimize page of a newly added Agent from the editor', async () => {
+it('opens the Optimize page of a newly added Agent from their page', async () => {
   save(['Anby'], 'Anby')
   await open('/characters')
-  fireEvent.click(await screen.findByRole('button', { name: 'Add Character' }))
-  await pick('Billy')
-  await editor('Billy')
+  fireEvent.click(await screen.findByRole('button', { name: 'Add Agent' }))
+  const dialog = within(await screen.findByRole('dialog'))
+  const billy = await dialog.findByRole('heading', { name: 'Billy' })
+  await act(async () => {
+    fireEvent.click(billy.closest('button')!)
+  })
+  await agentPage('Billy')
   const link = await optimizeLink('Billy')
   expect(link.getAttribute('href')).toBe('#/optimize/Billy')
-  // Typed but not confirmed. Leaving the field saves it, as Done does.
+  // Typed but not confirmed. Leaving the field saves it.
   const level = screen.getByRole<HTMLInputElement>('spinbutton', {
     name: 'Level',
   })
@@ -426,7 +441,7 @@ it('opens the Optimize page of a newly added Agent from the editor', async () =>
   expect(document.body.style.overflow).toBe('')
   expect(stored().chars.get('Billy')?.level).toBe(42)
   await travel(-1)
-  await editor('Billy')
+  await agentPage('Billy')
   expect(address()).toBe('/characters/Billy')
 })
 
@@ -436,17 +451,20 @@ it('opens the Optimize page of a teammate from their card, and goes back to the 
   teams.getOrCreate('Anby')
   teams.setTeammate('Anby', 'Billy', 0)
   await open('/optimize/Anby')
+  await shows('Anby')
+  openSetupRow('teammates')
   const link = await optimizeLink('Billy')
   expect(link.getAttribute('href')).toBe('#/optimize/Billy')
   await follow(link)
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
   )
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
   await travel(-1)
-  await optimizeLink('Billy')
   await shows('Anby')
+  openSetupRow('teammates')
+  await optimizeLink('Billy')
   expect(address()).toBe('/optimize/Anby')
 })
 
@@ -459,18 +477,19 @@ it('keeps the links while Live Import locks the inventory', async () => {
   await open('/characters')
   const button = (name: string) =>
     screen.findByRole<HTMLButtonElement>('button', { name })
-  expect((await button('Add Character')).disabled).toBe(true)
+  expect((await button('Add Agent')).disabled).toBe(true)
   await follow(await optimizeLink('Billy'))
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
   await openFromHeader('/characters')
-  fireEvent.click(await button('Edit Anby'))
-  expect((await button('Delete Character')).disabled).toBe(true)
+  fireEvent.click(await screen.findByRole('link', { name: 'Edit Anby' }))
+  expect((await button('Delete Agent')).disabled).toBe(true)
   const link = await optimizeLink('Anby')
   expect(link.getAttribute('aria-disabled')).toBeNull()
   await follow(link)
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
+  openSetupRow('teammates')
   await follow(await optimizeLink('Billy'))
   await waitFor(() => expect(address()).toBe('/optimize/Billy'))
 })
@@ -479,10 +498,9 @@ it('leaves the link out of the editor on the Optimize page', async () => {
   save(['Anby'], 'Anby')
   await open('/optimize/Anby')
   await shows('Anby')
-  const card = await screen.findByRole('button', { name: /^Anby.*Lv\. 60/ })
-  fireEvent.click(card)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Anby' }))
   const dialog = within(await editor('Anby'))
-  await dialog.findByRole('button', { name: 'Delete Character' })
+  await dialog.findByRole('button', { name: 'Delete Agent' })
   expect(dialog.queryByRole('link')).toBeNull()
 })
 
@@ -569,7 +587,7 @@ it('scrolls to the phone header and hides the button on Optimize', async () => {
   stubPhone()
   save(['Anby'], 'Anby')
   await open('/characters')
-  const scroll = () => screen.queryByLabelText('scroll back to top')
+  const scroll = () => screen.queryByLabelText('Back to top')
   const anchor = document.getElementById('back-to-top-anchor')!
   anchor.scrollIntoView = vi.fn()
   fireEvent.click(scroll()!)
@@ -668,7 +686,8 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   fireEvent.click(
     await screen.findByRole('button', { name: /Review build 1/i })
   )
-  fireEvent.click(await screen.findByRole('button', { name: 'Confirm equip' }))
+  await screen.findByRole('dialog')
+  fireEvent.click(confirmEquip())
   await settle()
   const undoButton = { name: /undo.*build 1.*Anby/i }
   expect(await screen.findByRole('button', undoButton)).toBeTruthy()
@@ -711,7 +730,7 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
     </ThemeProvider>,
     { container: otherContainer }
   )
-  await within(otherContainer).findByRole('button', { name: 'Billy' })
+  await within(otherContainer).findByRole('heading', { name: 'Billy' })
   otherTab.unmount()
   otherContainer.remove()
 

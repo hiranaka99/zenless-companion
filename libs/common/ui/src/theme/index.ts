@@ -17,35 +17,36 @@ function color(main: string): PaletteColor {
 }
 
 const sharedColors = {
-  contentNormal: color('#1b263b'),
-  contentDark: color('#172032'),
-  contentLight: color('#2a364d'),
-  brand500: color('#324599'),
-  neutral100: color('#E9EBF5'),
-  neutral200: color('#CBCFE1'),
-  neutral300: color('#A2A6BB'),
-  neutral400: color('#777B8E'),
-  neutral700: color('#191C2B'),
-  neutral800: color('#0C0F1A'),
-  neutral900: color('#020515'),
+  contentNormal: color('#20171b'),
+  contentDark: color('#1a1316'),
+  contentLight: color('#2f242a'),
+  brand500: color('#4a313d'),
+  neutral100: color('#f5ece5'),
+  neutral200: color('#eadfd8'),
+  neutral300: color('#bfafac'),
+  neutral400: color('#a08f8d'),
+  neutral700: color('#20171b'),
+  neutral800: color('#100c0e'),
+  neutral900: color('#141012'),
 }
 type SharedColors = typeof sharedColors
 
 export const theme = createTheme({
   palette: {
     mode: 'dark',
-    primary: color('#1e78c8'),
-    secondary: color('#6c757d'),
-    success: color('#46a046'),
-    warning: color('#ffc107'),
-    error: color('#c83c3c'),
+    primary: color('#c39a6b'),
+    secondary: color('#8d7680'),
+    success: color('#9cb58a'),
+    warning: color('#e0a457'),
+    error: color('#d9786c'),
     background: {
-      default: '#0C1020',
-      paper: '#0C1020',
+      default: '#141012',
+      paper: '#141012',
     },
-    info: color('#17a2b8'),
+    info: color('#93a9d0'),
     text: {
-      primary: 'rgba(255,255,255,0.9)',
+      primary: '#eadfd8',
+      secondary: '#bfafac',
     },
     ...sharedColors,
   },
@@ -53,6 +54,16 @@ export const theme = createTheme({
     button: {
       textTransform: 'none',
     },
+  },
+  // In line with the layers of the kit, whose dialogs and menus are at 50
+  zIndex: {
+    fab: 30,
+    speedDial: 30,
+    appBar: 40,
+    drawer: 50,
+    modal: 50,
+    snackbar: 60,
+    tooltip: 70,
   },
   components: {
     MuiAppBar: {
@@ -68,11 +79,19 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: {
         variant: 'contained',
+        disableElevation: true,
       },
+      variants: [
+        {
+          props: { variant: 'outlined', color: 'inherit' },
+          style: { borderColor: 'var(--input)' },
+        },
+      ],
     },
     MuiButtonGroup: {
       defaultProps: {
         variant: 'contained',
+        disableElevation: true,
       },
     },
     MuiList: {

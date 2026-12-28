@@ -1,5 +1,3 @@
-import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates'
-import { Box, LinearProgress, Stack, Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useCharacterContext, useTeam } from '@zenless-companion/zzz/db-ui'
 import {
@@ -15,6 +13,7 @@ import {
   UpgradeBasis,
   useAgentSetup,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
+import { Progress } from '@zenless-companion/zzz/kit/progress'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
@@ -43,11 +42,10 @@ type Props = {
 export function WhatWouldHelp(props: Props) {
   const { t } = useTranslation('whatWouldHelp')
   return (
-    <ExpandablePanel title={t('title')} icon={<TipsAndUpdatesIcon />}>
-      <Typography>{t('intro')}</Typography>
-      <Typography variant="body2" color="textSecondary">
+    <ExpandablePanel title={t('title')} summary={t('intro')}>
+      <p className="max-w-[75ch] text-muted-foreground">
         {t('versusCandidates')}
-      </Typography>
+      </p>
       <Content {...props} />
     </ExpandablePanel>
   )
@@ -81,13 +79,13 @@ function Content({ targetRef, openSetup }: Props) {
   )
   if (!target.available)
     return (
-      <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
+      <div role="status" className="flex flex-col items-start gap-3">
         <MissingTarget
           message={t(target.ref ? 'inactiveTarget' : 'missingTarget')}
           targetRef={targetRef}
         />
         {missingGear}
-      </Stack>
+      </div>
     )
   return (
     <>
@@ -101,8 +99,8 @@ function Content({ targetRef, openSetup }: Props) {
         />
       </SetupOwnerTag>
       {missingGear}
-      <Typography>{t('relative')}</Typography>
-      {!!discs.length && <Typography>{t('discs.stay')}</Typography>}
+      <p>{t('relative')}</p>
+      {!!discs.length && <p>{t('discs.stay')}</p>}
       <Changes setup={setup} geared={geared} />
       <TrialWengine setup={setup} geared={geared} />
     </>
@@ -142,24 +140,22 @@ function Changes({
   if (!count) return null
   return (
     <>
-      <Typography role="status" sx={{ fontWeight: 700 }}>
+      <p role="status" className="font-semibold">
         {state === 'working'
           ? t('calculating')
           : state === 'failed'
             ? t('failed')
             : t('calculated', { count })}
-      </Typography>
+      </p>
       {/* Keeps its height, so that the groups don't move after an edit. */}
-      <Box sx={{ height: 8 }}>
+      <div className="h-2">
         {state === 'working' && (
-          <LinearProgress
+          <Progress
             aria-label={t('progress')}
-            variant="determinate"
             value={(results.size / count) * 100}
-            sx={{ height: 8, borderRadius: '4px' }}
           />
         )}
-      </Box>
+      </div>
       {state !== 'failed' && (
         <ChangeGroups groups={groups} results={results} unit={unit} />
       )}

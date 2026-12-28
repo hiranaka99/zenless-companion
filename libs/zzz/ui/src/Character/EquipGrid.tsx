@@ -1,14 +1,7 @@
-import { Box } from '@mui/material'
-import { objMap } from '@zenless-companion/common/util'
 import type { DiscIds } from '@zenless-companion/zzz/db'
 import { useDiscs, useWengine } from '@zenless-companion/zzz/db-ui'
 import { CompactDiscCard, DiscSetCardCompact } from '../Disc'
 import { CompactWengineCard } from '../Wengine'
-
-const columns = { xs: 1, sm: 2, md: 3, lg: 4 }
-const tracks = objMap(columns, (count) => `repeat(${count}, minmax(0, 1fr))`)
-// Stack the set bonuses under the W-Engine when the discs fit beside them.
-const setArea = objMap(columns, (count) => (count >= 3 ? '2 / 1' : 'auto'))
 
 export function EquipGrid({
   discIds,
@@ -20,20 +13,15 @@ export function EquipGrid({
   const discs = useDiscs(discIds)
   const wengine = useWengine(wengineId)
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 1,
-        gridTemplateColumns: tracks,
-      }}
-    >
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       <CompactWengineCard wengine={wengine} />
-      <Box sx={{ gridArea: setArea }}>
+      {/* Below the W-Engine when the discs fit beside them. */}
+      <div className="lg:col-start-1 lg:row-start-2">
         <DiscSetCardCompact discs={discs} />
-      </Box>
+      </div>
       {Object.entries(discs).map(([slotKey, disc]) => (
         <CompactDiscCard key={slotKey} disc={disc} slotKey={slotKey} />
       ))}
-    </Box>
+    </div>
   )
 }

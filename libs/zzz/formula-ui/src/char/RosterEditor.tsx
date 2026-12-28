@@ -6,37 +6,33 @@ import { useMemo } from 'react'
 import { agentTag } from '../agentCalculator'
 import { ResolvedOptTargetProvider } from '../hooks/useResolvedOptTarget'
 import { readRosterSheets } from '../teamSheets'
-import { CharacterEditorContent } from './CharacterEditor'
+import { AgentBuild } from './AgentBuild'
 import { CharCalcProvider } from './CharCalcProvider'
+import { CharStatsDisplay } from './CharStatsDisplay'
 
-export function RosterEditor({
-  characterKey,
-  onClose,
-}: {
-  characterKey: CharacterKey
-  onClose: () => void
-}) {
+export function RosterEditor({ characterKey }: { characterKey: CharacterKey }) {
   const character = useCharacter(characterKey)
   const team = useTeam(characterKey) ?? defaultTeam(characterKey)
   const tag = useMemo(() => agentTag(characterKey), [characterKey])
   if (!character) return null
   return (
-    <TagContext.Provider value={tag}>
-      <CharCalcProvider
-        character={character}
-        team={team}
-        readSheets={readRosterSheets}
-        wengineId={character.equippedWengine}
-        discIds={character.equippedDiscs}
-      >
-        <ResolvedOptTargetProvider team={team}>
-          <CharacterEditorContent
-            characterKey={characterKey}
-            onClose={onClose}
-            optimizeLink
-          />
-        </ResolvedOptTargetProvider>
-      </CharCalcProvider>
-    </TagContext.Provider>
+    <AgentBuild
+      characterKey={characterKey}
+      stats={
+        <TagContext.Provider value={tag}>
+          <CharCalcProvider
+            character={character}
+            team={team}
+            readSheets={readRosterSheets}
+            wengineId={character.equippedWengine}
+            discIds={character.equippedDiscs}
+          >
+            <ResolvedOptTargetProvider team={team}>
+              <CharStatsDisplay />
+            </ResolvedOptTargetProvider>
+          </CharCalcProvider>
+        </TagContext.Provider>
+      }
+    />
   )
 }

@@ -1,6 +1,4 @@
-import CheckIcon from '@mui/icons-material/Check'
-import { Box, Button, DialogContent, Stack, Typography } from '@mui/material'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { teamCharacterKeys } from '@zenless-companion/zzz/db'
 import {
@@ -15,11 +13,13 @@ import {
   TargetMetric,
   useAgentTargets,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
-import { OptimizeLink } from '@zenless-companion/zzz/ui/character'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { CheckIcon } from 'lucide-react'
 import { Suspense, useContext, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MemberLink } from '../MemberLink'
 import { focusTargetButton } from '../optimizeSections'
-import { PickerDialog } from '../PickerDialog'
+import { PickerBody, PickerDialog } from '../PickerDialog'
 import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
 
 /** Lets the player choose whose target the Agent's gear is for. */
@@ -51,12 +51,12 @@ export function AgentTargets({
         chosen.current = false
       }}
     >
-      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, pb: 2 }}>
-        <Typography variant="body2" color="textSecondary">
+      <PickerBody>
+        <p className="mb-2 text-muted-foreground text-sm">
           {t('targetAgent.help', { agent: t(`charNames_gen:${key}`) })}
-        </Typography>
+        </p>
         <SquadTargets onChoose={choose} />
-      </DialogContent>
+      </PickerBody>
     </PickerDialog>
   )
 }
@@ -75,11 +75,7 @@ function SquadTargets({
   const used = useTargetAgent() ?? chosen ?? key
   return (
     <>
-      <Stack
-        component="ul"
-        aria-label={t('targetAgent.agents')}
-        sx={{ m: 0, p: 0, listStyle: 'none' }}
-      >
+      <ul aria-label={t('targetAgent.agents')}>
         {targets.map((target) => (
           <AgentTarget
             key={target.key}
@@ -89,11 +85,9 @@ function SquadTargets({
             onChoose={onChoose}
           />
         ))}
-      </Stack>
+      </ul>
       {members.length < 2 && (
-        <Typography variant="body2" sx={{ mt: 1 }}>
-          {t('targetAgent.noTeammates')}
-        </Typography>
+        <p className="mt-2 text-sm">{t('targetAgent.addTeammates')}</p>
       )}
     </>
   )
@@ -118,31 +112,11 @@ function AgentTarget({
   const reason =
     issue ?? (result && !result.target.available ? 'noTarget' : undefined)
   return (
-    <Box
-      component="li"
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: 2,
-        rowGap: 0.5,
-        py: 1.5,
-        borderTop: 1,
-        borderColor: 'divider',
-        '&:first-of-type': { borderTop: 0 },
-      }}
-    >
-      <Box
-        sx={{
-          flex: '1 1 14rem',
-          minWidth: 0,
-          typography: 'body2',
-          overflowWrap: 'anywhere',
-        }}
-      >
-        <Typography id={nameId} component="h3" sx={{ fontWeight: 'bold' }}>
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t py-3 first:border-t-0">
+      <div className="min-w-0 flex-[1_1_14rem] [overflow-wrap:anywhere]">
+        <h3 id={nameId} className="font-semibold">
           {t(own ? 'targetAgent.own' : 'targetAgent.of', { agent })}
-        </Typography>
+        </h3>
         {result && (
           <Suspense fallback="…">
             <AgentTargetProvider
@@ -157,51 +131,47 @@ function AgentTarget({
           </Suspense>
         )}
         {result?.value !== undefined && (
-          <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
+          <div className="tabular-nums">
             <TargetMetric target={result.target} />{' '}
             <strong>
-              {valueString(result.value, targetUnit(result.target))}
+              {groupedValue(result.value, targetUnit(result.target))}
             </strong>
-          </Box>
+          </div>
         )}
         {!issue && !result && (
-          <Box role="status">
+          <div role="status" className="text-muted-foreground">
             {t(failed ? 'targetAgent.failed' : 'targetAgent.loading')}
-          </Box>
+          </div>
         )}
         {reason && (
-          <Box sx={{ color: 'warning.light' }}>
+          <div className="text-destructive text-sm">
             {t(`targetAgent.issue.${reason}`, {
               member: agent,
               geared: t(`charNames_gen:${geared}`),
             })}
-          </Box>
+          </div>
         )}
-      </Box>
+      </div>
       {used ? (
-        <Typography
-          variant="body2"
-          sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-        >
-          <CheckIcon color="success" fontSize="small" />
+        <span className="flex items-center gap-1.5 text-sm">
+          <CheckIcon aria-hidden className="size-4 text-positive" />
           {t('targetAgent.inUse')}
-        </Typography>
+        </span>
       ) : (
         // The own target can always be used. The page says what it lacks.
         (own || (result && !reason)) && (
           <Button
             id={buttonId}
+            variant="outline"
             aria-labelledby={`${buttonId} ${nameId}`}
             onClick={() => onChoose(key)}
-            sx={{ minHeight: 44 }}
+            className="h-11"
           >
             {t('targetAgent.use')}
           </Button>
         )
       )}
-      {reason && !own && (
-        <OptimizeLink characterKey={key} named sx={{ minHeight: 44 }} />
-      )}
-    </Box>
+      {reason && !own && <MemberLink characterKey={key} named />}
+    </li>
   )
 }

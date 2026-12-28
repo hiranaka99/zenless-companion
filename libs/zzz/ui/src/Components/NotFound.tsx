@@ -1,44 +1,23 @@
-import { Box, Button, Typography } from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { EmptyState } from './EmptyState'
 
 /** For an address that names nothing in the app, or an Agent it doesn't know. */
 export function NotFound({ agent = false }: { agent?: boolean }) {
   const { t } = useTranslation('ui')
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1.5,
-        py: 6,
-        px: 2,
-        textAlign: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <Typography variant="h5" component="h2">
-        {t('notFound.title')}
-      </Typography>
-      <Typography>
-        {t(agent ? 'notFound.agent' : 'notFound.address')}
-      </Typography>
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: 1,
-        }}
-      >
-        <Button component={Link} nativeButton={false} to="/characters">
-          {t('notFound.characters')}
+    <EmptyState title={t('notFound.title')}>
+      <p>{t(agent ? 'notFound.agent' : 'notFound.address')}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button asChild className="max-md:min-h-11">
+          <Link to="/characters">{t('notFound.characters')}</Link>
         </Button>
-        <Button component={Link} nativeButton={false} to={optimizeAddress()}>
-          {t('notFound.optimize')}
+        <Button asChild variant="outline" className="max-md:min-h-11">
+          <Link to={optimizeAddress()}>{t('notFound.optimize')}</Link>
         </Button>
-      </Box>
-    </Box>
+      </div>
+    </EmptyState>
   )
 }

@@ -1,11 +1,13 @@
 import {
-  Alert,
-  type AlertProps,
   Snackbar,
   type SnackbarCloseReason,
   type SnackbarProps,
 } from '@mui/material'
-import type { Ref } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
+import { XIcon } from 'lucide-react'
+import type { ComponentProps, ReactNode, Ref } from 'react'
+import { useTranslation } from 'react-i18next'
 
 export const undoButtonProps = {
   variant: 'text',
@@ -13,15 +15,17 @@ export const undoButtonProps = {
   sx: { minHeight: 44, fontWeight: 700 },
 } as const
 
-type Props = Pick<SnackbarProps, 'anchorOrigin' | 'autoHideDuration' | 'sx'> &
-  Pick<
-    AlertProps,
-    'severity' | 'action' | 'role' | 'closeText' | 'children'
-  > & {
-    ref?: Ref<HTMLDivElement>
-    /** The close button has no Snackbar reason. */
-    onClose: (reason?: SnackbarCloseReason) => void
-  }
+type Props = Pick<SnackbarProps, 'anchorOrigin' | 'autoHideDuration' | 'sx'> & {
+  severity?: ComponentProps<typeof Notice>['tone']
+  /** Replaces the close button. */
+  action?: ReactNode
+  role?: string
+  closeText?: string
+  children?: ReactNode
+  ref?: Ref<HTMLDivElement>
+  /** The close button has no Snackbar reason. */
+  onClose: (reason?: SnackbarCloseReason) => void
+}
 
 /** Keep an undo action available when the player clicks elsewhere. */
 export function NoticeSnackbar({
@@ -30,8 +34,13 @@ export function NoticeSnackbar({
   autoHideDuration,
   sx,
   onClose,
-  ...alert
+  severity = 'success',
+  action,
+  closeText,
+  ...notice
 }: Props) {
+  const { t } = useTranslation('ui')
+  const close = closeText ?? t('close')
   return (
     <Snackbar
       ref={ref}
@@ -42,15 +51,31 @@ export function NoticeSnackbar({
       onClose={(_, reason) => {
         if (reason !== 'clickaway') onClose(reason)
       }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        // Snackbar ignores an Escape that a panel or tooltip has handled too.
+        event.stopPropagation()
+        onClose('escapeKeyDown')
+      }}
     >
-      <Alert
-        {...alert}
-        onClose={() => onClose()}
-        sx={{
-          alignItems: 'center',
-          bgcolor: 'contentNormal.main',
-          color: 'text.primary',
-        }}
+      <Notice
+        {...notice}
+        tone={severity}
+        className="bg-popover py-2 shadow-lg"
+        action={
+          action || (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label={close}
+              title={close}
+              onClick={() => onClose()}
+            >
+              <XIcon aria-hidden />
+            </Button>
+          )
+        }
       />
     </Snackbar>
   )

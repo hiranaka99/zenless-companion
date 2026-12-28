@@ -1,0 +1,6 @@
+{
+  "name": "zzz-page-plan",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/zzz/page-plan/src",
+  "projectType": "library"
+}

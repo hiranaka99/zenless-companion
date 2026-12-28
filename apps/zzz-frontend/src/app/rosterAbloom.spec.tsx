@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { i18n } from '@zenless-companion/zzz/i18n'
@@ -27,21 +27,22 @@ it('names the Agent and trigger of teammates’ Abloom hits in a fresh session',
   renderPage(database, { translations: i18n })
   vi.stubGlobal('fetch', async () => new Response('{}'))
   fireEvent.click(
-    await screen.findByRole('button', { name: /Piper/ }, { timeout: 60000 })
+    await screen.findByRole('link', { name: 'Edit Piper' }, { timeout: 60000 })
   )
-  await screen.findByRole(
-    'button',
-    { name: 'Delete Character' },
+  // The stats wait for the sheets, after the gear and skills are in view.
+  await waitFor(
+    () => {
+      const ablooms = screen
+        .getAllByRole('listitem')
+        .map(({ textContent }) => textContent)
+        .filter((text) => /abloom|anomalyDmg/i.test(text))
+        .map((text) => text.replace(/[\d,.]+$/, ''))
+      expect(ablooms.sort()).toEqual([
+        'Phoenix: Basic Attack Abloom DMG',
+        'Phoenix: Ultimate Abloom DMG',
+        'Vivian: Core Passive Abloom DMG',
+      ])
+    },
     { timeout: 60000 }
   )
-  const ablooms = screen
-    .getAllByRole('listitem')
-    .map(({ textContent }) => textContent)
-    .filter((text) => /abloom|anomalyDmg/i.test(text))
-    .map((text) => text.replace(/[\d,.]+$/, ''))
-  expect(ablooms.sort()).toEqual([
-    'Phoenix: Basic Attack Abloom DMG',
-    'Phoenix: Ultimate Abloom DMG',
-    'Vivian: Core Passive Abloom DMG',
-  ])
 }, 130000)

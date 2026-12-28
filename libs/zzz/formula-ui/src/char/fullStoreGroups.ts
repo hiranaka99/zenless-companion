@@ -1,7 +1,9 @@
+import type { AttributeColor } from '@zenless-companion/zzz/kit/agent-figure'
+
 /** Voidflares of one kind and attribute in Remielle's full store */
 export type FullStoreGroup = {
   kind: 'special' | 'ordinary'
-  attribute: string
+  attribute: AttributeColor
   count: number
 }
 
@@ -15,11 +17,11 @@ export type FullStoreGroup = {
  */
 export function fullStoreGroups(
   special: number,
-  flux: string | undefined,
-  ordinary: readonly (string | undefined)[]
+  flux: AttributeColor | undefined,
+  ordinary: readonly (AttributeColor | undefined)[]
 ): FullStoreGroup[] | undefined {
   if ((special && !flux) || ordinary.includes(undefined)) return undefined
-  const counts = new Map<string, number>()
+  const counts = new Map<AttributeColor, number>()
   for (const attribute of ordinary)
     counts.set(attribute!, (counts.get(attribute!) ?? 0) + 1)
   return [

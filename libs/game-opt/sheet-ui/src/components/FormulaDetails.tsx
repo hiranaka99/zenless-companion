@@ -1,4 +1,3 @@
-import { Box, Divider, Stack, Typography } from '@mui/material'
 import { getUnitStr, valueString } from '@zenless-companion/common/util'
 import type { CalcMeta, Tag } from '@zenless-companion/game-opt/engine'
 import type { CalcResult } from '@zenless-companion/pando/engine'
@@ -38,24 +37,20 @@ export function FormulaDetails({
     [computed, formulaText, formulaTextCache]
   )
   return (
-    <Typography component="div">
-      <Box sx={{ display: 'flex', gap: 1 }}>
+    <div className="text-sm tabular-nums [&_svg]:mr-0.5 [&_svg]:inline">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-heading">
         <FullTagDisplay tag={tag} />
-        <span>{valDisplay}</span>
-      </Box>
-      <Divider />
-      <Box>{fText.formula}</Box>
+        <span className="ml-auto text-base">{valDisplay}</span>
+      </div>
+      <div className="mt-1">{fText.formula}</div>
       {expandable && <StatRows stats={statsOf(fText)} />}
-      <Stack spacing={1} sx={{ pl: 1, pt: 1 }}>
-        {fText.deps.map((dep, i) => (
-          <Box key={i}>
-            <Box>{dep.name}</Box>
-            <Divider />
-            <Box> {dep.formula}</Box>
-            {expandable && dep.stats && <StatRows stats={dep.stats} />}
-          </Box>
-        ))}
-      </Stack>
-    </Typography>
+      {fText.deps.map((dep, i) => (
+        <div key={i} className="mt-2 border-t pt-2">
+          <div className="font-medium text-heading">{dep.name}</div>
+          <div className="text-muted-foreground"> {dep.formula}</div>
+          {expandable && dep.stats && <StatRows stats={dep.stats} />}
+        </div>
+      ))}
+    </div>
   )
 }

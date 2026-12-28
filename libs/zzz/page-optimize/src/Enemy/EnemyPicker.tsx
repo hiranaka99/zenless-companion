@@ -1,15 +1,11 @@
-import {
-  Button,
-  DialogContent,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
 import { useEnemies } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { EnemyChoice } from '@zenless-companion/zzz/stats/enemies'
+import { cn } from 'cn'
 import { useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { PickerDialog } from '../PickerDialog'
+import { PickerBody, PickerDialog } from '../PickerDialog'
 import {
   type SearchableItem,
   SearchableList,
@@ -22,7 +18,7 @@ import {
   type EnemyOption,
   EnemyOptionRow,
   type EnemySection,
-  enemyOptionSx,
+  enemyListStyle,
   UnknownEnemyRow,
 } from './EnemyOption'
 import { useCurrentEnemies } from './useCurrentEnemies'
@@ -79,40 +75,31 @@ export function EnemyPicker({
       open={open}
       onClose={onClose}
       title={t('enemyPicker.choose')}
+      description={t('enemyPicker.help')}
       closeLabel={t('enemyPicker.close')}
       fullHeight
     >
-      <DialogContent
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-          px: { xs: 1, sm: 2 },
-          pb: 1,
-          overflow: 'hidden',
-        }}
-      >
-        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {t('enemyPicker.help')}
-        </Typography>
+      <PickerBody className="flex flex-col gap-2 overflow-hidden">
         {sections ? (
           <>
             <CurrentEnemiesInfo {...current} />
             <EnemyList sections={sections} picked={picked} onPick={onPick} />
           </>
         ) : failed ? (
-          <Stack role="alert" spacing={1} sx={{ alignItems: 'flex-start' }}>
-            <Typography>{t('enemyPicker.loadFailed')}</Typography>
-            <Button onClick={retry}>{t('retry')}</Button>
-          </Stack>
+          <div role="alert" className="space-y-3">
+            <p>{t('enemyPicker.loadFailed')}</p>
+            <Button variant="outline" onClick={retry}>
+              {t('retry')}
+            </Button>
+          </div>
         ) : (
           <Skeleton
-            variant="rounded"
-            height={240}
+            role="img"
             aria-label={t('enemyPicker.loading')}
+            className="h-60"
           />
         )}
-      </DialogContent>
+      </PickerBody>
     </PickerDialog>
   )
 }
@@ -220,16 +207,11 @@ function EnemyList({
       // The current enemies can arrive while the player already looks through
       // the others.
       preserveScrollKey={sections}
-      listSx={[{ flex: '1 1 0', minHeight: 0 }, enemyOptionSx]}
+      listClassName={cn('min-h-0 flex-1', enemyListStyle)}
       status={
-        <Typography
+        <p
           role="status"
-          variant="body2"
-          sx={{
-            color: 'text.secondary',
-            px: 1.5,
-            fontVariantNumeric: 'tabular-nums',
-          }}
+          className="shrink-0 px-3 text-muted-foreground text-sm"
         >
           {matches.length ? (
             <Trans
@@ -241,7 +223,7 @@ function EnemyList({
           ) : (
             t('enemyPicker.noMatch')
           )}
-        </Typography>
+        </p>
       }
       onChoose={(row, { setActiveKey }) => {
         if (row.kind === 'enemy') return onPick(row.option)

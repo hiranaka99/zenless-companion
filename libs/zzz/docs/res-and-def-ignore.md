@@ -2,12 +2,12 @@
 
 Most effects that ignore the enemy's RES or DEF only work on direct hits. Attribute Anomaly, Disorder, Vortex, Abloom and Luminize don't get them (#378).
 
-| The ignore covers | Stats |
-| --- | --- |
-| Direct hits only | `direct_resIgn_`, `direct_defIgn_` |
-| Direct hits and Anomaly damage | `resIgn_`, `defIgn_` |
-| Anomaly damage only | `resIgn_`, `defIgn_`, scoped to that damage: `addWithDmgType('anomaly', …)` |
-| All Abloom that hits a marked enemy | The enemy's `resRed_`, `defRed_`, scoped to `abloom` |
+| The ignore covers                   | Stats                                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------- |
+| Direct hits only                    | `direct_resIgn_`, `direct_defIgn_`                                          |
+| Direct hits and Anomaly damage      | `resIgn_`, `defIgn_`                                                        |
+| Anomaly damage only                 | `resIgn_`, `defIgn_`, scoped to that damage: `addWithDmgType('anomaly', …)` |
+| All Abloom that hits a marked enemy | The enemy's `resRed_`, `defRed_`, scoped to `abloom`                        |
 
 Direct hits are Standard, Sheer and Sharp DMG. They add both kinds of ignore together. Sheer DMG has no DEF Multiplier, so DEF ignore does nothing there.
 
@@ -17,9 +17,9 @@ Hits by a Summon that go through `summonDmg`, such as those of Lucy's guard boar
 
 The skill text rarely says. Look up the effect in the ZenlessData dump (see [AGENTS.md](../../../AGENTS.md)) and find the hook around its `ModifyAttackDataAction`:
 
-| Hook | Covers |
-| --- | --- |
-| `OnHitOther`, `OnHitOtherPre`, `OnBeingHit` | Direct hits |
+| Hook                                                                      | Covers         |
+| ------------------------------------------------------------------------- | -------------- |
+| `OnHitOther`, `OnHitOtherPre`, `OnBeingHit`                               | Direct hits    |
 | `OnBuffDamageHitOther`, `OnBuffDamageHitOtherPre`, `OnBuffDamageBeingHit` | Anomaly damage |
 
 **This reading is an inference, not a documented rule.** It rests on how the kits are built: those that cover both kinds of damage register both hooks. Only Crimson Moon Casket also has a capture ([#272 Run B](https://github.com/hiranaka99/zzz-optimizer/issues/272#issuecomment-7891334213)). #378 lists the evidence for each source. If a capture disagrees, trust the capture.

@@ -1,0 +1,350 @@
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import {
+  type EndgameRoom,
+  teamCharacterKeys,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import PageSquads from '@zenless-companion/zzz/page-squads'
+import { MemoryRouter, useLocation } from 'react-router-dom'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
+
+const room = (weak: object, resists: object = {}) => ({
+  monster_list: { 31353: { id: 30042, name: 'Ye Shiyuan the Thrall' } },
+  monster_weakness: weak,
+  monster_resistance: resists,
+})
+const boss = (name: string, id: string, weak: object, resists?: object) => ({
+  name,
+  monster_level: 70,
+  layer_room: { [id]: room(weak, resists) },
+})
+const frontier = (
+  stage_num: number,
+  layer_room: object,
+  child: number[] = []
+) => ({
+  name: '',
+  stage_num,
+  monster_level: 65,
+  layer_room,
+  child,
+})
+// Cut down from the answers of 28 December 2026.
+const files: Record<string, object> = {
+  'manifest.json': { zzz: { live: '3.4' } },
+  'zzz/3.4/boss.json': {
+    690521: { begin: '2026-12-18 04:00:00', end: '2027-01-01 03:59:59' },
+    690531: { begin: '2027-01-01 04:00:00', end: '2027-01-15 03:59:59' },
+  },
+  'zzz/3.4/shiyu.json': {
+    62064: { begin: '2026-12-25 04:00:00', end: '2027-01-08 03:59:59' },
+  },
+  'zzz/3.4/en/boss/690521.json': {
+    modes: [
+      {
+        id: 690521,
+        zone_type: 1001,
+        zone: {
+          69052102: boss(
+            'Ye Shiyuan the Thrall',
+            '690521021',
+            { 202: 'Ice' },
+            { 203: 'Electric' }
+          ),
+          69052103: boss('Girtablullu', '690521031', { 204: 'Wind' }),
+        },
+      },
+    ],
+  },
+  'zzz/3.4/en/boss/690531.json': {
+    modes: [
+      {
+        id: 690531,
+        zone_type: 1001,
+        zone: { 69053101: boss('Kusarikku', '690531011', { 201: 'Fire' }) },
+      },
+    ],
+  },
+  'zzz/3.4/en/shiyu/62064.json': {
+    zone: {
+      6206404: frontier(4, {
+        62064041: room({ 203: 'Electric' }),
+        62064042: room({ 200: 'Physical' }),
+      }),
+      6206405: frontier(5, {}, [62064051]),
+      62064051: frontier(5, { 62064051: room({ 205: 'Ether' }) }),
+    },
+  },
+}
+const answer = async (url: string) => {
+  const file = files[url.slice('https://static.nanoka.cc/'.length)]
+  return file ? Response.json(file) : new Response('', { status: 404 })
+}
+const fetchMock = vi.fn(answer)
+const thrall: EndgameRoom = {
+  mode: 'deadlyAssault',
+  period: '690521',
+  room: '690521021',
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 28, 12), toFake: ['Date'] })
+  fetchMock.mockReset().mockImplementation(answer)
+  vi.stubGlobal('fetch', fetchMock)
+  // Radix menus and selects use these, which jsdom lacks.
+  Element.prototype.scrollIntoView = () => {}
+  Element.prototype.hasPointerCapture = () => false
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+function Address() {
+  return <span data-testid="address">{useLocation().pathname}</span>
+}
+function setup(address = '/squads') {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  for (const key of ['Miyabi', 'Nicole', 'Billy'] as const)
+    database.chars.getOrCreate(key)
+  const open = () =>
+    render(
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
+        <MemoryRouter initialEntries={[address]}>
+          <PageSquads />
+          <Address />
+        </MemoryRouter>
+      </DatabaseContext.Provider>
+    )
+  const add = (
+    name: string,
+    ...agents: Parameters<typeof database.chars.get>[0][]
+  ) =>
+    database.namedSquads.create({
+      name,
+      agents: agents as 'Miyabi'[],
+      bangboo: 'Snap',
+    })!
+  return { database, open, add }
+}
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const enter = (field: HTMLElement, value: string) =>
+  fireEvent.change(field, { target: { value } })
+// Radix menus open on pointerdown or a key, not on click.
+const openMenu = (trigger: HTMLElement) =>
+  fireEvent.keyDown(trigger, { key: 'Enter' })
+const squadNames = () =>
+  screen.getAllByRole('article').map((row) => row.getAttribute('aria-label'))
+
+it('creates a squad and shows what its Agents lack', async () => {
+  const { database, open } = setup()
+  open()
+  screen.getByText('No squads yet')
+  fireEvent.click(button('New squad'))
+  const dialog = within(screen.getByRole('dialog', { name: 'New squad' }))
+  enter(dialog.getByLabelText('Name'), 'Bosses')
+  enter(dialog.getByRole('searchbox', { name: 'Find an Agent' }), 'mi')
+  fireEvent.click(dialog.getByRole('button', { name: 'Miyabi' }))
+  enter(dialog.getByRole('searchbox'), '')
+  fireEvent.click(dialog.getByRole('button', { name: 'Orphie & Magus' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Billy' }))
+  dialog.getByText('3 of 3 chosen')
+  expect(dialog.getByRole('button', { name: 'Nicole' })).toHaveProperty(
+    'disabled',
+    true
+  )
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove Billy' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Save squad' }))
+
+  expect(database.namedSquads.list).toMatchObject([
+    { name: 'Bosses', agents: ['Miyabi', 'OrphieMagus'] },
+  ])
+  const squad = within(screen.getByRole('article', { name: 'Bosses' }))
+  expect(squad.getByRole('link', { name: 'Miyabi' }).getAttribute('href')).toBe(
+    '/characters/Miyabi'
+  )
+  expect(
+    squad.getByRole('link', { name: 'Optimize Miyabi' }).getAttribute('href')
+  ).toBe('/optimize/Miyabi')
+  squad.getByText('No W-Engine')
+  squad.getByText('6 discs missing')
+  squad.getByText('Not in your Agents')
+})
+
+it('renames and changes a squad', async () => {
+  const { database, open, add } = setup()
+  const id = add('Old', 'Miyabi', 'Nicole')
+  open()
+  fireEvent.click(button('Edit Old'))
+  const dialog = within(screen.getByRole('dialog', { name: 'Edit squad' }))
+  enter(dialog.getByLabelText('Name'), '')
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove Nicole' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Billy' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Save squad' }))
+  expect(database.namedSquads.get(id)).toMatchObject({
+    name: '',
+    agents: ['Miyabi', 'Billy'],
+    bangboo: 'Snap',
+  })
+  // Without a name it goes by its Agents.
+  screen.getByRole('article', { name: 'Miyabi and Billy' })
+})
+
+it('moves squads, and deletes one with undo', async () => {
+  const { open, add } = setup()
+  for (const name of ['A', 'B', 'C']) add(name, 'Miyabi')
+  open()
+  openMenu(button('More for C'))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Move up' }))
+  expect(squadNames()).toEqual(['A', 'C', 'B'])
+  openMenu(button('More for C'))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+  expect(squadNames()).toEqual(['A', 'B'])
+  expect(screen.getByRole('status').textContent).toBe('C was deleted.')
+  await waitFor(() => expect(document.activeElement).toBe(button('Undo')))
+  fireEvent.click(button('Undo'))
+  expect(squadNames()).toEqual(['A', 'C', 'B'])
+  expect(screen.queryByRole('status')).toBeNull()
+})
+
+it('says what it replaces before it uses a squad in Optimize', async () => {
+  const { database, open, add } = setup()
+  database.teams.setTeammate('Nicole', 'Billy', 0)
+  database.teams.setBangboo('Nicole', 'Knightboo')
+  add('Ice', 'Miyabi', 'Nicole', 'Rina')
+  open()
+  fireEvent.click(button('Use Ice in Optimize'))
+  const dialog = within(screen.getByRole('dialog', { name: 'Use in Optimize' }))
+  fireEvent.click(dialog.getByRole('radio', { name: 'Nicole' }))
+  dialog.getByText('Miyabi and Rina instead of Billy')
+  dialog.getByText('Snap instead of Knightboo')
+  dialog.getByText('Also adds Rina to your Agents.')
+  expect(teamCharacterKeys(database.teams.get('Nicole')!)).toEqual([
+    'Nicole',
+    'Billy',
+  ])
+  fireEvent.click(dialog.getByRole('button', { name: 'Use for Nicole' }))
+  expect(teamCharacterKeys(database.teams.get('Nicole')!)).toEqual([
+    'Nicole',
+    'Miyabi',
+    'Rina',
+  ])
+  expect(database.teams.get('Nicole')?.bangboo?.key).toBe('Snap')
+  expect(screen.getByTestId('address').textContent).toBe('/optimize/Nicole')
+})
+
+const fightRow = async (name: string) =>
+  within((await screen.findByRole('heading', { name })).closest('li')!)
+
+it('plans squads for the current fights, with facts and forbidden repeats', async () => {
+  const { database, open, add } = setup('/squads?view=endgame')
+  const ice = add('Ice', 'Miyabi', 'Nicole')
+  add('Second', 'Nicole', 'Billy')
+  open()
+  const row = await fightRow('Ye Shiyuan the Thrall')
+  row.getByText('Ice')
+  row.getByText('Electric')
+  row.getByRole('img', { name: 'Miyabi' })
+  expect(row.queryByRole('img', { name: 'Billy' })).toBeNull()
+  screen.getByText('Ends January 1, 2027, in 4 days')
+  screen.getByText('Each Agent and Bangboo can only be used once.')
+
+  fireEvent.click(button('Choose a squad for Ye Shiyuan the Thrall'))
+  const option = screen.getByRole('button', { name: /^Miyabi ?Nicole ?Ice/ })
+  within(option).getByText('Miyabi matches Ice')
+  fireEvent.click(option)
+  expect(database.namedSquads.inRoom(thrall)?.id).toBe(ice)
+
+  fireEvent.click(button('Choose a squad for Girtablullu'))
+  fireEvent.click(screen.getByRole('button', { name: /Second/ }))
+  const other = await fightRow('Girtablullu')
+  other.getByText(
+    'Nicole and Snap can’t be used again, already in Ye Shiyuan the Thrall'
+  )
+
+  fireEvent.click(button('Change the squad for Girtablullu'))
+  fireEvent.click(button('Remove from this fight'))
+  button('Choose a squad for Girtablullu')
+})
+
+it('only mentions repeats in frontiers without a stated rule', async () => {
+  const { database, open, add } = setup('/squads?view=endgame')
+  const shiyu = { mode: 'shiyuDefense', period: '62064' } as const
+  database.namedSquads.assign({ ...shiyu, room: '62064041' }, add('A', 'Billy'))
+  database.namedSquads.assign({ ...shiyu, room: '62064042' }, add('B', 'Billy'))
+  open()
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Earlier frontiers' })
+  )
+  screen.getByRole('heading', { name: 'Fourth Frontier' })
+  screen.getByText('Billy and Snap also in Room 1')
+  expect(screen.queryByText(/can’t be used again/)).toBeNull()
+})
+
+it('creates a squad right for a fight', async () => {
+  const { database, open } = setup('/squads?view=endgame')
+  open()
+  await screen.findByRole('heading', { name: 'Girtablullu' })
+  fireEvent.click(button('Choose a squad for Ye Shiyuan the Thrall'))
+  fireEvent.click(button('New squad'))
+  fireEvent.click(button('Miyabi'))
+  fireEvent.click(button('Save squad'))
+  expect(database.namedSquads.inRoom(thrall)?.agents).toEqual(['Miyabi'])
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      button('Change the squad for Ye Shiyuan the Thrall')
+    )
+  )
+})
+
+it('starts the next period without the squads of the last one', async () => {
+  const { database, open, add } = setup('/squads?view=endgame')
+  database.namedSquads.assign(thrall, add('Ice', 'Miyabi'))
+  vi.setSystemTime(new Date(2027, 0, 2))
+  open()
+  await screen.findByRole('heading', { name: 'Kusarikku' })
+  button('Choose a squad for Kusarikku')
+  expect(screen.queryByText('Ice')).toBeNull()
+})
+
+it('says what is missing without the host, keeps squads working and tries again', async () => {
+  fetchMock.mockRejectedValue(new Error('Offline'))
+  const { database, open, add } = setup('/squads?view=endgame')
+  database.namedSquads.assign(thrall, add('Ice', 'Miyabi'))
+  open()
+  expect(await screen.findAllByRole('alert')).toHaveLength(2)
+  screen.getByText(/^Deadly Assault couldn’t be loaded/)
+  fetchMock.mockImplementation(answer)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
+  await screen.findByRole('button', {
+    name: 'Change the squad for Ye Shiyuan the Thrall',
+  })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('switches between squads and endgame with the keyboard', async () => {
+  const { open, add } = setup()
+  add('Ice', 'Miyabi')
+  open()
+  screen.getByRole('tab', { name: 'My squads' }).focus()
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
+  await screen.findByRole('heading', { name: 'Deadly Assault' })
+  expect(screen.queryByRole('article')).toBeNull()
+})

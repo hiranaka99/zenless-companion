@@ -1,15 +1,3 @@
-import AddIcon from '@mui/icons-material/Add'
-import {
-  Box,
-  Button,
-  DialogActions,
-  DialogContent,
-  Skeleton,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
 import {
   type FormulaRef,
   maxTargetHits,
@@ -21,12 +9,17 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Input } from '@zenless-companion/zzz/kit/input'
+import { Label } from '@zenless-companion/zzz/kit/label'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { PlusIcon } from 'lucide-react'
 import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { PickerDialog } from '../PickerDialog'
+import { PickerBody, PickerDialog } from '../PickerDialog'
+import { useDraft } from '../useDraft'
 import { HitRow, type RowControl } from './HitRow'
 import { TargetPicker } from './TargetPicker'
-import { useDraft } from './useDraft'
 import { useEditHits, useHitIssues, useTargetName } from './useTargetHits'
 
 /** What gets the focus once the edit shows. The first one that it can go to. */
@@ -119,73 +112,72 @@ export function HitList({
         setMessage('')
       }}
     >
-      <DialogContent sx={{ px: { xs: 1, sm: 2 }, pb: 1 }}>
-        <Stack spacing={1}>
-          <Typography variant="body2" color="textSecondary">
-            {t('hitList.help')}
-          </Typography>
-          {several && <NameField />}
-          <Box
-            ref={list}
-            component="ol"
-            aria-label={t('hitList.hits')}
-            sx={{ m: 0, p: 0, listStyle: 'none' }}
+      <PickerBody className="space-y-4">
+        <p className="text-muted-foreground text-sm">{t('hitList.help')}</p>
+        {several && <NameField />}
+        <ol ref={list} aria-label={t('hitList.hits')}>
+          {hits.map((hit, i) => (
+            <HitRow
+              key={i}
+              hit={hit}
+              index={i}
+              last={i === hits.length - 1}
+              issue={issues[i]}
+              onMove={(to) => move(i, to)}
+              onRemove={() => remove(i)}
+            />
+          ))}
+        </ol>
+        {adding ? (
+          // biome-ignore lint/a11y/useSemanticElements: It has no fields of its own to group
+          <div
+            role="group"
+            aria-label={t('hitList.addHit')}
+            className="space-y-3"
           >
-            {hits.map((hit, i) => (
-              <HitRow
-                key={i}
-                hit={hit}
-                index={i}
-                last={i === hits.length - 1}
-                issue={issues[i]}
-                onMove={(to) => move(i, to)}
-                onRemove={() => remove(i)}
+            <p className="text-muted-foreground text-sm">
+              {t('hitList.damageOnly')}
+            </p>
+            <Suspense fallback={<Skeleton className="h-16" />}>
+              <TargetPicker
+                damageOnly
+                listClassName="max-h-[40dvh]"
+                onSelect={add}
               />
-            ))}
-          </Box>
-          {adding ? (
-            <Box role="group" aria-label={t('hitList.addHit')}>
-              <Typography variant="body2" color="textSecondary">
-                {t('hitList.damageOnly')}
-              </Typography>
-              <Suspense fallback={<Skeleton height={64} />}>
-                <TargetPicker damageOnly onSelect={add} />
-              </Suspense>
-              <Button variant="text" color="inherit" onClick={stopAdding}>
-                {t('cancel')}
-              </Button>
-            </Box>
-          ) : (
-            <Box>
-              <Button
-                ref={addButton}
-                variant="outlined"
-                color="inherit"
-                startIcon={<AddIcon />}
-                disabled={!!reason}
-                aria-describedby={reason && reasonId}
-                onClick={() => {
-                  setMessage('')
-                  setAdding(true)
-                }}
-                sx={{ minHeight: 44 }}
-              >
-                {t('hitList.addHit')}
-              </Button>
-            </Box>
-          )}
-          {/* Stays mounted, so that a new reason is announced */}
-          <Typography id={reasonId} variant="body2" aria-live="polite">
-            {reason}
-          </Typography>
-          <Box role="status" style={visuallyHidden}>
-            {message}
-          </Box>
-        </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('hitList.done')}</Button>
-      </DialogActions>
+            </Suspense>
+            <Button variant="outline" onClick={stopAdding} className="h-11">
+              {t('cancel')}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            ref={addButton}
+            variant="outline"
+            disabled={!!reason}
+            aria-describedby={reason && reasonId}
+            onClick={() => {
+              setMessage('')
+              setAdding(true)
+            }}
+            className="h-11"
+          >
+            <PlusIcon />
+            {t('hitList.addHit')}
+          </Button>
+        )}
+        {/* Stays mounted, so that a new reason is announced */}
+        <p id={reasonId} aria-live="polite" className="text-sm empty:hidden">
+          {reason}
+        </p>
+        <div role="status" className="sr-only">
+          {message}
+        </div>
+      </PickerBody>
+      <div className="flex shrink-0 justify-end border-t px-4 py-3 sm:px-6">
+        <Button onClick={onClose} className="h-11">
+          {t('hitList.done')}
+        </Button>
+      </div>
     </PickerDialog>
   )
 }
@@ -200,17 +192,19 @@ function NameField() {
     (text) => text.trim(),
     (name) => database.teams.setTargetName(key, name)
   )
+  const id = useId()
   return (
-    <TextField
-      {...draft}
-      size="small"
-      fullWidth
-      label={t('hitList.name')}
-      slotProps={{
-        htmlInput: { maxLength: maxTargetNameLength, autoComplete: 'off' },
-      }}
-      // Room for the label above the border
-      sx={{ '&&': { mt: 2 } }}
-    />
+    <div>
+      <Label htmlFor={id} className="mb-1.5 font-normal">
+        {t('hitList.name')}
+      </Label>
+      <Input
+        {...draft}
+        id={id}
+        maxLength={maxTargetNameLength}
+        autoComplete="off"
+        className="h-11"
+      />
+    </div>
   )
 }

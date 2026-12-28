@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
+import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
@@ -68,15 +69,16 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     zzzSearch(),
     react(),
+    tailwindcss(),
     gameImages(),
     {
-      name: 'preload-inter',
+      name: 'preload-text-font',
       apply: 'build',
       transformIndexHtml(_, { bundle }) {
         const font = Object.keys(bundle ?? {}).find((file) =>
-          /\/inter-latin-wght-normal-[^/]+\.woff2$/.test(file)
+          /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file)
         )
-        if (!font) throw new Error('Missing Latin Inter variable font')
+        if (!font) throw new Error('Missing Latin Libre Franklin variable font')
         return [
           {
             tag: 'link',
@@ -168,6 +170,14 @@ export default defineConfig(({ mode }) => ({
               name: 'vendor-mui',
               test: /node_modules[\\/](@mui|@emotion)[\\/]/,
               // Keep widgets used only by lazy pages out of startup.
+              tags: ['$initial'],
+            },
+            {
+              // Without its own file, a package the shell uses lands in the
+              // entry, which imports the shell. The shell then runs first and
+              // reads `undefined` from the package.
+              name: 'vendor',
+              test: /node_modules[\\/]/,
               tags: ['$initial'],
             },
           ],

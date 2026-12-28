@@ -1,15 +1,16 @@
-import { Alert, Box, Button, Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { TargetAgentIssue } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
-import { OptimizeLink } from '@zenless-companion/zzz/ui/character'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { InfoIcon, TriangleAlertIcon } from 'lucide-react'
 import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { MemberLink } from './MemberLink'
 import type { OptTargetHandle } from './OptTargetRow'
-import { focusTargetButton, type OptimizeTab } from './optimizeSections'
+import { focusTargetButton } from './optimizeSections'
 import { TargetChoiceContext, useTargetAgent } from './targetChoice'
 
 /**
@@ -17,10 +18,11 @@ import { TargetChoiceContext, useTargetAgent } from './targetChoice'
  * target that the player chose can't be used. The same place on both tabs.
  */
 export function TargetAgentNotice({
-  tab,
+  ownSetup,
   targetRef,
 }: {
-  tab: OptimizeTab
+  /** Shown where the own setup is, which the search doesn't use then. */
+  ownSetup: boolean
   targetRef: RefObject<OptTargetHandle | null>
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
@@ -31,25 +33,21 @@ export function TargetAgentNotice({
     return <TargetIssue agent={chosen} issue={issue} targetRef={targetRef} />
   if (!used) return null
   return (
-    <Alert severity="info" role="note" sx={{ mb: 1, alignItems: 'center' }}>
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          columnGap: 2,
-          rowGap: 0.5,
-        }}
-      >
-        <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
-          {t(`targetAgent.${tab === 'setup' ? 'unusedSetup' : 'usedSetup'}`, {
+    <div role="note" className="flex gap-3 border-t py-3">
+      <InfoIcon
+        aria-hidden
+        className="mt-0.5 size-5 shrink-0 text-muted-foreground"
+      />
+      <div className="min-w-0">
+        <p>
+          {t(`targetAgent.${ownSetup ? 'unusedSetup' : 'usedSetup'}`, {
             agent: t(`charNames_gen:${used}`),
             geared: t(`charNames_gen:${key}`),
           })}
-        </Typography>
-        <OptimizeLink characterKey={used} named sx={{ minHeight: 44 }} />
-      </Box>
-    </Alert>
+        </p>
+        <MemberLink characterKey={used} named />
+      </div>
+    </div>
   )
 }
 
@@ -68,40 +66,45 @@ function TargetIssue({
   const geared = t(`charNames_gen:${key}`)
   const names = { geared, member: t(`charNames_gen:${agent}`) }
   return (
-    <Alert severity="warning" sx={{ mb: 1 }}>
-      <Typography sx={{ fontWeight: 'bold' }}>
-        {t('targetAgent.lost', { agent: names.member })}
-      </Typography>
-      <Typography variant="body2">
-        {t(`targetAgent.issue.${issue}`, names)}{' '}
-        {t(`targetAgent.fix.${issue}`, names)} {t('targetAgent.kept')}
-      </Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-        <Button
-          variant="outlined"
-          color="inherit"
-          onClick={() => targetRef.current?.click()}
-          sx={{ minHeight: 44 }}
-        >
-          {t('targetAgent.choose')}
-        </Button>
-        <Button
-          variant="outlined"
-          color="inherit"
-          onClick={() => {
-            // This button goes away.
-            focusTargetButton()
-            database.teams.setTargetAgent(key, undefined)
-          }}
-          sx={{ minHeight: 44 }}
-        >
-          {t('targetAgent.useOwn', { agent: geared })}
-        </Button>
-        {/* Only the squad of this page can take them back. */}
-        {issue !== 'leftSquad' && (
-          <OptimizeLink characterKey={agent} named sx={{ minHeight: 44 }} />
-        )}
-      </Box>
-    </Alert>
+    <div role="alert" className="flex gap-3 border-t py-3">
+      <TriangleAlertIcon
+        aria-hidden
+        className="mt-0.5 size-5 shrink-0 text-destructive"
+      />
+      <div className="min-w-0 space-y-2">
+        <p className="font-semibold">
+          {t('targetAgent.lost', { agent: names.member })}
+        </p>
+        <p>
+          {t(`targetAgent.issue.${issue}`, names)}{' '}
+          {issue === 'leftSquad'
+            ? t('targetAgent.addBack', names)
+            : t(`targetAgent.fix.${issue}`, names)}{' '}
+          {t('targetAgent.kept')}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            onClick={() => targetRef.current?.click()}
+            className="h-11"
+          >
+            {t('targetAgent.choose')}
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              // This button goes away.
+              focusTargetButton()
+              database.teams.setTargetAgent(key, undefined)
+            }}
+            className="h-11"
+          >
+            {t('targetAgent.useOwn', { agent: geared })}
+          </Button>
+          {/* Only the squad of this page can take them back. */}
+          {issue !== 'leftSquad' && <MemberLink characterKey={agent} named />}
+        </div>
+      </div>
+    </div>
   )
 }

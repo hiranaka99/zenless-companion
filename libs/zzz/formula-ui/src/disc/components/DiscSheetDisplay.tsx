@@ -1,10 +1,10 @@
-import { Box, CardHeader, Divider, Stack, Typography } from '@mui/material'
-import { ImgIcon } from '@zenless-companion/common/ui'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
-import { GearSheetSection } from '../../components/GearSheetSection'
+import {
+  GearSheetCard,
+  GearSheetSection,
+} from '../../components/GearSheetSection'
 import { discUiSheets } from '../sheets'
 
 export function DiscSheetDisplay({
@@ -16,30 +16,20 @@ export function DiscSheetDisplay({
   fade2?: boolean
   fade4?: boolean
 }) {
-  const discSheet = discUiSheets[setKey]
   return (
-    <ZCard bgt="light" sx={{ height: '100%' }}>
-      <CardHeader
-        title={
-          <Typography variant="body2" component="h3">
-            <DiscSetName setKey={setKey} />
-          </Typography>
-        }
-        avatar={<ImgIcon src={discDefIcon(setKey)} size={2} />}
-      />
-      <Stack divider={<Divider />}>
-        {Object.entries(discSheet).map(([key, section]) => (
-          <Box
-            key={key}
-            data-set-pieces={key}
-            sx={{
-              opacity: (key === '2' ? fade2 : fade4) ? 0.7 : 1,
-            }}
-          >
-            <GearSheetSection {...section} collapse={key !== '2'} />
-          </Box>
-        ))}
-      </Stack>
-    </ZCard>
+    <GearSheetCard
+      iconSrc={discDefIcon(setKey)}
+      title={<DiscSetName setKey={setKey} />}
+    >
+      {Object.entries(discUiSheets[setKey]).map(([key, section]) => (
+        <div
+          key={key}
+          data-set-pieces={key}
+          className={(key === '2' ? fade2 : fade4) ? 'opacity-70' : undefined}
+        >
+          <GearSheetSection {...section} collapse={key !== '2'} />
+        </div>
+      ))}
+    </GearSheetCard>
   )
 }

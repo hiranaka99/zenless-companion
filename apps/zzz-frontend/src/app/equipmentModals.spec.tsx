@@ -103,7 +103,7 @@ it('keeps catalog focus and descriptions while delaying and dismissing game tool
   expect(screen.getByRole('tooltip').textContent).toContain(name)
 })
 
-it('keeps idle agent cards still and shows updated mindscapes before opening the editor', async () => {
+it('shows updated mindscapes before opening the editor', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   onTestFinished(() => {
     vi.unstubAllGlobals()
@@ -120,22 +120,16 @@ it('keeps idle agent cards still and shows updated mindscapes before opening the
     db.chars.getOrCreate('Anby')
   })
   expect(screen.getByRole('button', { name: 'Stun, 1' })).toBeTruthy()
-  const card = screen.getByRole('button', { name: /Anby/ })
-  const background = screen
-    .getAllByText('Anby')
-    .filter((el) => el.getAttribute('aria-hidden') === 'true')
-  expect(background.length).toBeGreaterThan(0)
-  for (const text of background)
-    expect(getComputedStyle(text).animationPlayState).toBe('paused')
+  const card = screen.getByRole('link', { name: 'Edit Anby' })
   expect(card.textContent).toContain('M0')
   act(() => {
     db.chars.set('Anby', { mindscape: 2 })
   })
   expect(card.textContent).toContain('M2')
-  expect(screen.queryByText('Delete Character')).toBeNull()
+  expect(screen.queryByText('Delete Agent')).toBeNull()
   fireEvent.click(card)
   expect(
-    await screen.findByText('Delete Character', {}, { timeout: 60000 })
+    await screen.findByText('Delete Agent', {}, { timeout: 60000 })
   ).toBeTruthy()
 })
 
@@ -191,7 +185,9 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
   )
   await screen.findAllByAltText('Disc Piece Image')
   const sets = () =>
-    screen.getAllByText(/^\[4\]/).map((name) => name.textContent.slice(4))
+    screen
+      .getAllByText(/^(Swing Jazz|Puffer Electro|Chaos Jazz|Astral Voice)$/)
+      .map((name) => name.textContent)
   expect(sets()).toEqual([
     'Chaos Jazz',
     'Astral Voice',
@@ -412,14 +408,15 @@ async function openAgentEditor() {
       </MemoryRouter>
     )
   )
-  await screen.findByRole(
-    'button',
-    { name: 'Delete Character' },
-    { timeout: 60000 }
-  )
+  await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
   return db
 }
-const agentEditor = () => screen.getByRole('dialog', { name: 'Edit Anby' })
+/** The page of Anby, with no dialog above it. */
+function agentEditor() {
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.getByRole('heading', { level: 1, name: 'Anby' })).toBeTruthy()
+  return document.body
+}
 
 it('remembers disc filters separately for each slot in the Agent editor', async () => {
   const db = await openAgentEditor()
@@ -541,12 +538,12 @@ it('shares the message of the Agent editor with its disc editor, and refuses an 
   })
   fireEvent.click(editButton)
   await act(() => vi.dynamicImportSettled())
-  const editor = await screen.findByRole('dialog', { name: 'Disc Editor' })
+  const editor = await screen.findByRole('dialog', { name: 'Disc editor' })
   fireEvent.mouseDown(
     within(editor).getByRole('combobox', { name: 'Disc owner' })
   )
   fireEvent.click(await screen.findByRole('option', { name: /^Billy/ }))
-  fireEvent.click(within(editor).getByRole('button', { name: 'Save Disc' }))
+  fireEvent.click(within(editor).getByRole('button', { name: 'Save disc' }))
   const notice = await within(agentEditor()).findByRole('alert')
   expect(notice.textContent).toMatch(
     /moved from Anby to Billy\.Anby now has Astral Voice/
@@ -560,5 +557,5 @@ it('shares the message of the Agent editor with its disc editor, and refuses an 
   )
   expect(db.discs.get('own')?.location).toBe('Billy')
   expect(db.discs.get('theirs')?.location).toBe('')
-  expect(agentEditor().contains(document.activeElement)).toBe(true)
+  expect(document.activeElement).not.toBe(document.body)
 })

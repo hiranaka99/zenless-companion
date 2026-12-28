@@ -1,14 +1,11 @@
-import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
-import type { AutocompleteProps, TextFieldProps } from '@mui/material'
-import { Box, styled, Typography } from '@mui/material'
-import type { GeneralAutocompleteOption } from '@zenless-companion/common/ui'
-import { GeneralAutocomplete } from '@zenless-companion/common/ui'
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { cn } from 'cn'
 import {
   type ComponentPropsWithoutRef,
+  type CSSProperties,
   createContext,
   useContext,
   useMemo,
@@ -17,9 +14,10 @@ import {
 import { useTranslation } from 'react-i18next'
 import { arrowIcon, inventoryIcon } from '../Components/inventoryIcons'
 import { wengineLevelLabel } from '../Wengine/wengineLevelLabel'
+import { AgentCombobox, type ComboboxOption } from './AgentCombobox'
 import { CharIconCircle } from './CharIconCircleElement'
 
-type LocationOption = GeneralAutocompleteOption<CharacterKey | ''>
+type LocationOption = ComboboxOption<CharacterKey | ''>
 const LocationOptions = createContext<{
   options: LocationOption[]
   labels: ReadonlyMap<CharacterKey | '', string>
@@ -39,34 +37,10 @@ function useLocationOptions() {
   )
 }
 
-const LocationRoot = styled('div')(({ theme }) => ({
-  display: 'contents',
-  '& .idle-location': {
-    display: 'flex',
-    alignItems: 'center',
-    height: 40,
-    padding: '0 6px 0 10px',
-    border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.shape.borderRadius,
-    cursor: 'text',
-    '&:hover': { borderColor: theme.palette.text.primary },
-    '& input': {
-      background: 'none',
-      color: 'inherit',
-      border: 0,
-      minWidth: 0,
-      flex: 1,
-      font: 'inherit',
-      paddingLeft: 6,
-      textOverflow: 'ellipsis',
-    },
-    '& > img, & > svg': { width: '1.5em', height: '1.5em', flexShrink: 0 },
-  },
-}))
-
-export function LocationOptionsProvider(
-  props: ComponentPropsWithoutRef<'div'>
-) {
+export function LocationOptionsProvider({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<'div'>) {
   const options = useLocationOptions()
   const value = useMemo(
     () => ({
@@ -77,20 +51,17 @@ export function LocationOptionsProvider(
   )
   return (
     <LocationOptions value={value}>
-      <LocationRoot {...props} />
+      <div {...props} className={cn('contents', className)} />
     </LocationOptions>
   )
 }
 
-function toImg(key: CharacterKey | '') {
-  return key === '' ? (
-    <BusinessCenterIcon />
+const toImg = (key: CharacterKey | '') =>
+  key ? (
+    <CharIconCircle characterKey={key} />
   ) : (
-    <Box>
-      <CharIconCircle characterKey={key} />
-    </Box>
+    <span className="size-[1.5em] shrink-0">{inventoryIcon}</span>
   )
-}
 
 type LocationProps = {
   locKey: CharacterKey | ''
@@ -98,15 +69,11 @@ type LocationProps = {
   discSlotKey?: DiscSlotKey
   discId?: string
   wengineId?: string
-} & Omit<
-  AutocompleteProps<
-    GeneralAutocompleteOption<CharacterKey | ''>,
-    false,
-    boolean,
-    false
-  >,
-  'options' | 'valueKey' | 'onChange' | 'toImg' | 'renderInput'
->
+  disabled?: boolean
+  className?: string
+  sx?: CSSProperties
+  'aria-label'?: string
+}
 
 export function LocationAutocomplete(props: LocationProps) {
   const options = useContext(LocationOptions)
@@ -131,8 +98,13 @@ function LocationInput({
   discSlotKey,
   discId,
   wengineId,
+  sx,
   ...props
-}: InputProps & { textFieldProps?: TextFieldProps }) {
+}: InputProps & {
+  autoFocus?: boolean
+  defaultOpen?: boolean
+  onBlur?: () => void
+}) {
   const { database } = useDatabaseContext()
   const { t } = useTranslation(
     discSlotKey
@@ -141,52 +113,49 @@ function LocationInput({
         ? ['page_wengine', 'wengineNames_gen', 'charNames_gen', 'common']
         : ['common']
   )
+  /** What the Agent has in this slot, and where that would go. */
+  function occupied(key: CharacterKey | '') {
+    if (!key) return
+    const owner = database.chars.get(key)
+    if (wengineId !== undefined) {
+      const occupant = database.wengines.get(owner?.equippedWengine)
+      if (!occupant || occupant.id === wengineId) return
+      const from = database.wengines.get(wengineId)?.location
+      return t('page_wengine:move.occupied', {
+        name: t(`wengineNames_gen:${occupant.key}`),
+        level: wengineLevelLabel(occupant),
+        phase: occupant.phase,
+        owner: from ? t(`charNames_gen:${from}`) : t('common:inventory'),
+      })
+    }
+    if (discSlotKey) {
+      const occupant = database.discs.get(owner?.equippedDiscs[discSlotKey])
+      if (!occupant || occupant.id === discId) return
+      return t('disc:move.occupied', {
+        set: t(`discNames_gen:${occupant.setKey}`),
+        level: occupant.level,
+      })
+    }
+    return
+  }
   return (
-    <GeneralAutocomplete
-      size="small"
+    <AgentCombobox
+      {...props}
+      style={sx}
       options={options}
+      picked={[locKey]}
+      onPick={setLocKey}
       toImg={toImg}
-      valueKey={locKey}
-      onChange={(k) => setLocKey(k ?? '')}
-      slotProps={
-        discSlotKey || wengineId !== undefined
-          ? {
-              popper: { sx: { minWidth: 'min(300px, calc(100vw - 24px))' } },
-            }
-          : undefined
-      }
-      wrapOptionContent={(key, content) => {
-        if (!key) return content
-        const owner = database.chars.get(key)
-        let preview: string
-        if (wengineId !== undefined) {
-          const occupant = database.wengines.get(owner?.equippedWengine)
-          if (!occupant || occupant.id === wengineId) return content
-          const from = database.wengines.get(wengineId)?.location
-          preview = t('page_wengine:move.occupied', {
-            name: t(`wengineNames_gen:${occupant.key}`),
-            level: wengineLevelLabel(occupant),
-            phase: occupant.phase,
-            owner: from ? t(`charNames_gen:${from}`) : t('common:inventory'),
-          })
-        } else if (discSlotKey) {
-          const occupant = database.discs.get(owner?.equippedDiscs[discSlotKey])
-          if (!occupant || occupant.id === discId) return content
-          preview = t('disc:move.occupied', {
-            set: t(`discNames_gen:${occupant.setKey}`),
-            level: occupant.level,
-          })
-        } else return content
+      detail={(key) => {
+        const preview = occupied(key)
         return (
-          <Box>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>{content}</Box>
-            <Typography variant="body2" color="textSecondary">
+          preview && (
+            <span className="block text-muted-foreground text-sm">
               {preview}
-            </Typography>
-          </Box>
+            </span>
+          )
         )
       }}
-      {...props}
     />
   )
 }
@@ -199,23 +168,19 @@ function InventoryLocation({
 }) {
   const [active, setActive] = useState<'keyboard' | 'pointer' | null>(null)
   if (active && props.disabled) setActive(null)
-  if (active && !props.disabled) {
+  if (active && !props.disabled)
     return (
       <LocationInput
         {...props}
-        openOnFocus={active === 'pointer'}
-        textFieldProps={{ autoFocus: true }}
-        onFocus={(event) => {
-          if (event.target instanceof HTMLInputElement) event.target.select()
-        }}
+        autoFocus
+        defaultOpen={active === 'pointer'}
         onBlur={() => setActive(null)}
       />
     )
-  }
   const { locKey } = props
   return (
     <label
-      className="idle-location"
+      className="idle-location flex h-10 cursor-text items-center rounded-md border border-input pr-1.5 pl-2.5 hover:border-foreground has-disabled:opacity-50 [&>img]:size-[1.5em] [&>svg]:size-[1.5em] [&>svg]:shrink-0"
       onMouseDown={(event) => {
         if (event.button !== 0 || props.disabled) return
         event.preventDefault()
@@ -228,6 +193,7 @@ function InventoryLocation({
           src={characterCircles[locKey]}
           loading="lazy"
           decoding="async"
+          style={{ width: '1.5em', height: '1.5em' }}
         />
       ) : (
         inventoryIcon
@@ -241,6 +207,7 @@ function InventoryLocation({
         readOnly
         value={labels.get(locKey) ?? ''}
         onFocus={() => setActive('keyboard')}
+        className="min-w-0 flex-1 text-ellipsis bg-transparent pl-1.5 outline-none"
       />
       {arrowIcon}
     </label>

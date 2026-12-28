@@ -1,12 +1,4 @@
-import HelpIcon from '@mui/icons-material/Help'
-import type { ListProps, SxProps, Theme } from '@mui/material'
-import { Box, List, ListItem, styled, Typography } from '@mui/material'
-import {
-  BootstrapTooltip,
-  type CardBackgroundColor,
-  ColorText,
-  cardPalette,
-} from '@zenless-companion/common/ui'
+import type { CardBackgroundColor } from '@zenless-companion/common/ui'
 import {
   getUnitStr,
   type Unit,
@@ -20,7 +12,22 @@ import {
 } from '@zenless-companion/game-opt/formula-ui'
 import type { BaseRead } from '@zenless-companion/pando/engine'
 import { read } from '@zenless-companion/pando/engine'
-import { memo, useContext, useId, useMemo, useRef, useState } from 'react'
+import { cn } from 'cn'
+import { CircleQuestionMarkIcon } from 'lucide-react'
+import {
+  type ComponentProps,
+  type CSSProperties,
+  memo,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import {
   CompareCalcContext,
@@ -34,45 +41,38 @@ import type { Field, MultiTagField, TagField, TextField } from '../types'
 import { isMultiTagField } from '../types'
 import { FormulaDetails, type FormulaResult } from './FormulaDetails'
 import { FormulaPanel } from './FormulaPanel'
+import { Tooltip } from './Tooltip'
 
-const fieldRow = {
-  width: '100%',
-  display: 'flex',
-  justifyContent: 'space-between',
-  gap: 1,
-  py: 0.25,
-} as const
-const multiRow = { ...fieldRow, alignItems: 'center' }
-const stackedRow = { ...fieldRow, alignItems: 'flex-start' }
-const fieldTitle = {
-  display: 'flex',
-  gap: 1,
-  alignItems: 'center',
-  marginRight: 'auto',
-}
-const valueGroup = {
-  display: 'flex',
-  gap: 0.5,
-  alignItems: 'center',
-  justifyContent: 'flex-end',
-}
-const fieldValue = { ...valueGroup, flexWrap: 'wrap' }
-const multiValues = { ...fieldValue, flexDirection: 'row', gap: 1 }
-const stackedValues = {
-  ...valueGroup,
-  flexDirection: 'column',
-  gap: 0.25,
-  alignItems: 'flex-end',
-  flexWrap: 'nowrap',
-}
-const labelStyle = { color: 'text.secondary' }
-const changeStyle = { ml: 0.5 }
+const valueGroupClass = 'flex items-center justify-end gap-1.5'
 
-function rowStyles(
-  base: typeof fieldRow,
-  custom?: SxProps<Theme>
-): SxProps<Theme> {
-  return custom ? [base, ...(Array.isArray(custom) ? custom : [custom])] : base
+/** A name on the left and its value on the right */
+function FieldRow({
+  title,
+  titleId,
+  className,
+  children,
+  ...props
+}: Omit<ComponentProps<'li'>, 'title'> & {
+  title: ReactNode
+  titleId?: string
+}) {
+  return (
+    <li
+      className={cn(
+        'flex w-full items-center justify-between gap-3 py-1 text-sm',
+        className
+      )}
+      {...props}
+    >
+      <div
+        id={titleId}
+        className="mr-auto flex min-w-0 items-center gap-1.5 [&_svg]:mr-0.5 [&_svg]:inline"
+      >
+        {title}
+      </div>
+      {children}
+    </li>
+  )
 }
 
 /**
@@ -103,26 +103,34 @@ export function CompareValueDisplay({
 }) {
   const { t } = useTranslation('ui')
   const change = valueChange(calcValue, compareCalcValue, unit)
+  const ref = useRef<HTMLSpanElement>(null)
+  const [hint, setHint] = useState(false)
+  const close = useCallback(() => setHint(false), [])
 
   return (
     <>
-      <span>{valueString(calcValue, unit, toFixed)}</span>
+      <span className="font-medium text-heading">
+        {valueString(calcValue, unit, toFixed)}
+      </span>
       {!!change && (
-        <BootstrapTooltip
-          title={
-            <Typography>
-              Compare to{' '}
-              <strong>{valueString(compareCalcValue!, unit, toFixed)}</strong>
-            </Typography>
-          }
+        // biome-ignore lint/a11y/noStaticElementInteractions: only for the tooltip
+        <span
+          ref={ref}
+          onMouseEnter={() => setHint(true)}
+          onMouseLeave={close}
+          className={change > 0 ? 'text-positive' : 'text-destructive'}
         >
-          <ColorText color={change > 0 ? 'success' : 'error'} sx={changeStyle}>
-            {change > 0 ? '+' : ''}
-            {unit === '%'
-              ? t('points', { value: (change * 100).toFixed(1) })
-              : valueString(change, '%', 1)}
-          </ColorText>
-        </BootstrapTooltip>
+          {change > 0 ? '+' : ''}
+          {unit === '%'
+            ? t('points', { value: (change * 100).toFixed(1) })
+            : valueString(change, '%', 1)}
+          {hint && (
+            <Tooltip anchor={ref} onClose={close}>
+              {t('comparedWith')}{' '}
+              <strong>{valueString(compareCalcValue!, unit, toFixed)}</strong>
+            </Tooltip>
+          )}
+        </span>
       )}
     </>
   )
@@ -141,13 +149,13 @@ function useCompareCalcValue(
 
 export function FieldsDisplay({
   fields,
-  bgt = 'normal',
 }: {
   fields: Field[]
+  /** Has no effect: rows stand on whatever is behind them. */
   bgt?: CardBackgroundColor
 }) {
   return (
-    <FieldDisplayList sx={{ m: 0 }} bgt={bgt}>
+    <FieldDisplayList>
       {fields.map((field, i) => (
         <FieldDisplay key={i} field={field} />
       ))}
@@ -162,35 +170,36 @@ function FieldDisplay({ field }: { field: Field }) {
 }
 
 function TextFieldDisplay({ field }: { field: TextField }) {
-  const { title, subtitle, variant, toFixed, fieldValue, unit } = field
-  const titleEle = <span>{title}</span>
-  const subtitleEle = subtitle && <span> {subtitle}</span>
+  const { title, subtitle, toFixed, fieldValue, unit } = field
   return (
-    <Box component={ListItem} sx={fieldRow}>
-      <Typography component="div" color={variant}>
-        {titleEle}
-        {subtitleEle}
-      </Typography>
-      <Typography component="div">
+    <FieldRow
+      title={
+        <div>
+          <span>{title}</span>
+          {subtitle && <span> {subtitle}</span>}
+        </div>
+      }
+    >
+      <div className="text-heading">
         {typeof fieldValue === 'number' && toFixed !== undefined
           ? fieldValue.toFixed(toFixed)
           : fieldValue}
         {unit}
-      </Typography>
-    </Box>
+      </div>
+    </FieldRow>
   )
 }
 
 export function MultiTagFieldDisplay({
   field,
   showZero = process.env['NODE_ENV'] === 'development',
-  rowSx,
+  rowClassName,
   'data-stat': stat,
   getRead,
 }: {
   field: MultiTagField
   showZero?: boolean
-  rowSx?: SxProps<Theme>
+  rowClassName?: string
   'data-stat'?: string
   /** Resolve a listing `Read` instead of `read(fieldRef)`. */
   getRead?: (tag: Tag) => Read | BaseRead
@@ -238,7 +247,6 @@ export function MultiTagFieldDisplay({
     }
   }
   const stackValues = fieldRefs.length > 1
-  const styles = rowStyles(stackValues ? stackedRow : multiRow, rowSx)
 
   if (!calc) return null
 
@@ -246,37 +254,48 @@ export function MultiTagFieldDisplay({
     return null
 
   return (
-    <Box data-tag-row={rowId} data-stat={stat} component={ListItem} sx={styles}>
-      <Typography id={titleId} component="div" sx={fieldTitle}>
-        {icon}
-        {title}
-        {subtitle}
-      </Typography>
-      <Typography
-        component="div"
-        sx={stackValues ? stackedValues : multiValues}
+    <FieldRow
+      data-tag-row={rowId}
+      data-stat={stat}
+      className={cn(stackValues && '@container items-baseline', rowClassName)}
+      titleId={titleId}
+      title={
+        <>
+          {icon}
+          {title}
+          {subtitle}
+        </>
+      }
+    >
+      <div
+        className={
+          stackValues
+            ? 'flex shrink-0 flex-col items-end gap-0.5 @xl:flex-row @xl:gap-x-4'
+            : valueGroupClass
+        }
       >
         {computed.map(
           ({ label, fieldRead, valueCalcRes, compareCalcValue }, index) => {
             const labelId = `${titleId}-${index}`
             const calcValue = valueCalcRes.val
-            if (!showZero && !calcValue && !compareCalcValue) return null
+            const key = `${fieldRead.tag['sheet']}_${fieldRead.tag['name']}_${fieldRead.tag['q']}`
+            if (!showZero && !calcValue && !compareCalcValue)
+              // Keeps the values of the rows in columns.
+              return <div key={key} className="hidden @xl:block @xl:w-28" />
             const tag = fieldRead.tag
             const unit = getUnitStr(tag['name'] || tag['q'] || '')
             return (
-              <Box
-                key={`${tag['sheet']}_${tag['name']}_${tag['q']}`}
-                sx={valueGroup}
+              <div
+                key={key}
+                className={cn(
+                  valueGroupClass,
+                  stackValues && 'justify-end @xl:min-w-28'
+                )}
               >
                 {label && (
-                  <Typography
-                    id={labelId}
-                    component="span"
-                    variant="body2"
-                    sx={labelStyle}
-                  >
+                  <span id={labelId} className="text-muted-foreground">
                     {label}
-                  </Typography>
+                  </span>
                 )}
                 <CompareValueDisplay
                   calcValue={calcValue}
@@ -288,12 +307,12 @@ export function MultiTagFieldDisplay({
                   fieldRead={fieldRead}
                   titleIds={label ? `${titleId} ${labelId}` : titleId}
                 />
-              </Box>
+              </div>
             )
           }
         )}
-      </Typography>
-    </Box>
+      </div>
+    </FieldRow>
   )
 }
 
@@ -301,7 +320,7 @@ export function TagFieldDisplay({
   field,
   showZero = field.showZero ?? process.env['NODE_ENV'] === 'development',
   calcRead: calcReadOverride,
-  rowSx,
+  rowClassName,
   'data-stat': stat,
 }: {
   field: TagField
@@ -310,13 +329,12 @@ export function TagFieldDisplay({
   showZero?: TagField['showZero']
   /** Use when `listFormulas` returns a full `Read`. */
   calcRead?: Read
-  rowSx?: SxProps<Theme>
+  rowClassName?: string
   'data-stat'?: string
 }) {
   const calc = useContext(CalcContext)
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
-  const styles = rowStyles(fieldRow, rowSx)
   const fieldRead = useMemo(
     () => calcReadOverride ?? read(field.fieldRef),
     [calcReadOverride, field.fieldRef]
@@ -355,47 +373,31 @@ export function TagFieldDisplay({
   )
 
   return (
-    <Box
+    <FieldRow
       data-tag-row={getRowId?.(field.fieldRef)}
       data-stat={stat}
-      component={ListItem}
-      sx={styles}
+      className={rowClassName}
+      titleId={titleId}
+      title={
+        <>
+          {icon}
+          {title}
+          {subtitle}
+        </>
+      }
     >
-      <Typography id={titleId} component="div" sx={fieldTitle}>
-        {icon}
-        {title}
-        {subtitle}
-      </Typography>
-      <Typography component="div" sx={fieldValue}>
-        {fieldVal}
-      </Typography>
-      <FormulaHelpIcon
-        computed={valueCalcRes}
-        fieldRead={fieldRead}
-        titleIds={titleId}
-      />
-    </Box>
+      <div className={valueGroupClass}>
+        <div className={cn(valueGroupClass, 'flex-wrap')}>{fieldVal}</div>
+        <FormulaHelpIcon
+          computed={valueCalcRes}
+          fieldRead={fieldRead}
+          titleIds={titleId}
+        />
+      </div>
+    </FieldRow>
   )
 }
-// Rows are too close to each other for a taller target, but fingers can have a
-// wider one, over the value that it explains.
-const HelpButton = styled('button')({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-  width: 24,
-  height: 24,
-  // The 16px icon sets the spacing. The rest of the target may overlap it.
-  margin: '0 -4px',
-  '@media (pointer: coarse)': { width: 44, margin: '0 -14px' },
-  color: 'inherit',
-  font: 'inherit',
-  padding: 0,
-  border: 0,
-  background: 'none',
-  cursor: 'help',
-})
+
 const noPointer = { pointerEvents: 'none' } as const
 
 const FormulaHelpIcon = memo(function FormulaHelpIcon({
@@ -411,36 +413,37 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
   const setDebugTarget = useSetDebugTarget()
   const { t } = useTranslation('ui')
   const [hint, setHint] = useState(false)
-  // Undefined until opened, so that idle icons don't each carry a dialog.
-  const [panel, setPanel] = useState<'open' | 'closing'>()
-  const panelRef = useRef<HTMLDivElement>(null)
+  const [panel, setPanel] = useState(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const isTouch = useRef(false)
+  const closing = useRef(false)
+  const closeHint = useCallback(() => setHint(false), [])
   const id = useId()
   const buttonId = `${id}-button`
   const { activate, ...roving } = useRovingFocus(
     computed.meta.tag ? id : undefined
   )
   if (!computed.meta.tag) return null
-  // The tooltip remounts the icon. Browsers drop a click whose target went away
-  // while it was pressed, so the button takes the pointer instead.
-  const icon = <HelpIcon fontSize="inherit" style={noPointer} />
-  // Keep the focus target mounted while the tooltip and formula are lazy.
   return (
     <>
-      <HelpButton
+      <button
         type="button"
+        ref={buttonRef}
         id={buttonId}
         {...roving}
+        // Rows are too close to each other for a taller target, but fingers can
+        // have a wider one, over the value that it explains.
+        className="-mx-1 pointer-coarse:-mx-3.5 inline-flex h-6 pointer-coarse:w-11 w-6 shrink-0 cursor-help items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={t('formula')}
         aria-labelledby={`${titleIds} ${buttonId}`}
         aria-haspopup="dialog"
         aria-describedby={hint ? id : undefined}
-        onFocus={(e) => {
+        onFocus={() => {
           activate()
           // The panel hands focus back when it closes. Don't answer with the tooltip.
-          if (!panelRef.current?.contains(e.relatedTarget)) setHint(true)
+          if (!closing.current) setHint(true)
         }}
-        onBlur={() => setHint(false)}
+        onBlur={closeHint}
         onPointerEnter={(e) => {
           isTouch.current = e.pointerType === 'touch'
         }}
@@ -448,34 +451,29 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
           // A tap sends this too, but it opens the panel instead.
           if (!isTouch.current) setHint(true)
         }}
-        onMouseLeave={() => setHint(false)}
+        onMouseLeave={closeHint}
         onClick={(e) => {
           // Safari doesn't focus a clicked button, and the panel returns focus
           // to whatever had it.
           e.currentTarget.focus()
           setHint(false)
-          setPanel('open')
+          setPanel(true)
         }}
       >
-        {hint ? (
-          <BootstrapTooltip
-            id={id}
-            open
-            onClose={() => setHint(false)}
-            title={<FormulaDetails computed={computed} />}
-          >
-            {icon}
-          </BootstrapTooltip>
-        ) : (
-          icon
+        <CircleQuestionMarkIcon className="size-4" style={noPointer} />
+        {hint && (
+          <Tooltip id={id} anchor={buttonRef} onClose={closeHint}>
+            <FormulaDetails computed={computed} />
+          </Tooltip>
         )}
-      </HelpButton>
+      </button>
       {panel && (
         <FormulaPanel
-          ref={panelRef}
-          open={panel === 'open'}
-          onClose={() => setPanel('closing')}
-          onExited={() => setPanel(undefined)}
+          onClose={() => {
+            closing.current = true
+            flushSync(() => setPanel(false))
+            closing.current = false
+          }}
           onDebug={setDebugTarget && (() => setDebugTarget(fieldRead))}
           computed={computed}
           fieldRead={fieldRead}
@@ -485,32 +483,30 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
   )
 })
 
-type FieldDisplayListProps = Pick<ListProps, 'children' | 'sx'> & {
+/** Stat rows. Their formula buttons are one tab stop, with arrow keys. */
+export function FieldDisplayList({
+  children,
+  ref,
+  sx: { m: _, ...style } = {},
+}: {
+  children?: ReactNode
+  ref?: Ref<HTMLUListElement>
+  /** Has no effect: rows stand on whatever is behind them. */
   bgt?: CardBackgroundColor
-}
-const StyledFieldList = styled(List)<FieldDisplayListProps>(
-  ({ theme, bgt }) => {
-    const palette = cardPalette(theme, bgt)
-    return {
-      borderRadius: theme.shape.borderRadius,
-      overflow: 'hidden',
-      margin: 0,
-      '> .MuiListItem-root:nth-of-type(even)': {
-        backgroundColor: palette.main,
-      },
-      '> .MuiListItem-root:nth-of-type(odd)': {
-        backgroundColor: palette.dark,
-      },
-    }
-  }
-)
-
-/** Striped stat rows. Their formula buttons are one tab stop, with arrow keys. */
-export function FieldDisplayList(props: FieldDisplayListProps) {
+  /** Plain styles, for its users that still have MUI around them. */
+  sx?: CSSProperties & { m?: number }
+}) {
   const [focus] = useState(() => new RovingFocus())
   return (
     <RovingFocusContext.Provider value={focus}>
-      <StyledFieldList {...props} onKeyDown={moveRovingFocus} />
+      <ul
+        ref={ref}
+        style={style}
+        onKeyDown={moveRovingFocus}
+        className="empty:hidden [&>li+li]:border-border/60 [&>li+li]:border-t"
+      >
+        {children}
+      </ul>
     </RovingFocusContext.Provider>
   )
 }

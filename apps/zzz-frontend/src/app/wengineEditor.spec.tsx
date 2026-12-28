@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageWengine from '@zenless-companion/zzz/page-wengines'
@@ -233,10 +233,10 @@ it('names drawer chips and returns focus to search after keyboard removal', () =
     name: page_wengine.wengineName,
   })
   for (const [label, key] of [
-    ['Locked only', 'Enter'],
-    ['Rarity B', ' '],
-    ['Unequipped hidden', 'Enter'],
-    ['Equipped by Nicole', ' '],
+    ['Locked only', 'Delete'],
+    ['Rarity B', 'Backspace'],
+    ['Unequipped hidden', 'Delete'],
+    ['Equipped by Nicole', 'Backspace'],
   ]) {
     const name = `Remove filter for ${label}`
     const chip = screen.getByRole('button', { name })
@@ -479,9 +479,7 @@ it('offers to reveal a renamed copy hidden by the current search', async () => {
   })
   fireEvent.change(search, { target: { value: 'vault' } })
   const editor = within(await startEdit())
-  fireEvent.click(
-    editor.getByRole('button', { name: wengineNames_gen.TheVault })
-  )
+  fireEvent.click(editor.getByRole('button', { name: 'Change W-Engine' }))
   fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
   expect(editor.getByText(/replace The Vault with Weeping Cradle/)).toBeTruthy()
   fireEvent.click(editor.getByRole('button', { name: 'Save' }))
@@ -597,6 +595,12 @@ it('saves edits to the same copy and reopens with the saved level, phase, lock a
   expect(db.wengines.get(id)).toEqual(original)
   fireEvent.click(editor.getByRole('button', { name: 'Phase 1' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Phase 2' }))
+  // The focus goes back a moment later, which would close another list.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      editor.getByRole('button', { name: 'Phase 2' })
+    )
+  )
   fireEvent.click(
     editor.getByRole('button', { name: 'Lock W-Engine', pressed: false })
   )
@@ -684,9 +688,7 @@ it('confirms the saved copy, keeps the draft on cancel and deletes only that cop
   const view = renderInventory(db)
   const confirm = watchConfirm()
   const editor = within(await startEdit('Edit The Vault, Level 12, Phase 2'))
-  fireEvent.click(
-    editor.getByRole('button', { name: wengineNames_gen.TheVault })
-  )
+  fireEvent.click(editor.getByRole('button', { name: 'Change W-Engine' }))
   fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
   const level = editor.getByRole('spinbutton', { name: 'Level' })
   fireEvent.change(level, { target: { value: '18' } })
@@ -701,7 +703,7 @@ it('confirms the saved copy, keeps the draft on cancel and deletes only that cop
   )
   expect(db.wengines.values).toEqual(original)
   expect(
-    editor.getByRole('button', { name: wengineNames_gen.WeepingCradle })
+    editor.getByRole('heading', { name: wengineNames_gen.WeepingCradle })
   ).toBeTruthy()
   expect(editor.getByDisplayValue('18')).toBeTruthy()
   expect(editor.getByRole('button', { name: 'Phase 3' })).toBeTruthy()
@@ -899,10 +901,9 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
     confirm.mockClear()
   }
   confirm.mockReturnValue(true)
-  const backdrop = editor
-    .closest('[role="presentation"]')!
-    .querySelector('[aria-hidden="true"]')!
+  const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
   await act(async () => {
+    fireEvent.pointerDown(backdrop)
     fireEvent.click(backdrop)
   })
   expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard)

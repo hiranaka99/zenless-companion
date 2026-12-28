@@ -66,6 +66,14 @@ function fill(db: ZzzDatabase) {
   })
   db.chars.set('Billy', { key: 'Billy', level: 41, core: 3, mindscape: 2 })
   db.chars.set('Anby', { key: 'Anby', level: 50, basic: 7, potential: 1 })
+  db.plans.receive(
+    [
+      { agent: 'Billy', level: 60, promotion: 5, core: 6 },
+      { agent: 'Anby', level: 50, wengine: { key: 'TheVault', level: 40 } },
+      { agent: 'SomeoneNew', level: 60 },
+    ],
+    false
+  )
   const discIds = [
     { ...disc, location: 'Anby' as const, lock: true },
     { ...disc, trash: true },
@@ -177,6 +185,15 @@ function fill(db: ZzzDatabase) {
     collapsedOptCategories: ['disc'],
     keepGear: true,
   })
+  const squadIds = ['Bosses', 'Deleted', 'Rooms'].map((name) =>
+    db.namedSquads.create({ name, agents: ['Anby', 'Billy'], bangboo: 'Snap' })
+  )
+  db.namedSquads.remove(squadIds[1]!)
+  db.namedSquads.move(squadIds[2]!, 0)
+  db.namedSquads.assign(
+    { mode: 'shiyuDefense', period: '62064', room: '62064051' },
+    squadIds[0]
+  )
   db.displayCharacter.set({ sortType: 'name', attribute: ['fire'] })
   db.displayDisc.set({ sortType: 'level', ascending: true })
   db.displayWengine.set({ specialty: ['stun'], showInventory: false })
@@ -219,15 +236,18 @@ const other = {
   ],
   optConfigs: [{ id: 'zzz_optConfig_0', levelLow: 9 }],
   charMetas: [{ id: 'Nicole', description: 'Theirs' }],
+  namedSquads: [{ id: 'zzz_namedSquad_0', name: 'Theirs', agents: ['Nicole'] }],
   dbMeta: { name: 'Uploaded' },
 }
 
 const exportedParts = [
   'accountData',
+  'plans',
   'characters',
   'discs',
   'wengines',
   'charMetas',
+  'namedSquads',
   'generatedBuildList',
   'optConfigs',
   'teams',
@@ -303,6 +323,7 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',
+    'zzz_plans',
     'zzz_pullHistory',
   ])
   expect(content(await restore(deleted))).toEqual(before)
@@ -365,6 +386,10 @@ it.each<[string, (db: ZzzDatabase) => unknown]>([
   [
     'results of no squad',
     (db) => db.generatedBuildList.new({ buildDate: 1, builds: [] }),
+  ],
+  [
+    'a named squad',
+    (db) => db.namedSquads.create({ name: '', agents: [], bangboo: undefined }),
   ],
   ['a disc', (db) => db.discs.new(disc)],
   ['a W-Engine', (db) => db.wengines.new(engine)],

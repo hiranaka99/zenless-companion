@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   allDiscSlotKeys,
@@ -9,21 +9,17 @@ import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { LiveImportProvider } from '@zenless-companion/zzz/db-ui'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
-import { renderPage } from './characterTestUtils'
+import { backToRoster, renderPage } from './characterTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 
 async function openEditor() {
   fireEvent.click(
-    await screen.findByRole('button', { name: /Soldier 0 - Anby/ })
+    await screen.findByRole('link', { name: 'Edit Soldier 0 - Anby' })
   )
-  await screen.findByRole(
-    'button',
-    { name: 'Delete Character' },
-    { timeout: 60000 }
-  )
+  await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
 }
 
-it('saves skill changes locally before Done and retains them on reopening', async () => {
+it('saves skill changes at once and retains them on reopening', async () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
@@ -41,7 +37,7 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
     expect(skills.getByRole('button', { name })).toBeTruthy()
   }
   expect(
-    screen.getByText('Changes save automatically to this local database.')
+    screen.getByText('Changes are saved in this browser as you make them.')
   ).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
   const next = await screen.findByRole('menuitem', { name: 'Basic Lv. 2' })
@@ -57,8 +53,8 @@ it('saves skill changes locally before Done and retains them on reopening', asyn
     basic: 2,
     core: 0,
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-  expect(screen.queryByRole('button', { name: 'Delete Character' })).toBeNull()
+  await backToRoster()
+  expect(screen.queryByRole('button', { name: 'Delete Agent' })).toBeNull()
   view.unmount()
   renderPage(new ZzzDatabase(1, storage))
   await openEditor()
@@ -79,22 +75,22 @@ it('protects an Agent’s gear while Live Import locks the inventory', async () 
   })
   await openEditor()
   expect(
-    screen.getByRole<HTMLButtonElement>('button', { name: 'Delete Character' })
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Delete Agent' })
       .disabled
   ).toBe(true)
   const keepGear = () =>
-    screen.getByRole<HTMLInputElement>('switch', {
+    screen.getByRole<HTMLButtonElement>('switch', {
       name: 'Keep this Agent’s gear',
     })
-  expect(keepGear().checked).toBe(false)
+  expect(keepGear().ariaChecked).toBe('false')
   expect(keepGear().matches(':disabled')).toBe(false)
   fireEvent.click(keepGear())
-  expect(keepGear().checked).toBe(true)
+  expect(keepGear().ariaChecked).toBe('true')
   const saved = () =>
     new ZzzDatabase(1, storage).charMeta.get('Soldier0Anby').keepGear
   expect(saved()).toBe(true)
   fireEvent.click(keepGear())
-  expect(keepGear().checked).toBe(false)
+  expect(keepGear().ariaChecked).toBe('false')
   expect(saved()).toBe(false)
   view.unmount()
 })
@@ -114,8 +110,8 @@ it('keeps Escape inside a skill menu with only the current level', async () => {
   await act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   })
-  expect(document.activeElement).toBe(skill)
-  expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+  await waitFor(() => expect(document.activeElement).toBe(skill))
+  expect(screen.getByRole('button', { name: 'Delete Agent' })).toBeTruthy()
 })
 
 it('opens W-Engine selection from the labeled empty slot and equips the chosen item', async () => {
@@ -129,6 +125,8 @@ it('opens W-Engine selection from the labeled empty slot and equips the chosen i
   fireEvent.click(choose)
   await screen.findByRole('dialog', { name: 'Swap W-Engine' })
   fireEvent.click(await screen.findByText(wengineNames_gen.LunarPleniluna))
+  // Only the stats wait for its sheet. Hiding the rest would lose the focus.
+  expect(screen.getByRole('group', { name: 'Skills' })).toBeTruthy()
   expect(database.chars.get('Soldier0Anby')?.equippedWengine).toBe(id)
 })
 
@@ -167,10 +165,10 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
     })
   )
   expect(
-    picker.queryByRole('button', { name: /\[6\] Astral Voice/ })
+    picker.queryByRole('button', { name: /Astral Voice Slot 6/ })
   ).toBeNull()
   fireEvent.click(
-    await picker.findByRole('button', { name: /\[4\] Astral Voice/ })
+    await picker.findByRole('button', { name: /Astral Voice Slot 4/ })
   )
   expect(database.chars.get('Soldier0Anby')?.equippedDiscs).toMatchObject({
     4: 'spare4',

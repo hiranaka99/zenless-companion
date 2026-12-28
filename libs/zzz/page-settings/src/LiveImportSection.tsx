@@ -1,0 +1,372 @@
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { shorten } from '@zenless-companion/common/util'
+import type {
+  LiveImportChoices,
+  LiveImportMatch,
+  LiveImportPreview,
+  LiveSnapshot,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import {
+  isBuiltInLiveImportOrigin,
+  type ReviewError,
+  reviewError,
+  useDatabaseContext,
+  useLiveImport,
+} from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
+import { Switch } from '@zenless-companion/zzz/kit/switch'
+import {
+  actionStyle,
+  SettingsSection,
+} from '@zenless-companion/zzz/ui/settings'
+import type { TFunction } from 'i18next'
+import { ExternalLinkIcon } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { GearMatches } from './GearMatches'
+
+const FETCHER_REPO_URL = 'https://github.com/hiranaka99/ZZZ-Fetcher'
+
+export function LiveImportSection() {
+  const switchId = useId()
+  const { t } = useTranslation('page_settings')
+  const {
+    enabled,
+    setEnabled,
+    status,
+    activeOrigin,
+    snapshot,
+    linkedSlot,
+    liveAccountId,
+    problem,
+    unknownItems,
+  } = useLiveImport()
+  const accountId = snapshot?.account.id ?? liveAccountId
+  const { database } = useDatabaseContext()
+  const { name } = useDataEntryBase(database.dbMeta)
+  return (
+    <SettingsSection
+      title={
+        <span className="flex items-center justify-between gap-4 max-md:min-h-11">
+          <label htmlFor={switchId} className="flex-1 cursor-pointer">
+            {t('liveImport.title')}
+          </label>
+          <Switch
+            id={switchId}
+            checked={enabled}
+            disabled={status === 'unsupported' || status === 'outdatedTab'}
+            onCheckedChange={setEnabled}
+          />
+        </span>
+      }
+      about={
+        <>
+          {t('liveImport.about')}{' '}
+          <a
+            href={FETCHER_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
+          >
+            {t('liveImport.getFetcher')}
+            <ExternalLinkIcon
+              className="ml-1 inline size-3.5 align-[-0.1em]"
+              aria-hidden
+            />
+          </a>
+        </>
+      }
+    >
+      <p role="status">
+        {linkedSlot
+          ? t('liveImport.switchSlot', { slot: linkedSlot })
+          : status === 'standby' && activeOrigin
+            ? t('liveImport.otherTab', { origin: activeOrigin })
+            : status === 'disconnected' &&
+                !isBuiltInLiveImportOrigin(window.origin)
+              ? // ZZZ-Fetcher refuses sites it was not told about.
+                t('liveImport.disconnectedSite', { origin: window.origin })
+              : unknownItems
+                ? unknownMessage(t, unknownItems)
+                : t(`liveImport.${problem ?? status}`)}
+      </p>
+      {accountId && (
+        <p className="wrap-anywhere font-semibold">
+          {t('liveImport.verified', { account: accountId })}{' '}
+          {status !== 'paused' && (
+            <>→ {t('liveImport.slot', { slot: database.dbIndex, name })}</>
+          )}
+        </p>
+      )}
+      {accountId && status === 'reviewRequired' && snapshot && (
+        <Review
+          key={`${database.dbIndex}:${snapshot.account.id}`}
+          snapshot={snapshot}
+          database={database}
+        />
+      )}
+    </SettingsSection>
+  )
+}
+
+// The app has no names for these, so split their keys into words.
+function words(key: string) {
+  return key
+    .replace(/(\p{Ll}|\d)(?=\p{Lu})|(\p{L})(?=\d)/gu, '$& ')
+    .replace(/(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$& ')
+}
+// Another program sends these keys, so limit what they can fill.
+const maxNames = 5
+const maxNameLength = 40
+function unknownMessage(t: TFunction<'page_settings'>, keys: string[]) {
+  const names = keys
+    .slice(0, maxNames)
+    .map((key) => shorten(words(key), maxNameLength))
+    .join(', ')
+  const more = keys.length - maxNames
+  // The app also looks for placeholders and other texts in inserted values.
+  const interpolation = { skipOnVariables: true }
+  return more > 0
+    ? t('liveImport.manyUnknownItems', { names, more, interpolation })
+    : t('liveImport.unknownItems', { names, interpolation })
+}
+
+function Review({
+  snapshot,
+  database,
+}: {
+  snapshot: LiveSnapshot
+  database: ZzzDatabase
+}) {
+  const { t } = useTranslation('page_settings')
+  const { confirm } = useLiveImport()
+  const [pending, setPending] = useState<{
+    snapshot: LiveSnapshot
+    database: ZzzDatabase
+    review: LiveImportPreview
+    choices: LiveImportChoices
+  }>()
+  const [error, setError] = useState<{
+    kind: ReviewError
+    snapshot: LiveSnapshot
+  }>()
+  const [mirror, setMirror] = useState(true)
+  const mirrorId = useId()
+  const mirrorHintId = useId()
+  const current =
+    pending?.snapshot === snapshot && pending.database === database
+  useEffect(() => () => database.liveImport.cancel(), [database, snapshot])
+  function start(choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
+    const plan = database.liveImport.preview(snapshot, choices)
+    if (typeof plan === 'string') {
+      cancel()
+      return setError({ kind: reviewError(plan), snapshot })
+    }
+    if (typeof choices === 'string') return link(plan)
+    setError(undefined)
+    setPending({ snapshot, database, review: plan, choices })
+  }
+  function cancel() {
+    database.liveImport.cancel()
+    setPending(undefined)
+  }
+  function link(review: LiveImportPreview) {
+    const result = confirm(review)
+    if (result !== 'applied') {
+      cancel()
+      setError({ kind: result, snapshot })
+    }
+  }
+  function errorMessage() {
+    if (!error) return pending && t('liveImport.changed')
+    if (error.kind !== 'unknownItems' && error.kind !== 'invalidMessage')
+      return t(`liveImport.${error.kind}`)
+    // A later inventory can be broken, or have other unknown items or none.
+    const unknown = database.liveImport.unknownItems(snapshot)
+    if (!unknown) return t('liveImport.invalidMessage')
+    if (unknown.length > 0) return unknownMessage(t, unknown)
+    return (
+      error.kind === 'invalidMessage' &&
+      error.snapshot === snapshot &&
+      t('liveImport.invalidMessage')
+    )
+  }
+  if (!current) {
+    const message = errorMessage()
+    return (
+      <>
+        {message && <Notice tone="warning">{message}</Notice>}
+        <p>
+          {t('liveImport.automatic', {
+            localDiscs: database.discs.size,
+            localEngines: database.wengines.size,
+            discs: snapshot.discs.length,
+            engines: snapshot.wengines.length,
+          })}
+        </p>
+        <div className="flex gap-3">
+          <Switch
+            id={mirrorId}
+            className="mt-0.5"
+            checked={mirror}
+            aria-describedby={mirrorHintId}
+            onCheckedChange={setMirror}
+          />
+          <div>
+            <label
+              htmlFor={mirrorId}
+              className="block cursor-pointer font-semibold"
+            >
+              {t('liveImport.mirror')}
+            </label>
+            <p id={mirrorHintId} className="text-muted-foreground">
+              {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            className={actionStyle}
+            onClick={() => start(mirror ? 'mirror' : 'auto')}
+          >
+            {t(mirror ? 'liveImport.linkMirror' : 'liveImport.linkAuto')}
+          </Button>
+          <Button
+            variant="outline"
+            className={actionStyle}
+            onClick={() => start()}
+          >
+            {t('liveImport.review')}
+          </Button>
+        </div>
+      </>
+    )
+  }
+  const { review } = pending
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <AgentSummary agents={review.agents} />
+        <GearSummary label={t('liveImport.discs')} matches={review.discs} />
+        <GearSummary
+          label={t('liveImport.wengines')}
+          matches={review.wengines}
+        />
+      </div>
+      <p className="text-muted-foreground">{t('liveImport.preserve')}</p>
+      {review.conflicts.length > 0 && (
+        <GearMatches
+          snapshot={snapshot}
+          review={review}
+          choices={pending.choices}
+          onChange={start}
+        />
+      )}
+      {review.ready ? (
+        <EquipmentChanges changes={review.equipment} />
+      ) : (
+        <p>{t('liveImport.pendingEquipment')}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className={actionStyle}
+          disabled={!review.ready}
+          onClick={() => link(review)}
+        >
+          {t('liveImport.approve')}
+        </Button>
+        <Button variant="outline" className={actionStyle} onClick={cancel}>
+          {t('liveImport.cancel')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function AgentSummary({ agents }: { agents: LiveImportPreview['agents'] }) {
+  const { t } = useTranslation('page_settings')
+  const counts = { add: 0, update: 0, unchanged: 0 }
+  for (const { action } of agents) counts[action]++
+  const values = {
+    added: counts.add,
+    updated: counts.update,
+    unchanged: counts.unchanged,
+  }
+  return (
+    <p>
+      <Trans t={t} i18nKey="liveImport.agents" values={values} />
+    </p>
+  )
+}
+
+function GearSummary({
+  label,
+  matches,
+}: {
+  label: string
+  matches: LiveImportMatch[]
+}) {
+  const { t } = useTranslation('page_settings')
+  const counts = { separate: 0, match: 0, unresolved: 0 }
+  for (const { decision } of matches) counts[decision.kind]++
+  const values = {
+    label,
+    added: counts.separate,
+    matched: counts.match,
+    pending: counts.unresolved,
+  }
+  return (
+    <p>
+      <Trans t={t} i18nKey="liveImport.gear" values={values} />
+    </p>
+  )
+}
+
+function EquipmentChanges({
+  changes,
+}: {
+  changes: LiveImportPreview['equipment']
+}) {
+  const { t } = useTranslation([
+    'page_settings',
+    'charNames_gen',
+    'discNames_gen',
+    'wengineNames_gen',
+  ])
+  if (!changes.length) return null
+  return (
+    <div>
+      <h3 className="mb-1 font-semibold">{t('liveImport.equipment')}</h3>
+      <ul
+        aria-label={t('liveImport.equipment')}
+        className="flex max-h-64 list-disc flex-col gap-1 overflow-y-auto pl-5"
+      >
+        {changes.map(({ agent, slot, before, after }) => {
+          function label(item: typeof before) {
+            if (!item) return t('liveImport.empty')
+            const name =
+              slot === 'wengine'
+                ? t(`wengineNames_gen:${item.key}`)
+                : t(`discNames_gen:${item.key}`)
+            return `${name} (${item.id})`
+          }
+          return (
+            <li key={`${agent}:${slot}`}>
+              {t('liveImport.move', {
+                agent: t(`charNames_gen:${agent}`),
+                position:
+                  slot === 'wengine'
+                    ? t('liveImport.wengine')
+                    : t('liveImport.discSlot', { slot }),
+                before: label(before),
+                after: label(after),
+              })}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}

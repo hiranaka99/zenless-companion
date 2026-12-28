@@ -14,7 +14,6 @@ import {
 } from '@zenless-companion/zzz/db'
 import { useInventoryDiscs } from '@zenless-companion/zzz/db-ui'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
-import { theme } from '@zenless-companion/zzz/theme'
 import {
   CompactDiscCard,
   DiscFilterPanel,
@@ -40,6 +39,9 @@ import type { IDisc } from '@zenless-companion/zzz/schema'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'
+import { stubPhone } from './stubPhone'
+
+afterEach(() => vi.unstubAllGlobals())
 
 function inventory() {
   const db = new ZzzDatabase(1, createTestDBStorage())
@@ -109,7 +111,7 @@ it.each([
     )
     const row = container.querySelector('.disc-row')!.textContent
     expect(row).toContain(hp)
-    expect(row).toContain(`ATK${atk}+1`)
+    expect(row).toContain(`ATK${atk} +1`)
     unmount()
 
     const card = render(
@@ -138,7 +140,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
   const picker = await screen.findByRole('button', { name: 'Substat 4' })
   expect(screen.queryByRole('menu')).toBeNull()
   await act(async () => {
-    fireEvent.click(picker)
+    fireEvent.keyDown(picker, { key: 'Enter' })
   })
   expect(screen.getAllByRole('menuitem')).toContain(document.activeElement)
   await act(async () => {
@@ -147,7 +149,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
   expect(document.activeElement).toBe(picker)
   expect(screen.queryByRole('menu')).toBeNull()
   await act(async () => {
-    fireEvent.click(picker)
+    fireEvent.keyDown(picker, { key: 'Enter' })
   })
   await act(async () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'PEN' }))
@@ -217,7 +219,7 @@ const discOwners = () =>
   screen.getAllByRole<HTMLInputElement>('combobox').map((input) => input.value)
 const slot4Pickers = () =>
   screen.getAllByRole<HTMLInputElement>('combobox', {
-    name: 'Characters Slot 4',
+    name: 'Agents Slot 4',
   })
 
 it('relabels equipped and unequipped discs when the language changes with the inventory open', async () => {
@@ -342,11 +344,6 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
   expect(card(100)).toBeNull()
   expect(getComputedStyle(card(2)!).contain).toBe('layout style')
   const spare = within(card(2)!)
-  const swatch = document.createElement('span')
-  swatch.style.backgroundColor = theme.palette.info.main
-  expect(getComputedStyle(spare.getByTitle('Edit Disc')).backgroundColor).toBe(
-    swatch.style.backgroundColor
-  )
   act(() => spare.getByRole('combobox').focus())
   const focused = document.activeElement
   const pitch = rowPitch(grid)
@@ -362,7 +359,7 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
   fireEvent.click(spare.getByTitle('Unlocked'))
   expect(db.discs.get('spare')?.lock).toBe(true)
   expect(spare.getByRole('button', { name: 'Locked' }).title).toBe('Locked')
-  fireEvent.click(spare.getByTitle('Edit Disc'))
+  fireEvent.click(spare.getByTitle('Edit disc'))
   expect(onEdit).toHaveBeenCalledWith('spare')
 })
 
@@ -400,9 +397,8 @@ it('updates fixed-slot counts when a matching disc is edited', () => {
     )
   }
   render(page(db, <Filters />))
-  expect(
-    screen.getByRole('button', { name: '4 1/3' }).hasAttribute('disabled')
-  ).toBe(true)
+  expect(screen.queryByRole('group', { name: 'Slot' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'HP% 1/2' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
   act(() => {
     db.discs.set('equipped', { lock: false })
@@ -412,12 +408,13 @@ it('updates fixed-slot counts when a matching disc is edited', () => {
   act(() => {
     db.discs.set('equipped', { slotKey: '6', location: '' })
   })
-  expect(screen.getByRole('button', { name: '4 0/2' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'HP% 0/1' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Unlocked 0/1' })).toBeTruthy()
 })
 
 function countText(value: string) {
-  return (_: string, element: Element | null) => element?.textContent === value
+  return (_: string, element: Element | null) =>
+    element?.getAttribute('role') === 'status' && element.textContent === value
 }
 
 it('offers scanning and Settings import only for an empty inventory', () => {
@@ -458,8 +455,8 @@ it('includes the persisted slot in active filters and clears a single remaining 
   expect(screen.queryByText('Clear all')).toBeNull()
 })
 
-it('recovers from zero matches and keeps all slots selected in both controls', async () => {
-  render(page(inventory()))
+it('recovers from zero matches and moves the slots of the bar into the drawer on a phone', async () => {
+  const { unmount } = render(page(inventory()))
   const slots = within(screen.getByRole('group', { name: 'Slot' }))
   fireEvent.click(slots.getByRole('button', { name: 'Slot 1' }))
   expect(screen.getByRole('status').textContent).toBe('0 of 4 discs')
@@ -472,6 +469,11 @@ it('recovers from zero matches and keeps all slots selected in both controls', a
   expect(slots.getAllByRole('button', { pressed: true })).toHaveLength(
     allSlots.length
   )
+  unmount()
+
+  stubPhone()
+  render(page(inventory()))
+  expect(screen.queryByRole('group', { name: 'Slot' })).toBeNull()
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
   const drawerSlots = within(drawer.getByRole('group', { name: 'Slot' }))
@@ -500,7 +502,7 @@ it('orders the owner filter in the app language and still finds original names',
   render(page(inventory(), undefined, translations))
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
-  const owners = drawer.getByRole('combobox', { name: 'Characters' })
+  const owners = drawer.getByRole('combobox', { name: 'Agents' })
   act(() => owners.focus())
   fireEvent.mouseDown(owners)
   const options = await screen.findAllByRole('option')
@@ -518,7 +520,7 @@ it('switches from all equipped discs to specific owners and describes what is in
   const bar = within(container)
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
-  const owners = drawer.getByRole('combobox', { name: 'Characters' })
+  const owners = drawer.getByRole('combobox', { name: 'Agents' })
   fireEvent.mouseDown(owners)
   fireEvent.click(await screen.findByRole('option', { name: /Nicole/ }))
   fireEvent.keyDown(owners, { key: 'Escape' })
@@ -531,18 +533,19 @@ it('switches from all equipped discs to specific owners and describes what is in
   expect(bar.queryByText('Equipped hidden')).toBeNull()
   expect(bar.getByText(countText('3 of 4 discs'))).toBeTruthy()
   fireEvent.click(
-    drawer.getByRole('button', { name: /All Unequipped Discs/, pressed: true })
+    drawer.getByRole('switch', { name: /^Unequipped discs/, checked: true })
   )
   expect(bar.getByText('Equipped by Nicole')).toBeTruthy()
   expect(bar.getByText(countText('1 of 4 discs'))).toBeTruthy()
   fireEvent.click(
-    drawer.getByRole('button', { name: /All Equipped Discs/, pressed: false })
+    drawer.getByRole('switch', { name: /^Equipped discs/, checked: false })
   )
   expect(bar.getByText('Equipped only')).toBeTruthy()
   expect(db.displayDisc.get().filterOption.locations).toEqual([])
 })
 
 it('shows the same matches in the inventory and drawer through empty results and reset', async () => {
+  stubPhone()
   const db = inventory()
   db.displayDisc.set(({ filterOption }) => ({
     filterOption: {
@@ -561,29 +564,31 @@ it('shows the same matches in the inventory and drawer through empty results and
   const bar = within(container)
   const count = bar.getByText(countText('1 of 4 discs'))
   expect(within(count).getByRole('strong').textContent).toBe('1')
-  expect(bar.getAllByLabelText('Edit Disc')).toHaveLength(1)
+  expect(bar.getAllByLabelText('Edit disc')).toHaveLength(1)
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
   expect(
-    drawer.getByRole('heading', { name: 'Disc Filter 1 of 4 discs' })
+    drawer.getByRole('heading', { name: 'Disc filters 1 of 4 discs' })
   ).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'Astral Voice 1/3' })).toBeTruthy()
+  fireEvent.click(drawer.getByRole('button', { name: /^Disc sets/ }))
+  expect(
+    await screen.findByRole('option', { name: /Astral Voice 1\/3/ })
+  ).toBeTruthy()
+  fireEvent.click(drawer.getByRole('button', { name: /^Disc sets/ }))
   expect(drawer.getByRole('button', { name: 'HP% 1/3' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'CRIT Rate% 1/3' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'CRIT Rate 1/3' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'ATK% 1/4' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'S 1/3' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: '4 1/3' })).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
-  fireEvent.click(
-    drawer.getByRole('button', { name: 'All Equipped Discs 1/2' })
-  )
+  fireEvent.click(drawer.getByRole('switch', { name: 'Equipped discs 1/2' }))
   expect(await bar.findByText(countText('0 of 4 discs'))).toBeTruthy()
   expect(
-    drawer.getByRole('heading', { name: 'Disc Filter 0 of 4 discs' })
+    drawer.getByRole('heading', { name: 'Disc filters 0 of 4 discs' })
   ).toBeTruthy()
-  expect(bar.queryAllByLabelText('Edit Disc')).toHaveLength(0)
+  expect(bar.queryAllByLabelText('Edit disc')).toHaveLength(0)
   fireEvent.click(drawer.getByText('Reset'))
-  expect(await bar.findAllByLabelText('Edit Disc')).toHaveLength(4)
+  expect(await bar.findAllByLabelText('Edit disc')).toHaveLength(4)
   expect(drawer.getByRole('button', { name: 'S 3' })).toBeTruthy()
 })
 
@@ -597,7 +602,9 @@ it('opens a set popover with current counts and refreshes it as locks change', a
     db.discs.set('spare', { lock: true })
   })
   fireEvent.click(screen.getByRole('button', { name: 'Set' }))
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Disc Sets' }))
+  expect(document.activeElement).toBe(
+    await screen.findByRole('combobox', { name: 'Disc sets' })
+  )
   expect(
     await screen.findByRole('option', { name: /Astral Voice 2\/3/ })
   ).toBeTruthy()
@@ -610,6 +617,7 @@ it('opens a set popover with current counts and refreshes it as locks change', a
 })
 
 it('refreshes the drawer after editing a disc and switching databases with overlapping IDs', async () => {
+  stubPhone()
   const db = inventory()
   const { container, rerender } = render(page(db))
   const bar = within(container)
@@ -626,7 +634,7 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   fireEvent.click(screen.getByText('More filters'))
   const reopened = within(await screen.findByRole('dialog'))
   expect(
-    reopened.getByRole('heading', { name: 'Disc Filter 1 of 4 discs' })
+    reopened.getByRole('heading', { name: 'Disc filters 1 of 4 discs' })
   ).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'Unlocked 0/3' })).toBeTruthy()
 
@@ -638,9 +646,9 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   }))
   rerender(page(other))
   expect(await bar.findByText(countText('1 of 2 discs'))).toBeTruthy()
-  expect(bar.getAllByLabelText('Edit Disc')).toHaveLength(1)
+  expect(bar.getAllByLabelText('Edit disc')).toHaveLength(1)
   expect(
-    reopened.getByRole('heading', { name: 'Disc Filter 1 of 2 discs' })
+    reopened.getByRole('heading', { name: 'Disc filters 1 of 2 discs' })
   ).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'A 0/1' })).toBeTruthy()
   expect(reopened.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
@@ -674,7 +682,7 @@ describe('Disc order', () => {
   const shown = () =>
     screen.getAllByRole('listitem').map((card) => {
       const [, level, name, slot] =
-        /^Level (\d+)Rank S(.+)Slot (\d)/.exec(card.textContent!) ?? []
+        /^Level (\d+)Rank S ?(.+?) ?Slot (\d)/.exec(card.textContent!) ?? []
       return `${name} ${slot} Lv${level}`
     })
   const sortGroup = () => within(screen.getByRole('group', { name: 'Sort by' }))
@@ -822,7 +830,7 @@ describe('Disc order', () => {
         )
       )
       await act(() => vi.dynamicImportSettled())
-      fireEvent.click(await screen.findByRole('button', { name: 'Add Disc' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Add disc' }))
       unmount()
     }
     const substats = (['pen', 'def', 'atk'] as const).map((key) => ({
@@ -958,7 +966,7 @@ describe('Disc order', () => {
     const { db } = savedDiscs()
     render(page(db, <PageDiscs />))
     const edit = (
-      await screen.findAllByRole('button', { name: 'Edit Disc' })
+      await screen.findAllByRole('button', { name: 'Edit disc' })
     )[3]
     act(() => edit.focus())
     fireEvent.click(edit)

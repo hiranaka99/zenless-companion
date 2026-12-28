@@ -128,6 +128,16 @@
       "@zenless-companion/zzz/page-discs": [
         "./libs/zzz/page-discs/src/index.tsx"
       ],
+      "@zenless-companion/zzz/kit/*": ["./libs/zzz/kit/src/*"],
+      "@zenless-companion/zzz/page-plan": [
+        "./libs/zzz/page-plan/src/index.tsx"
+      ],
+      "@zenless-companion/zzz/page-pulls": [
+        "./libs/zzz/page-pulls/src/index.tsx"
+      ],
+      "@zenless-companion/zzz/page-squads": [
+        "./libs/zzz/page-squads/src/index.tsx"
+      ],
       "@zenless-companion/zzz/page-home": [
         "./libs/zzz/page-home/src/index.tsx"
       ],
@@ -175,6 +185,9 @@
       ],
       "@zenless-companion/zzz/stats/char/team/*": [
         "./libs/zzz/stats/src/mappedStats/char/team/*.ts"
+      ],
+      "@zenless-companion/zzz/stats/upgrades": [
+        "./libs/zzz/stats/src/upgrades.ts"
       ],
       "@zenless-companion/zzz/stats/wengine": [
         "./libs/zzz/stats/src/wengine.ts"

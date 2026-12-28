@@ -1,4 +1,3 @@
-import { Stack, Typography } from '@mui/material'
 import { ConditionalsDisplay } from '@zenless-companion/game-opt/sheet-ui'
 import { squadWindsweptDuration } from '@zenless-companion/zzz/formula'
 import * as anomalyMeta from '@zenless-companion/zzz/formula/meta/common/anomaly'
@@ -8,16 +7,12 @@ import { st } from '../sheetTranslate'
 export function AnomalyTiming() {
   const { anomTimePassed, vortexWindsweptFirst } = anomalyMeta.conditionals
   return (
-    <Stack spacing={1}>
+    <div className="flex flex-col gap-2">
       <ConditionalsDisplay
         conditional={{
           metadata: anomTimePassed,
           label: st('anomalyTiming.elapsed'),
-          badge: (_, value) => (
-            <span aria-hidden style={{ fontVariantNumeric: 'tabular-nums' }}>
-              {value}
-            </span>
-          ),
+          badge: (_, value) => <span aria-hidden>{value}</span>,
         }}
       />
       <ConditionalsDisplay
@@ -27,13 +22,10 @@ export function AnomalyTiming() {
         }}
       />
       <WindsweptDuration />
-      <Typography
-        variant="body2"
-        sx={{ px: { xs: 2, sm: 0 }, maxWidth: '75ch' }}
-      >
+      <p className="max-w-[75ch] text-muted-foreground text-sm">
         {st('anomalyTiming.explanation')}
-      </Typography>
-    </Stack>
+      </p>
+    </div>
   )
 }
 
@@ -41,8 +33,8 @@ function WindsweptDuration() {
   const seconds = useZzzCalcContext()?.compute(squadWindsweptDuration).val
   if (seconds === undefined) return null
   return (
-    <Typography variant="body2" sx={{ px: { xs: 2, sm: 0 } }}>
+    <p className="text-sm">
       {st('anomalyTiming.windsweptDuration', { seconds })}
-    </Typography>
+    </p>
   )
 }

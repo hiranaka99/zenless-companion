@@ -1,11 +1,3 @@
-import UndoIcon from '@mui/icons-material/Undo'
-import {
-  Button,
-  Skeleton,
-  Snackbar,
-  ThemeProvider,
-  Typography,
-} from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipChange,
@@ -17,7 +9,10 @@ import {
   useInventoryLocked,
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { useGearMoves } from '@zenless-companion/zzz/ui/gear-move'
+import { Undo2Icon } from 'lucide-react'
 import {
   createContext,
   type ReactNode,
@@ -29,7 +24,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { focusSelectedTab } from '../optimizeSections'
-import { optimizeTheme } from '../optimizeTheme'
+import { StatusToast } from './StatusToast'
 import { SwapList, type SwapListProps } from './SwapList'
 
 type LastEquip = {
@@ -120,19 +115,13 @@ export function EquipSession({
             <Skeleton
               role="progressbar"
               aria-label={t('pageTitle')}
-              variant="rectangular"
-              width="100%"
-              height="65vh"
+              className="h-[65vh] w-full"
             />
           }
         >
           {children}
         </Suspense>
-        {swaps && (
-          <ThemeProvider theme={optimizeTheme}>
-            <SwapList {...swaps} onClose={() => setSwaps(undefined)} />
-          </ThemeProvider>
-        )}
+        {swaps && <SwapList {...swaps} onClose={() => setSwaps(undefined)} />}
       </EquipContext.Provider>
     </EquipActionsContext.Provider>
   )
@@ -150,32 +139,27 @@ export function UndoEquip() {
   }, [restored])
   if (restored)
     return (
-      <Snackbar
-        open
-        autoHideDuration={6000}
-        onClose={(_, reason) => reason === 'timeout' && dismiss()}
-        message={t('undoSuccess', { agent: t(`charNames_gen:${restored}`) })}
-        slotProps={{ content: { role: 'status' } }}
-      />
+      <StatusToast onDone={dismiss}>
+        {t('undoSuccess', { agent: t(`charNames_gen:${restored}`) })}
+      </StatusToast>
     )
   if (!last) return null
   return (
     <>
       <Button
-        size="small"
-        variant="outlined"
-        startIcon={<UndoIcon />}
+        variant="outline"
         onClick={() => undo(last)}
         disabled={locked}
-        sx={{ minHeight: { xs: 44, sm: 32 } }}
+        className="h-auto min-h-11 whitespace-normal md:min-h-9"
       >
+        <Undo2Icon />
         {t('undoEquip', {
           name: last.name,
           agent: t(`charNames_gen:${last.change.agent}`),
         })}
       </Button>
       {error && !outdated && (
-        <Typography role="alert" variant="body2">
+        <p role="alert">
           {t(
             error === 'restore-failed'
               ? 'equipRestoreFailed'
@@ -183,7 +167,7 @@ export function UndoEquip() {
                 ? 'undoFailed'
                 : 'undoConflict'
           )}
-        </Typography>
+        </p>
       )}
     </>
   )

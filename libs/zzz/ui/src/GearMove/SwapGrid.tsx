@@ -1,9 +1,10 @@
-import RemoveCircleIcon from '@mui/icons-material/RemoveCircle'
-import { CardActionArea, Grid, Skeleton, Typography } from '@mui/material'
 import { useMediaQueryUp } from '@zenless-companion/common/react-util'
-import { CardThemed, useInfScroll } from '@zenless-companion/common/ui'
-import { type ReactNode, useCallback } from 'react'
+import { useInfScroll } from '@zenless-companion/common/ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { Fragment, type ReactNode, useCallback } from 'react'
 import { flushSync } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 // Keep the equipped piece first even if it doesn't match the active filters.
 export function swapIds<T extends { id: string }>(
@@ -45,17 +46,14 @@ export function useSwapList<Id extends string | null>(
     select,
     visibleIds: ids.slice(0, numShow),
     loadMore: numShow < ids.length && (
-      <Skeleton
-        ref={setTriggerElement}
-        sx={{ borderRadius: 1 }}
-        variant="rectangular"
-        width="100%"
-        height={100}
-      />
+      <div ref={setTriggerElement}>
+        <Skeleton className="h-24 w-full rounded-lg bg-card" />
+      </div>
     ),
   }
 }
 
+/** The gear that an Agent can have in a slot, with what they have now first. */
 export function SwapGrid({
   ids,
   equippedId,
@@ -69,49 +67,34 @@ export function SwapGrid({
   onUnequip: () => void
   children: (id: string, selected: boolean) => ReactNode
 }) {
+  const { t } = useTranslation('disc')
   return (
-    <Grid
-      container
-      spacing={1}
-      columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}
-      sx={{ mt: 1 }}
-    >
-      {equippedId && (
-        <Grid size={1}>
-          <CardThemed bgt="light" sx={{ height: '100%' }}>
-            <CardActionArea
-              sx={{
-                height: '100%',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-              onClick={onUnequip}
-            >
-              <RemoveCircleIcon sx={{ fontSize: '10em' }} />
-              <Typography>{unequipLabel}</Typography>
-            </CardActionArea>
-          </CardThemed>
-        </Grid>
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18.5rem,100%),1fr))] gap-3">
+      {ids.map((id) =>
+        id === equippedId ? (
+          <div
+            key={id}
+            className="flex flex-col rounded-lg ring-2 ring-primary"
+          >
+            {children(id, true)}
+            <div className="flex items-center justify-between gap-2 rounded-b-lg bg-card py-1.5 pr-1.5 pl-3">
+              <span className="font-medium text-heading text-sm">
+                {t('gear.equipped')}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onUnequip}
+                className="pointer-coarse:h-11"
+              >
+                {unequipLabel}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Fragment key={id}>{children(id, false)}</Fragment>
+        )
       )}
-      {ids.map((id) => (
-        <Grid
-          key={id}
-          size={1}
-          sx={
-            id === equippedId
-              ? (theme) => ({
-                  '> .MuiCard-root': {
-                    outline: `${theme.spacing(0.5)} solid ${theme.palette.warning.main}`,
-                  },
-                })
-              : undefined
-          }
-        >
-          {children(id, id === equippedId)}
-        </Grid>
-      ))}
-    </Grid>
+    </div>
   )
 }

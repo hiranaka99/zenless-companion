@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { valueString } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
@@ -379,24 +380,96 @@ export async function openOptimize(
 export const optimizeButton = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
 
-export async function openDiscFilters() {
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
-  })
+/** A row of the search settings, by its label. It names what is in use. */
+export const settingRow = (label: string) =>
+  within(screen.getByRole('region', { name: 'Search controls' })).getByRole(
+    'button',
+    { name: new RegExp(`^${label}`) }
+  )
+
+/** What a row of the search settings says. */
+export const settingText = (label: string) =>
+  settingRow(label).textContent.replace(/\s+/g, ' ').trim()
+
+/** A value as the results show it. */
+export const groupedText = (value: number) =>
+  valueString(value).replace(/\d+/, (whole) =>
+    Number(whole).toLocaleString('en')
+  )
+
+/** Opens a row of the search settings, and returns its editor. */
+export async function openSetting(label: string) {
+  const row = settingRow(label)
+  if (row.getAttribute('aria-expanded') === 'false')
+    await act(async () => {
+      fireEvent.click(row)
+    })
+  return within(
+    screen.queryByRole('dialog', { name: label }) ??
+      document.getElementById(row.getAttribute('aria-controls')!)!
+  )
 }
+
+/** Opens the editor of a setting, if it isn't open, and returns what is in it. */
+export function openSetupRow(
+  key:
+    | 'teammates'
+    | 'enemyStats'
+    | 'Conditionals'
+    | 'bonusStats'
+    | 'anomaly'
+    | 'emberburst'
+    | 'eq'
+    | 'charSheet'
+) {
+  const row = document.querySelector<HTMLElement>(
+    `#opt-section-${key} button[aria-expanded]`
+  )!
+  if (row.ariaExpanded !== 'true') fireEvent.click(row)
+  return within(document.getElementById(row.getAttribute('aria-controls')!)!)
+}
+
+/** The Agent that the Optimize page is for, also behind an open dialog. */
+export const shownAgent = (name: string) =>
+  screen.findByRole('heading', { hidden: true, level: 1, name })
+
+export const closeSetting = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    // The focus goes back a moment later, which would close another panel.
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+
+/** The button that equips a result or a saved build. It says what changes. */
+export function equipName(build: number | string) {
+  const name = typeof build === 'number' ? `build ${build}` : build
+  return new RegExp(
+    `^Equip .+ of ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
+  )
+}
+
+/** The button in the open review that equips what it shows */
+export const confirmEquip = () =>
+  within(screen.getByRole('dialog')).getByRole('button', { name: /^Equip / })
+
+/** The menus of the kit open on a key or a pointer, not on a click alone. */
+export const openMenu = (button: HTMLElement) =>
+  fireEvent.keyDown(button, { key: 'Enter' })
 
 /** Picks another Agent on the Optimize page, also behind an open dialog. */
 export async function switchAgent(from: string, to: string) {
-  const button = { hidden: true, name: from }
-  fireEvent.click(await screen.findByRole('button', button))
-  const picker = within(
-    await screen.findByRole('dialog', { name: 'Select Character' })
+  await shownAgent(from)
+  fireEvent.click(
+    screen.getByRole('button', { hidden: true, name: 'Change Agent' })
   )
-  const agent = await picker.findByRole('heading', { name: to })
+  const picker = within(
+    await screen.findByRole('dialog', { name: 'Select Agent' })
+  )
+  const agent = await picker.findByRole('option', { name: to })
   await act(async () => {
-    fireEvent.click(agent.closest('button')!)
+    fireEvent.click(agent)
   })
-  await screen.findByRole('button', { hidden: true, name: to })
+  await shownAgent(to)
 }
 
 /** The one status with a message. Live regions stay mounted while empty. */
@@ -417,5 +490,5 @@ export async function openBuildsTab(tab: HTMLElement) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByRole('button', { name: 'Disc filters' })
+  await screen.findByRole('region', { name: 'Search controls' })
 }

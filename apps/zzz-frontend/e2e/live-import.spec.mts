@@ -134,9 +134,9 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     )
 
     await second.goto(`${local.url}#/discs`)
-    await expect(button(second, 'Edit Disc')).toBeDisabled()
+    await expect(button(second, 'Edit disc')).toBeDisabled()
     await expect(
-      second.getByRole('combobox', { name: /Characters.*Slot/i }).first()
+      second.getByRole('combobox', { name: /Agents.*Slot/i }).first()
     ).toBeDisabled()
     await expect(
       second.getByText(/turn off Live Import in Settings/i)
@@ -156,7 +156,7 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
       first.getByRole('button', { name: /^Edit .*, Level/ }).first()
     ).toBeDisabled()
     await first.goto(`${local.url}#/characters/Anby`)
-    await expect(button(first, 'Delete Character')).toBeDisabled()
+    await expect(button(first, 'Delete Agent')).toBeDisabled()
     await expect(first.getByRole('spinbutton').first()).toBeDisabled()
     await expect(
       first.getByRole('button', { name: /Choose a Drive Disc/ }).first()
@@ -166,12 +166,13 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     expect(tabs).toHaveLength(2)
 
     const uploads = second.getByRole('button', { name: 'Upload', exact: true })
-    await button(second, 'Swap').click()
+    await button(second, 'Switch').click()
     await status(first, /Switch to slot 1/)
-    await expect(uploads.first()).toBeDisabled()
-    await expect(uploads.nth(1)).toBeEnabled()
+    // The first is for the database in use, slot 2. The next is in slot 1's row.
+    await expect(uploads.first()).toBeEnabled()
+    await expect(uploads.nth(1)).toBeDisabled()
     send(active, delta)
-    await button(second, 'Swap').click()
+    await button(second, 'Switch').click()
     await status(first, /^Live\./)
     const discId = original.discs.find((d) => d.location === 'Nekomata')!.id
     await expect
@@ -255,9 +256,10 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     await toggle(second).click()
     await uploads.first().click()
     await second
+      .getByRole('dialog')
       .getByRole('textbox')
       .fill(JSON.stringify({ ...current, discs: current.discs.slice(1) }))
-    await button(second, 'Update Database').click()
+    await button(second, 'Update database').click()
     expect((await download(second)).discs).toHaveLength(
       current.discs.length - 1
     )

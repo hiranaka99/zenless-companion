@@ -211,14 +211,13 @@ async function openEditor(saved?: IDisc) {
   )
   // Inside `act`, React shows the loaded editor without its 300 ms pause.
   await act(() => vi.dynamicImportSettled())
-  await screen.findByText('Disc Editor')
+  await screen.findByText('Disc editor')
   return database
 }
 
 const button = (name: string) =>
   screen.getByRole<HTMLButtonElement>('button', { name })
-const setPicker = () =>
-  screen.getByRole<HTMLInputElement>('combobox', { name: /disc set/i })
+const setPicker = () => screen.getByRole('combobox', { name: /disc set/i })
 
 function upload() {
   fireEvent.change(document.querySelector('#disc-scan-file-input')!, {
@@ -226,7 +225,7 @@ function upload() {
   })
 }
 async function chooseSet(name: string) {
-  fireEvent.mouseDown(setPicker())
+  fireEvent.click(setPicker())
   fireEvent.click(await screen.findByRole('option', { name }))
 }
 
@@ -260,7 +259,7 @@ async function openCapture() {
     database,
     startCapture: () =>
       act(async () => {
-        fireEvent.click(button('Capture Screen'))
+        fireEvent.click(button('Capture screen'))
       }),
     nextCapture: () => act(() => vi.advanceTimersByTimeAsync(5_000)),
   }
@@ -276,21 +275,21 @@ it('closes scan help on Escape and returns to the open disc editor', async () =>
     fireEvent.keyDown(dialog, { key: 'Escape' })
   })
   expect(document.activeElement).toBe(help)
-  expect(screen.getByRole('dialog', { name: 'Disc Editor' })).toBeTruthy()
+  expect(screen.getByRole('dialog', { name: 'Disc editor' })).toBeTruthy()
 })
 
 it('adds a scan without a known set only after the player chooses one', async () => {
   const database = await openEditor()
   // A set chosen before the scan is not the scanned disc's set.
   await chooseSet('Swing Jazz')
-  expect(setPicker().value).toBe('Swing Jazz')
+  expect(setPicker().textContent).toBe('Swing Jazz')
 
   setName = 'Gilded Lantern Waltz'
   upload()
   await screen.findByText(/Could not detect set key\. Choose/)
-  await waitFor(() => expect(setPicker().value).toBe(''))
+  await waitFor(() => expect(setPicker().textContent).toBe('Choose a disc set'))
   expect(errorSounds()).toHaveLength(0)
-  const add = button('Add Disc')
+  const add = button('Add disc')
   expect(add.disabled).toBe(true)
 
   await chooseSet('Astral Voice')
@@ -319,17 +318,17 @@ it('pauses automatic capture on a scan without a known set until the player choo
 
   // Starting the capture again doesn't replace the scan either, and alerts
   // again when the restarted capture pauses on the unresolved disc.
-  fireEvent.click(button('Stop Capture'))
+  fireEvent.click(button('Stop capture'))
   await startCapture()
   expect(errorSounds()).toHaveLength(1)
   await nextCapture()
   await nextCapture()
-  expect(setPicker().value).toBe('')
+  expect(setPicker().textContent).toBe('Choose a disc set')
   expect(screen.getByText(disc.editor.capturePausedInvalid)).toBeTruthy()
   expect(errorSounds()).toHaveLength(2)
   expect(database.discs.values).toEqual([])
 
-  fireEvent.mouseDown(setPicker())
+  fireEvent.click(setPicker())
   fireEvent.click(screen.getByRole('option', { name: 'Astral Voice' }))
   await nextCapture()
   expect(database.discs.values).toEqual([
@@ -477,13 +476,13 @@ it('lets the player choose the set of a scan made while editing a saved disc', a
   setName = 'Gilded Lantern Waltz'
   upload()
   await screen.findByText(/Could not detect set key\. Choose/)
-  await waitFor(() => expect(setPicker().value).toBe(''))
-  expect(button('Save Disc').disabled).toBe(true)
+  await waitFor(() => expect(setPicker().textContent).toBe('Choose a disc set'))
+  expect(button('Save disc').disabled).toBe(true)
 
   // A wrong choice can be corrected.
   await chooseSet('Proto Punk')
   await chooseSet('Astral Voice')
-  fireEvent.click(button('Save Disc'))
+  fireEvent.click(button('Save disc'))
   expect(database.discs.values).toEqual([
     expect.objectContaining({ ...scannedStats, setKey: 'AstralVoice' }),
   ])
@@ -552,10 +551,10 @@ it.each<{
     cardLines = card
     const database = await openEditor()
     upload()
-    await waitFor(() => expect(button('Add Disc').disabled).toBe(false))
+    await waitFor(() => expect(button('Add disc').disabled).toBe(false))
     for (const text of shown)
       expect(screen.queryAllByText(text), text).not.toEqual([])
-    fireEvent.click(button('Add Disc'))
+    fireEvent.click(button('Add disc'))
     expect(database.discs.values).toEqual([
       expect.objectContaining({
         ...stored,
@@ -581,7 +580,7 @@ it.each(['loadError', 'coreLoadReject'] as const)(
     upload()
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/could not be loaded/i)
-    expect(screen.queryByText(/Clear file-queue/)).toBeNull()
+    expect(screen.queryByText(/Clear queue/)).toBeNull()
     expect(reload).not.toHaveBeenCalled()
     fireEvent.click(button('Reload'))
     expect(reload).toHaveBeenCalledOnce()
@@ -589,7 +588,7 @@ it.each(['loadError', 'coreLoadReject'] as const)(
     // Once the worker is available again, a new upload clears the error and succeeds.
     ocrMode = 'ok'
     upload()
-    await waitFor(() => expect(button('Add Disc').disabled).toBe(false))
+    await waitFor(() => expect(button('Add disc').disabled).toBe(false))
     expect(screen.queryByRole('alert')).toBeNull()
   }
 )
@@ -604,8 +603,8 @@ it('stops automatic screen capture and shows a reload message when the OCR worke
   await nextCapture()
   const alert = screen.getByRole('alert')
   expect(alert.textContent).toMatch(/could not be loaded/i)
-  expect(button('Capture Screen')).toBeTruthy()
-  expect(screen.queryByText(/Clear file-queue/)).toBeNull()
+  expect(button('Capture screen')).toBeTruthy()
+  expect(screen.queryByText(/Clear queue/)).toBeNull()
   expect(reload).not.toHaveBeenCalled()
   expect(errorSounds()).toHaveLength(1)
 })
@@ -636,7 +635,7 @@ it('plays the error sound when automatic capture stops on an OCR recognition err
   await nextCapture()
   const alert = screen.getByRole('alert')
   expect(alert.textContent).toMatch(/could not scan/i)
-  expect(button('Capture Screen')).toBeTruthy()
+  expect(button('Capture screen')).toBeTruthy()
   expect(errorSounds()).toHaveLength(1)
 })
 
@@ -673,14 +672,14 @@ it.each(['recognizeError', 'messageError'] as const)(
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/could not scan/i)
     expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
-    expect(screen.queryByText(/Clear file-queue/)).toBeNull()
+    expect(screen.queryByText(/Clear queue/)).toBeNull()
     expect(ocrTerminated).toBeGreaterThanOrEqual(1)
 
     // The broken worker is not reused; the next scan starts a fresh one.
     const before = ocrCreated
     ocrMode = 'ok'
     upload()
-    await waitFor(() => expect(button('Add Disc').disabled).toBe(false))
+    await waitFor(() => expect(button('Add disc').disabled).toBe(false))
     expect(ocrCreated).toBeGreaterThan(before)
   }
 )

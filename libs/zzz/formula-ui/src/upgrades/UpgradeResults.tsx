@@ -1,4 +1,5 @@
-import { Button, LinearProgress, Stack, Typography } from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Progress } from '@zenless-companion/zzz/kit/progress'
 import { type ReactNode, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -29,46 +30,36 @@ export function UpgradeResults<Item>({
   const list = useRef<HTMLUListElement>(null)
   return (
     <>
-      <Typography role="status" sx={{ fontWeight: 700 }}>
+      <div role="status" className="font-semibold text-heading">
         {status}
-      </Typography>
+      </div>
       {progress !== undefined && (
         <div>
-          <LinearProgress
+          <Progress
             aria-label={t('progress')}
             aria-describedby={progressText ? progressId : undefined}
-            variant="determinate"
             value={progress * 100}
-            sx={{ height: 8, borderRadius: '4px' }}
           />
           {progressText && (
-            <Typography
-              id={progressId}
-              variant="body2"
-              color="textSecondary"
-              sx={{ fontVariantNumeric: 'tabular-nums' }}
-            >
+            <p id={progressId} className="mt-1 text-muted-foreground text-sm">
               {progressText}
-            </Typography>
+            </p>
           )}
         </div>
       )}
       {!!items.length && (
-        <Stack
+        <ul
           ref={list}
-          component="ul"
           aria-label={t('list')}
-          spacing={0.5}
-          sx={{ m: 0, p: 0, container: 'upgrades / inline-size' }}
+          className="@container divide-y border-y"
         >
           {items.slice(0, limit).map(children)}
-        </Stack>
+        </ul>
       )}
       {items.length > limit && (
         <Button
-          variant="outlined"
-          color="inherit"
-          sx={{ minHeight: 44, alignSelf: 'flex-start' }}
+          variant="outline"
+          className="h-11 self-start"
           onClick={() => {
             flushSync(() => setLimit(limit + pageSize))
             // The button can go away. Continue at the first new row.

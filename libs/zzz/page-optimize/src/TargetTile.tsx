@@ -1,6 +1,4 @@
-import { Box, CardContent, Typography } from '@mui/material'
-import { CardThemed } from '@zenless-companion/common/ui'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import {
   OptTargetLabel,
@@ -12,6 +10,7 @@ import {
   useEquippedOptTargetValue,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
+import { cn } from 'cn'
 import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
@@ -55,58 +54,52 @@ export function TargetTile() {
   const { before } = seen
   const change = before === undefined ? undefined : changeText(value, before)
   return (
-    <CardThemed role="group" aria-labelledby={titleId}>
-      <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
-        <Typography id={titleId} variant="body2" color="textSecondary">
-          {agent
-            ? t('agentTargetNow', {
-                agent: t(`charNames_gen:${agent}`),
-                geared,
-              })
-            : // On the Setup tab, while the search uses another one.
-              t(chosen ? 'ownTargetNow' : 'targetNow', { agent: geared })}
-        </Typography>
-        <Box sx={{ typography: 'body2', overflowWrap: 'anywhere' }}>
-          {name && <strong>{name}</strong>}
-          <SetupOwnerTag>
-            <OptTargetLabel
-              target={resolved}
-              shares={hitTotals && shareTexts(hitTotals)}
-            />
-          </SetupOwnerTag>
-        </Box>
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'baseline',
-            columnGap: 1,
-            fontVariantNumeric: 'tabular-nums',
-          }}
+    // biome-ignore lint/a11y/useSemanticElements: It groups a value, not fields
+    <div role="group" aria-labelledby={titleId} className="py-3">
+      <p id={titleId} className="text-muted-foreground text-sm">
+        {agent
+          ? t('agentTargetNow', {
+              agent: t(`charNames_gen:${agent}`),
+              geared,
+            })
+          : // Next to the own setup, while the search uses another one.
+            t(chosen ? 'ownTargetNow' : 'targetNow', { agent: geared })}
+      </p>
+      <div
+        className={cn(
+          'text-sm [overflow-wrap:anywhere]',
+          // The row above it names a single hit already.
+          !agent && !chosen && !resolved.several && 'sr-only'
+        )}
+      >
+        {name && <strong>{name}</strong>}
+        <SetupOwnerTag>
+          <OptTargetLabel
+            target={resolved}
+            shares={hitTotals && shareTexts(hitTotals)}
+          />
+        </SetupOwnerTag>
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <strong
+          data-slot="target-value"
+          className="font-display font-normal text-4xl text-heading leading-tight"
         >
-          <Typography
-            component="strong"
-            sx={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.25 }}
+          {groupedValue(value, targetUnit(resolved))}
+        </strong>
+        <span>{t([targetMetricKey(resolved), 'unknownMetric'])}</span>
+        {change && (
+          <span
+            className={cn(
+              'text-sm',
+              value > before! ? 'text-positive' : 'text-destructive'
+            )}
           >
-            {valueString(value, targetUnit(resolved))}
-          </Typography>
-          <Typography variant="body2" component="span">
-            {t([targetMetricKey(resolved), 'unknownMetric'])}
-          </Typography>
-          {change && (
-            <Typography
-              variant="body2"
-              component="span"
-              sx={{
-                color: value > before! ? 'success.light' : 'error.light',
-              }}
-            >
-              <strong>{change}</strong> {t('sinceLastEdit')}
-            </Typography>
-          )}
-        </Box>
-        {agent && <EquippedSecondStat />}
-      </CardContent>
-    </CardThemed>
+            <strong>{change}</strong> {t('sinceLastEdit')}
+          </span>
+        )}
+      </div>
+      {agent && <EquippedSecondStat />}
+    </div>
   )
 }

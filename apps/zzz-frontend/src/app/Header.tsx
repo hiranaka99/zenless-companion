@@ -1,42 +1,47 @@
-import CalculateIcon from '@mui/icons-material/Calculate'
-import DiscFullIcon from '@mui/icons-material/DiscFull'
-import MenuIcon from '@mui/icons-material/Menu'
-import PersonIcon from '@mui/icons-material/Person'
-import Settings from '@mui/icons-material/Settings'
-import {
-  AppBar,
-  Box,
-  Button,
-  Chip,
-  Drawer,
-  IconButton,
-  Skeleton,
-  Tab,
-  Tabs,
-  Toolbar,
-  Tooltip,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import {
-  useDataEntryBase,
-  useDataManagerSize,
-} from '@zenless-companion/common/database-ui'
-import { AnvilIcon } from '@zenless-companion/common/svgicons'
-import {
-  publishHeight,
-  scrollTopAnchorId,
-  Tally,
-} from '@zenless-companion/common/ui'
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { publishHeight, scrollTopAnchorId } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@zenless-companion/zzz/kit/sheet'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { agentInAddress } from '@zenless-companion/zzz/util'
-import type { JSX, ReactElement, ReactNode } from 'react'
+import { cn } from 'cn'
+import { MenuIcon, SettingsIcon } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link as RouterLink, useMatch } from 'react-router-dom'
-import { prefetchRoute } from './pages'
+import { Link, useMatch } from 'react-router-dom'
+import { pageOf, prefetchRoute } from './pages'
+import { SearchField } from './SearchField'
+
+/** The menu, in order. `pages` are the addresses that belong to an entry. */
+const entries = [
+  { name: 'account', pages: ['/'] },
+  { name: 'characters', pages: ['/characters'] },
+  { name: 'optimize', pages: ['/optimize'] },
+  { name: 'gear', pages: ['/discs', '/wengines'] },
+  { name: 'squads', pages: ['/squads'] },
+  { name: 'plan', pages: ['/plan'] },
+  { name: 'pulls', pages: ['/pulls'] },
+] as const
+
+/** Pages that the browser tab names. Account goes by the name of the app. */
+export const titledPages = [
+  'characters',
+  'optimize',
+  'discs',
+  'wengines',
+  'squads',
+  'plan',
+  'pulls',
+  'settings',
+] as const
 
 function prefetchEvents(path: string) {
   const prefetch = () => prefetchRoute(path)
@@ -51,343 +56,116 @@ function useReplacesEntry() {
   const { database } = useDatabaseContext()
   const lastUsed = useDataEntryBase(database.dbMeta, (meta) => meta.optCharKey)
   const shown = agentInAddress(useMatch('/optimize/*')?.params['*'])
-  return (tab: string) =>
-    (tab === 'optimize' && shown && shown === lastUsed) || undefined
-}
-
-type ITab = {
-  i18Key: string
-  icon: ReactNode
-  to: string
-  value: string
-  textSuffix?: ReactNode
-}
-const discs: ITab = {
-  i18Key: 'tabs.discs',
-  icon: <DiscFullIcon />,
-  to: '/discs',
-  value: 'discs',
-  textSuffix: <DiscsTab key="rediscsAdd" />,
-}
-
-const characters: ITab = {
-  i18Key: 'tabs.characters',
-  icon: <PersonIcon />,
-  to: '/characters',
-  value: 'characters',
-  textSuffix: <CharactersTab key="recharactersAdd" />,
-}
-
-const wengines: ITab = {
-  i18Key: 'tabs.wengines',
-  icon: <AnvilIcon />,
-  to: '/wengines',
-  value: 'wengines',
-  textSuffix: <WengineTab key="rewengineAdd" />,
-}
-
-const optimize: ITab = {
-  i18Key: 'tabs.optimize',
-  icon: <CalculateIcon />,
-  to: '/optimize',
-  value: 'optimize',
-}
-
-const settings: ITab = {
-  i18Key: 'tabs.settings',
-  icon: <Settings />,
-  to: '/settings',
-  value: 'settings',
-  textSuffix: <SettingsChip />,
-}
-
-function SettingsChip() {
-  const { database } = useDatabaseContext()
-  const name = useDataEntryBase(database.dbMeta, (meta) => meta.name)
-  return <Chip label={name} />
-}
-
-function DiscsTab() {
-  const { database } = useDatabaseContext()
-  return <Tally>{useDataManagerSize(database.discs)}</Tally>
-}
-
-function WengineTab() {
-  const { database } = useDatabaseContext()
-  return <Tally>{useDataManagerSize(database.wengines)}</Tally>
-}
-
-function CharactersTab() {
-  const { database } = useDatabaseContext()
-  return <Tally>{useDataManagerSize(database.chars)}</Tally>
+  return (path: string) =>
+    (path === '/optimize' && shown && shown === lastUsed) || undefined
 }
 
 const headerRef = publishHeight('--zo-header-h')
 
 export default function Header() {
   return (
-    <Suspense fallback={<Skeleton variant="rectangular" height={56} />}>
+    <Suspense fallback={<Skeleton className="h-16 w-full rounded-none" />}>
       <HeaderContent />
     </Suspense>
   )
 }
 
-/** The pages with a tab in the header. They have the same names in the title. */
-export const headerTabs = [
-  discs,
-  wengines,
-  characters,
-  optimize,
-  settings,
-] as const
-
 function HeaderContent() {
-  const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
-
-  const {
-    params: { currentTab },
-  } = useMatch({ path: '/:currentTab', end: false }) ?? {
-    params: { currentTab: '' },
-  }
-  const tab =
-    !currentTab || headerTabs.some(({ value }) => value === currentTab)
-      ? (currentTab ?? '')
-      : false
-  if (isMobile) return <MobileHeader currentTab={tab} />
-  return <DesktopHeader currentTab={tab} />
-}
-
-function DesktopHeader({
-  currentTab,
-}: {
-  /** False for an address without a tab. */
-  currentTab: string | false
-}) {
-  const theme = useTheme()
-  const showLabels = useMediaQuery(theme.breakpoints.up('lg'))
   const { t } = useTranslation(['ui', 'header'])
-  const replacesEntry = useReplacesEntry()
+  const [open, setOpen] = useState(false)
   return (
-    <AppBar
+    <header
       ref={headerRef}
-      position="sticky"
-      sx={{ bgcolor: 'neutral900.main', top: 0 }}
-      elevation={0}
       id={scrollTopAnchorId}
+      className="sticky top-0 z-40 flex h-14 items-center gap-6 bg-background/95 px-4 md:h-16 md:px-8"
     >
-      <Tabs
-        value={currentTab}
-        sx={(theme) => ({
-          minHeight: 44,
-          '& .MuiTab-root': {
-            px: 1.25,
-            py: 0,
-            minWidth: 'auto',
-            minHeight: 44,
-          },
-          '& .MuiTab-root:hover': {
-            transition: 'background-color 0.5s ease',
-            backgroundColor: 'rgba(255,255,255,0.1)',
-          },
-          '& .Mui-selected': {
-            backgroundImage: `linear-gradient(to top, ${theme.palette.brand500.main}, ${theme.palette.neutral700.main})`,
-            color: `${theme.palette.neutral100.main} !important`,
-            textShadow:
-              '0.25px 0 0 currentColor, -0.25px 0 0 currentColor, 0 0.25px 0 currentColor, 0 -0.25px 0',
-          },
-        })}
+      <Link
+        to="/"
+        {...prefetchEvents('/')}
+        className="whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
       >
-        <Tab
-          value=""
-          component={RouterLink}
-          nativeButton={false}
-          to="/"
-          {...prefetchEvents('/')}
-          label={
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-              }}
+        {t('pageTitle')}
+        {shouldShowDevComponents && ' (Dev Mode)'}
+      </Link>
+      <nav
+        aria-label={t('header:menu')}
+        className="hidden items-center gap-1 lg:flex"
+      >
+        <MenuLinks />
+      </nav>
+      <div className="ml-auto flex items-center gap-1">
+        <SearchField />
+        <SettingsLink className="hidden lg:inline-flex" />
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="lg:hidden"
+              aria-label={t('header:menu')}
             >
-              <Typography
-                variant="h6"
-                sx={{ px: 1, fontWeight: 'Normal', fontSize: '1.125rem' }}
-              >
-                {t('pageTitle')}
-              </Typography>
-              {shouldShowDevComponents && <Typography>(Dev Mode)</Typography>}
-            </Box>
-          }
-        />
-        {headerTabs.map(({ i18Key, value, to, icon, textSuffix }) => {
-          const tooltipIcon = showLabels ? (
-            icon
-          ) : (
-            <Tooltip arrow title={t(`header:${i18Key}`)}>
-              {icon as JSX.Element}
-            </Tooltip>
-          )
-          return (
-            <Tab
-              key={value}
-              value={value}
-              component={RouterLink}
-              nativeButton={false}
-              to={to}
-              replace={replacesEntry(value)}
-              {...prefetchEvents(to)}
-              icon={tooltipIcon as ReactElement<any>}
-              iconPosition="start"
-              label={
-                showLabels || textSuffix ? (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      gap: 0.5,
-                      alignItems: 'center',
-                    }}
-                  >
-                    {showLabels && <span>{t(`header:${i18Key}`)}</span>}
-                    {textSuffix}
-                  </Box>
-                ) : undefined
-              }
-              sx={{ ml: value === 'settings' ? 'auto' : undefined }}
-            />
-          )
-        })}
-      </Tabs>
-    </AppBar>
+              <MenuIcon />
+            </Button>
+          </SheetTrigger>
+          <SheetContent aria-describedby={undefined} className="w-72">
+            <SheetHeader>
+              <SheetTitle>{t('header:menu')}</SheetTitle>
+            </SheetHeader>
+            <nav className="flex flex-col gap-1 px-3">
+              <MenuLinks onNavigate={() => setOpen(false)} />
+              <SettingsLink onNavigate={() => setOpen(false)} />
+            </nav>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </header>
   )
 }
 
-function MobileHeader({
-  currentTab,
-}: {
-  /** False for an address without a tab. */
-  currentTab: string | false
-}) {
-  const [mobileOpen, setMobileOpen] = useState(false)
+const linkStyle =
+  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8'
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen)
-  }
-
-  const { t } = useTranslation(['ui', 'header'])
+function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const { t } = useTranslation('header')
   const replacesEntry = useReplacesEntry()
+  const shown = pageOf(useMatch('/*')?.pathname ?? '/')
+  return entries.map(({ name, pages }) => (
+    <Link
+      key={name}
+      to={pages[0]}
+      replace={replacesEntry(pages[0])}
+      aria-current={pages.some((page) => page === shown) ? 'page' : undefined}
+      onClick={onNavigate}
+      {...prefetchEvents(pages[0])}
+      className={linkStyle}
+    >
+      {t(`tabs.${name}`)}
+    </Link>
+  ))
+}
+
+function SettingsLink({
+  className,
+  onNavigate,
+}: {
+  className?: string
+  onNavigate?: () => void
+}) {
+  const { t } = useTranslation('header')
+  const { database } = useDatabaseContext()
+  const slot = useDataEntryBase(database.dbMeta, (meta) => meta.name)
+  const current = useMatch('/settings')
   return (
-    <>
-      <AppBar ref={headerRef} sx={{ bgcolor: 'neutral900.main' }} elevation={0}>
-        <Drawer
-          anchor="right"
-          open={mobileOpen}
-          onClose={handleDrawerToggle}
-          ModalProps={{
-            keepMounted: true, // Better open performance on mobile.
-          }}
-          slotProps={{
-            paper: {
-              sx: { bgcolor: 'neutral700.main', backgroundImage: 'none' },
-            },
-          }}
-        >
-          <Tabs
-            value={currentTab}
-            orientation="vertical"
-            variant="scrollable"
-            scrollButtons={false}
-            sx={(theme) => ({
-              '& .Mui-selected': {
-                backgroundImage: `linear-gradient(to right, ${theme.palette.brand500.main}, ${theme.palette.neutral700.main})`,
-                color: `${theme.palette.neutral100.main} !important`,
-                textShadow:
-                  '0.1px 0 0 currentColor, -0.1px 0 0 currentColor, 0 0.1px 0 currentColor, 0 -0.1px 0',
-              },
-            })}
-            slotProps={{
-              indicator: {
-                sx: {
-                  left: 0,
-                  width: '4px',
-                },
-              },
-            }}
-          >
-            <Tab
-              value=""
-              component={RouterLink}
-              nativeButton={false}
-              to={'/'}
-              {...prefetchEvents('/')}
-              onClick={handleDrawerToggle}
-              label={t('pageTitle')}
-            />
-            {headerTabs.map(({ i18Key, value, to, icon, textSuffix }) => (
-              <Tab
-                key={value}
-                value={value}
-                component={RouterLink}
-                nativeButton={false}
-                to={to}
-                replace={replacesEntry(value)}
-                {...prefetchEvents(to)}
-                onClick={handleDrawerToggle}
-                icon={icon as ReactElement<any>}
-                iconPosition="start"
-                label={
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      gap: 0.5,
-                      alignItems: 'center',
-                    }}
-                  >
-                    <Typography>{t(`header:${i18Key}`)}</Typography>
-                    {textSuffix}
-                  </Box>
-                }
-                sx={{ justifyContent: 'flex-start' }}
-              />
-            ))}
-          </Tabs>
-        </Drawer>
-        <Toolbar>
-          <Button
-            variant="text"
-            sx={(theme) => ({
-              color: `${theme.palette.neutral200.main} !important`,
-            })}
-            component={RouterLink}
-            nativeButton={false}
-            to="/"
-            {...prefetchEvents('/')}
-          >
-            <Typography variant="h6" noWrap component="div" sx={{ px: 1 }}>
-              {t('pageTitle')}
-            </Typography>
-            {shouldShowDevComponents ? (
-              <Typography>(Dev Mode)</Typography>
-            ) : undefined}
-          </Button>
-          <Box
-            sx={{
-              flexGrow: 1,
-            }}
-          />
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            edge="end"
-            onClick={handleDrawerToggle}
-          >
-            <MenuIcon />
-          </IconButton>
-        </Toolbar>
-      </AppBar>
-      {/* add a blank toolbar to keep space and provide a scroll anchor */}
-      <Toolbar id={scrollTopAnchorId} />
-    </>
+    <Link
+      to="/settings"
+      aria-current={current ? 'page' : undefined}
+      onClick={onNavigate}
+      {...prefetchEvents('/settings')}
+      className={cn(linkStyle, className)}
+    >
+      <SettingsIcon className="size-4" aria-hidden />
+      {t('tabs.settings')}
+      <span className="max-w-32 truncate text-sm opacity-75">{slot}</span>
+    </Link>
   )
 }

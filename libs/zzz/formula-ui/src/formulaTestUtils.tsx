@@ -21,8 +21,34 @@ import {
 } from '@zenless-companion/zzz/formula'
 import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
+import { vi } from 'vitest'
 import { listsFormula } from './catalogListing'
 import { ZzzSheetUiProviders } from './char/CharCalcProvider'
+import { attributeTextClass } from './components/AttributeText'
+
+/** The Attribute whose colour a text has, if any */
+export function attributeOfText(element: Element) {
+  for (let el: Element | null = element; el; el = el.parentElement)
+    for (const [attribute, className] of Object.entries(attributeTextClass))
+      if (el.classList.contains(className)) return attribute
+  return undefined
+}
+
+/** Makes every text too long to show in full, as jsdom has no layout. */
+export function stubLongText() {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(100)
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: (entries: []) => void) {}
+      observe() {
+        this.callback([])
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+}
 
 export type Setup = {
   mindscape?: number

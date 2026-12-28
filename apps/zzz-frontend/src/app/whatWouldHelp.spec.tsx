@@ -240,9 +240,10 @@ it('says what is missing without an active target or discs, and leads there', as
   expect(panel.getByText(/wears no Drive Discs/)).toBeTruthy()
   expect(panel.queryByLabelText('What the numbers use')).toBeNull()
   fireEvent.click(panel.getByRole('button', { name: 'Choose target' }))
-  expect(
-    await screen.findByRole('combobox', { name: 'Search targets' })
-  ).toBeTruthy()
+  fireEvent.keyDown(
+    await screen.findByRole('combobox', { name: 'Search targets' }),
+    { key: 'Escape' }
+  )
   // With only a W-Engine, the target has a value but no disc to change.
   await act(async () => targetTurboVolt(database))
   expect(panel.queryByRole('button', { name: 'Choose target' })).toBeNull()

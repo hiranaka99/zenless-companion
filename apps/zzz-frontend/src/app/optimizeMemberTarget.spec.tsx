@@ -25,8 +25,16 @@ import { addDisc } from './gearTestUtils'
 import {
   changeRow,
   clickWhatWouldHelp,
+  confirmEquip,
+  equipName,
+  groupedText,
   linkGame,
+  openMenu,
+  openSetting,
+  openSetupRow,
   renderOptimize,
+  settingText,
+  shownAgent,
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
@@ -163,6 +171,8 @@ async function row(
   await waitFor(() => expect(picker.queryByText('Loading…')).toBeNull())
   return picker.getByRole('heading', { name }).closest('li')!
 }
+const agentPicker = async () =>
+  within(await screen.findByRole('dialog', { name: 'Select Agent' }))
 async function search(count: RegExp = /builds? found/) {
   click('Optimize')
   await screen.findByText(count)
@@ -173,26 +183,30 @@ it('excludes the main agent and None from teammate results and tallies even afte
   database.chars.getOrCreate('Anby')
   database.dbMeta.set({ optCharKey: 'Anby' })
   await renderOptimize(database, false)
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add First Teammate' })
-  )
+  openSetupRow('teammates')
+  click('Add First Teammate')
+  const picker = await agentPicker()
   const total = allCharacterKeys.length
-  const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`${total - 1} catalog agents`)
-  const search = screen.getByRole('textbox', { name: 'Character Name' })
+  const status = picker.getByRole('status')
+  expect(status.textContent).toBe(`${total - 1} Agents`)
+  const option = (name: string) => picker.queryByRole('option', { name })
+  expect(option('Anby')).toBeNull()
+  const search = picker.getByRole('combobox', { name: 'Agent name' })
   fireEvent.change(search, { target: { value: 'Anby' } })
-  expect(status.textContent).toBe(`1 of ${total - 1} catalog agents`)
-  expect(screen.getByRole('heading', { name: 'Soldier 0 - Anby' })).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
+  expect(status.textContent).toBe('1 Agent')
+  expect(option('Soldier 0 - Anby')).toBeTruthy()
+  expect(option('Anby')).toBeNull()
+  // Enter takes the first match, which must not be nobody.
+  expect(option('None')).toBeNull()
+  click('Filters')
   expect(screen.getByRole('button', { name: 'Stun, 0' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Electric, 1' })).toBeTruthy()
   click('Stun, 0')
-  expect(status.textContent).toBe(`0 of ${total - 1} catalog agents`)
-  expect(screen.getByRole('button', { name: 'None' })).toBeTruthy()
+  expect(status.textContent).toBe('No Agent matches.')
   click('Clear all')
-  expect(status.textContent).toBe(`${total - 1} catalog agents`)
-  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
-  click('None')
+  expect(status.textContent).toBe(`${total - 1} Agents`)
+  expect(option('Anby')).toBeNull()
+  fireEvent.click(option('None')!)
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
@@ -206,19 +220,22 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
     specialtyType: [getCharacterMeta('Anby').specialty],
   })
   await renderOptimize(database, false)
-  fireEvent.click(await screen.findByRole('button', { name: 'Anby' }))
-  expect(screen.queryByRole('button', { name: 'None' })).toBeNull()
-  click(/Nicole/)
+  await shownAgent('Anby')
+  click('Change Agent')
+  const agents = await agentPicker()
+  expect(agents.queryByRole('option', { name: 'None' })).toBeNull()
+  fireEvent.click(agents.getByRole('option', { name: 'Nicole' }))
   await act(() => vi.dynamicImportSettled())
   await waitFor(() => expect(database.dbMeta.get().optCharKey).toBe('Nicole'))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add First Teammate' })
-  )
-  expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
-  fireEvent.click(screen.getByRole('heading', { name: 'Anby' }))
+  await shownAgent('Nicole')
+  openSetupRow('teammates')
+  click('Add First Teammate')
+  const teammates = await agentPicker()
+  expect(teammates.queryByRole('option', { name: 'Nicole' })).toBeNull()
+  fireEvent.click(teammates.getByRole('option', { name: 'Anby' }))
   expect(database.teams.get('Nicole')?.teammates[1].characterKey).toBe('Anby')
   click('Anby')
-  click('None')
+  fireEvent.click((await agentPicker()).getByRole('option', { name: 'None' }))
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
@@ -236,7 +253,7 @@ it('lists the targets of the squad and uses the one that the player chooses', as
   const ellen = await row(picker, 'Ellen’s target')
   expect(ellen.textContent).toContain('Flash Freeze Trimming')
   expect(ellen.textContent).toContain(
-    `DMG ${valueString(await dealt(database))}`
+    `DMG ${groupedText(await dealt(database))}`
   )
   const astra = await row(picker, 'Astra Yao’s target')
   expect(astra.textContent).toContain(
@@ -334,7 +351,7 @@ it.each([
       name: 'Ellen’s target with Soukaku’s equipped gear',
     })
     const equipped = await dealt(database)
-    expect(tile.textContent).toContain(valueString(equipped))
+    expect(tile.textContent).toContain(groupedText(equipped))
     expect(
       screen.getByText(
         /^Only Soukaku’s gear changes\. .* are those on Ellen’s own page\.$/
@@ -349,11 +366,9 @@ it.each([
     const [best] = list.builds
     const first = screen.getByRole('group', { name: 'Build 1' })
     expect(first.textContent).toContain(
-      `Build 1: Ellen’s ${metric} ${valueString(best.value)}`
+      `Build 1: Ellen’s ${metric} ${groupedText(best.value)}`
     )
-    expect(first.textContent).toContain(
-      `vs equipped (${valueString(equipped)})`
-    )
+    expect(first.textContent).toContain(`Your gear: ${groupedText(equipped)}`)
     // Soukaku's CRIT Rate says nothing about Ellen's hit.
     expect(within(first).queryByText('CRIT Rate')).toBeNull()
 
@@ -367,7 +382,7 @@ it.each([
         })
       )
     const others = gear()
-    click('Equip build 1')
+    click(equipName(1))
     await waitFor(() =>
       expect(
         screen.getAllByRole('status').map(({ textContent }) => textContent)
@@ -380,14 +395,14 @@ it.each([
     expect(gear()).toBe(others)
     expect((await dealt(database)) / best.value).toBeCloseTo(1, 9)
     await waitFor(() =>
-      expect(tile.textContent).toContain(valueString(best.value))
+      expect(tile.textContent).toContain(groupedText(best.value))
     )
     expect(isPrevious()).toBe(false)
 
     click(/^Undo/)
     expect(database.chars.get(geared)!.equippedDiscs).toEqual(worn)
     await waitFor(() =>
-      expect(tile.textContent).toContain(valueString(equipped))
+      expect(tile.textContent).toContain(groupedText(equipped))
     )
   }
 )
@@ -407,17 +422,17 @@ it('reviews what an equip does to Ellen’s hit, and to who loses gear', async (
     database.chars.getOrCreate('Billy')
     database.discs.set(taken, { location: 'Billy' })
   })
-  click(/^(Review|Equip) build 1/)
+  click(equipName(1))
   const review = within(await screen.findByRole('dialog'))
   const ellen = await review.findByRole('group', { name: 'Ellen’s target' })
   await waitFor(() =>
-    expect(ellen.textContent).toContain(valueString(builds[0].value))
+    expect(ellen.textContent).toContain(groupedText(builds[0].value))
   )
-  expect(ellen.textContent).toContain(`Before${valueString(before)}`)
+  expect(ellen.textContent).toContain(`Before${groupedText(before)}`)
   // Soukaku's own target isn't what the player searches for.
   expect(review.queryByRole('group', { name: 'Soukaku' })).toBeNull()
   expect(review.getByRole('group', { name: 'Billy' })).toBeTruthy()
-  fireEvent.click(review.getByRole('button', { name: 'Confirm equip' }))
+  fireEvent.click(confirmEquip())
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect((await dealt(database)) / builds[0].value).toBeCloseTo(1, 9)
   click(/^Undo/)
@@ -516,7 +531,8 @@ it('says that Ellen’s target is gone once she leaves the squad, and has it bac
   // It doesn't turn into a search for the own target.
   expect(targetButton().textContent).toMatch(/^Ellen’s target.*Unavailable$/)
   expect(button('Optimize').disabled).toBe(true)
-  expect(screen.queryByRole('button', { name: 'Disc filters' })).toBeNull()
+  const settings = { name: 'Search controls' }
+  expect(screen.queryByRole('region', settings)).toBeNull()
 
   // Neither does a search from the Setup tab, or a shortcut.
   openTab('Setup')
@@ -548,7 +564,7 @@ it('says that Ellen’s target is gone once she leaves the squad, and has it bac
     screen.queryByText('Ellen’s target can’t be used right now.')
   ).toBeNull()
   expect(targetButton().textContent).toContain('Flash Freeze Trimming')
-  await screen.findByRole('button', { name: 'Disc filters' })
+  await screen.findByRole('region', settings)
   // Nothing starts on its own, and the results are still there.
   expect(button('Optimize').disabled).toBe(false)
   expect(isPrevious()).toBe(true)
@@ -642,9 +658,12 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
     name: 'Soukaku’s own target with equipped gear',
   })
   expect(own.textContent).toContain('HP')
-  const defense = screen.getByRole<HTMLInputElement>('textbox', {
-    name: /^Enemy DEF/,
-  })
+  const defense = openSetupRow('enemyStats').getByRole<HTMLInputElement>(
+    'textbox',
+    {
+      name: /^Enemy DEF/,
+    }
+  )
   defense.focus()
   fireEvent.change(defense, { target: { value: '700' } })
   fireEvent.blur(defense)
@@ -672,7 +691,7 @@ it('says whose hit a saved or pinned build was found for', async () => {
   const saved = screen.getByRole('group', { name: 'For Ellen' })
   const [{ builds }] = database.generatedBuildList.values
   expect(saved.textContent).toContain(
-    `Ellen’s DMG ${valueString(builds[0].value)}`
+    `Ellen’s DMG ${groupedText(builds[0].value)}`
   )
   click('Compare the other builds with For Ellen')
   expect(
@@ -717,7 +736,7 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
   const now = await dealt(database)
   const basis = screen.getByLabelText('What the numbers use').textContent
   expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
-  expect(basis).toContain(`now ${valueString(now)}`)
+  expect(basis).toContain(`now ${groupedText(now)}`)
 
   // What the hit gains once Soukaku wears each of the finished discs
   const gains: number[] = []
@@ -756,7 +775,7 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   const now = await dealt(database)
   const basis = screen.getByLabelText('What the numbers use').textContent
   expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
-  expect(basis).toContain(`now ${valueString(now)}`)
+  expect(basis).toContain(`now ${groupedText(now)}`)
 
   /** What the hit gains once Soukaku really has the change */
   async function gainOf(change: (copy: ZzzDatabase) => void) {
@@ -917,17 +936,26 @@ it('has Ellen’s hit in the list of swaps to make in the game', async () => {
   const swaps = within(await screen.findByRole('dialog'))
   const ellen = await swaps.findByRole('group', { name: 'Ellen’s target' })
   await waitFor(() =>
-    expect(ellen.textContent).toContain(valueString(builds[0].value))
+    expect(ellen.textContent).toContain(groupedText(builds[0].value))
   )
   expect(swaps.queryByRole('group', { name: 'Soukaku' })).toBeNull()
 })
 
 /** Picks an entry of the menu that a button opens. */
-async function pick(opener: string | RegExp, name: string) {
+async function pick(opener: string, name: string) {
   click(opener)
   const menu = within(await screen.findByRole('menu'))
   fireEvent.click(menu.getByRole('menuitemradio', { name }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+}
+const secondStatChoice = (name: string) =>
+  screen.getByRole('combobox', { name: `Second stat: ${name}` })
+/** Picks another second stat, in the row that it opens. */
+async function pickSecondStat(current: string, name: string) {
+  await openSetting('Second stat')
+  openMenu(secondStatChoice(current))
+  fireEvent.click(screen.getByRole('option', { name }))
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 }
 const group = (name: string | RegExp) =>
   screen.getByRole('group', { name }).textContent
@@ -959,13 +987,13 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   await search()
   const [best] = results().builds
   expect(group('Build 1')).toContain(
-    `Energy Regen ${valueString(best.secondValue!)}`
+    `Energy Regen ${groupedText(best.secondValue!)}`
   )
   // Others have the same Energy Regen too.
   expect(group('Build 1')).toContain('Tied')
   expect(Object.values(best.discIds)).not.toContain(twin)
 
-  await pick('Second stat: Energy Regen', 'Anomaly Proficiency')
+  await pickSecondStat('Energy Regen', 'Anomaly Proficiency')
   expect(isPrevious()).toBe(true)
   // Those are still the results of the search for Energy Regen.
   expect(group('Build 1')).toContain('Energy Regen')
@@ -985,14 +1013,14 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
       builds.some(
         (other, j) =>
           j !== i &&
-          valueString(other.value) === valueString(value) &&
+          groupedText(other.value) === groupedText(value) &&
           shown[j] === shown[i]
       )
     )
   // Several were equal for Ellen, but had less of it.
   const equal = builds.filter(({ value }) => value === best.value)
   expect(shown[0]).toBeGreaterThan(shown[equal.length - 1])
-  click('Equip build 1')
+  click(equipName(1))
   await waitFor(() =>
     expect(equippedNow()).toContain(`Anomaly Proficiency ${shown[0]}`)
   )
@@ -1004,20 +1032,21 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   expect(isPrevious()).toBe(true)
   expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
   expect(equippedNow()).toContain(`Anomaly Proficiency ${shown[0]}`)
-  await pick('Second stat: Anomaly Proficiency', 'None')
+  await pickSecondStat('Anomaly Proficiency', 'None')
   expect(next.optConfigs.get(configId)!.secondStat).toBeNull()
   expect(equippedNow()).not.toContain('Anomaly Proficiency')
   expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
   await search()
   expect(group('Build 1')).not.toContain('Anomaly Proficiency')
   expect(group('Build 1')).toContain('Tied')
-  expect(button('Second stat: None')).toBeTruthy()
+  expect(secondStatChoice('None')).toBeTruthy()
+  expect(settingText('Second stat')).toBe('Second stat None')
 }, 120000)
 
 it('takes a value type and an attribute for the second stat', async () => {
   const { database, configId } = setup({ chosen: true })
   await renderOptimize(database)
-  await pick('Second stat: Energy Regen', 'DMG Bonus%')
+  await pickSecondStat('Energy Regen', 'DMG Bonus%')
   await pick('DMG Bonus attribute: No attribute', 'Ice')
   await pick('Ice DMG Bonus value type: Final', 'Initial')
   expect(database.optConfigs.get(configId)!.secondStat).toEqual({
@@ -1069,7 +1098,7 @@ it('shows the second stat of saved and pinned builds as it is now', async () => 
   await waitFor(() => expect(group('Kept')).toContain(text))
   click('Compare the other builds with Kept')
   expect(group('Kept')).toContain(text)
-  await pick('Second stat: Anomaly Proficiency', 'None')
+  await pickSecondStat('Anomaly Proficiency', 'None')
   expect(group('Kept')).not.toContain('Anomaly Proficiency')
 })
 

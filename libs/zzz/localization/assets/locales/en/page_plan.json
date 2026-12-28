@@ -1,0 +1,101 @@
+{
+  "title": "Plan",
+  "intro": "Choose what your Agents should reach, and see what it still takes.",
+  "add": {
+    "button": "Add an Agent",
+    "search": "Find an Agent",
+    "none": "No Agent found",
+    "roster": "Your Agents",
+    "others": "Not in your roster"
+  },
+  "suggestions": {
+    "title": "Agents to finish",
+    "level": "Lv. {{level}}",
+    "skill": "Lv. {{level}}, lowest skill {{skill}}",
+    "plan": "Plan",
+    "planAgent": "Plan {{agent}}",
+    "planAll": "Plan all {{count}}"
+  },
+  "list": "Plans, first to last",
+  "position": "{{agent}} is {{position}} of {{count}}",
+  "up": "Move {{agent}} up",
+  "down": "Move {{agent}} down",
+  "remove": "Remove plan",
+  "summary": {
+    "level": "Lv. {{from}} to {{to}}",
+    "promotion": "Promotion",
+    "skills_one": "{{count}} skill",
+    "skills_other": "{{count}} skills",
+    "core": "Core Skill {{level}}",
+    "reached": "Goal reached"
+  },
+  "status": {
+    "ready": "You have everything",
+    "missing_one": "{{count}} material missing",
+    "missing_other": "{{count}} materials missing"
+  },
+  "goals": {
+    "title": "Goals for {{agent}}",
+    "goal": "Goal",
+    "now": "Now",
+    "level": "Level",
+    "basic": "Basic Attack",
+    "dodge": "Dodge",
+    "assist": "Assist",
+    "special": "Special Attack",
+    "chain": "Chain Attack",
+    "core": "Core Skill",
+    "noCore": "None",
+    "wengine": "W-Engine",
+    "wengineLevel": "W-Engine level",
+    "noWengine": "None",
+    "noCopy": "Not owned",
+    "searchWengine": "Find a W-Engine",
+    "noneFound": "No W-Engine found",
+    "ownedWengines": "Your W-Engines",
+    "otherWengines": "Not owned",
+    "notInRoster": "Not in your roster, so this counts from Lv. 1."
+  },
+  "materials": {
+    "caption": "Materials for {{agent}}",
+    "all": "Materials for all plans",
+    "material": "Material",
+    "needed": "Needed",
+    "owned": "You have",
+    "missing": "Missing",
+    "enough": "Enough",
+    "agentExp": "Agent EXP",
+    "wengineExp": "W-Engine EXP",
+    "asItem": "{{items}} × {{name}}",
+    "unknown": "Item {{id}}"
+  },
+  "total": {
+    "missing": "Still missing",
+    "needed": "Total cost",
+    "ready": "You have everything for these plans.",
+    "stockFrom": "Counted with your items from {{date}}. The first plan gets them first.",
+    "noStock": "Your items are not known yet, so this is the full cost.",
+    "import": "Import them",
+    "stock": "Counted with your items. The first plan gets them first."
+  },
+  "farming": {
+    "title": "To farm",
+    "battery": "{{amount}} Battery Charge",
+    "days_one": "{{days}} day of recovery",
+    "days_other": "{{days}} days of recovery",
+    "range": "{{min}} to {{max}}",
+    "basic": "Basic Material",
+    "promotion": "Agent Promotion",
+    "skill": "Agent Skill",
+    "wengine": "W-Engine Modification",
+    "expert": "Expert Challenge",
+    "hunt": "Notorious Hunt",
+    "fights_one": "{{count}} fight",
+    "fights_other": "{{count}} fights",
+    "weeks_one": "{{count}} week",
+    "weeks_other": "{{count}} weeks",
+    "note": "At the highest difficulty, at {{perDay}} Battery Charge a day. Includes turning three chips, seals or components into one of the next rank, or back. Dennies from other stages are not counted.",
+    "noteHunt": "Three Notorious Hunt fights a week cost no Battery Charge.",
+    "uncounted": "Not counted: {{items}}."
+  }
+}

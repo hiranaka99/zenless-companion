@@ -8,3 +8,12 @@ export function stubPhone() {
     removeEventListener() {},
   }))
 }
+
+/** Room for the settings next to the results. */
+export function stubWide() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('min-width'),
+    addEventListener() {},
+    removeEventListener() {},
+  }))
+}

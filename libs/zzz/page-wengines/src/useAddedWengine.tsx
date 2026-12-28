@@ -1,9 +1,9 @@
-import { Button } from '@mui/material'
 import type { WengineKey } from '@zenless-companion/zzz/consts'
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import { NoticeSnackbar } from '@zenless-companion/zzz/ui/components'
+import { NoticeButton } from '@zenless-companion/zzz/ui/gear-move'
 import { matchesWengineName } from '@zenless-companion/zzz/ui/wengine'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -103,14 +103,9 @@ export function useAddedWengine(
           {(hidden || movement.undo) && (
             <div>
               {hidden && (
-                <Button
-                  size="small"
-                  color="inherit"
-                  sx={{ minHeight: 44 }}
-                  onClick={() => show(added)}
-                >
+                <NoticeButton onClick={() => show(added)}>
                   {t(edited ? 'inventory.showEdited' : 'inventory.showAdded')}
-                </Button>
+                </NoticeButton>
               )}
               {movement.undo?.button(!combined)}
             </div>

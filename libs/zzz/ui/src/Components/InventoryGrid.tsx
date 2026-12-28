@@ -1,4 +1,6 @@
 import { range } from '@zenless-companion/common/util'
+import { cn } from 'cn'
+import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import {
   type ComponentType,
   type ReactNode,
@@ -12,17 +14,28 @@ import { flushSync } from 'react-dom'
 import { COMMAND_BAR_BOTTOM } from './CommandBar'
 import { InventorySurface } from './InventorySurface'
 
+export * from './FilterToggles'
+export { GEAR_TABLE_ROW_PX } from './GearCard'
+export { GearHeading } from './GearHeading'
+export { GearViewToggle, setGearView, useGearView } from './GearView'
+export { SortControl } from './SortControl'
+export { useBelow } from './useBelow'
 export { gap as inventoryGap, InventorySurface }
 
-const gap = 8
-const minWidth = 300
-const overscan = 3
+const gap = 12
+const minWidth = 320
+// About as much above and below the window for short rows as for tall cards.
+const overscan = 660
 
 export function inventoryColumns(width: number) {
   return Math.max(1, Math.floor((width + gap) / (minWidth + gap)))
 }
 
-export function inventoryGridStyle(columns: number, cardHeight: number) {
+export function inventoryGridStyle(
+  columns: number,
+  cardHeight: number,
+  rowGap = gap
+) {
   return {
     display: 'grid',
     listStyle: 'none',
@@ -30,7 +43,7 @@ export function inventoryGridStyle(columns: number, cardHeight: number) {
     padding: 0,
     gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
     gridAutoRows: cardHeight,
-    gap,
+    gap: rowGap,
   }
 }
 
@@ -71,8 +84,10 @@ export function InventoryGrid<Item extends { id: string }>({
   tooltip,
   onCardFocus,
   target,
+  table,
 }: {
   items: readonly Item[]
+  /** The height of a card, or of a row in a table. */
   cardHeight: number
   tooltip: ComponentType<{ id: string }>
   renderCard: (item: Item, imagePriority?: 'high' | 'auto') => ReactNode
@@ -82,14 +97,21 @@ export function InventoryGrid<Item extends { id: string }>({
     reveal: boolean
     onVisible: () => void
   }
+  /**
+   * Shows one item per row, and `renderCard` returns the cells. Use another
+   * `key` for the table than for the cards.
+   */
+  table?: InventoryTable
 }) {
-  const pitch = cardHeight + gap
-  const grid = useRef<HTMLUListElement>(null)
+  const rowGap = table ? 0 : gap
+  const pitch = cardHeight + rowGap
+  const spare = Math.ceil(overscan / pitch)
+  const grid = useRef<HTMLTableSectionElement & HTMLUListElement>(null)
   const restoreY = useRef<number | null>(null)
   const [columns, setColumns] = useState(1)
   const [rows, setRows] = useState({ first: 0, end: 0 })
   const [focusedId, setFocusedId] = useState<string>()
-  const targetRow = useRef<HTMLLIElement>(null)
+  const targetRow = useRef<HTMLTableRowElement & HTMLLIElement>(null)
   const anchorId = target?.reveal ? target.id : focusedId
   const focused = useMemo(
     () => (anchorId ? items.findIndex((item) => item.id === anchorId) : -1),
@@ -101,8 +123,8 @@ export function InventoryGrid<Item extends { id: string }>({
     const { top } = grid.current!.getBoundingClientRect()
     viewport.current.top = top
     viewport.current.height = window.innerHeight
-    const first = Math.max(0, Math.floor(-top / pitch) - overscan)
-    const end = Math.ceil((window.innerHeight - top) / pitch) + overscan
+    const first = Math.max(0, Math.floor(-top / pitch) - spare)
+    const end = Math.ceil((window.innerHeight - top) / pitch) + spare
     if (first === rows.first && end === rows.end) return
     if (sync) flushSync(() => setRows({ first, end }))
     else setRows({ first, end })
@@ -121,10 +143,12 @@ export function InventoryGrid<Item extends { id: string }>({
   const resize = useEffectEvent(() => {
     const node = grid.current!
     const { top: previousTop, height: previousHeight } = viewport.current
-    const next = inventoryColumns(node.clientWidth)
-    const active = node.querySelector(':scope > li:focus-within')
+    const next = table ? 1 : inventoryColumns(node.clientWidth)
+    const active = node.querySelector<HTMLElement>(
+      ':scope > [data-index]:focus-within'
+    )
     const inset = active ? commandBarInset(active) : 0
-    const index = Number(active?.getAttribute('aria-posinset')) - 1
+    const index = Number(active?.dataset['index'])
     const top = previousTop + Math.floor(index / columns) * pitch
     const nextTop =
       node.getBoundingClientRect().top + Math.floor(index / next) * pitch
@@ -209,43 +233,145 @@ export function InventoryGrid<Item extends { id: string }>({
     focused >= 0 ? focused : undefined
   )
   const rowCount = Math.ceil(items.length / columns)
+  const List = table ? 'tbody' : 'ul'
+  const Item = table ? 'tr' : 'li'
+  const list = (
+    <List
+      ref={grid}
+      style={{
+        ...inventoryGridStyle(columns, cardHeight, rowGap),
+        overflowAnchor: 'none',
+        height: Math.max(0, rowCount * pitch - rowGap),
+      }}
+    >
+      {cells.map(({ index, gridRow, gridColumn }) => {
+        const item = items[index]
+        const { id } = item
+        return (
+          <Item
+            key={id}
+            ref={id === target?.id ? targetRow : undefined}
+            onFocus={() => {
+              setFocusedId(id)
+              onCardFocus?.(id)
+            }}
+            data-index={index}
+            {...(table
+              ? {
+                  'aria-rowindex': index + 2,
+                  className: cn(
+                    'items-center border-b hover:bg-card focus-within:bg-card',
+                    table.columns
+                  ),
+                }
+              : {
+                  'aria-posinset': index + 1,
+                  'aria-setsize': items.length,
+                })}
+            style={{
+              scrollMarginTop: COMMAND_BAR_BOTTOM,
+              contain: 'layout style',
+              gridRow,
+              gridColumn,
+            }}
+          >
+            {renderCard(
+              item,
+              index === 0 ? 'high' : index < 2 * columns ? 'auto' : undefined
+            )}
+          </Item>
+        )
+      })}
+    </List>
+  )
   return (
     <InventorySurface tooltip={tooltip}>
-      <ul
-        ref={grid}
-        style={{
-          ...inventoryGridStyle(columns, cardHeight),
-          overflowAnchor: 'none',
-          height: Math.max(0, rowCount * pitch - gap),
-        }}
-      >
-        {cells.map(({ index, gridRow, gridColumn }) => {
-          const item = items[index]
-          const { id } = item
-          return (
-            <li
-              key={id}
-              ref={id === target?.id ? targetRow : undefined}
-              onFocus={() => {
-                setFocusedId(id)
-                onCardFocus?.(id)
-              }}
-              aria-posinset={index + 1}
-              aria-setsize={items.length}
-              style={{
-                scrollMarginTop: COMMAND_BAR_BOTTOM,
-                gridRow,
-                gridColumn,
-              }}
+      {table ? (
+        <div className="relative max-[90rem]:overflow-x-auto">
+          <table
+            aria-label={table.label}
+            aria-rowcount={items.length + 1}
+            className={cn('block text-[0.9375rem]', table.minWidth)}
+          >
+            <thead
+              style={{ top: COMMAND_BAR_BOTTOM }}
+              className="z-20 block border-b bg-background text-muted-foreground text-sm min-[90rem]:sticky"
             >
-              {renderCard(
-                item,
-                index === 0 ? 'high' : index < 2 * columns ? 'auto' : undefined
-              )}
-            </li>
-          )
-        })}
-      </ul>
+              <tr
+                aria-rowindex={1}
+                className={cn('h-10 items-center', table.columns)}
+              >
+                {table.head}
+              </tr>
+            </thead>
+            {list}
+          </table>
+        </div>
+      ) : (
+        list
+      )}
     </InventorySurface>
+  )
+}
+
+export type InventoryTable = {
+  label: string
+  /** The headings, as `ColumnHeading`s. */
+  head: ReactNode
+  /** The Tailwind classes that lay out the cells of a row. */
+  columns: string
+  /** The Tailwind class for the width that the columns need. */
+  minWidth: string
+}
+
+/** The name of a column. With `sort` it is a button that sorts by it. */
+export function ColumnHeading<Key extends string>({
+  children,
+  sort,
+  className,
+}: {
+  children?: ReactNode
+  sort?: {
+    key: Key
+    value: string
+    ascending: boolean
+    onChange: (sort: { sortType: Key } | { ascending: boolean }) => void
+  }
+  className?: string
+}) {
+  const active = sort?.key === sort?.value
+  const Icon = sort?.ascending ? ArrowUpIcon : ArrowDownIcon
+  return (
+    <th
+      scope="col"
+      aria-sort={
+        sort && active
+          ? sort.ascending
+            ? 'ascending'
+            : 'descending'
+          : undefined
+      }
+      className={cn('text-left font-normal', className)}
+    >
+      {sort ? (
+        <button
+          type="button"
+          onClick={() =>
+            sort.onChange(
+              active ? { ascending: !sort.ascending } : { sortType: sort.key }
+            )
+          }
+          className={cn(
+            'inline-flex h-9 items-center gap-1 rounded-sm outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            active && 'font-semibold text-heading'
+          )}
+        >
+          {children}
+          {active && <Icon aria-hidden className="size-3.5" />}
+        </button>
+      ) : (
+        children
+      )}
+    </th>
   )
 }

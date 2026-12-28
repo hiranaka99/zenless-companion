@@ -1,6 +1,4 @@
-import { Box, Typography } from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipPlan,
@@ -24,7 +22,8 @@ import {
   TargetMetric,
   useUpgradeWork,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
-import { Suspense, useId, useState } from 'react'
+import { cn } from 'cn'
+import { type CSSProperties, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './BuildSummary'
 
@@ -98,22 +97,11 @@ export function TargetChanges({
   const states = work.map((change) => results.get(change)?.state)
   const done = states.every((state) => state === 'done' || state === 'failed')
   return (
-    <Box
-      component="section"
-      aria-labelledby={titleId}
-      sx={{ position: 'relative' }}
-    >
-      <Typography
-        id={titleId}
-        component="h3"
-        variant="subtitle1"
-        sx={{ fontWeight: 'bold' }}
-      >
+    <section aria-labelledby={titleId} className="relative">
+      <h3 id={titleId} className="font-semibold">
         {t('targetChanges.title')}
-      </Typography>
-      <Typography variant="body2" color="textSecondary">
-        {t('targetChanges.help')}
-      </Typography>
+      </h3>
+      <p className="text-muted-foreground">{t('targetChanges.help')}</p>
       {changes.map((change) => {
         const result = results.get(change)
         return (
@@ -128,15 +116,15 @@ export function TargetChanges({
         )
       })}
       {/* Announces all values at once, and not as a second `status`. */}
-      <Box aria-live="polite" style={visuallyHidden}>
+      <div aria-live="polite" className="sr-only">
         {done &&
           t(
             states.includes('failed')
               ? 'targetChanges.someFailed'
               : 'targetChanges.ready'
           )}
-      </Box>
-    </Box>
+      </div>
+    </section>
   )
 }
 
@@ -160,57 +148,41 @@ function AgentRow({
   const target = result?.after.target
   const isStat = target && !target.several && target.ref?.sheet === 'stat'
   return (
-    <Box
-      role="group"
+    <fieldset
       aria-labelledby={nameId}
-      sx={{ mt: 1, typography: 'body2', overflowWrap: 'anywhere' }}
+      className="min-w-0 mt-3 border-t pt-2 [overflow-wrap:anywhere]"
     >
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1 }}>
-        <Typography
-          id={nameId}
-          component="h4"
-          variant="body2"
-          sx={{ fontWeight: 'bold' }}
-        >
+      <div className="flex flex-wrap gap-x-2">
+        <h4 id={nameId} className="font-semibold">
           {named
             ? t('targetAgent.of', { agent: t(`charNames_gen:${key}`) })
             : t(`charNames_gen:${key}`)}
-        </Typography>
+        </h4>
         {target && !isStat && (
-          <Box component="span" sx={{ color: 'text.secondary' }}>
+          <span className="text-muted-foreground">
             <TargetMetric target={target} />
-          </Box>
+          </span>
         )}
-      </Box>
+      </div>
       {!chosen ? (
         t('targetChanges.noTarget')
       ) : (
-        <Box
-          sx={(theme) => {
-            // Its room from the start, so that values don't move the buttons.
-            // The names of hits take up to two lines on phones.
-            const hits = Math.max(1, setup.before.savedHits.length)
-            const height = (lines: number) =>
-              `${lines * Number(theme.typography.body2.lineHeight)}em`
-            return {
-              // An inline name would add to the height of its line.
-              display: 'grid',
-              gridTemplateColumns: 'minmax(0, 1fr)',
-              alignContent: 'start',
-              minHeight: { xs: height(2 * hits + 2), sm: height(hits + 2) },
-            }
-          }}
+        // Its room from the start, so that values don't move the buttons. The
+        // names of hits take up to two lines on phones.
+        <div
+          style={
+            {
+              '--hits': Math.max(1, setup.before.savedHits.length),
+            } as CSSProperties
+          }
+          className="grid min-h-[calc((2*var(--hits)+2)*1.5em)] content-start sm:min-h-[calc((var(--hits)+2)*1.5em)]"
         >
           {failed ? (
             t('targetChanges.failed')
           ) : (
             <>
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(0, 1fr)',
-                }}
-              >
+              {/* An inline name would add to the height of its line. */}
+              <div className="grid">
                 {target ? (
                   <Suspense fallback="…">
                     <AgentTargetProvider
@@ -226,7 +198,7 @@ function AgentRow({
                 ) : (
                   '…'
                 )}
-              </Box>
+              </div>
               <Values
                 // Here the gear that changes is a teammate's.
                 setup={named ? undefined : setup}
@@ -234,9 +206,9 @@ function AgentRow({
               />
             </>
           )}
-        </Box>
+        </div>
       )}
-    </Box>
+    </fieldset>
   )
 }
 
@@ -268,25 +240,14 @@ function Values({
   const after = side('after')
   const text = (value: number | string) =>
     typeof value === 'number' && result
-      ? valueString(value, targetUnit(result.after.target))
+      ? groupedValue(value, targetUnit(result.after.target))
       : value
   // As in the results, there is no change in percent from zero.
   const compared =
     typeof before === 'number' && typeof after === 'number' && before !== 0
   const change = compared ? changeText(after, before) : undefined
   return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: 'grid',
-        columnGap: 1,
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-        fontVariantNumeric: 'tabular-nums',
-        '& dt': { color: 'text.secondary' },
-        '& dd': { m: 0, fontWeight: 'bold' },
-      }}
-    >
+    <dl className="grid grid-cols-3 gap-x-3 [&_dd]:font-semibold [&_dt]:text-muted-foreground">
       <div>
         <dt>{t('targetChanges.before')}</dt>
         <dd>{text(before)}</dd>
@@ -298,18 +259,15 @@ function Values({
       {compared && (
         <div>
           <dt>{t('targetChanges.change')}</dt>
-          <Box
-            component="dd"
-            sx={
-              change
-                ? { color: after > before ? 'success.light' : 'error.light' }
-                : undefined
-            }
+          <dd
+            className={cn(
+              change && (after > before ? 'text-positive' : 'text-destructive')
+            )}
           >
             {change ?? valueString(0, '%', 1)}
-          </Box>
+          </dd>
         </div>
       )}
-    </Box>
+    </dl>
   )
 }

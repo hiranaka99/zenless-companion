@@ -3,36 +3,40 @@ import { styled, ToggleButton, ToggleButtonGroup } from '@mui/material'
 
 export type { ToggleButtonGroupProps as SolidToggleButtonGroupProps } from '@mui/material'
 
-function toggleStyles(
-  theme: Theme,
-  selectedColor: 'primary' | 'success' = 'success'
-) {
-  const base = theme.palette.secondary
-  const selected = theme.palette[selectedColor]
+// The selected fill suits dark text and white icons. It is dark on hover, for
+// the buttons that turn their text white then.
+function toggleStyles({ palette }: Theme) {
+  const {
+    contentNormal,
+    contentLight,
+    brand500,
+    neutral400,
+    neutral900,
+    text,
+  } = palette
   return {
-    '&': { backgroundColor: base.main, color: base.contrastText },
-    '&:hover': { backgroundColor: base.dark },
+    '&': { backgroundColor: contentNormal.main, color: text.secondary },
+    '&:hover': { backgroundColor: contentLight.main },
     '&.Mui-selected': {
-      backgroundColor: selected.main,
-      color: selected.contrastText,
+      backgroundColor: neutral400.main,
+      color: neutral900.main,
     },
-    '&.Mui-selected:hover': { backgroundColor: selected.dark },
-    '&.Mui-disabled': { backgroundColor: base.dark },
-    '&.Mui-selected.Mui-disabled': { backgroundColor: selected.dark },
+    '&.Mui-selected:hover': {
+      backgroundColor: brand500.main,
+      color: text.primary,
+    },
+    '&.Mui-disabled': { opacity: 0.5 },
   }
 }
 
 export const SolidToggleButtonGroup = styled(ToggleButtonGroup)(
   ({ theme }) => ({
     '& .MuiToggleButtonGroup-grouped': toggleStyles(theme),
-    '& .MuiToggleButtonGroup-grouped:hover': {
-      transition: 'background-color 0.25s ease',
-    },
   })
 )
 
 export const SolidColoredToggleButton = styled(ToggleButton, {
   shouldForwardProp: (prop) => prop !== 'selectedColor',
-})<{ selectedColor?: 'primary' | 'success' }>(({ theme, selectedColor }) =>
-  toggleStyles(theme, selectedColor)
+})<{ selectedColor?: 'primary' | 'success' }>(({ theme }) =>
+  toggleStyles(theme)
 )

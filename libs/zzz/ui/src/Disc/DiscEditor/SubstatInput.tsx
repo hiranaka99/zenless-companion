@@ -1,30 +1,21 @@
-import type { SliderProps } from '@mui/material'
-import {
-  ListItemIcon,
-  ListItemText,
-  MenuItem,
-  Slider,
-  Stack,
-  Typography,
-} from '@mui/material'
-import {
-  CardThemed,
-  ColorText,
-  DropdownButton,
-} from '@zenless-companion/common/ui'
-import { getUnitStr, range, valueString } from '@zenless-companion/common/util'
-import type { DiscRarityKey } from '@zenless-companion/zzz/consts'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import type {
+  DiscRarityKey,
+  DiscSubStatKey,
+} from '@zenless-companion/zzz/consts'
 import {
   allDiscSubStatKeys,
   discSubstatRollData,
   getDiscSubStatBaseVal,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { RangeSlider } from '@zenless-companion/zzz/kit/range-slider'
 import type { ISubstat } from '@zenless-companion/zzz/schema'
 import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StatDisplay } from '../../Character'
+import { StatDisplay } from '../../Character/StatDisplay'
+import { GearMenu } from '../../Components/GearMenu'
 
 export default function SubstatInput({
   rarity,
@@ -44,161 +35,98 @@ export default function SubstatInput({
   const isEnabled = index === 0 || disc.substats?.[index - 1]?.key !== undefined
 
   return (
-    <Stack
-      direction="row"
-      sx={{
-        gap: 1,
-        alignItems: 'center',
-        '@container (max-width: 430px)': {
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) 2em 4em',
-        },
-      }}
-    >
-      <DropdownButton
-        focusMenu
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+      <GearMenu<DiscSubStatKey | ''>
         id={labelId}
-        title={
-          key ? (
-            <StatDisplay statKey={key} showPercent disableIcon />
-          ) : (
-            t('editor.substat.substatFormat', { value: index + 1 })
-          )
-        }
         disabled={!mainStatKey || !isEnabled}
-        color={key ? 'success' : 'primary'}
-        sx={{
-          width: '13em',
-          '@container (max-width: 430px)': { width: '100%', px: 1 },
-        }}
-      >
-        {() => [
-          key && (
-            <MenuItem key="clear" onClick={() => setSubstat(index)}>
-              {t('editor.substat.noSubstat')}
-            </MenuItem>
-          ),
+        value={key || undefined}
+        onSelect={(key) =>
+          setSubstat(index, key ? { key, upgrades: 1 } : undefined)
+        }
+        choices={[
+          ...(key
+            ? [{ value: '' as const, label: t('editor.substat.noSubstat') }]
+            : []),
           ...allDiscSubStatKeys
             .filter((key) => mainStatKey !== key)
-            .map((k) => (
-              <MenuItem
-                key={k}
-                selected={key === k}
-                disabled={key === k}
-                onClick={() => setSubstat(index, { key: k, upgrades: 1 })}
-              >
-                <ListItemIcon>
-                  <StatIcon statKey={k} />
-                </ListItemIcon>
-                <ListItemText>
-                  <StatDisplay statKey={k} showPercent disableIcon />
-                </ListItemText>
-              </MenuItem>
-            )),
+            .map((key) => ({
+              value: key,
+              label: (
+                <span className="flex items-center gap-2">
+                  <StatIcon statKey={key} />
+                  <StatDisplay statKey={key} showPercent disableIcon />
+                </span>
+              ),
+            })),
         ]}
-      </DropdownButton>
-      <CardThemed
-        bgt="light"
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          overflow: 'visible',
-          height: '100%',
-          width: '2em',
-        }}
+        className="w-full"
       >
-        {!!upgrades && (
-          <ColorText color={upgrades > 1 ? 'warning' : 'inherit'}>
-            +{upgrades - 1}
-          </ColorText>
+        {key ? (
+          <StatDisplay statKey={key} showPercent disableIcon />
+        ) : (
+          t('editor.substat.substatFormat', { value: index + 1 })
         )}
-      </CardThemed>
-      <CardThemed
-        sx={{
-          flexGrow: 1,
-          '@container (max-width: 430px)': {
-            gridRow: 2,
-            gridColumn: '1 / -1',
-          },
-          px: 2,
-          display: 'flex',
-          alignItems: 'center',
-          overflow: 'visible',
-          height: '100%',
-        }}
-      >
-        <SliderWrapper
+      </GearMenu>
+      {key && (
+        <Rolls
           labelId={labelId}
-          key={upgrades}
           value={upgrades}
           max={discSubstatRollData[rarity].numUpgrades + 1}
-          setValue={(v) => {
-            key && setSubstat(index, { key, upgrades: v })
-          }}
-          disabled={!key}
-          valueLabelFormat={(v) =>
-            key
-              ? valueString(
-                  v * getDiscSubStatBaseVal(key, rarity),
-                  getUnitStr(key)
-                )
-              : ''
+          onChange={(upgrades) => setSubstat(index, { key, upgrades })}
+          format={(rolls) =>
+            valueString(
+              rolls * getDiscSubStatBaseVal(key, rarity),
+              getUnitStr(key)
+            )
           }
         />
-      </CardThemed>
-      <CardThemed
-        bgt="light"
-        sx={{
-          px: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'visible',
-          height: '100%',
-          width: '4em',
-        }}
-      >
-        <Typography>
-          {key &&
-            valueString(
-              (upgrades || 1) * getDiscSubStatBaseVal(key, rarity),
-              getUnitStr(key)
-            )}
-        </Typography>
-      </CardThemed>
-    </Stack>
+      )}
+    </div>
   )
 }
-function SliderWrapper({
+
+/** How often a substat went up, and the value that gives. */
+function Rolls({
   labelId,
   value,
-  setValue,
   max,
-  disabled,
-  valueLabelFormat,
+  onChange,
+  format,
 }: {
   labelId: string
   value: number
-  setValue: (v: number) => void
   max: number
-  disabled: boolean
-  valueLabelFormat: SliderProps['valueLabelFormat']
+  onChange: (value: number) => void
+  format: (value: number) => string
 }) {
-  const [innerValue, setInnerValue] = useState(value)
+  // Keep the thumb's position local until the drag ends.
+  const [drag, setDrag] = useState<number>()
+  const rolls = drag ?? Math.max(1, value)
   return (
-    <Slider
-      aria-labelledby={labelId}
-      value={innerValue}
-      step={null}
-      disabled={disabled}
-      marks={range(1, max).map((value) => ({ value }))}
-      min={1}
-      max={max}
-      onChange={(_e, v) => setInnerValue(v)}
-      onChangeCommitted={(_e, v) => setValue(v)}
-      valueLabelDisplay="auto"
-      valueLabelFormat={valueLabelFormat}
-    />
+    <>
+      <div className="max-sm:order-1 max-sm:col-span-2 max-sm:px-2.5">
+        <RangeSlider
+          thumbs={[
+            { 'aria-labelledby': labelId, 'aria-valuetext': format(rolls) },
+          ]}
+          value={[rolls]}
+          min={1}
+          max={max}
+          onValueChange={([rolls]) => setDrag(rolls)}
+          onValueCommit={([rolls]) => {
+            setDrag(undefined)
+            onChange(rolls)
+          }}
+        />
+      </div>
+      <div className="flex justify-end tabular-nums">
+        <span className="min-w-12 text-right font-semibold text-heading">
+          {format(rolls)}
+        </span>
+        <span className="w-7 text-right text-positive">
+          {rolls > 1 && `+${rolls - 1}`}
+        </span>
+      </div>
+    </>
   )
 }

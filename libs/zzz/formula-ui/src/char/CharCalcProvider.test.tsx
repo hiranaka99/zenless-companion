@@ -45,7 +45,7 @@ import {
   useEffect,
   useState,
 } from 'react'
-import { expect, it, vi } from 'vitest'
+import { expect, it, onTestFinished, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
 import aria from '../../../dm-localization/assets/locales/en/char_Aria_gen.json'
@@ -61,7 +61,12 @@ import yidhariLabels from '../../../localization/assets/locales/en/char_Yidhari.
 import zhaoLabels from '../../../localization/assets/locales/en/char_Zhao.json'
 import sheetLabels from '../../../localization/assets/locales/en/sheet.json'
 import { refFromJoinedRow } from '../catalogListing'
-import { addSourceNames, hitTag, openRenderedPanel } from '../formulaTestUtils'
+import {
+  addSourceNames,
+  hitTag,
+  openRenderedPanel,
+  stubLongText,
+} from '../formulaTestUtils'
 import {
   ResolvedOptTargetProvider,
   useCharCatalogRows,
@@ -972,6 +977,11 @@ it('does not turn unsupported saved choices into Lumiflux Tint or Ultimate Abloo
 it('hovers a collapsed description without a React commit and still expands on click', async () => {
   await loadTeamSheets(['Anby'], [])
   const { wrapper } = setup()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  stubLongText()
   const onRender = vi.fn()
   const view = render(
     <Profiler id="description" onRender={onRender}>
@@ -987,7 +997,10 @@ it('hovers a collapsed description without a React commit and still expands on c
   fireEvent.mouseOver(text)
   fireEvent.mouseOut(text)
   expect(onRender).not.toHaveBeenCalled()
-  fireEvent.click(text)
+  const toggle = view.getByRole('button', { name: 'Full text' })
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
   expect(onRender).toHaveBeenCalled()
 })
 
@@ -1030,17 +1043,17 @@ it('highlights matching stats across gear and the stat list without a React comm
   const percent = container.querySelector('[data-stat="atk_"]')!
   const hp = container.querySelector('[data-stat="hp"]')!
   const highlight = (el: Element) =>
-    getComputedStyle(el).getPropertyValue('--stat-highlight')
+    getComputedStyle(el).backgroundColor === 'rgba(200, 200, 200, 0.2)'
   onRender.mockClear()
   fireEvent.mouseOver(percent)
-  for (const row of Array.from(attack)) expect(highlight(row)).toBeTruthy()
-  expect(highlight(hp)).toBe('')
+  for (const row of Array.from(attack)) expect(highlight(row)).toBe(true)
+  expect(highlight(hp)).toBe(false)
   fireEvent.mouseOut(percent)
-  expect(highlight(attack[0])).toBe('')
+  expect(highlight(attack[0])).toBe(false)
   fireEvent.mouseOver(attack[2])
-  expect(highlight(percent)).toBeTruthy()
+  expect(highlight(percent)).toBe(true)
   fireEvent.mouseOut(attack[2])
-  expect(highlight(percent)).toBe('')
+  expect(highlight(percent)).toBe(false)
   expect(onRender).not.toHaveBeenCalled()
 })
 

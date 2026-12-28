@@ -1,8 +1,9 @@
-import { Box, FormControlLabel, Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
-import { MindscapesSwitch, ZCard } from '../Components'
 import { MindscapeTooltip } from '../GameTooltip'
+
+const mindscapes = [1, 2, 3, 4, 5, 6] as const
 
 export function CharacterCompactMindscapeSelector({
   characterKey,
@@ -14,70 +15,44 @@ export function CharacterCompactMindscapeSelector({
   setMindscape: (mindscape: number) => void
 }) {
   const { t } = useTranslation('page_characters')
-
+  const title = t('mindscapeTitle')
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 2,
-        justifyContent: 'center',
-      }}
-    >
-      {([1, 2, 3, 4, 5, 6] as const).map((i) => (
-        <MindscapeTooltip key={i} characterKey={characterKey} mindscape={i}>
-          <ZCard sx={{ position: 'relative', borderRadius: '40px' }}>
-            <FormControlLabel
-              control={
-                <MindscapesSwitch
-                  checked={mindscape >= i}
-                  onChange={() => setMindscape(i === mindscape ? i - 1 : i)}
-                />
-              }
-              label={
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: 9,
-                    left: mindscape >= i ? 75 : 16,
-                    transition: 'left 150ms cubic-bezier(0.4, 0, 0.2, 1) 0ms',
-                    textAlign: 'center',
-                  }}
-                >
-                  <Typography
-                    variant={'subtitle1'}
-                    sx={(theme) => ({
-                      fontWeight: 900,
-                      color:
-                        mindscape >= i
-                          ? theme.palette.mindscapeActive.main
-                          : theme.palette.mindscapeInactive.main,
-                    })}
-                  >
-                    {t('mindscape', { level: i })}
-                  </Typography>
-                  <Typography
-                    variant={'subtitle2'}
-                    sx={(theme) => ({
-                      lineHeight: 0.2,
-                      fontWeight: 900,
-                      color:
-                        mindscape >= i
-                          ? theme.palette.mindscapeActive.main
-                          : theme.palette.mindscapeInactive.main,
-                    })}
-                  >
-                    {t('mindscapeTitle')}
-                  </Typography>
-                </Box>
-              }
-              sx={{
-                margin: 0,
-              }}
-            />
-          </ZCard>
-        </MindscapeTooltip>
-      ))}
-    </Box>
+    // biome-ignore lint/a11y/useSemanticElements: a fieldset can't lay out its legend
+    <div role="group" aria-label={title} className="flex flex-col gap-1.5">
+      <span aria-hidden className="text-muted-foreground text-sm">
+        {title}
+      </span>
+      <div className="flex gap-1">
+        {mindscapes.map((level) => {
+          const reached = mindscape >= level
+          const name = t('mindscape', { level })
+          return (
+            <MindscapeTooltip
+              key={level}
+              characterKey={characterKey}
+              mindscape={level}
+            >
+              <button
+                type="button"
+                role="switch"
+                aria-checked={reached}
+                aria-label={`${name} ${title}`}
+                onClick={() =>
+                  setMindscape(level === mindscape ? level - 1 : level)
+                }
+                className={cn(
+                  'h-11 w-11 rounded-md border font-medium text-[0.9375rem] outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-60',
+                  reached
+                    ? 'border-foreground bg-foreground text-primary-foreground'
+                    : 'border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                )}
+              >
+                {name}
+              </button>
+            </MindscapeTooltip>
+          )
+        })}
+      </div>
+    </div>
   )
 }

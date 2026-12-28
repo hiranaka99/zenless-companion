@@ -1,15 +1,17 @@
 {
   "inventory": "Inventory",
   "storage": {
-    "title": "Storage Usage",
-    "info": "Zenless Companion stores your databases in your browser. The active database uses extra space for a working copy. If you approach the 5 MB storage limit, changes may fail to save or data may be lost without warning.",
-    "warning": "You are near the local storage limit, data may fail to save or may get erased without warning.",
-    "category": "Category",
-    "size": "Space Used",
-    "activeZo": "Active database",
-    "zoDb1": "Database 1",
-    "zoDb2": "Database 2",
-    "zoDb3": "Database 3",
-    "zoDb4": "Database 4"
+    "title": "Storage",
+    "info": "Your databases are stored in this browser, which has room for about 5 MB. The database in use needs extra space for a working copy. Near the limit, changes may not be saved.",
+    "warning": "Storage is almost full. Changes may not be saved. Download your databases, then delete one you no longer need.",
+    "category": "Database",
+    "size": "Size",
+    "activeZo": "Working copy",
+    "zoDb1": "Slot 1",
+    "zoDb2": "Slot 2",
+    "zoDb3": "Slot 3",
+    "zoDb4": "Slot 4",
+    "used": "{{used}} MB of {{limit}} MB used",
+    "row": "{{size}} MB"
   }
 }

@@ -1,7 +1,4 @@
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, Button, Stack, Typography } from '@mui/material'
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
 import type { BuildGear } from '@zenless-companion/zzz/db'
@@ -14,7 +11,10 @@ import {
   useResolvedOptTarget,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { EquipGrid } from '@zenless-companion/zzz/ui/character'
+import { cn } from 'cn'
+import { ChevronDownIcon } from 'lucide-react'
 import { memo, startTransition, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
@@ -66,25 +66,31 @@ const BuildComparison = memo(function BuildComparison({
   )
   return (
     <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
-      <Stack spacing={1} sx={{ overflowWrap: 'anywhere' }}>
+      <div className="flex flex-col items-start gap-4 [overflow-wrap:anywhere]">
         <ChangedStats equipped={equipped} pinned={pinned?.name} />
         <Button
-          variant="outlined"
+          variant="outline"
           aria-label={t('buildCalculationSheet', { name })}
           aria-expanded={showSheet}
-          endIcon={showSheet ? <ExpandLessIcon /> : <ExpandMoreIcon />}
           onClick={() => startTransition(() => setShowSheet((shown) => !shown))}
-          sx={{ alignSelf: 'flex-start', minHeight: 44 }}
+          className="h-11 md:h-9"
         >
           {t('fullCalculationSheet')}
+          <ChevronDownIcon
+            className={cn('transition-transform', showSheet && 'rotate-180')}
+          />
         </Button>
         {showSheet && (
           <CompareCalcContext.Provider value={compare}>
-            <CharStatsDisplay />
+            <div className="w-full">
+              <CharStatsDisplay />
+            </div>
           </CompareCalcContext.Provider>
         )}
-        <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
-      </Stack>
+        <div className="w-full">
+          <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
+        </div>
+      </div>
     </BuildCalcProvider>
   )
 })
@@ -108,58 +114,41 @@ const ChangedStats = memo(function ChangedStats({
     const stat = dimReadForDisplay(row, 'final', ref)
     if (!stat) return []
     const unit = getUnitStr(stat.tag.q ?? '')
-    const before = valueString(equipped.compute(stat.read).val, unit)
-    const after = valueString(calc.compute(stat.read).val, unit)
+    const before = groupedValue(equipped.compute(stat.read).val, unit)
+    const after = groupedValue(calc.compute(stat.read).val, unit)
     return before === after ? [] : [{ tag: stat.tag, before, after }]
   })
   if (!changes.length)
     return (
-      <Typography>
+      <p>
         {pinned
           ? t('noStatChangesVsBuild', { name: pinned })
           : t('noStatChanges')}
-      </Typography>
+      </p>
     )
   return (
-    <Box>
-      <Typography id={titleId} component="p" variant="subtitle2">
+    <div className="w-full">
+      <h4 id={titleId} className="mb-1 font-semibold">
         {pinned
           ? t('changedStatsVsBuild', { name: pinned })
           : t('changedStats')}
-      </Typography>
-      <Box
-        component="ul"
+      </h4>
+      <ul
         aria-labelledby={titleId}
-        sx={{
-          m: 0,
-          p: 0,
-          display: 'grid',
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))',
-          columnGap: 2,
-          fontVariantNumeric: 'tabular-nums',
-        }}
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-x-8"
       >
         {changes.map(({ tag, before, after }) => (
-          <Typography
+          <li
             key={tag.q}
-            component="li"
-            variant="body2"
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              columnGap: 1,
-              py: 0.5,
-            }}
+            className="flex flex-wrap justify-between gap-x-2 border-t py-1.5"
           >
             <TagTitle tag={tag} />
             <span>
               {before} → <strong>{after}</strong>
             </span>
-          </Typography>
+          </li>
         ))}
-      </Box>
-    </Box>
+      </ul>
+    </div>
   )
 })

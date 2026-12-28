@@ -1,31 +1,13 @@
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import RefreshIcon from '@mui/icons-material/Refresh'
-import {
-  Alert,
-  Box,
-  Button,
-  CardContent,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material'
-import {
-  useDataManagerBase,
-  useDataManagerValues,
-} from '@zenless-companion/common/database-ui'
-import { useStableValue } from '@zenless-companion/common/react-util'
-import { CardThemed } from '@zenless-companion/common/ui'
-import { valueString } from '@zenless-companion/common/util'
+import { useDataManagerBase } from '@zenless-companion/common/database-ui'
+import { groupedValue } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
-import { createOptConfig } from '@zenless-companion/zzz/db'
+import { wornGear } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
   useOutdated,
-  useProtectedAgents,
   useTargetSetting,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
@@ -43,24 +25,19 @@ import {
   TeamEntriesContext,
   targetFrames,
   targetMetricKey,
+  targetUnit,
   useEquippedOptTargetValue,
   useLuminizeTargetNotices,
   useResolvedOptTarget,
   useSetupOwner,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
-import {
-  getEligibleEquipment,
-  getEquipmentFilters,
-} from '@zenless-companion/zzz/solver'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Progress } from '@zenless-companion/zzz/kit/progress'
 import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
+import { cn } from 'cn'
+import { ChevronDownIcon, RotateCcwIcon } from 'lucide-react'
 import {
-  BuildsSelector,
-  defaultWorkerCount,
-  WorkerSelector,
-} from '@zenless-companion/zzz/ui/components'
-import {
-  type ReactNode,
   type RefObject,
   useContext,
   useEffect,
@@ -73,7 +50,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { activeConditionals, countDiscSets } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
-import { focusSearchControls, searchControlsId } from '../optimizeSections'
+import { focusSearchControls } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
 import { TargetTile } from '../TargetTile'
@@ -84,40 +61,32 @@ import {
   useTargetId,
 } from '../targetChoice'
 import { useSearch, useSearchState } from '../useSearch'
+import { GearArt, GearNames, useWornPieces } from './BuildGear'
 import { BuildLists } from './BuildLists'
-import { DiscFilter } from './DiscFilter'
+import { CurrentKeyStats } from './BuildSummary'
 import { EquipConfirmation } from './EquipBuild'
 import { GearEffectWarning } from './GearEffect'
 import { HitWarnings } from './HitWarnings'
+import { Notice } from './Notice'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { compactCount, LongSearchWarning } from './SearchSize'
-import { SecondStatCard, useSecondStat } from './SecondStat'
-import { StatFilterCard } from './StatFilterCard'
+import { useSecondStat } from './SecondStat'
+import { useWorkers } from './settings'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
-import { WengineFilter } from './WengineFilter'
+import { useOptConfigId, useSearchedGear } from './useSearchedGear'
 import { WhatWouldHelp } from './WhatWouldHelp'
 
 type OptimizeProps = {
   active: boolean
-  buildsHeading: ReactNode
   targetRef: RefObject<OptTargetHandle | null>
   openSetup: (section: string) => void
 }
 
 export function Optimize(props: OptimizeProps) {
-  const { key: characterKey } = useCharacterContext()!
-  const { database } = useDatabaseContext()
   const running = useSearchState((state) => state.status === 'running')
-  const optConfigId = useTeamSlice(
-    characterKey,
-    (team) => team.teammates[0].optConfigId
-  )
-
-  useEffect(() => {
-    if (!optConfigId) createOptConfig(database, characterKey)
-  }, [optConfigId, characterKey, database])
+  const optConfigId = useOptConfigId()
   // The page says why, and nothing here would be about the chosen target.
   const { issue } = useContext(TargetChoiceContext)
 
@@ -126,21 +95,16 @@ export function Optimize(props: OptimizeProps) {
     <OptConfigProvider optConfigId={optConfigId}>
       {/* A running search has to hear about edits, also from the Setup tab. */}
       <TabContent active={props.active || running}>
-        <OptimizeWrapper
-          buildsHeading={props.buildsHeading}
-          targetRef={props.targetRef}
-          openSetup={props.openSetup}
-        />
+        <Results targetRef={props.targetRef} openSetup={props.openSetup} />
       </TabContent>
     </OptConfigProvider>
   )
 }
 
-function OptimizeWrapper({
-  buildsHeading,
+function Results({
   targetRef,
   openSetup,
-}: Omit<OptimizeProps, 'active'>) {
+}: Pick<OptimizeProps, 'targetRef' | 'openSetup'>) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen', 'ui'])
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -167,35 +131,13 @@ function OptimizeWrapper({
   const perfectPitch = hits.filter(
     ({ ref }) => ref?.sheet === 'Aria' && ref.name === 'perfectPitchAbloomDmg'
   )
-  const [numWorkers, setNumWorkers] = useState(defaultWorkerCount)
-  const discFilters = useRef<HTMLButtonElement>(null)
-  const discConditionals = useRef<HTMLButtonElement>(null)
-  const wengineFilters = useRef<HTMLButtonElement>(null)
+  const numWorkers = useWorkers()
   const { optConfig, optConfigId } = useContext(OptConfigContext)
-  const discs = useDataManagerValues(database.discs)
-  const wengines = useDataManagerValues(database.wengines)
-  const protectedAgents = useProtectedAgents()
-  const keepsGear = useMemo(
-    () => [...team.members, ...protectedAgents],
-    [team.members, protectedAgents]
-  )
+  const gear = useSearchedGear()
+  const { discsBySlot, wengines: filteredWengines } = gear.eligible
   const generatedBuildList = useDataManagerBase(
     database.generatedBuildList,
     optConfig.generatedBuildListId ?? ''
-  )
-  // Validation clones arrays on every config edit. Set rules and stat limits
-  // don't change which pieces are available, or their counts in the modals.
-  const equipmentFilters = useStableValue(getEquipmentFilters(optConfig))
-  const { discsBySlot, wengines: filteredWengines } = useMemo(
-    () =>
-      getEligibleEquipment(
-        characterKey,
-        keepsGear,
-        equipmentFilters,
-        discs,
-        wengines
-      ),
-    [characterKey, keepsGear, equipmentFilters, discs, wengines]
   )
   const target = useMemo(
     () => targetFrames(resolvedTarget, filteredWengines, characterKey),
@@ -209,10 +151,9 @@ function OptimizeWrapper({
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
     [filteredWengines]
   )
-  const discSets = useMemo(() => countDiscSets(discsBySlot), [discsBySlot])
-  const setConditionals = discSets.conditionalSets.size > 0
-  const missingSlots = allDiscSlotKeys.filter(
-    (slot) => !discsBySlot[slot].length
+  const setConditionals = useMemo(
+    () => countDiscSets(discsBySlot).conditionalSets.size > 0,
+    [discsBySlot]
   )
   const targetId = useTargetId()
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
@@ -240,7 +181,7 @@ function OptimizeWrapper({
       team,
       wengines: filteredWengines,
       discsBySlot,
-      protectedAgents,
+      protectedAgents: gear.protectedAgents,
       numWorkers,
       calc,
       hits: resolvedTarget.list,
@@ -271,196 +212,176 @@ function OptimizeWrapper({
     })
   }, [results])
 
-  return (
-    <>
-      {/* The Setup tab has the one for the Agent's own target. */}
-      {targetAgent && <TargetTile />}
-      <CardThemed
-        id={searchControlsId}
-        tabIndex={-1}
-        role="region"
-        aria-label={t('searchControls')}
-        sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
-      >
-        <CardContent>
-          <Stack spacing={1}>
-            <Box
-              sx={{
-                display: 'flex',
-                gap: 1,
-                flexWrap: 'wrap',
-                '& .MuiPaper-root': { flexGrow: 1 },
-              }}
-            >
-              <StatFilterCard />
-              {targetAgent && <SecondStatCard agent={targetAgent} />}
-              <WengineFilter
-                wengines={filteredWengines}
-                keepsGear={keepsGear}
-                opener={wengineFilters}
-              />
-              <DiscFilter
-                discSets={discSets}
-                discsBySlot={discsBySlot}
-                opener={discFilters}
-                conditionalsOpener={discConditionals}
-              />
-            </Box>
+  const running = status === 'running'
+  const targetMessage =
+    !available && luminizeNotices.showSourceStatus ? (
+      <SetupOwnerTag>
+        <OrdinaryLuminizeStatus />
+      </SetupOwnerTag>
+    ) : !available && perfectPitch.length ? (
+      <SetupOwnerTag>
+        <AriaAbloomStatus />
+      </SetupOwnerTag>
+    ) : !available || !calc ? (
+      targetAgent ? (
+        t('targetAgent.unavailable', {
+          agent: t(`charNames_gen:${targetAgent}`),
+        })
+      ) : (
+        t(ref ? 'inactiveTarget' : 'missingTarget')
+      )
+    ) : null
 
-            {/* `HitWarnings` has the source of an unavailable one of several
-                hits, and the requirements below that of a whole target. */}
-            {!!perfectPitch.length &&
-              perfectPitch.every(({ available }) => available) && (
-                <SetupOwnerTag>
-                  <AriaAbloomStatus />
-                </SetupOwnerTag>
-              )}
-            {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
-            {missingInput && (
-              <SearchRequirements
-                targetRef={targetRef}
-                targetMessage={
-                  !available && luminizeNotices.showSourceStatus ? (
-                    <SetupOwnerTag>
-                      <OrdinaryLuminizeStatus />
-                    </SetupOwnerTag>
-                  ) : !available && perfectPitch.length ? (
-                    <SetupOwnerTag>
-                      <AriaAbloomStatus />
-                    </SetupOwnerTag>
-                  ) : !available || !calc ? (
-                    targetAgent ? (
-                      t('targetAgent.unavailable', {
-                        agent: t(`charNames_gen:${targetAgent}`),
-                      })
-                    ) : (
-                      t(ref ? 'inactiveTarget' : 'missingTarget')
-                    )
-                  ) : null
-                }
-                missingWengine={!filteredWengines.length}
-                missingSlots={missingSlots}
-                squad={team.members}
-                keepsGear={keepsGear}
-                discs={discs}
-                wengines={wengines}
-                discFilters={discFilters}
-                wengineFilters={wengineFilters}
-              />
-            )}
-            {zeroTarget && (
-              <Alert severity="warning">
-                {t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}
-              </Alert>
-            )}
-            <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
-            {targetAgent && target && !missingInput && !zeroExplained && (
-              <GearEffectWarning
-                key={targetId}
-                agent={targetAgent}
-                target={target}
-                filters={optConfig}
-                wengines={filteredWengines}
-                discsBySlot={discsBySlot}
-                openSetConditionals={
-                  setConditionals
-                    ? () => discConditionals.current?.click()
-                    : undefined
-                }
-              />
-            )}
-            {status !== 'running' && several && (
-              <Typography variant="body2" color="textSecondary">
-                {t('severalHitsSlower')}
-              </Typography>
-            )}
-            {status !== 'running' && (
-              <LongSearchWarning
-                wengines={filteredWengines}
-                discsBySlot={discsBySlot}
-              />
-            )}
-            {failure && !(outdated && failure === 'searchSaveFailed') && (
-              <Alert
-                severity="error"
-                action={
-                  failure === 'searchLoadFailed' && (
-                    <Button
-                      color="inherit"
-                      size="small"
-                      startIcon={<RefreshIcon />}
-                      onClick={() => location.reload()}
-                    >
-                      {t('ui:error.reload')}
-                    </Button>
-                  )
-                }
-              >
-                {t(failure)}
-              </Alert>
-            )}
-            <Box
-              sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                justifyContent: 'flex-end',
-                gap: 1,
-              }}
-            >
-              <SearchAssumptions
-                critMode={hitMode}
-                conditionals={conditionals}
-                bangboo={bangboo}
-                wengineConditionals={wengineConditionals}
-                setConditionals={setConditionals}
-                openSetup={openSetup}
-                openHits={() => targetRef.current?.click()}
-                wengineOpener={wengineFilters}
-                discOpener={discConditionals}
-              />
-              <WorkerSelector
-                numWorkers={numWorkers}
-                setNumWorkers={setNumWorkers}
-              />
-              <BuildsSelector
-                maxBuildsToShow={optConfig.maxBuildsToShow}
-                optConfigId={optConfigId}
-              />
-            </Box>
-            <ProgressIndicator />
-          </Stack>
-        </CardContent>
-      </CardThemed>
-      <UpgradeCandidates targetRef={targetRef} openSetup={openSetup} />
-      <WhatWouldHelp targetRef={targetRef} openSetup={openSetup} />
-      {buildsHeading}
-      <EquipConfirmation builds={generatedBuildList?.builds} />
-      {current && results && (
-        <Box
-          ref={summary}
-          sx={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
-        >
-          <SearchSummary {...results} />
-        </Box>
-      )}
-      <BuildLists
-        current={current}
-        results={showResults ? generatedBuildList : undefined}
+  return (
+    <div className="flex min-w-0 flex-col gap-10">
+      <section
+        aria-label={t(showResults ? 'results.best' : 'results.yourGear')}
+        className="flex flex-col gap-4"
       >
-        {(!ref || available) &&
-          (current ? (
-            <NoMatchingBuilds discFilters={discFilters} limits={limits} />
-          ) : (
-            status !== 'running' &&
-            !failure && (
-              <Typography aria-live="polite">
-                {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
-              </Typography>
-            )
-          ))}
-      </BuildLists>
-    </>
+        {/* The Setup tab has the one for the Agent's own target. */}
+        {targetAgent && <TargetTile />}
+        <div
+          ref={summary}
+          className="flex flex-wrap items-baseline gap-x-4"
+          style={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+        >
+          <h2 className="font-display text-[2.75rem] text-heading leading-none">
+            {t(showResults ? 'results.best' : 'results.yourGear')}
+          </h2>
+          {current && results && <SearchSummary {...results} />}
+        </div>
+        {/* `HitWarnings` has the source of an unavailable one of several
+            hits, and the requirements below that of a whole target. */}
+        {!!perfectPitch.length &&
+          perfectPitch.every(({ available }) => available) && (
+            <SetupOwnerTag>
+              <AriaAbloomStatus />
+            </SetupOwnerTag>
+          )}
+        {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
+        {missingInput && (
+          <SearchRequirements
+            targetRef={targetRef}
+            targetMessage={targetMessage}
+            squad={team.members}
+            gear={gear}
+          />
+        )}
+        {zeroTarget && (
+          <Notice>{t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}</Notice>
+        )}
+        <HitWarnings sourceStatus={luminizeNotices.showSourceStatus} />
+        {targetAgent && target && !missingInput && !zeroExplained && (
+          <GearEffectWarning
+            key={targetId}
+            agent={targetAgent}
+            target={target}
+            filters={optConfig}
+            wengines={filteredWengines}
+            discsBySlot={discsBySlot}
+            setConditionals={setConditionals}
+          />
+        )}
+        {!running && several && (
+          <p className="text-muted-foreground">{t('severalHitsSlower')}</p>
+        )}
+        {!running && (
+          <LongSearchWarning
+            wengines={filteredWengines}
+            discsBySlot={discsBySlot}
+          />
+        )}
+        {failure && !(outdated && failure === 'searchSaveFailed') && (
+          <Notice
+            action={
+              failure === 'searchLoadFailed' && (
+                <Button
+                  variant="outline"
+                  className="h-11 md:h-9"
+                  onClick={() => location.reload()}
+                >
+                  <RotateCcwIcon />
+                  {t('ui:error.reload')}
+                </Button>
+              )
+            }
+          >
+            {t(failure)}
+          </Notice>
+        )}
+        <ProgressIndicator />
+        <EquipConfirmation builds={generatedBuildList?.builds} />
+        <BuildLists
+          current={current}
+          results={showResults ? generatedBuildList : undefined}
+          assumptions={
+            <SearchAssumptions
+              critMode={hitMode}
+              conditionals={conditionals}
+              bangboo={bangboo}
+              wengineConditionals={wengineConditionals}
+              setConditionals={setConditionals}
+              openSetup={openSetup}
+              openHits={() => targetRef.current?.click()}
+            />
+          }
+        >
+          {(!ref || available) &&
+            (current ? (
+              <NoMatchingBuilds limits={limits} />
+            ) : (
+              !running &&
+              !failure && (
+                <p aria-live="polite">
+                  {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
+                </p>
+              )
+            ))}
+          <WornGear />
+        </BuildLists>
+      </section>
+      <div>
+        <UpgradeCandidates targetRef={targetRef} openSetup={openSetup} />
+        <WhatWouldHelp targetRef={targetRef} openSetup={openSetup} />
+      </div>
+    </div>
+  )
+}
+
+/** What a search has to beat, until there are results. */
+function WornGear() {
+  const { t } = useTranslation('page_optimize')
+  const agentMetric = useAgentMetric()
+  const targetAgent = useTargetAgent()
+  const target = useResolvedOptTarget()
+  const value = useEquippedOptTargetValue()
+  const pieces = useWornPieces()
+  const worn = wornGear(useCharacterContext()!)
+  if (!worn.wengineId && !allDiscSlotKeys.some((slot) => worn.discIds[slot]))
+    return <p className="text-muted-foreground">{t('results.noGear')}</p>
+  return (
+    <div className="@container/builds">
+      <div className="flex flex-col gap-4 rounded-xl bg-card px-4 py-5 @3xl/builds:px-6">
+        {value !== undefined && Number.isFinite(value) && (
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <strong className="font-display font-normal text-6xl text-heading leading-[0.9]">
+              {groupedValue(value, targetUnit(target))}
+            </strong>
+            <span className="text-muted-foreground">
+              {agentMetric(
+                t([targetMetricKey(target), 'unknownMetric']),
+                targetAgent
+              )}
+            </span>
+          </p>
+        )}
+        <GearArt {...pieces} />
+        {!targetAgent && <CurrentKeyStats />}
+        <div className="text-muted-foreground text-sm">
+          <GearNames {...pieces} />
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -472,46 +393,39 @@ function SearchSummary({
   const { t } = useTranslation('page_optimize')
   const [expanded, setExpanded] = useState(false)
   return (
-    <Box>
-      <Box
-        sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
+    <>
+      <p role="status">{t('buildsFound', { count })}</p>
+      <Button
+        variant="ghost"
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+        className="-ml-3 h-11 text-muted-foreground md:h-9"
       >
-        <Typography role="status" sx={{ fontWeight: 'bold' }}>
-          {t('buildsFound', { count })}
-        </Typography>
-        <Button
-          variant="text"
-          color="inherit"
-          aria-expanded={expanded}
-          endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-          onClick={() => setExpanded(!expanded)}
-          sx={{ minHeight: 44 }}
-        >
-          {t('searchDetails')}
-        </Button>
-      </Box>
+        {t('searchDetails')}
+        <ChevronDownIcon
+          className={cn('transition-transform', expanded && 'rotate-180')}
+        />
+      </Button>
       {expanded && (
-        <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          <Typography variant="body2">
+        <div className="basis-full pt-2 text-sm">
+          <p>
             <Trans
               t={t}
               i18nKey="computed"
               values={{ total: computed.toLocaleString() }}
             />
-          </Typography>
-          <Typography variant="body2">
+          </p>
+          <p>
             <Trans
               t={t}
               i18nKey="skipped"
               values={{ total: skipped.toLocaleString() }}
             />
-          </Typography>
-          <Typography variant="body2" color="textSecondary">
-            {t('searchDetailsHelp')}
-          </Typography>
-        </Box>
+          </p>
+          <p className="text-muted-foreground">{t('searchDetailsHelp')}</p>
+        </div>
       )}
-    </Box>
+    </>
   )
 }
 
@@ -544,23 +458,15 @@ function RunningProgress() {
   const agent = useTargetAgent()
   const target = useResolvedOptTarget()
   return (
-    <Stack spacing={0.5} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          columnGap: 2,
-          minHeight: { xs: 44, sm: 32 },
-        }}
-      >
+    <div className="flex flex-col gap-3 rounded-xl bg-card px-4 py-5 md:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         {best !== undefined && (
-          <Typography>
+          <p className="[&_strong]:block [&_strong]:font-display [&_strong]:font-normal [&_strong]:text-6xl [&_strong]:text-heading [&_strong]:leading-none">
             <Trans
               t={t}
               i18nKey={agent ? 'bestSoFarFor' : 'bestSoFar'}
               values={{
-                value: valueString(best),
+                value: groupedValue(best),
                 ...(agent && {
                   metric: agentMetric(
                     t([targetMetricKey(target), 'unknownMetric']),
@@ -569,29 +475,12 @@ function RunningProgress() {
                 }),
               }}
             />
-          </Typography>
+          </p>
         )}
-        <Typography variant="body2" sx={{ flexGrow: 1 }}>
-          {progress ? (
-            <Trans
-              t={t}
-              i18nKey="processed"
-              values={{
-                percent: Math.floor(percent),
-                total: compactCount(progress.total),
-              }}
-            />
-          ) : (
-            t('preparingSearch')
-          )}
-          {seconds > 0 && ` · ${t('elapsed', { time: duration(seconds) })}`}
-        </Typography>
         {best !== undefined && (
           <Button
-            variant="outlined"
-            color="inherit"
-            size="small"
-            sx={{ minHeight: { xs: 44, sm: 32 } }}
+            variant="outline"
+            className="h-11 md:h-10"
             onClick={() => {
               search.stop()
               focusSearchControls()
@@ -600,13 +489,30 @@ function RunningProgress() {
             {t('stopSearch')}
           </Button>
         )}
-      </Box>
-      <LinearProgress
+      </div>
+      <Progress
         aria-label={t(progress ? 'searchProgress' : 'preparingSearch')}
-        variant={progress?.total ? 'determinate' : 'indeterminate'}
-        value={progress?.total ? percent : undefined}
-        sx={{ height: 8, borderRadius: '4px' }}
+        value={progress?.total ? percent : null}
+        className={cn(
+          'motion-reduce:*:transition-none',
+          !progress?.total && 'animate-pulse motion-reduce:animate-none'
+        )}
       />
-    </Stack>
+      <p className="text-muted-foreground">
+        {progress ? (
+          <Trans
+            t={t}
+            i18nKey="processed"
+            values={{
+              percent: Math.floor(percent),
+              total: compactCount(progress.total),
+            }}
+          />
+        ) : (
+          t('preparingSearch')
+        )}
+        {seconds > 0 && ` · ${t('elapsed', { time: duration(seconds) })}`}
+      </p>
+    </div>
   )
 }

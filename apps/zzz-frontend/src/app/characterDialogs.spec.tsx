@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { type BackendModule, createInstance } from 'i18next'
@@ -6,7 +6,12 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { CharactersRoute } from './CharactersRoute'
-import { renderPage } from './characterTestUtils'
+import {
+  agentLink,
+  agentPage,
+  backToRoster,
+  renderPage,
+} from './characterTestUtils'
 
 async function renderCharacters(namesReady?: Promise<void>) {
   const database = new ZzzDatabase(1, createTestDBStorage())
@@ -34,11 +39,7 @@ async function renderCharacters(namesReady?: Promise<void>) {
   })
   renderPage(database, { translations: i18n, element: <CharactersRoute /> })
   if (!namesReady)
-    await screen.findByRole(
-      'button',
-      { name: 'Add Character' },
-      { timeout: 60000 }
-    )
+    await screen.findByRole('button', { name: 'Add Agent' }, { timeout: 60000 })
   return database
 }
 
@@ -48,103 +49,93 @@ it('announces roster loading while waiting for character names', async () => {
   act(() => {
     database.chars.getOrCreate('Anby')
   })
-  expect(screen.getByRole('status').textContent).toBe('Loading characters…')
+  expect(screen.getByRole('status').textContent).toBe('Loading Agents…')
   await act(async () => resolve())
   expect(
-    await screen.findByRole('button', { name: /Anby/ }, { timeout: 60000 })
+    await screen.findByRole('link', { name: 'Edit Anby' }, { timeout: 60000 })
   ).toBeTruthy()
-  expect(screen.queryByText('Loading characters…')).toBeNull()
+  expect(screen.queryByText('Loading Agents…')).toBeNull()
 })
 
 it.each(['Close', 'Escape'])(
-  'keeps focus in Add Character and returns it to Add on %s',
+  'keeps focus in Add Agent and returns it to Add on %s',
   async (dismiss) => {
     await renderCharacters()
-    const add = screen.getByRole('button', { name: 'Add Character' })
+    const add = screen.getByRole('button', { name: 'Add Agent' })
     function openPicker() {
       fireEvent.click(add)
-      const dialog = screen.getByRole('dialog', { name: 'Add Character' })
+      const dialog = screen.getByRole('dialog', { name: 'Add Agent' })
       const picker = within(dialog)
-      const search = picker.getByRole('textbox', { name: 'Character Name' })
+      const search = picker.getByRole('textbox', { name: 'Agent name' })
       expect(document.activeElement).toBe(search)
       return { dialog, picker, search }
     }
     await act(async () => add.focus())
     const { picker, search } = openPicker()
-    expect(picker.getByRole('heading', { name: 'Add Character' })).toBeTruthy()
+    expect(picker.getByRole('heading', { name: 'Add Agent' })).toBeTruthy()
     await act(async () => {
       if (dismiss === 'Close')
         fireEvent.click(picker.getByRole('button', { name: 'Close' }))
       else fireEvent.keyDown(search, { key: 'Escape' })
     })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(add)
+    await waitFor(() => expect(document.activeElement).toBe(add))
     const reopened = openPicker()
-    await reopened.picker.findByRole('button', { name: /Nicole/ })
+    const candidate = await reopened.picker.findByRole('button', {
+      name: /Nicole/,
+    })
+    await act(async () => candidate.focus())
     await act(async () => add.focus())
     expect(reopened.dialog.contains(document.activeElement)).toBe(true)
   }
 )
 
-it('can close a loading editor without reopening when it finishes', async () => {
+it('can leave a loading page and stays in the roster when it finishes', async () => {
   const database = await renderCharacters()
   act(() => {
     database.chars.getOrCreate('Anby')
   })
-  const card = screen.getByRole('button', { name: /Anby/ })
-  await act(async () => card.focus())
-  fireEvent.click(card)
-  const editor = within(screen.getByRole('dialog', { name: 'Edit Anby' }))
-  expect(editor.getByRole('heading', { name: 'Edit Anby' })).toBeTruthy()
-  expect(editor.getByRole('status').textContent).toMatch(/loading/i)
-  fireEvent.click(editor.getByRole('button', { name: 'Close' }))
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(card)
+  fireEvent.click(agentLink('Anby'))
+  expect(document.activeElement).toBe(agentPage('Anby'))
+  expect(screen.getByRole('status').textContent).toMatch(/loading/i)
+  await backToRoster()
+  expect(document.activeElement).toBe(agentLink('Anby'))
   await act(async () => vi.dynamicImportSettled())
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(card)
+  expect(document.activeElement).toBe(agentLink('Anby'))
 })
 
-it('returns to Add if the original card is removed while editing', async () => {
+it('returns to Add if the Agent is removed while their page is open', async () => {
   const database = await renderCharacters()
   act(() => {
     database.chars.getOrCreate('Anby')
   })
-  const card = screen.getByRole('button', { name: /Anby/ })
-  await act(async () => card.focus())
-  fireEvent.click(card)
-  expect(screen.getByRole('dialog', { name: 'Edit Anby' })).toBeTruthy()
+  fireEvent.click(agentLink('Anby'))
+  agentPage('Anby')
   await act(async () => {
     database.chars.remove('Anby')
   })
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Add Character' })
+    screen.getByRole('button', { name: 'Add Agent' })
   )
 })
 
-it('keeps focus in the editor after selection and returns to Add on close', async () => {
+it('moves focus to the page of an added Agent and to their portrait afterwards', async () => {
   const database = await renderCharacters()
-  const add = screen.getByRole('button', { name: 'Add Character' })
+  const add = screen.getByRole('button', { name: 'Add Agent' })
   await act(async () => add.focus())
   fireEvent.click(add)
-  const picker = within(screen.getByRole('dialog', { name: 'Add Character' }))
+  const picker = within(screen.getByRole('dialog', { name: 'Add Agent' }))
   const candidate = picker.getByRole('button', { name: /Nicole/ })
   await act(async () => candidate.focus())
   fireEvent.click(candidate)
-  const editor = await screen.findByRole('dialog', { name: 'Edit Nicole' })
-  await within(editor).findByRole(
+  await screen.findByRole(
     'button',
-    { name: 'Delete Character' },
+    { name: 'Delete Agent' },
     { timeout: 60000 }
   )
   expect(database.chars.get('Nicole')).toBeDefined()
-  expect(editor.contains(document.activeElement)).toBe(true)
-  await act(async () => {
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
-  })
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Add Character' })
-  )
+  await waitFor(() => expect(document.activeElement).toBe(agentPage('Nicole')))
+  await backToRoster()
+  expect(document.activeElement).toBe(agentLink('Nicole'))
 })

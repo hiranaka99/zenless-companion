@@ -1,13 +1,13 @@
-import AddIcon from '@mui/icons-material/Add'
-import { Box, Button, Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext, useOutdated } from '@zenless-companion/zzz/db-ui'
-import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
-import { EmptyState } from '@zenless-companion/zzz/ui/components'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { useState } from 'react'
+import { PlusIcon } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type NavigateOptions, useNavigate } from 'react-router-dom'
+import { AgentPicker } from './AgentPicker'
 import { chooseAgentState } from './useShownAgent'
 
 /** Goes to the Agent who was picked, and adds them if they are new. */
@@ -22,20 +22,31 @@ export function useChooseAgent() {
   }
 }
 
+function NoAgent({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-5 py-10">
+      <PageHeading>{title}</PageHeading>
+      {children}
+    </div>
+  )
+}
+
 /** Shown when the address names no Agent and there is none to go on to. */
 export function AgentChoice() {
   const { t } = useTranslation('page_optimize')
   const [show, setShow] = useState(true)
   const chooseAgent = useChooseAgent()
   return (
-    <EmptyState title={t('agentChoice.title')}>
-      <Button onClick={() => setShow(true)}>{t('agentChoice.open')}</Button>
-      <CharacterSingleSelectionModal
-        show={show}
-        onHide={() => setShow(false)}
+    <NoAgent title={t('agentChoice.title')}>
+      <Button onClick={() => setShow(true)} className="h-11">
+        {t('agentChoice.open')}
+      </Button>
+      <AgentPicker
+        open={show}
+        onClose={() => setShow(false)}
         onSelect={(key) => chooseAgent(key, { replace: true })}
       />
-    </EmptyState>
+    </NoAgent>
   )
 }
 
@@ -47,35 +58,30 @@ export function AddAgent({ characterKey }: { characterKey: CharacterKey }) {
   const outdated = useOutdated()
   const agent = t(`charNames_gen:${characterKey}`)
   return (
-    <EmptyState title={t('agentChoice.addTitle', { agent })}>
-      <Typography>{t('agentChoice.addText')}</Typography>
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          gap: 1,
-        }}
-      >
+    <NoAgent title={t('agentChoice.addTitle', { agent })}>
+      <p>{t('agentChoice.addText')}</p>
+      <div className="flex flex-wrap gap-2">
         <Button
-          startIcon={<AddIcon />}
           disabled={outdated}
           onClick={() => chooseAgent(characterKey, { replace: true })}
+          className="h-11"
         >
+          <PlusIcon />
           {t('agentChoice.add', { agent })}
         </Button>
         <Button
-          color="secondary"
+          variant="outline"
           onClick={() =>
             navigate(optimizeAddress(), {
               replace: true,
               state: chooseAgentState(),
             })
           }
+          className="h-11"
         >
           {t('agentChoice.other')}
         </Button>
-      </Box>
-    </EmptyState>
+      </div>
+    </NoAgent>
   )
 }

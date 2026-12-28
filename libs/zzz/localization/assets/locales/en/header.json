@@ -1,9 +1,15 @@
 {
   "tabs": {
+    "account": "Account",
     "discs": "Discs",
     "optimize": "Optimize",
     "wengines": "W-Engines",
-    "characters": "Characters",
+    "gear": "Gear",
+    "characters": "Agents",
+    "squads": "Squads",
+    "plan": "Plan",
+    "pulls": "Pulls",
     "settings": "Settings"
-  }
+  },
+  "menu": "Menu"
 }

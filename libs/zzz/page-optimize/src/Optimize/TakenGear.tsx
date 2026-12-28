@@ -1,4 +1,3 @@
-import { Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { type BuildEquipPlan, takenPieces } from '@zenless-companion/zzz/db'
 import { Trans, useTranslation } from 'react-i18next'
@@ -24,12 +23,12 @@ export function TakenGear({ plan }: { plan: BuildEquipPlan | undefined }) {
     )
   })
   return (
-    <Typography variant="body2">
+    <p>
       <Trans
         t={t}
         i18nKey="takesPieces"
         components={{ pieces: <>{pieces}</> }}
       />
-    </Typography>
+    </p>
   )
 }

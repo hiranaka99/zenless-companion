@@ -1,10 +1,10 @@
-import { Box, Button, Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { GeneratedBuildList, SavedBuild } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useSavedBuilds,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
@@ -20,10 +20,13 @@ import { savedBuildName } from './savedBuildName'
 export function BuildLists({
   results,
   current,
+  assumptions,
   children,
 }: {
   results: GeneratedBuildList | undefined
   current: boolean
+  /** What the next search takes for granted. */
+  assumptions: ReactNode
   /** Takes the place of missing results. */
   children: ReactNode
 }) {
@@ -52,6 +55,7 @@ export function BuildLists({
       ) : (
         children
       )}
+      {assumptions}
       <SavedBuilds
         builds={saved}
         pinned={pinned}
@@ -108,22 +112,18 @@ function ComparingWith({
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   return (
-    <Box
-      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
-    >
-      <Typography role="status" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+    <div className="flex flex-wrap items-center gap-3">
+      <p role="status" className="min-w-0 [overflow-wrap:anywhere]">
         {agent
           ? t('comparingWithFor', {
               name,
               agent: t(`charNames_gen:${agent}`),
             })
           : t('comparingWith', { name })}
-      </Typography>
+      </p>
       <Button
-        variant="outlined"
-        color="inherit"
-        size="small"
-        sx={{ minHeight: { xs: 44, sm: 32 } }}
+        variant="outline"
+        className="h-11 md:h-9"
         onClick={() => {
           // This button goes away. Keep the keyboard focus in the lists.
           document
@@ -134,6 +134,6 @@ function ComparingWith({
       >
         {t('compareWithEquipped')}
       </Button>
-    </Box>
+    </div>
   )
 }

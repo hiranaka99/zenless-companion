@@ -19,6 +19,9 @@ import {
 
 const PERCENT_SCALING = 10000
 const FLAT_SCALING = 100
+/** Item IDs with counts. */
+export type Materials = Record<string, number>
+
 type CharacterRawData = {
   id: number
   Icon: string
@@ -63,8 +66,12 @@ type CharacterRawData = {
       Defence: 34
       LevelMax: 20
       LevelMin: 10
+      /** What it takes to promote from here. Empty for the last one. */
+      Materials: Materials
     }
   >
+  /** From each level to the next, starting at level 1. */
+  LevelEXP: number[]
   ExtraLevel: Record<
     string,
     {
@@ -117,10 +124,8 @@ type CharacterRawData = {
           >
         }>
       }>
-      Material: Record<
-        number,
-        { 10?: number; 100112?: number; 100941?: number }
-      >
+      /** By the level to upgrade from. */
+      Material: Record<string, Materials>
     }
   >
   Passive: {
@@ -133,10 +138,8 @@ type CharacterRawData = {
         Potential: number[] // Empty indicates always available. 0 is base kit only. other numbers are enhanced kit only.
       }
     >
-    Material: Record<
-      '1' | '2' | '3' | '4' | '5' | '6',
-      { 10?: number; 100112?: number; 100941?: number }
-    >
+    /** By the level that it unlocks. */
+    Materials: Record<'1' | '2' | '3' | '4' | '5' | '6', Materials>
   }
   Talent: Record<
     '1' | '2' | '3' | '4' | '5' | '6',
@@ -195,6 +198,8 @@ export type CharacterData = {
   mindscapes: CharacterRawData['Talent']
   potential: CharacterRawData['PotentialDetail']
   fairyRecommend: CharacterRawData['FairyRecommend']
+  levelExp: number[]
+  promotionMaterials: Materials[]
   fullname: string
   name: string
 }
@@ -315,6 +320,10 @@ export const getCharactersDetailedJSONData = cached(
             mindscapes: raw.Talent,
             potential: raw.PotentialDetail,
             fairyRecommend: raw.FairyRecommend,
+            levelExp: raw.LevelEXP,
+            promotionMaterials: Object.values(raw.Level).map(
+              ({ Materials }) => Materials
+            ),
           }
           return [name, data]
         }

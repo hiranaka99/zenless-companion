@@ -8,10 +8,10 @@ const notes = 'Release notes from the test'
 export const pages = {
   Home: { path: '/', title: '', shows: (page) => page.getByText(notes) },
   Discs: { path: '/discs', title: 'Discs', shows: button('Add disc') },
-  Characters: {
+  Agents: {
     path: '/characters',
-    title: 'Characters',
-    shows: button('Add Character'),
+    title: 'Agents',
+    shows: button('Add Agent'),
   },
   'W-Engines': {
     path: '/wengines',
@@ -24,10 +24,13 @@ export const pages = {
     title: 'Optimize - Anby',
     shows: button(/Basic Attack: Turbo Volt/),
   },
+  Squads: { path: '/squads', title: 'Squads', shows: heading('Squads') },
+  Plan: { path: '/plan', title: 'Plan', shows: heading('Plan') },
+  Pulls: { path: '/pulls', title: 'Pulls', shows: heading('Pulls') },
   Settings: {
     path: '/settings',
     title: 'Settings',
-    shows: (page) => page.getByText('Current Database'),
+    shows: (page) => page.getByText('In use', { exact: true }),
   },
 } satisfies Record<
   string,
@@ -35,9 +38,15 @@ export const pages = {
 >
 export type PageName = keyof typeof pages
 export const pageNames = Object.keys(pages) as PageName[]
+/** The Discs page leads to W-Engines, so the header only links to Gear once. */
+export const headerPageNames = pageNames.filter((name) => name !== 'W-Engines')
 
 function button(name: string | RegExp) {
   return (page: Page) => page.getByRole('button', { name }).first()
+}
+
+function heading(name: string) {
+  return (page: Page) => page.getByRole('heading', { name, level: 1 })
 }
 
 class Site {
@@ -78,6 +87,8 @@ class Site {
     await this.page
       .getByRole('banner')
       .locator(`a[href="#${pages[name].path}"]`)
+      // The site's name leads to the first page too.
+      .last()
       .click()
     await this.expectShown(name)
   }
@@ -86,9 +97,7 @@ class Site {
   async search() {
     this.visiting = 'Optimize (search)'
     const { page } = this
-    // From Setup, a click before the target is ready would start nothing. This
-    // panel appears once it is known whether a search can start.
-    await page.getByRole('tab', { name: 'Optimize & Builds' }).click()
+    // These settings appear once it is known whether a search can start.
     await expect(
       page.getByRole('region', { name: 'Search controls' })
     ).toBeVisible()

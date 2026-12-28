@@ -47,6 +47,7 @@ import {
   uploadedGear,
 } from './exim'
 import { migrateZOOD } from './migrateZood'
+import { importNamedSquads } from './namedSquadImport'
 import { importSquads } from './squadImport'
 
 type UploadedDisc = UploadedGear<IDisc>
@@ -531,8 +532,10 @@ function applyImport(
         )(db.discs, result)
       importWengines(db.wengines, zood, result)
       importSquads(db, zood, result)
+      importNamedSquads(db, zood)
       result.accountData = db.accountData.receive(zood['accountData'])
       if (result.accountData?.changed) db.dbMeta.markEdited()
+      db.plans.receive(zood['plans'], keepNotInImport)
       db.dataEntries.forEach((de) => de.importZOOD(zood))
     })
   } finally {

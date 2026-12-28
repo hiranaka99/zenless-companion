@@ -1,9 +1,9 @@
-import Refresh from '@mui/icons-material/Refresh'
-import { Alert, Button, useTheme } from '@mui/material'
 import { useOutdated } from '@zenless-companion/zzz/db-ui'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { ReloadButton } from './ReloadButton'
 
 /**
  * Tells the player why this tab stopped saving, until they reload it. Sticks to
@@ -15,11 +15,16 @@ export function OutdatedMessage() {
 
 function Message() {
   const { t } = useTranslation('ui')
-  // Above dialogs, menus and tooltips.
-  const zIndex = useTheme().zIndex.tooltip + 1
   const [layer] = useState(() => document.createElement('div'))
   useLayoutEffect(() => {
-    Object.assign(layer.style, { position: 'sticky', bottom: '0', zIndex })
+    Object.assign(layer.style, {
+      position: 'sticky',
+      bottom: '0',
+      // Above dialogs, menus and tooltips.
+      zIndex: '100',
+      // An open dialog turns off the pointer for the rest of the body.
+      pointerEvents: 'auto',
+    })
     document.body.append(layer)
     // An open dialog hides everything else in the body from screen readers.
     const observer = new MutationObserver(() => {
@@ -30,19 +35,15 @@ function Message() {
       observer.disconnect()
       layer.remove()
     }
-  }, [layer, zIndex])
+  }, [layer])
   return createPortal(
-    <Alert
-      severity="warning"
-      square
-      action={
-        <Button startIcon={<Refresh />} onClick={() => location.reload()}>
-          {t('error.reload')}
-        </Button>
-      }
+    <Notice
+      tone="warning"
+      className="rounded-none border-x-0 border-b-0 bg-popover md:px-8"
+      action={<ReloadButton />}
     >
       {t('error.outdatedTab')}
-    </Alert>,
+    </Notice>,
     layer
   )
 }

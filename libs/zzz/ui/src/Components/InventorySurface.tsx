@@ -4,12 +4,17 @@ import {
   useId,
   useLayoutEffect,
 } from 'react'
+import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
 import {
   enterDelay,
   TooltipSurface,
   useTooltipAnchor,
 } from '../GameTooltip/GameTooltip'
-import { InventoryStyles } from './InventoryStyles'
+
+// An owner looks like text until the player points at it, so a full page of
+// gear isn't a page of boxes.
+const ownerStyle =
+  '[&_.idle-location]:h-9! [&_.idle-location]:border-transparent! [&_.idle-location]:pl-1! [&_.idle-location]:text-sm [&_.idle-location]:hover:border-input! [&_.idle-location>svg:last-child]:opacity-50 pointer-coarse:[&_.idle-location]:h-11!'
 
 function trigger(target: EventTarget | null) {
   return target instanceof Element
@@ -45,7 +50,8 @@ export function InventorySurface({
     scheduleOpen(button, enterDelay)
   }
   return (
-    <InventoryStyles
+    <LocationOptionsProvider
+      className={ownerStyle}
       onPointerOver={(event) => {
         const button = trigger(event.target)
         if (!button || button === trigger(event.relatedTarget)) return
@@ -95,6 +101,6 @@ export function InventorySurface({
           <span hidden />
         </TooltipSurface>
       )}
-    </InventoryStyles>
+    </LocationOptionsProvider>
   )
 }

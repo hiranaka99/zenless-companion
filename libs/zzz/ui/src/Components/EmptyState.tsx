@@ -1,4 +1,3 @@
-import { Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
 export function EmptyState({
@@ -11,15 +10,10 @@ export function EmptyState({
   children: ReactNode
 }) {
   return (
-    <Stack
-      spacing={1.5}
-      sx={{ py: 6, px: 2, textAlign: 'center', alignItems: 'center' }}
-    >
+    <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
       {icon}
-      <Typography variant="h5" component="h2">
-        {title}
-      </Typography>
+      <h2 className="font-display text-3xl text-heading">{title}</h2>
       {children}
-    </Stack>
+    </div>
   )
 }

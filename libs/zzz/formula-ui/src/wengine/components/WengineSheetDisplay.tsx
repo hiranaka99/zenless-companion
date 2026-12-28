@@ -1,5 +1,3 @@
-import { Box, CardContent, CardHeader, Typography } from '@mui/material'
-import { ImgIcon } from '@zenless-companion/common/ui'
 import { statValueString } from '@zenless-companion/common/util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { ConditionalValuesContext } from '@zenless-companion/game-opt/sheet-ui'
@@ -9,11 +7,13 @@ import {
   getWengineStat,
   getWengineStats,
 } from '@zenless-companion/zzz/stats/wengine'
-import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { WengineName } from '@zenless-companion/zzz/ui/wengine'
 import { type ReactNode, use } from 'react'
-import { GearSheetSection } from '../../components/GearSheetSection'
+import {
+  GearSheetCard,
+  GearSheetSection,
+} from '../../components/GearSheetSection'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
 export function WengineSheetDisplay({
@@ -35,35 +35,29 @@ export function WengineSheetDisplay({
   if (!wengineSheet) return null
   const sheet = <GearSheetSection {...wengineSheet} collapse />
   return (
-    <ZCard bgt="light" sx={{ height: '100%' }}>
-      <CardHeader
-        title={
-          <Typography variant="body2" component="h3">
-            <WengineName wKey={wengineKey} />
-          </Typography>
-        }
-        avatar={<ImgIcon src={wengineAsset(wengineKey, 'icon')} size={2} />}
-        action={headerAction}
-      />
-      <CardContent sx={{ py: 0 }}>
+    <GearSheetCard
+      iconSrc={wengineAsset(wengineKey, 'icon')}
+      title={<WengineName wKey={wengineKey} />}
+      action={headerAction}
+    >
+      <div className="mt-2 text-sm [&_svg]:mr-0.5 [&_svg]:inline">
         {[mainStatKey, substatKey].map((statKey) => (
-          <Typography
-            key={statKey}
-            sx={{ display: 'flex', justifyContent: 'space-between' }}
-          >
+          <div key={statKey} className="flex justify-between gap-3 py-0.5">
             <StatDisplay statKey={statKey} />
-            <span>{statValueString(wengineStats[statKey], statKey)}</span>
-          </Typography>
+            <span className="font-medium text-heading">
+              {statValueString(wengineStats[statKey], statKey)}
+            </span>
+          </div>
         ))}
-      </CardContent>
-      <Box sx={{ opacity: fade ? 0.7 : 1 }}>
+      </div>
+      <div className={fade ? 'opacity-70' : undefined}>
         {wengineKey === 'JoyauDore' ? (
           <OwnConditionalValues>{sheet}</OwnConditionalValues>
         ) : (
           sheet
         )}
-      </Box>
-    </ZCard>
+      </div>
+    </GearSheetCard>
   )
 }
 

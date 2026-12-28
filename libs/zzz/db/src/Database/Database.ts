@@ -23,6 +23,7 @@ import {
   DBMetaEntry,
   DisplayDiscEntry,
   type IDBMeta,
+  PlansEntry,
   PullHistoryEntry,
 } from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
@@ -31,6 +32,7 @@ import { CharacterDataManager } from './DataManagers/CharacterDataManager'
 import { CharMetaDataManager } from './DataManagers/CharMetaDataManager'
 import { DiscDataManager } from './DataManagers/DiscDataManager'
 import { GeneratedBuildListDataManager } from './DataManagers/GeneratedBuildListDataManager'
+import { NamedSquadDataManager } from './DataManagers/NamedSquadDataManager'
 import { OptConfigDataManager } from './DataManagers/OptConfigDataManager'
 import { type Team, TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
@@ -101,6 +103,7 @@ export class ZzzDatabase extends Database {
   wengines: WengineDataManager
   optConfigs: OptConfigDataManager
   charMeta: CharMetaDataManager
+  namedSquads: NamedSquadDataManager
   dbMeta: DBMetaEntry
   displayDisc: DisplayDiscEntry
   displayCharacter: DisplayCharacterEntry
@@ -108,6 +111,7 @@ export class ZzzDatabase extends Database {
   generatedBuildList: GeneratedBuildListDataManager
   accountData: AccountDataEntry
   pullHistory: PullHistoryEntry
+  plans: PlansEntry
   dbIndex: 1 | 2 | 3 | 4
   dbVer: number
 
@@ -151,6 +155,7 @@ export class ZzzDatabase extends Database {
     // Depends on optConfigs
     this.teams = new TeamDataManager(this)
     this.charMeta = new CharMetaDataManager(this)
+    this.namedSquads = new NamedSquadDataManager(this)
 
     // Bucket once, then hydrate in dependency order, regardless of storage order.
     if (!empty) {
@@ -188,6 +193,7 @@ export class ZzzDatabase extends Database {
     )
     this.pullHistory = new PullHistoryEntry(this, seed?.pullHistory.get())
     this.accountData = new AccountDataEntry(this, seed?.accountData.get())
+    this.plans = new PlansEntry(this, seed?.plans.get())
     this.liveImport = new LiveImport(this, (incremental) => {
       if (!incremental) return this.cloneForPreview()
       const staged = new ZzzDatabase(
@@ -208,6 +214,8 @@ export class ZzzDatabase extends Database {
     this.discs.followAny(markEdited)
     this.wengines.followAny(markEdited)
     this.charMeta.followAny(markEdited)
+    this.namedSquads.followAny(markEdited)
+    this.plans.follow((reason) => markEdited('', reason))
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
       if (!this.isCurrent()) return
@@ -295,6 +303,7 @@ export class ZzzDatabase extends Database {
       this.generatedBuildList,
       this.optConfigs,
       this.teams,
+      this.namedSquads,
     ] as const
   }
   get dataEntries() {
@@ -305,6 +314,7 @@ export class ZzzDatabase extends Database {
       this.displayWengine,
       this.accountData,
       this.pullHistory,
+      this.plans,
     ] as const
   }
 
@@ -343,6 +353,7 @@ export class ZzzDatabase extends Database {
     importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
     importedDatabase.optConfigs.copyFrom(this.optConfigs)
     importedDatabase.teams.copyFrom(this.teams)
+    importedDatabase.namedSquads.copyFrom(this.namedSquads)
     return importedDatabase
   }
   saveStorage() {
@@ -707,6 +718,7 @@ export class ZzzDatabase extends Database {
       this.dbMeta.follow(metaEdited),
       this.accountData.follow(edited),
       this.pullHistory.follow(edited),
+      this.plans.follow(edited),
     ]
     const onVisibilityChange = async () => {
       if (

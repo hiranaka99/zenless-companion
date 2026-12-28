@@ -1,8 +1,10 @@
-import { SqBadge } from '@zenless-companion/common/ui'
 import type { Tag } from '@zenless-companion/zzz/formula'
 import { AttributeName } from '@zenless-companion/zzz/ui/character'
+import { cn } from 'cn'
+import type { ReactNode } from 'react'
 import { damageTypeKeysMap, getDmgType } from '../char/util'
 import { isLuminize } from '../hooks/useDynamicAttribute'
+import { attributeTextClass } from './AttributeText'
 import { TagTitle } from './TagTitle'
 
 export function TagDisplay({
@@ -20,13 +22,32 @@ export function FullTagDisplay({ tag }: { tag: Tag }) {
     <>
       <TagDisplay tag={tag} />
       {getDmgType(tag).map((dmgType) => (
-        <SqBadge key={dmgType}>{damageTypeKeysMap[dmgType]}</SqBadge>
+        <Badge key={dmgType}>{damageTypeKeysMap[dmgType]}</Badge>
       ))}
       {tag.attribute && !isLuminize(tag) && (
-        <SqBadge color={tag.attribute}>
+        <Badge className={attributeTextClass[tag.attribute]}>
           <AttributeName attribute={tag.attribute} />
-        </SqBadge>
+        </Badge>
       )}
     </>
+  )
+}
+
+function Badge({
+  className,
+  children,
+}: {
+  className?: string
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={cn(
+        'whitespace-nowrap rounded-sm bg-accent px-1.5 font-medium text-[0.8125rem] text-accent-foreground',
+        className
+      )}
+    >
+      {children}
+    </span>
   )
 }

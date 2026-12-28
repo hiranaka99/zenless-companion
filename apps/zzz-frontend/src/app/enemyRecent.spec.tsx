@@ -305,7 +305,7 @@ it('names the picked enemy in the assumptions, and opens the enemy section from 
   })
   await waitFor(() =>
     expect(document.activeElement).toBe(
-      screen.getByRole('region', { name: 'Enemy Editor' })
+      screen.getByRole('dialog', { name: 'Enemy' })
     )
   )
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))

@@ -11,7 +11,9 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
 import {
+  equipName,
   openBuildsTab,
+  openSetupRow,
   renderOptimize,
   setupAnby,
   setupRemielle,
@@ -98,7 +100,10 @@ function setCount(field: HTMLInputElement, value: string) {
 const equippedTotal = () =>
   screen
     .getByRole('group', { name: 'Target with equipped gear', hidden: true })
-    .querySelector('strong[class*="MuiTypography-root"]:not(li *)')!.textContent
+    .querySelector('[data-slot="target-value"]')!.textContent
+
+const buildScore = () =>
+  screen.getByText(/^Build 1: Total DMG/).closest('p')!.textContent
 
 it('starts a list with the recommended target or a chosen hit, and keeps the shared settings', async () => {
   const { database } = setup()
@@ -112,7 +117,7 @@ it('starts a list with the recommended target or a chosen hit, and keeps the sha
     list.getByRole<HTMLButtonElement>('button', { name: 'Add a hit' }).disabled
   ).toBe(true)
   expect(list.getByText(/This target isn’t DMG/)).toBeTruthy()
-  fireEvent.click(list.getByRole('button', { name: 'DMG' }))
+  fireEvent.click(list.getByRole('radio', { name: 'DMG' }))
   expect(list.queryByText(/This target isn’t DMG/)).toBeNull()
 
   await add(list, 'turbo volt 1st')
@@ -259,8 +264,7 @@ it('has the same total in the tile, results and saved builds before and after eq
     /^Basic Attack: Turbo Volt.*× 12 \+ .*× 1\.5 \+ .*× 3$/
   )
   const score = (text: string) => text.match(/Total DMG\s*([\d,.]+)/)?.[1]
-  const [first] = screen.getAllByText(/^Build 1: Total DMG/)
-  const best = score(first.textContent)
+  const best = score(buildScore())
   expect(best).toBeTruthy()
 
   click('Save build 1')
@@ -268,7 +272,7 @@ it('has the same total in the tile, results and saved builds before and after eq
   const from = await screen.findByText(/From a search:.*Total DMG/)
   expect(from.textContent).toContain(list.targetLabel)
 
-  click('Equip build 1')
+  click(equipName(1))
   await screen.findByText(/Equipped build 1 on Anby/)
   // A hidden tab keeps its last values, so look at the tile on Setup itself.
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
@@ -314,7 +318,7 @@ it('names the hits that add nothing, and searches while any other is available',
     .find(({ textContent }) => /unavailable/.test(textContent))!
   expect(warning.textContent).toMatch(/^This hit is unavailable/)
   expect(within(warning).getAllByRole('listitem')).toHaveLength(1)
-  expect(button(/^1 hit adds nothing Target/).textContent).toContain(
+  expect(button(/^Target 1 hit adds nothing/).textContent).toContain(
     '+1 more hit'
   )
   expect(screen.queryByText(/This target is unavailable/)).toBeNull()
@@ -479,7 +483,7 @@ it('edits the list at phone width, from the target and its options', async () =>
 
 describe('hits with a Stunned enemy and without', () => {
   const stunned = (list: List, number: number) =>
-    list.getByRole<HTMLInputElement>('checkbox', {
+    list.getByRole('checkbox', {
       name: `Enemy is Stunned for hit ${number}`,
     })
   const states = (database: ZzzDatabase) =>
@@ -492,9 +496,8 @@ describe('hits with a Stunned enemy and without', () => {
   const assumes = () =>
     within(screen.getByRole('group', { name: 'Search assumes', hidden: true }))
   const enemySwitch = () =>
-    screen.getByRole<HTMLButtonElement>('button', {
+    openSetupRow('enemyStats').getByRole<HTMLButtonElement>('button', {
       name: 'Enemy is Stunned',
-      hidden: true,
     })
 
   it('adds the same hit once for each state, and keeps the first one the same as the enemy settings', async () => {
@@ -507,13 +510,13 @@ describe('hits with a Stunned enemy and without', () => {
     expect(off).toBeLessThan(on)
     fireEvent.click(enemySwitch())
 
-    const list = await openList('Add hits')
+    let list = await openList('Add hits')
     // The enemy settings decide for a single hit.
     expect(list.queryByRole('checkbox')).toBeNull()
     await add(list, 'turbo volt 1st')
-    expect(stunned(list, 2).checked).toBe(true)
+    expect(stunned(list, 2).ariaChecked).toBe('true')
     expect(total()).toBeCloseTo(2 * on, -1)
-    // Space changes a native checkbox, which stays focused.
+    // It stays focused for the next change.
     stunned(list, 2).focus()
     fireEvent.click(stunned(list, 2))
     expect(document.activeElement).toBe(stunned(list, 2))
@@ -538,10 +541,13 @@ describe('hits with a Stunned enemy and without', () => {
     expect(total()).toBeCloseTo(2 * on, -1)
 
     // The enemy settings only change the first one.
-    expect(screen.getByText(/applies to the first one/)).toBeTruthy()
+    fireEvent.click(list.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(enemySwitch())
-    expect(stunned(list, 1).checked).toBe(false)
-    expect(stunned(list, 2).checked).toBe(true)
+    expect(screen.getByText(/applies to the first one/)).toBeTruthy()
+    list = await openList('Edit hits')
+    expect(stunned(list, 1).ariaChecked).toBe('false')
+    expect(stunned(list, 2).ariaChecked).toBe('true')
     expect(equippedTotal()).toBe(both)
     fireEvent.click(list.getByRole('button', { name: 'Remove hit 1' }))
     expect(shared(database)).toBe(true)
@@ -597,9 +603,10 @@ describe('hits with a Stunned enemy and without', () => {
       /× 12 \(Stunned\) \+ .*× 12 \(not Stunned\) \+ .*× 1\.5 \(not Stunned\)$/
     )
     // The search and the page add up the same.
-    expect(screen.getByText(/^Build 1: Total DMG/).textContent).toContain(
-      equippedTotal()
-    )
+    const build = buildScore()
+    fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+    await waitFor(() => expect(build).toContain(equippedTotal()))
+    fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
     const change = (edit: (hits: readonly TargetHit[]) => TargetHit[]) =>
       act(async () => {
         database.teams.setTargetHits('Anby', edit)

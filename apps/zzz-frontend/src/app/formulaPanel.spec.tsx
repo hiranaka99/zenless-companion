@@ -16,7 +16,12 @@ import { compileTagMapKeys, constant } from '@zenless-companion/pando/engine'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  openSetupRow,
+  renderOptimize,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 const dev = vi.hoisted(() => ({ tools: false }))
 vi.mock('@zenless-companion/common/util', async (importOriginal) => ({
@@ -33,6 +38,7 @@ async function openAnby() {
   const { database } = setupAnby({})
   targetTurboVolt(database)
   await renderOptimize(database, false)
+  openSetupRow('charSheet')
 }
 
 const helpIcons = (row: HTMLElement) =>
@@ -60,11 +66,11 @@ function press(button: HTMLElement) {
 }
 
 async function pressAndWaitForClose(close: () => void) {
-  const open = screen.getAllByRole('dialog').length
+  // The panel of the settings stays open behind it.
+  const dialogs = () => screen.queryAllByRole('dialog', { hidden: true })
+  const open = dialogs().length
   close()
-  await waitFor(() =>
-    expect(screen.queryAllByRole('dialog')).toHaveLength(open - 1)
-  )
+  await waitFor(() => expect(dialogs()).toHaveLength(open - 1))
 }
 const pressEscape = () =>
   pressAndWaitForClose(() =>

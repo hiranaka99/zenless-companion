@@ -1,31 +1,10 @@
-import AddIcon from '@mui/icons-material/Add'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Button,
-  CardContent,
-  CardHeader,
-  Divider,
-  Grid,
-  IconButton,
-  Skeleton,
-  TextField,
-  ToggleButton,
-  Typography,
-} from '@mui/material'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
-import {
-  CardThemed,
-  ImgIcon,
-  ModalWrapper,
-  ShowingItem,
-  SolidToggleButtonGroup,
-} from '@zenless-companion/common/ui'
+import { ShowingItem } from '@zenless-companion/common/ui'
 import {
   filterFunction,
-  handleMultiSelect,
+  objKeyMap,
   sortFunction,
 } from '@zenless-companion/common/util'
-import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import type {
   Raritykey,
   SpecialtyKey,
@@ -34,12 +13,19 @@ import type {
 import { allRaritykeys, allSpecialtyKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { Suspense, useDeferredValue, useMemo, useState } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import { Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
+import { CommandBarSearch } from '../Components/CommandBar'
+import { FilterToggles } from '../Components/FilterToggles'
+import { GearDialog } from '../Components/GearDialog'
 import { GearMoveOutlet } from '../GearMove'
 import { SwapGrid, swapIds, useSwapList } from '../GearMove/SwapGrid'
 import { WengineEditor, WengineSelectionModal } from './lazy'
+import { SpecialtyFilter } from './SpecialtyFilter'
 import { WengineCard } from './WengineCard'
 import { useWengineNames } from './WengineTrans'
 import {
@@ -48,9 +34,6 @@ import {
   wengineSortConfigs,
   wengineSortMap,
 } from './wengineSortUtil'
-
-const rarityHandler = handleMultiSelect([...allRaritykeys])
-const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
 
 type WengineSwapModalProps = {
   wengineId: string
@@ -101,6 +84,7 @@ function WengineSwapModalBody({
     setEditWengineId(database.wengines.new(initialWengine(wengineKey)))
   }
 
+  const searchInput = useRef<HTMLInputElement>(null)
   const query = normalizeWengineName(useDeferredValue(searchTerm))
   const names = useWengineNames()
 
@@ -120,6 +104,17 @@ function WengineSwapModalBody({
       sortFunction(wengineSortMap.level, false, sortConfigs)
     )
   }, [specialty, rarity, query, filters, sortConfigs, allWengines, wengineId])
+
+  const totals = useMemo(() => {
+    const totals = objKeyMap(allSpecialtyKeys, () => ({ current: 0, total: 0 }))
+    const shown = new Set(wengineIds)
+    for (const { id, key } of allWengines) {
+      const count = totals[getWengineStat(key).type]
+      count.total++
+      if (shown.has(id)) count.current++
+    }
+    return totals
+  }, [allWengines, wengineIds])
 
   const { visibleIds, select, loadMore } = useSwapList(
     wengineIds,
@@ -147,137 +142,73 @@ function WengineSwapModalBody({
           />
         )}
       </Suspense>
-      <ModalWrapper
-        open
+      <GearDialog
+        title={title}
         onClose={onClose}
-        containerProps={{
-          'aria-label': title,
-        }}
-      >
-        <CardThemed>
-          <CardHeader
-            title={
-              <Typography
-                variant="h6"
-                sx={{
-                  display: 'flex',
-                  gap: 1,
-                }}
-              >
-                <ImgIcon src={specialtyDefIcon(wengineTypeKey)} />
-                <span>{title}</span>
-              </Typography>
-            }
-            action={
-              <IconButton aria-label={t('ui:close')} onClick={onClose}>
-                <CloseIcon />
-              </IconButton>
-            }
-          />
-          <Divider />
-          <CardContent
-            sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-          >
-            <Grid container spacing={1}>
-              <Grid>
-                <SolidToggleButtonGroup
-                  sx={{ height: '100%', flexWrap: 'wrap' }}
-                  value={specialty}
-                >
-                  {allSpecialtyKeys.map((sk) => (
-                    <ToggleButton
-                      key={sk}
-                      value={sk}
-                      aria-label={t(`page_wengine:specialty.${sk}`)}
-                      onClick={() =>
-                        setWengineType(wengineTypeHandler(specialty, sk))
-                      }
-                    >
-                      <ImgIcon src={specialtyDefIcon(sk)} size={2} sideMargin />
-                    </ToggleButton>
-                  ))}
-                </SolidToggleButtonGroup>
-              </Grid>
-              <Grid>
-                <SolidToggleButtonGroup
-                  sx={{ height: '100%' }}
-                  value={rarity}
-                  size="small"
-                >
-                  {allRaritykeys.map((rarityKey) => (
-                    <ToggleButton
-                      key={rarityKey}
-                      value={rarityKey}
-                      onClick={() =>
-                        setRarity(rarityHandler(rarity, rarityKey))
-                      }
-                    >
-                      <strong>{rarityKey}</strong>
-                    </ToggleButton>
-                  ))}
-                </SolidToggleButtonGroup>
-              </Grid>
-              <Grid
-                sx={{
-                  flexGrow: 1,
-                }}
-              >
-                <TextField
-                  autoFocus
-                  size="small"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  label={t('page_wengine:wengineName')}
-                  sx={{ height: '100%' }}
-                  slotProps={{
-                    input: {
-                      sx: { height: '100%' },
-                    },
-                  }}
-                />
-              </Grid>
-            </Grid>
-            <ShowingItem
-              numShowing={visibleIds.length}
-              total={String(wengineIds.length)}
-              t={t}
-              namespace="page_wengine"
+        initialFocus={searchInput}
+        className="sm:max-w-[min(80rem,calc(100%-4rem))]"
+        toolbar={
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-full sm:w-64">
+              <CommandBarSearch
+                inputRef={searchInput}
+                value={searchTerm}
+                onChange={setSearchTerm}
+                label={t('page_wengine:wengineName')}
+              />
+            </div>
+            <SpecialtyFilter
+              value={specialty}
+              onChange={setWengineType}
+              totals={totals}
             />
+            <FilterToggles
+              label={t('page_wengine:subheadings.rank')}
+              keys={allRaritykeys}
+              value={rarity}
+              onChange={setRarity}
+            >
+              {(key) => key}
+            </FilterToggles>
             <Button
-              fullWidth
+              variant="outline"
               onClick={() => setNewWengineModalShow(true)}
-              color="info"
-              startIcon={<AddIcon />}
+              className="sm:ml-auto pointer-coarse:h-11"
             >
               {t('page_wengine:addWengine')}
             </Button>
-            <Suspense
-              fallback={
-                <Skeleton variant="rectangular" width="100%" height={1000} />
-              }
+          </div>
+        }
+      >
+        <div className="mb-3 text-muted-foreground text-sm">
+          <ShowingItem
+            numShowing={visibleIds.length}
+            total={String(wengineIds.length)}
+            t={t}
+            namespace="page_wengine"
+          />
+        </div>
+        <Suspense fallback={<Skeleton className="h-96 w-full bg-card" />}>
+          <LocationOptionsProvider>
+            <SwapGrid
+              ids={visibleIds}
+              equippedId={wengineId}
+              unequipLabel={t('page_wengine:unequipWengine')}
+              onUnequip={() => select('')}
             >
-              <LocationOptionsProvider>
-                <SwapGrid
-                  ids={visibleIds}
-                  equippedId={wengineId}
-                  unequipLabel={t('page_wengine:unequipWengine')}
-                  onUnequip={() => select('')}
-                >
-                  {(id, selected) => (
-                    <WengineCard
-                      wengineId={id}
-                      onEdit={setEditWengineId}
-                      onClick={selected ? undefined : select}
-                    />
-                  )}
-                </SwapGrid>
-              </LocationOptionsProvider>
-            </Suspense>
-            {loadMore}
-          </CardContent>
-          <GearMoveOutlet />
-        </CardThemed>
-      </ModalWrapper>
+              {(id, selected) => (
+                <WengineCard
+                  wengineId={id}
+                  onEdit={setEditWengineId}
+                  onClick={selected ? undefined : select}
+                />
+              )}
+            </SwapGrid>
+          </LocationOptionsProvider>
+        </Suspense>
+        {loadMore && <div className="mt-3">{loadMore}</div>}
+        <GearMoveOutlet />
+      </GearDialog>
     </>
   )
 }

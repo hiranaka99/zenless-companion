@@ -1,116 +1,83 @@
-import CheckIcon from '@mui/icons-material/Check'
-import { Chip, ToggleButton, useMediaQuery, useTheme } from '@mui/material'
-import type { SolidToggleButtonGroupProps } from '@zenless-companion/common/ui'
-import { ImgIcon, SolidToggleButtonGroup } from '@zenless-companion/common/ui'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { SpecialtyKey } from '@zenless-companion/zzz/consts'
 import { allSpecialtyKeys } from '@zenless-companion/zzz/consts'
+import { cn } from 'cn'
+import { CheckIcon } from 'lucide-react'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-
-type WengineToggleProps = Omit<
-  SolidToggleButtonGroupProps,
-  'onChange' | 'value'
-> & {
-  onChange: (value: SpecialtyKey[]) => void
-  value: SpecialtyKey[]
-  totals: Record<SpecialtyKey, number | { current: number; total: number }>
-  showAll?: boolean
-  allButtonRef?: Ref<HTMLButtonElement>
-}
+import { useMedia } from '../util/useMedia'
+import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
-const focusStyle = {
-  '&:focus-visible': { outline: '2px solid white', outlineOffset: -3 },
-}
+
 export function WengineToggle({
   value,
   totals,
   onChange,
   showAll,
   allButtonRef,
-  sx,
-  ...props
-}: WengineToggleProps) {
+  size,
+  fullWidth,
+  className,
+}: {
+  onChange: (value: SpecialtyKey[]) => void
+  value: SpecialtyKey[]
+  totals: Record<SpecialtyKey, number | { current: number; total: number }>
+  showAll?: boolean
+  allButtonRef?: Ref<HTMLButtonElement>
+  /** A small one has no counts on a phone. */
+  size?: 'small'
+  fullWidth?: boolean
+  className?: string
+  /** No longer used. Style it with `className`. */
+  sx?: unknown
+}) {
   const { t } = useTranslation('page_wengine')
-  const theme = useTheme()
-  const xs = !useMediaQuery(theme.breakpoints.up('sm'))
-  const compact = xs && props.size === 'small'
+  const wide = useMedia('(min-width: 640px)')
   const allSelected = value.length === allSpecialtyKeys.length
   return (
-    <SolidToggleButtonGroup
+    <FilterGroup
       aria-label={t('specialty.label')}
-      value={value}
-      {...props}
-      sx={[
-        props.size === 'small' && {
-          maxWidth: '100%',
-          flexWrap: 'wrap',
-          width: { xs: '100%', sm: 'auto' },
-          '& .MuiToggleButton-root': {
-            flex: { xs: '1 1 0', sm: '0 0 auto' },
-            minWidth: 0,
-            px: { xs: 0.5, sm: 1 },
-            minHeight: { xs: 40, sm: 32 },
-          },
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
+      className={cn(
+        'flex flex-wrap gap-1',
+        fullWidth ? 'w-full [&>*]:grow' : 'max-sm:w-full max-sm:[&>*]:grow',
+        className
+      )}
     >
       {showAll && (
-        <ToggleButton
+        <FilterToggle
           ref={allButtonRef}
-          value="all"
-          selected={allSelected}
+          filtering
+          pressed={allSelected}
           aria-label={t('specialty.allLabel')}
-          sx={{
-            ...focusStyle,
-            width: '4em',
-            px: 0.5,
-            gap: 0.25,
-            '&&&.Mui-selected': {
-              color: 'common.black',
-              '&:hover': { color: 'common.white' },
-            },
-          }}
-          onClick={() => onChange([...allSpecialtyKeys])}
+          onPressedChange={() => onChange([...allSpecialtyKeys])}
         >
-          {allSelected && <CheckIcon fontSize="inherit" />}
+          {allSelected && <CheckIcon />}
           {t('specialty.all')}
-        </ToggleButton>
+        </FilterToggle>
       )}
-      {allSpecialtyKeys.map((sk) => {
-        const name = t(`specialty.${sk}`)
-        const count = totals[sk]
+      {allSpecialtyKeys.map((key) => {
+        const name = t(`specialty.${key}`)
+        const count = totals[key]
         const { current, total } =
           typeof count === 'number' ? { current: count, total: count } : count
         return (
-          <ToggleButton
-            key={sk}
-            value={sk}
+          <FilterToggle
+            key={key}
             title={name}
             aria-label={t('specialty.count', { name, current, total })}
-            sx={{
-              ...focusStyle,
-              p: xs ? 1 : undefined,
-              minWidth: xs ? 0 : '6em',
-              display: 'flex',
-              gap: xs ? 0 : 1,
-            }}
-            onClick={() => onChange(wengineTypeHandler(value, sk))}
+            filtering={!allSelected}
+            pressed={value.includes(key)}
+            onPressedChange={() => onChange(wengineTypeHandler(value, key))}
           >
-            <ImgIcon src={specialtyDefIcon(sk)} size={2} sideMargin />
-            {!compact && (
-              <Chip
-                label={current === total ? total : `${current}/${total}`}
-                size="small"
-                sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
-              />
+            <FilterIcon src={specialtyDefIcon(key)} />
+            {(wide || size !== 'small') && (
+              <Tally>{current === total ? total : `${current}/${total}`}</Tally>
             )}
-          </ToggleButton>
+          </FilterToggle>
         )
       })}
-    </SolidToggleButtonGroup>
+    </FilterGroup>
   )
 }

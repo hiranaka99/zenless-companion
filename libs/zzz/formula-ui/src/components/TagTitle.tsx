@@ -1,4 +1,3 @@
-import { ColorText } from '@zenless-companion/common/ui'
 import { evalIfFunc } from '@zenless-companion/common/util'
 import { elementalData } from '@zenless-companion/zzz/consts'
 import { Read, type Tag } from '@zenless-companion/zzz/formula'
@@ -9,6 +8,7 @@ import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
 import { isLuminize, useDynamicAttribute } from '../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { sheetRevision } from '../teamSheets'
+import { AttributeText } from './AttributeText'
 import { TagLabel } from './TagLabel'
 
 /** Whether a field's title is made from its tag, instead of written for it. */
@@ -83,13 +83,13 @@ export function TagTitle({
   // Match CharBase's generic damage title without changing the saved read.
   const generic = dynamic && tag.name === 'standardDmgInst'
   return (
-    <ColorText color={dynamic ?? tag.attribute ?? undefined}>
+    <AttributeText attribute={dynamic ?? tag.attribute ?? undefined}>
       {dynamic && !generic && `${elementalData[dynamic]} · `}
       <TagTitleContent
         tag={generic ? { ...tag, et: 'own', attribute: dynamic } : tag}
         showPercent={showPercent}
         includeCond={includeCond}
       />
-    </ColorText>
+    </AttributeText>
   )
 }

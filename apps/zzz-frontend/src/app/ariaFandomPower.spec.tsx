@@ -1,8 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
-import { renderOptimize } from './optimizeTestUtils'
+import { openSetupRow, renderOptimize } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -25,11 +25,7 @@ it('updates Perfect Pitch on the Optimize sheet and reloads the saved Fandom Pow
   })
   const view = await renderOptimize(database, false)
   function check(count: number, buildup: string) {
-    const sheet = within(
-      screen
-        .getByRole('heading', { name: /^Character Mechanics/ })
-        .closest('section')!
-    )
+    const sheet = openSetupRow('charSheet')
     expect(
       sheet.getByText(
         `Fandom Power consumed for the next Perfect Pitch (${count})`

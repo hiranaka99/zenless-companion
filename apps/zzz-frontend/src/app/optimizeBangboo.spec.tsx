@@ -6,6 +6,7 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
 import {
   linkGame,
+  openSetupRow,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
@@ -49,11 +50,12 @@ async function search(database: ZzzDatabase) {
 }
 
 async function chooseBangboo(name: string, effect: RegExp) {
+  openSetupRow('teammates')
   click('Add Bangboo')
   const picker = within(
     await screen.findByRole('dialog', { name: 'Choose Bangboo' })
   )
-  fireEvent.click(picker.getByRole('button', { name }))
+  fireEvent.click(picker.getByRole('option', { name }))
   return screen.findByRole('button', { name: effect })
 }
 const chooseSnap = () => chooseBangboo('Snap', /Dodge Counter.*Anby/)

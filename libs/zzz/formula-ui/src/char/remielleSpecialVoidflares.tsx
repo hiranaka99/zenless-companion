@@ -1,4 +1,3 @@
-import { Stack } from '@mui/material'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import {
   remielleSpecialMindscape as minimum,
@@ -38,7 +37,7 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
       return ch('specialFull', { count: remielleStoredVoidflares(0) })
   }
   return (
-    <Stack spacing={0.5}>
+    <div className="flex flex-col gap-1">
       <SheetSelect
         label={t(quantity ? 'specialCount' : 'specialSource')}
         disabled={active || (!!phase && mindscape < minimum.fourthHit)}
@@ -82,7 +81,7 @@ function SpecialStore({ quantity = false }: { quantity?: boolean }) {
               : ch(`specialHelp.${kind}`)}
         </span>
       )}
-    </Stack>
+    </div>
   )
 }
 

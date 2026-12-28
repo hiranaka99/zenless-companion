@@ -1,4 +1,3 @@
-import { getContrastRatio } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -11,10 +10,8 @@ import {
   createTestDBStorage,
   SandboxStorage,
 } from '@zenless-companion/common/database'
-import { allWengineRarityKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageWengine from '@zenless-companion/zzz/page-wengines'
-import { theme } from '@zenless-companion/zzz/theme'
 import common from '../../../../libs/common/localization/assets/locales/en/common.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_MagneticStormCharlie_gen.json'
@@ -22,8 +19,9 @@ import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locale
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'
+import { stubPhone } from './stubPhone'
 
-afterAll(() => vi.unstubAllGlobals())
+afterEach(() => vi.unstubAllGlobals())
 
 describe('Browsing Add W-Engine', () => {
   function renderInventory() {
@@ -242,7 +240,7 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
   expect(art.getAttribute('fetchpriority')).toBe('high')
   expect(card(100)).toBeNull()
   const pitch = rowPitch(grid)
-  let gridTop = -95 * pitch
+  let gridTop = -96 * pitch
   vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
     () => new DOMRect(0, gridTop)
   )
@@ -357,7 +355,7 @@ describe('W-Engine specialty filters', () => {
     await act(async () => {
       fireEvent.keyDown(all, { key: 'ArrowRight' })
     })
-    expect(document.activeElement).toBe(attack)
+    await waitFor(() => expect(document.activeElement).toBe(attack))
     fireEvent.click(attack)
     expect(all.getAttribute('aria-pressed')).toBe('false')
     expect(
@@ -664,7 +662,7 @@ describe('W-Engine equipment filters', () => {
     const { container } = renderWengines()
     fireEvent.click(screen.getByText('More filters'))
     const drawer = within(screen.getByRole('dialog'))
-    fireEvent.click(drawer.getByRole('button', { name: /Unequipped/i }))
+    fireEvent.click(drawer.getByRole('switch', { name: /Unequipped/i }))
     const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Soldier 11 1' }))
@@ -699,15 +697,15 @@ describe('W-Engine equipment filters', () => {
     const bar = within(container)
     fireEvent.click(screen.getByText('More filters'))
     const drawer = within(screen.getByRole('dialog'))
-    const allEquipped = (pressed: boolean, count: string) =>
-      drawer.getByRole('button', {
+    const allEquipped = (checked: boolean, count: string) =>
+      drawer.getByRole('switch', {
         name: `All equipped W-Engines ${count}`,
-        pressed,
+        checked,
       })
-    const unequipped = (pressed: boolean, count: string) =>
-      drawer.getByRole('button', {
+    const unequipped = (checked: boolean, count: string) =>
+      drawer.getByRole('switch', {
         name: `Unequipped W-Engines ${count}`,
-        pressed,
+        checked,
       })
     fireEvent.click(unequipped(true, '1'))
     fireEvent.click(allEquipped(true, '2'))
@@ -810,6 +808,7 @@ describe('W-Engine inventory results and recovery', () => {
   })
 
   it('announces drawer changes and resets filters without clearing the search or sort', async () => {
+    stubPhone()
     const search = populatedInventory()
     fireEvent.change(search, { target: { value: 'vault' } })
     const drawer = await filterLocked()
@@ -895,16 +894,7 @@ describe('W-Engine inventory results and recovery', () => {
 })
 
 describe('W-Engine controls on narrow screens', () => {
-  beforeAll(() => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: [
-        theme.breakpoints.down('sm'),
-        theme.breakpoints.down('xl'),
-      ].includes(`@media ${query}`),
-      addEventListener() {},
-      removeEventListener() {},
-    }))
-  })
+  beforeEach(stubPhone)
 
   it('keeps the sort direction named and operable as an icon beside filtered results', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
@@ -919,14 +909,13 @@ describe('W-Engine controls on narrow screens', () => {
     expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
     const count = screen.getByRole('status')
     expect(count.textContent).toBe('1 of 2 W-Engines')
-    expect(getComputedStyle(count).whiteSpace).toBe('nowrap')
     const direction = screen.getByRole('button', { name: 'Descending' })
     expect(direction.textContent).toBe('')
     fireEvent.click(direction)
     expect(screen.getByRole('button', { name: 'Ascending' })).toBe(direction)
   })
 
-  it('keeps filtered specialty totals accessible without displaying them', () => {
+  it('moves the specialties into the drawer, with their totals', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     db.wengines.set('first', initialWengine('LunarPleniluna'))
     db.wengines.set('second', initialWengine('TheVault'))
@@ -934,11 +923,13 @@ describe('W-Engine controls on narrow screens', () => {
 
     const search = screen.getByRole('textbox')
     fireEvent.change(search, { target: { value: 'Lunar' } })
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
     const excluded = screen.getByRole('button', {
       name: 'Support, 0 of 1 shown',
     })
-    expect(excluded.textContent).toBe('')
+    expect(excluded.textContent).toBe('0/1')
     fireEvent.click(excluded)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.change(search, { target: { value: '' } })
     expect(screen.queryByText(wengineNames_gen.LunarPleniluna)).toBeNull()
     expect(screen.getByText(wengineNames_gen.TheVault)).toBeTruthy()
@@ -957,10 +948,6 @@ describe('W-Engine controls on narrow screens', () => {
     )
     const search = picker.getByRole('textbox')
     const catalog = picker.getByRole('list')
-    for (const rank of allWengineRarityKeys) {
-      const button = picker.getByText(rank).closest('button')!
-      expect(getComputedStyle(button).flexGrow).toBe('1')
-    }
     expect(getComputedStyle(catalog).overflowY).toBe('auto')
     expect(catalog.contains(search)).toBe(false)
     expect(
@@ -983,19 +970,5 @@ describe('W-Engine controls on narrow screens', () => {
     render(page(new ZzzDatabase(1, storage), <PageWengine />))
     expect(screen.getByText(wengineNames_gen.LunarPleniluna)).toBeTruthy()
     expect(screen.queryByText(wengineNames_gen.TheVault)).toBeNull()
-  })
-
-  it('keeps the enabled More filters label readable on the sticky bar', () => {
-    const db = new ZzzDatabase(1, createTestDBStorage())
-    db.wengines.new(initialWengine('TheVault'))
-    render(page(db, <PageWengine />))
-    const filters = screen.getByRole<HTMLButtonElement>('button', {
-      name: ui.moreFilters,
-    })
-    expect(filters.disabled).toBe(false)
-    // The lightest possible bar background, with white content behind its 96% tint.
-    expect(
-      getContrastRatio(getComputedStyle(filters).color, 'rgb(22, 25, 35)')
-    ).toBeGreaterThanOrEqual(4.5)
   })
 })

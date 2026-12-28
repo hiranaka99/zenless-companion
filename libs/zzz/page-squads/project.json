@@ -1,0 +1,6 @@
+{
+  "name": "zzz-page-squads",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/zzz/page-squads/src",
+  "projectType": "library"
+}

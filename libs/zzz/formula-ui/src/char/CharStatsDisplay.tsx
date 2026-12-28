@@ -8,11 +8,7 @@ import {
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import type { FormulaRef, Tag as ZzzTag } from '@zenless-companion/zzz/formula'
 import { listingJoinId, sameFormula } from '@zenless-companion/zzz/formula'
-import { ZCard } from '@zenless-companion/zzz/ui/card'
-import {
-  statHighlightSx,
-  statOverlaySx,
-} from '@zenless-companion/zzz/ui/highlight'
+import { StatHighlightRules } from '@zenless-companion/zzz/ui/highlight'
 import { memo, useCallback, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { dimReadForDisplay } from '../catalogListing'
@@ -51,8 +47,9 @@ export function CharStatsDisplay() {
   )
 
   return (
-    <ZCard>
-      <FieldDisplayList sx={{ m: 0 }}>
+    <div>
+      <StatHighlightRules />
+      <FieldDisplayList>
         <OptFormulaSections
           statRows={statRows}
           otherRows={otherRows}
@@ -61,7 +58,7 @@ export function CharStatsDisplay() {
           renderRow={renderRow}
         />
       </FieldDisplayList>
-    </ZCard>
+    </div>
   )
 }
 
@@ -149,21 +146,6 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
 
   if (!sampleTag) return null
   const tagQStatKey = statKeyFromListingTag(sampleTag)
-  const rowSx = tagQStatKey
-    ? {
-        ...statHighlightSx(tagQStatKey),
-        position: 'relative' as const,
-        '::after': {
-          content: '""',
-          position: 'absolute' as const,
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-          ...statOverlaySx,
-        },
-      }
-    : undefined
   const field = {
     title: <TagTitle tag={sampleTag} />,
     fieldRef: sampleTag,
@@ -178,7 +160,6 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
         calcRead={read}
         showZero
         data-stat={tagQStatKey || undefined}
-        rowSx={rowSx}
       />
     )
   }
@@ -188,7 +169,6 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
       field={field}
       getRead={getRead}
       showZero
-      rowSx={rowSx}
       data-stat={tagQStatKey || undefined}
     />
   )

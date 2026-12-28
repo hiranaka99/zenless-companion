@@ -88,10 +88,7 @@ function UnsetEffects({
   return (
     <>
       <div id={titleId}>{t('agent.unsetEffects')}</div>
-      <ul
-        aria-labelledby={titleId}
-        style={{ margin: 0, paddingInlineStart: 20 }}
-      >
+      <ul aria-labelledby={titleId} className="list-disc pl-5">
         {effects.map((label, i) => (
           <li key={i}>
             {typeof label === 'function' ? (

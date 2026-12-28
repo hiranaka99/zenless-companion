@@ -31,6 +31,12 @@ export function valueString(
 export function isPercentStat(key: string): boolean {
   return key.endsWith('_')
 }
+/** `valueString` with thousands separators, for values such as DMG. */
+export const groupedValue = (value: number, unit?: Unit) =>
+  valueString(value, unit).replace(/\d+/, (whole) =>
+    Number(whole).toLocaleString('en')
+  )
+
 export function getUnitStr(key: string): Unit {
   if (isPercentStat(key)) return '%'
   return ''

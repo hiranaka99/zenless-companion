@@ -1,9 +1,12 @@
-import { ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { isDamageRef, withDim } from '@zenless-companion/zzz/formula'
 import {
   type ResolvedTargetHit,
   useEquippedValue,
 } from '@zenless-companion/zzz/formula-ui'
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@zenless-companion/zzz/kit/toggle-group'
 import { useTranslation } from 'react-i18next'
 import type { ChangeHit } from './useTargetHits'
 
@@ -30,21 +33,20 @@ export function DimensionSelector({
   if (!dims.length || (dims.length === 1 && dims[0] === ref.dim)) return null
 
   return (
-    <ToggleButtonGroup
-      exclusive
-      size="small"
+    <ToggleGroup
+      type="single"
+      variant="outline"
       value={ref.dim}
       aria-label={t('targetMetric')}
-      onChange={(_, dim: string | null) => {
-        if (dim && dim !== ref.dim) change((ref) => withDim(ref, dim))
+      onValueChange={(dim) => {
+        if (dim) change((ref) => withDim(ref, dim))
       }}
-      sx={{ flexShrink: 0 }}
     >
       {dims.map((dim) => (
-        <ToggleButton key={dim} value={dim}>
+        <ToggleGroupItem key={dim} value={dim} className="h-11 lg:h-9">
           {t([`metric.${dim}`, 'unknownMetric'])}
-        </ToggleButton>
+        </ToggleGroupItem>
       ))}
-    </ToggleButtonGroup>
+    </ToggleGroup>
   )
 }

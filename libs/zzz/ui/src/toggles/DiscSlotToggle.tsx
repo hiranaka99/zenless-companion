@@ -1,19 +1,8 @@
-import { Chip, ToggleButton } from '@mui/material'
-import type { SolidToggleButtonGroupProps } from '@zenless-companion/common/ui'
-import { SolidToggleButtonGroup } from '@zenless-companion/common/ui'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import type { ReactNode } from 'react'
-
-type DiscSlotToggleProps = Omit<
-  SolidToggleButtonGroupProps,
-  'onChange' | 'value'
-> & {
-  onChange: (value: DiscSlotKey[]) => void
-  value: DiscSlotKey[]
-  totals: Record<DiscSlotKey, ReactNode>
-}
+import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
 
 const slotHandler = handleMultiSelect([...allDiscSlotKeys])
 
@@ -21,44 +10,31 @@ export function DiscSlotToggle({
   value,
   totals,
   onChange,
-  ...props
-}: DiscSlotToggleProps) {
+  disabled,
+  'aria-label': ariaLabel,
+}: {
+  onChange: (value: DiscSlotKey[]) => void
+  value: DiscSlotKey[]
+  totals: Record<DiscSlotKey, ReactNode>
+  disabled?: boolean
+  'aria-label'?: string
+}) {
   return (
-    <SolidToggleButtonGroup
-      fullWidth
-      value={value}
-      size="small"
-      sx={{
-        '@media (max-width: 479px)': {
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-          gap: 0.5,
-          '& .MuiToggleButton-root.MuiToggleButtonGroup-grouped': {
-            borderRadius: 1,
-            m: 0,
-          },
-        },
-      }}
-      {...props}
+    <FilterGroup
+      aria-label={ariaLabel}
+      className="grid grid-cols-3 gap-1 sm:grid-cols-6"
     >
       {allDiscSlotKeys.map((slotKey) => (
-        <ToggleButton
+        <FilterToggle
           key={slotKey}
-          sx={{
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 0.25, sm: 1 },
-            flexWrap: 'wrap',
-            px: 0.25,
-            '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 },
-            '& .MuiChip-label': { px: 0.5 },
-          }}
-          value={slotKey}
-          onClick={() => onChange(slotHandler(value, slotKey))}
+          disabled={disabled}
+          filtering={value.length !== allDiscSlotKeys.length}
+          pressed={value.includes(slotKey)}
+          onPressedChange={() => onChange(slotHandler(value, slotKey))}
         >
-          {slotKey}
-          <Chip label={totals[slotKey]} size="small" />
-        </ToggleButton>
+          <strong>{slotKey}</strong> <Tally>{totals[slotKey]}</Tally>
+        </FilterToggle>
       ))}
-    </SolidToggleButtonGroup>
+    </FilterGroup>
   )
 }

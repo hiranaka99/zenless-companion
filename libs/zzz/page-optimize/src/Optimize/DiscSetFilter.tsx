@@ -1,6 +1,3 @@
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import { Box, Button, Stack, TextField, Typography } from '@mui/material'
-import { ImgIcon } from '@zenless-companion/common/ui'
 import { toggleArr } from '@zenless-companion/common/util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import type { DiscSetKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
@@ -9,10 +6,17 @@ import {
   OptConfigContext,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
-import { memo, useCallback, useContext, useRef, useState } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Input } from '@zenless-companion/zzz/kit/input'
+import { Label } from '@zenless-companion/zzz/kit/label'
+import { memo, useCallback, useContext, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EquipmentFilterToggle } from './EquipmentFilterControls'
-import { RecommendedIcon, useRecommendedDiscs } from './RecommendedDiscs'
+import { FilterSwitch, FilterToggle, RestoreDefaults } from './FilterControls'
+import {
+  RecommendedIcon,
+  RecommendedNote,
+  useRecommendedDiscs,
+} from './RecommendedDiscs'
 
 const rules = [
   { key: 'setFilter2', pieces: 2 },
@@ -21,6 +25,7 @@ const rules = [
 type SetRule = (typeof rules)[number]['key']
 type ToggleSet = (rule: SetRule, key: DiscSetKey) => void
 
+/** Which sets a build can have, and how its discs can be split over them. */
 export function DiscSetFilter({
   counts,
 }: {
@@ -45,6 +50,7 @@ export function DiscSetFilter({
   )
   const [showAllSets, setShowAllSets] = useState(false)
   const [search, setSearch] = useState('')
+  const searchId = useId()
   const query = search.trim().toLowerCase()
   // A search covers every set, also those without eligible discs.
   const visibleSetKeys = allDiscSetKeys.filter((key) =>
@@ -57,77 +63,75 @@ export function DiscSetFilter({
         Object.values(counts[key]).some((count) => count > 0)
   )
   return (
-    <Stack spacing={1}>
-      <Box
-        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
-      >
-        <Typography component="h3" variant="h6" sx={{ flexGrow: 1 }}>
-          {t('discSets')}
-        </Typography>
-        <TextField
-          size="small"
-          type="search"
-          label={t('findSet')}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
+    <div className="flex flex-col gap-4">
+      <div>
+        <p className="max-w-[75ch]">{t('discSetHelp')}</p>
+        <RecommendedNote />
+      </div>
+      <div>
+        {rules.map(({ key, pieces }) => (
+          <div key={key} className="flex items-center gap-3 border-b py-1">
+            <p
+              ref={summaries[key]}
+              role="status"
+              tabIndex={-1}
+              className="min-w-0 flex-1 font-semibold outline-none [overflow-wrap:anywhere]"
+            >
+              {t('discSetRule', {
+                pieces,
+                sets: optConfig[key].length
+                  ? optConfig[key].map((set) => t(`discNames_gen:${set}`))
+                  : [t('anySet')],
+              })}
+            </p>
+            <Button
+              variant="ghost"
+              className="h-11 md:h-9"
+              disabled={!optConfig[key].length}
+              onClick={() => {
+                // Reset disables itself. Keep keyboard navigation at this rule.
+                database.optConfigs.set(optConfigId, { [key]: [] })
+                summaries[key].current?.focus()
+              }}
+            >
+              {t('resetDiscSetRule', { pieces })}
+            </Button>
+          </div>
+        ))}
+      </div>
+      <FilterSwitch
+        label={t('allowRainbow')}
+        help={t('allowRainbowDesc')}
+        checked={optConfig.allowRainbow}
+        onChange={(allowRainbow) =>
+          database.optConfigs.set(optConfigId, { allowRainbow })
+        }
+      />
+      <RestoreDefaults fields={['setFilter2', 'setFilter4', 'allowRainbow']} />
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="grid min-w-48 flex-1 gap-1.5">
+          <Label htmlFor={searchId}>{t('findSet')}</Label>
+          <Input
+            id={searchId}
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="h-11 md:h-9"
+          />
+        </div>
         <Button
-          variant="outlined"
-          color="inherit"
-          sx={{ minHeight: 44 }}
+          variant="outline"
+          className="h-11 md:h-9"
           disabled={!!query}
           onClick={() => setShowAllSets((v) => !v)}
         >
           {t(showAllSets ? 'showRelevantSets' : 'showAllSets')}
         </Button>
-      </Box>
-      <Typography variant="body2">{t('discSetHelp')}</Typography>
-      {rules.map(({ key, pieces }) => (
-        <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography
-            ref={summaries[key]}
-            role="status"
-            tabIndex={-1}
-            sx={{ flex: 1, overflowWrap: 'anywhere' }}
-          >
-            {t('discSetRule', {
-              pieces,
-              sets: optConfig[key].length
-                ? optConfig[key].map((set) => t(`discNames_gen:${set}`))
-                : [t('anySet')],
-            })}
-          </Typography>
-          <Button
-            color="error"
-            size="small"
-            startIcon={<RestartAltIcon />}
-            disabled={!optConfig[key].length}
-            sx={{ minHeight: 44 }}
-            onClick={() => {
-              // Reset disables itself. Keep keyboard navigation at this rule.
-              database.optConfigs.set(optConfigId, { [key]: [] })
-              summaries[key].current?.focus()
-            }}
-          >
-            {t('resetDiscSetRule', { pieces })}
-          </Button>
-        </Box>
-      ))}
+      </div>
       {!visibleSetKeys.length && query && (
-        <Typography role="status">{t('noSetFound')}</Typography>
+        <p role="status">{t('noSetFound')}</p>
       )}
-      <Box
-        component="ul"
-        sx={{
-          m: 0,
-          p: 0,
-          listStyle: 'none',
-          display: 'grid',
-          columnGap: 3,
-          gridTemplateColumns:
-            'repeat(auto-fill, minmax(min(100%, 24rem), 1fr))',
-        }}
-      >
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-x-8">
         {visibleSetKeys.map((key) => (
           <SetRow
             key={key}
@@ -139,8 +143,8 @@ export function DiscSetFilter({
             toggle={toggle}
           />
         ))}
-      </Box>
-    </Stack>
+      </ul>
+    </div>
   )
 }
 
@@ -165,20 +169,15 @@ const SetRow = memo(function SetRow({
   const count = Object.values(numSlot).reduce((sum, n) => sum + n, 0)
   const missing = allDiscSlotKeys.filter((slot) => !numSlot[slot])
   return (
-    <Box
-      component="li"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        py: 0.5,
-        borderTop: 1,
-        borderColor: 'divider',
-      }}
-    >
-      <ImgIcon src={discDefIcon(setKey)} size={2} />
-      <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography variant="body2">
+    <li className="flex items-center gap-2 border-t py-1.5">
+      <img
+        src={discDefIcon(setKey)}
+        alt=""
+        loading="lazy"
+        className="size-9 shrink-0"
+      />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <p>
           {set}
           {recommended && (
             <>
@@ -186,31 +185,26 @@ const SetRow = memo(function SetRow({
               <RecommendedIcon />
             </>
           )}
-        </Typography>
-        <Typography
-          variant="body2"
-          color="textSecondary"
-          sx={{ fontVariantNumeric: 'tabular-nums' }}
-        >
+        </p>
+        <p className="text-muted-foreground text-sm">
           {recommended && `${t('recommended')} · `}
           {t('eligibleDiscs', { count })}
           {count > 0 &&
             missing.length > 0 &&
             `, ${t('missingSlots', { count: missing.length, slots: missing.join(', ') })}`}
-        </Typography>
-      </Box>
+        </p>
+      </div>
       {rules.map(({ key, pieces }) => (
-        <EquipmentFilterToggle
+        <FilterToggle
           key={key}
-          size="small"
-          selected={pieces === 2 ? two : four}
+          pressed={pieces === 2 ? two : four}
           aria-label={t('allowDiscSetNamed', { pieces, set })}
-          onClick={() => toggle(key, setKey)}
-          sx={{ minHeight: 44, flexShrink: 0, borderColor: 'secondary.main' }}
+          onPressedChange={() => toggle(key, setKey)}
+          className="min-w-15 shrink-0"
         >
           {pieces}p
-        </EquipmentFilterToggle>
+        </FilterToggle>
       ))}
-    </Box>
+    </li>
   )
 })

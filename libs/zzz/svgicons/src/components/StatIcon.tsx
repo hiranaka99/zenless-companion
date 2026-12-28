@@ -1,4 +1,4 @@
-import type { SvgIconProps } from '@mui/material'
+import type { IconProps } from '@zenless-companion/common/svgicons'
 import { allAttributeKeys } from '@zenless-companion/zzz/consts'
 import {
   AnomMasIcon,
@@ -21,7 +21,7 @@ export function StatIcon({
   iconProps,
 }: {
   statKey: string
-  iconProps?: SvgIconProps
+  iconProps?: IconProps
 }) {
   const Icon = getStatIcon(statKey)
   return Icon ? <Icon {...iconProps} /> : null

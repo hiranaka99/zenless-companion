@@ -31,6 +31,7 @@ import { CharacterDataManager } from './DataManagers/CharacterDataManager'
 import { CharMetaDataManager } from './DataManagers/CharMetaDataManager'
 import { DiscDataManager } from './DataManagers/DiscDataManager'
 import { GeneratedBuildListDataManager } from './DataManagers/GeneratedBuildListDataManager'
+import { NamedSquadDataManager } from './DataManagers/NamedSquadDataManager'
 import { OptConfigDataManager } from './DataManagers/OptConfigDataManager'
 import { type Team, TeamDataManager } from './DataManagers/TeamDataManager'
 import { WengineDataManager } from './DataManagers/WengineDataManager'
@@ -101,6 +102,7 @@ export class ZzzDatabase extends Database {
   wengines: WengineDataManager
   optConfigs: OptConfigDataManager
   charMeta: CharMetaDataManager
+  namedSquads: NamedSquadDataManager
   dbMeta: DBMetaEntry
   displayDisc: DisplayDiscEntry
   displayCharacter: DisplayCharacterEntry
@@ -151,6 +153,7 @@ export class ZzzDatabase extends Database {
     // Depends on optConfigs
     this.teams = new TeamDataManager(this)
     this.charMeta = new CharMetaDataManager(this)
+    this.namedSquads = new NamedSquadDataManager(this)
 
     // Bucket once, then hydrate in dependency order, regardless of storage order.
     if (!empty) {
@@ -208,6 +211,7 @@ export class ZzzDatabase extends Database {
     this.discs.followAny(markEdited)
     this.wengines.followAny(markEdited)
     this.charMeta.followAny(markEdited)
+    this.namedSquads.followAny(markEdited)
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
       if (!this.isCurrent()) return
@@ -295,6 +299,7 @@ export class ZzzDatabase extends Database {
       this.generatedBuildList,
       this.optConfigs,
       this.teams,
+      this.namedSquads,
     ] as const
   }
   get dataEntries() {
@@ -343,6 +348,7 @@ export class ZzzDatabase extends Database {
     importedDatabase.generatedBuildList.copyFrom(this.generatedBuildList)
     importedDatabase.optConfigs.copyFrom(this.optConfigs)
     importedDatabase.teams.copyFrom(this.teams)
+    importedDatabase.namedSquads.copyFrom(this.namedSquads)
     return importedDatabase
   }
   saveStorage() {

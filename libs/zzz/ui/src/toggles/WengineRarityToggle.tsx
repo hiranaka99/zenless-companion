@@ -1,51 +1,47 @@
-import { Chip, ToggleButton } from '@mui/material'
-import type { SolidToggleButtonGroupProps } from '@zenless-companion/common/ui'
-import { SolidToggleButtonGroup } from '@zenless-companion/common/ui'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import type { WengineRarityKey } from '@zenless-companion/zzz/consts'
 import { allWengineRarityKeys } from '@zenless-companion/zzz/consts'
+import { cn } from 'cn'
 import type { ReactNode } from 'react'
+import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
 
-type WengineRarityToggleProps = Pick<
-  SolidToggleButtonGroupProps,
-  'sx' | 'fullWidth'
-> & {
-  onChange: (value: WengineRarityKey[]) => void
-  value: WengineRarityKey[]
-  totals: Record<WengineRarityKey, ReactNode>
-}
 const rarityHandler = handleMultiSelect([...allWengineRarityKeys])
+
 export function WengineRarityToggle({
   value,
   totals,
   onChange,
-  ...props
-}: WengineRarityToggleProps) {
+  fullWidth,
+  className,
+}: {
+  onChange: (value: WengineRarityKey[]) => void
+  value: WengineRarityKey[]
+  totals: Record<WengineRarityKey, ReactNode>
+  fullWidth?: boolean
+  className?: string
+  /** No longer used. Style it with `className`. */
+  sx?: unknown
+}) {
   return (
-    <SolidToggleButtonGroup size="small" value={value} {...props}>
-      {allWengineRarityKeys.map((wrk) => (
-        <ToggleButton
-          key={wrk}
-          value={wrk}
-          sx={(theme) => ({
-            flex: 1,
-            minWidth: '6em',
-            [theme.breakpoints.down('sm')]: { minWidth: 0, p: 1 },
-            '&&&.Mui-selected': {
-              color: 'common.black',
-              '&:hover': { color: 'common.white' },
-            },
-          })}
-          onClick={() => onChange(rarityHandler(value, wrk))}
+    <FilterGroup
+      className={cn(
+        'flex gap-1 max-sm:w-full',
+        fullWidth && 'w-full',
+        className
+      )}
+    >
+      {allWengineRarityKeys.map((rarity) => (
+        <FilterToggle
+          key={rarity}
+          filtering={value.length !== allWengineRarityKeys.length}
+          pressed={value.includes(rarity)}
+          onPressedChange={() => onChange(rarityHandler(value, rarity))}
+          style={{ flexGrow: 1 }}
+          className="sm:min-w-20"
         >
-          <strong>{wrk}</strong>
-          <Chip
-            label={totals[wrk]}
-            size="small"
-            sx={{ bgcolor: 'contentDark.main', color: 'common.white' }}
-          />
-        </ToggleButton>
+          <strong>{rarity}</strong> <Tally>{totals[rarity]}</Tally>
+        </FilterToggle>
       ))}
-    </SolidToggleButtonGroup>
+    </FilterGroup>
   )
 }

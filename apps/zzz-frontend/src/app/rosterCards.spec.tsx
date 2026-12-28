@@ -1,22 +1,21 @@
-import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { renderPage } from './characterTestUtils'
+import { agentLink, renderPage, tokenContrast } from './characterTestUtils'
 
 it.each([
-  [390, 1],
-  [800, 2],
-  [1024, 2],
-  [1280, 3],
+  [390, 2],
+  [800, 4],
+  [1024, 5],
+  [1280, 7],
 ])(
   'renders multiple rows before scrolling at %ipx without mounting the whole roster',
   (width, columns) => {
     const db = new ZzzDatabase(1, new SandboxStorage())
     for (const key of allCharacterKeys) db.chars.getOrCreate(key)
     renderPage(db, { width })
-    const cards = screen.getAllByRole('button', { name: /^Edit / })
+    const cards = screen.getAllByRole('link', { name: /^Edit / })
     expect(cards.length).toBeGreaterThanOrEqual(2 * columns)
     expect(cards.length).toBeLessThan(allCharacterKeys.length)
     const portraits = cards.map((card) => card.querySelector('img')!)
@@ -32,7 +31,7 @@ it('keeps the full agent name available and names the whole card as an edit acti
   db.chars.getOrCreate('OrphieMagus')
   renderPage(db)
 
-  const card = screen.getByRole('button', { name: 'Edit Orphie & Magus' })
+  const card = agentLink('Orphie & Magus')
   expect(within(card).getByTitle('Orphie & Magus').textContent).toBe(
     'Orphie & Magus'
   )
@@ -55,14 +54,12 @@ it('describes the visible level, Mindscape and each skill as the agent changes',
   renderPage(db)
 
   const name = 'Edit Soldier 0 - Anby'
-  const card = screen.getByRole('button', {
+  const card = screen.getByRole('link', {
     name,
     description:
-      'Level 58 of 60. Mindscape 2. Basic Attack 11, Dodge 8, Assist 7, Special Attack 10, Chain Attack 9, Core Skill 0.',
+      'Level 58 of 60. Mindscape 2. Basic Attack 11, Dodge 8, Assist 7, Special Attack 10, Chain Attack 9, Core Skill 0. No W-Engine. 0 of 6 Drive Discs equipped.',
   })
   expect(within(card).getByText('M2')).toBeTruthy()
-  expect(within(card).getByText('11')).toBeTruthy()
-  expect(within(card).getByText('0')).toBeTruthy()
 
   act(() => {
     db.chars.set('Soldier0Anby', {
@@ -72,28 +69,26 @@ it('describes the visible level, Mindscape and each skill as the agent changes',
       core: 5,
     })
   })
-  const updated = screen.getByRole('button', {
+  const updated = screen.getByRole('link', {
     name,
     description:
-      'Level 60 of 60. Mindscape 3. Basic Attack 12, Dodge 8, Assist 7, Special Attack 10, Chain Attack 9, Core Skill 5.',
+      'Level 60 of 60. Mindscape 3. Basic Attack 12, Dodge 8, Assist 7, Special Attack 10, Chain Attack 9, Core Skill 5. No W-Engine. 0 of 6 Drive Discs equipped.',
   })
   expect(within(updated).getByText('M3')).toBeTruthy()
-  expect(within(updated).getByText('12')).toBeTruthy()
-  expect(within(updated).getByText('5')).toBeTruthy()
 })
 
 it('marks the Agents whose gear is kept, also in the card’s description', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   for (const key of ['Anby', 'Billy'] as const) db.chars.getOrCreate(key)
   renderPage(db)
-  const card = (name: string, description = /Core Skill \d+\.$/) =>
-    within(screen.getByRole('button', { name: `Edit ${name}`, description }))
+  const card = (name: string, description = /Drive Discs equipped\.$/) =>
+    within(screen.getByRole('link', { name: `Edit ${name}`, description }))
   expect(card('Anby').queryByText('Protected')).toBeNull()
   act(() => {
     db.charMeta.set('Anby', { keepGear: true })
   })
   expect(
-    card('Anby', /\. Other agents’ searches leave their gear out\.$/).getByText(
+    card('Anby', /\. Other Agents’ searches leave their gear out\.$/).getByText(
       'Protected'
     )
   ).toBeTruthy()
@@ -107,22 +102,12 @@ it('marks the Agents whose gear is kept, also in the card’s description', () =
 it('keeps the small level cap legible against the roster card', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Anby')
+  db.chars.set('Anby', { level: 58 })
   renderPage(db)
 
-  const card = screen.getByRole('button', { name: 'Edit Anby' })
+  const card = agentLink('Anby')
   const cap = within(card).getByText('/ 60')
-  let surface = cap
-  while (
-    surface.parentElement &&
-    getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)'
-  )
-    surface = surface.parentElement
-  expect(
-    getContrastRatio(
-      getComputedStyle(cap).color,
-      getComputedStyle(surface).backgroundColor
-    )
-  ).toBeGreaterThanOrEqual(4.5)
+  expect(tokenContrast(cap)).toBeGreaterThanOrEqual(4.5)
 })
 
 it('opens the selected agent for editing when two names are similar', async () => {
@@ -132,9 +117,10 @@ it('opens the selected agent for editing when two names are similar', async () =
   db.chars.getOrCreate('Soldier0Anby')
   renderPage(db)
 
-  expect(screen.getByRole('button', { name: 'Edit Anby' })).toBeTruthy()
-  const card = screen.getByRole('button', { name: 'Edit Soldier 0 - Anby' })
-  expect(card).toBeInstanceOf(HTMLButtonElement)
+  expect(agentLink('Anby')).toBeTruthy()
+  const card = agentLink('Soldier 0 - Anby')
+  expect(card).toBeInstanceOf(HTMLAnchorElement)
+  expect(card.getAttribute('href')).toBe('/characters/Soldier0Anby')
   expect(card.tabIndex).toBe(0)
   fireEvent.click(card)
   const mindscape = await screen.findByLabelText(

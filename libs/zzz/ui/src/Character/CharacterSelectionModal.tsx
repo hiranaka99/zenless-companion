@@ -1,23 +1,3 @@
-import Block from '@mui/icons-material/Block'
-import {
-  Box,
-  CardContent,
-  Divider,
-  FormControl,
-  InputLabel,
-  OutlinedInput,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { ImgIcon, SortByButton, SqBadge } from '@zenless-companion/common/ui'
-import { characterSelections } from '@zenless-companion/zzz/assets/characters'
-import {
-  factionDefIcon,
-  rarityDefIcon,
-  specialtyDefIcon,
-} from '@zenless-companion/zzz/assets/common'
 import type {
   AttributeKey,
   CharacterKey,
@@ -27,17 +7,14 @@ import {
   allAttributeKeys,
   allCharacterKeys,
   allSpecialtyKeys,
-  milestoneMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import { useCharacter } from '@zenless-companion/zzz/db-ui'
-import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
+import { BanIcon } from 'lucide-react'
 import {
   memo,
   Suspense,
   useCallback,
   useDeferredValue,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -51,13 +28,16 @@ import {
 import {
   CharacterFilters,
   CharSpecialtyToggle,
-  characterSortSx,
   ElementToggle,
 } from '../toggles'
+import { AgentIcons } from './AgentIcons'
+import { AgentSearch } from './AgentSearch'
+import { AgentSort } from './AgentSort'
+import { AgentPortrait } from './CharacterCard'
 import { CharacterDialog } from './CharacterDialog'
 import { useCharacterFilterChips, useCharacterQuery } from './CharacterFilters'
-import { CharacterLoading } from './CharacterLoading'
-import { type CharacterSortKey, characterSortMap } from './CharacterSort'
+import { agentGrid, CharacterLoading } from './CharacterLoading'
+import type { CharacterSortKey } from './CharacterSort'
 
 type CharacterSingleSelectionModalProps = {
   title?: string
@@ -95,7 +75,6 @@ function CharacterSingleSelectionModalBody({
     },
     [onHide, onSelect]
   )
-  const searchId = useId()
   const [searchTerm, setSearchTerm] = useState('')
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
     ...allPickerFilters(),
@@ -118,9 +97,6 @@ function CharacterSingleSelectionModalBody({
   )
 
   const { t } = useTranslation('page_characters')
-  const theme = useTheme()
-  const compact = useMediaQuery(theme.breakpoints.down('md'))
-  const compactSort = useMediaQuery(theme.breakpoints.down('lg'))
   const { specialtyType, attribute, sortType, ascending } = preferences
   const searchInput = useRef<HTMLInputElement>(null)
   function updatePreferences(changes: Partial<PickerPreferences>) {
@@ -138,7 +114,6 @@ function CharacterSingleSelectionModalBody({
       count={matches.length}
       total={eligible.length}
       label={t('catalog.agents', { count: eligible.length })}
-      compact={compact}
     />
   )
   const noMatches = !matches.length && !!chips.length
@@ -153,89 +128,64 @@ function CharacterSingleSelectionModalBody({
 
   return (
     <>
-      <CardContent
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 1,
-            alignItems: 'center',
-          }}
-        >
-          <FormControl
-            size="small"
-            sx={{ flex: { xs: '1 1 100%', sm: '1 1 200px' } }}
-          >
-            <InputLabel htmlFor={searchId}>{t('characterName')}</InputLabel>
-            <OutlinedInput
-              id={searchId}
-              autoFocus
-              inputRef={searchInput}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              label={t('characterName')}
-              sx={{ minHeight: { xs: 44, md: 40 } }}
-            />
-          </FormControl>
-          <CharacterFilters
-            count={resultCount}
-            activeCount={activeCount}
-            onReset={resetFilters}
-          >
-            <CharSpecialtyToggle
-              onChange={(specialtyType) => updatePreferences({ specialtyType })}
-              value={specialtyType}
-              totals={charSpecialtyTotals}
-            />
-            <ElementToggle
-              onChange={(attribute) => updatePreferences({ attribute })}
-              value={attribute}
-              totals={attributeTotals}
-            />
-          </CharacterFilters>
-          {resultCount}
-          <SortByButton
-            focusMenu
-            size="small"
-            compact={compactSort}
-            sx={characterSortSx}
-            sortKeys={sortKeys}
+      <div className="flex shrink-0 flex-col gap-3 border-b px-4 pt-2 pb-4 md:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <AgentSearch
+            autoFocus
+            inputRef={searchInput}
+            value={searchTerm}
+            onChange={setSearchTerm}
+            className="basis-full sm:max-w-72 sm:basis-48"
+          />
+          <AgentSort
             value={sortType}
             onChange={(sortType) => updatePreferences({ sortType })}
             ascending={ascending}
             onChangeAsc={(ascending) => updatePreferences({ ascending })}
           />
-        </Box>
+          {/* On a phone the button of the filters fits in this row. */}
+          <div className="md:order-last md:basis-full">
+            <CharacterFilters
+              count={resultCount}
+              activeCount={activeCount}
+              onReset={resetFilters}
+            >
+              <CharSpecialtyToggle
+                onChange={(specialtyType) =>
+                  updatePreferences({ specialtyType })
+                }
+                value={specialtyType}
+                totals={charSpecialtyTotals}
+              />
+              <ElementToggle
+                onChange={(attribute) => updatePreferences({ attribute })}
+                value={attribute}
+                totals={attributeTotals}
+              />
+            </CharacterFilters>
+          </div>
+          <div className="ml-auto">{resultCount}</div>
+        </div>
         <ActiveFilterChips
           chips={chips}
           onClearAll={noMatches ? undefined : clearAll}
         />
-      </CardContent>
-      <Divider />
-      <CardContent sx={{ flex: 1, minHeight: 160, overflow: 'auto' }}>
+      </div>
+      <div className="min-h-40 flex-1 overflow-auto px-4 py-6 md:px-6">
         {noMatches && (
-          <Stack
-            spacing={1.5}
-            sx={{ py: 2, alignItems: 'center', textAlign: 'center' }}
-          >
-            <Typography component="h2" variant="h6">
+          <div className="flex flex-col items-center gap-3 py-8 text-center">
+            <h2 className="font-semibold text-heading text-lg">
               {t('roster.noMatches')}
-            </Typography>
+            </h2>
             <ClearAllButton onClick={clearAll} />
-          </Stack>
+          </div>
         )}
         <CharacterResults
           matches={matches}
           showNone={showNone}
           choose={choose}
         />
-      </CardContent>
+      </div>
     </>
   )
 }
@@ -250,84 +200,12 @@ const CharacterResults = memo(function CharacterResults({
   choose: (key: CharacterKey | null) => void
 }) {
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 1,
-        gridTemplateColumns: {
-          xs: 'minmax(0, 1fr)',
-          sm: 'repeat(2, minmax(0, 1fr))',
-          lg: 'repeat(3, minmax(0, 1fr))',
-        },
-        '& > button': {
-          position: 'relative',
-          minHeight: 126,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.5,
-          p: 0,
-          pl: '3px',
-          cursor: 'pointer',
-          textAlign: 'left',
-          color: 'inherit',
-          bgcolor: 'contentLight.main',
-          overflow: 'hidden',
-          borderRadius: 1,
-          border: 3,
-          borderColor: 'contentZzz.main',
-          '&:hover': { filter: 'brightness(1.12)' },
-          '&:focus-visible': {
-            outline: '2px solid currentColor',
-            outlineOffset: 2,
-          },
-          '&::before': {
-            content: '""',
-            position: 'absolute',
-            inset: 0,
-            opacity: 0.7,
-            background: 'var(--agent-color)',
-          },
-        },
-        '& .portrait': {
-          display: 'flex',
-          zIndex: 1,
-          flex: '0 0 min(35%, 123px)',
-          minWidth: 0,
-        },
-        '& .agent-info': {
-          display: 'flex',
-          flexDirection: 'column',
-          zIndex: 1,
-          justifyContent: 'space-evenly',
-          bgcolor: 'contentNormal.main',
-          py: 0.5,
-          px: 1,
-          flex: 1,
-          minWidth: 0,
-          alignSelf: 'stretch',
-          typography: 'body2',
-          '& > span': {
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.5,
-            flexWrap: 'wrap',
-          },
-          '& h6': {
-            typography: 'h6',
-            m: 0,
-            fontWeight: 900,
-            lineHeight: 1.15,
-            overflowWrap: 'anywhere',
-            fontStyle: 'italic',
-          },
-        },
-      }}
-    >
+    <div className={agentGrid}>
       {showNone && <SelectionCard characterKey={undefined} choose={choose} />}
       {matches.map((key) => (
         <SelectionCard key={key} characterKey={key} choose={choose} />
       ))}
-    </Box>
+    </div>
   )
 })
 
@@ -345,8 +223,6 @@ type PickerPreferences = {
   ascending: boolean
 }
 
-const sortKeys = Object.keys(characterSortMap)
-
 const SelectionCard = memo(function SelectionCard({
   characterKey,
   choose,
@@ -355,68 +231,49 @@ const SelectionCard = memo(function SelectionCard({
   choose: (key: CharacterKey | null) => void
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
-  const theme = useTheme()
   const character = useCharacter(characterKey)
-  const meta = characterKey && getCharacterMeta(characterKey)
-  const color = !meta
-    ? theme.palette.contentZzz.main
-    : meta.attribute === 'electric'
-      ? theme.palette.electric.light
-      : theme.palette[meta.attribute].main
-
   return (
     <button
       type="button"
       onClick={() => choose(characterKey ?? null)}
-      style={{ '--agent-color': color } as React.CSSProperties}
+      className="group flex flex-col rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
     >
-      <span className="portrait">
-        {characterKey ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            alt=""
-            style={{ width: '100%', aspectRatio: '256 / 250' }}
-            src={characterSelections[characterKey]}
-          />
-        ) : (
-          <Block sx={{ fontSize: '100px', maxWidth: '100%' }} />
-        )}
-      </span>
-      <span className="agent-info">
-        {characterKey && meta ? (
-          <>
-            <h6>{t(`charNames_gen:${characterKey}`)}</h6>
-            <span>
-              <ImgIcon size={2} src={factionDefIcon(meta.faction)} />
-              <ElementIcon
-                ele={meta.attribute}
-                iconProps={{ style: { fontSize: '1.5em' } }}
-              />
-              <ImgIcon size={1.5} src={specialtyDefIcon(meta.specialty)} />
-              {character && (
-                <SqBadge color="contentZzz">{t('catalog.owned')}</SqBadge>
-              )}
-            </span>
-            <span>
-              <ImgIcon size={1.5} src={rarityDefIcon(meta.rarity)} />
-              {character ? (
-                <span
-                  style={{ textShadow: '0 0 5px gray', whiteSpace: 'nowrap' }}
-                >
-                  {t('charLevel', { level: character.level })}/
-                  {milestoneMaxLevel[character.promotion]} M
-                  {character.mindscape}
-                </span>
-              ) : (
-                <SqBadge color="contentZzz">{t('characterEditor.new')}</SqBadge>
-              )}
-            </span>
-          </>
-        ) : (
-          <h6>{t('characterEditor.none')}</h6>
-        )}
-      </span>
+      {characterKey ? (
+        <>
+          <h3 className="w-full">
+            <AgentPortrait
+              characterKey={characterKey}
+              name={t(`charNames_gen:${characterKey}`)}
+            />
+          </h3>
+          <span className="mt-0.5 flex w-full items-center gap-2 text-sm">
+            {character ? (
+              <>
+                <span className="sr-only">{t('catalog.owned')} </span>
+                <span>{t('charLevel', { level: character.level })}</span>{' '}
+                <span>{t('mindscape', { level: character.mindscape })}</span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">
+                {t('characterEditor.new')}
+              </span>
+            )}
+            <AgentIcons
+              characterKey={characterKey}
+              className="ml-auto text-[0.8125rem]"
+            />
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="flex aspect-[256/250] w-full items-center justify-center">
+            <BanIcon className="size-14 text-input" strokeWidth={1} />
+          </span>
+          <span className="mt-2 font-display text-2xl text-heading leading-tight">
+            {t('characterEditor.none')}
+          </span>
+        </>
+      )}
     </button>
   )
 })

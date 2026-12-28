@@ -1,239 +1,44 @@
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { useCharacter, useInventoryLocked } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import {
-  Box,
-  Button,
-  CardContent,
-  FormControlLabel,
-  Switch,
-  Typography,
-} from '@mui/material'
-import { CardThemed } from '@zenless-companion/common/ui'
-import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
-import {
-  CharacterContext,
-  useCharacter,
-  useCharacterContext,
-  useDatabaseContext,
-  useInventoryLocked,
-  useKeepGear,
-} from '@zenless-companion/zzz/db-ui'
-import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
-import {
-  CharacterCard,
-  CharacterCompactMindscapeSelector,
-  EquippedGrid,
-  OptimizeLink,
-  SkillDropdown,
+  AgentIcons,
+  AgentProfile,
+  DeleteCharacterButton,
+  KeepGearSwitch,
 } from '@zenless-companion/zzz/ui/character'
-import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
-import { LevelSelect } from '@zenless-companion/zzz/ui/level'
-import { PotentialSelect } from '@zenless-companion/zzz/ui/potential'
-import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CharStatsDisplay } from './CharStatsDisplay'
-import { DeleteCharacterButton } from './DeleteCharacterButton'
+import { AgentBuild } from './AgentBuild'
 
-type CharacterDisplayCardProps = {
-  characterKey: CharacterKey
-  onClose: () => void
-  optimizeLink?: boolean
-}
+/** The Agent's editor in a dialog. Their own page has the same parts. */
 export function CharacterEditorContent({
   characterKey,
   onClose,
-  optimizeLink,
-}: CharacterDisplayCardProps) {
+}: {
+  characterKey: CharacterKey
+  onClose: () => void
+}) {
+  const { t } = useTranslation(['page_characters', 'ui'])
   const character = useCharacter(characterKey)
   const locked = useInventoryLocked()
   if (!character) return null
-
   return (
-    <CardContent
-      {...statHighlightScope}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-    >
-      <CharacterContext.Provider value={character}>
-        {/* Reset open menus and portaled edit dialogs when the link changes. */}
-        <Content
-          key={String(locked)}
-          onClose={onClose}
-          optimizeLink={optimizeLink}
-        />
-      </CharacterContext.Provider>
-    </CardContent>
-  )
-}
-
-function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
-  const { t } = useTranslation('page_characters')
-  const { database } = useDatabaseContext()
-  const helpId = useId()
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: 1,
-      }}
-    >
-      <FormControlLabel
-        sx={{ minHeight: 44 }}
-        control={
-          <Switch
-            checked={useKeepGear(characterKey)}
-            slotProps={{ input: { 'aria-describedby': helpId } }}
-            onChange={(_, keepGear) =>
-              database.charMeta.set(characterKey, { keepGear })
-            }
-          />
-        }
-        label={t('characterEditor.keepGear')}
-      />
-      <Typography id={helpId} variant="body2" color="textSecondary">
-        {t('characterEditor.keepGearHelp')}
-      </Typography>
-    </Box>
-  )
-}
-
-function Content({
-  onClose,
-  optimizeLink = false,
-}: Omit<CharacterDisplayCardProps, 'characterKey'>) {
-  const { t } = useTranslation(['page_characters', 'ui'])
-  const locked = useInventoryLocked()
-  const { database } = useDatabaseContext()
-  const character = useCharacterContext()!
-  const { key: characterKey } = character
-  const hasPotential = potentials[characterKey].length > 0
-
-  return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 1,
-        }}
-      >
-        <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
+    <div className="flex flex-col gap-8 px-4 pb-6 md:px-6">
+      <div className="flex flex-wrap items-center gap-2 border-b pb-3">
+        <AgentIcons characterKey={characterKey} />
+        <p className="flex-[1_1_16rem] text-muted-foreground text-sm">
           {locked
             ? t('ui:liveImport.lockedInventory')
             : t('characterEditor.localSave')}
-        </Typography>
+        </p>
         <DeleteCharacterButton characterKey={characterKey} disabled={locked} />
-        {optimizeLink && (
-          <OptimizeLink characterKey={characterKey} sx={{ minHeight: 44 }} />
-        )}
-        <Button
-          onClick={onClose}
-          sx={{ minHeight: 44, ml: { xs: 'auto', sm: 1 }, px: 3 }}
-        >
+        <Button onClick={onClose} className="ml-auto h-11 px-6 md:h-10">
           {t('characterEditor.done')}
         </Button>
-      </Box>
-      {/* Apart from the fields below, which Live Import locks. */}
+      </div>
+      <AgentProfile characterKey={characterKey} />
       <KeepGearSwitch characterKey={characterKey} />
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 1,
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            md: 'minmax(0, 1fr) minmax(0, 2fr)',
-          },
-          gridTemplateRows: { md: 'auto 1fr' },
-          alignItems: 'start',
-        }}
-      >
-        <Box
-          component="fieldset"
-          disabled={locked}
-          sx={{
-            display: 'contents',
-            '&:disabled button:disabled': { opacity: 0.5 },
-          }}
-        >
-          <CardThemed
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1,
-              pb: 1,
-            }}
-          >
-            <CharacterCard characterKey={characterKey} imagePriority="high" />
-            <Box sx={{ px: 1 }}>
-              <LevelSelect
-                focusMenu
-                level={character.level}
-                milestone={character.promotion}
-                setBoth={({ level, milestone }) =>
-                  database.chars.set(characterKey, {
-                    level,
-                    promotion: milestone,
-                  })
-                }
-              />
-            </Box>
-            <Box sx={{ px: 1 }}>
-              {hasPotential && (
-                <PotentialSelect
-                  potential={character.potential}
-                  setPotential={(potential) =>
-                    database.chars.set(characterKey, {
-                      potential,
-                    })
-                  }
-                />
-              )}
-            </Box>
-            <CharacterCompactMindscapeSelector
-              characterKey={characterKey}
-              mindscape={character.mindscape}
-              setMindscape={(mindscape) =>
-                database.chars.set(characterKey, {
-                  mindscape,
-                })
-              }
-            />
-          </CardThemed>
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              gridColumn: { md: 2 },
-              gridRow: { md: '1 / span 2' },
-            }}
-          >
-            <Box
-              role="group"
-              aria-label={t('characterEditor.skills')}
-              sx={{
-                display: 'grid',
-                gap: 1,
-                gridTemplateColumns:
-                  'repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr))',
-              }}
-            >
-              {allSkillKeys.map((sk) => (
-                <SkillDropdown key={sk} skillKey={sk} />
-              ))}
-              <SkillDropdown skillKey="core" />
-            </Box>
-            <EquippedGrid />
-          </Box>
-        </Box>
-        <CharStatsDisplay />
-      </Box>
-    </Box>
+      <AgentBuild characterKey={characterKey} />
+    </div>
   )
 }

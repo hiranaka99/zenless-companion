@@ -1,118 +1,174 @@
-import ShieldIcon from '@mui/icons-material/Shield'
-import { Badge, CardActionArea, Chip, Typography } from '@mui/material'
-import { keyframes } from '@mui/material/styles'
-import { Box } from '@mui/system'
-import { ImgIcon } from '@zenless-companion/common/ui'
-import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import {
-  commonDefIcon,
-  rarityDefIcon,
-  specialtyDefIcon,
-} from '@zenless-companion/zzz/assets/common'
+  characterCircles,
+  characterSelections,
+} from '@zenless-companion/zzz/assets/characters'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
+  allDiscSlotKeys,
   allSkillKeys,
   type CharacterKey,
+  maxLevel,
   milestoneMaxLevel,
-  type SkillKey,
 } from '@zenless-companion/zzz/consts'
+import type { ICachedCharacter } from '@zenless-companion/zzz/db'
 import { useCharacter, useKeepGear } from '@zenless-companion/zzz/db-ui'
-import type { CharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
+import { cn } from 'cn'
+import { ShieldIcon } from 'lucide-react'
 import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ZCard } from '../Components'
+import { Link } from 'react-router-dom'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
+import { AgentIcons } from './AgentIcons'
 import { OptimizeLink } from './OptimizeLink'
 
+/** The portrait and the name, on the page itself. */
+export function AgentPortrait({
+  characterKey,
+  name,
+  imagePriority,
+}: {
+  characterKey: CharacterKey
+  name: string
+  imagePriority?: 'high' | 'auto'
+}) {
+  return (
+    <>
+      <img
+        src={characterSelections[characterKey]}
+        alt=""
+        loading={imagePriority ? 'eager' : 'lazy'}
+        fetchPriority={imagePriority}
+        decoding="async"
+        style={{ aspectRatio: '256 / 250' }}
+        className="w-full object-contain brightness-90 transition-[filter] duration-200 group-hover:brightness-105"
+      />
+      <span
+        title={name}
+        className="mt-2 block truncate font-display text-2xl text-heading leading-tight"
+      >
+        {name}
+      </span>
+    </>
+  )
+}
+
+export const equippedDiscCount = ({ equippedDiscs }: ICachedCharacter) =>
+  allDiscSlotKeys.filter((slot) => equippedDiscs[slot]).length
+
+/** Filled for what the Agent has, and hollow for what is missing. */
+export function GearMarks({ character }: { character: ICachedCharacter }) {
+  const mark = (filled: boolean) =>
+    cn(
+      'block border',
+      filled ? 'border-foreground bg-foreground' : 'border-input'
+    )
+  return (
+    <span aria-hidden className="flex items-center gap-1">
+      <span
+        data-mark={character.equippedWengine ? 'filled' : 'hollow'}
+        className={cn(
+          'mr-1 size-3 rounded-[2px]',
+          mark(!!character.equippedWengine)
+        )}
+      />
+      {allDiscSlotKeys.map((slot) => (
+        <span
+          key={slot}
+          data-mark={character.equippedDiscs[slot] ? 'filled' : 'hollow'}
+          className={cn(
+            'size-2.5 rounded-full',
+            mark(!!character.equippedDiscs[slot])
+          )}
+        />
+      ))}
+    </span>
+  )
+}
+
+export function useAgentDescription(character: ICachedCharacter | undefined) {
+  const { t } = useTranslation('page_characters')
+  if (!character) return
+  return [
+    t('characterCard.description', {
+      ...character,
+      cap: milestoneMaxLevel[character.promotion],
+    }),
+    t(
+      character.equippedWengine
+        ? 'characterCard.wengine'
+        : 'characterCard.noWengine'
+    ),
+    t('characterCard.discs', { count: equippedDiscCount(character) }),
+  ].join(' ')
+}
+
+/** Has its place in a positioned element with the class `group`. */
 export const CharacterCard = memo(function CharacterCard({
   characterKey,
   imagePriority,
-  onEdit,
 }: {
   characterKey: CharacterKey
-  onEdit?: (characterKey: CharacterKey) => void
   imagePriority?: 'high' | 'auto'
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const name = t(`charNames_gen:${characterKey}`)
   const descriptionId = useId()
-  const characterStat = getCharacterMeta(characterKey)
+  const character = useCharacter(characterKey)
   const keepGear = useKeepGear(characterKey)
-  const content = (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        width: '100%',
-        '@media (hover: hover) and (prefers-reduced-motion: no-preference)': {
-          '&:hover .agent-marquee': { animationPlayState: 'running' },
-        },
-      }}
-    >
-      <CharImage
-        name={name}
-        imagePriority={imagePriority}
-        characterStat={characterStat}
-        isEditing={!onEdit}
-      />
-      {keepGear && onEdit && (
-        <Chip
-          icon={<ShieldIcon />}
-          label={t('characterCard.protected')}
-          size="small"
-          sx={{
-            position: 'absolute',
-            top: 8,
-            right: 8,
-            zIndex: 3,
-            bgcolor: 'contentLight.main',
-          }}
-        />
-      )}
-      <CharInformation
-        descriptionId={onEdit ? descriptionId : undefined}
-        name={name}
-        characterKey={characterKey}
-        characterStat={characterStat}
-        variant={onEdit ? 'roster' : 'editor'}
-        keepGear={keepGear}
-      />
-    </Box>
-  )
-  if (!onEdit) return <ZCard sx={{ position: 'relative' }}>{content}</ZCard>
+  const description = useAgentDescription(character)
+  if (!character) return null
+  const { level, promotion, mindscape } = character
   return (
-    <ZCard sx={{ position: 'relative' }}>
-      <CardActionArea
+    <>
+      <Link
+        to={`/characters/${characterKey}`}
+        data-agent={characterKey}
         aria-label={t('characterCard.edit', { name })}
         aria-describedby={descriptionId}
-        onClick={() => onEdit(characterKey)}
-        sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}
+        className="block rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
       >
-        {content}
-      </CardActionArea>
+        <AgentPortrait
+          characterKey={characterKey}
+          name={name}
+          imagePriority={imagePriority}
+        />
+        <span className="mt-0.5 flex items-center gap-2 text-sm">
+          <span>{t('charLevel', { level })}</span>
+          {level < maxLevel && (
+            <span className="-ml-1.5 text-muted-foreground">
+              / {milestoneMaxLevel[promotion]}
+            </span>
+          )}
+          <span>{t('mindscape', { level: mindscape })}</span>
+          {keepGear && (
+            <span title={t('characterCard.protected')}>
+              <ShieldIcon className="size-4 text-muted-foreground" />
+              <span className="sr-only">{t('characterCard.protected')}</span>
+            </span>
+          )}
+          <AgentIcons
+            characterKey={characterKey}
+            className="ml-auto text-[0.8125rem]"
+          />
+        </span>
+        <span className="mt-2 flex h-4 items-center">
+          <GearMarks character={character} />
+        </span>
+        <span id={descriptionId} hidden>
+          {description}
+          {keepGear && ` ${t('characterCard.protectedDescription')}`}
+        </span>
+      </Link>
       <OptimizeLink
         characterKey={characterKey}
-        sx={{
-          position: 'absolute',
-          top: 8,
-          left: 8,
-          zIndex: 3,
-          minHeight: { xs: 44, md: 32 },
-          bgcolor: 'contentLight.main',
-          // Stay legible on the art, where the usual hover is see-through.
-          '&:hover': { bgcolor: 'contentLight.light' },
-        }}
+        variant="link"
+        className="absolute right-0 -bottom-3.5 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
       />
-    </ZCard>
+    </>
   )
 })
 
-/**
- * Character card without the splash art: avatar plus the same icon row as
- * the full card (rarity, name, element, specialty, mindscape, level, skills).
- */
+/** The Agent in one row, with their level, Mindscape and skills. */
 export const CompactCharacterCard = memo(function CompactCharacterCard({
   characterKey,
   onClick,
@@ -120,326 +176,73 @@ export const CompactCharacterCard = memo(function CompactCharacterCard({
   characterKey: CharacterKey
   onClick: () => void
 }) {
-  const { t } = useTranslation('charNames_gen')
-  const characterStat = getCharacterMeta(characterKey)
+  const { t } = useTranslation(['page_characters', 'charNames_gen'])
+  const character = useCharacter(characterKey)
+  const { level = 0, promotion = 0, mindscape = 0, core = 0 } = character ?? {}
   return (
-    <ZCard>
-      <CardActionArea onClick={onClick}>
-        <Box sx={{ display: 'flex', alignItems: 'center', pl: 1 }}>
-          <Box
-            component="img"
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            alt=""
-            src={characterCircles[characterKey]}
-            sx={(theme) => ({
-              width: 64,
-              height: 64,
-              flexShrink: 0,
-              borderRadius: '50%',
-              border: `2px solid ${theme.palette[characterStat.attribute].main}`,
-              bgcolor: 'contentLight.main',
-            })}
-          />
-          <CharInformation
-            name={t(characterKey)}
-            characterKey={characterKey}
-            characterStat={characterStat}
-            variant="compact"
-          />
-        </Box>
-      </CardActionArea>
-    </ZCard>
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    >
+      <img
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        alt=""
+        src={characterCircles[characterKey]}
+        style={{ width: 64, height: 64 }}
+        className="shrink-0"
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-center gap-2">
+          <span className="truncate font-display text-2xl text-heading leading-tight">
+            {t(`charNames_gen:${characterKey}`)}
+          </span>
+          <AgentIcons characterKey={characterKey} />
+        </span>
+        <span className="flex items-center gap-1.5 text-sm">
+          {t('charLevel', { level })}
+          <span className="text-muted-foreground">
+            / {milestoneMaxLevel[promotion]}
+          </span>
+          <span>{t('mindscape', { level: mindscape })}</span>
+        </span>
+        <span className="flex flex-wrap gap-x-2.5 gap-y-1 text-sm">
+          {allSkillKeys.map((skill) => (
+            <SkillTooltip
+              key={skill}
+              characterKey={characterKey}
+              skillKey={skill}
+              level={character?.[skill]}
+            >
+              <SkillLevel skill={skill} level={character?.[skill] ?? 0} />
+            </SkillTooltip>
+          ))}
+          <CoreTooltip characterKey={characterKey} core={core}>
+            <SkillLevel skill="core" level={core} />
+          </CoreTooltip>
+        </span>
+      </span>
+    </button>
   )
 })
 
-function CharImage({
-  name,
-  imagePriority,
-  characterStat,
-  isEditing,
-}: {
-  name: string
-  characterStat: CharacterMeta
-  imagePriority?: 'high' | 'auto'
-  isEditing: boolean
-}) {
-  const { attribute, id } = characterStat
-  const CHARACTER_IMAGE_URL_BASE =
-    'https://act-webstatic.hoyoverse.com/game_record/zzzv2/role_vertical_painting/role_vertical_painting_'
-
-  return (
-    <Box
-      sx={(theme) => ({
-        width: '100%',
-        height: '100%',
-        position: 'relative',
-        display: 'flex',
-        background: theme.palette[attribute].main,
-        zIndex: 1,
-        overflow: 'hidden',
-      })}
-    >
-      <Box
-        sx={{
-          position: 'absolute',
-          left: '0',
-          right: '0',
-          display: 'flex',
-          transform: 'rotate(5deg) translateX(-50%)',
-          zIndex: 2,
-        }}
-      >
-        <ScrollingBackgroundText name={name} isEditing={isEditing} />
-        <ScrollingBackgroundText name={name} isEditing={isEditing} />
-      </Box>
-      <Box
-        src={`${CHARACTER_IMAGE_URL_BASE}${id}.png`}
-        alt=""
-        component="img"
-        loading={imagePriority ? 'eager' : 'lazy'}
-        fetchPriority={imagePriority}
-        decoding="async"
-        sx={{
-          width: '100%',
-          aspectRatio: '684 / 356',
-          height: 'auto',
-          position: 'relative',
-          zIndex: '2',
-        }}
-      />
-    </Box>
-  )
-}
-function CharInformation({
-  descriptionId,
-  name,
-  characterKey,
-  characterStat,
-  variant,
-  keepGear,
-}: {
-  descriptionId?: string
-  name: string
-  characterKey: CharacterKey
-  characterStat: CharacterMeta
-  variant: 'roster' | 'editor' | 'compact'
-  keepGear?: boolean
-}) {
-  const { t } = useTranslation('page_characters')
-  const { attribute, rarity, specialty } = characterStat
-  const character = useCharacter(characterKey)
-  const iconsSize = variant === 'roster' ? 1.7 : 1.5
-  const isEditing = variant === 'editor'
-  const { level = 0, promotion = 0 } = character ?? {}
-  return (
-    <Box
-      sx={{
-        minWidth: 0,
-        width: '100%',
-        height: '100%',
-        padding: '8px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}
-    >
-      {descriptionId && character && (
-        <span id={descriptionId} hidden>
-          {t('characterCard.description', {
-            ...character,
-            cap: milestoneMaxLevel[promotion],
-          })}
-          {keepGear && ` ${t('characterCard.protectedDescription')}`}
-        </span>
-      )}
-      <Box
-        sx={{
-          minWidth: 0,
-          width: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <Box
-          sx={{
-            gap: 1,
-            display: 'grid',
-            gridTemplateColumns: isEditing
-              ? 'auto minmax(0, max-content) auto auto'
-              : 'auto minmax(0, max-content) auto auto auto',
-            justifyContent: 'start',
-            alignItems: 'center',
-          }}
-        >
-          <ImgIcon size={iconsSize} src={rarityDefIcon(rarity)} />
-          <Typography
-            title={name}
-            variant="h6"
-            component="span"
-            sx={{
-              fontWeight: '900',
-              maxWidth: variant === 'roster' ? '191px' : '100%',
-              textOverflow: 'ellipsis',
-              overflow: 'hidden',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {name}
-          </Typography>
-          <ElementIcon
-            ele={attribute}
-            iconProps={{
-              sx: {
-                fontSize: `${iconsSize}em`,
-              },
-            }}
-          />
-          <ImgIcon size={iconsSize} src={specialtyDefIcon(specialty)} />
-          {!isEditing && (
-            <Typography
-              variant="h5"
-              component="span"
-              color="primary"
-              sx={{
-                fontWeight: '900',
-              }}
-            >
-              {t('mindscape', { level: character?.mindscape ?? 0 })}
-            </Typography>
-          )}
-        </Box>
-        {!isEditing && (
-          <Box
-            sx={{
-              mt: 1,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              flexWrap: 'wrap',
-            }}
-          >
-            <Box
-              sx={(theme) => ({
-                border: `2px solid ${theme.palette['contentZzz'].main}`,
-                borderRadius: '20px',
-                display: 'flex',
-              })}
-            >
-              <Typography
-                sx={{
-                  fontWeight: '900',
-                  paddingLeft: '12px',
-                  fontSize: '16px',
-                }}
-              >
-                {t('charLevel', { level })}
-              </Typography>
-              <Typography
-                sx={{
-                  color: 'neutral200.main',
-                  fontWeight: '900',
-                  paddingLeft: '4px',
-                  pr: '10px',
-                }}
-              >
-                / {milestoneMaxLevel[promotion]}
-              </Typography>
-            </Box>
-            <Box
-              sx={{
-                gap: 0.75,
-                display: 'flex',
-                flexWrap: 'wrap',
-              }}
-            >
-              {allSkillKeys.map((item) => (
-                <SkillTooltip
-                  key={item}
-                  characterKey={characterKey}
-                  skillKey={item}
-                  level={character?.[item]}
-                  sx={{ display: 'flex' }}
-                >
-                  <SkillBadge skill={item} level={character?.[item] ?? 0} />
-                </SkillTooltip>
-              ))}
-              <CoreTooltip
-                characterKey={characterKey}
-                core={character?.core ?? 0}
-                sx={{ display: 'flex' }}
-              >
-                <SkillBadge skill="core" level={character?.core ?? 0} />
-              </CoreTooltip>
-            </Box>
-          </Box>
-        )}
-      </Box>
-    </Box>
-  )
-}
-
-function SkillBadge({
+function SkillLevel({
   skill,
   level,
 }: {
-  skill: SkillKey | 'core'
+  skill: Parameters<typeof commonDefIcon>[0]
   level: number
 }) {
   return (
-    <Badge
-      anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-      badgeContent={level}
-      showZero
-      color="primary"
-      sx={{ pl: 0.5, pb: 1.5 }}
-      slotProps={{ badge: { sx: { transform: 'none', px: 0.5 } } }}
-    >
-      <ImgIcon
-        size={1.9}
+    <span className="flex items-center gap-1">
+      <img
         src={commonDefIcon(skill)}
-        style={{ marginTop: 0, marginBottom: 0 }}
+        alt=""
+        style={{ width: 20, height: 20 }}
       />
-    </Badge>
-  )
-}
-
-const marquee = keyframes({
-  from: { transform: 'translateX(-100%)' },
-  to: { transform: 'translateX(0)' },
-})
-
-function ScrollingBackgroundText({
-  name,
-  isEditing,
-}: {
-  name: string
-  isEditing: boolean
-}) {
-  return (
-    <Box
-      component="span"
-      className="agent-marquee"
-      aria-hidden="true"
-      sx={{
-        color: '#000',
-        marginTop: '20px',
-        fontStyle: 'italic',
-        fontSize: isEditing ? '220px' : '200px',
-        lineHeight: '150px',
-        whiteSpace: 'nowrap',
-        textTransform: 'uppercase',
-        display: 'flex',
-        justifyContent: 'center',
-        fontFamily: 'Impact',
-        opacity: 0.1,
-        animation: `${marquee} 16s infinite linear`,
-        animationPlayState: 'paused',
-        '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-      }}
-    >
-      {name}
-    </Box>
+      {level}
+    </span>
   )
 }

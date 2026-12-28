@@ -1,6 +1,5 @@
-import { MenuItem } from '@mui/material'
-import { DropdownButton } from '@zenless-companion/common/ui'
 import { potentialLimits } from '@zenless-companion/zzz/consts'
+import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
 import { useTranslation } from 'react-i18next'
 
 export function PotentialSelect({
@@ -11,27 +10,18 @@ export function PotentialSelect({
   setPotential: (potential: number) => void
 }) {
   const { t } = useTranslation('page_characters')
-
+  const label = (level: number) => t('potential', { level })
   return (
-    <DropdownButton
-      focusMenu
-      title={t('potential', { level: potential })}
-      fullWidth
+    <MenuButton
+      className="h-11 w-full"
+      value={potential}
+      onSelect={setPotential}
+      choices={potentialLimits.map((level) => ({
+        value: level,
+        label: label(level),
+      }))}
     >
-      {potentialLimits.map((limit) => {
-        const selected = potential === limit
-
-        return (
-          <MenuItem
-            key={limit}
-            selected={selected}
-            disabled={selected}
-            onClick={() => setPotential(limit)}
-          >
-            {t('potential', { level: limit })}
-          </MenuItem>
-        )
-      })}
-    </DropdownButton>
+      {label(potential)}
+    </MenuButton>
   )
 }

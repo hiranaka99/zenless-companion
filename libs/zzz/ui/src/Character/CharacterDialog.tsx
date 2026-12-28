@@ -1,8 +1,18 @@
-import CloseIcon from '@mui/icons-material/Close'
-import { Box, Divider, IconButton, Typography } from '@mui/material'
-import { CardThemed, ModalWrapper } from '@zenless-companion/common/ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { type ReactNode, Suspense, useContext, useEffect, useId } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@zenless-companion/zzz/kit/dialog'
+import { XIcon } from 'lucide-react'
+import {
+  type ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearMoveContext, GearMoveProvider } from '../GearMove'
 
@@ -26,9 +36,9 @@ export function CharacterEditorDialog({
         <Suspense
           fallback={
             // Marked so that the app may still reload if the editor is missing.
-            <Typography role="status" data-loading-dialog sx={{ p: 2 }}>
+            <p role="status" data-loading-dialog className="p-4">
               {t('loadingCharacterEditor')}
-            </Typography>
+            </p>
           }
         >
           {children}
@@ -48,57 +58,36 @@ export function CharacterDialog({
   children: ReactNode
 }) {
   const { t } = useTranslation('ui')
-  const titleId = useId()
+  const [opener] = useState(() => document.activeElement)
   return (
-    <ModalWrapper
-      open
-      onClose={onClose}
-      containerProps={{
-        'aria-labelledby': titleId,
-        sx: { minHeight: 0, height: '100dvh', p: { xs: 1 } },
-      }}
-    >
-      <CardThemed
-        sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (opener instanceof HTMLElement && opener.isConnected)
+            opener.focus()
+        }}
+        className="flex h-dvh max-w-full flex-col gap-0 rounded-none p-0 sm:h-[calc(100dvh-3rem)] sm:max-w-[min(76rem,calc(100%-3rem))] sm:rounded-lg"
       >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            pl: 2,
-            pr: 0.5,
-            py: 0.5,
-            gap: 1,
-          }}
-        >
-          <Typography
-            component="h2"
-            variant="h6"
-            id={titleId}
-            sx={{ overflowWrap: 'anywhere' }}
-          >
+        <div className="flex shrink-0 items-center gap-2 pt-3 pr-3 pb-1 pl-4 md:pl-6">
+          <DialogTitle className="font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere]">
             {title ?? t('selectCharacter')}
-          </Typography>
-          <IconButton
+          </DialogTitle>
+          <Button
+            variant="ghost"
             aria-label={t('close')}
             onClick={onClose}
-            sx={{ ml: 'auto', width: 44, height: 44 }}
+            className="ml-auto size-11"
           >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-        <Divider />
-        <Box
-          sx={{
-            overflow: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            flex: 1,
-          }}
-        >
+            <XIcon />
+          </Button>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col overflow-auto">
           {children}
-        </Box>
-      </CardThemed>
-    </ModalWrapper>
+        </div>
+      </DialogContent>
+    </Dialog>
   )
 }

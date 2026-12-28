@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { renderPage } from './characterTestUtils'
+import { agentLink, renderPage } from './characterTestUtils'
 
-it('repairs saved targets when opening Characters without opening the editor', async () => {
+it('repairs saved targets when opening the roster without opening an Agent', async () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Claret')
   db.teams.getOrCreate('Claret')
@@ -23,15 +23,15 @@ it('repairs saved targets when opening Characters without opening the editor', a
   })
 })
 
-it('offers only Add Character on first use and after the last agent is removed', () => {
+it('offers only Add Agent on first use and after the last agent is removed', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   renderPage(db)
   function expectEmptyRoster() {
     expect(
-      screen.getByRole('heading', { name: 'Your roster is empty' })
+      screen.getByRole('heading', { name: 'You have no Agents yet' })
     ).toBeTruthy()
     expect(screen.getAllByRole('button')).toEqual([
-      screen.getByRole('button', { name: 'Add Character' }),
+      screen.getByRole('button', { name: 'Add Agent' }),
     ])
     expect(screen.queryByRole('textbox')).toBeNull()
   }
@@ -39,8 +39,8 @@ it('offers only Add Character on first use and after the last agent is removed',
   act(() => {
     db.chars.getOrCreate('Anby')
   })
-  expect(screen.getByRole('button', { name: /Anby/ })).toBeTruthy()
-  expect(screen.queryByText('Your roster is empty')).toBeNull()
+  expect(agentLink('Anby')).toBeTruthy()
+  expect(screen.queryByText('You have no Agents yet')).toBeNull()
   act(() => {
     db.chars.remove('Anby')
   })
@@ -53,11 +53,11 @@ it('announces compact result counts with a subject while focus stays in search',
   db.chars.getOrCreate('Billy')
   renderPage(db, { width: 320 })
   const count = screen.getByRole('status')
-  expect(count.textContent).toBe('2 agents')
-  const search = screen.getByRole('textbox', { name: 'Character Name' })
+  expect(count.textContent).toBe('2 Agents')
+  const search = screen.getByRole('textbox', { name: 'Agent name' })
   act(() => search.focus())
   fireEvent.change(search, { target: { value: 'Anby' } })
-  expect(count.textContent).toBe('1 of 2 agents')
+  expect(count.textContent).toBe('1 of 2 Agents')
   expect(document.activeElement).toBe(search)
 })
 
@@ -73,7 +73,7 @@ it('clears only the selected criterion and keeps the remaining filters visible',
   })
   renderPage(db)
   const search = screen.getByRole<HTMLInputElement>('textbox', {
-    name: 'Character Name',
+    name: 'Agent name',
   })
   fireEvent.change(search, { target: { value: 'Anby' } })
   function remove(label: string) {
@@ -83,18 +83,18 @@ it('clears only the selected criterion and keeps the remaining filters visible',
     expect(document.activeElement).toBe(search)
   }
   const count = screen.getByRole('status')
-  expect(count.textContent).toBe('1 of 4 agents')
+  expect(count.textContent).toBe('1 of 4 Agents')
   remove('Stun')
   expect(search.value).toBe('Anby')
-  expect(count.textContent).toBe('1 of 4 agents')
+  expect(count.textContent).toBe('1 of 4 Agents')
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
   expect(document.activeElement).toBe(search)
   expect(search.value).toBe('')
-  expect(count.textContent).toBe('2 of 4 agents')
+  expect(count.textContent).toBe('2 of 4 Agents')
   remove('Electric')
-  expect(count.textContent).toBe('3 of 4 agents')
+  expect(count.textContent).toBe('3 of 4 Agents')
   remove('Rank A')
-  expect(count.textContent).toBe('4 agents')
+  expect(count.textContent).toBe('4 Agents')
   expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
 })
 
@@ -112,19 +112,19 @@ it('explains no matches and resets search and all groups without changing the sa
   })
   const page = renderPage(db)
   const search = screen.getByRole<HTMLInputElement>('textbox', {
-    name: 'Character Name',
+    name: 'Agent name',
   })
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
   fireEvent.change(search, { target: { value: 'Billy' } })
-  expect(screen.getByRole('status').textContent).toBe('0 of 4 agents')
-  const message = 'No agents match your search or filters'
+  expect(screen.getByRole('status').textContent).toBe('0 of 4 Agents')
+  const message = 'No Agents match your search or filters'
   expect(screen.getByRole('heading', { name: message })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(search.value).toBe('')
   expect(document.activeElement).toBe(search)
   expect(screen.queryByText(message)).toBeNull()
   function expectReset() {
-    expect(screen.getByRole('status').textContent).toBe('4 agents')
+    expect(screen.getByRole('status').textContent).toBe('4 Agents')
     expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Name' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ascending' })).toBeTruthy()
@@ -147,7 +147,7 @@ it('counts alternatives in each group using the search and the other two groups'
     rarity: ['A'],
   })
   renderPage(db)
-  expect(screen.getByRole('status').textContent).toBe('1 of 5 agents')
+  expect(screen.getByRole('status').textContent).toBe('1 of 5 Agents')
   for (const [name, selected, alternative] of [
     ['Specialty', 'Stun', 'Attack'],
     ['Attribute', 'Electric', 'Physical'],

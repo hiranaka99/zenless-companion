@@ -27,13 +27,9 @@ it('names the Agent and trigger of teammates’ Abloom hits in a fresh session',
   renderPage(database, { translations: i18n })
   vi.stubGlobal('fetch', async () => new Response('{}'))
   fireEvent.click(
-    await screen.findByRole('button', { name: /Piper/ }, { timeout: 60000 })
+    await screen.findByRole('link', { name: 'Edit Piper' }, { timeout: 60000 })
   )
-  await screen.findByRole(
-    'button',
-    { name: 'Delete Character' },
-    { timeout: 60000 }
-  )
+  await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
   const ablooms = screen
     .getAllByRole('listitem')
     .map(({ textContent }) => textContent)

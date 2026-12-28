@@ -1,136 +1,201 @@
-import DescriptionIcon from '@mui/icons-material/Description'
 import {
-  Box,
-  CardContent,
-  CardHeader,
-  Grid,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { CardThemed } from '@zenless-companion/common/ui'
+  useDataEntryBase,
+  useDataManagerValues,
+} from '@zenless-companion/common/database-ui'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
-import { ZCard } from '@zenless-companion/zzz/ui/card'
-import { lazy, memo, startTransition, useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { optimizeAddress } from '@zenless-companion/zzz/util'
+import { memo, type ReactNode, useEffect, useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import charNames_gen from '../../dm-localization/assets/locales/en/charNames_gen.json'
 import page_home from '../../localization/assets/locales/en/page_home.json'
-import { IntroCard } from './IntroCard'
-import QuickLinksCard from './QuickLinksCard'
-import TeamCard from './TeamCard'
+import { About, ExternalLink, fetcherUrl } from './About'
+import { Facts, factHeading, strong } from './Facts'
+import { gearFact, gearOf, orderRoster, type RosterAgent } from './facts'
+import { Roster } from './Roster'
+import { preloadAgent, Stage } from './Stage'
+import { textLink } from './styles'
+import { useCycle } from './useCycle'
 
-registerEnglish({ page_home })
-
-declare const __VERSION__: string
-const loadMarkdown = () =>
-  import('./ReleaseMarkdown.js').then(({ ReleaseMarkdown }) => ({
-    default: ReleaseMarkdown,
-  }))
-const ReleaseMarkdown = lazy(loadMarkdown)
+registerEnglish({ page_home, charNames_gen })
 
 export default memo(function PageHome() {
-  const theme = useTheme()
-  const lg = useMediaQuery(theme.breakpoints.up('lg'), { noSsr: true })
-  if (lg)
-    return (
-      <Box sx={{ my: 1 }}>
-        <Grid container spacing={2}>
-          <Grid
-            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-            size={{
-              xs: 12,
-              lg: 7,
-              xl: 8,
-            }}
-          >
-            <IntroCard />
-            <ZCard>
-              <PatchNotesCard />
-            </ZCard>
-          </Grid>
-          <Grid
-            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
-            size={{
-              xs: 12,
-              lg: 5,
-              xl: 4,
-            }}
-          >
-            <QuickLinksCard />
-            <TeamCard />
-          </Grid>
-        </Grid>
-      </Box>
-    )
-  // separate layout for vertical
-  else
-    return (
-      <Box
-        sx={{
-          my: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-        }}
-      >
-        <IntroCard />
-        <QuickLinksCard />
-        <TeamCard />
-        <PatchNotesCard />
-      </Box>
-    )
+  const { t } = useTranslation('page_home')
+  const { database } = useDatabaseContext()
+  const agents = useDataManagerValues(database.chars)
+  return (
+    <>
+      <h1 className="sr-only">{t('title')}</h1>
+      {agents.length ? <Account agents={agents} /> : <Intro />}
+      <About />
+    </>
+  )
 })
 
-let notesRequest: Promise<string> | undefined
-
-async function fetchNotes(): Promise<string> {
-  // Release tags are `v` plus the app version, as RELEASING.md describes.
-  const response = await fetch(
-    `${process.env['NX_URL_GITHUB_API_GO_RELEASES']}v${__VERSION__}`
+/** The first screen. From `lg` on it fills the window below the menu. */
+function FirstScreen({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-col lg:min-h-[calc(100svh-var(--zo-header-h,4rem))]">
+      {children}
+    </div>
   )
-  if (!response.ok) throw new Error(response.statusText)
-  const release = await response.json()
-  return release.body ?? ''
 }
 
-function PatchNotesCard() {
-  const { t } = useTranslation('page_home')
-  const [text, setText] = useState<string | null>()
-  useEffect(() => {
-    let active = true
-    notesRequest ??= Promise.all([fetchNotes(), loadMarkdown()]).then(
-      ([body]) => body
-    )
-    notesRequest.then(
-      (body) => {
-        // Keep the mounted loading message until the markdown chunk is ready.
-        if (active) startTransition(() => setText(body))
-      },
-      () => {
-        notesRequest = undefined // Retry on a subsequent visit.
-        if (active) setText(null)
-      }
-    )
-    return () => {
-      active = false
-    }
-  }, [])
-
+function Hero({ text, children }: { text: ReactNode; children: ReactNode }) {
   return (
-    <CardThemed>
-      <CardHeader
-        title={
-          <Typography variant="h5">
-            {t('quickLinksCard.buttons.patchNotes.title')}
-          </Typography>
-        }
-        avatar={<DescriptionIcon fontSize="large" />}
-        sx={{ padding: '16px 16px 0 16px' }}
+    <div className="relative isolate flex-1 overflow-hidden lg:min-h-[36rem]">
+      <div className="relative z-10 px-4 pt-8 pb-10 md:px-8 lg:w-[42%] lg:pt-16">
+        {text}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function Account({ agents }: { agents: readonly RosterAgent[] }) {
+  const { database } = useDatabaseContext()
+  const discs = useDataManagerValues(database.discs)
+  const account = useDataEntryBase(database.accountData)
+  const lastUsed = useDataEntryBase(database.dbMeta, (meta) => meta.optCharKey)
+  const roster = useMemo(
+    () => orderRoster(agents, lastUsed),
+    [agents, lastUsed]
+  )
+  const gear = useMemo(() => gearFact(agents, discs), [agents, discs])
+
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const { agent, next, canPlay, playing, setPlaying, choose } = useCycle(
+    roster.map(({ key }) => key),
+    hovered || focused
+  )
+  useEffect(() => {
+    if (next) preloadAgent(next)
+  }, [next])
+  const shown = roster.find(({ key }) => key === agent)!
+  return (
+    <FirstScreen>
+      <Hero text={<Facts gear={gear} account={account} />}>
+        <Stage
+          agent={agent}
+          onPointerEnter={() => setHovered(true)}
+          onPointerLeave={() => setHovered(false)}
+          onFocus={() => setFocused(true)}
+          onBlur={({ currentTarget, relatedTarget }) =>
+            setFocused(currentTarget.contains(relatedTarget))
+          }
+        >
+          <AgentCaption agent={shown} isLastUsed={agent === lastUsed} />
+        </Stage>
+      </Hero>
+      <Roster
+        roster={roster}
+        shown={agent}
+        onChoose={choose}
+        canPlay={canPlay}
+        playing={playing}
+        onPlayingChange={setPlaying}
       />
-      <CardContent>
-        {text === undefined && t('patchNotes.loading')}
-        {text === null && t('patchNotes.unavailable')}
-        {text && <ReleaseMarkdown text={text} />}
-      </CardContent>
-    </CardThemed>
+    </FirstScreen>
+  )
+}
+
+// The shadow keeps the text readable where the art of an Agent is wide.
+const captionPlace =
+  'text-balance [text-shadow:0_0_4px_var(--background),0_0_14px_var(--background)] lg:absolute lg:right-8 lg:bottom-10 lg:w-64'
+
+function AgentCaption({
+  agent,
+  isLastUsed,
+}: {
+  agent: RosterAgent
+  isLastUsed: boolean
+}) {
+  const { t } = useTranslation(['page_home', 'charNames_gen'])
+  const { key, level, mindscape } = agent
+  const name = t(`charNames_gen:${key}`)
+  const { hasWengine, discs, complete } = gearOf(agent)
+  const details = [
+    t('agent.level', { level, mindscape }),
+    !hasWengine && t('agent.noWengine'),
+    !complete && discs < 6 && t('agent.discs', { count: discs }),
+    complete && isLastUsed && t('agent.lastUsed'),
+  ]
+  return (
+    <div className={captionPlace}>
+      <div
+        key={key}
+        className="fade-in-0 animate-in duration-700 motion-reduce:animate-none"
+      >
+        <SectionHeading className="text-[3.5rem] leading-none">
+          {name}
+        </SectionHeading>
+        <p className="mt-1 mb-4">{details.filter(Boolean).join(' ')}</p>
+      </div>
+      <div className="flex gap-2 [text-shadow:none]">
+        <Button asChild className="h-11 lg:h-10">
+          <Link
+            to={`/characters/${key}`}
+            aria-label={t('agent.openLabel', { name })}
+          >
+            {t('agent.open')}
+          </Link>
+        </Button>
+        <Button asChild variant="outline" className="h-11 lg:h-10">
+          <Link
+            to={optimizeAddress(key)}
+            aria-label={t('agent.optimizeLabel', { name })}
+          >
+            {t('agent.optimize')}
+          </Link>
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+const introAgent = 'Yixuan'
+
+function Intro() {
+  const { t } = useTranslation(['page_home', 'charNames_gen'])
+  return (
+    <FirstScreen>
+      <Hero
+        text={
+          <section>
+            <h2 className={factHeading}>
+              <Trans t={t} i18nKey="intro.title" components={{ b: strong }} />
+            </h2>
+            <p className="mt-4 max-w-prose text-[1.0625rem]">
+              {t('intro.text')}
+            </p>
+            <Button asChild size="lg" className="my-6 h-11">
+              <Link to="/settings">{t('intro.import')}</Link>
+            </Button>
+            <p className="max-w-prose text-muted-foreground">
+              <Trans
+                t={t}
+                i18nKey="intro.fetcher"
+                components={{
+                  fetcher: <ExternalLink href={fetcherUrl} />,
+                  agents: <Link to="/characters" className={textLink} />,
+                }}
+              />
+            </p>
+          </section>
+        }
+      >
+        <Stage agent={introAgent}>
+          <p
+            className={`${captionPlace} font-display text-[3.5rem] text-heading leading-none`}
+          >
+            {t(`charNames_gen:${introAgent}`)}
+          </p>
+        </Stage>
+      </Hero>
+    </FirstScreen>
   )
 }

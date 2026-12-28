@@ -6,6 +6,7 @@ import {
   type WengineRarityKey,
 } from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON, readIdMap } from '../../util'
+import type { Materials } from '../character/character'
 import { specialtyMap } from '../character/consts'
 import { baseStatMap, subStatMap, wengineRarityMap } from './consts'
 
@@ -28,6 +29,10 @@ type WengineRawData = {
     Format: '{0:0.#%}'
     Value: 1000
   }
+  /** By the level to upgrade from, starting at 0. */
+  Level: Record<string, { Exp: number }>
+  /** One group for each modification, such as `10:7200,101010:2|10:16800`. */
+  Materials: string
   Talents: Record<'1' | '2' | '3' | '4' | '5', { Name: string; Desc: string }>
 }
 export type WengineData = {
@@ -41,6 +46,8 @@ export type WengineData = {
   icon: string
   desc3: string
   phase: PhaseData[]
+  levelExp: number[]
+  modificationMaterials: Materials[]
 }
 type PhaseData = {
   name: string
@@ -78,6 +85,15 @@ export const getWengineDetailedJSONData = cached(
             name: Name,
             desc: Desc,
           })),
+          levelExp: Object.values(raw.Level).map(({ Exp }) => Exp),
+          modificationMaterials: raw.Materials.split('|').map((group) =>
+            Object.fromEntries(
+              group.split(',').map((item) => {
+                const [id, count] = item.split(':')
+                return [id, Number(count)]
+              })
+            )
+          ),
         }
         return [name, data] as const
       })

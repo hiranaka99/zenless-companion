@@ -23,6 +23,7 @@ import {
   DBMetaEntry,
   DisplayDiscEntry,
   type IDBMeta,
+  PlansEntry,
   PullHistoryEntry,
 } from './DataEntries/'
 import { DisplayCharacterEntry } from './DataEntries/DisplayCharacterEntry'
@@ -110,6 +111,7 @@ export class ZzzDatabase extends Database {
   generatedBuildList: GeneratedBuildListDataManager
   accountData: AccountDataEntry
   pullHistory: PullHistoryEntry
+  plans: PlansEntry
   dbIndex: 1 | 2 | 3 | 4
   dbVer: number
 
@@ -191,6 +193,7 @@ export class ZzzDatabase extends Database {
     )
     this.pullHistory = new PullHistoryEntry(this, seed?.pullHistory.get())
     this.accountData = new AccountDataEntry(this, seed?.accountData.get())
+    this.plans = new PlansEntry(this, seed?.plans.get())
     this.liveImport = new LiveImport(this, (incremental) => {
       if (!incremental) return this.cloneForPreview()
       const staged = new ZzzDatabase(
@@ -212,6 +215,7 @@ export class ZzzDatabase extends Database {
     this.wengines.followAny(markEdited)
     this.charMeta.followAny(markEdited)
     this.namedSquads.followAny(markEdited)
+    this.plans.follow((reason) => markEdited('', reason))
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
       if (!this.isCurrent()) return
@@ -310,6 +314,7 @@ export class ZzzDatabase extends Database {
       this.displayWengine,
       this.accountData,
       this.pullHistory,
+      this.plans,
     ] as const
   }
 
@@ -713,6 +718,7 @@ export class ZzzDatabase extends Database {
       this.dbMeta.follow(metaEdited),
       this.accountData.follow(edited),
       this.pullHistory.follow(edited),
+      this.plans.follow(edited),
     ]
     const onVisibilityChange = async () => {
       if (

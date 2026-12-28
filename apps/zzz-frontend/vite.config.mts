@@ -172,6 +172,14 @@ export default defineConfig(({ mode }) => ({
               // Keep widgets used only by lazy pages out of startup.
               tags: ['$initial'],
             },
+            {
+              // Without its own file, a package the shell uses lands in the
+              // entry, which imports the shell. The shell then runs first and
+              // reads `undefined` from the package.
+              name: 'vendor',
+              test: /node_modules[\\/]/,
+              tags: ['$initial'],
+            },
           ],
         },
       },

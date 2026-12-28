@@ -108,6 +108,12 @@ report('Startup including Characters with saved targets', savedRoster)
 for (const [page, files] of pages)
   if (page !== 'home') report(`After home: ${page}`, files.difference(home))
 if (process.argv.includes('--check')) {
+  // In a circle, one chunk runs before the other has set its exports.
+  for (const [name, chunk] of chunks)
+    assert(
+      !staticImports(chunk.imports).has(name),
+      `Chunks import each other in a circle: ${name}`
+    )
   checkModules(home, /\/zzz\/solver\//, 'Search reached startup')
   const html = output.find((file) => file.fileName === 'index.html').source
   const font = output.find((file) =>

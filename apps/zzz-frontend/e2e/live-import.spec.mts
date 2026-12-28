@@ -156,7 +156,7 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
       first.getByRole('button', { name: /^Edit .*, Level/ }).first()
     ).toBeDisabled()
     await first.goto(`${local.url}#/characters/Anby`)
-    await expect(button(first, 'Delete Character')).toBeDisabled()
+    await expect(button(first, 'Delete Agent')).toBeDisabled()
     await expect(first.getByRole('spinbutton').first()).toBeDisabled()
     await expect(
       first.getByRole('button', { name: /Choose a Drive Disc/ }).first()
@@ -168,8 +168,9 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     const uploads = second.getByRole('button', { name: 'Upload', exact: true })
     await button(second, 'Switch').click()
     await status(first, /Switch to slot 1/)
-    await expect(uploads.first()).toBeDisabled()
-    await expect(uploads.nth(1)).toBeEnabled()
+    // The first is for the database in use, slot 2. The next is in slot 1's row.
+    await expect(uploads.first()).toBeEnabled()
+    await expect(uploads.nth(1)).toBeDisabled()
     send(active, delta)
     await button(second, 'Switch').click()
     await status(first, /^Live\./)
@@ -255,6 +256,7 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     await toggle(second).click()
     await uploads.first().click()
     await second
+      .getByRole('dialog')
       .getByRole('textbox')
       .fill(JSON.stringify({ ...current, discs: current.discs.slice(1) }))
     await button(second, 'Update database').click()

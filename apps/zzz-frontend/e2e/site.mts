@@ -87,6 +87,8 @@ class Site {
     await this.page
       .getByRole('banner')
       .locator(`a[href="#${pages[name].path}"]`)
+      // The site's name leads to the first page too.
+      .last()
       .click()
     await this.expectShown(name)
   }

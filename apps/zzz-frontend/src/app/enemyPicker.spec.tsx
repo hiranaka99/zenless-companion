@@ -21,6 +21,7 @@ import {
   thrall,
 } from './enemyPickerTestUtils'
 import {
+  nextFrame,
   openBuildsTab,
   renderOptimize,
   setupAnby,
@@ -224,6 +225,7 @@ it('keeps the player’s debuffs, and Undo restores the earlier enemy in one wri
   // It also stays available next to the results.
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
   await openBuildsTab(builds)
+  await nextFrame()
   const changes = vi.fn()
   database.teams.follow('Anby', changes)
   await act(async () => {

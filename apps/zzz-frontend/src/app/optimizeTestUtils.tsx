@@ -500,3 +500,12 @@ export async function openBuildsTab(tab: HTMLElement) {
   })
   await screen.findByRole('region', { name: 'Search controls' })
 }
+
+/**
+ * As in a browser, a control that gets hidden only loses the focus with the
+ * next frame. A test can go on sooner than that, but no player can.
+ */
+export const nextFrame = () =>
+  act(async () => {
+    await new Promise(requestAnimationFrame)
+  })

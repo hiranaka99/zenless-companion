@@ -153,6 +153,7 @@ it('shows the guarantees of open channels and what the player can afford', () =>
     '21 Boopons',
   ])
     expect(within(bangboo).getByText(text)).toBeTruthy()
+  expect(bangboo.querySelector('img')?.src).toContain('Boopon')
   const engine = openRow('W-Engine Channel')
   expect(within(engine).getByText('Featured: Unknown W-Engine')).toBeTruthy()
   expect(within(engine).getByText(/^Ended/)).toBeTruthy()

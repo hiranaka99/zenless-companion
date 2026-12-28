@@ -4,8 +4,6 @@ export type Channel = NonNullable<AccountData['channels']>[number]
 type Items = AccountData['items']
 
 export const RANK_S = 4
-/** Features nobody, so it shows the Master Tape that its pulls cost. */
-export const STABLE_CHANNEL = 1
 const POLYCHROME = 100
 /** What the game asks for a Master Tape (110) or an Encrypted one (111). */
 export const POLYCHROMES_PER_TAPE = 160

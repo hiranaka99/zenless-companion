@@ -66,6 +66,14 @@ function fill(db: ZzzDatabase) {
   })
   db.chars.set('Billy', { key: 'Billy', level: 41, core: 3, mindscape: 2 })
   db.chars.set('Anby', { key: 'Anby', level: 50, basic: 7, potential: 1 })
+  db.plans.receive(
+    [
+      { agent: 'Billy', level: 60, promotion: 5, core: 6 },
+      { agent: 'Anby', level: 50, wengine: { key: 'TheVault', level: 40 } },
+      { agent: 'SomeoneNew', level: 60 },
+    ],
+    false
+  )
   const discIds = [
     { ...disc, location: 'Anby' as const, lock: true },
     { ...disc, trash: true },
@@ -224,6 +232,7 @@ const other = {
 
 const exportedParts = [
   'accountData',
+  'plans',
   'characters',
   'discs',
   'wengines',
@@ -303,6 +312,7 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',
+    'zzz_plans',
     'zzz_pullHistory',
   ])
   expect(content(await restore(deleted))).toEqual(before)

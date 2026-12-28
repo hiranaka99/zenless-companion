@@ -17,6 +17,7 @@ import { getBangboosData } from './src/bangbooData'
 import { getCharactersData } from './src/characterData'
 import { getEnemyTable, serializeEnemyTable } from './src/enemyData'
 import { extractRecommendedDiscs } from './src/recommendedDiscs'
+import { getUpgradeCosts, serializeUpgradeCosts } from './src/upgradeCosts'
 import { getWenginesData } from './src/wengineData'
 
 const proj_path = `${workspaceRoot}/libs/zzz/stats`
@@ -132,6 +133,10 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   writeFileIfChanged(
     `${proj_path}/src/bangbooStat_gen.json`,
     JSON.stringify({ bangboo: runtimeBangboos(allStat.bangboo) }, undefined, 2)
+  )
+  writeFileIfChanged(
+    `${proj_path}/src/upgradeCosts_gen.json`,
+    serializeUpgradeCosts(getUpgradeCosts())
   )
   const { table, leftOut } = getEnemyTable()
   writeFileIfChanged(

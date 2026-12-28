@@ -533,6 +533,7 @@ function applyImport(
       importSquads(db, zood, result)
       result.accountData = db.accountData.receive(zood['accountData'])
       if (result.accountData?.changed) db.dbMeta.markEdited()
+      db.plans.receive(zood['plans'], keepNotInImport)
       db.dataEntries.forEach((de) => de.importZOOD(zood))
     })
   } finally {

@@ -1,11 +1,159 @@
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@zenless-companion/zzz/consts'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import '@zenless-companion/zzz/i18n/inventory'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
+import { PlusIcon } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
+import { Picker } from './Picker'
+import { type Direction, PlanItem } from './PlanItem'
+import { Suggestions } from './Suggestions'
+import { startingPlan, suggestAgents } from './suggestions'
+import { Total } from './Total'
+import { usePlans } from './usePlans'
 
 registerEnglish({ page_plan })
 
 export default function PagePlan() {
-  const { t } = useTranslation('page_plan')
-  return <PageHeading>{t('title')}</PageHeading>
+  const { t, i18n } = useTranslation('page_plan')
+  const { t: tName } = useTranslation('charNames_gen')
+  const { database } = useDatabaseContext()
+  const characters = useDataManagerValues(database.chars)
+  const { views, total, stock } = usePlans()
+  const [openAgent, setOpenAgent] = useState<CharacterKey>()
+  const [moved, setMoved] = useState<{
+    agent: CharacterKey
+    direction: Direction
+  }>()
+  const page = useRef<HTMLDivElement>(null)
+
+  // A moved row loses the focus, and at the end its button is off.
+  useLayoutEffect(() => {
+    if (!moved) return
+    const button = (direction: Direction) =>
+      page.current?.querySelector<HTMLButtonElement>(
+        `[data-move="${moved.agent}-${direction}"]:not(:disabled)`
+      )
+    const other = moved.direction === 'up' ? 'down' : 'up'
+    ;(button(moved.direction) ?? button(other))?.focus()
+  }, [moved])
+
+  const add = (agents: CharacterKey[]) => {
+    database.dbMeta.batchEdits(() => {
+      for (const agent of agents)
+        database.plans.put(startingPlan(database, agent))
+    })
+    setOpenAgent(agents.length === 1 ? agents[0] : undefined)
+  }
+  // The button that had the focus is gone after these.
+  const focusAdd = () =>
+    page.current?.querySelector<HTMLButtonElement>('[data-add]')?.focus()
+  const planned = new Set(views.map(({ plan }) => plan.agent))
+  const roster = new Map(characters.map((agent) => [agent.key, agent]))
+  const collator = new Intl.Collator(i18n.language)
+  const choices = allCharacterKeys
+    .filter((key) => !planned.has(key))
+    .map((key) => {
+      const level = roster.get(key)?.level
+      return {
+        key,
+        name: tName(key),
+        image: characterSelections[key],
+        detail: level ? t('suggestions.level', { level }) : undefined,
+      }
+    })
+    .sort((a, b) => collator.compare(a.name, b.name))
+  const suggestions = views.length ? [] : suggestAgents(characters)
+  const position = views.findIndex(({ plan }) => plan.agent === moved?.agent)
+
+  return (
+    <div ref={page}>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        <div className="min-w-0 flex-1 basis-72">
+          <PageHeading>{t('title')}</PageHeading>
+          {!views.length && (
+            <p className="mt-2 text-muted-foreground">{t('intro')}</p>
+          )}
+        </div>
+        <Picker
+          size="lg"
+          variant={suggestions.length > 1 ? 'outline' : 'default'}
+          className="max-md:h-11"
+          data-add
+          search={t('add.search')}
+          empty={t('add.none')}
+          groups={[
+            {
+              heading: t('add.roster'),
+              items: choices.filter(({ key }) => roster.has(key)),
+            },
+            {
+              heading: t('add.others'),
+              items: choices.filter(({ key }) => !roster.has(key)),
+            },
+          ]}
+          onPick={(agent) => add([agent])}
+        >
+          <PlusIcon aria-hidden />
+          {t('add.button')}
+        </Picker>
+      </div>
+      {suggestions.length > 0 && (
+        <Suggestions
+          suggestions={suggestions}
+          onPlan={(agents) => {
+            add(agents)
+            focusAdd()
+          }}
+        />
+      )}
+      {views.length > 0 && (
+        <div className="mt-6 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+          <ol aria-label={t('list')} className="border-b">
+            {views.map((view, index) => {
+              const { agent } = view.plan
+              return (
+                <PlanItem
+                  key={agent}
+                  view={view}
+                  index={index}
+                  count={views.length}
+                  hasStock={!!stock}
+                  open={openAgent === agent}
+                  onToggle={() =>
+                    setOpenAgent(openAgent === agent ? undefined : agent)
+                  }
+                  onMove={(direction) => {
+                    const to = direction === 'up' ? index - 1 : index + 1
+                    if (database.plans.move(agent, to))
+                      setMoved({ agent, direction })
+                  }}
+                  onRemove={focusAdd}
+                />
+              )
+            })}
+          </ol>
+          <div>
+            <Total materials={total} stock={stock} />
+          </div>
+        </div>
+      )}
+      <p role="status" className="sr-only">
+        {moved &&
+          position !== -1 &&
+          t('position', {
+            agent: tName(moved.agent),
+            position: position + 1,
+            count: views.length,
+          })}
+      </p>
+    </div>
+  )
 }

@@ -43,7 +43,7 @@ export function AgentFigure({
         style={{
           color: `var(--${attribute}-deep)`,
           // The whole name stays readable, so a long one is set smaller.
-          fontSize: `min(${Math.round(235 / Math.max(name.length, 4))}cqw, 30rem)`,
+          fontSize: `min(${Math.round(285 / Math.max(name.length, 4))}cqw, 30rem)`,
           whiteSpace: 'nowrap',
         }}
       >

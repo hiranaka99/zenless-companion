@@ -104,7 +104,7 @@ export function sampleAccount(now = Math.floor(Date.now() / 1000)) {
     type,
     scheduleId: id,
     ...(type !== 1 && { startsAt: now - 15 * day, endsAt: now + 6 * day }),
-    cost: [{ itemId: type === 1 ? 110 : 111, count: 1 }],
+    cost: [{ itemId: { 1: 110, 5: 112 }[type] ?? 111, count: 1 }],
     featuredS: featured,
     featuredA: [],
     pullsUntilS,
@@ -152,7 +152,12 @@ export function sampleAccount(now = Math.floor(Date.now() / 1000)) {
       pulls.push({
         channelType,
         rank,
-        itemId: s && channelType < 3 ? agentIds[pick(agents)] : 12000 + rank,
+        itemId:
+          s && channelType < 3
+            ? agentIds[pick(agents)]
+            : channelType === 5
+              ? pick([[53017], [54015, 54010, 54024, 54025]][+s])
+              : 12000 + rank,
         time: now - (total - i) * 21_600 - channelType * 60,
       })
     }

@@ -1,4 +1,4 @@
-import { Typography } from '@mui/material'
+import { SectionHeading as KitHeading } from '@zenless-companion/zzz/kit/page'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,19 +11,9 @@ export function SectionHeading({
 }) {
   const { t } = useTranslation('page_optimize')
   return (
-    <Typography
-      variant="h6"
-      component="h2"
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-        fontWeight: 700,
-        mb: 0.75,
-      }}
-    >
+    <KitHeading className="mb-2 flex items-center gap-2">
       {t(title)}
       {adornment}
-    </Typography>
+    </KitHeading>
   )
 }

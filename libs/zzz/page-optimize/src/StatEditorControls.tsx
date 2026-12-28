@@ -1,46 +1,19 @@
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import {
-  CardContent,
-  IconButton,
-  InputAdornment,
-  MenuItem,
-} from '@mui/material'
-import {
-  CardThemed,
-  DropdownButton,
-  NumberInputLazy,
-} from '@zenless-companion/common/ui'
 import { getUnitStr } from '@zenless-companion/common/util'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { Trash2Icon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { ActionMenu } from './ChoiceMenu'
+import { NumberField } from './NumberField'
 
-export function AddStatDropdown<T extends string>({
-  title,
-  keys,
-  onSelect,
-  children,
-}: {
+export function AddStatDropdown<T extends string>(props: {
   title: string
   keys: readonly T[]
   onSelect: (key: T) => void
   children: (key: T) => ReactNode
 }) {
-  return (
-    <DropdownButton
-      variant="outlined"
-      color="inherit"
-      sx={{ alignSelf: 'flex-start', minHeight: { xs: 44, sm: 36 } }}
-      title={title}
-    >
-      {() =>
-        keys.map((key) => (
-          <MenuItem key={key} onClick={() => onSelect(key)}>
-            {children(key)}
-          </MenuItem>
-        ))
-      }
-    </DropdownButton>
-  )
+  return <ActionMenu {...props} />
 }
 
 // Count equal stats separately so changing a qualifier doesn't remount the input.
@@ -53,7 +26,9 @@ export function createStatRowKey() {
   }
 }
 
+/** A stat with its value on one line, and what else it depends on below. */
 export function StatEditorRow({
+  name,
   children,
   disabled,
   stat,
@@ -62,7 +37,8 @@ export function StatEditorRow({
   deleteLabel,
   onDelete,
 }: {
-  children: ReactNode
+  name: ReactNode
+  children?: ReactNode
   disabled?: boolean
   stat: string
   value: number
@@ -72,46 +48,36 @@ export function StatEditorRow({
 }) {
   const unit = getUnitStr(stat)
   return (
-    <CardThemed bgt="light" sx={{ opacity: disabled ? 0.4 : undefined }}>
-      <CardContent
-        sx={{
-          display: 'flex',
-          gap: 1,
-          justifyContent: 'space-around',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-        }}
-      >
-        {children}
-        <NumberInputLazy
+    <div className="border-t py-2 first:border-t-0">
+      <div className="flex items-center gap-2">
+        <div
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2.5 text-sm',
+            disabled && 'opacity-60'
+          )}
+        >
+          {name}
+        </div>
+        <NumberField
           float
           value={value}
-          sx={{ flexBasis: 150, flexGrow: 1, height: '100%' }}
           onChange={onChange}
           placeholder="Stat Value"
-          size="small"
-          slotProps={{
-            htmlInput: {
-              'aria-label': (statKeyTextMap[stat] ?? stat) + unit,
-              sx: { textAlign: 'right' },
-            },
-            input: {
-              endAdornment: (
-                <InputAdornment position="end" sx={{ ml: 0 }}>
-                  {unit}
-                  <IconButton
-                    aria-label={deleteLabel}
-                    onClick={onDelete}
-                    edge="end"
-                  >
-                    <DeleteForeverIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              ),
-            },
-          }}
+          aria-label={(statKeyTextMap[stat] ?? stat) + unit}
+          unit={unit}
+          className="w-28 shrink-0"
         />
-      </CardContent>
-    </CardThemed>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={deleteLabel}
+          onClick={onDelete}
+          className="size-11 text-muted-foreground lg:size-9"
+        >
+          <Trash2Icon />
+        </Button>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2 empty:hidden">{children}</div>
+    </div>
   )
 }

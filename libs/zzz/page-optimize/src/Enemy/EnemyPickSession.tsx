@@ -1,4 +1,3 @@
-import { Button } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   defaultTeam,
@@ -11,10 +10,8 @@ import {
   useDatabaseContext,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
-import {
-  NoticeSnackbar,
-  undoButtonProps,
-} from '@zenless-companion/zzz/ui/components'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { NoticeSnackbar } from '@zenless-companion/zzz/ui/components'
 import {
   createContext,
   type ReactNode,
@@ -23,7 +20,11 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { enemyPickerId } from '../optimizeSections'
+import {
+  enemyPickerId,
+  focusSelectedTab,
+  settingButton,
+} from '../optimizeSections'
 import type { EnemyOption } from './EnemyOption'
 import { addRecentEnemy } from './recentEnemies'
 
@@ -100,12 +101,11 @@ export function EnemyPickSession({
   // Undo takes its own button away.
   useEffect(() => {
     if (!restored) return
-    document.getElementById(enemyPickerId)?.focus({ preventScroll: true })
-    // The other tab hides that button.
-    if (document.activeElement === document.body)
-      document
-        .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-        ?.focus()
+    // The first is gone while the editor is closed, the row behind another tab.
+    const button =
+      document.getElementById(enemyPickerId) ?? settingButton('enemyStats')
+    button?.focus({ preventScroll: true })
+    focusSelectedTab()
   }, [restored])
 
   return (
@@ -116,8 +116,15 @@ export function EnemyPickSession({
           // Start the time over for the second message.
           key={restored ? 'restored' : 'picked'}
           autoHideDuration={restored ? 6000 : null}
-          // It would cover the list when the player opens the picker again.
-          sx={{ zIndex: ({ zIndex }) => zIndex.modal - 1 }}
+          // Above the editor, but below the list when it opens again.
+          // Next to the settings, or above the search button on narrow windows.
+          sx={{
+            zIndex: 45,
+            '&&': { bottom: 88 },
+            '@media (min-width: 1024px)': {
+              '&&': { bottom: 24, left: 'calc(50% + 14.5rem)' },
+            },
+          }}
           severity="success"
           onClose={() => {
             setLast(undefined)
@@ -128,7 +135,11 @@ export function EnemyPickSession({
             ? t('enemyPicker.picked', { name: last.name })
             : t('enemyPicker.restored')}
           {last && (
-            <Button {...undoButtonProps} onClick={() => undo(last)}>
+            <Button
+              variant="ghost"
+              onClick={() => undo(last)}
+              className="ml-2 min-h-11 font-bold"
+            >
               {t('enemyPicker.undo')}
             </Button>
           )}

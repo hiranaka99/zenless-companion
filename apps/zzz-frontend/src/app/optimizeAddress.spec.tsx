@@ -34,7 +34,13 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import App from './App'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
-import { openBuildsTab, switchAgent, testApp } from './optimizeTestUtils'
+import {
+  openBuildsTab,
+  openSetupRow,
+  shownAgent,
+  switchAgent,
+  testApp,
+} from './optimizeTestUtils'
 import { stubPhone } from './stubPhone'
 
 // The first import compiles the page. On a busy machine that takes long.
@@ -85,14 +91,14 @@ async function open(address: string) {
 const settle = () => act(() => vi.dynamicImportSettled())
 const address = () => location.hash.slice(1)
 
-/** Waits for the Optimize page of an Agent. Its button opens the picker. */
-const shows = (agent: string) => screen.findByRole('button', { name: agent })
+/** Waits for the Optimize page of an Agent. */
+const shows = shownAgent
 
 it('opens the Agent in the address, whichever was used last', async () => {
   save(['Anby', 'Billy'], 'Anby')
   await open('/optimize/Billy')
   await shows('Billy')
-  expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
   expect(address()).toBe('/optimize/Billy')
 })
 
@@ -100,11 +106,7 @@ it('opens the Agent in the address, whichever was used last', async () => {
 const pick = async (agent: string) =>
   act(async () => {
     const dialog = await screen.findByRole('dialog')
-    fireEvent.click(
-      (await within(dialog).findByRole('heading', { name: agent })).closest(
-        'button'
-      )!
-    )
+    fireEvent.click(await within(dialog).findByRole('option', { name: agent }))
   })
 
 const travel = (steps: number) =>
@@ -146,26 +148,33 @@ it('moves between the Agents with Back and Forward', async () => {
 })
 
 it('names the open page in the browser tab, as the header does', async () => {
-  const headerName = (path: string, name: string) =>
-    within(
-      within(screen.getByRole('banner'))
-        .getAllByRole('link', { current: 'page' })
-        .find((link) => link.getAttribute('href') === `#${path}`)!
-    ).getByText(name)
+  const headerNames = (name: string) =>
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { current: 'page' })
+        .textContent
+    ).toContain(name)
   save(['Anby'], 'Anby')
   await open('/')
   expect(document.title).toBe('Zenless Companion')
-  for (const [path, name] of [
+  for (const [path, entry, name = entry] of [
+    ['/discs', 'Gear', 'Discs'],
+    ['/wengines', 'Gear', 'W-Engines'],
     ['/characters', 'Agents'],
-    ['/plan', 'Plan'],
     ['/settings', 'Settings'],
   ]) {
     await openFromHeader('/optimize')
     await shows('Anby')
     expect(document.title).toBe('Optimize - Anby - Zenless Companion')
-    await openFromHeader(path)
-    await waitFor(() => headerName(path, name))
-    expect(document.title).toBe(`${name} - Zenless Companion`)
+    // Gear in the header opens the Drive Discs.
+    if (path === '/wengines')
+      await act(async () => {
+        location.hash = path
+      })
+    else await openFromHeader(path)
+    await waitFor(() => headerNames(entry))
+    await waitFor(() =>
+      expect(document.title).toBe(`${name} - Zenless Companion`)
+    )
   }
   await travel(-1)
   await shows('Anby')
@@ -409,7 +418,11 @@ it('opens the Optimize page of a newly added Agent from their page', async () =>
   save(['Anby'], 'Anby')
   await open('/characters')
   fireEvent.click(await screen.findByRole('button', { name: 'Add Agent' }))
-  await pick('Billy')
+  const dialog = within(await screen.findByRole('dialog'))
+  const billy = await dialog.findByRole('heading', { name: 'Billy' })
+  await act(async () => {
+    fireEvent.click(billy.closest('button')!)
+  })
   await agentPage('Billy')
   const link = await optimizeLink('Billy')
   expect(link.getAttribute('href')).toBe('#/optimize/Billy')
@@ -437,17 +450,20 @@ it('opens the Optimize page of a teammate from their card, and goes back to the 
   teams.getOrCreate('Anby')
   teams.setTeammate('Anby', 'Billy', 0)
   await open('/optimize/Anby')
+  await shows('Anby')
+  openSetupRow('teammates')
   const link = await optimizeLink('Billy')
   expect(link.getAttribute('href')).toBe('#/optimize/Billy')
   await follow(link)
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Anby' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
   )
   await shows('Billy')
   expect(address()).toBe('/optimize/Billy')
   await travel(-1)
-  await optimizeLink('Billy')
   await shows('Anby')
+  openSetupRow('teammates')
+  await optimizeLink('Billy')
   expect(address()).toBe('/optimize/Anby')
 })
 
@@ -472,6 +488,7 @@ it('keeps the links while Live Import locks the inventory', async () => {
   await follow(link)
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
+  openSetupRow('teammates')
   await follow(await optimizeLink('Billy'))
   await waitFor(() => expect(address()).toBe('/optimize/Billy'))
 })
@@ -480,8 +497,7 @@ it('leaves the link out of the editor on the Optimize page', async () => {
   save(['Anby'], 'Anby')
   await open('/optimize/Anby')
   await shows('Anby')
-  const card = await screen.findByRole('button', { name: /^Anby.*Lv\. 60/ })
-  fireEvent.click(card)
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Anby' }))
   const dialog = within(await editor('Anby'))
   await dialog.findByRole('button', { name: 'Delete Agent' })
   expect(dialog.queryByRole('link')).toBeNull()
@@ -712,7 +728,7 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
     </ThemeProvider>,
     { container: otherContainer }
   )
-  await within(otherContainer).findByRole('button', { name: 'Billy' })
+  await within(otherContainer).findByRole('heading', { name: 'Billy' })
   otherTab.unmount()
   otherContainer.remove()
 

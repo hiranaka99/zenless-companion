@@ -1,4 +1,3 @@
-import { Box, Select, Typography } from '@mui/material'
 import { getUnitStr, valueString } from '@zenless-companion/common/util'
 import { isSkillKey } from '@zenless-companion/zzz/consts'
 import type { FormulaRef } from '@zenless-companion/zzz/db'
@@ -17,6 +16,7 @@ import {
   useTargetOptionLabel,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
+import { cn } from 'cn'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -29,49 +29,20 @@ import {
 /** Heads the list, above the categories of the catalog */
 const RECOMMENDED = 'recommended'
 
-const targetListSx = {
-  maxHeight: '40dvh',
-  '& [role="option"]': {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 1,
-    '&[data-active]': { bgcolor: 'action.selected' },
-    '& > [id$="-label"]': {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 1,
-      flex: '1 1 0',
-      minWidth: 0,
-      typography: 'body2',
-    },
-    '& > [id$="-reason"]': {
-      flexBasis: '100%',
-      typography: 'body2',
-      color: 'text.secondary',
-    },
-    '& > [id$="-value"]': {
-      flexShrink: 0,
-      typography: 'body2',
-      color: 'text.secondary',
-      fontVariantNumeric: 'tabular-nums',
-    },
-    '& small': {
-      display: 'block',
-      typography: 'caption',
-      color: 'text.secondary',
-    },
-  },
-} as const
+// There can be hundreds of rows, so the list styles their parts.
+const targetListStyle =
+  '[&_[role=option]]:flex [&_[role=option]]:flex-wrap [&_[role=option]]:items-center [&_[role=option]]:gap-x-3 [&_[role=option]]:gap-y-1 [&_[id$=-label]]:flex [&_[id$=-label]]:min-w-0 [&_[id$=-label]]:flex-1 [&_[id$=-label]]:items-center [&_[id$=-label]]:gap-2 [&_[id$=-label]]:text-[0.9375rem] [&_[id$=-value]]:shrink-0 [&_[id$=-value]]:text-muted-foreground [&_[id$=-value]]:tabular-nums [&_[id$=-reason]]:basis-full [&_[id$=-reason]]:text-muted-foreground [&_small]:block [&_small]:text-muted-foreground [&_small]:text-[0.8125rem]'
 
 export function TargetPicker({
   currentRef,
   damageOnly = false,
+  listClassName,
   onSelect,
 }: {
   currentRef?: FormulaRef
   /** Lists only what several hits can add up. */
   damageOnly?: boolean
+  listClassName?: string
   onSelect: (ref: FormulaRef) => void
 }) {
   const { t } = useTranslation(['page_optimize', 'sheet'])
@@ -245,12 +216,11 @@ export function TargetPicker({
       clearSearchLabel={t('clearTargetSearch')}
       listLabel={t('target')}
       beforeSearch={
-        <Select
-          native
-          size="small"
-          inputProps={{ 'aria-label': t('targetCategory') }}
+        <select
+          aria-label={t('targetCategory')}
           value={group?.category ?? ''}
           onChange={(event) => setCategory(event.target.value)}
+          className="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-[0.9375rem] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:max-w-44"
         >
           <option value="">{t('allTargetCategories')}</option>
           {groups.map(({ category }) => (
@@ -258,27 +228,27 @@ export function TargetPicker({
               {categoryLabel(category)}
             </option>
           ))}
-        </Select>
+        </select>
       }
       status={
         <>
           {!matches.length && (
-            <Typography role="status" sx={{ p: 1 }}>
+            <p role="status" className="text-muted-foreground">
               {t('noMatchingTargets')}
-            </Typography>
+            </p>
           )}
           {(key === 'Remielle' || key === 'Aria') && (
-            <Box sx={{ py: 1, typography: 'body2' }}>
+            <div className="shrink-0 text-sm">
               {key === 'Aria' ? (
                 <AriaAbloomStatus />
               ) : (
                 <OrdinaryLuminizeStatus />
               )}
-            </Box>
+            </div>
           )}
         </>
       }
-      listSx={targetListSx}
+      listClassName={cn(targetListStyle, listClassName)}
       onChoose={(option) => onSelect(option.ref)}
       renderItem={({ item: option, id, active, selected }) => (
         <TargetOption

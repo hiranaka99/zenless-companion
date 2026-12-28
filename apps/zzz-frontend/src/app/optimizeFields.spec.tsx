@@ -15,17 +15,30 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import { compileTagMapKeys, constant } from '@zenless-companion/pando/engine'
 import { theme } from '@zenless-companion/zzz/theme'
-import { type PropsWithChildren, useState } from 'react'
+import { type ComponentProps, type PropsWithChildren, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import {
   openBuildsTab,
+  openSetupRow,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
   trackRenders,
 } from './optimizeTestUtils'
+
+const renderInput = vi.hoisted(() => vi.fn())
+vi.mock('@zenless-companion/zzz/kit/input', async (original) => {
+  const { Input } =
+    await original<typeof import('@zenless-companion/zzz/kit/input')>()
+  return {
+    Input: (props: ComponentProps<typeof Input>) => {
+      renderInput()
+      return <Input {...props} />
+    },
+  }
+})
 
 it('saves edited fields on Enter or blur and skips unchanged or clamped values', () => {
   const save = vi.fn()
@@ -119,20 +132,18 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   const { database } = setupAnby({})
   targetTurboVolt(database)
   const renderRow = vi.fn()
-  const view = await renderOptimize(
-    database,
-    false,
-    trackRenders('MuiListItem', renderRow)
-  )
-  // jsdom has the layout of a phone, which starts with the sheet closed
-  fireEvent.click(screen.getByRole('button', { name: 'Show stats' }))
+  await renderOptimize(database, false, trackRenders('MuiListItem', renderRow))
   const rings = () =>
-    Array.from(view.container.querySelectorAll('li')).filter((row) =>
+    Array.from(document.querySelectorAll('li')).filter((row) =>
       getComputedStyle(row).boxShadow.includes('0, 200, 0')
     )
-  const hits = rings()
-  expect(hits).toHaveLength(2) // stat catalog and Character Mechanics
-  expect(hits.some((row) => row.textContent.includes('1st-Hit'))).toBe(true)
+  // The stats come last, as only one editor stays open next to the settings.
+  for (const row of ['charSheet', 'eq'] as const) {
+    openSetupRow(row)
+    const hits = rings()
+    expect(hits).toHaveLength(1)
+    expect(hits[0].textContent).toContain('1st-Hit')
+  }
   expect(renderRow.mock.calls.length).toBeGreaterThan(10)
   renderRow.mockClear()
   act(() => {
@@ -163,22 +174,14 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
 
 it('keeps the enemy editor stable across unrelated conditional edits', async () => {
   const { database } = setupAnby({})
-  const renderEnemy = vi.fn()
-  await renderOptimize(
-    database,
-    false,
-    trackRenders(
-      'MuiTextField',
-      renderEnemy,
-      ({ label }) => label === 'Enemy DEF'
-    )
-  )
-  expect(renderEnemy).toHaveBeenCalled()
-  renderEnemy.mockClear()
+  await renderOptimize(database, false)
+  openSetupRow('enemyStats')
+  expect(renderInput).toHaveBeenCalled()
+  renderInput.mockClear()
   act(() => {
     database.teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
   })
-  expect(renderEnemy).not.toHaveBeenCalled()
+  expect(renderInput).not.toHaveBeenCalled()
   act(() => {
     database.teams.set('Anby', { enemyDef: 42 })
   })
@@ -190,6 +193,8 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
   const renderRow = vi.fn()
   targetTurboVolt(database)
   await renderOptimize(database, false, trackRenders('MuiListItem', renderRow))
+  openSetupRow('charSheet')
+  openSetupRow('bonusStats')
   const hit = () =>
     screen
       .getAllByText(/1st-Hit/)

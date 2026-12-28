@@ -185,7 +185,7 @@ function Page({ database }: { database: ZzzDatabase }) {
         <SetupProvider character={character} team={team}>
           <SearchContext.Provider value={search}>
             <OptTargetRow targetRef={targetRef} />
-            <SearchButton tab="optimize" onStart={search.start} />
+            <SearchButton resultsShown onStart={search.start} />
             <Optimize
               active
               buildsHeading={null}

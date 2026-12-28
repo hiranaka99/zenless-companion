@@ -385,18 +385,43 @@ export async function openDiscFilters() {
   })
 }
 
+/** Opens the editor of a setting, if it isn't open, and returns what is in it. */
+export function openSetupRow(
+  key:
+    | 'teammates'
+    | 'enemyStats'
+    | 'Conditionals'
+    | 'bonusStats'
+    | 'anomaly'
+    | 'emberburst'
+    | 'eq'
+    | 'charSheet'
+) {
+  const row = document.querySelector<HTMLElement>(
+    `#opt-section-${key} button[aria-expanded]`
+  )!
+  if (row.ariaExpanded !== 'true') fireEvent.click(row)
+  return within(document.getElementById(row.getAttribute('aria-controls')!)!)
+}
+
+/** The Agent that the Optimize page is for, also behind an open dialog. */
+export const shownAgent = (name: string) =>
+  screen.findByRole('heading', { hidden: true, level: 1, name })
+
 /** Picks another Agent on the Optimize page, also behind an open dialog. */
 export async function switchAgent(from: string, to: string) {
-  const button = { hidden: true, name: from }
-  fireEvent.click(await screen.findByRole('button', button))
+  await shownAgent(from)
+  fireEvent.click(
+    screen.getByRole('button', { hidden: true, name: 'Change Agent' })
+  )
   const picker = within(
     await screen.findByRole('dialog', { name: 'Select Agent' })
   )
-  const agent = await picker.findByRole('heading', { name: to })
+  const agent = await picker.findByRole('option', { name: to })
   await act(async () => {
-    fireEvent.click(agent.closest('button')!)
+    fireEvent.click(agent)
   })
-  await screen.findByRole('button', { hidden: true, name: to })
+  await shownAgent(to)
 }
 
 /** The one status with a message. Live regions stay mounted while empty. */

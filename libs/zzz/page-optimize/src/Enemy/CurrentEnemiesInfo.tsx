@@ -1,5 +1,6 @@
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, Button, Typography } from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { ChevronDownIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { FightBuff } from './currentPeriods'
@@ -30,87 +31,61 @@ export function CurrentEnemiesInfo({
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Typography
+      <p
         aria-live="polite"
-        variant="body2"
-        sx={{ color: 'text.secondary', '&:empty': { display: 'none' } }}
+        className="shrink-0 text-muted-foreground text-sm empty:hidden"
       >
         {loading
           ? t('enemyPicker.currentLoading')
           : missing.length
             ? t('enemyPicker.currentMissing', { modes: missing.join(', ') })
             : null}
-      </Typography>
+      </p>
       {!!modeBuffs.length && (
         <Button
-          variant="text"
-          color="inherit"
+          variant="ghost"
           aria-expanded={open}
           aria-controls={open ? id : undefined}
-          endIcon={
-            <ExpandMoreIcon
-              sx={{ transform: open ? 'rotate(180deg)' : undefined }}
-            />
-          }
           onClick={() => setOpen(!open)}
-          sx={{ alignSelf: 'flex-start', minHeight: 44, flexShrink: 0 }}
+          className="-ml-3 min-h-11 self-start"
         >
           {t('enemyPicker.buffs')}
+          <ChevronDownIcon
+            aria-hidden
+            className={cn('transition-transform', open && 'rotate-180')}
+          />
         </Button>
       )}
       {open && !!modeBuffs.length && (
-        <Box
+        <section
           id={id}
-          role="region"
           aria-label={t('enemyPicker.buffs')}
-          // Lets the keyboard scroll it.
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: Lets the keyboard scroll it.
           tabIndex={0}
-          sx={{
-            maxHeight: '45%',
-            flexShrink: 0,
-            overflowY: 'auto',
-            overflowWrap: 'anywhere',
-            px: 1.5,
-          }}
+          className="max-h-[45%] shrink-0 overflow-y-auto border-y py-3 text-sm [overflow-wrap:anywhere]"
         >
-          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('enemyPicker.buffsNote')}
-          </Typography>
+          <p className="text-muted-foreground">{t('enemyPicker.buffsNote')}</p>
           {modeBuffs.map(({ mode, title, buffs }) => (
-            <Box key={mode} sx={{ mt: 1.5 }}>
-              <Typography component="h3" sx={{ fontWeight: 700 }}>
-                {title}
-              </Typography>
+            <div key={mode} className="mt-3">
+              <h3 className="font-semibold text-base">{title}</h3>
               {byFights(buffs).map(([fights, shared]) => (
-                <Box key={fights} sx={{ mt: 1 }}>
+                <div key={fights} className="mt-2">
                   {fights && (
-                    <Typography
-                      variant="body2"
-                      sx={{ color: 'text.secondary', fontWeight: 700 }}
-                    >
+                    <p className="font-semibold text-muted-foreground">
                       {fights}
-                    </Typography>
+                    </p>
                   )}
                   {shared.map(({ title, text }) => (
-                    <Box key={`${title}\n${text}`} sx={{ mb: 1 }}>
-                      {title && (
-                        <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                          {title}
-                        </Typography>
-                      )}
-                      <Typography
-                        variant="body2"
-                        sx={{ whiteSpace: 'pre-line' }}
-                      >
-                        {text}
-                      </Typography>
-                    </Box>
+                    <div key={`${title}\n${text}`} className="mb-2">
+                      {title && <p className="font-semibold">{title}</p>}
+                      <p className="whitespace-pre-line">{text}</p>
+                    </div>
                   ))}
-                </Box>
+                </div>
               ))}
-            </Box>
+            </div>
           ))}
-        </Box>
+        </section>
       )}
     </>
   )

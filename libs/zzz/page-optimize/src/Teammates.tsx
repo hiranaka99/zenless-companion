@@ -1,5 +1,3 @@
-import { Box, Button, Grid, Stack, Typography } from '@mui/material'
-import { CardThemed, ImgIcon } from '@zenless-companion/common/ui'
 import type { Read } from '@zenless-companion/game-opt/engine'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
@@ -11,7 +9,7 @@ import {
   type SetConditionalFunc,
   TagFieldDisplay,
 } from '@zenless-companion/game-opt/sheet-ui'
-import { characterInterknot } from '@zenless-companion/zzz/assets/characters'
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
   factionDefIcon,
   specialtyDefIcon,
@@ -37,23 +35,14 @@ import {
 } from '@zenless-companion/zzz/formula-ui'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
-import { ZCard } from '@zenless-companion/zzz/ui/card'
-import {
-  CharacterName,
-  CharacterSingleSelectionModal,
-  OptimizeLink,
-} from '@zenless-companion/zzz/ui/character'
+import { CharacterName } from '@zenless-companion/zzz/ui/character'
 import type { ReactNode } from 'react'
-import {
-  memo,
-  Suspense,
-  useCallback,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { memo, useCallback, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AgentPicker } from './AgentPicker'
 import { BangbooSlot } from './Bangboo'
+import { MemberButton } from './MemberButton'
+import { MemberLink } from './MemberLink'
 
 const EXTRA_TEAMMATE_SLOTS = [1, 2] as const
 
@@ -64,30 +53,20 @@ export function TeammatesSection() {
   const [pickingSlot, setPickingSlot] = useState<1 | 2>()
 
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 1,
-        alignItems: 'start',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-      }}
-    >
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={pickingSlot !== undefined}
-          onHide={() => setPickingSlot(undefined)}
-          onSelect={(ck) => {
-            if (pickingSlot) {
-              // An outdated tab would add them to its roster in memory only.
-              if (ck && database.isCurrent()) database.chars.getOrCreate(ck)
-              database.teams.setTeammate(mainCharacterKey, ck, pickingSlot - 1)
-            }
-            setPickingSlot(undefined)
-          }}
-          showNone
-          characterFilter={(ck) => ck !== mainCharacterKey}
-        />
-      </Suspense>
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] items-start gap-x-8 gap-y-6">
+      <AgentPicker
+        open={pickingSlot !== undefined}
+        onClose={() => setPickingSlot(undefined)}
+        onSelect={(ck) => {
+          if (!pickingSlot) return
+          // An outdated tab would add them to its roster in memory only.
+          if (ck && database.isCurrent()) database.chars.getOrCreate(ck)
+          database.teams.setTeammate(mainCharacterKey, ck, pickingSlot - 1)
+        }}
+        none
+        current={pickingSlot && teammates[pickingSlot]}
+        without={mainCharacterKey}
+      />
       {EXTRA_TEAMMATE_SLOTS.map((slot) => (
         <TeammateSlotColumn
           key={slot}
@@ -98,7 +77,7 @@ export function TeammatesSection() {
         />
       ))}
       <BangbooSlot />
-    </Box>
+    </div>
   )
 }
 
@@ -113,80 +92,48 @@ const TeammateSlotColumn = memo(function TeammateSlotColumn({
   mainCharacterKey: CharacterKey
   onPick: (slot: 1 | 2) => void
 }) {
+  const { t } = useTranslation('page_optimize')
   return (
-    <Stack
-      sx={{
-        gap: 1,
-        height: '100%',
-      }}
-    >
-      <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button
-          fullWidth
-          color={teammateKey && getCharacterMeta(teammateKey).attribute}
+    <div className="min-w-0 space-y-4">
+      <div>
+        <MemberButton
+          image={teammateKey && characterSelections[teammateKey]}
           onClick={() => onPick(slot)}
         >
-          {(teammateKey && <CharacterName characterKey={teammateKey} />) ||
-            `Add ${slot === 1 ? 'First' : 'Second'} Teammate`}
-        </Button>
-        {teammateKey && (
-          <OptimizeLink
-            characterKey={teammateKey}
-            sx={{ flexShrink: 0, minHeight: { xs: 44, md: 32 } }}
-          />
-        )}
-      </Box>
+          {teammateKey ? (
+            <CharacterName characterKey={teammateKey} />
+          ) : (
+            t(`addTeammate.${slot}`)
+          )}
+        </MemberButton>
+        {teammateKey && <TeammateProfile teammateKey={teammateKey} />}
+      </div>
       {teammateKey && (
-        <>
-          <TeammateProfileCard teammateKey={teammateKey} />
-          <TeammateBuffs
-            teammateKey={teammateKey}
-            mainCharacterKey={mainCharacterKey}
-          />
-        </>
+        <TeammateBuffs
+          teammateKey={teammateKey}
+          mainCharacterKey={mainCharacterKey}
+        />
       )}
-    </Stack>
+    </div>
   )
 })
 
-function TeammateProfileCard({ teammateKey }: { teammateKey: CharacterKey }) {
+function TeammateProfile({ teammateKey }: { teammateKey: CharacterKey }) {
+  const { t } = useTranslation(['page_wengine', 'sheet'])
   const { specialty, faction, attribute } = getCharacterMeta(teammateKey)
-  const profileIcons = [
-    characterInterknot[teammateKey],
-    specialtyDefIcon(specialty),
-    factionDefIcon(faction),
-  ]
   return (
-    <ZCard bgt="dark">
-      <Grid
-        container
-        sx={{ display: 'flex', padding: 0.5 }}
-        columns={{ xs: 2, lg: 4 }}
-        spacing={0.5}
-      >
-        {profileIcons.map((src, iconIndex) => (
-          <Grid
-            key={iconIndex}
-            size={1}
-            sx={{
-              height: '90px',
-            }}
-          >
-            <TeammateIconCard>
-              <ImgIcon size={5} src={src} />
-            </TeammateIconCard>
-          </Grid>
-        ))}
-        <Grid size={1}>
-          <TeammateIconCard>
-            <ElementIcon
-              ele={attribute}
-              iconProps={{ sx: { width: '2.5em', height: '2.5em' } }}
-            />
-          </TeammateIconCard>
-        </Grid>
-      </Grid>
-    </ZCard>
+    <div className="flex flex-wrap items-center gap-x-4 text-muted-foreground text-sm">
+      <span className="flex items-center gap-1.5">
+        <ElementIcon ele={attribute} />
+        {t(`sheet:attributes.${attribute}`)}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <img src={specialtyDefIcon(specialty)} alt="" className="size-5" />
+        {t(`page_wengine:specialty.${specialty}`)}
+      </span>
+      <img src={factionDefIcon(faction)} alt="" className="size-6" />
+      <MemberLink characterKey={teammateKey} className="ml-auto" />
+    </div>
   )
 }
 
@@ -264,34 +211,32 @@ function TeammateBuffsContent({
     return null
 
   return (
-    <CardThemed bgt="dark" sx={{ flexGrow: 1 }}>
-      <Stack spacing={1} sx={{ p: 1 }}>
-        {kitDocuments.map((document, index) => (
-          <DocumentDisplay key={index} document={document} bgt="light" />
-        ))}
-        {hiddenOutsideRoster && (
-          <Typography variant="body2" color="textSecondary" sx={{ px: 1 }}>
-            {t('teammateOutsideRoster', {
-              agent: t(`charNames_gen:${teammateKey}`),
-            })}
-          </Typography>
-        )}
-        {wengine && !!wengineDocuments.length && (
-          <TeammateWengineSheetDisplay
-            wengine={wengine}
-            documents={wengineDocuments}
-          />
-        )}
-        {discDisplays.map(({ setKey, pieces }) => (
-          <TeammateDiscSheetDisplay
-            key={setKey}
-            setKey={setKey}
-            pieces={pieces}
-          />
-        ))}
-        <ListingOnlyFieldList reads={listingOnlyReads} />
-      </Stack>
-    </CardThemed>
+    <div className="space-y-2">
+      {kitDocuments.map((document, index) => (
+        <DocumentDisplay key={index} document={document} bgt="light" />
+      ))}
+      {hiddenOutsideRoster && (
+        <p className="text-muted-foreground text-sm">
+          {t('teammateOutsideRoster', {
+            agent: t(`charNames_gen:${teammateKey}`),
+          })}
+        </p>
+      )}
+      {wengine && !!wengineDocuments.length && (
+        <TeammateWengineSheetDisplay
+          wengine={wengine}
+          documents={wengineDocuments}
+        />
+      )}
+      {discDisplays.map(({ setKey, pieces }) => (
+        <TeammateDiscSheetDisplay
+          key={setKey}
+          setKey={setKey}
+          pieces={pieces}
+        />
+      ))}
+      <ListingOnlyFieldList reads={listingOnlyReads} />
+    </div>
   )
 }
 
@@ -353,32 +298,6 @@ function ListingOnlyFieldList({ reads }: { reads: Read<Tag>[] }) {
         />
       ))}
     </FieldDisplayList>
-  )
-}
-
-function TeammateIconCard({ children }: { children?: React.ReactNode }) {
-  return (
-    <CardThemed
-      bgt="light"
-      sx={{
-        height: '100%',
-        borderRadius: '12px',
-        display: 'flex',
-        justifyContent: 'center',
-      }}
-    >
-      <Box
-        sx={{
-          padding: 0.5,
-          display: 'flex',
-          justifyContent: 'center',
-          height: '100%',
-          alignItems: 'center',
-        }}
-      >
-        {children}
-      </Box>
-    </CardThemed>
   )
 }
 

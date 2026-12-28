@@ -1,5 +1,3 @@
-import { MenuItem } from '@mui/material'
-import { ColorText, DropdownButton } from '@zenless-companion/common/ui'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -10,8 +8,18 @@ import type {
   bonusStatQtKeys,
   statFilterStatQtKeys,
 } from '@zenless-companion/zzz/db'
-import { AttributeName } from '@zenless-companion/zzz/ui/character'
 import { useTranslation } from 'react-i18next'
+import { ChoiceMenu } from './ChoiceMenu'
+
+export const attributeText: Record<AttributeKey, string> = {
+  fire: 'text-fire',
+  ice: 'text-ice',
+  electric: 'text-electric',
+  physical: 'text-physical',
+  ether: 'text-ether',
+  wind: 'text-wind',
+  lumiflux: 'text-lumiflux',
+}
 
 export function StatAttributeDropdown<
   T extends { q: string; attribute?: AttributeKey },
@@ -51,38 +59,25 @@ export function AttributeDropdown({
   onChange: (attribute: AttributeKey | undefined) => void
 }) {
   const { t } = useTranslation('page_optimize')
-  const label = attribute
-    ? elementalData[attribute]
-    : t('statLimits.noAttribute')
+  const none = t('statLimits.noAttribute')
+  const label = attribute ? elementalData[attribute] : none
   return (
-    <DropdownButton
-      sx={{ minHeight: 44 }}
+    <ChoiceMenu
       aria-label={t('statLimits.attribute', { stat, attribute: label })}
       title={label}
-      color={attribute}
-    >
-      <MenuItem
-        role="menuitemradio"
-        aria-checked={!attribute}
-        selected={!attribute}
-        onClick={() => onChange(undefined)}
-      >
-        {t('statLimits.noAttribute')}
-      </MenuItem>
-      {keys.map((attr) => (
-        <MenuItem
-          key={attr}
-          role="menuitemradio"
-          aria-checked={attribute === attr}
-          selected={attribute === attr}
-          onClick={() => onChange(attr)}
-        >
-          <ColorText color={attr}>
-            <AttributeName attribute={attr} />
-          </ColorText>
-        </MenuItem>
-      ))}
-    </DropdownButton>
+      className={attribute && attributeText[attribute]}
+      value={attribute ?? 'none'}
+      choices={[
+        { value: 'none' as const, label: none },
+        ...keys.map((value) => ({
+          value,
+          label: (
+            <span className={attributeText[value]}>{elementalData[value]}</span>
+          ),
+        })),
+      ]}
+      onChange={(key) => onChange(key === 'none' ? undefined : key)}
+    />
   )
 }
 
@@ -103,23 +98,12 @@ export function ValueTypeDropdown<T extends ValueType>({
   const label = (key: ValueType) => t(`statLimits.${key}`)
   const type = label(qt)
   return (
-    <DropdownButton
+    <ChoiceMenu
       title={type}
-      sx={{ minHeight: 44 }}
       aria-label={t('statLimits.valueType', { stat, type })}
-    >
-      {keys.map((q) => (
-        <MenuItem
-          key={q}
-          role="menuitemradio"
-          aria-checked={qt === q}
-          onClick={() => onChange(q)}
-          selected={qt === q}
-          disabled={qt === q}
-        >
-          {label(q)}
-        </MenuItem>
-      ))}
-    </DropdownButton>
+      value={qt}
+      choices={keys.map((value) => ({ value, label: label(value) }))}
+      onChange={onChange}
+    />
   )
 }

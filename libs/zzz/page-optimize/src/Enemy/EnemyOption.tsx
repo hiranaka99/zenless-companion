@@ -1,7 +1,7 @@
-import type { Theme } from '@mui/material'
 import {
   type AttributeKey,
   allAttributeKeys,
+  elementalData,
 } from '@zenless-companion/zzz/consts'
 import { presetRes, resKeys } from '@zenless-companion/zzz/db-ui'
 import type {
@@ -9,10 +9,10 @@ import type {
   EnemyResKey,
   EnemyValues,
 } from '@zenless-companion/zzz/stats/enemies'
-import { AttributeName } from '@zenless-companion/zzz/ui/character'
 import { Fragment, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchableOption } from '../SearchableList'
+import { attributeText } from '../StatDropdowns'
 
 /** Where an enemy appears, to tell the choices of a section apart. */
 type FightLabel = { level: number; names: string[] }
@@ -44,29 +44,9 @@ export const enemyOptionKey = ({
   enemy: { key, values },
 }: Pick<EnemyOption, 'enemy'>) => `${key}:${values.def}`
 
-/**
- * Styles for a list of `EnemyOptionRow`. There are hundreds of rows, so they
- * are plain elements without styles of their own.
- */
-export const enemyOptionSx = (theme: Theme) => ({
-  '& [role="option"]': {
-    borderRadius: '12px',
-    typography: 'body2',
-    fontVariantNumeric: 'tabular-nums',
-    // Rows off screen cost nothing until they are scrolled to.
-    contentVisibility: 'auto',
-    containIntrinsicSize: 'auto 88px',
-    '&[aria-selected="true"]': { bgcolor: 'action.selected' },
-  },
-  '& [data-name]': { typography: 'body1', fontWeight: 700 },
-  '& [data-label]': { color: 'text.secondary' },
-  ...Object.fromEntries(
-    allAttributeKeys.map((key) => [
-      `& [data-attribute="${key}"]`,
-      { color: theme.palette[key].main },
-    ])
-  ),
-})
+/** For a list of `EnemyOptionRow`. Rows off screen cost nothing until they show. */
+export const enemyListStyle =
+  '[&_[role=option]]:[contain-intrinsic-size:auto_88px] [&_[role=option]]:[content-visibility:auto]'
 
 /** Attributes with the same RES together, the highest first, without 0%. */
 function resGroups(values: EnemyValues, q: EnemyResKey) {
@@ -92,17 +72,19 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
   return (
     <>
       <div>
-        <span data-label>{t('enemyPicker.def')}</span>{' '}
+        <span className="text-muted-foreground">{t('enemyPicker.def')}</span>{' '}
         <strong>{values.def}</strong>
         {' · '}
-        <span data-label>{t('enemyPicker.stunMultiplier')}</span>{' '}
+        <span className="text-muted-foreground">
+          {t('enemyPicker.stunMultiplier')}
+        </span>{' '}
         <strong>{values.stunMultiplier}%</strong>
       </div>
       {[...lines.values()].map((kinds) => {
         const groups = resGroups(values, kinds[0])
         return (
           <div key={kinds[0]}>
-            <span data-label>
+            <span className="text-muted-foreground">
               {kinds.map((q) => t(`enemyPicker.${q}`)).join(', ')}
             </span>{' '}
             {groups.length ? (
@@ -112,8 +94,8 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
                   {attributes.map((attribute, i) => (
                     <Fragment key={attribute}>
                       {i > 0 && ', '}
-                      <span data-attribute={attribute}>
-                        <AttributeName attribute={attribute} />
+                      <span className={attributeText[attribute]}>
+                        {elementalData[attribute]}
                       </span>
                     </Fragment>
                   ))}{' '}
@@ -138,11 +120,13 @@ function EnemyHeading({
   const { t } = useTranslation('page_optimize')
   return (
     <>
-      <div data-name>
+      <div className="font-semibold text-base">
         {name}
         {level !== undefined && ` · ${t('enemyPicker.level', { level })}`}
       </div>
-      {!!fight?.names.length && <div data-label>{fight.names.join(', ')}</div>}
+      {!!fight?.names.length && (
+        <div className="text-muted-foreground">{fight.names.join(', ')}</div>
+      )}
     </>
   )
 }

@@ -1,20 +1,18 @@
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
-
 export type OptimizeTab = 'setup' | 'optimize'
 
-/** Keys of the Setup tab sections, in page order. Also the jump-row targets. */
-export function setupSectionKeys(characterKey: CharacterKey): string[] {
-  return [
-    'eq',
-    'Conditionals',
-    'bonusStats',
-    'teammates',
-    'enemyStats',
-    'anomaly',
-    ...(characterKey === 'Sunbringer' ? ['emberburst'] : []),
-    'charSheet',
-  ]
-}
+export const tabId = (tab: OptimizeTab) => `opt-tab-${tab}`
+export const panelId = (tab: OptimizeTab) => `opt-panel-${tab}`
+
+/** The rows of the Agent's setup. Each opens its editor. */
+export type SetupSection =
+  | 'teammates'
+  | 'enemyStats'
+  | 'Conditionals'
+  | 'bonusStats'
+  | 'anomaly'
+  | 'emberburst'
+  | 'eq'
+  | 'charSheet'
 
 export const setupSectionId = (key: string) => `opt-section-${key}`
 export const searchControlsId = 'opt-search-controls'
@@ -22,6 +20,7 @@ export const hitModeId = 'opt-hit-mode'
 export const targetOptionsId = 'opt-target-options'
 export const targetButtonId = 'opt-target'
 export const enemyPickerId = 'opt-enemy-picker'
+export const searchButtonId = 'opt-search'
 
 /** For controls that go away or disable themselves once they are used. */
 export function focusSearchControls() {
@@ -42,63 +41,29 @@ export function openHitMode() {
   button?.click()
 }
 
-/** Rough relative heights of the Setup sections, used to balance board columns. */
-const sectionWeight: Record<string, number> = {
-  eq: 3,
-  Conditionals: 3,
-  bonusStats: 1,
-  teammates: 2,
-  enemyStats: 1,
-  anomaly: 1,
-  emberburst: 2,
-}
+/** The row of a setting, which opens its editor. */
+export const settingButton = (key: string) =>
+  document
+    .getElementById(setupSectionId(key))
+    ?.querySelector<HTMLButtonElement>('button[aria-expanded]')
 
-/** The long section that runs as a full-width band under the board columns. */
-const bandKey = 'charSheet'
+/** Shows the editor of a setting. */
+export function openSetting(key: string) {
+  const button = settingButton(key)
+  if (!button) return
+  button.scrollIntoView({ block: 'nearest' })
+  button.focus({ preventScroll: true })
+  if (button.ariaExpanded !== 'true') button.click()
+}
 
 /**
- * Splits the Setup sections into `count` board columns, read top to bottom
- * then left to right, so the jump-row order still matches reading order.
- * Character Mechanics leaves the columns and becomes a full-width band below
- * them (it lays out its own cards in columns). The rest are cut into runs of
- * roughly equal height. The split depends only on the column count, so
- * toggling a conditional never moves a section to another column.
+ * For when the focused control is taken away. Stay in the same bar, or on wide
+ * windows, which have no tabs, near the button that starts a search.
  */
-export function setupBoardLayout(
-  keys: string[],
-  count: number
-): { columns: string[][]; band: string[] } {
-  if (count <= 1) return { columns: [keys], band: [] }
-  const rest = keys.filter((key) => key !== bandKey)
-  const band = rest.length === keys.length ? [] : [bandKey]
-  const weightOf = (key: string) => sectionWeight[key] ?? 1
-  const target = rest.reduce((sum, key) => sum + weightOf(key), 0) / count
-  const columns: string[][] = [[]]
-  let height = 0
-  for (const key of rest) {
-    const weight = weightOf(key)
-    const current = columns[columns.length - 1]
-    // Start the next column once adding this section overshoots the target
-    // by more than stopping short of it would undershoot.
-    if (
-      columns.length < count &&
-      current.length &&
-      Math.abs(height + weight - target) > Math.abs(height - target)
-    ) {
-      columns.push([key])
-      height = weight
-    } else {
-      current.push(key)
-      height += weight
-    }
-  }
-  return { columns: columns.filter((column) => column.length), band }
-}
-
-/** For when the focused control is taken away. Stay in the same bar. */
 export function focusSelectedTab() {
-  if (document.activeElement === document.body)
-    document
-      .querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-      ?.focus()
+  if (document.activeElement !== document.body) return
+  const next =
+    document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ??
+    document.getElementById(searchButtonId)
+  next?.focus()
 }

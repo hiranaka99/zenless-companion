@@ -128,7 +128,10 @@ it('uses the recommended target without saving it until the player picks one', a
 
   const view = open(database, key)
   await openPicker()
-  expect(Number(screen.getByRole('status').textContent)).toBeGreaterThan(0)
+  // The picker hides the page behind it.
+  expect(
+    Number(screen.getByRole('status', { hidden: true }).textContent)
+  ).toBeGreaterThan(0)
   expect(ref()).toBeUndefined()
 
   const pinned = within(
@@ -160,7 +163,7 @@ it('saves the target when the player changes the metric of the recommended one',
 
   open(database, key)
   await screen.findByRole('button', { name: /^Recommended/ })
-  fireEvent.click(screen.getByRole('button', { name: 'DMG' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'DMG' }))
   expect(database.teams.get(key)?.frames[0].ref).toEqual({
     ...recommendedTarget(key),
     dim: 'standardDmg',

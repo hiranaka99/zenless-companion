@@ -1,9 +1,3 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
-import {
-  CardThemed,
-  ImgIcon,
-  NumberInputLazy,
-} from '@zenless-companion/common/ui'
 import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
 import {
   allBangbooLevelKeys,
@@ -22,9 +16,12 @@ import { bangbooReach } from '@zenless-companion/zzz/formula'
 import { BangbooSheetDisplay } from '@zenless-companion/zzz/formula-ui'
 import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
 import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
+import { TriangleAlertIcon } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BangbooPicker } from './BangbooPicker'
+import { MemberButton } from './MemberButton'
+import { NumberField } from './NumberField'
 
 /** The squad's Bangboo, which isn't in the roster or in a Live Import. */
 export function BangbooSlot() {
@@ -39,38 +36,33 @@ export function BangbooSlot() {
   }
 
   return (
-    <Stack sx={{ gap: 1, height: '100%' }}>
-      <Button fullWidth onClick={() => setPicking(true)}>
+    <div className="min-w-0 space-y-4">
+      <MemberButton
+        image={bangboo && bangbooAsset(bangboo.key, 'icon')}
+        onClick={() => setPicking(true)}
+      >
         {bangboo ? <BangbooName bangbooKey={bangboo.key} /> : t('bangboo.add')}
-      </Button>
-      {picking && (
-        <BangbooPicker onClose={() => setPicking(false)} onSelect={choose} />
-      )}
+      </MemberButton>
+      <BangbooPicker
+        open={picking}
+        current={bangboo?.key}
+        onClose={() => setPicking(false)}
+        onSelect={choose}
+      />
       {bangboo && (
-        <CardThemed bgt="dark" sx={{ flexGrow: 1 }}>
-          <Stack spacing={1} sx={{ p: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ImgIcon
-                src={bangbooAsset(bangboo.key, 'icon')}
-                size={4}
-                style={{ marginTop: 0, marginBottom: 0 }}
-              />
-              <Typography variant="body2" color="textSecondary">
-                {t('bangboo.ownDmg')}
-              </Typography>
-            </Box>
-            <BangbooLevels bangboo={bangboo} teamKey={teamKey} />
-            <BangbooMissing bangboo={bangboo} teamKey={teamKey} />
-            <Suspense fallback={null}>
-              <BangbooEffects bangboo={bangboo} teamKey={teamKey} />
-            </Suspense>
-          </Stack>
-        </CardThemed>
+        <>
+          <BangbooLevels bangboo={bangboo} teamKey={teamKey} />
+          <BangbooMissing bangboo={bangboo} teamKey={teamKey} />
+          <Suspense fallback={null}>
+            <BangbooEffects bangboo={bangboo} teamKey={teamKey} />
+          </Suspense>
+          <p className="text-muted-foreground text-sm">{t('bangboo.ownDmg')}</p>
+        </>
       )}
-      <Typography variant="body2" color="textSecondary">
+      <p className="text-muted-foreground text-sm">
         {t('bangboo.notImported')}
-      </Typography>
-    </Stack>
+      </p>
+    </div>
   )
 }
 
@@ -80,27 +72,20 @@ function BangbooLevels({ bangboo, teamKey }: SlotProps) {
   const { t } = useTranslation('page_optimize')
   const { teams } = useDatabaseContext().database
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 1,
-        pt: 0.5,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
-      }}
-    >
+    <div className="grid grid-cols-3 items-end gap-2">
       {allBangbooLevelKeys.map((key) => (
-        <NumberInputLazy
+        <NumberField
           key={key}
-          size="small"
           label={t(`bangboo.levels.${key}`)}
           value={bangboo[key]}
+          min={1}
+          max={bangbooMaxLevels[key]}
           onChange={(level) =>
             teams.setBangbooLevels(teamKey, { [key]: level })
           }
-          slotProps={{ htmlInput: { min: 1, max: bangbooMaxLevels[key] } }}
         />
       ))}
-    </Box>
+    </div>
   )
 }
 
@@ -125,9 +110,13 @@ function BangbooMissing({ bangboo, teamKey }: SlotProps) {
             present: missing.present,
           })
   return (
-    <Typography variant="body2" role="note" color="warning">
-      {reason}
-    </Typography>
+    <p role="note" className="flex items-start gap-2 text-sm">
+      <TriangleAlertIcon
+        aria-hidden
+        className="mt-0.5 size-4 shrink-0 text-destructive"
+      />
+      <span>{reason}</span>
+    </p>
   )
 }
 

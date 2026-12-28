@@ -1,11 +1,11 @@
-import ManageSearchIcon from '@mui/icons-material/ManageSearch'
-import { Button, Stack, Typography } from '@mui/material'
 import { getTeamEnemy } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   usePickedEnemy,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { SearchIcon } from 'lucide-react'
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { enemyPickerId } from '../optimizeSections'
@@ -20,28 +20,27 @@ export function EnemyPresetField() {
   const pick = useContext(PickEnemyContext)
   const [open, setOpen] = useState(false)
   return (
-    <Stack spacing={1}>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       {picked && (
-        <div>
-          <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
+        <div className="min-w-0">
+          <p className="font-semibold text-lg [overflow-wrap:anywhere]">
             {picked.choice.name}
-          </Typography>
+          </p>
           {picked.changed && (
-            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            <p className="text-muted-foreground text-sm">
               {t('enemyPicker.changed')}
-            </Typography>
+            </p>
           )}
         </div>
       )}
       <Button
         id={enemyPickerId}
-        color="info"
-        fullWidth
+        variant="outline"
         aria-haspopup="dialog"
-        startIcon={<ManageSearchIcon />}
         onClick={() => setOpen(true)}
-        sx={{ minHeight: { xs: 44, sm: 36 } }}
+        className="min-h-11 lg:min-h-9"
       >
+        <SearchIcon />
         {t(picked ? 'enemyPicker.change' : 'enemyPicker.choose')}
       </Button>
       <EnemyPicker
@@ -53,6 +52,6 @@ export function EnemyPresetField() {
           setOpen(false)
         }}
       />
-    </Stack>
+    </div>
   )
 }

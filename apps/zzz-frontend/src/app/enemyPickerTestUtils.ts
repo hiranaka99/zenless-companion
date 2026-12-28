@@ -6,6 +6,7 @@ import {
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { expect, vi } from 'vitest'
+import { openSetupRow } from './optimizeTestUtils'
 
 // ZZZ 3.4, HakushinData c89ce79 monster/30042.json. The picker lists its variant
 // 31351, and 31353 has the same values.
@@ -24,8 +25,7 @@ export const savedEnemy = (
   key: 'Anby' | 'Billy' = 'Anby'
 ) => getTeamEnemy(database.teams.get(key)!)
 
-export const enemyEditor = () =>
-  within(screen.getByRole('region', { name: 'Enemy Editor' }))
+export const enemyEditor = () => openSetupRow('enemyStats')
 export const searchField = () =>
   screen.getByRole<HTMLInputElement>('combobox', { name: 'Search enemies' })
 export const enemyOptions = () =>
@@ -52,7 +52,9 @@ export async function openPicker() {
 }
 
 export const pickerClosed = () =>
-  waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  waitFor(() =>
+    expect(screen.queryByRole('dialog', { name: 'Choose enemy' })).toBeNull()
+  )
 
 export async function closePicker() {
   fireEvent.keyDown(searchField(), { key: 'Escape' })

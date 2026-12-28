@@ -1,7 +1,3 @@
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import { Box, IconButton, InputAdornment, TextField } from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
-import { CardThemed, ColorText } from '@zenless-companion/common/ui'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -9,10 +5,14 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { EnemyStatsTag, TeamEnemyStat } from '@zenless-companion/zzz/db'
 import { isResKey, resKeys } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Input } from '@zenless-companion/zzz/kit/input'
 import type { EnemyResKey } from '@zenless-companion/zzz/stats/enemies'
-import { AttributeName } from '@zenless-companion/zzz/ui/character'
+import { cn } from 'cn'
+import { Trash2Icon } from 'lucide-react'
 import { type ChangeEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { attributeText } from '../StatDropdowns'
 
 export type EnemyResCell = {
   index: number
@@ -88,127 +88,83 @@ export function EnemyResTable({
 }) {
   const { t } = useTranslation('page_optimize')
   return (
-    <CardThemed bgt="light" sx={{ borderRadius: '12px' }}>
-      <Box
-        component="table"
-        aria-label={t('enemyResTable.label')}
-        sx={{
-          width: '100%',
-          borderCollapse: 'collapse',
-          tableLayout: 'fixed',
-          '& th, & td': {
-            p: 0.5,
-            verticalAlign: 'middle',
-          },
-          '& thead th': {
-            pt: 1,
-            pb: 0.5,
-            fontSize: '0.75rem',
-            fontWeight: 600,
-            color: 'text.secondary',
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-            lineHeight: 1.25,
-          },
-          '& tbody tr:not(:last-child) td, & tbody tr:not(:last-child) th': {
-            borderBottom: '1px solid',
-            borderColor: 'divider',
-          },
-        }}
-      >
-        <colgroup>
-          <col style={{ width: '80px' }} />
-          <col />
-          <col />
-          <col />
-          <col style={{ width: '44px' }} />
-        </colgroup>
-        <thead>
-          <tr>
-            <Box
-              component="th"
+    <table
+      aria-label={t('enemyResTable.label')}
+      className="w-full table-fixed border-collapse text-sm"
+    >
+      <colgroup>
+        <col className="w-20" />
+        <col />
+        <col />
+        <col />
+        <col className="w-11" />
+      </colgroup>
+      <thead>
+        <tr className="text-muted-foreground">
+          <th scope="col" className="py-2 text-left align-bottom font-normal">
+            {t('enemyResTable.attribute')}
+          </th>
+          {resKeys.map((q) => (
+            <th
+              key={q}
               scope="col"
-              sx={{ textAlign: 'left', pl: 1.25 }}
+              title={t(`enemyPicker.${q}`)}
+              className="px-1 py-2 text-right align-bottom font-normal"
             >
-              {t('enemyResTable.attribute')}
-            </Box>
-            {resKeys.map((q) => (
-              <Box
-                component="th"
-                scope="col"
-                key={q}
-                title={t(`enemyPicker.${q}`)}
-                sx={{ textAlign: 'right', pr: 1 }}
-              >
-                {t(`enemyResTable.columns.${q}`)}
-              </Box>
-            ))}
-            <Box component="th" scope="col" sx={{ p: 0 }}>
-              <Box component="span" style={visuallyHidden}>
-                {t('enemyResTable.actions')}
-              </Box>
-            </Box>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ attribute, cells }) => (
-            <tr key={attribute}>
-              <Box
-                component="th"
-                scope="row"
-                sx={{
-                  textAlign: 'left',
-                  pl: 1.25,
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                <ColorText color={attribute}>
-                  <AttributeName attribute={attribute} />
-                </ColorText>
-              </Box>
-              {resKeys.map((q) => {
-                const cell = cells[q]
-                return (
-                  <td key={q}>
-                    <ResCellInput
-                      value={cell?.value}
-                      ariaLabel={t('enemyResTable.cellLabel', {
-                        attribute: elementalData[attribute],
-                        stat: t(`enemyPicker.${q}`),
-                      })}
-                      onChange={(value) =>
-                        onSetStat(
-                          { q, attribute },
-                          value,
-                          cell ? cell.index : undefined
-                        )
-                      }
-                    />
-                  </td>
-                )
-              })}
-              <Box component="td" sx={{ textAlign: 'center', p: 0 }}>
-                <IconButton
-                  aria-label={t('enemyResTable.removeRow', {
-                    attribute: elementalData[attribute],
-                  })}
-                  onClick={() => onRemoveRow(rowIndices(cells))}
-                  size="small"
-                  sx={{
-                    width: { xs: 44, sm: 36 },
-                    height: { xs: 44, sm: 36 },
-                  }}
-                >
-                  <DeleteForeverIcon fontSize="small" />
-                </IconButton>
-              </Box>
-            </tr>
+              {t(`enemyResTable.columns.${q}`)}
+            </th>
           ))}
-        </tbody>
-      </Box>
-    </CardThemed>
+          <th scope="col">
+            <span className="sr-only">{t('enemyResTable.actions')}</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ attribute, cells }) => (
+          <tr key={attribute} className="border-t">
+            <th
+              scope="row"
+              className={cn(
+                'whitespace-nowrap text-left font-semibold',
+                attributeText[attribute]
+              )}
+            >
+              {elementalData[attribute]}
+            </th>
+            {resKeys.map((q) => {
+              const cell = cells[q]
+              return (
+                <td key={q} className="p-1">
+                  <ResCellInput
+                    value={cell?.value}
+                    ariaLabel={t('enemyResTable.cellLabel', {
+                      attribute: elementalData[attribute],
+                      stat: t(`enemyPicker.${q}`),
+                    })}
+                    onChange={(value) =>
+                      onSetStat({ q, attribute }, value, cell?.index)
+                    }
+                  />
+                </td>
+              )
+            })}
+            <td className="text-right">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t('enemyResTable.removeRow', {
+                  attribute: elementalData[attribute],
+                })}
+                onClick={() => onRemoveRow(rowIndices(cells))}
+                className="size-11 text-muted-foreground lg:size-9"
+              >
+                <Trash2Icon />
+              </Button>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
@@ -260,61 +216,35 @@ function ResCellInput({
     }
   }
 
-  const handleChange = (
-    event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
+  const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const val = event.target.value
     if (val.match(/[^0-9.,-]/)) return event.preventDefault()
     setText(val)
   }
 
   return (
-    <TextField
-      value={text}
-      onChange={handleChange}
-      onBlur={commit}
-      onFocus={(event) => event.target.select()}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') commit()
-        else if (e.key === 'Escape') setText(propText)
-      }}
-      placeholder="0"
-      size="small"
-      fullWidth
-      slotProps={{
-        htmlInput: {
-          'aria-label': ariaLabel,
-          sx: {
-            textAlign: 'right',
-            fontVariantNumeric: 'tabular-nums',
-            pl: 0.75,
-            pr: 0.25,
-            py: { xs: 1.25, sm: 0.625 },
-            minWidth: 0,
-            fontSize: '0.875rem',
-          },
-        },
-        input: {
-          sx: {
-            pr: 0.75,
-            borderRadius: '12px',
-          },
-          endAdornment: (
-            <InputAdornment
-              position="end"
-              sx={{
-                ml: 0.25,
-                '& .MuiTypography-root': {
-                  fontSize: '0.8125rem',
-                  color: 'text.secondary',
-                },
-              }}
-            >
-              %
-            </InputAdornment>
-          ),
-        },
-      }}
-    />
+    <div className="relative">
+      <Input
+        value={text}
+        onChange={handleChange}
+        onBlur={commit}
+        onFocus={(event) => event.target.select()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit()
+          else if (e.key === 'Escape') setText(propText)
+        }}
+        placeholder="0"
+        aria-label={ariaLabel}
+        inputMode="text"
+        autoComplete="off"
+        className="h-11 pr-6 pl-1.5 text-right tabular-nums lg:h-9"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-muted-foreground"
+      >
+        %
+      </span>
+    </div>
   )
 }

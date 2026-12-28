@@ -1,5 +1,3 @@
-import { Box, InputAdornment, Stack, Typography } from '@mui/material'
-import { NumberInputLazy } from '@zenless-companion/common/ui'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import { DocumentDisplay } from '@zenless-companion/game-opt/sheet-ui'
 import type { EnemyStatsTag } from '@zenless-companion/zzz/db'
@@ -20,6 +18,7 @@ import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
 import { EnemyResTable, partitionEnemyStats } from './Enemy/EnemyResTable'
+import { NumberField } from './NumberField'
 import { StatAttributeDropdown } from './StatDropdowns'
 import { AddStatDropdown, StatEditorRow } from './StatEditorControls'
 
@@ -53,35 +52,33 @@ export function EnemyStatsSection() {
   const { resRows, otherStats } = partitionEnemyStats(enemyStats)
 
   return (
-    <Stack spacing={1}>
+    <div className="max-w-2xl space-y-5">
       <EnemyPresetField />
-      <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <NumberInputLazy
+      <div>
+        <DocumentDisplay document={enemyDoc} />
+        {several && (
+          <p className="mt-2 text-muted-foreground text-sm">
+            {t('stunnedFirstHit')}
+          </p>
+        )}
+      </div>
+      <div className="grid grid-cols-2 items-end gap-3">
+        <NumberField
           label="Enemy DEF"
           value={enemyDef}
-          slotProps={{ htmlInput: { min: 0, sx: { width: '4em' } } }}
+          min={0}
           onChange={(v) => database.teams.set(characterKey, { enemyDef: v })}
         />
-        <NumberInputLazy
+        <NumberField
           label="Enemy Stun DMG Multiplier"
           value={enemyStunMultiplier}
-          slotProps={{
-            htmlInput: { min: 0, sx: { width: '10em' } },
-            input: {
-              endAdornment: <InputAdornment position="end">%</InputAdornment>,
-            },
-          }}
+          min={0}
+          unit="%"
           onChange={(v) =>
             database.teams.set(characterKey, { enemyStunMultiplier: v })
           }
         />
-      </Box>
-      <DocumentDisplay document={enemyDoc} />
-      {several && (
-        <Typography variant="body2" color="textSecondary">
-          {t('stunnedFirstHit')}
-        </Typography>
-      )}
+      </div>
       {resRows.length > 0 && (
         <EnemyResTable
           rows={resRows}
@@ -89,39 +86,47 @@ export function EnemyStatsSection() {
           onRemoveRow={removeStats}
         />
       )}
-      {otherStats.map(({ stat: { tag, value }, index }) => (
-        <StatEditorRow
-          key={`${tag.q}:${tag.attribute}:${index}`}
-          stat={tag.q}
-          value={value}
-          onChange={(value) => setStat(tag, value, index)}
-          deleteLabel="Delete Enemy Stat"
-          onDelete={() => setStat(tag, null, index)}
-        >
-          <Typography>
-            <TagDisplay tag={tag} />
-          </Typography>
-          {(isResKey(tag.q) || tag.q === 'resRed_') && (
-            <StatAttributeDropdown
-              tag={tag}
-              onChange={(tag) => setStat(tag, value, index)}
-            />
-          )}
-        </StatEditorRow>
-      ))}
+      {!!otherStats.length && (
+        <div>
+          {otherStats.map(({ stat: { tag, value }, index }) => (
+            <StatEditorRow
+              key={`${tag.q}:${tag.attribute}:${index}`}
+              stat={tag.q}
+              value={value}
+              onChange={(value) => setStat(tag, value, index)}
+              deleteLabel="Delete Enemy Stat"
+              onDelete={() => setStat(tag, null, index)}
+              name={
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  <TagDisplay tag={tag} />
+                </span>
+              }
+            >
+              {(isResKey(tag.q) || tag.q === 'resRed_') && (
+                <StatAttributeDropdown
+                  tag={tag}
+                  onChange={(tag) => setStat(tag, value, index)}
+                />
+              )}
+            </StatEditorRow>
+          ))}
+        </div>
+      )}
       <AddStatDropdown
-        title="Add enemy stat"
+        title={t('addEnemyStat')}
         keys={enemyStatKeys}
         onSelect={(q) => setStat({ q }, 0)}
       >
         {(q) => (
-          <TagDisplay
-            tag={{ q, qt: 'common', et: 'enemy', sheet: 'agg' }}
-            showPercent
-          />
+          <span>
+            <TagDisplay
+              tag={{ q, qt: 'common', et: 'enemy', sheet: 'agg' }}
+              showPercent
+            />
+          </span>
         )}
       </AddStatDropdown>
-    </Stack>
+    </div>
   )
 }
 

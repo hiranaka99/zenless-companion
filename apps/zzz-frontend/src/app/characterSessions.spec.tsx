@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
@@ -112,6 +112,7 @@ it.each(['Close', 'Escape', 'backdrop'])(
       const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
       fireEvent.pointerDown(backdrop, { button: 0 })
       fireEvent.click(backdrop)
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     }
     expectRoster('Anb')
     expectFreshPicker(1)

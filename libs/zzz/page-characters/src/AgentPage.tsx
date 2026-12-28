@@ -85,7 +85,7 @@ export function AgentPage({
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)]">
         <div className="flex flex-col gap-5 lg:self-start">
           <AgentFigure
-            key={characterKey}
+            key={`figure-${characterKey}`}
             src={characterPortraits[characterKey]}
             name={name}
             attribute={attribute}
@@ -114,7 +114,10 @@ export function AgentPage({
               </li>
             </ul>
           </div>
-          <AgentProfile key={characterKey} characterKey={characterKey} />
+          <AgentProfile
+            key={`profile-${characterKey}`}
+            characterKey={characterKey}
+          />
           <div className="flex flex-wrap items-center gap-2">
             <OptimizeLink
               characterKey={characterKey}

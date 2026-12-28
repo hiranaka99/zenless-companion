@@ -7,7 +7,7 @@ import { CheckIcon } from 'lucide-react'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMedia } from '../util/useMedia'
-import { FilterToggle, Tally } from './FilterToggle'
+import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
 
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
 
@@ -37,9 +37,7 @@ export function WengineToggle({
   const wide = useMedia('(min-width: 640px)')
   const allSelected = value.length === allSpecialtyKeys.length
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a set of buttons, not a form
-    <div
-      role="group"
+    <FilterGroup
       aria-label={t('specialty.label')}
       className={cn(
         'flex flex-wrap gap-1',
@@ -80,6 +78,6 @@ export function WengineToggle({
           </FilterToggle>
         )
       })}
-    </div>
+    </FilterGroup>
   )
 }

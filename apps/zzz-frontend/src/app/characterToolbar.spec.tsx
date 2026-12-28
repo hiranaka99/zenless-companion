@@ -103,3 +103,23 @@ it('lets the keyboard leave the sort menu without closing the Agent picker', asy
   expect(document.activeElement).toBe(sortBy)
   expect(screen.getByRole('textbox', { name: 'Agent name' })).toBeTruthy()
 })
+
+it('stops once at each filter and moves through its choices with the arrows', async () => {
+  renderAnby()
+  const options = within(
+    screen.getByRole('group', { name: 'Specialty' })
+  ).getAllByRole('button')
+  const stops = () => options.filter(({ tabIndex }) => tabIndex === 0)
+  expect(stops()).toEqual([options[0]])
+  act(() => options[0].focus())
+  const press = (key: string) =>
+    fireEvent.keyDown(document.activeElement!, { key })
+  press('ArrowRight')
+  expect(document.activeElement).toBe(options[1])
+  expect(stops()).toEqual([options[1]])
+  press('ArrowLeft')
+  press('ArrowLeft')
+  expect(document.activeElement).toBe(options.at(-1))
+  press('Home')
+  expect(document.activeElement).toBe(options[0])
+})

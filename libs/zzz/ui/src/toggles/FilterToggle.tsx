@@ -1,6 +1,58 @@
 import { Toggle } from '@zenless-companion/zzz/kit/toggle'
 import { cn } from 'cn'
-import type { ComponentProps, ReactNode } from 'react'
+import {
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+
+const steps: Record<string, (index: number, count: number) => number> = {
+  ArrowRight: (index, count) => (index + 1) % count,
+  ArrowLeft: (index, count) => (index - 1 + count) % count,
+  Home: () => 0,
+  End: (_, count) => count - 1,
+}
+
+/** The choices of a filter. Tab stops here once, and arrows go through them. */
+export function FilterGroup(props: ComponentProps<'div'>) {
+  const group = useRef<HTMLDivElement>(null)
+  const [stop, setStop] = useState(0)
+  const choices = () => [
+    ...group.current!.querySelectorAll<HTMLButtonElement>(
+      'button:not(:disabled)'
+    ),
+  ]
+  const indexOf = (target: EventTarget) =>
+    choices().indexOf(target as HTMLButtonElement)
+  // After each render, as choices come, go and get disabled.
+  useLayoutEffect(() => {
+    const buttons = choices()
+    buttons.forEach((button, index) => {
+      button.tabIndex = index === Math.min(stop, buttons.length - 1) ? 0 : -1
+    })
+  })
+  function move(event: KeyboardEvent) {
+    const buttons = choices()
+    const index = indexOf(event.target)
+    const step = steps[event.key]
+    if (!step || index < 0) return
+    event.preventDefault()
+    buttons[step(index, buttons.length)].focus()
+  }
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a set of buttons, not a form
+    <div
+      ref={group}
+      role="group"
+      onKeyDown={move}
+      onFocus={(event) => setStop(indexOf(event.target))}
+      {...props}
+    />
+  )
+}
 
 /**
  * One choice of a filter. While the filter lets everything through, its choices

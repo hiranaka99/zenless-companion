@@ -2,7 +2,7 @@ import { handleMultiSelect } from '@zenless-companion/common/util'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import type { ReactNode } from 'react'
-import { FilterToggle, Tally } from './FilterToggle'
+import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
 
 const slotHandler = handleMultiSelect([...allDiscSlotKeys])
 
@@ -20,9 +20,7 @@ export function DiscSlotToggle({
   'aria-label'?: string
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a set of buttons, not a form
-    <div
-      role="group"
+    <FilterGroup
       aria-label={ariaLabel}
       className="grid grid-cols-3 gap-1 sm:grid-cols-6"
     >
@@ -37,6 +35,6 @@ export function DiscSlotToggle({
           <strong>{slotKey}</strong> <Tally>{totals[slotKey]}</Tally>
         </FilterToggle>
       ))}
-    </div>
+    </FilterGroup>
   )
 }

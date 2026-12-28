@@ -3,7 +3,7 @@ import type { WengineRarityKey } from '@zenless-companion/zzz/consts'
 import { allWengineRarityKeys } from '@zenless-companion/zzz/consts'
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
-import { FilterToggle, Tally } from './FilterToggle'
+import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
 
 const rarityHandler = handleMultiSelect([...allWengineRarityKeys])
 
@@ -23,9 +23,7 @@ export function WengineRarityToggle({
   sx?: unknown
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a set of buttons, not a form
-    <div
-      role="group"
+    <FilterGroup
       className={cn(
         'flex gap-1 max-sm:w-full',
         fullWidth && 'w-full',
@@ -44,6 +42,6 @@ export function WengineRarityToggle({
           <strong>{rarity}</strong> <Tally>{totals[rarity]}</Tally>
         </FilterToggle>
       ))}
-    </div>
+    </FilterGroup>
   )
 }

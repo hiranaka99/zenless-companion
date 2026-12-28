@@ -102,6 +102,7 @@ it('marks the Agents whose gear is kept, also in the card’s description', () =
 it('keeps the small level cap legible against the roster card', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   db.chars.getOrCreate('Anby')
+  db.chars.set('Anby', { level: 58 })
   renderPage(db)
 
   const card = agentLink('Anby')

@@ -26,7 +26,7 @@ import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMedia } from '../util/useMedia'
-import { FilterToggle, Tally } from './FilterToggle'
+import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
 
 const useNarrow = () => useMedia('(max-width: 767.98px)')
 
@@ -110,9 +110,7 @@ function CharacterFilterToggle<Key extends string>({
   const narrow = useNarrow()
   const toggle = handleMultiSelect([...keys])
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a set of buttons, not a form
-    <div
-      role="group"
+    <FilterGroup
       aria-label={label}
       className={
         narrow ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-1'
@@ -141,7 +139,7 @@ function CharacterFilterToggle<Key extends string>({
           </FilterToggle>
         )
       })}
-    </div>
+    </FilterGroup>
   )
 }
 

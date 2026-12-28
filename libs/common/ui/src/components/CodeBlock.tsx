@@ -1,65 +1,36 @@
-import ContentCopyIcon from '@mui/icons-material/ContentCopy'
-import { Box, IconButton, styled } from '@mui/material'
-
-const CodeArea = styled('code')(({ theme }) => ({
-  lineHeight: 1,
-  width: '100%',
-  overflow: 'auto',
-  fontFamily: 'monospace',
-  fontSize: '80%',
-  padding: '0 1em 1em',
-  whiteSpace: 'pre-wrap',
-  color: theme.palette.info.light,
-  background: theme.palette.contentDark.main,
-  '.codeLine::before': {
-    content: 'counter(lineNumber)',
-    width: '2.5em',
-    textAlign: 'right',
-    display: 'inline-block',
-    paddingRight: '1em',
-    opacity: 0.5,
-    color: 'white',
-  },
-}))
+import { CopyIcon } from 'lucide-react'
 
 export function CodeBlock({ text }: { text: string }) {
   const lines = text.split(/\r\n|\r|\n/)
 
   return (
-    <Box sx={{ display: 'flex', px: 1, pb: 1 }}>
-      <CodeArea spellCheck="false" aria-label="Code Sample">
-        <Box
-          component="span"
-          sx={{ display: 'flex', justifyContent: 'flex-end' }}
-        >
-          <IconButton
-            size="small"
-            sx={{ opacity: 0.5, p: 0, mt: 1 }}
-            onClick={() => navigator.clipboard.writeText(text)}
-          >
-            <ContentCopyIcon fontSize="inherit" />
-          </IconButton>
-        </Box>
-        {lines.map((l, index) => {
-          const numSpaces = l.search(/\S/)
+    <div className="relative px-2 pb-2">
+      <button
+        type="button"
+        aria-label="Copy"
+        className="absolute top-1 right-3 rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+        onClick={() => navigator.clipboard.writeText(text)}
+      >
+        <CopyIcon className="size-4" aria-hidden />
+      </button>
+      <code
+        spellCheck="false"
+        className="block w-full overflow-auto rounded-md bg-background p-3 pr-12 font-mono text-[0.8125rem] leading-snug whitespace-pre-wrap [counter-reset:line]"
+      >
+        {lines.map((line, index) => {
+          // Wrapped lines start as far in as their first character
+          const indent = `${line.search(/\S/) * 7.5 + 20}px`
           return (
             <span
               key={index}
-              className="codeLine"
-              style={{
-                counterIncrement: 'lineNumber',
-                margin: 0,
-                display: 'block',
-                // Makes it so wrapped lines start with some amount of indentation
-                paddingLeft: `${numSpaces * 7.5 + 20}px`,
-                textIndent: `-${numSpaces * 7.5 + 20}px`,
-              }}
+              className="block [counter-increment:line] before:inline-block before:w-[2.5em] before:pr-[1em] before:text-right before:text-muted-foreground before:content-[counter(line)]"
+              style={{ paddingLeft: indent, textIndent: `-${indent}` }}
             >
-              {l}
+              {line}
             </span>
           )
         })}
-      </CodeArea>
-    </Box>
+      </code>
+    </div>
   )
 }

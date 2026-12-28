@@ -58,6 +58,7 @@ import {
   serverMessages,
   stubFetcher,
 } from './liveImportFetcher'
+import { slotRow } from './settingsTestUtils'
 
 beforeEach(stubFetcher)
 
@@ -110,7 +111,7 @@ function approveInventory(db: ZzzDatabase, input = inventory) {
 
 function startImport() {
   const view = render(page())
-  fireEvent.click(screen.getByLabelText('Live Import'))
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   act(() => Fetcher.sockets[0].emit(...login))
   return view
 }
@@ -151,7 +152,8 @@ it.each(['null', 'http://localhost:4300/', 'chrome-extension://abc'])(
     localStorage.setItem('zzzLiveImportEnabled', 'true')
     render(page())
     expect(
-      screen.getByLabelText<HTMLInputElement>('Live Import').disabled
+      screen.getByRole<HTMLButtonElement>('switch', { name: 'Live Import' })
+        .disabled
     ).toBe(true)
     expect(screen.getByRole('status').textContent).toBe(
       page_settings.liveImport.unsupported
@@ -163,7 +165,9 @@ it.each(['null', 'http://localhost:4300/', 'chrome-extension://abc'])(
 it('lets any hosted site opt in; ZZZ-Fetcher decides whether it may connect', () => {
   vi.stubGlobal('origin', 'https://optimizer.example')
   render(page())
-  const toggle = screen.getByLabelText<HTMLInputElement>('Live Import')
+  const toggle = screen.getByRole<HTMLButtonElement>('switch', {
+    name: 'Live Import',
+  })
   expect(toggle.disabled).toBe(false)
   fireEvent.click(toggle)
   expect(Fetcher.sockets.map((socket) => socket.url)).toEqual([
@@ -189,7 +193,7 @@ it('links to ZZZ-Fetcher whether Live Import is off or on', () => {
   expect(link().getAttribute('href')).toBe(
     'https://github.com/hiranaka99/ZZZ-Fetcher'
   )
-  fireEvent.click(screen.getByLabelText('Live Import'))
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   act(() => Fetcher.sockets[0].onclose?.({ code: 1006 }))
   expect(link().getAttribute('target')).toBe('_blank')
   expect(screen.getByRole('status').textContent).not.toContain('Get ZZZ')
@@ -213,7 +217,7 @@ it.each([
   (origin, text) => {
     vi.stubGlobal('origin', origin)
     render(page())
-    fireEvent.click(screen.getByLabelText('Live Import'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
     // A refused handshake looks the same as no Fetcher: the socket closes.
     act(() => Fetcher.sockets[0].onclose?.({ code: 1006 }))
     expect(screen.getByRole('status').textContent).toBe(text)
@@ -333,8 +337,9 @@ it('keeps the Live Import context stable through repeated statuses and parent re
 
 it('Settings opts in per site, stays connected across navigation, remembers reload and cancels retries when off', () => {
   const view = render(page())
-  const toggle = () => screen.getByLabelText<HTMLInputElement>('Live Import')
-  expect(toggle().checked).toBe(false)
+  const toggle = () =>
+    screen.getByRole<HTMLButtonElement>('switch', { name: 'Live Import' })
+  expect(toggle().getAttribute('aria-checked')).toBe('false')
   expect(Fetcher.sockets).toHaveLength(0)
   fireEvent.click(toggle())
   expect(screen.getByRole('status').textContent).toContain('Connecting')
@@ -346,7 +351,7 @@ it('Settings opts in per site, stays connected across navigation, remembers relo
   view.unmount()
   expect(Fetcher.sockets[0].closed).toBe(1000)
   const reload = render(page())
-  expect(toggle().checked).toBe(true)
+  expect(toggle().getAttribute('aria-checked')).toBe('true')
   vi.useFakeTimers()
   act(() => Fetcher.sockets[1].onclose?.({ code: 1006 }))
   expect(screen.getByRole('status').textContent).toContain('Disconnected')
@@ -355,7 +360,7 @@ it('Settings opts in per site, stays connected across navigation, remembers relo
   expect(Fetcher.sockets).toHaveLength(2)
   reload.unmount()
   render(page())
-  expect(toggle().checked).toBe(false)
+  expect(toggle().getAttribute('aria-checked')).toBe('false')
   expect(screen.getAllByText('Upload').length).toBeGreaterThan(0)
 })
 
@@ -370,7 +375,7 @@ function settingsWithDatabase() {
   const { result } = renderHook(useDatabaseContext, {
     wrapper: ({ children }) => page(true, children),
   })
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   return result.current.database
 }
 
@@ -391,12 +396,12 @@ it('allows planning and saving on the linked slot and restores offline equipment
       })
     ).toBe(true)
   })
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   act(() => {
     db.discs.set(disc.id, { location: '', lock: true })
   })
   expect(db.discs.get(disc.id)?.location).toBe('')
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   expect(screen.getByRole('status').textContent).toContain('Connecting')
   act(() => Fetcher.sockets[1].emit(...login))
   expect(screen.getByRole('status').textContent).toContain('Live.')
@@ -487,14 +492,14 @@ it('resumes only the approved login on reload and updates outside Settings', () 
     })
   )
   expect(status()).toContain('Log in to ZZZ again')
-  fireEvent.click(screen.getByLabelText('Live Import'))
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   expect(socket.closed).toBe(1000)
 })
 
 it('explains a standby lease even when no other site currently holds it', () => {
   vi.stubGlobal('origin', 'http://localhost:4300')
   render(page())
-  fireEvent.click(screen.getByLabelText('Live Import'))
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   const hello = tabs.steps[4].message
   act(() => Fetcher.sockets[0].emit(hello, tabs.steps[5].message))
   expect(screen.getByRole('status').textContent).toContain(
@@ -576,7 +581,7 @@ it('reviews the verified account, active slot and changes before linking, with a
   click('Cancel')
   expect(screen.queryByText('Link and import')).toBeNull()
   expect(screen.queryByText('Unlink')).toBeNull()
-  expect(screen.getAllByText('0')).toHaveLength(12)
+  expect(screen.getAllByText('Empty')).toHaveLength(4)
   expect(activeDatabase().exportZOOD()).toEqual(local.exportZOOD())
   expect(activeDatabase().liveImport.hasBackup).toBe(false)
   for (const slot of [1, 2, 3])
@@ -584,8 +589,9 @@ it('reviews the verified account, active slot and changes before linking, with a
   click('Review inventory')
   click('Link and import')
   expect(screen.getByRole('status').textContent).toContain('Live.')
-  expect(screen.getAllByText('4')).toHaveLength(2)
-  expect(screen.getByText('2')).toBeTruthy()
+  expect(
+    slotRow(4).getByText(/^2 Agents, 4 Drive Discs, 4 W-Engines/)
+  ).toBeTruthy()
 })
 
 it.each([
@@ -600,7 +606,7 @@ it.each([
     const button = screen.getByText('Link and import')
     act(() => {
       if (reason === 'a slot switch')
-        fireEvent.click(screen.getAllByText('Swap')[0])
+        fireEvent.click(screen.getAllByText('Switch')[0])
       else Fetcher.sockets[0].emit(...frames)
       // The old button can still be on screen until React commits the change.
       fireEvent.click(button)
@@ -608,7 +614,7 @@ it.each([
     expect(screen.queryByText('Link and import')).toBeNull()
     expect(activeDatabase().liveImport.accountId).toBeUndefined()
     expect(activeDatabase().chars.size).toBe(0)
-    expect(screen.getAllByText('0')).toHaveLength(12)
+    expect(screen.getAllByText('Empty')).toHaveLength(4)
     click('Review inventory')
     click('Link and import')
     const db = activeDatabase()
@@ -722,7 +728,7 @@ it.each([false, true])(
 
 it('pauses on a different slot even across reload and catches up only when the linked slot is active again', () => {
   const view = linkInventory()
-  fireEvent.click(screen.getAllByText('Swap')[0])
+  fireEvent.click(screen.getAllByText('Switch')[0])
   expect(screen.getByRole('status').textContent).toContain('Switch to slot 1')
   expect(screen.queryByText('Review inventory')).toBeNull()
   view.unmount()
@@ -737,7 +743,7 @@ it('pauses on a different slot even across reload and catches up only when the l
   expect(screen.getByRole('status').textContent).toContain('Switch to slot 1')
   expect(screen.queryByText('Review inventory')).toBeNull()
   expect(activeDatabase().chars.size).toBe(0)
-  fireEvent.click(screen.getAllByText('Swap')[0])
+  fireEvent.click(screen.getAllByText('Switch')[0])
   expect(screen.getByRole('status').textContent).toContain('Live.')
   expect(activeDatabase().chars.get('Anby')?.level).toBe(60)
 })
@@ -756,7 +762,7 @@ it('requires explicit unlink before reassigning a slot to another account', () =
 
 it('can unlink an inactive slot, move the account and clear its new slot without silently relinking', async () => {
   const view = linkInventory()
-  fireEvent.click(screen.getAllByText('Swap')[0])
+  fireEvent.click(screen.getAllByText('Switch')[0])
   click('Unlink')
   await screen.findByText('Review inventory')
   click('Review inventory')
@@ -774,7 +780,7 @@ it('can unlink an inactive slot, move the account and clear its new slot without
   act(() => Fetcher.sockets[1].emit(...login))
   expect(activeDatabase().chars.size).toBe(0)
   expect(screen.getByText('Review inventory')).toBeTruthy()
-  fireEvent.click(screen.getAllByText('Swap')[0])
+  fireEvent.click(screen.getAllByText('Switch')[0])
   expect(activeDatabase().discs.size).toBe(4)
   expect(activeDatabase().liveImport.accountId).toBeUndefined()
 })
@@ -922,7 +928,7 @@ it('withdraws approval for an unverifiable login and points to manual upload aft
   expect(screen.getByRole('status').textContent).toContain(
     'turn off Live Import'
   )
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   expect(screen.getByRole('status').textContent).toContain('upload a JSON file')
   expect(screen.getAllByText('Upload')).toHaveLength(4)
   expect(activeDatabase().liveImport.accountId).toBeUndefined()
@@ -1222,7 +1228,7 @@ it('keeps a storage failure alert when a newer valid inventory arrives', () => {
 
 it('protects linked inventory and progression before storage events, including queued saves and deletes, but accepts flags', () => {
   const view = linkInventory()
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   view.unmount()
   const { result } = renderHook(useDatabaseContext, {
     wrapper: LiveProviders,
@@ -1253,7 +1259,7 @@ it('protects linked inventory and progression before storage events, including q
 
 it('withdraws a pending manual import when another tab enables the linked slot and restores upload when off', async () => {
   linkInventory()
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   const before = activeDatabase().exportZOOD()
   fireEvent.click(screen.getAllByText('Upload')[0])
   fireEvent.change(await screen.findByRole('textbox'), {
@@ -1261,7 +1267,7 @@ it('withdraws a pending manual import when another tab enables the linked slot a
       value: JSON.stringify({ ...before, discs: before.discs?.slice(1) }),
     },
   })
-  const confirm = screen.getByText('Update Database')
+  const confirm = screen.getByText('Update database')
   await waitFor(() => expect(confirm.closest('button')?.disabled).toBe(false))
   // Storage is shared before the browser delivers the storage event.
   localStorage.setItem('zzzLiveImportEnabled', 'true')
@@ -1272,21 +1278,21 @@ it('withdraws a pending manual import when another tab enables the linked slot a
       new StorageEvent('storage', { key: 'zzzLiveImportEnabled' })
     )
   )
-  expect(screen.queryByText('Update Database')).toBeNull()
+  expect(screen.queryByText('Update database')).toBeNull()
   const uploads = () => screen.getAllByText('Upload')
-  expect(uploads()[0].getAttribute('aria-disabled')).toBe('true')
-  expect(uploads()[1].getAttribute('aria-disabled')).not.toBe('true')
+  expect(uploads()[0].closest('button')?.disabled).toBe(true)
+  expect(uploads()[1].closest('button')?.disabled).toBe(false)
   expect(screen.getByText(/turn off Live Import in Settings/i)).toBeTruthy()
-  click('Live Import')
+  fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   fireEvent.click(uploads()[0])
-  expect(screen.getByText('Database Upload')).toBeTruthy()
+  expect(screen.getByText('Upload a file')).toBeTruthy()
 })
 
 it('ignores a queued update as soon as the player turns Live Import off', () => {
   linkInventory()
   const before = activeDatabase().exportZOOD()
   act(() => {
-    fireEvent.click(screen.getByLabelText('Live Import'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
     Fetcher.sockets[0].emit(...serverMessages(swap))
   })
   expect(activeDatabase().exportZOOD()).toEqual(before)
@@ -1387,8 +1393,7 @@ describe('account data', () => {
     click('Link and import')
     expect(pulls()).toBe(2)
     expect(items()).toHaveLength(2)
-    expect(screen.getByText('Pulls:').textContent).toBe('Pulls: 2')
-    expect(screen.getByText('Bangboo:').textContent).toBe('Bangboo: 1')
+    expect(slotRow(1).getByText(/1 Bangboo, .*2 pulls$/)).toBeTruthy()
     receive(partial)
     expect(items()).toEqual([{ id: 100, count: 14400 }])
     expect(pulls()).toBe(2)
@@ -1410,11 +1415,11 @@ describe('account data', () => {
 
   it('never reaches another slot, and catches up when the linked one is back', () => {
     linkInventory()
-    fireEvent.click(screen.getAllByText('Swap')[0])
+    fireEvent.click(screen.getAllByText('Switch')[0])
     receive(full)
     expect(activeDatabase().dbIndex).toBe(2)
     expect(activeDatabase().accountData.isEmpty).toBe(true)
-    fireEvent.click(screen.getAllByText('Swap')[0])
+    fireEvent.click(screen.getAllByText('Switch')[0])
     expect(activeDatabase().dbIndex).toBe(1)
     expect(pulls()).toBe(2)
   })

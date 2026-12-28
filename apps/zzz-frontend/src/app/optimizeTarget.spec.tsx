@@ -142,7 +142,7 @@ it('links each Optimize dropdown to its own popup alongside the target picker', 
   expect(builds.getAttribute('aria-controls')).not.toBe(menu.id)
   fireEvent.click(within(menu).getByRole('menuitem', { name: 'Crit Hit' }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-  fireEvent.mouseDown(builds)
+  fireEvent.keyDown(builds, { key: 'Enter' })
   const counts = await screen.findByRole('listbox', { name: 'Build limit' })
   expect(builds.getAttribute('aria-controls')).toBe(counts.id)
   expect(counts.id).not.toBe(menu.id)

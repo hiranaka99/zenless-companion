@@ -18,6 +18,7 @@ import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useMatch } from 'react-router-dom'
 import { pageOf, prefetchRoute } from './pages'
+import { SearchField } from './SearchField'
 
 /** The menu, in order. `pages` are the addresses that belong to an entry. */
 const entries = [
@@ -93,6 +94,7 @@ function HeaderContent() {
         <MenuLinks />
       </nav>
       <div className="ml-auto flex items-center gap-1">
+        <SearchField />
         <SettingsLink className="hidden lg:inline-flex" />
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>

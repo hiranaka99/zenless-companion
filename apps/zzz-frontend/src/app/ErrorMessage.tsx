@@ -1,6 +1,3 @@
-import Download from '@mui/icons-material/Download'
-import Refresh from '@mui/icons-material/Refresh'
-import { Alert, Box, Button } from '@mui/material'
 import { isLoadError } from '@zenless-companion/common/util'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
@@ -9,7 +6,11 @@ import {
   useDatabaseContext,
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
+import { DownloadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { ReloadButton } from './ReloadButton'
 
 /**
  * Shown in place of a page or of the whole app. Another file may be the one
@@ -35,16 +36,19 @@ export function ErrorMessage({ error }: { error?: unknown }) {
     downloadStoredEntries()
   }
   return (
-    <Alert severity="error" sx={{ my: 1 }}>
-      {t(text)}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
-        <Button startIcon={<Refresh />} onClick={() => location.reload()}>
-          {t('error.reload')}
-        </Button>
-        <Button color="info" startIcon={<Download />} onClick={download}>
+    <Notice tone="error" className="max-w-3xl">
+      <p>{t(text)}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <ReloadButton />
+        <Button
+          variant="outline"
+          className="max-md:min-h-11"
+          onClick={download}
+        >
+          <DownloadIcon aria-hidden />
           {t('error.download')}
         </Button>
-      </Box>
-    </Alert>
+      </div>
+    </Notice>
   )
 }

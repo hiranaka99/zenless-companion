@@ -1,4 +1,3 @@
-import { Typography } from '@mui/material'
 import type { TFunction } from 'i18next'
 import { Trans } from 'react-i18next'
 
@@ -14,11 +13,7 @@ export function ShowingItem({
   namespace: string
 }) {
   return (
-    <Typography
-      sx={{
-        color: 'text.secondary',
-      }}
-    >
+    <p className="text-muted-foreground">
       <Trans
         t={t}
         ns={namespace}
@@ -28,6 +23,6 @@ export function ShowingItem({
       >
         Showing <b>{'{{count}}'}</b> out of {'{{value}}'} Items
       </Trans>
-    </Typography>
+    </p>
   )
 }

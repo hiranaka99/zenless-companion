@@ -30,7 +30,7 @@ export const pages = {
   Settings: {
     path: '/settings',
     title: 'Settings',
-    shows: (page) => page.getByText('Current Database'),
+    shows: (page) => page.getByText('In use', { exact: true }),
   },
 } satisfies Record<
   string,

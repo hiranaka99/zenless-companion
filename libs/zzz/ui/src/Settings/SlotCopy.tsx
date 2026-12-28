@@ -1,6 +1,3 @@
-import Delete from '@mui/icons-material/Delete'
-import RestoreIcon from '@mui/icons-material/Restore'
-import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   CopyNotSavedError,
   CopyUnreadableError,
@@ -17,8 +14,12 @@ import {
   useDatabaseContext,
   useSlotCopyHeader,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { HistoryIcon, Trash2Icon } from 'lucide-react'
 import { type RefObject, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { actionStyle } from './SettingsSection'
+import { formatDate, useContents } from './useContents'
 
 /**
  * Replaces a database, which saves a copy of it first. If only the copy can't
@@ -40,13 +41,13 @@ export async function replaceAfterCopying<T>(
 type SlotChange = 'restore' | 'delete'
 /**
  * The last edit of each inactive slot that is still being saved. False if it
- * fails, which its card reports.
+ * fails, which its row reports.
  */
 export type PendingEdits = Map<number, Promise<boolean>>
 
 /**
  * Restores a slot from its copy, or deletes what it holds. Use it above the
- * database cards, which remount when another tab swaps the slots.
+ * database rows, which remount when another tab swaps the slots.
  */
 export function useSlotChanges(edits: RefObject<PendingEdits>) {
   const {
@@ -115,7 +116,7 @@ export function useSlotChanges(edits: RefObject<PendingEdits>) {
     if (!active.isCurrent()) reloadDatabases()
     setState({ index, change, status: 'refused' })
   }
-  /** `header` is that of the copy on the card. */
+  /** `header` is that of the copy on the row. */
   const onRestore = (index: number, header: string) => {
     if (isOutdated()) return
     const database = databases[index]
@@ -178,6 +179,7 @@ export function SlotCopyInfo({
   onRestore: (header: string) => void
 }) {
   const { t } = useTranslation('page_settings')
+  const contents = useContents()
   const header = useSlotCopyHeader(slot)
   const reasonId = useId()
   if (header === undefined) return null
@@ -188,58 +190,47 @@ export function SlotCopyInfo({
       alert(t('DatabaseCard.copy.changed'))
   }
   return (
-    <Box
-      role="group"
+    <fieldset
       aria-label={t('DatabaseCard.copy.title')}
-      sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
+      className="mt-1 flex min-w-0 flex-col gap-1 rounded-lg bg-card px-4 py-3"
     >
-      <Box>
-        <Typography>
-          {t('DatabaseCard.copy.title')}
-          {summary && (
-            <>
-              {' · '}
-              <strong>{new Date(summary.date).toLocaleString()}</strong>
-            </>
-          )}
-        </Typography>
-        <Typography variant="body2">{t('DatabaseCard.copy.origin')}</Typography>
-        {summary && (
-          <Typography variant="body2">
-            {t('count.chars')} <strong>{summary.numChar}</strong>
-            {' · '}
-            {t('count.discs')} <strong>{summary.numDiscs}</strong>
-            {' · '}
-            {t('count.wengines')} <strong>{summary.numWengines}</strong>
-          </Typography>
-        )}
-      </Box>
-      {locked && (
-        <Typography variant="body2" id={reasonId}>
-          {t('DatabaseCard.copy.locked')}
-        </Typography>
-      )}
-      <Stack direction="row" spacing={1}>
+      <p>
+        <span className="block font-semibold">
+          {summary
+            ? t('DatabaseCard.copy.date', {
+                date: formatDate(summary.date),
+              })
+            : t('DatabaseCard.copy.title')}
+        </span>
+        {summary && <span className="block">{contents(summary)}</span>}
+        <span className="block text-muted-foreground">
+          {t('DatabaseCard.copy.origin')}
+        </span>
+      </p>
+      {locked && <p id={reasonId}>{t('DatabaseCard.copy.locked')}</p>}
+      <div className="-mx-2.5 flex flex-wrap">
         <Button
-          size="small"
-          color="warning"
+          variant="ghost"
+          size="sm"
+          className={actionStyle}
           disabled={disabled || locked}
           aria-describedby={locked ? reasonId : undefined}
-          startIcon={<RestoreIcon />}
           onClick={() => onRestore(header)}
         >
+          <HistoryIcon aria-hidden />
           {t('DatabaseCard.copy.restore')}
         </Button>
         <Button
-          size="small"
-          color="error"
+          variant="ghost"
+          size="sm"
+          className={actionStyle}
           disabled={disabled}
-          startIcon={<Delete />}
           onClick={onDelete}
         >
+          <Trash2Icon aria-hidden />
           {t('DatabaseCard.copy.delete')}
         </Button>
-      </Stack>
-    </Box>
+      </div>
+    </fieldset>
   )
 }

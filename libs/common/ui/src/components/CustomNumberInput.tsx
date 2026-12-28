@@ -8,21 +8,16 @@ export type CustomNumberInputProps = Omit<InputProps, 'onChange'> & {
   float?: boolean
 }
 
-export const StyledInputBase = styled(InputBase)(
-  ({ theme, color = 'primary' }) => ({
-    backgroundColor: theme.palette[color].main,
-    transition: 'all 0.5s ease',
-    '&:hover': {
-      backgroundColor: theme.palette[color].dark,
-    },
-    '&.Mui-focused': {
-      backgroundColor: theme.palette[color].dark,
-    },
-    '&.Mui-disabled': {
-      backgroundColor: theme.palette[color].dark,
-    },
-  })
-)
+export const StyledInputBase = styled(InputBase)({
+  border: '1px solid var(--input)',
+  borderRadius: 'var(--radius)',
+  '&.Mui-focused': {
+    borderColor: 'var(--ring)',
+  },
+  '&.Mui-disabled': {
+    opacity: 0.5,
+  },
+})
 
 export function CustomNumberInput({
   value = 0,

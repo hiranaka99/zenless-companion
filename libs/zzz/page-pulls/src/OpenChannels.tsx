@@ -1,8 +1,9 @@
+import { itemDefIcon } from '@zenless-companion/zzz/assets/common'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
-import { ItemPortrait, useItemName } from './PullItem'
+import { ItemPortrait, Portrait, useItemName } from './PullItem'
 import {
   type Affordable,
   affordablePulls,
@@ -12,6 +13,7 @@ import {
   lostToUnfeatured,
   POLYCHROMES_PER_TAPE,
   RANK_S,
+  STABLE_CHANNEL,
   timeLeft,
 } from './pulls'
 
@@ -92,6 +94,13 @@ function ChannelRow({
             className="size-16"
           />
         ))}
+        {type === STABLE_CHANNEL && !shown.length && (
+          <Portrait
+            image={itemDefIcon('masterTape')}
+            rank={RANK_S}
+            className="size-16"
+          />
+        )}
         <div className="min-w-0">
           <h3 className="font-semibold text-heading text-lg">
             {channelName(t, type)}
@@ -103,8 +112,8 @@ function ChannelRow({
           )}
           {left && (
             <p className="text-muted-foreground">
-              {left === 'ended'
-                ? t('now.ended')
+              {typeof left === 'string'
+                ? t(`now.${left}`)
                 : t(
                     left.unit === 'days' ? 'now.endsInDays' : 'now.endsInHours',
                     { count: left.count }

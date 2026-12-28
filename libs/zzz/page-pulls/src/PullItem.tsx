@@ -55,7 +55,25 @@ export function ItemPortrait({
   rank: number
   className?: string
 }) {
-  const image = itemImage(pullItem(itemId))
+  return (
+    <Portrait
+      image={itemImage(pullItem(itemId))}
+      rank={rank}
+      className={className}
+    />
+  )
+}
+
+/** Decoration too, for a picture that isn't of something you can pull. */
+export function Portrait({
+  image,
+  rank,
+  className,
+}: {
+  image: string | undefined
+  rank: number
+  className?: string
+}) {
   return (
     <span
       className={cn(

@@ -4,6 +4,8 @@ export type Channel = NonNullable<AccountData['channels']>[number]
 type Items = AccountData['items']
 
 export const RANK_S = 4
+/** Features nobody, so it shows the Master Tape that its pulls cost. */
+export const STABLE_CHANNEL = 1
 const POLYCHROME = 100
 /** What the game asks for a Master Tape (110) or an Encrypted one (111). */
 export const POLYCHROMES_PER_TAPE = 160
@@ -163,9 +165,15 @@ export function lostToUnfeatured(
   return isUnfeatured ? last : undefined
 }
 
-export type TimeLeft = { unit: 'days' | 'hours'; count: number } | 'ended'
+export type TimeLeft =
+  | { unit: 'days' | 'hours'; count: number }
+  | 'ended'
+  | 'permanent'
 
-/** Undefined for a channel that stays open. Both times in Unix seconds. */
+/** The game gives channels that stay open an end that is decades away. */
+const permanentHours = 365 * 24
+
+/** Undefined if the end isn't known. Both times in Unix seconds. */
 export function timeLeft(
   endsAt: number | undefined,
   now: number
@@ -173,6 +181,7 @@ export function timeLeft(
   if (endsAt === undefined) return undefined
   const hours = (endsAt - now) / 3600
   if (hours <= 0) return 'ended'
+  if (hours > permanentHours) return 'permanent'
   return hours < 24
     ? { unit: 'hours', count: Math.ceil(hours) }
     : { unit: 'days', count: Math.floor(hours / 24) }

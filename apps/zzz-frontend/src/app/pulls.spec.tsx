@@ -123,9 +123,14 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   openPage({
     items,
     channels: [
-      channel(5, 112, { selectedBangboo: 54001, pullsUntilS: 21 }),
+      channel(5, 112, {
+        selectedBangboo: 54001,
+        pullsUntilS: 21,
+        endsAt: now + 26_665 * day,
+      }),
       exclusive({ pullsUntilA: 1 }),
       channel(3, 111, { featuredS: [14999], endsAt: now - 5 }),
+      channel(1, 110, { endsAt: now + 26_666 * day }),
     ],
   })
   const agent = openRow('Exclusive Channel')
@@ -142,6 +147,7 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   const bangboo = openRow('Bangboo Channel')
   for (const text of [
     'Selected: Sharkboo',
+    'Always open',
     'You can afford 21 pulls',
     'Enough for a sure S-Rank',
     '21 Boopons',
@@ -150,6 +156,9 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   const engine = openRow('W-Engine Channel')
   expect(within(engine).getByText('Featured: Unknown W-Engine')).toBeTruthy()
   expect(within(engine).getByText(/^Ended/)).toBeTruthy()
+  const stable = openRow('Stable Channel')
+  expect(within(stable).getByText('Always open')).toBeTruthy()
+  expect(stable.querySelector('img')?.src).toContain('MasterTape')
   // Without a history the page says how to get one.
   expect(region('S-Rank history').textContent).toContain('Save pull history')
   expect(screen.queryByRole('table')).toBeNull()

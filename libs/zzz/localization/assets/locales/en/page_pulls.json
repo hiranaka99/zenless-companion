@@ -25,6 +25,7 @@
     "endsInDays_other": "Ends in {{count}} days",
     "endsInHours_one": "Ends in {{count}} hour",
     "endsInHours_other": "Ends in {{count}} hours",
+    "permanent": "Always open",
     "ended": "Ended. The counts may have changed since.",
     "untilS_one": "<n>{{count}} pull</n> to a sure S-Rank",
     "untilS_other": "<n>{{count}} pulls</n> to a sure S-Rank",

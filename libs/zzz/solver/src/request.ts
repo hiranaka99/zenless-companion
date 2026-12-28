@@ -158,9 +158,9 @@ export function discCandidate(
 
 export function discStats(
   { mainStatKey, level, rarity, setKey, substats }: DiscStats,
-  reads: Set<string>
+  reads: Set<string>,
+  candidate: Record<string, number> = {}
 ) {
-  const candidate: Record<string, number> = {}
   if (reads.has(mainStatKey))
     candidate[mainStatKey] = getDiscMainStatVal(rarity, mainStatKey, level)
   for (const { key, upgrades } of substats)

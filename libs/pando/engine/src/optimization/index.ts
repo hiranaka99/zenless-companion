@@ -2,6 +2,7 @@ export { normalizeGroupedInputs, prepareGroupedGraph } from './grouped'
 export {
   type Candidate,
   computeCndRanges,
+  foldBranches,
   type PruneCache,
   prune,
 } from './prune'

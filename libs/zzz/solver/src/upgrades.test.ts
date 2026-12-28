@@ -1,7 +1,9 @@
+import { compile } from '@zenless-companion/pando/engine'
 import {
   allDiscSlotKeys,
   type DiscSetKey,
   type DiscSlotKey,
+  discMaxLevel,
   discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
 import {
@@ -31,6 +33,9 @@ import {
   test,
   vi,
 } from 'vitest'
+import { benchmarkSearches } from '../benchmarkSearches'
+import { buildDetachedSolverBase } from './config'
+import { remainingRolls, scoreRolls } from './discRolls'
 import {
   compareUpgrades,
   findUpgrades,
@@ -38,7 +43,9 @@ import {
   type Upgrade,
   type UpgradeSetup,
 } from './index'
+import { discStats, readStats } from './request'
 import { wornBy } from './solverTestUtils'
+import * as support from './supportForDealerTestUtils'
 import { createDiscScorer } from './upgrades'
 
 const key = 'Ellen'
@@ -82,10 +89,10 @@ const wear = (...sets: DiscSetKey[]): Equipped =>
   )
 
 /** The calculator that Optimize shows for this gear. */
-const calculator = (equipped: Equipped) =>
+const calculator = (equipped: Equipped, withEngine = true) =>
   zzzCalculatorWithEntries([
     ...teamData([key]),
-    ...wornBy(key, engine, Object.values(equipped)),
+    ...wornBy(key, withEngine ? engine : undefined, Object.values(equipped)),
     ...withPreset('preset0', ownBuff.common.critMode.add('avg')),
     ...withPreset(
       'preset0',
@@ -102,12 +109,114 @@ const calculator = (equipped: Equipped) =>
 const equippedValue = (equipped: Equipped) =>
   calculator(equipped).compute(new Read(target, undefined)).val
 
-const setup = (equipped: Equipped): UpgradeSetup => ({
+const setup = (equipped: Equipped, withEngine = true): UpgradeSetup => ({
   characterKey: key,
-  calc: calculator(equipped),
+  calc: calculator(equipped, withEngine),
   target: [{ tag: target, multiplier: 1 }],
-  wengine: engine,
+  wengine: withEngine ? engine : undefined,
   equipped,
+})
+
+/** Score the same rolls with the whole target, before any slot is fixed. */
+function checkAgainstFullTarget(
+  input: UpgradeSetup,
+  candidates: ICachedDisc[]
+) {
+  const { characterKey, calc, target, wengine, equipped } = input
+  const { nodes } = buildDetachedSolverBase(
+    {
+      characterKey,
+      calc,
+      frames: target,
+      statFilters: [],
+      setFilter2: [],
+      setFilter4: [],
+      wengines: wengine ? [wengine] : [],
+    },
+    true
+  )
+  const reads = readStats(nodes)
+  const evaluate = compile(nodes, 'q', allDiscSlotKeys.length)
+  const build = allDiscSlotKeys.map((slot) => {
+    const worn = equipped[slot]
+    return worn ? discStats(worn, reads) : {}
+  })
+  const [current] = evaluate(build)
+  const score = createDiscScorer(input)
+  for (const candidate of candidates) {
+    const swapped = [...build]
+    const index = allDiscSlotKeys.indexOf(candidate.slotKey)
+    const result = scoreRolls(
+      candidate,
+      remainingRolls(candidate),
+      (finished) => {
+        swapped[index] = discStats(finished, reads)
+        return evaluate(swapped)[0]
+      },
+      current
+    )
+    expect(score(candidate)).toStrictEqual({
+      ...result,
+      current,
+      disc: candidate,
+      equipped: equipped[candidate.slotKey],
+    })
+  }
+}
+
+describe('slot scoring matches the full target exactly', () => {
+  const wood = 'WoodpeckerElectro'
+  const polar = 'PolarMetal'
+  const first = disc('1', polar, { level: 0 })
+  const candidates = [
+    first,
+    disc('2', wood, { rarity: 'A', level: discMaxLevel.A }),
+    disc('3', polar, {
+      rarity: 'B',
+      level: 0,
+      substats: first.substats.slice(0, 2),
+    }),
+    disc('4', polar, { mainStatKey: 'atk_', level: 0 }),
+    disc('5', wood, {
+      mainStatKey: 'ice_dmg_',
+      level: 0,
+      substats: first.substats.slice(0, 3),
+    }),
+    disc('6', wood, { mainStatKey: 'atk_', level: 0 }),
+    // Reuse a slot with a different set and main stat.
+    disc('5', polar, { mainStatKey: 'pen_' }),
+  ]
+  test('swaps that complete one set bonus and break another', () => {
+    checkAgainstFullTarget(
+      setup(wear(wood, wood, wood, polar, polar)),
+      candidates
+    )
+    checkAgainstFullTarget(
+      setup(wear(wood, wood, wood, wood, polar)),
+      candidates
+    )
+  })
+  test('several hits including Attribute Anomaly and Disorder', async () => {
+    const { target } = (await benchmarkSearches())['5 hits']
+    checkAgainstFullTarget({ ...setup(wear(polar)), target }, candidates)
+  })
+  test('no W-Engine or equipped discs', () => {
+    checkAgainstFullTarget(setup({}, false), candidates)
+  })
+  test('support gear scored by a teammate’s hits', async () => {
+    await support.loadSquadSheets()
+    const discs = support.allBuilds[0]
+    checkAgainstFullTarget(
+      {
+        characterKey: support.support,
+        calc: support.squad(discs),
+        target: support.severalHits,
+        wengine: support.engine,
+        equipped: Object.fromEntries(discs.map((d) => [d.slotKey, d])),
+      },
+      candidates
+    )
+  })
 })
 
 /** The values with each finished version of a disc really equipped. */

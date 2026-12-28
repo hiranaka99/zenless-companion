@@ -297,7 +297,7 @@ const text = {
   changed:
     'Your saved databases changed in the meantime, so nothing was done. Check the saved copy, then try again.',
   unreadable:
-    "This copy can't be read. It is damaged or from a newer version of Zenless Optimizer. Nothing was changed.",
+    "This copy can't be read. It is damaged or from a newer version of Zenless Companion. Nothing was changed.",
   notSaved:
     'Could not save this inventory. Check browser storage, then try again.',
 }

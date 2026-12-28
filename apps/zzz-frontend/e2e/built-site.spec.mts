@@ -162,6 +162,6 @@ test('The icons load and the addresses name this site', async ({ site }) => {
 
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
     'content',
-    'https://hiranaka99.github.io/zzz-optimizer/'
+    'https://hiranaka99.github.io/zenless-companion/'
   )
 })

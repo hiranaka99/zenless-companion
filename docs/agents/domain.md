@@ -6,7 +6,7 @@ This repo is **multi-context**: `GLOSSARY-MAP.md` at the root lists one context 
 
 ## Before exploring, read these
 
-- **`GLOSSARY-MAP.md`** at the repo root: it lists the contexts and links to the glossaries that exist. Read each one relevant to the topic (for most work in this fork, `libs/zzz/GLOSSARY.md`).
+- **`GLOSSARY-MAP.md`** at the repo root: it lists the contexts and links to the glossaries that exist. Read each one relevant to the topic (for most work in this repo, `libs/zzz/GLOSSARY.md`).
 - **`docs/adr/`**: system-wide decisions. Also check **`libs/<context>/docs/adr/`** for context-scoped decisions in the area you're about to work in.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.

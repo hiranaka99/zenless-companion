@@ -106,7 +106,7 @@ class Site {
       `${name} should appear`
     ).toBeVisible()
     await expect(this.page).toHaveTitle(
-      [pages[name].title, 'Zenless Optimizer'].filter(Boolean).join(' - ')
+      [pages[name].title, 'Zenless Companion'].filter(Boolean).join(' - ')
     )
     await this.settle()
   }

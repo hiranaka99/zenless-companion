@@ -43,7 +43,7 @@ export function downloadStoredEntries() {
     isStoredEntry(key)
   )
   downloadJSON(
-    'Zenless Optimizer stored data',
+    'Zenless Companion stored data',
     JSON.stringify(Object.fromEntries(entries))
   )
 }

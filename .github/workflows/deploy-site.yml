@@ -1,7 +1,7 @@
 name: Deploy site
 run-name: Deploy site ${{ github.event.release.tag_name || inputs.tag }}
 
-# Publishes the Zenless Optimizer build of a release to this repo's GitHub
+# Publishes the Zenless Companion build of a release to this repo's GitHub
 # Pages. RELEASING.md and docs/adr/0001-own-release-line-and-release-deploys.md
 # explain the process.
 

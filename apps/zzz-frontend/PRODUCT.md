@@ -14,19 +14,19 @@ The usual situation is a player at a desktop browser between play sessions. They
 
 ## Product Purpose
 
-Zenless Optimizer (ZO) is a static web app that finds the best Drive Disc builds for Zenless Zone Zero agents. It does this with the Pando formula engine and a solver that searches the player's own disc inventory. Success means a player trusts the numbers enough to equip the result, including for agents and gear released in the latest patch.
+Zenless Companion is a static web app that shows players their account and finds the best Drive Disc builds for Zenless Zone Zero agents. It does this with the Pando formula engine and a solver that searches the player's own disc inventory. Success means a player trusts the numbers enough to equip the result, including for agents and gear released in the latest patch.
 
-This repository is the hiranaka99 fork of frzyc's genshin-optimizer monorepo. This app is that fork's Zenless Optimizer, deployed at https://hiranaka99.github.io/zzz-optimizer/.
+It began as Zenless Optimizer, in a fork of frzyc's genshin-optimizer monorepo. It now has its own repository, hiranaka99/zenless-companion, and is deployed at https://hiranaka99.github.io/zenless-companion/.
 
 ## Positioning
 
-What this fork offers that upstream Zenless Optimizer does not:
+What it offers that frzyc's Zenless Optimizer does not:
 
-- **Newest patch content, modelled accurately.** New agents, W-Engines and disc sets arrive soon after a game update, with the formula sheets, stats and tests to back them. The fork already ships 3.4 content (Sunbringer, Robin, Kafka, Requiem Araneae, Monument of the Star, Bloodwing Nocturne, and others).
+- **Newest patch content, modelled accurately.** New agents, W-Engines and disc sets arrive soon after a game update, with the formula sheets, stats and tests to back them. It already ships 3.4 content (Sunbringer, Robin, Kafka, Requiem Araneae, Monument of the Star, Bloodwing Nocturne, and others).
 - **No ads.** Being ad-free is a firm commitment. Every ad surface has been removed (`874397aef ZO: remove all ads`), and none come back.
 - **Full calculation sheets.** Players can see complete character, W-Engine and disc formula sheets, so the reasoning behind a number is visible and not hidden behind a single total.
 
-The UI doesn't have to stay close to upstream. Upstream merges still happen (the `upstream` remote is frzyc/genshin-optimizer).
+It is independent of frzyc/genshin-optimizer: changes from there are no longer merged. A fix worth having is copied by hand.
 
 ## Operating Context
 
@@ -48,19 +48,21 @@ The UI doesn't have to stay close to upstream. Upstream merges still happen (the
 
 ## Brand Commitments
 
-- The name is **Zenless Optimizer**, abbreviated **ZO** (page title, og:site_name). Release tags are `vX.Y.Z`; the inherited `*+zo` tags are upstream's.
+- The name is **Zenless Companion**, never abbreviated (page title, og:site_name). It was Zenless Optimizer until December 2026. Exported files still say `Zenless Optimizer` as their `source`, because older versions and frzyc's app check it.
+- frzyc and the contributors of genshin-optimizer are credited in the README and in the app.
+- Release tags are `vX.Y.Z`.
 - No advertising, anywhere.
 - Zenless Zone Zero names, art and trademarks belong to HoYoverse. The app uses them as a fan tool and does not present itself as official.
 
 ## Evidence on Hand
 
 - Real game data and art: `libs/zzz/stats`, `libs/zzz/assets`, `libs/zzz/dm/HakushinData`.
-- Inherited home page copy (`libs/zzz/page-home`). It is upstream's and was written for upstream's audience.
+- Inherited home page copy (`libs/zzz/page-home`). It comes from genshin-optimizer and was written for its audience.
 - There are no testimonials, usage numbers or user research. Future work must not invent any.
 
 ## Product Principles
 
-1. **Current patch first.** If an agent or W-Engine is in the game and not in ZO, that is the most important gap. A new piece of content is finished when its numbers are modelled and tested, not when it simply appears.
+1. **Current patch first.** If an agent or W-Engine is in the game and not in the app, that is the most important gap. A new piece of content is finished when its numbers are modelled and tested, not when it simply appears.
 2. **Show the working.** A result earns trust when the player can follow it back through the sheets. Visible formulas beat a single total.
 3. **The player's own inventory is the input.** Recommendations come from discs the player owns, not from theoretical best-in-slot builds.
 4. **Nothing between the player and the tool.** No ads, no accounts, no upsell. The site is a free, private calculator.

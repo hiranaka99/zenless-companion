@@ -514,7 +514,7 @@ it('explains a standby lease even when no other site currently holds it', () => 
 })
 
 function doesNotKnow(names: string) {
-  return `Paused. This version of Zenless Optimizer doesn't know ${names} yet. Reload to check for an update.`
+  return `Paused. This version of Zenless Companion doesn't know ${names} yet. Reload to check for an update.`
 }
 
 it('previews equipment-only changes, including displaced gear and unequips, before approval', () => {
@@ -1058,7 +1058,7 @@ describe('with items that this version does not know', () => {
     ['a wrong specialty', { ...nekomata, specialty: 'stun' }, 'alert'],
   ] as const)('and with %s', (_, broken, unlinkedRole) => {
     const invalidData =
-      "Paused. Zenless Optimizer can't use the data from ZZZ-Fetcher. Check both for updates, then turn Live Import off and on."
+      "Paused. Zenless Companion can't use the data from ZZZ-Fetcher. Check both for updates, then turn Live Import off and on."
     const agents = [
       unknownAgent,
       broken,

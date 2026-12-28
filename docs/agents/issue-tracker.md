@@ -2,7 +2,9 @@
 
 Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all operations.
 
-This repo is a fork with an `upstream` remote (`frzyc/genshin-optimizer`). Issues and PRs always go to **`hiranaka99/zzz-optimizer`**, never upstream. It is the configured `gh repo set-default`; if `gh` ever resolves to upstream, pass `--repo hiranaka99/zzz-optimizer`.
+Issues and PRs always go to **`hiranaka99/zenless-companion`**. If `gh` resolves to another repo, pass `--repo hiranaka99/zenless-companion`.
+
+Until December 2026 the project lived in [`hiranaka99/zzz-optimizer`](https://github.com/hiranaka99/zzz-optimizer), a fork of `frzyc/genshin-optimizer`. Issue and PR numbers in older commit messages, code comments and docs, such as `#776`, belong to that repo.
 
 ## Conventions
 

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, resolve } from 'node:path'
 
 /** The path of the live site. What works at the root can fail below it. */
-export const sitePath = '/zzz-optimizer/'
+export const sitePath = '/zenless-companion/'
 const root = resolve(import.meta.dirname, '../../../dist/apps/zzz-frontend')
 
 const contentTypes: Record<string, string> = {

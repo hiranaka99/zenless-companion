@@ -1,5 +1,5 @@
 ---
-name: Zenless Optimizer
+name: Zenless Companion
 description: A dark, tactile workbench for building Zenless Zone Zero agents from the discs you own.
 colors:
   deep-ink-navy: "#0C1020"
@@ -195,13 +195,13 @@ components:
     padding: "0.25em 0.4em"
 ---
 
-# Design System: Zenless Optimizer
+# Design System: Zenless Companion
 
 ## Overview
 
 **Creative North Star: "The Proxy's Workbench"**
 
-ZO is the bench a Proxy works at between runs. It's dark, solid and covered in parts: discs, W-Engines, agents, numbers. The shell is a quiet stack of deep navy surfaces that stays out of the way. Colour belongs to what's on the bench: element hues, rank colours and the single action that matters on each panel. Saturated colour is meaning, never decoration.
+The app is the bench a Proxy works at between runs. It's dark, solid and covered in parts: discs, W-Engines, agents, numbers. The shell is a quiet stack of deep navy surfaces that stays out of the way. Colour belongs to what's on the bench: element hues, rank colours and the single action that matters on each panel. Saturated colour is meaning, never decoration.
 
 The controls are chunky and tactile. Buttons are filled pills. Each page keeps its filters, counts, sort and Add in one sticky command bar, so the parts themselves get the rest of the window. Cards sit in a thick lighter rim so each panel reads as one object. Density comes from tight 8px rhythm and compact row cards, not from shrinking things. Players read this at a desktop between sessions, often with a screenshot of their in-game inventory next to it. Every panel should say what it holds and what you can do with it at a glance.
 
@@ -369,7 +369,7 @@ Buttons with a checkbox icon that switch a buff, filter or rule. Off is an outli
 - **SqBadge:** a compact 4px-radius badge with a palette fill for status words such as "COMPLETED". It is the one place uppercase appears, and only in inherited copy.
 
 ### Navigation
-- **Desktop:** a sticky Night Bar app bar, 44px tall with no shadow, holding one row of MUI `Tabs`. The first tab is the wordmark "Zenless Optimizer". Then come icon tabs with counts for Discs, W-Engines, Characters and Optimize. Settings and the database chip are pushed to the far right.
+- **Desktop:** a sticky Night Bar app bar, 44px tall with no shadow, holding one row of MUI `Tabs`. The first tab is the wordmark "Zenless Companion". Then come icon tabs with counts for Discs, W-Engines, Characters and Optimize. Settings and the database chip are pushed to the far right.
 - **Hover:** a 10% white wash over 0.5s.
 - **Active:** a gradient from Header Indigo at the bottom up to Header Shade, bright text, and a hairline faux-bold text shadow. MUI's default 2px Cobalt indicator also underlines the active tab.
 - **Mobile (below `md`):** a fixed Night Bar with the Subtitle wordmark and a menu button that opens a right-hand drawer in Header Shade. The drawer lists the same destinations with text labels. The active item takes the Header Indigo to Header Shade gradient running left to right, plus a 4px Cobalt indicator on its left edge.

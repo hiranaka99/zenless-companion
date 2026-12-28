@@ -186,12 +186,7 @@ function Page({ database }: { database: ZzzDatabase }) {
           <SearchContext.Provider value={search}>
             <OptTargetRow targetRef={targetRef} />
             <SearchButton resultsShown onStart={search.start} />
-            <Optimize
-              active
-              buildsHeading={null}
-              targetRef={targetRef}
-              openSetup={() => {}}
-            />
+            <Optimize active targetRef={targetRef} openSetup={() => {}} />
           </SearchContext.Provider>
         </SetupProvider>
       </EquipSession>

@@ -1,4 +1,3 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
 import { getUnitStr } from '@zenless-companion/common/util'
 import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
@@ -13,6 +12,7 @@ import {
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import { CharacterEditor } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   getEligibleEquipment,
   type LimitCheck,
@@ -27,51 +27,21 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AllowAnyDiscs } from './RecommendedDiscs'
-import { statLimitLabel } from './StatFilterCard'
-import { reachableText } from './statLimits'
-
-type TriggerRef = RefObject<Pick<HTMLButtonElement, 'focus' | 'click'> | null>
+import { openSetting } from './settings'
+import { reachableText, statLimitLabel } from './statLimits'
+import { settingToWiden, type useSearchedGear } from './useSearchedGear'
 
 function Requirement({ children }: { children: ReactNode }) {
   return (
-    <Box
-      component="li"
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: 1,
-      }}
-    >
-      {children}
-    </Box>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2">{children}</li>
   )
 }
 
-function OpenControl({
-  trigger,
-  children,
-}: {
-  trigger: TriggerRef
-  children: ReactNode
-}) {
-  // Restore focus to a persistent control even if the requirement disappears.
-  function open() {
-    trigger.current?.focus()
-    trigger.current?.click()
-  }
-  return (
-    <Button variant="outlined" color="inherit" onClick={open}>
-      {children}
-    </Button>
-  )
-}
+const actionStyle = 'h-11 md:h-9'
 
 export function NoMatchingBuilds({
-  discFilters,
   limits,
 }: {
-  discFilters: TriggerRef
   limits: LimitCheck[] | 'checking' | undefined
 }) {
   const { t } = useTranslation('page_optimize')
@@ -88,37 +58,41 @@ export function NoMatchingBuilds({
   const blocking = Array.isArray(limits) && limits.some(({ blocks }) => blocks)
   if (Array.isArray(limits))
     return (
-      <Stack role="status" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-        <Typography>
-          {t(blocking ? 'limitsBlock' : 'limitsConflict')}
-        </Typography>
-        <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>
+      <div role="status" className="flex flex-col items-start gap-2">
+        <p>{t(blocking ? 'limitsBlock' : 'limitsConflict')}</p>
+        <ul className="flex flex-col gap-2">
           {limits
             .filter(({ blocks }) => blocks || !blocking)
             .map((check) => (
               <BlockingLimit key={check.index} check={check} />
             ))}
-        </Stack>
-        {restrictedDiscs && <AllowAnyDiscs discFilters={discFilters} />}
-      </Stack>
+        </ul>
+        {restrictedDiscs && <AllowAnyDiscs />}
+      </div>
     )
   return (
-    <Stack role="status" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-      <Typography>{t('noBuilds')}</Typography>
+    <div role="status" className="flex flex-col items-start gap-2">
+      <p>{t('noBuilds')}</p>
       {limitedStats && (
-        <Typography>
+        <p>
           {t(limits === 'checking' ? 'checkingLimits' : 'reviewStatLimits')}
-        </Typography>
+        </p>
       )}
-      {restrictedSets && <Typography>{t('reviewSets')}</Typography>}
-      {!allowRainbow && <Typography>{t('reviewRainbow')}</Typography>}
-      {restrictedDiscs && <AllowAnyDiscs discFilters={discFilters} />}
-      {(restrictedSets || !allowRainbow || !limitedStats) && (
-        <OpenControl trigger={discFilters}>
-          {t('adjustDiscFilters')}
-        </OpenControl>
-      )}
-    </Stack>
+      {restrictedSets && <p>{t('reviewSets')}</p>}
+      {!allowRainbow && <p>{t('reviewRainbow')}</p>}
+      <div className="flex flex-wrap gap-2">
+        {restrictedDiscs && <AllowAnyDiscs />}
+        {(restrictedSets || !allowRainbow || !limitedStats) && (
+          <Button
+            variant="outline"
+            className={actionStyle}
+            onClick={() => openSetting('sets')}
+          >
+            {t('adjustDiscFilters')}
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -131,7 +105,7 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
   const stat = statLimitLabel(tag)
   return (
     <Requirement>
-      <Typography>
+      <p>
         <Trans
           t={t}
           i18nKey={isMax ? 'limitTooLow' : 'limitTooHigh'}
@@ -141,10 +115,10 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
             best: reachableText(check),
           }}
         />
-      </Typography>
+      </p>
       <Button
-        variant="outlined"
-        color="inherit"
+        variant="outline"
+        className={actionStyle}
         aria-label={t('disableNamedLimit', { stat })}
         onClick={() =>
           database.optConfigs.set(optConfigId, ({ statFilters }) => ({
@@ -167,26 +141,15 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
 export function SearchRequirements({
   targetRef,
   targetMessage,
-  missingWengine,
-  missingSlots,
   squad,
-  keepsGear,
-  discs,
-  wengines,
-  discFilters,
-  wengineFilters,
+  gear,
 }: {
-  targetRef: TriggerRef
+  targetRef: RefObject<Pick<HTMLButtonElement, 'focus' | 'click'> | null>
   targetMessage: ReactNode
-  missingWengine: boolean
-  missingSlots: DiscSlotKey[]
   squad: readonly CharacterKey[]
-  keepsGear: readonly CharacterKey[]
-  discs: readonly ICachedDisc[]
-  wengines: readonly ICachedWengine[]
-  discFilters: TriggerRef
-  wengineFilters: TriggerRef
+  gear: ReturnType<typeof useSearchedGear>
 }) {
+  const { discs, wengines, keepsGear, eligible, missingSlots } = gear
   const { t } = useTranslation('page_optimize')
   const { optConfig } = useContext(OptConfigContext)
   const { key } = useCharacterContext()!
@@ -228,44 +191,59 @@ export function SearchRequirements({
     )
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
   }, [key, keepsGear, optConfig, discs])
+  const wengineHolder = heldBy(withHeldGear.wengines)
+  const wornWengineHelps = useMemo(() => {
+    const filters = { ...optConfig, useEquippedWengine: true }
+    return !!getEligibleEquipment(key, [], filters, [], wengines).wengines
+      .length
+  }, [key, optConfig, wengines])
   return (
-    <Box role="status">
-      <Stack component="ul" spacing={0.5} sx={{ m: 0, p: 0 }}>
+    <div role="status">
+      <ul className="flex flex-col gap-3">
         {targetMessage && (
           <Requirement>
-            <Typography component="div">{targetMessage}</Typography>
-            <OpenControl trigger={targetRef}>{t('chooseTarget')}</OpenControl>
+            <div>{targetMessage}</div>
+            <Button
+              variant="outline"
+              className={actionStyle}
+              onClick={() => {
+                // Keeps the focus even if the requirement disappears.
+                targetRef.current?.focus()
+                targetRef.current?.click()
+              }}
+            >
+              {t('chooseTarget')}
+            </Button>
           </Requirement>
         )}
-        {missingWengine && (
+        {!eligible.wengines.length && (
           <Requirement>
             {!wengines.length ? (
               <>
-                <Typography>{t('emptyWengines')}</Typography>
-                <Button
-                  component={Link}
-                  to="/wengines"
-                  color="inherit"
-                  variant="outlined"
-                >
-                  {t('wengineInventory')}
+                <p>{t('emptyWengines')}</p>
+                <Button asChild variant="outline" className={actionStyle}>
+                  <Link to="/wengines">{t('wengineInventory')}</Link>
                 </Button>
               </>
             ) : optConfig.optWengine ? (
               <>
-                <Typography>
-                  {t(`missingWengine${heldBy(withHeldGear.wengines) ?? ''}`)}
-                </Typography>
-                <OpenControl trigger={wengineFilters}>
+                <p>{t(`missingWengine${wengineHolder ?? ''}`)}</p>
+                <Button
+                  variant="outline"
+                  className={actionStyle}
+                  onClick={() =>
+                    openSetting(wornWengineHelps ? 'keepGear' : 'wengine')
+                  }
+                >
                   {t('adjustWengineFilters')}
-                </OpenControl>
+                </Button>
               </>
             ) : (
               <>
-                <Typography>{t('equipWengine')}</Typography>
+                <p>{t('equipWengine')}</p>
                 <Button
-                  variant="outlined"
-                  color="inherit"
+                  variant="outline"
+                  className={actionStyle}
                   onClick={() => setEditing(true)}
                   disabled={locked}
                 >
@@ -277,59 +255,62 @@ export function SearchRequirements({
         )}
         {!!absent.length && (
           <Requirement>
-            <Typography>
+            <p>
               {t('emptyDiscs', {
                 count: absent.length,
                 slots: absent.join(', '),
               })}
-            </Typography>
-            <Button
-              component={Link}
-              to="/discs"
-              color="inherit"
-              variant="outlined"
-            >
-              {t('discInventory')}
+            </p>
+            <Button asChild variant="outline" className={actionStyle}>
+              <Link to="/discs">{t('discInventory')}</Link>
             </Button>
           </Requirement>
         )}
         {!!excluded.length && (
           <Requirement>
             {!!filteredOut.length && (
-              <Typography>
+              <p>
                 {t('missingDisc', {
                   count: filteredOut.length,
                   slots: filteredOut.join(', '),
                 })}
-              </Typography>
+              </p>
             )}
             {(['Squad', 'Protected', 'SquadOrProtected'] as const).map(
               (holder) => {
                 const slots = slotsHeldBy(holder)
                 return (
                   !!slots.length && (
-                    <Typography key={holder}>
+                    <p key={holder}>
                       {t(`missingDisc${holder}`, {
                         count: slots.length,
                         slots: slots.join(', '),
                       })}
-                    </Typography>
+                    </p>
                   )
                 )
               }
             )}
-            <OpenControl trigger={discFilters}>
-              {t('adjustDiscFilters')}
-            </OpenControl>
-            {excluded.some(allowAnyHelps) && (
-              <AllowAnyDiscs discFilters={discFilters} />
-            )}
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                className={actionStyle}
+                onClick={() =>
+                  openSetting(
+                    settingToWiden(excluded, key, keepsGear, optConfig, discs)
+                  )
+                }
+              >
+                {t('adjustDiscFilters')}
+              </Button>
+              {excluded.some(allowAnyHelps) && <AllowAnyDiscs />}
+            </div>
           </Requirement>
         )}
-      </Stack>
+      </ul>
       {editing && (
         <CharacterEditor characterKey={key} onClose={() => setEditing(false)} />
       )}
-    </Box>
+    </div>
   )
 }

@@ -1,7 +1,6 @@
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
-import { CardThemed } from '@zenless-companion/common/ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { ChevronDownIcon } from 'lucide-react'
 import { type ReactNode, type RefObject, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
@@ -9,41 +8,45 @@ import type { OptTargetHandle } from '../OptTargetRow'
 /** A section that starts closed. Its content only exists while it is open. */
 export function ExpandablePanel({
   title,
-  icon,
+  summary,
   children,
 }: {
   title: string
-  icon: ReactNode
+  /** What it is good for, while it is closed. */
+  summary: string
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const titleId = useId()
   const contentId = useId()
   return (
-    <CardThemed role="region" aria-labelledby={titleId}>
-      <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
-        <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>
-          <Button
-            id={titleId}
-            variant="text"
-            color="inherit"
-            aria-expanded={open}
-            aria-controls={open ? contentId : undefined}
-            startIcon={icon}
-            endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            onClick={() => setOpen(!open)}
-            sx={{ minHeight: 44, font: 'inherit' }}
-          >
-            {title}
-          </Button>
-        </Typography>
-        {open && (
-          <Stack id={contentId} spacing={1}>
-            {children}
-          </Stack>
-        )}
-      </CardContent>
-    </CardThemed>
+    <section aria-labelledby={titleId} className="border-t">
+      <h2>
+        <button
+          type="button"
+          id={titleId}
+          aria-expanded={open}
+          aria-controls={open ? contentId : undefined}
+          onClick={() => setOpen(!open)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-sm text-left font-display text-3xl text-heading leading-tight outline-none transition-colors hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          {title}
+          <ChevronDownIcon
+            aria-hidden
+            className={cn(
+              'ml-auto size-5 text-muted-foreground transition-transform',
+              open && 'rotate-180'
+            )}
+          />
+        </button>
+      </h2>
+      <p className="max-w-[75ch] pb-3 text-muted-foreground">{summary}</p>
+      {open && (
+        <div id={contentId} className="flex flex-col gap-3 pb-6">
+          {children}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -58,19 +61,12 @@ export function MissingInput({
   onClick: () => void
 }) {
   return (
-    <Box
-      sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}
-    >
-      <Typography>{message}</Typography>
-      <Button
-        variant="outlined"
-        color="inherit"
-        onClick={onClick}
-        sx={{ minHeight: 44 }}
-      >
+    <div className="flex flex-wrap items-center gap-3">
+      <p>{message}</p>
+      <Button variant="outline" onClick={onClick} className="h-11 md:h-9">
         {action}
       </Button>
-    </Box>
+    </div>
   )
 }
 

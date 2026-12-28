@@ -1,4 +1,3 @@
-import { Alert, Button } from '@mui/material'
 import {
   AriaAbloomStatus,
   OptTargetLabel,
@@ -6,10 +5,12 @@ import {
   SetupOwnerTag,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { useTranslation } from 'react-i18next'
 import { useEditHits, useHitIssues } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
+import { Notice } from './Notice'
 
 /** Names the hits of several that add nothing to the total. */
 export function HitWarnings({
@@ -32,32 +33,28 @@ export function HitWarnings({
   return (
     <SetupOwnerTag>
       {!!unavailable.length && (
-        <Alert severity="warning">
+        <Notice>
           {t('unavailableHits', { count: unavailable.length })}
           <OptTargetLabel target={{ hits: unavailable, several: true }} />
           {sourceStatus && <OrdinaryLuminizeStatus />}
           {unavailable.some(
             ({ ref }) => ref?.name === 'perfectPitchAbloomDmg'
           ) && <AriaAbloomStatus />}
-        </Alert>
+        </Notice>
       )}
       {!!zero.length && (
-        <Alert severity="warning">
+        <Notice>
           {t('zeroHits', { count: zero.length })}
           <OptTargetLabel target={{ hits: zero, several: true }} />
-        </Alert>
+        </Notice>
       )}
       {!!missing && (
-        <Alert
-          severity="warning"
-          sx={{ alignItems: 'center' }}
+        <Notice
           action={
             own && (
               <Button
-                color="inherit"
-                variant="outlined"
-                size="small"
-                sx={{ minHeight: { xs: 44, sm: 32 } }}
+                variant="outline"
+                className="h-11 md:h-9"
                 onClick={() => {
                   // Saves the ones that are left.
                   editHits((hits) => hits)
@@ -70,7 +67,7 @@ export function HitWarnings({
           }
         >
           {t('missingHits', { count: missing })}
-        </Alert>
+        </Notice>
       )}
     </SetupOwnerTag>
   )

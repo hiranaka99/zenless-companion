@@ -12,7 +12,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
-import { renderOptimize, setupAnby } from './optimizeTestUtils'
+import { equipName, renderOptimize, setupAnby } from './optimizeTestUtils'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -89,21 +89,31 @@ function setup(...hits: TargetHit[]) {
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }))
 const row = (name: string) => screen.getByRole('group', { name })
-/** The lists of hits in the card of a build. */
-const shareLists = (name: string) =>
-  within(
-    row(name).closest<HTMLElement>('[class*="MuiCard-root"]')!
-  ).queryAllByRole('list', { name: /Share of each hit/ })
+/** The lists of hits of a build. Only the best one shows them unasked. */
+function shareLists(name: string) {
+  const build = within(row(name).closest<HTMLElement>('[data-slot="build"]')!)
+  const expand = build.queryByRole('button', { name: /^Expand / })
+  if (expand) fireEvent.click(expand)
+  return build.queryAllByRole('list', { name: /Share of each hit/ })
+}
 type Share = { label: string; share?: string; change?: string }
 /** What a list says about each hit. */
 const read = (list: HTMLElement): Share[] =>
   within(list)
     .getAllByRole('listitem')
-    .map(({ children: [label, count, share, change] }) => ({
-      label: `${label.textContent} ${count.textContent}`,
-      share: share.textContent || undefined,
-      change: change?.textContent || undefined,
-    }))
+    .map(({ children }) => {
+      const parts = [...children]
+      const share = parts.findIndex(({ tagName }) => tagName === 'STRONG')
+      return {
+        // The hit, its count, and the enemy's state if that differs.
+        label: parts
+          .slice(0, share)
+          .map(({ textContent }) => textContent)
+          .join(' '),
+        share: parts[share].textContent || undefined,
+        change: parts[share + 1]?.textContent || undefined,
+      }
+    })
 function shares(name: string) {
   const [list, ...others] = shareLists(name)
   expect(others).toEqual([])
@@ -160,7 +170,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   const vsBest = shares('Build 2').map(({ change }) => change)
   expect(shares('Build 1').every(({ change }) => !change)).toBe(true)
   click('Compare with equipped')
-  click('Equip build 1')
+  click(equipName(1))
   await screen.findByText(/Equipped build 1 on Anby/)
   expect(shares('Build 1').map(({ change }) => change)).toEqual([
     '0%',
@@ -212,6 +222,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   }
   check('Build 1')
   check('Crit')
+  click('Expand build 3')
   click('Compare the other builds with build 3')
   check('Build 1')
   check('Crit')
@@ -273,7 +284,7 @@ it('compares each hit of results with a pinned one, without impossible numbers',
   // From nothing, a hit has no change in percent.
   expect(text('Build 2')).toEqual([
     ['46.2%', '-50%'],
-    ['23.1%', '+1500'],
+    ['23.1%', '+1,500'],
     ['30.8%', '0%'],
   ])
   expect(text('Build 3')).toEqual([

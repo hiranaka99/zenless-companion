@@ -1,13 +1,14 @@
-import CheckIcon from '@mui/icons-material/Check'
-import { Alert, Box, Button, Typography } from '@mui/material'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { type BuildEquipPlan, buildSwaps } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useLiveImport } from '@zenless-companion/zzz/db-ui'
-import { useEffect } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { CheckIcon } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSelectedTab } from '../optimizeSections'
 import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
+import { Notice } from './Notice'
 import { TargetChanges } from './TargetChanges'
 
 export type SwapListProps = {
@@ -38,6 +39,7 @@ export function SwapList({
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
+  const close = useRef<HTMLButtonElement>(null)
   const { status } = useLiveImport()
   useDataManagerValues(database.discs)
   useDataManagerValues(database.wengines)
@@ -55,21 +57,13 @@ export function SwapList({
     <EquipReview
       title={t('swapsTitle', { name, agent })}
       onClose={onClose}
+      first={close}
       actions={
         <>
-          <Typography
-            role="status"
-            sx={{
-              display: 'flex',
-              flexGrow: 1,
-              gap: 1,
-              pl: { xs: 1, sm: 2 },
-              fontVariantNumeric: 'tabular-nums',
-            }}
-          >
+          <p role="status" className="flex min-w-0 flex-1 items-start gap-2">
             {finished ? (
               <>
-                <CheckIcon color="success" />
+                <CheckIcon className="mt-0.5 size-5 shrink-0 text-positive" />
                 {t('equipSuccess', { name, agent })}
               </>
             ) : (
@@ -88,27 +82,32 @@ export function SwapList({
                 )}
               </span>
             )}
-          </Typography>
-          <Button autoFocus variant="text" onClick={onClose}>
+          </p>
+          <Button
+            ref={close}
+            variant="outline"
+            className="h-11 md:h-10"
+            onClick={onClose}
+          >
             {t('closeSwaps')}
           </Button>
         </>
       }
     >
       {/* Always there, so that a new message is announced. Empty, it takes no gap. */}
-      <Box role="status" sx={{ '&:empty': { mb: -2 } }}>
+      <div role="status" className="empty:-mb-5">
         {status !== 'live' && (
-          <Alert severity="warning" role="presentation">
+          <Notice role="presentation">
             {t(status === 'standby' ? 'swapsOtherTab' : 'swapsPaused')}
-          </Alert>
+          </Notice>
         )}
-      </Box>
+      </div>
       {previous && (
-        <Typography sx={{ overflowWrap: 'anywhere' }}>
+        <p className="[overflow-wrap:anywhere]">
           {t('swapsPrevious', { search: previous })}
-        </Typography>
+        </p>
       )}
-      {!finished && <Typography>{t('swapsHelp')}</Typography>}
+      {!finished && <p>{t('swapsHelp')}</p>}
       <TargetChanges plan={plan} targetAgent={targetAgent} />
       <SwapRows
         agent={plan.agent}

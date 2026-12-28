@@ -1,5 +1,3 @@
-import { Typography } from '@mui/material'
-import { valueString } from '@zenless-companion/common/util'
 import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
   BuildCalcProvider,
@@ -19,6 +17,7 @@ import {
   type PinnedBuild,
   useTargetDependsOnGear,
 } from './BuildSummary'
+import { groupedValue } from './format'
 import { EquippedSecondStat } from './SecondStat'
 
 type ScoreProps = {
@@ -133,20 +132,20 @@ function ScoreText({
       (equippedAvailable || (base !== undefined && Number.isFinite(base)))
     )
       return (
-        <Typography variant="body2" color="textSecondary">
+        <p className="text-muted-foreground">
           {show === 'now' && `${t('scoreNow')} `}
           {t('buildTargetUnavailable')}
-        </Typography>
+        </p>
       )
     return null
   }
   const { ref, several } = target
   const unit = targetUnit(target)
-  const score = base !== undefined && valueString(base, unit)
+  const score = base !== undefined && groupedValue(base, unit)
   return (
     <>
       {show !== 'change' && (
-        <Typography component="div">
+        <div>
           {show === 'now' && `${t('scoreNow')} `}
           {!several && ref?.sheet === 'stat' ? (
             <SetupOwnerTag>
@@ -156,8 +155,8 @@ function ScoreText({
           ) : (
             agentMetric(t([targetMetricKey(target), 'unknownMetric']), agent)
           )}{' '}
-          <strong>{valueString(value, unit)}</strong>
-        </Typography>
+          <strong>{groupedValue(value, unit)}</strong>
+        </div>
       )}
       {show !== 'change' && agent && <EquippedSecondStat />}
       {base !== undefined && Number.isFinite(base) && (

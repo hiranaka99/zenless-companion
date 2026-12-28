@@ -1,26 +1,24 @@
-import CheckIcon from '@mui/icons-material/Check'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import {
-  Box,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material'
 import type {
   BuildEquipPlan,
   Equipment,
   SwapProgress,
 } from '@zenless-companion/zzz/db'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from '@zenless-companion/zzz/kit/dialog'
 import { CompactDiscCard } from '@zenless-companion/zzz/ui/disc'
 import { useGearMoves } from '@zenless-companion/zzz/ui/gear-move'
 import { CompactWengineCard } from '@zenless-companion/zzz/ui/wengine'
+import { cn } from 'cn'
 import type { TFunction } from 'i18next'
-import { type ReactNode, useEffect, useId } from 'react'
+import { CheckIcon, TriangleAlertIcon } from 'lucide-react'
+import { type ReactNode, type RefObject, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { slotNames } from './savedBuildName'
+import { useDialogFocus } from './useDialogFocus'
 
 /** Describes the search that builds came from, if its inputs changed since. */
 export type PreviousSearch = string
@@ -29,36 +27,39 @@ export type PreviousSearch = string
 export function EquipReview({
   title,
   onClose,
+  first,
   actions,
   children,
 }: {
   title: string
   onClose: () => void
+  /** The harmless action, which gets the focus. */
+  first: RefObject<HTMLButtonElement | null>
   actions: ReactNode
   children: ReactNode
 }) {
-  const titleId = useId()
+  const focus = useDialogFocus(first)
   // It would cover the buttons, and its Undo could change what is reviewed.
   const { dismiss: dismissMove } = useGearMoves()
   useEffect(() => dismissMove(), [dismissMove])
   return (
-    <Dialog
-      open
-      aria-labelledby={titleId}
-      onClose={onClose}
-      fullWidth
-      // The gear cards need this room on a 320px screen.
-      slotProps={{
-        paper: {
-          sx: { mx: { xs: 1, sm: 4 }, width: { xs: 'calc(100% - 16px)' } },
-        },
-      }}
-    >
-      <DialogTitle id={titleId}>{title}</DialogTitle>
-      <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
-        <Stack spacing={2}>{children}</Stack>
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-0 p-0 sm:max-w-3xl"
+        {...focus}
+      >
+        <DialogTitle className="px-4 pt-5 pb-3 font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere] sm:px-6">
+          {title}
+        </DialogTitle>
+        <div className="flex flex-col gap-5 overflow-y-auto border-y px-4 py-4 sm:px-6">
+          {children}
+        </div>
+        <DialogFooter className="flex-row flex-wrap items-center justify-end px-4 py-3 sm:px-6">
+          {actions}
+        </DialogFooter>
       </DialogContent>
-      <DialogActions>{actions}</DialogActions>
     </Dialog>
   )
 }
@@ -79,25 +80,25 @@ export function SwapRows({
   return (
     <>
       {Object.entries(empty).map(([agent, slots]) => (
-        <Typography key={agent}>
+        <p key={agent}>
           {t(finished ? 'swapsLeftEmpty' : 'equipLeavesEmpty', {
             count: slots.length,
             agent: t(`charNames_gen:${agent}`),
             slots: slotNames(t, slots),
           })}
-        </Typography>
+        </p>
       ))}
-      <Stack component="ul" spacing={2} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      <ul className="flex flex-col gap-5">
         {slots.map((slot) => (
           <SwapRow key={slot.incoming.id} {...slot} />
         ))}
-      </Stack>
+      </ul>
       {!!filled.length && (
-        <Typography variant="body2">
+        <p>
           {t('equipKeptSlots', {
             slots: slotNames(t, filled),
           })}
-        </Typography>
+        </p>
       )}
     </>
   )
@@ -123,41 +124,23 @@ function SwapRow({
   }
   return (
     <li>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1,
-        }}
-      >
-        <Typography
-          component="h3"
-          variant="subtitle1"
-          sx={{ fontWeight: 'bold' }}
-        >
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <h3 className="font-semibold">
           {'slotKey' in incoming
             ? t('equipSlot', { slot: incoming.slotKey })
             : t('equipEngineSlot')}
-        </Typography>
+        </h3>
         {state === 'done' && (
-          <Typography sx={{ display: 'flex', gap: 0.5 }}>
-            <CheckIcon color="success" />
+          <p className="flex items-center gap-1.5">
+            <CheckIcon className="size-5 text-positive" />
             {t('swapDone')}
-          </Typography>
+          </p>
         )}
-        {state === 'gone' && <WarningAmberIcon color="warning" />}
-      </Box>
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 1,
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            sm: 'repeat(2, minmax(0, 1fr))',
-          },
-        }}
-      >
+        {state === 'gone' && (
+          <TriangleAlertIcon className="size-5 text-destructive" />
+        )}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
         <Piece item={incoming} planned={planned} place={place()} />
         {displaced ? (
           <Piece
@@ -167,10 +150,10 @@ function SwapRow({
           />
         ) : (
           state === 'left' && (
-            <Typography variant="body2">{t('equipFillsEmpty')}</Typography>
+            <p className="text-muted-foreground">{t('equipFillsEmpty')}</p>
           )
         )}
-      </Box>
+      </div>
     </li>
   )
 }
@@ -221,19 +204,19 @@ function Piece({
         })
   const changed = changeNote(t, item, planned)
   return (
-    <Stack spacing={0.5} sx={{ justifyContent: 'space-between' }}>
+    <div className="flex min-w-0 flex-col justify-between gap-1.5 [overflow-wrap:anywhere]">
       <div>
-        <Typography variant="body2" sx={{ fontWeight: 'bold' }}>
+        <p className={cn(!replaced && 'font-semibold')}>
           {replaced ? t('equipReplaces', { name }) : name}
-        </Typography>
-        <Typography variant="body2">{place}</Typography>
-        {changed && <Typography variant="body2">{changed}</Typography>}
+        </p>
+        <p className="text-muted-foreground">{place}</p>
+        {changed && <p className="text-muted-foreground">{changed}</p>}
       </div>
       {'slotKey' in item ? (
         <CompactDiscCard disc={item} slotKey={item.slotKey} />
       ) : (
         <CompactWengineCard wengine={item} />
       )}
-    </Stack>
+    </div>
   )
 }

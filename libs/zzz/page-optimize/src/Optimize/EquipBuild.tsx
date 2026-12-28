@@ -1,11 +1,9 @@
-import CheckIcon from '@mui/icons-material/Check'
-import CheckroomIcon from '@mui/icons-material/Checkroom'
-import { Button, Typography } from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
   type BuildGear,
+  isDisc,
   planBuildEquip,
 } from '@zenless-companion/zzz/db'
 import {
@@ -14,7 +12,10 @@ import {
   useInventoryLocked,
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
-import { useContext, useState } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
+import { CheckIcon } from 'lucide-react'
+import { useContext, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
@@ -43,8 +44,8 @@ export function EquipConfirmation({
   const { name, gain, targetAgent } = last
   const agent = t(`charNames_gen:${key}`)
   return (
-    <Typography role="status" sx={{ display: 'flex', gap: 1, my: 0.5 }}>
-      <CheckIcon color="success" />
+    <p role="status" className="flex items-start gap-2">
+      <CheckIcon className="mt-0.5 size-5 shrink-0 text-positive" />
       <span>
         {gain ? (
           <Trans
@@ -63,15 +64,36 @@ export function EquipConfirmation({
           t('equipSuccess', { name, agent })
         )}
       </span>
-    </Typography>
+    </p>
   )
+}
+
+/** What a plan changes, and the button that does it. */
+export function useChangeTexts(plan: BuildEquipPlan | undefined) {
+  const { t } = useTranslation('page_optimize')
+  if (!plan) return { change: undefined, action: t('eq') }
+  const count = plan.slots.filter(({ incoming }) => isDisc(incoming)).length
+  const wengine = count < plan.slots.length
+  return {
+    change: !plan.slots.length
+      ? t('results.noChanges')
+      : !wengine
+        ? t('results.discsChange', { count })
+        : count
+          ? t('results.wengineAndDiscsChange', { count })
+          : t('results.wengineChanges'),
+    action: !wengine
+      ? t('results.equipDiscs', { count })
+      : count
+        ? t('results.equipWengineAndDiscs', { count })
+        : t('results.equipWengine'),
+  }
 }
 
 const labels = {
   equipped: 'equippedBuild',
   showSwaps: 'showSwapsBuild',
   review: 'reviewBuild',
-  eq: 'equipBuild',
 } as const
 
 export function EquipBuild({
@@ -79,6 +101,7 @@ export function EquipBuild({
   build,
   name,
   saved = false,
+  main = false,
   previous,
   gain,
   gainAgent,
@@ -89,6 +112,8 @@ export function EquipBuild({
   plan: BuildEquipPlan | undefined
   /** It may have empty slots, and no search can bring its pieces back. */
   saved?: boolean
+  /** The one filled button of the page. */
+  main?: boolean
   previous?: PreviousSearch
   /** How much better it scores than the gear that it would replace. */
   gain?: string
@@ -111,8 +136,14 @@ export function EquipBuild({
   // A new search can return the same items at the same rank.
   const result = lastAction?.build === build ? lastAction.result : undefined
   const equipped = plan?.slots.length === 0
-  const idle = locked ? 'showSwaps' : previous ? 'review' : 'eq'
-  const action = equipped ? 'equipped' : idle
+  const special = equipped
+    ? 'equipped'
+    : locked
+      ? 'showSwaps'
+      : previous && 'review'
+  const { action } = useChangeTexts(plan)
+  const reviewed = useChangeTexts(preview)
+  const cancel = useRef<HTMLButtonElement>(null)
   const agent = t(`charNames_gen:${key}`)
   function confirm(change: BuildEquipPlan) {
     setPreview(undefined)
@@ -149,7 +180,8 @@ export function EquipBuild({
       {!plan ? (
         !saved && (
           <Button
-            variant="outlined"
+            variant="outline"
+            className="h-11 md:h-10"
             onClick={() => {
               focusSearchControls()
               document
@@ -162,21 +194,27 @@ export function EquipBuild({
         )
       ) : (
         <Button
-          color="info"
-          size="small"
-          sx={{ minHeight: { xs: 44, sm: 32 } }}
-          variant={equipped ? 'outlined' : 'contained'}
-          startIcon={equipped ? <CheckIcon /> : <CheckroomIcon />}
+          variant={equipped ? 'ghost' : main ? 'default' : 'outline'}
           aria-disabled={equipped}
-          aria-label={t(labels[action], { name })}
+          aria-label={
+            special
+              ? t(labels[special], { name })
+              : t('results.actionOf', { action, name })
+          }
           onClick={equip}
+          className={cn(
+            'h-11 md:h-10',
+            main && 'grow @3xl/builds:grow-0',
+            equipped && 'cursor-default! hover:bg-transparent!'
+          )}
         >
-          {t(action)}
+          {equipped && <CheckIcon />}
+          {special ? t(special) : action}
         </Button>
       )}
       {!preview &&
         ((!plan && !saved) || (typeof result === 'string' && !outdated)) && (
-          <Typography role="alert" sx={{ flexBasis: '100%' }}>
+          <p role="alert" className="basis-full">
             {t(
               result === 'restore-failed'
                 ? 'equipRestoreFailed'
@@ -186,31 +224,33 @@ export function EquipBuild({
                     ? 'equipSavedConflict'
                     : 'equipConflict'
             )}
-          </Typography>
+          </p>
         )}
       {preview && !locked && (
         <EquipReview
           title={t('equipTitle', { name, agent })}
           onClose={() => setPreview(undefined)}
+          first={cancel}
           actions={
             <>
               <Button
-                autoFocus
-                variant="text"
+                ref={cancel}
+                variant="ghost"
+                className="h-11 md:h-10"
                 onClick={() => setPreview(undefined)}
               >
                 {t('cancel')}
               </Button>
-              <Button onClick={() => confirm(preview)}>
-                {t('confirmEquip')}
+              <Button className="h-11 md:h-10" onClick={() => confirm(preview)}>
+                {reviewed.action}
               </Button>
             </>
           }
         >
           {previous && (
-            <Typography sx={{ overflowWrap: 'anywhere' }}>
+            <p className="[overflow-wrap:anywhere]">
               {t('reviewPrevious', { search: previous })}
-            </Typography>
+            </p>
           )}
           <TargetChanges plan={preview} targetAgent={targetAgent} />
           <SwapRows {...preview} />

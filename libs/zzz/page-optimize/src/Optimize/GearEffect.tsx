@@ -1,17 +1,20 @@
-import { Alert, Box, Button, Typography } from '@mui/material'
 import { useStableValue } from '@zenless-companion/common/react-util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { OptConfig } from '@zenless-companion/zzz/db'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import { useZzzCalcContext } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   type BuildSolverArgs,
   gearCanChange,
 } from '@zenless-companion/zzz/solver'
-import { OptimizeLink } from '@zenless-companion/zzz/ui/character'
+import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { Notice } from './Notice'
 import { useSecondStat, useSecondStatLabel } from './SecondStat'
+import { openSetting } from './settings'
 
 type SearchedGear = Pick<BuildSolverArgs, 'target' | 'wengines' | 'discsBySlot'>
 
@@ -23,16 +26,20 @@ type SearchedGear = Pick<BuildSolverArgs, 'target' | 'wengines' | 'discsBySlot'>
  */
 export function GearEffectWarning({
   agent,
-  openSetConditionals,
+  setConditionals,
   ...gear
 }: SearchedGear & {
   /** Whose target it is */
   agent: CharacterKey
   filters: OptConfig
-  /** Missing if the discs complete no set that has some. */
-  openSetConditionals: (() => void) | undefined
+  /** Whether the discs complete a set that has some. */
+  setConditionals: boolean
 }) {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  const { t } = useTranslation([
+    'page_optimize',
+    'charNames_gen',
+    'page_characters',
+  ])
   const geared = useCharacterContext()!.key
   const stat = useSecondStat()
   const label = useSecondStatLabel()
@@ -42,26 +49,32 @@ export function GearEffectWarning({
     geared: t(`charNames_gen:${geared}`),
   }
   return (
-    <Alert severity="warning">
-      <Typography variant="body2">
+    <Notice
+      action={
+        <>
+          {setConditionals && (
+            <Button
+              variant="outline"
+              className="h-11 md:h-9"
+              onClick={() => openSetting('setConditionals')}
+            >
+              {t('setConditionals')}
+            </Button>
+          )}
+          <Button asChild variant="outline" className="h-11 md:h-9">
+            <Link to={optimizeAddress(agent)}>
+              {t('page_characters:optimizeLink.name', { name: names.agent })}
+            </Link>
+          </Button>
+        </>
+      }
+    >
+      <p>
         {t('gearNoEffect.text', names)}{' '}
         {stat && t('gearNoEffect.secondStat', { stat: label(stat) })}
-      </Typography>
-      <Typography variant="body2">{t('gearNoEffect.fix', names)}</Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
-        {openSetConditionals && (
-          <Button
-            variant="outlined"
-            color="inherit"
-            onClick={openSetConditionals}
-            sx={{ minHeight: 44 }}
-          >
-            {t('setConditionals')}
-          </Button>
-        )}
-        <OptimizeLink characterKey={agent} named sx={{ minHeight: 44 }} />
-      </Box>
-    </Alert>
+      </p>
+      <p>{t('gearNoEffect.fix', names)}</p>
+    </Notice>
   )
 }
 

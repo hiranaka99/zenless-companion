@@ -1,18 +1,13 @@
-import {
-  Button,
-  CardContent,
-  Grid,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { Box } from '@mui/system'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { useStableValue } from '@zenless-companion/common/react-util'
-import { CardThemed, SqBadge } from '@zenless-companion/common/ui'
-import { objKeyMap } from '@zenless-companion/common/util'
-import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
-import { allWengineKeys } from '@zenless-companion/zzz/consts'
+import { handleMultiSelect, objKeyMap } from '@zenless-companion/common/util'
+import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
+import {
+  allSpecialtyKeys,
+  allWengineKeys,
+  type CharacterKey,
+  type WengineKey,
+} from '@zenless-companion/zzz/consts'
 import { type ICachedWengine, initialWengine } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
@@ -26,117 +21,64 @@ import {
   useSetupOwner,
   WengineSheetDisplay,
 } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { countWenginesBySpecialty } from '@zenless-companion/zzz/solver'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
-import { WengineToggle } from '@zenless-companion/zzz/ui/toggles'
-import {
-  memo,
-  type RefObject,
-  Suspense,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { memo, Suspense, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActiveWengineFilters } from './ActiveFilters'
 import {
   ChangesSetupOf,
-  EquipmentFilterDialog,
-  EquipmentFilterToggle,
-} from './EquipmentFilterControls'
+  FilterSwitch,
+  FilterToggle,
+  RestoreDefaults,
+} from './FilterControls'
 import { LevelFilter } from './LevelFilter'
-import { ProtectedAgentsButton } from './ProtectedAgents'
-export const WengineFilter = memo(function WengineFilter({
+
+const toggleSpecialty = handleMultiSelect([...allSpecialtyKeys])
+
+/** Whether to search W-Engines, which ones, and which of their effects count. */
+export function WengineFilter({
   wengines,
   keepsGear,
-  opener,
 }: {
   wengines: ICachedWengine[]
   keepsGear: readonly CharacterKey[]
-  opener: RefObject<HTMLButtonElement | null>
 }) {
+  const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
-  const { t } = useTranslation('page_optimize')
   return (
-    <CardThemed bgt="light" sx={{ minWidth: 0, flexBasis: '22rem' }}>
-      <CardContent>
-        <Stack spacing={1}>
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 2,
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <Box
-              sx={{ display: 'flex', gap: 1, justifyContent: 'space-between' }}
-            >
-              {t('header:tabs.wengines')}
-              <SqBadge color={wengines.length ? 'primary' : 'error'}>
-                {wengines.length}
-              </SqBadge>
-            </Box>
-            <EquipmentFilterToggle
-              selected={optConfig.optWengine}
-              style={{ flexGrow: 1 }}
-              onClick={() =>
-                database.optConfigs.set(optConfigId, {
-                  optWengine: !optConfig.optWengine,
-                })
-              }
-            >
-              {t('optimizeWengine')}
-            </EquipmentFilterToggle>
-          </Box>
-          {optConfig.optWengine ? (
-            <>
-              <EquipmentFilterDialog
-                opener={opener}
-                title={t('wengineFilters')}
-                filters="wengine"
-                conditionals="wengine"
-              >
-                <LevelFilter gear="wengine" />
-                <SpecialtySelector keepsGear={keepsGear} />
-                <EquipmentFilterToggle
-                  selected={optConfig.useEquippedWengine}
-                  onClick={() =>
-                    database.optConfigs.set(optConfigId, {
-                      useEquippedWengine: !optConfig.useEquippedWengine,
-                    })
-                  }
-                >
-                  {t('useEquippedWengines')}
-                </EquipmentFilterToggle>
-                <Typography variant="body2" color="textSecondary">
-                  {t('squadWenginesLeftOut')}
-                </Typography>
-                <ProtectedAgentsButton />
-                <Suspense fallback={<Skeleton width="100%" height={500} />}>
-                  <WengineCondSelector wengines={wengines} />
-                </Suspense>
-              </EquipmentFilterDialog>
-              <ActiveWengineFilters opener={opener} />
-            </>
-          ) : (
-            <Typography variant="body2" color="textSecondary">
-              {t('equippedWengineOnly')}
-            </Typography>
-          )}
-        </Stack>
-      </CardContent>
-    </CardThemed>
+    <div className="flex flex-col gap-6">
+      <FilterSwitch
+        label={t('optimizeWengine')}
+        help={optConfig.optWengine ? undefined : t('equippedWengineOnly')}
+        checked={optConfig.optWengine}
+        onChange={(optWengine) =>
+          database.optConfigs.set(optConfigId, { optWengine })
+        }
+      />
+      {optConfig.optWengine && (
+        <>
+          <div className="flex flex-col gap-2">
+            <h3 className="font-semibold">{t('page_wengine:levelRange')}</h3>
+            <LevelFilter gear="wengine" />
+          </div>
+          <Specialties keepsGear={keepsGear} />
+          <RestoreDefaults
+            fields={['wlevelLow', 'wlevelHigh', 'wEngineTypes']}
+          />
+          <Suspense fallback={<Skeleton className="h-125 w-full" />}>
+            <WengineConditionals wengines={wengines} />
+          </Suspense>
+        </>
+      )}
+    </div>
   )
-})
+}
 
-function SpecialtySelector({
-  keepsGear,
-}: {
-  keepsGear: readonly CharacterKey[]
-}) {
+function Specialties({ keepsGear }: { keepsGear: readonly CharacterKey[] }) {
+  const { t } = useTranslation(['page_optimize', 'page_wengine'])
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
@@ -159,29 +101,41 @@ function SpecialtySelector({
       useEquippedWengine,
     ]
   )
+  const title = t('page_wengine:specialty.label')
   return (
-    <WengineToggle
-      onChange={(wEngineTypes) =>
-        database.optConfigs.set(optConfigId, { wEngineTypes })
-      }
-      value={wEngineTypes}
-      totals={totals}
-      fullWidth
-      sx={{
-        flexWrap: 'wrap',
-        '& .MuiToggleButton-root': {
-          flex: '1 0 6em',
-          minHeight: 44,
-          '&[aria-pressed="true"]': {
-            boxShadow: 'inset 0 -4px currentColor',
-          },
-        },
-      }}
-    />
+    <fieldset aria-label={title} className="min-w-0 flex flex-col gap-2">
+      <h3 className="font-semibold">{title}</h3>
+      <div className="flex flex-wrap gap-2">
+        {allSpecialtyKeys.map((key) => {
+          const name = t(`page_wengine:specialty.${key}`)
+          const count = totals[key]
+          return (
+            <FilterToggle
+              key={key}
+              pressed={wEngineTypes.includes(key)}
+              aria-label={t('page_wengine:specialty.count', {
+                name,
+                current: count,
+                total: count,
+              })}
+              onPressedChange={() =>
+                database.optConfigs.set(optConfigId, {
+                  wEngineTypes: toggleSpecialty(wEngineTypes, key),
+                })
+              }
+            >
+              <img src={specialtyDefIcon(key)} alt="" className="size-5" />
+              {name}
+              <span className="text-muted-foreground">{count}</span>
+            </FilterToggle>
+          )
+        })}
+      </div>
+    </fieldset>
   )
 }
 
-function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
+function WengineConditionals({ wengines }: { wengines: ICachedWengine[] }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const owner = useSetupOwner()!
@@ -211,18 +165,20 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
     }, [owned, conditionals, wEngineTypes, showAll])
   )
   return (
-    <Box>
-      <Box
-        sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}
-      >
-        <Typography component="h3" variant="h6" sx={{ flexGrow: 1 }}>
-          {t('wengineCond')}
-        </Typography>
-        <Button sx={{ minHeight: 44 }} onClick={() => setShowAll((v) => !v)}>
+    <div className="flex flex-col gap-3 border-t pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">{t('wengineCond')}</h3>
+        <Button
+          variant="outline"
+          className="h-11 md:h-9"
+          onClick={() => setShowAll(!showAll)}
+        >
           {t(showAll ? 'showRelevantWengines' : 'showAllWengines')}
         </Button>
-      </Box>
-      <Typography>{t('wenginePreview')}</Typography>
+      </div>
+      <p className="max-w-[75ch] text-muted-foreground">
+        {t('wenginePreview')}
+      </p>
       <ChangesSetupOf />
       {team && (
         <CharCalcMockCountProvider
@@ -230,20 +186,18 @@ function WengineCondSelector({ wengines }: { wengines: ICachedWengine[] }) {
           team={team}
           wengineKeys={wengineKeys}
         >
-          <Grid container spacing={1} columns={{ xs: 1, sm: 2, md: 3, lg: 4 }}>
-            {wengineKeys.map((d) => (
-              <Grid key={d} size={1}>
-                <WengineCondCard wengineKey={d} count={counts[d]} />
-              </Grid>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
+            {wengineKeys.map((key) => (
+              <WengineSheet key={key} wengineKey={key} count={counts[key]} />
             ))}
-          </Grid>
+          </div>
         </CharCalcMockCountProvider>
       )}
-    </Box>
+    </div>
   )
 }
 
-const WengineCondCard = memo(function WengineCondCard({
+const WengineSheet = memo(function WengineSheet({
   wengineKey,
   count,
 }: {
@@ -253,9 +207,7 @@ const WengineCondCard = memo(function WengineCondCard({
   return (
     <WengineSheetDisplay
       wengine={initialWengine(wengineKey)}
-      headerAction={
-        <SqBadge color={count ? 'primary' : 'secondary'}>{count}</SqBadge>
-      }
+      headerAction={<span className="px-2 font-semibold">{count}</span>}
       fade={!count}
     />
   )

@@ -1,39 +1,23 @@
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { Box, Typography } from '@mui/material'
-import { ImgIcon } from '@zenless-companion/common/ui'
 import { getUnitStr, valueString } from '@zenless-companion/common/util'
-import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
 import {
-  allDiscSlotKeys,
   type CharacterKey,
-  type DiscSetKey,
   isDiscSetKey,
   isWengineKey,
   statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
-import type { BuildEquipPlan, BuildGear } from '@zenless-companion/zzz/db'
-import {
-  useCharacterContext,
-  type useDiscs,
-  type useWengine,
-} from '@zenless-companion/zzz/db-ui'
+import type { BuildGear } from '@zenless-companion/zzz/db'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import { own } from '@zenless-companion/zzz/formula'
 import {
-  BuildCalcProvider,
   BuildOptTargetProvider,
   largestHit,
   useEquippedHitTotals,
   useEquippedValue,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
-import { StatDisplay } from '@zenless-companion/zzz/ui/character'
-import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
-import { WengineName } from '@zenless-companion/zzz/ui/wengine'
-import { type ReactNode, Suspense } from 'react'
-import { useTranslation } from 'react-i18next'
+import { cn } from 'cn'
 import { useTargetAgent } from '../targetChoice'
-import { TakenGear } from './TakenGear'
+import { statValue } from './format'
 
 /** The build that the other rows are compared with, instead of equipped gear. */
 export type PinnedBuild = {
@@ -49,92 +33,14 @@ export type PinnedBuild = {
   targetAgent?: CharacterKey
 }
 
-export type BuildSummaryProps = BuildEquipment & {
-  build: BuildGear
-  title: string
-  /** The first column, with the title and what the build scores. */
-  score: ReactNode
-  /** Says which Agents the build takes gear from. */
-  plan: BuildEquipPlan | undefined
-  /** Shows the slots of each set, to tell equal scores apart. */
-  tied?: boolean
-  pinned?: PinnedBuild
-  /** `KeyStats` or `CurrentKeyStats`, which read the build's calculator. */
-  keyStats: ReactNode
-  idleSet?: DiscSetKey
-}
-
-type BuildEquipment = {
-  discs: ReturnType<typeof useDiscs>
-  wengine: ReturnType<typeof useWengine>
-}
-
-/**
- * One column per kind of information, so that the rows can be compared down the
- * list. Narrow lists put them on two lines, and phones below each other.
- */
-const columnsSx = {
-  display: 'grid',
-  flexGrow: 1,
-  minWidth: 0,
-  gap: 1,
-  columnGap: 1.5,
-  overflowWrap: 'anywhere',
-  gridTemplateColumns: 'minmax(0, 1fr)',
-  '@container builds (min-width: 640px)': {
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-  },
-  '@container builds (min-width: 1180px)': {
-    gridTemplateColumns:
-      'minmax(11rem, 1.3fr) minmax(8.5rem, 1fr) minmax(9.5rem, 1.1fr) minmax(11rem, 1.3fr) minmax(15rem, 1.3fr)',
-    alignItems: 'start',
-  },
-} as const
-
-export function BuildSummary({
-  discs,
-  wengine,
-  build,
-  title,
-  score,
-  plan,
-  tied,
-  pinned,
-  keyStats,
-  idleSet,
-}: BuildSummaryProps) {
-  return (
-    <Box role="group" aria-label={title} sx={columnsSx}>
-      <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>
-        {score}
-        <TakenGear plan={plan} />
-      </Box>
-      <EquipmentSummary
-        discs={discs}
-        wengine={wengine}
-        build={build}
-        tied={tied}
-        pinned={pinned}
-        idleSet={idleSet}
-      />
-      {/* A new W-Engine loads its sheet first */}
-      <Suspense fallback={<div />}>
-        <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
-          {keyStats}
-        </BuildCalcProvider>
-      </Suspense>
-    </Box>
-  )
-}
+type KeyStat = keyof typeof own.final
 
 /**
  * The stats that gear changes and the damage formula reads, by metric. See
  * `prep.ts`, `dmg.ts`, `daze.ts` and `anomalyBuildup.ts` in zzz-formula. Other
  * metrics scale with a stat that depends on the agent, so they list none.
  */
-const metricStats: Partial<
-  Record<string, readonly (keyof typeof own.final)[]>
-> = {
+const metricStats: Partial<Record<string, readonly KeyStat[]>> = {
   standardDmg: ['crit_', 'crit_dmg_', 'atk'],
   sheerDmg: ['crit_', 'crit_dmg_', 'sheerForce'],
   sharpDmg: ['crit_', 'laceration_dmg_', 'def'],
@@ -143,42 +49,50 @@ const metricStats: Partial<
   dazeBuildup: ['impact'],
 }
 
+export const keyStatsOf = (dim = ''): readonly KeyStat[] =>
+  metricStats[dim] ?? []
+
 /** The wearer's key stats for the metric that the build is scored on. */
-export function KeyStats({ dim = '' }: { dim?: string }) {
+export function KeyStats({
+  dim,
+  cells = false,
+}: {
+  dim?: string
+  /** One cell of the table for each, which has their names above them. */
+  cells?: boolean
+}) {
   const equippedValue = useEquippedValue(useCharacterContext()!.key)
-  const stats = metricStats[dim]
-  if (!stats) return null
+  const stats = keyStatsOf(dim)
+  if (!stats.length) return null
   return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: 'grid',
-        columnGap: 1,
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-        fontVariantNumeric: 'tabular-nums',
-      }}
+    <dl
+      className={cn(
+        'flex flex-wrap gap-x-4 gap-y-0.5',
+        cells && '@3xl/builds:contents'
+      )}
     >
       {stats.map((stat) => (
-        <div key={stat}>
-          <Typography
-            component="dt"
-            variant="body2"
-            sx={{ color: 'text.secondary', overflowWrap: 'normal' }}
+        <div
+          key={stat}
+          className={cn(
+            'flex gap-1.5',
+            cells && '@3xl/builds:block @3xl/builds:text-right'
+          )}
+        >
+          <dt
+            className={cn(
+              'text-muted-foreground',
+              cells && '@3xl/builds:sr-only'
+            )}
           >
             {statKeyTextMap[stat]}
-          </Typography>
-          <Typography component="dd" variant="body2" sx={{ m: 0 }}>
-            <strong>
-              {valueString(
-                equippedValue(own.final[stat]) ?? 0,
-                getUnitStr(stat)
-              )}
-            </strong>
-          </Typography>
+          </dt>
+          <dd>
+            {statValue(equippedValue(own.final[stat]) ?? 0, getUnitStr(stat))}
+          </dd>
         </div>
       ))}
-    </Box>
+    </dl>
   )
 }
 
@@ -240,148 +154,31 @@ export function Comparison({
   base,
   label,
   muted = false,
+  labelClass,
 }: {
   value: number
   base: number
   label: string
   /** Every row but the first is below build 1, so red would only be noise. */
   muted?: boolean
+  labelClass?: string
 }) {
   const change = changeText(value, base)
-  const color = value > base ? 'success.light' : 'error.light'
   return (
-    <Typography variant="body2" color={muted ? 'textSecondary' : undefined}>
+    <p className={cn(muted && 'text-muted-foreground')}>
       {base !== 0 && (
-        <Box component="strong" sx={change && !muted ? { color } : undefined}>
-          {change ?? valueString(0, '%', 1)}{' '}
-        </Box>
-      )}
-      {label}
-    </Typography>
-  )
-}
-
-const mutedSx = { color: 'text.secondary' }
-const changedSx = { color: 'info.light' }
-const itemSx = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 0.5,
-  // The icons are taller than a line and would overlap in a stack
-  minHeight: '1.8em',
-} as const
-
-function EquipmentSummary({
-  discs,
-  wengine,
-  build,
-  tied,
-  pinned,
-  idleSet,
-}: {
-  build: BuildGear
-  tied?: boolean
-  pinned?: PinnedBuild
-  idleSet?: DiscSetKey
-} & BuildEquipment) {
-  const { t } = useTranslation('page_optimize')
-  const character = useCharacterContext()!
-  const base = pinned?.build ?? {
-    discIds: character.equippedDiscs,
-    wengineId: character.equippedWengine,
-  }
-  const changedSlots = allDiscSlotKeys.filter(
-    // An empty slot is an empty string on the Agent.
-    (slot) => (build.discIds[slot] || '') !== (base.discIds[slot] || '')
-  )
-  const sets = new Map<DiscSetKey, string[]>()
-  for (const disc of Object.values(discs)) {
-    if (!disc) continue
-    const slots = sets.get(disc.setKey)
-    if (slots) slots.push(disc.slotKey)
-    else sets.set(disc.setKey, [disc.slotKey])
-  }
-  return (
-    <>
-      <Typography variant="body2" component="div">
-        {wengine && (
-          <Box component="span" sx={itemSx}>
-            <ImgIcon size={1.75} src={wengineAsset(wengine.key, 'icon')} />
-            <WengineName wKey={wengine.key} />
-          </Box>
-        )}
-        {(build.wengineId || '') !== (base.wengineId || '') && (
-          <Box sx={changedSx}>{t('wengineChanged')}</Box>
-        )}
-      </Typography>
-      <Typography variant="body2" component="div">
-        {[...sets].map(([key, slots]) => (
-          <Box key={key} sx={{ ...itemSx, display: 'flex' }}>
-            <ImgIcon size={1.75} src={discDefIcon(key)} />
-            <span>
-              <strong>{slots.length}×</strong> <DiscSetName setKey={key} />
-              {tied && (
-                <Box component="span" sx={{ color: 'text.secondary' }}>
-                  {' '}
-                  (
-                  {t('setSlots', {
-                    count: slots.length,
-                    slots: slots.join(', '),
-                  })}
-                  )
-                </Box>
-              )}
-            </span>
-          </Box>
-        ))}
-        {idleSet && (
-          <Box sx={{ ...itemSx, color: 'warning.light' }}>
-            <WarningAmberIcon fontSize="small" />
-            {t('idleSet')}
-          </Box>
-        )}
-      </Typography>
-      <Typography variant="body2" component="div">
-        <Box
-          component="ul"
-          aria-label={t('mainStats')}
-          sx={{
-            // Typography indents its lists with a stronger selector
-            '&&': { m: 0, p: 0 },
-            '&& > li': { m: 0 },
-            listStyle: 'none',
-            display: 'flex',
-            flexWrap: 'wrap',
-            columnGap: 1.5,
-            '@container builds (min-width: 1180px)': {
-              flexDirection: 'column',
-            },
-          }}
+        <strong
+          className={cn(
+            'font-semibold',
+            change &&
+              !muted &&
+              (value > base ? 'text-positive' : 'text-destructive')
+          )}
         >
-          {(['4', '5', '6'] as const).map((slot) => {
-            const stat = discs[slot]?.mainStatKey
-            return (
-              stat && (
-                <li key={slot}>
-                  <Box component="span" sx={{ color: 'text.secondary' }}>
-                    {slot}
-                  </Box>{' '}
-                  <StatDisplay statKey={stat} showPercent disableIcon />
-                </li>
-              )
-            )
-          })}
-        </Box>
-        {pinned?.build !== build && (
-          <Box sx={changedSlots.length ? changedSx : mutedSx}>
-            {changedSlots.length === allDiscSlotKeys.length
-              ? t('allSlotsChanged')
-              : changedSlots.length
-                ? t('changedSlots', { slots: changedSlots.join(', ') })
-                : t('unchangedSlots')}
-          </Box>
-        )}
-      </Typography>
-    </>
+          {change ?? valueString(0, '%', 1)}{' '}
+        </strong>
+      )}
+      <span className={cn('text-muted-foreground', labelClass)}>{label}</span>
+    </p>
   )
 }

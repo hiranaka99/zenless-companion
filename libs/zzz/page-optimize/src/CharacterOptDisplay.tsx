@@ -23,7 +23,6 @@ import { UndoEquip } from './Optimize/EquipSession'
 import { SearchSettings } from './Optimize/SearchSettings'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { type OptimizeTab, panelId, tabId } from './optimizeSections'
-import { SectionHeading } from './SectionHeading'
 import { SetupProvider } from './SetupProvider'
 import { AgentRows, SetupRows } from './SetupRows'
 import { TabContent } from './TabContent'
@@ -34,8 +33,6 @@ import { useTargetAgent } from './targetChoice'
 const Optimize = lazy(() =>
   import('./Optimize/index.js').then(({ Optimize }) => ({ default: Optimize }))
 )
-
-const buildsHeading = <SectionHeading title="builds" />
 
 /**
  * The settings in a column next to the results. Narrow windows show one of them
@@ -117,7 +114,6 @@ export function CharacterOptDisplay({
             )}
             <Optimize
               active={resultsShown}
-              buildsHeading={buildsHeading}
               targetRef={targetRef}
               openSetup={openSetup}
             />

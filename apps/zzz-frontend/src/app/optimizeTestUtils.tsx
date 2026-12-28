@@ -379,10 +379,24 @@ export async function openOptimize(
 export const optimizeButton = () =>
   screen.getByRole<HTMLButtonElement>('button', { name: /^optimize$/i })
 
-export async function openDiscFilters() {
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
-  })
+/** A row of the search settings, by its label. It names what is in use. */
+export const settingRow = (label: string) =>
+  within(screen.getByRole('region', { name: 'Search controls' })).getByRole(
+    'button',
+    { name: new RegExp(`^${label}`) }
+  )
+
+/** Opens a row of the search settings, and returns its editor. */
+export async function openSetting(label: string) {
+  const row = settingRow(label)
+  if (row.getAttribute('aria-expanded') === 'false')
+    await act(async () => {
+      fireEvent.click(row)
+    })
+  return within(
+    screen.queryByRole('dialog', { name: label }) ??
+      document.getElementById(row.getAttribute('aria-controls')!)!
+  )
 }
 
 /** Opens the editor of a setting, if it isn't open, and returns what is in it. */
@@ -407,6 +421,29 @@ export function openSetupRow(
 /** The Agent that the Optimize page is for, also behind an open dialog. */
 export const shownAgent = (name: string) =>
   screen.findByRole('heading', { hidden: true, level: 1, name })
+
+export const closeSetting = () =>
+  act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    // The focus goes back a moment later, which would close another panel.
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+
+/** The button that equips a result or a saved build. It says what changes. */
+export function equipName(build: number | string) {
+  const name = typeof build === 'number' ? `build ${build}` : build
+  return new RegExp(
+    `^Equip .+ of ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
+  )
+}
+
+/** The button in the open review that equips what it shows */
+export const confirmEquip = () =>
+  within(screen.getByRole('dialog')).getByRole('button', { name: /^Equip / })
+
+/** The menus of the kit open on a key or a pointer, not on a click alone. */
+export const openMenu = (button: HTMLElement) =>
+  fireEvent.keyDown(button, { key: 'Enter' })
 
 /** Picks another Agent on the Optimize page, also behind an open dialog. */
 export async function switchAgent(from: string, to: string) {
@@ -442,5 +479,5 @@ export async function openBuildsTab(tab: HTMLElement) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByRole('button', { name: 'Disc filters' })
+  await screen.findByRole('region', { name: 'Search controls' })
 }

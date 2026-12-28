@@ -70,18 +70,23 @@ const row = (name: string) => screen.getByRole('group', { name })
 const text = (name: string) => row(name).textContent!
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }))
-const compareWith = (name: string) =>
+/** The rows below the best build have the button in their details. */
+function compareWith(name: string) {
+  const expand = screen.queryByRole('button', { name: `Expand ${name}` })
+  if (expand) fireEvent.click(expand)
   click(`Compare the other builds with ${name}`)
+}
 /** What the row scores now, and its change from the baseline's score. */
 function comparison(name: string, baseline: string) {
   const [, value, change, base] =
     text(name).match(
       new RegExp(
-        `(?:DMG|HP) ([\\d.]+)([+-]?[\\d.]+)% vs ${baseline} \\(([\\d.]+)\\)`
+        `(?:DMG|HP) ([\\d.,]+)([+-]?[\\d.]+)% vs ${baseline} \\(([\\d.,]+)\\)`
       )
     ) ?? []
   expect(value, text(name)).toBeDefined()
-  return { value: Number(value), change: Number(change), base: Number(base) }
+  const number = (text: string) => Number(text.replaceAll(',', ''))
+  return { value: number(value), change: Number(change), base: number(base) }
 }
 const percent = (value: number, base: number) => (value / base - 1) * 100
 
@@ -153,8 +158,8 @@ it('keeps a saved build as the baseline through a search, and a result only unti
   await waitFor(() => expect(text('Build 1')).not.toMatch(/Now:/))
   expect(screen.getByText('Comparing with Mine.')).toBeTruthy()
   // The search finds the saved gear, which is the best there is.
-  expect(text('Build 1')).toMatch(/0% vs Mine \([\d.]+\)/)
-  expect(text('Build 2')).toMatch(/-[\d.]+% vs Mine \([\d.]+\)/)
+  expect(text('Build 1')).toMatch(/0% vs Mine \([\d.,]+\)/)
+  expect(text('Build 2')).toMatch(/-[\d.]+% vs Mine \([\d.,]+\)/)
 
   compareWith('build 2')
   expect(text('Mine')).toMatch(/\+[\d.]+% vs build 2/)
@@ -184,7 +189,7 @@ it('returns to the equipped gear once the baseline is deleted, or by keyboard', 
     })
   )
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
-  expect(text('Build 1')).toMatch(/All slots changed/)
+  expect(text('Build 1')).toMatch(/6 discs change/)
   // It can get the ID of the deleted build, but it isn't that build.
   act(() => {
     save('Another', best)
@@ -200,7 +205,7 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   save('Twin', best)
   await renderOptimize(database)
   compareWith('Mine')
-  click('Expand build 1')
+  click('Compare build 1')
   const details = within(
     await screen.findByRole('region', { name: 'Build 1 details' })
   )
@@ -238,6 +243,6 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   await waitFor(() => expect(screen.queryByText(/^Comparing with/)).toBeNull())
   await switchAgent('Billy', 'Anby')
   fireEvent.click(await screen.findByRole('tab', { name: /Optimize & Builds/ }))
-  await waitFor(() => expect(text('Build 1')).toMatch(/Changed|slots changed/))
+  await waitFor(() => expect(text('Build 1')).toMatch(/6 discs change/))
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
 })

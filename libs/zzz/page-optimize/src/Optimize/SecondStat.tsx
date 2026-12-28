@@ -1,11 +1,5 @@
-import LowPriorityIcon from '@mui/icons-material/LowPriority'
-import { Box, CardContent, Divider, MenuItem, Typography } from '@mui/material'
-import { CardThemed, DropdownButton } from '@zenless-companion/common/ui'
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
-import {
-  type CharacterKey,
-  statKeyTextMap,
-} from '@zenless-companion/zzz/consts'
+import { getUnitStr } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   getSecondStat,
   newStatFilterTag,
@@ -22,12 +16,20 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { Read } from '@zenless-companion/zzz/formula'
 import { useEquippedValue } from '@zenless-companion/zzz/formula-ui'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
-import { useContext, useId, useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'
 import { useTargetAgent } from '../targetChoice'
-import { statLimitLabel } from './StatFilterCard'
+import { groupedValue } from './format'
+import { statLimitLabel } from './statLimits'
 
 /**
  * The stat that decides between equally good builds of a search. Only one for
@@ -49,14 +51,14 @@ export function SecondStatValue({
 }) {
   const label = useSecondStatLabel()
   return (
-    <Typography variant="body2" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+    <p>
       {label(stat)} <strong>{secondStatText(stat, value)}</strong>
-    </Typography>
+    </p>
   )
 }
 
 export const secondStatText = ({ q }: StatFilterTag, value: number) =>
-  valueString(value, getUnitStr(q))
+  groupedValue(value, getUnitStr(q))
 
 /** Final is what the game shows, so only the others are named. */
 export function useSecondStatLabel() {
@@ -80,93 +82,62 @@ export function EquippedSecondStat() {
 }
 
 /** Chooses the second stat of a search for another Agent's target. */
-export function SecondStatCard({ agent }: { agent: CharacterKey }) {
+export function SecondStatFilter({ agent }: { agent: CharacterKey }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
   const geared = useCharacterContext()!.key
   const stat = useSecondStat()
-  const titleId = useId()
+  const label = useSecondStatLabel()
   const setStat = (secondStat: OptConfig['secondStat']) =>
     database.optConfigs.set(optConfigId, { secondStat })
-  const name = stat
-    ? statKeyTextMap[stat.q] + getUnitStr(stat.q)
-    : t('secondStat.none')
   return (
-    <CardThemed
-      bgt="light"
-      role="group"
-      aria-labelledby={titleId}
-      sx={{ minWidth: 0, maxWidth: '100%', flexBasis: '16rem' }}
-    >
-      <CardContent>
-        <Typography
-          id={titleId}
-          component="h2"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            fontWeight: 'bold',
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          value={stat?.q ?? 'none'}
+          onValueChange={(value) => {
+            const key = statFilterStatKeys.find((key) => key === value)
+            setStat(key ? newStatFilterTag(key) : null)
           }}
         >
-          <LowPriorityIcon fontSize="small" />
-          {t('secondStat.title')}
-        </Typography>
-      </CardContent>
-      <Divider />
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          <DropdownButton
-            focusMenu
-            variant="outlined"
-            color="inherit"
-            title={stat ? <StatDisplay statKey={stat.q} showPercent /> : name}
-            aria-label={t('secondStat.choose', { stat: name })}
-            sx={{ minHeight: 44 }}
+          <SelectTrigger
+            aria-label={t('secondStat.choose', {
+              stat: stat ? label(stat) : t('secondStat.none'),
+            })}
+            className="h-11!"
           >
-            <MenuItem
-              role="menuitemradio"
-              aria-checked={!stat}
-              selected={!stat}
-              onClick={() => setStat(null)}
-            >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none" className="min-h-11 md:min-h-8">
               {t('secondStat.none')}
-            </MenuItem>
+            </SelectItem>
             {statFilterStatKeys.map((key) => (
-              <MenuItem
-                key={key}
-                role="menuitemradio"
-                aria-checked={stat?.q === key}
-                selected={stat?.q === key}
-                // Choosing the same one again keeps its other options.
-                onClick={() =>
-                  stat?.q !== key && setStat(newStatFilterTag(key))
-                }
-              >
+              <SelectItem key={key} value={key} className="min-h-11 md:min-h-8">
                 <StatDisplay statKey={key} showPercent />
-              </MenuItem>
+              </SelectItem>
             ))}
-          </DropdownButton>
-          {stat && (
-            <ValueTypeDropdown
-              keys={statFilterStatQtKeys}
-              stat={statLimitLabel(stat)}
-              qt={stat.qt ?? 'final'}
-              onChange={(qt) => setStat({ ...stat, qt })}
-            />
-          )}
-          {stat?.q === 'dmg_' && (
-            <StatAttributeDropdown tag={stat} onChange={setStat} />
-          )}
-        </Box>
-        <Typography variant="body2" color="textSecondary">
-          {t('secondStat.help', {
-            agent: t(`charNames_gen:${agent}`),
-            geared: t(`charNames_gen:${geared}`),
-          })}
-        </Typography>
-      </CardContent>
-    </CardThemed>
+          </SelectContent>
+        </Select>
+        {stat && (
+          <ValueTypeDropdown
+            keys={statFilterStatQtKeys}
+            stat={statLimitLabel(stat)}
+            qt={stat.qt ?? 'final'}
+            onChange={(qt) => setStat({ ...stat, qt })}
+          />
+        )}
+        {stat?.q === 'dmg_' && (
+          <StatAttributeDropdown tag={stat} onChange={setStat} />
+        )}
+      </div>
+      <p className="text-muted-foreground text-sm">
+        {t('secondStat.help', {
+          agent: t(`charNames_gen:${agent}`),
+          geared: t(`charNames_gen:${geared}`),
+        })}
+      </p>
+    </div>
   )
 }

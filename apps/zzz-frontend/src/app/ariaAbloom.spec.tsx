@@ -3,7 +3,13 @@ import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterEach, expect, it, vi } from 'vitest'
-import { currentStatus, renderOptimize } from './optimizeTestUtils'
+import {
+  closeSetting,
+  currentStatus,
+  openBuildsTab,
+  openSetupRow,
+  renderOptimize,
+} from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -13,10 +19,14 @@ it('selects one Perfect Pitch Abloom and explains why a saved target becomes una
   database.chars.getOrCreate('Aria')
   database.chars.getOrCreate('Anby')
   database.teams.getOrCreate('Aria')
-  await renderOptimize(database)
+  await renderOptimize(database, false)
   expect(
-    screen.getByText(/Perfect Pitch Abloom uses one Anomaly source/)
+    openSetupRow('charSheet').getByText(
+      /Perfect Pitch Abloom uses one Anomaly source/
+    )
   ).toBeTruthy()
+  await closeSetting()
+  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   fireEvent.click(screen.getByRole('button', { name: /^Recommended / }))
   const picker = within(await screen.findByRole('dialog'))
   expect(picker.getByText(/Aria · Ether \(inferred\)/)).toBeTruthy()

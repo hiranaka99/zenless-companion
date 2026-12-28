@@ -139,11 +139,11 @@ function InlineRow({
   )
 }
 
-/** Popups of MUI and messages lie outside the panel, but belong to it. */
+/** Popups of MUI, the debug view and messages lie outside the panel, but belong to it. */
 const belongsToPanel = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest(
-    '.MuiModal-root, .MuiPopper-root, .MuiSnackbar-root, [role="alert"], [role="status"]'
+    '[data-slot="modal"], .MuiModal-root, .MuiPopper-root, .MuiSnackbar-root, [role="alert"], [role="status"]'
   )
 const popupOpen = () =>
   !!document.querySelector(

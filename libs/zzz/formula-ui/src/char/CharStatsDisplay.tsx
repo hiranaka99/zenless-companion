@@ -8,7 +8,7 @@ import {
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import type { FormulaRef, Tag as ZzzTag } from '@zenless-companion/zzz/formula'
 import { listingJoinId, sameFormula } from '@zenless-companion/zzz/formula'
-import { statHighlightSx } from '@zenless-companion/zzz/ui/highlight'
+import { StatHighlightRules } from '@zenless-companion/zzz/ui/highlight'
 import { memo, useCallback, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { dimReadForDisplay } from '../catalogListing'
@@ -48,7 +48,7 @@ export function CharStatsDisplay() {
 
   return (
     <div>
-      <HighlightStyle rows={statRows} />
+      <StatHighlightRules />
       <FieldDisplayList>
         <OptFormulaSections
           statRows={statRows}
@@ -61,32 +61,6 @@ export function CharStatsDisplay() {
     </div>
   )
 }
-
-/** Lights a stat's row up while the same stat is pointed at on a piece of gear. */
-const HighlightStyle = memo(function HighlightStyle({
-  rows,
-}: {
-  rows: CatalogJoinedRow[]
-}) {
-  const stats = new Set(
-    rows.flatMap(({ reads }) =>
-      Array.from(reads.values(), ({ tag }) => statKeyFromListingTag(tag))
-    )
-  )
-  const rules = [...stats]
-    .filter(Boolean)
-    .flatMap((stat) =>
-      Object.entries(statHighlightSx(stat)).map(
-        ([selector, { '--stat-highlight': color }]) =>
-          `${selector.replace('&', `[data-stat="${stat}"]`)}{--stat-highlight:${color}}`
-      )
-    )
-  if (!rules.length) return null
-  return <style>{rules.join('')}</style>
-})
-
-const rowClass =
-  'bg-(--stat-highlight) shadow-[-8px_0_var(--stat-highlight),8px_0_var(--stat-highlight)] transition-colors duration-200'
 
 type DisplayedDim = {
   dim: string
@@ -186,7 +160,6 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
         calcRead={read}
         showZero
         data-stat={tagQStatKey || undefined}
-        rowClassName={rowClass}
       />
     )
   }
@@ -196,7 +169,6 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
       field={field}
       getRead={getRead}
       showZero
-      rowClassName={rowClass}
       data-stat={tagQStatKey || undefined}
     />
   )

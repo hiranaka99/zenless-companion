@@ -1,6 +1,5 @@
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import {
-  allStatKeys,
   type LocationKey,
   type Raritykey,
   type StatKey,
@@ -13,7 +12,6 @@ import { PencilIcon } from 'lucide-react'
 import { type ReactNode, Suspense } from 'react'
 import { CharacterName } from '../Character/CharacterTrans'
 import { StatDisplay } from '../Character/StatDisplay'
-import { statHighlightSx } from '../context/StatHighlight'
 
 // The virtual grids need the height of a card before it is on the page.
 export const DISC_ROW_CARD_HEIGHT_PX = 220
@@ -177,22 +175,6 @@ export function StatEntry({
         )}
       </dd>
     </div>
-  )
-}
-
-const highlightRules = allStatKeys
-  .map((stat) => {
-    const [selector] = Object.keys(statHighlightSx(stat))
-    return `${selector.replace('&', `[data-stat="${stat}"]`)}{background-color:rgb(200 200 200/.2)}`
-  })
-  .join('')
-
-/** Marks the same stat on every card while the pointer is over one. */
-export function StatHighlightRules() {
-  return (
-    <style href="gear-stat-highlight" precedence="medium">
-      {highlightRules}
-    </style>
   )
 }
 

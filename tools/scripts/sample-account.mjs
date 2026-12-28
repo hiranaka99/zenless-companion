@@ -1,0 +1,170 @@
+// A made-up account with 30 Agents, gear, items, channels and pulls, as the
+// entries that the app stores. For screenshots and trying out pages:
+// `node tools/scripts/sample-account.mjs > sample.json`. Never real data.
+import { readFileSync } from 'node:fs'
+
+const root = new URL('../../', import.meta.url)
+const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'))
+const byKey = (map) =>
+  Object.fromEntries(Object.entries(map).map(([id, key]) => [key, Number(id)]))
+const agentIds = byKey(read('libs/zzz/dm/src/dm/character/characterIdMap.json'))
+
+const agents =
+  'Yixuan Rina Pulchra PanYinhu Nicole Vivian Yanagi Miyabi Ellen Lycaon Lucy Caesar Burnice Jane Qingyi ZhuYuan Seth Nekomata Koleda Grace Soldier11 Anby Billy Anton Ben Corin Piper Soukaku Trigger Phoenix'.split(
+    ' '
+  )
+const sets =
+  'YunkuiTales WoodpeckerElectro SwingJazz ThunderMetal FreedomBlues PufferElectro'.split(
+    ' '
+  )
+const engines =
+  'QingmingBirdcage HellfireGears SteelCushion DeepSeaVisitor FusionCompiler TheBrimstone TheRestrained TheVault SteamOven StarlightEngine'.split(
+    ' '
+  )
+const mains = {
+  1: ['hp'],
+  2: ['atk'],
+  3: ['def'],
+  4: ['crit_', 'crit_dmg_', 'atk_', 'anomProf'],
+  5: ['atk_', 'ether_dmg_', 'electric_dmg_', 'pen_'],
+  6: ['atk_', 'impact_', 'enerRegen_', 'anomMas_'],
+}
+const subs = 'crit_ crit_dmg_ atk_ pen anomProf hp_ def_ atk'.split(' ')
+
+export function sampleAccount(now = Math.floor(Date.now() / 1000)) {
+  let state = 7
+  const random = (n) => {
+    state = (state * 48271) % 2147483647
+    return state % n
+  }
+  const pick = (list) => list[random(list.length)]
+  const entries = {
+    zzz_db_ver: 6,
+    zzz_dbIndex: 1,
+    zzz_dbMeta: { name: 'Sample', lastEdit: 0, optCharKey: 'Yixuan' },
+  }
+  let discs = 0
+  let wengines = 0
+  const disc = (setKey, slotKey, location, level = 15) => {
+    const mainStatKey = pick(mains[slotKey])
+    const keys = subs.filter((key) => key !== mainStatKey)
+    const start = random(keys.length)
+    entries[`zzz_disc_${discs++}`] = {
+      setKey,
+      rarity: 'S',
+      level,
+      slotKey: String(slotKey),
+      mainStatKey,
+      substats: [0, 1, 2, 3].map((i) => ({
+        key: keys[(start + i) % keys.length],
+        upgrades: 1 + (i < level / 5 ? random(3) : 0),
+      })),
+      location,
+      lock: random(4) === 0,
+      trash: false,
+    }
+  }
+  agents.forEach((key, i) => {
+    entries[`zzz_character_${key}`] = {
+      key,
+      level: 60,
+      promotion: 5,
+      mindscape: random(3),
+      core: 6 - random(3),
+      dodge: 4 + random(6),
+      basic: 6 + random(6),
+      chain: 6 + random(6),
+      special: 6 + random(6),
+      assist: 4 + random(6),
+      potential: 0,
+    }
+    // The three with something missing.
+    if (['Rina', 'Pulchra', 'PanYinhu'].includes(key)) {
+      if (key === 'Rina')
+        for (let slot = 1; slot <= 6; slot++) disc('SwingJazz', slot, key)
+      return
+    }
+    entries[`zzz_wengine_${wengines++}`] = {
+      key: engines[i % engines.length],
+      level: 60,
+      modification: 5,
+      phase: 1 + random(3),
+      location: key,
+      lock: true,
+    }
+    const [four, two] = [sets[i % 6], sets[(i + 1) % 6]]
+    for (let slot = 1; slot <= 6; slot++) disc(slot < 5 ? four : two, slot, key)
+  })
+  for (let i = 0; i < 120; i++)
+    disc(pick(sets), 1 + random(6), '', pick([0, 3, 9, 15, 15, 15]))
+
+  const day = 86400
+  const channel = (type, id, featured, pullsUntilS, pullsUntilA) => ({
+    id,
+    type,
+    scheduleId: id,
+    ...(type !== 1 && { startsAt: now - 15 * day, endsAt: now + 6 * day }),
+    cost: [{ itemId: type === 1 ? 110 : 111, count: 1 }],
+    featuredS: featured,
+    featuredA: [],
+    pullsUntilS,
+    pullsUntilA,
+  })
+  entries.zzz_accountData = {
+    gameVersion: '3.4',
+    updatedAt: now - 1200,
+    interKnotLevel: 60,
+    items: [
+      { id: 10, count: 2_431_880 },
+      { id: 100, count: 3_520 },
+      { id: 110, count: 14 },
+      { id: 111, count: 9 },
+      { id: 112, count: 21 },
+      { id: 501, count: 168, recoveredAt: now - 90 },
+    ],
+    channels: [
+      channel(1, 1001, [], 52, 6),
+      channel(2, 2001, [agentIds.Phoenix].filter(Boolean), 47, 3),
+      channel(3, 3001, [], 61, 8),
+      channel(5, 5001, [], 33, 2),
+    ],
+    agents: agents
+      .filter((key) => agentIds[key])
+      .map((key, i) => ({
+        id: agentIds[key],
+        obtainedAt: now - (400 - i * 12) * day,
+      })),
+  }
+  // IDs grow with time. A guaranteed S-Rank comes at 90 pulls at the latest.
+  const pulls = []
+  for (const [channelType, total] of [
+    [1, 210],
+    [2, 340],
+    [3, 120],
+    [5, 90],
+  ]) {
+    let sinceS = 0
+    for (let i = 0; i < total; i++) {
+      sinceS++
+      const s = sinceS >= 58 + random(30)
+      if (s) sinceS = 0
+      const rank = s ? 4 : i % 10 === 9 ? 3 : 2
+      pulls.push({
+        channelType,
+        rank,
+        itemId: s && channelType < 3 ? agentIds[pick(agents)] : 12000 + rank,
+        time: now - (total - i) * 21_600 - channelType * 60,
+      })
+    }
+  }
+  pulls.sort((a, b) => a.time - b.time)
+  entries.zzz_pullHistory = {
+    channels: [1, 2, 3, 5].map((type) => ({ type, readAt: now - 1200 })),
+    pulls: pulls.map((p, i) =>
+      [1_700_000_000_000 + i, p.channelType, p.itemId, p.rank, p.time].join()
+    ),
+  }
+  return entries
+}
+
+if (import.meta.main) console.log(JSON.stringify(sampleAccount()))

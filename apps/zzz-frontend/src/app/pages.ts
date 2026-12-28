@@ -8,6 +8,8 @@ const imports = {
   '/characters': () => import('@zenless-companion/zzz/page-characters'),
   '/discs': () => import('@zenless-companion/zzz/page-discs'),
   '/optimize': () => import('@zenless-companion/zzz/page-optimize'),
+  '/plan': () => import('@zenless-companion/zzz/page-plan'),
+  '/pulls': () => import('@zenless-companion/zzz/page-pulls'),
   '/settings': async () => {
     const [page] = await Promise.all([
       import('@zenless-companion/zzz/page-settings'),
@@ -15,6 +17,7 @@ const imports = {
     ])
     return page
   },
+  '/squads': () => import('@zenless-companion/zzz/page-squads'),
   '/wengines': () => import('@zenless-companion/zzz/page-wengines'),
 }
 

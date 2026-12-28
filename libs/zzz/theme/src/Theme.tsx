@@ -8,24 +8,24 @@ function color(main: string, light?: string): PaletteColor {
 }
 
 const elementColors = {
-  fire: color('#FF5623', '#FF4000'),
-  ice: color('#95EAE9', '#22D7C1'),
-  electric: color('#0177FF', '#009EFF'),
-  frost: color('#719EF8'),
-  physical: color('#EDCC2C', '#FFCB00'),
-  ether: color('#FE427E', '#FF0068'),
-  wind: color('#74a4ff'),
-  lumiflux: color('#fe9ac9'),
+  fire: color('#d9805f'),
+  ice: color('#9cc7c4'),
+  electric: color('#7fa6cf'),
+  frost: color('#8fa9d6'),
+  physical: color('#cdb766'),
+  ether: color('#d07a97'),
+  wind: color('#93a9d0'),
+  lumiflux: color('#d6a3bc'),
 }
 
 const zzzColors = {
-  contentZzz: color('#2B364D'),
-  mindscapeActive: color('#22D7C1'),
+  contentZzz: color('#35282e'),
+  mindscapeActive: color('#c39a6b'),
   mindscapeInactive: color('#5D5D5D'),
   ...elementColors,
-  rankS: color('#FF9100'),
-  rankA: color('#E900FF'),
-  rankB: color('#14a9fe'),
+  rankS: color('#e0a457'),
+  rankA: color('#c08ad0'),
+  rankB: color('#7fb0d2'),
 }
 
 type ZzzColors = typeof zzzColors
@@ -52,19 +52,25 @@ declare module '@mui/material/SvgIcon' {
   interface SvgIconPropsColorOverrides extends ElementColors {}
 }
 
+const displayFont = '"League Gothic", "Libre Franklin Variable", sans-serif'
+
+// The same values as in the app's styles.css, for what still uses MUI.
 export const theme = createTheme({
   ...commonTheme,
   typography: {
     button: {
       textTransform: 'none',
     },
-    fontFamily: '"Inter Variable", sans-serif',
+    fontFamily: '"Libre Franklin Variable", sans-serif',
+    h1: { fontFamily: displayFont },
+    h2: { fontFamily: displayFont },
+    h3: { fontFamily: displayFont },
   },
   palette: {
     ...commonTheme.palette,
     ...zzzColors,
   },
   shape: {
-    borderRadius: 20,
+    borderRadius: 8,
   },
 })

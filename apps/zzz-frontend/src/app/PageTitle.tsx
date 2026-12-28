@@ -2,7 +2,7 @@ import { agentInAddress } from '@zenless-companion/zzz/util'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatch } from 'react-router-dom'
-import { headerTabs } from './Header'
+import { titledPages } from './Header'
 
 // The Agents' names arrive with the first page that needs them. Until then the
 // title does without, rather than load them a second time.
@@ -16,7 +16,7 @@ export function PageTitle() {
   const { t } = useTranslation('header', withLateNames)
   const { page, '*': rest } = useMatch('/:page/*')?.params ?? {}
   const agent = agentInAddress(rest)
-  const tab = headerTabs.find(({ value }) => value === page)
+  const tab = titledPages.find((name) => name === page)
   const exists =
     agent === undefined ||
     (agent && (page === 'optimize' || page === 'characters'))
@@ -25,7 +25,7 @@ export function PageTitle() {
   if (tab && exists) {
     if (agent && page === 'optimize')
       names.unshift(t(`charNames_gen:${agent}`, { defaultValue: '' }))
-    names.unshift(t(tab.i18Key))
+    names.unshift(t(`tabs.${tab}`))
   }
   const title = names.filter(Boolean).join(' - ')
   useEffect(() => {

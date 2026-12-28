@@ -84,7 +84,7 @@ async function expectNoReload(reload: ReturnType<typeof vi.fn>, earlier = 0) {
 }
 
 function openPage(path: string) {
-  const links = within(screen.getByRole('banner')).getAllByRole('tab')
+  const links = within(screen.getByRole('banner')).getAllByRole('link')
   fireEvent.click(links.find((l) => l.getAttribute('href') === `#/${path}`)!)
 }
 
@@ -571,7 +571,7 @@ describe('App', () => {
         name === 'discs' ? () => 'The discs page' : missingFile()
       )
       await screen.findByText('The discs page')
-      fireEvent.click(screen.getByLabelText('open drawer'))
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
       const menu = await screen.findByRole('dialog')
       fireEvent.click(within(menu).getByText('W-Engines'))
       await waitFor(() => expect(reload).toHaveBeenCalledOnce())

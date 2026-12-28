@@ -177,6 +177,15 @@ function fill(db: ZzzDatabase) {
     collapsedOptCategories: ['disc'],
     keepGear: true,
   })
+  const squadIds = ['Bosses', 'Deleted', 'Rooms'].map((name) =>
+    db.namedSquads.create({ name, agents: ['Anby', 'Billy'], bangboo: 'Snap' })
+  )
+  db.namedSquads.remove(squadIds[1]!)
+  db.namedSquads.move(squadIds[2]!, 0)
+  db.namedSquads.assign(
+    { mode: 'shiyuDefense', period: '62064', room: '62064051' },
+    squadIds[0]
+  )
   db.displayCharacter.set({ sortType: 'name', attribute: ['fire'] })
   db.displayDisc.set({ sortType: 'level', ascending: true })
   db.displayWengine.set({ specialty: ['stun'], showInventory: false })
@@ -219,6 +228,7 @@ const other = {
   ],
   optConfigs: [{ id: 'zzz_optConfig_0', levelLow: 9 }],
   charMetas: [{ id: 'Nicole', description: 'Theirs' }],
+  namedSquads: [{ id: 'zzz_namedSquad_0', name: 'Theirs', agents: ['Nicole'] }],
   dbMeta: { name: 'Uploaded' },
 }
 
@@ -228,6 +238,7 @@ const exportedParts = [
   'discs',
   'wengines',
   'charMetas',
+  'namedSquads',
   'generatedBuildList',
   'optConfigs',
   'teams',
@@ -365,6 +376,10 @@ it.each<[string, (db: ZzzDatabase) => unknown]>([
   [
     'results of no squad',
     (db) => db.generatedBuildList.new({ buildDate: 1, builds: [] }),
+  ],
+  [
+    'a named squad',
+    (db) => db.namedSquads.create({ name: '', agents: [], bangboo: undefined }),
   ],
   ['a disc', (db) => db.discs.new(disc)],
   ['a W-Engine', (db) => db.wengines.new(engine)],

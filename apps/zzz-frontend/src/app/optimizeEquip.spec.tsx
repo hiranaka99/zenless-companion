@@ -14,7 +14,8 @@ import { addDisc, addSearchDiscs } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import * as testUtils from './optimizeTestUtils'
 
-const { confirmEquip, equipName, linkGame, openSetting } = testUtils
+const { confirmEquip, equipName, linkGame, openSetting, openSetupRow } =
+  testUtils
 const { renderOptimize, setupAnby } = testUtils
 
 beforeAll(loadLiveImport)
@@ -438,10 +439,9 @@ it('shows the stats of both discs, and only the slots that change', async () => 
   expect(row.textContent).toMatch(
     /Slot 1.*In the inventory.*2200.*6\.0% \+1.*9\.6% \+1.*Swing Jazz.*Goes to the inventory/
   )
-  const stats = within(row)
-    .getAllByRole('img')
-    .map((image) => image.getAttribute('aria-label'))
-    .filter(Boolean)
+  const stats = row.textContent.match(
+    /HP|ATK|DEF|PEN|CRIT Rate|CRIT DMG|Anomaly Proficiency/g
+  )
   expect(stats).toEqual([
     ...['HP', 'ATK', 'DEF', 'CRIT Rate', 'CRIT DMG'],
     ...['HP', 'PEN', 'Anomaly Proficiency', 'CRIT DMG'],
@@ -449,15 +449,20 @@ it('shows the stats of both discs, and only the slots that change', async () => 
   expect(screen.queryByText(/will have an empty slot/)).toBeNull()
 })
 
-const gearTiles = () => within(screen.getByRole('region', { name: 'Equip' }))
+/** What the Agent wears. Opens the panel with it, if it isn't open. */
+const gearTiles = () => openSetupRow('eq')
 
+/** A click that takes the focus, as in a browser */
+function press(button: HTMLElement) {
+  act(() => button.focus())
+  fireEvent.click(button)
+}
+
+const swapTitle = /^(Choose|Swap) /
 /** Opens the swap dialog of an equipped piece or an empty slot in Setup. */
 async function openSwap(tile: RegExp) {
-  const piece = gearTiles().queryByRole('img', { name: tile })
-  fireEvent.click(
-    piece?.closest('button') ?? gearTiles().getByRole('button', { name: tile })
-  )
-  return within(await screen.findByRole('dialog'))
+  press(gearTiles().getByRole('button', { name: tile }))
+  return within(await screen.findByRole('dialog', { name: swapTitle }))
 }
 
 it('swaps in a disc from another Agent in Setup, names what they have left and gives both their gear back', async () => {
@@ -468,7 +473,7 @@ it('swaps in a disc from another Agent in Setup, names what they have left and g
     location: 'Billy',
   })
   await renderOptimize(database, false)
-  const dialog = await openSwap(/Slot 4|Disc Piece/)
+  const dialog = await openSwap(/slot 4/i)
   fireEvent.click(dialog.getByRole('button', { name: /Astral Voice/ }))
   expect(database.chars.get('Anby')?.equippedDiscs[4]).toBe(theirs)
   const notice = await screen.findByRole('alert')
@@ -478,12 +483,13 @@ it('swaps in a disc from another Agent in Setup, names what they have left and g
   expect(notice.textContent).toContain(
     'Billy now has Swing Jazz · Slot 4 · Lv. 0.'
   )
-  fireEvent.click(within(notice).getByRole('button', { name: 'Undo' }))
+  press(within(notice).getByRole('button', { name: 'Undo' }))
   expect(database.chars.get('Anby')?.equippedDiscs[4]).toBe(own)
   expect(database.chars.get('Billy')?.equippedDiscs[4]).toBe(theirs)
   expect(screen.getByRole('alert').textContent).toBe('Equipment restored.')
-  expect(document.activeElement?.tagName).toBe('BUTTON')
-  expect(gearTiles().getAllByRole('button')).toContain(document.activeElement)
+  expect(document.activeElement).toBe(
+    gearTiles().getByRole('button', { name: /slot 4/i })
+  )
 })
 
 it('keeps the message of a W-Engine swap while its sheet loads, in place of the one of an earlier disc swap', async () => {
@@ -502,14 +508,14 @@ it('keeps the message of a W-Engine swap while its sheet loads, in place of the 
   fireEvent.click(wengines.getByText('Precious Fossilized Core'))
   // The new W-Engine loads its sheet, and the page with it. No other test in
   // this file may load that sheet.
-  expect(screen.queryByRole('region', { name: 'Equip' })).toBeNull()
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
   const text =
     'Precious Fossilized Core moved from Billy to Anby.Billy now has no W-Engine.Undo'
   expect(screen.getByRole('alert').textContent).toBe(text)
   await act(() => vi.dynamicImportSettled())
-  expect(await screen.findByRole('region', { name: 'Equip' })).toBeTruthy()
+  await testUtils.shownAgent('Anby')
   expect(screen.getByRole('alert').textContent).toBe(text)
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  press(screen.getByRole('button', { name: 'Undo' }))
   expect(database.chars.get('Billy')?.equippedWengine).toBe(theirs)
   expect(database.chars.get('Anby')?.equippedWengine).toBe('')
   expect(screen.getByRole('alert').textContent).toBe('Equipment restored.')
@@ -541,7 +547,7 @@ it('undoes taking off a disc by hand', async () => {
   const { database } = setupAnby({})
   const own = addDisc(database, '4', { location: 'Anby' })
   await renderOptimize(database, false)
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: 'Unequip Disc' }))
   expect(database.discs.get(own)?.location).toBe('')
   expect((await screen.findByRole('alert')).textContent).toMatch(
@@ -563,7 +569,7 @@ async function takeFromBilly(
   })
   await prepare(database)
   const view = await renderOptimize(database, false)
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
   expect(await screen.findByRole('button', { name: 'Undo' })).toBeTruthy()
   return { database, own, theirs, view }
@@ -579,7 +585,7 @@ it('gives both Agents their gear back after a lock, but changes nothing once eit
     location: 'Billy',
     lock: true,
   })
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: /Astral Voice/ }))
   let other = ''
   act(() => {
@@ -620,7 +626,7 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
     if (change === 'database slot') view.switchDatabase(setupAnby({}).database)
     if (change === 'lock') setLiveImport(true)
     if (change === 'editor')
-      fireEvent.click(screen.getAllByRole('button', { name: /Anby/ })[1])
+      fireEvent.click(screen.getByRole('button', { name: 'Edit Anby' }))
     if (change === 'piece') {
       act(() => {
         database.discs.remove(theirs)
@@ -638,15 +644,13 @@ it.each(['Agent', 'editor', 'database slot', 'lock', 'piece'] as const)(
 
 it('returns to the slot when the message is closed or dismissed with Escape', async () => {
   await takeFromBilly()
-  const tile = () =>
-    gearTiles()
-      .getByRole('img', { name: /Disc Piece/ })
-      .closest('button')
+  const tile = () => gearTiles().getByRole('button', { name: /slot 4/i })
   act(() => screen.getByRole('button', { name: 'Undo' }).focus())
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   expect(screen.queryByRole('alert')).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Gear' })).toBeTruthy()
   expect(document.activeElement).toBe(tile())
-  const swap = await openSwap(/Disc Piece/)
+  const swap = await openSwap(/slot 4/i)
   fireEvent.click(swap.getByRole('button', { name: /Swing Jazz/ }))
   const close = within(await screen.findByRole('alert')).getByRole('button', {
     name: 'Close',
@@ -1314,8 +1318,8 @@ async function ownPage(key: CharacterKey) {
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   if (key !== 'Anby') await testUtils.switchAgent('Anby', key)
   // The sheets of an Agent who is open for the first time hide the page.
+  await testUtils.shownAgent(key)
   const value = await waitFor(() => {
-    expect(screen.getByRole('button', { name: key })).toBeTruthy()
     return number(
       within(
         screen.getByRole('group', { name: 'Target with equipped gear' })

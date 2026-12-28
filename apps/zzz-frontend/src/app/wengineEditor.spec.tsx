@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageWengine from '@zenless-companion/zzz/page-wengines'
@@ -595,6 +595,12 @@ it('saves edits to the same copy and reopens with the saved level, phase, lock a
   expect(db.wengines.get(id)).toEqual(original)
   fireEvent.click(editor.getByRole('button', { name: 'Phase 1' }))
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Phase 2' }))
+  // The focus goes back a moment later, which would close another list.
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      editor.getByRole('button', { name: 'Phase 2' })
+    )
+  )
   fireEvent.click(
     editor.getByRole('button', { name: 'Lock W-Engine', pressed: false })
   )

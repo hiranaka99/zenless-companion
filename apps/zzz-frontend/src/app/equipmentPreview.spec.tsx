@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import type {
   CharacterKey,
@@ -8,7 +8,7 @@ import type {
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { renderOptimize } from './optimizeTestUtils'
+import { openSetting, renderOptimize } from './optimizeTestUtils'
 import { watchGearCards } from './watchElements'
 
 vi.mock('react/jsx-dev-runtime', async (original) =>
@@ -38,11 +38,8 @@ function setup(main: CharacterKey, teammate: CharacterKey) {
 }
 
 /** Opens a dialog, and reads the bonuses on one of its cards */
-async function openPreview(name: RegExp, title: string, showAll: boolean) {
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name }))
-  })
-  const dialog = within(screen.getByRole('dialog'))
+async function openPreview(setting: string, title: string, showAll: boolean) {
+  const dialog = await openSetting(setting)
   // Without waiting: the page has loaded the squad's sheets, so opening the set
   // effects suspends nothing
   if (showAll)
@@ -72,7 +69,7 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
   saveSetting('Lucia', 'WhiteWaterBallad', 'activateExtendVeil', 1)
   await renderOptimize(database)
   const { card, rows } = await openPreview(
-    /^Set conditionals/,
+    'Set conditionals',
     'White Water Ballad',
     true
   )
@@ -107,11 +104,7 @@ it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', asyn
   database.wengines.new({ ...initialWengine('JoyauDore'), location: 'Velina' })
   saveSetting('Velina', 'JoyauDore', 'windExSpecialUsed', 2)
   await renderOptimize(database)
-  const { rows } = await openPreview(
-    /^W-Engine filters and conditionals/,
-    'Joyau Dore',
-    false
-  )
+  const { rows } = await openPreview('W-Engine', 'Joyau Dore', false)
   const passive = expect.stringMatching(/^Anomaly Proficiency ?70/)
   // Velina's copy is hers alone
   await waitFor(() => expect(rows()).toEqual([passive]))
@@ -128,8 +121,8 @@ it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', asyn
 })
 
 it.each([
-  ['set effects', /^Set conditionals/, 'White Water Ballad', true],
-  ['W-Engine', /^W-Engine filters/, 'Starlight Engine', false],
+  ['set effects', 'Set conditionals', 'White Water Ballad', true],
+  ['W-Engine', 'W-Engine', 'Starlight Engine', false],
 ] as const)(
   'leaves the other %s cards alone on switching one effect',
   async (_, name, title, showAll) => {

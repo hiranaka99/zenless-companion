@@ -51,6 +51,12 @@ export function NoticeSnackbar({
       onClose={(_, reason) => {
         if (reason !== 'clickaway') onClose(reason)
       }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        // Snackbar ignores an Escape that a panel or tooltip has handled too.
+        event.stopPropagation()
+        onClose('escapeKeyDown')
+      }}
     >
       <Notice
         {...notice}

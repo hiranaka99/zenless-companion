@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { otherBangbooIcon } from '@zenless-companion/zzz/assets/bangboos'
 import type { Pull } from '@zenless-companion/zzz/db'
 import { pullItem } from './items'
 import {
@@ -255,14 +256,24 @@ describe('pullItem', () => {
     expect(types).toEqual(['agent', 'wengine', 'bangboo', 'item', 'item'])
   })
 
+  const read = (path: string) =>
+    JSON.parse(readFileSync(join(__dirname, path), 'utf8'))
+  const { bangboo } = read(
+    '../../localization/assets/locales/en/page_pulls.json'
+  )
+
   test('has the Bangboo names of the game data', () => {
-    const read = (path: string) =>
-      JSON.parse(readFileSync(join(__dirname, path), 'utf8'))
-    const { bangboo } = read(
-      '../../localization/assets/locales/en/page_pulls.json'
-    )
     const rows = read('../../dm/HakushinData/bangboo.json')
     for (const [id, name] of Object.entries(bangboo))
       expect(rows[id].EN, id).toBe(name)
+  })
+
+  test('has a picture of every Bangboo that it names', () => {
+    for (const id of Object.keys(bangboo)) {
+      const item = pullItem(Number(id))
+      const hasKey = item.kind === 'bangboo' && !!item.key
+      // One with a key has its picture there, so it needs no second one.
+      expect(!!otherBangbooIcon(id), id).toBe(!hasKey)
+    }
   })
 })

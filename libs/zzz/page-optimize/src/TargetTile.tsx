@@ -1,4 +1,3 @@
-import { valueString } from '@zenless-companion/common/util'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import {
   OptTargetLabel,
@@ -14,6 +13,7 @@ import { cn } from 'cn'
 import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'
+import { groupedValue } from './Optimize/format'
 import { EquippedSecondStat } from './Optimize/SecondStat'
 import { useTargetName } from './OptTargetRow/useTargetHits'
 import {
@@ -85,7 +85,7 @@ export function TargetTile() {
           data-slot="target-value"
           className="font-display font-normal text-4xl text-heading leading-tight"
         >
-          {valueString(value, targetUnit(resolved))}
+          {groupedValue(value, targetUnit(resolved))}
         </strong>
         <span>{t([targetMetricKey(resolved), 'unknownMetric'])}</span>
         {change && (

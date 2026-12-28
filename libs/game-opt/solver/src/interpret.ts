@@ -3,7 +3,7 @@ import {
   calculation,
   type NumTagFree,
   traverse,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { BuildResult, Candidate, Different } from './common.js'
 
 /** Walk a small Cartesian product without generating code or packing columns. */

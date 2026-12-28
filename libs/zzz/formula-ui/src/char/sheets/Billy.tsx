@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Billy from '@genshin-optimizer/zzz/formula/meta/char/Billy'
-import dm from '@genshin-optimizer/zzz/stats/char/Billy'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Billy from '@zenless-companion/zzz/formula/meta/char/Billy'
+import dm from '@zenless-companion/zzz/stats/char/Billy'
 import { fieldForBuff, st, trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 

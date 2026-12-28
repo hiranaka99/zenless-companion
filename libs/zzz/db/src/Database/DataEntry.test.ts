@@ -1,4 +1,4 @@
-import { DBLocalStorage } from '@genshin-optimizer/common/database'
+import { DBLocalStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from './Database'
 
 const dbStorage = new DBLocalStorage(localStorage)

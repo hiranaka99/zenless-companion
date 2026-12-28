@@ -2,7 +2,7 @@ import type {
   BangbooKey,
   CharacterKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 
 type Pending = Promise<unknown> | undefined
 type TeamLoader = (

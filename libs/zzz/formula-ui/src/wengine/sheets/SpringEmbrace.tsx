@@ -1,5 +1,5 @@
-import * as SpringEmbrace from '@genshin-optimizer/zzz/formula/meta/wengine/SpringEmbrace'
-import dm from '@genshin-optimizer/zzz/stats/wengine/SpringEmbrace'
+import * as SpringEmbrace from '@zenless-companion/zzz/formula/meta/wengine/SpringEmbrace'
+import dm from '@zenless-companion/zzz/stats/wengine/SpringEmbrace'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

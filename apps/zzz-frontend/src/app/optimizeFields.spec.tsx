@@ -1,20 +1,20 @@
+import { ThemeProvider } from '@mui/material'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import {
   CustomNumberInput,
   NumberInputLazy,
   TextFieldLazy,
-} from '@genshin-optimizer/common/ui'
-import { Calculator, indexFormulas } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+} from '@zenless-companion/common/ui'
+import { Calculator, indexFormulas } from '@zenless-companion/game-opt/engine'
+import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
   ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { compileTagMapKeys, constant } from '@genshin-optimizer/pando/engine'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+} from '@zenless-companion/game-opt/sheet-ui'
+import { compileTagMapKeys, constant } from '@zenless-companion/pando/engine'
+import { theme } from '@zenless-companion/zzz/theme'
 import { type PropsWithChildren, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'

@@ -1,4 +1,4 @@
-import * as StreetSuperstar from '@genshin-optimizer/zzz/formula/meta/wengine/StreetSuperstar'
+import * as StreetSuperstar from '@zenless-companion/zzz/formula/meta/wengine/StreetSuperstar'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

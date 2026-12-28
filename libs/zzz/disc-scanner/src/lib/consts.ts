@@ -1,4 +1,4 @@
-import type { Color } from '@genshin-optimizer/common/img-util'
+import type { Color } from '@zenless-companion/common/img-util'
 
 export const greyBorderColor: Color = {
   r: 55,

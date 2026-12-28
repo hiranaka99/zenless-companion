@@ -1,21 +1,21 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { teamCharacterKeys } from '@genshin-optimizer/zzz/db'
+import CheckIcon from '@mui/icons-material/Check'
+import { Box, Button, DialogContent, Stack, Typography } from '@mui/material'
+import { valueString } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { teamCharacterKeys } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
-import { OptTargetLabel, targetUnit } from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/db-ui'
+import { OptTargetLabel, targetUnit } from '@zenless-companion/zzz/formula-ui'
 import {
   AgentTargetProvider,
   type AgentTargetState,
   TargetMetric,
   useAgentTargets,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { OptimizeLink } from '@genshin-optimizer/zzz/ui/character'
-import CheckIcon from '@mui/icons-material/Check'
-import { Box, Button, DialogContent, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
+import { OptimizeLink } from '@zenless-companion/zzz/ui/character'
 import { Suspense, useContext, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { focusTargetButton } from '../optimizeSections'

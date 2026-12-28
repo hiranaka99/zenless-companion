@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ICachedCharacter } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import { initialCharacterData } from './DataManagers/CharacterDataManager'

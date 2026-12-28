@@ -1,9 +1,9 @@
+import { CardContent, Stack, Typography } from '@mui/material'
 import {
   type Document,
   DocumentDisplay,
   type UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { CardContent, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/game-opt/sheet-ui'
 
 type DocumentStackProps = {
   documents: Document[]

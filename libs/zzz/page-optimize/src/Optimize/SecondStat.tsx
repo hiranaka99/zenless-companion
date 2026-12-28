@@ -1,9 +1,11 @@
-import { CardThemed, DropdownButton } from '@genshin-optimizer/common/ui'
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
+import LowPriorityIcon from '@mui/icons-material/LowPriority'
+import { Box, CardContent, Divider, MenuItem, Typography } from '@mui/material'
+import { CardThemed, DropdownButton } from '@zenless-companion/common/ui'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
 import {
   type CharacterKey,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   getSecondStat,
   newStatFilterTag,
@@ -12,17 +14,15 @@ import {
   StatFilterTagToTag,
   statFilterStatKeys,
   statFilterStatQtKeys,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { Read } from '@genshin-optimizer/zzz/formula'
-import { useEquippedValue } from '@genshin-optimizer/zzz/formula-ui'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import LowPriorityIcon from '@mui/icons-material/LowPriority'
-import { Box, CardContent, Divider, MenuItem, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { Read } from '@zenless-companion/zzz/formula'
+import { useEquippedValue } from '@zenless-companion/zzz/formula-ui'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { useContext, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'

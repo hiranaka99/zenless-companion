@@ -1,5 +1,5 @@
-import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
-import * as FreedomBlues from '@genshin-optimizer/zzz/formula/meta/disc/FreedomBlues'
+import { allAttributeAnomalyKeys } from '@zenless-companion/zzz/consts'
+import * as FreedomBlues from '@zenless-companion/zzz/formula/meta/disc/FreedomBlues'
 import { trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

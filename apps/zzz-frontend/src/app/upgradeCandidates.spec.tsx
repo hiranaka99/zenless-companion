@@ -1,16 +1,16 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type ICachedDisc,
   importZOOD,
   initialWengine,
   type OptConfig,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { enemyAttributes, getEnemy } from '@genshin-optimizer/zzz/stats/enemies'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import { enemyAttributes, getEnemy } from '@zenless-companion/zzz/stats/enemies'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import { enemyRow, heavyStriker } from './enemyPickerTestUtils'
 import { addDisc } from './gearTestUtils'

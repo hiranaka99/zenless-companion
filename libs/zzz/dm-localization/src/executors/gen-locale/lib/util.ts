@@ -1,4 +1,4 @@
-import { getTooltipJSONData } from '@genshin-optimizer/zzz/dm'
+import { getTooltipJSONData } from '@zenless-companion/zzz/dm'
 
 export function processText(text: string, inTooltip = false) {
   const processedText = text

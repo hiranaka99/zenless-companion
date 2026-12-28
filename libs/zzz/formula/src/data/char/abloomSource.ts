@@ -1,4 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   cmpEq,
   cmpGT,
@@ -8,12 +8,12 @@ import {
   prod,
   type StrNode,
   tag,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   type AttributeAnomalyKey,
   allAttributeAnomalyKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type { Calculator } from '../../calculator'
 import { type FormulaRef, parseCombinedAbloomTarget } from '../../persistence'
 import { anomalyEffectMult } from '../common/anomaly'

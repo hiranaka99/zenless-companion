@@ -1,5 +1,5 @@
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
 import type { SvgIconProps } from '@mui/material'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   Slot1Icon,
   Slot2Icon,

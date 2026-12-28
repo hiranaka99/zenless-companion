@@ -1,7 +1,7 @@
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import GitHub from '@mui/icons-material/GitHub'
 import InsertLink from '@mui/icons-material/InsertLink'
 import { Button, CardContent, CardHeader, Typography } from '@mui/material'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { useTranslation } from 'react-i18next'
 
 export default function QuickLinksCard() {

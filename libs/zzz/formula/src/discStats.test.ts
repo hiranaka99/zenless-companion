@@ -1,4 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscMainStatKeys,
   allDiscSlotKeys,
@@ -9,8 +9,8 @@ import {
   type DiscSubStatKey,
   discMaxLevel,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import { getStatFromStatKey, own } from './data/util'
 import {
   discsToTagMapNodeEntries,

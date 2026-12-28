@@ -1,5 +1,5 @@
-import * as BlazingLaurel from '@genshin-optimizer/zzz/formula/meta/wengine/BlazingLaurel'
-import dm from '@genshin-optimizer/zzz/stats/wengine/BlazingLaurel'
+import * as BlazingLaurel from '@zenless-companion/zzz/formula/meta/wengine/BlazingLaurel'
+import dm from '@zenless-companion/zzz/stats/wengine/BlazingLaurel'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

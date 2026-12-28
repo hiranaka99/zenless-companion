@@ -1,4 +1,4 @@
-import { isOutdated } from '@genshin-optimizer/zzz/db/outdated'
+import { isOutdated } from '@zenless-companion/zzz/db/outdated'
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import Backend, { type HttpBackendOptions } from 'i18next-http-backend'

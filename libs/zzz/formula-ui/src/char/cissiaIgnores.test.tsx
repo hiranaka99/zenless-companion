@@ -1,4 +1,4 @@
-import { ownBuff } from '@genshin-optimizer/zzz/formula'
+import { ownBuff } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import { renderSheet, rows, setupSheets } from './sheetTestUtils'
 

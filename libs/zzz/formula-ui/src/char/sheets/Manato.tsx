@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Manato from '@genshin-optimizer/zzz/formula/meta/char/Manato'
-import dm from '@genshin-optimizer/zzz/stats/char/Manato'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Manato from '@zenless-companion/zzz/formula/meta/char/Manato'
+import dm from '@zenless-companion/zzz/stats/char/Manato'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

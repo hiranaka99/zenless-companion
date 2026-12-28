@@ -5,7 +5,7 @@ import {
   sum,
   sumfrac,
   tag,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { DmgTag } from '../util'
 import {
   customAnomalyBuildup,

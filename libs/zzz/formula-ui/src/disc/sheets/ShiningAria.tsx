@@ -1,4 +1,4 @@
-import * as ShiningAria from '@genshin-optimizer/zzz/formula/meta/disc/ShiningAria'
+import * as ShiningAria from '@zenless-companion/zzz/formula/meta/disc/ShiningAria'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

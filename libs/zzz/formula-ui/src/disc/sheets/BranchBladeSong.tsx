@@ -1,4 +1,4 @@
-import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
+import * as BranchBladeSong from '@zenless-companion/zzz/formula/meta/disc/BranchBladeSong'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

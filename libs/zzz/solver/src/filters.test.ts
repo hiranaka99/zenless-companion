@@ -1,6 +1,6 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { expect, test } from 'vitest'
 import { rainbowFilter, setsInBuilds } from './filters'
 

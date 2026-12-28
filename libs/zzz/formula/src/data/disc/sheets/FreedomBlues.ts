@@ -1,6 +1,6 @@
-import { stackToken } from '@genshin-optimizer/game-opt/engine'
-import { cmpEq, cmpGE } from '@genshin-optimizer/pando/engine'
-import { allAttributeAnomalyKeys } from '@genshin-optimizer/zzz/consts'
+import { stackToken } from '@zenless-companion/game-opt/engine'
+import { cmpEq, cmpGE } from '@zenless-companion/pando/engine'
+import { allAttributeAnomalyKeys } from '@zenless-companion/zzz/consts'
 import {
   allBoolConditionals,
   enemyDebuff,

@@ -1,7 +1,7 @@
-import type { CandidateGroup } from '@genshin-optimizer/game-opt/solver'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { OptConfig } from '@genshin-optimizer/zzz/db'
+import type { CandidateGroup } from '@zenless-companion/game-opt/solver'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
+import { allDiscSetKeys, allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import type { OptConfig } from '@zenless-companion/zzz/db'
 import type { OptimizeRequestArgs } from './config'
 
 export function rainbowFilter({

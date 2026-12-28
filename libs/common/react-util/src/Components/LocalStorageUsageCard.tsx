@@ -1,5 +1,3 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { objMap } from '@genshin-optimizer/common/util'
 import SdStorage from '@mui/icons-material/SdStorage'
 import {
   Alert,
@@ -16,6 +14,8 @@ import {
   Typography,
   tableCellClasses,
 } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { objMap } from '@zenless-companion/common/util'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

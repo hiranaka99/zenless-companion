@@ -1,4 +1,4 @@
-import { cmpGE, prod, read, sum } from '@genshin-optimizer/pando/engine'
+import { cmpGE, prod, read, sum } from '@zenless-companion/pando/engine'
 import { buildCount } from './common.js'
 import { splitSubwork } from './split.js'
 import { type Subwork, Worker } from './worker.js'

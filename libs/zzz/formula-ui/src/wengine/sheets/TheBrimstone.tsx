@@ -1,5 +1,5 @@
-import * as TheBrimstone from '@genshin-optimizer/zzz/formula/meta/wengine/TheBrimstone'
-import dm from '@genshin-optimizer/zzz/stats/wengine/TheBrimstone'
+import * as TheBrimstone from '@zenless-companion/zzz/formula/meta/wengine/TheBrimstone'
+import dm from '@zenless-companion/zzz/stats/wengine/TheBrimstone'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

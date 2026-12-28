@@ -1,9 +1,9 @@
-import { isDamageRef, withDim } from '@genshin-optimizer/zzz/formula'
+import { ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { isDamageRef, withDim } from '@zenless-companion/zzz/formula'
 import {
   type ResolvedTargetHit,
   useEquippedValue,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { ToggleButton, ToggleButtonGroup } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import type { ChangeHit } from './useTargetHits'
 

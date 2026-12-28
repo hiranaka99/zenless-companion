@@ -1,5 +1,5 @@
 {
-  "name": "@genshin-optimizer/common/react-util",
+  "name": "@zenless-companion/common/react-util",
   "sideEffects": false,
   "version": "0.0.1",
   "exports": {

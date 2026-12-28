@@ -1,10 +1,12 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { ThemeProvider } from '@mui/material'
+import { render, screen } from '@testing-library/react'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   CharacterContext,
   DatabaseContext,
@@ -12,17 +14,15 @@ import {
   useTargetSetting,
   useTeam,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   CharCalcProvider,
   ResolvedOptTargetProvider,
   useEquippedOptTargetValue,
   useSetConditionals,
   WengineSheetDisplay,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { render, screen } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula-ui'
+import { theme } from '@zenless-companion/zzz/theme'
 import { Suspense, useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'

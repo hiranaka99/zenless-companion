@@ -1,12 +1,3 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import {
-  HitStunned,
-  OptTargetDebugHelp,
-  TargetHitLabel,
-  useResolvedOptTarget,
-  useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
@@ -18,6 +9,15 @@ import {
   Skeleton,
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  HitStunned,
+  OptTargetDebugHelp,
+  TargetHitLabel,
+  useResolvedOptTarget,
+  useSetupOwner,
+} from '@zenless-companion/zzz/formula-ui'
 import {
   Fragment,
   type Ref,

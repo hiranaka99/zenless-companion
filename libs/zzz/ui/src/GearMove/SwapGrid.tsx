@@ -1,7 +1,7 @@
-import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
-import { CardThemed, useInfScroll } from '@genshin-optimizer/common/ui'
 import RemoveCircleIcon from '@mui/icons-material/RemoveCircle'
 import { CardActionArea, Grid, Skeleton, Typography } from '@mui/material'
+import { useMediaQueryUp } from '@zenless-companion/common/react-util'
+import { CardThemed, useInfScroll } from '@zenless-companion/common/ui'
 import { type ReactNode, useCallback } from 'react'
 import { flushSync } from 'react-dom'
 

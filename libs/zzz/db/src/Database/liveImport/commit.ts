@@ -1,4 +1,4 @@
-import { compressToB64Gzip } from '@genshin-optimizer/common/util'
+import { compressToB64Gzip } from '@zenless-companion/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
 import { restoreEntry, rollback, writeEntry } from '../storageWrites'

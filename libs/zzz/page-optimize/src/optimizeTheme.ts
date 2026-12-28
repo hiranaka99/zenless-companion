@@ -1,5 +1,5 @@
-import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
 import { lighten, type Theme } from '@mui/material'
+import { allAttributeKeys } from '@zenless-companion/zzz/consts'
 
 export const activeColor = (theme: Theme) =>
   lighten(theme.palette.primary.main, 0.4)

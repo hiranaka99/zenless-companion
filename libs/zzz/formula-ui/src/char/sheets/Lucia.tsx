@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Lucia from '@genshin-optimizer/zzz/formula/meta/char/Lucia'
-import dm from '@genshin-optimizer/zzz/stats/char/Lucia'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Lucia from '@zenless-companion/zzz/formula/meta/char/Lucia'
+import dm from '@zenless-companion/zzz/stats/char/Lucia'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

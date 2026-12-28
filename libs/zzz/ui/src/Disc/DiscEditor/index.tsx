@@ -1,4 +1,4 @@
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { lazy, Suspense, useDeferredValue, useEffect, useRef } from 'react'
 
 export * from './DiscEditorSnackbarContext'

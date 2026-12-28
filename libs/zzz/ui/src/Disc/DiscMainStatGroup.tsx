@@ -1,15 +1,15 @@
-import { BootstrapTooltip } from '@genshin-optimizer/common/ui'
-import { getUnitStr } from '@genshin-optimizer/common/util'
+import { Box, Button } from '@mui/material'
+import { BootstrapTooltip } from '@zenless-companion/common/ui'
+import { getUnitStr } from '@zenless-companion/common/util'
 import type {
   DiscMainStatKey,
   DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   discSlotToMainStatKeys,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
-import { Box, Button } from '@mui/material'
+} from '@zenless-companion/zzz/consts'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { useTranslation } from 'react-i18next'
 
 export function DiscMainStatGroup({

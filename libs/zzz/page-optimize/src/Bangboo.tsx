@@ -1,27 +1,27 @@
+import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   CardThemed,
   ImgIcon,
   NumberInputLazy,
-} from '@genshin-optimizer/common/ui'
-import { bangbooAsset } from '@genshin-optimizer/zzz/assets/bangboos'
+} from '@zenless-companion/common/ui'
+import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
 import {
   allBangbooLevelKeys,
   type BangbooKey,
   bangbooMaxLevels,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { TeamBangboo } from '@genshin-optimizer/zzz/db'
-import { teamCharacterKeys } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { TeamBangboo } from '@zenless-companion/zzz/db'
+import { teamCharacterKeys } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
-import { bangbooReach } from '@genshin-optimizer/zzz/formula'
-import { BangbooSheetDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
-import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
-import { Box, Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { bangbooReach } from '@zenless-companion/zzz/formula'
+import { BangbooSheetDisplay } from '@zenless-companion/zzz/formula-ui'
+import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
+import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BangbooPicker } from './BangbooPicker'

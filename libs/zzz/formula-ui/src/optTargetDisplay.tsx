@@ -1,25 +1,25 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import type { Read } from '@genshin-optimizer/game-opt/engine'
-import { useSetDebugTarget } from '@genshin-optimizer/game-opt/formula-ui'
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
+import HelpIcon from '@mui/icons-material/Help'
+import { Box, Typography, useTheme } from '@mui/material'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { shouldShowDevComponents } from '@zenless-companion/common/util'
+import type { Read } from '@zenless-companion/game-opt/engine'
+import { useSetDebugTarget } from '@zenless-companion/game-opt/formula-ui'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
   type CharacterKey,
   elementalData,
   isSkillKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   Calculator,
   FormulaRef,
   Tag,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   isGenericDmgInstName,
   isMember,
   lookupFormulaRef,
-} from '@genshin-optimizer/zzz/formula'
-import HelpIcon from '@mui/icons-material/Help'
-import { Box, Typography, useTheme } from '@mui/material'
+} from '@zenless-companion/zzz/formula'
 import { memo, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'

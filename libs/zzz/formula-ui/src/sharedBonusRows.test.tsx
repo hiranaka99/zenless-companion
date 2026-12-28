@@ -1,16 +1,16 @@
+import { render, waitFor } from '@testing-library/react'
 import type {
   CharacterKey,
   DiscSetKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { TagMapNodeEntries } from '@zenless-companion/zzz/formula'
 import {
   conditionalEntries,
   discTagMapNodeEntries,
   ownBuff,
   wengineTagMapNodeEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { render, waitFor } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Sheet, setupSheets } from './char/sheetTestUtils'
 import { DiscSheetDisplay } from './disc/components'

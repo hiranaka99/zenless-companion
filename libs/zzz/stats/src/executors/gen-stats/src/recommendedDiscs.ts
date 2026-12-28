@@ -2,12 +2,12 @@ import {
   type CharacterKey,
   type DiscMainStatKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   discMainStatIdMap,
   type FairyRecommend,
   getDiscIds,
-} from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/dm'
 import type { RecommendedDiscs } from '../../../recommendedDiscs'
 
 /**

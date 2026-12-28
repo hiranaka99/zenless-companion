@@ -4,13 +4,13 @@ import {
   missingTargetHits,
   type TargetHit,
   type Team,
-} from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db'
+import { useDatabaseContext, useTeamSlice } from '@zenless-companion/zzz/db-ui'
 import {
   useEquippedHitValues,
   useResolvedOptTarget,
   useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 
 /**
  * How many of several saved hits the page has to leave out: they no longer

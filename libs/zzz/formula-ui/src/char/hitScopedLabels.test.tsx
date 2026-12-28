@@ -1,15 +1,15 @@
-import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
-import { isTagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { AnyNode } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import type { Document, Field } from '@zenless-companion/game-opt/sheet-ui'
+import { isTagField } from '@zenless-companion/game-opt/sheet-ui'
+import type { AnyNode } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import {
   conditionalEntries,
   loadedSheetEntries,
   registeredBuffName,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+} from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { expect, it } from 'vitest'
 import { isTagTitleElement } from '../components/TagTitle'
 import type { Setup } from '../formulaTestUtils'

@@ -1,6 +1,6 @@
-import { cmpGE, subscript } from '@genshin-optimizer/pando/engine'
-import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/bangboo/BiggestFan'
+import { cmpGE, subscript } from '@zenless-companion/pando/engine'
+import type { BangbooKey } from '@zenless-companion/zzz/consts'
+import dm from '@zenless-companion/zzz/stats/bangboo/BiggestFan'
 import { own, ownBuff, register, registerBuff } from '../../util'
 
 const key: BangbooKey = 'BiggestFan'

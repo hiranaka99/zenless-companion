@@ -1,5 +1,5 @@
-import * as RadiowaveJourney from '@genshin-optimizer/zzz/formula/meta/wengine/RadiowaveJourney'
-import dm from '@genshin-optimizer/zzz/stats/wengine/RadiowaveJourney'
+import * as RadiowaveJourney from '@zenless-companion/zzz/formula/meta/wengine/RadiowaveJourney'
+import dm from '@zenless-companion/zzz/stats/wengine/RadiowaveJourney'
 import { durationField, fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

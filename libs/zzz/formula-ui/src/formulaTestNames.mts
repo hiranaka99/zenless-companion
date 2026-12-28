@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { i18n } from '@zenless-companion/zzz/i18n'
 
 const names = import.meta.glob<object>(
   [

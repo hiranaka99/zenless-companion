@@ -1,4 +1,4 @@
-import * as PufferElectro from '@genshin-optimizer/zzz/formula/meta/disc/PufferElectro'
+import * as PufferElectro from '@zenless-companion/zzz/formula/meta/disc/PufferElectro'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

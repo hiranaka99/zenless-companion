@@ -2,14 +2,14 @@ import {
   createTestDBStorage,
   createTestSandboxStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'

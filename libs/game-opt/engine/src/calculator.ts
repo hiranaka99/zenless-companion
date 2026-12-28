@@ -1,4 +1,4 @@
-import { assertUnreachable } from '@genshin-optimizer/common/util'
+import { assertUnreachable } from '@zenless-companion/common/util'
 import type {
   AnyNode,
   CalcOperands,
@@ -8,14 +8,14 @@ import type {
   TagCache,
   TagMapEntries,
   TagMapEntry,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   Calculator as BaseCalculator,
   calculation,
   read,
   TagMapKeys,
   TagMapSubsetValues,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { Member, Read, Sheet, Tag } from './read'
 import { reader } from './read'
 import { TraceCalculator, type TraceStat } from './trace'

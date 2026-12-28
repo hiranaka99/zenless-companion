@@ -1,20 +1,20 @@
-import type { CardBackgroundColor } from '@genshin-optimizer/common/ui'
+import CheckBoxIcon from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
+import { Box, Button, MenuItem, Slider, Stack, Typography } from '@mui/material'
+import type { SliderOwnProps } from '@mui/material/Slider'
+import type { CardBackgroundColor } from '@zenless-companion/common/ui'
 import {
   CardThemed,
   DropdownButton,
   NumberInputLazy,
   SqBadge,
   usePrev,
-} from '@genshin-optimizer/common/ui'
+} from '@zenless-companion/common/ui'
 import type {
   IListConditionalData,
   INumConditionalData,
-} from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import { Box, Button, MenuItem, Slider, Stack, Typography } from '@mui/material'
-import type { SliderOwnProps } from '@mui/material/Slider'
+} from '@zenless-companion/game-opt/engine'
+import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import type { ReactNode } from 'react'
 import { memo, use, useContext, useId, useMemo, useState } from 'react'
 import {

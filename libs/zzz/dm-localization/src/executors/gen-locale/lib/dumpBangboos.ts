@@ -1,9 +1,9 @@
-import { dumpFile } from '@genshin-optimizer/common/pipeline'
-import { objMap } from '@genshin-optimizer/common/util'
+import { dumpFile } from '@zenless-companion/common/pipeline'
+import { objMap } from '@zenless-companion/common/util'
 import {
   type BangbooData,
   getBangbooDetailedJSONData,
-} from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/dm'
 import { processText } from './util'
 
 const skill = (levels: BangbooData['activeSkill']) => ({

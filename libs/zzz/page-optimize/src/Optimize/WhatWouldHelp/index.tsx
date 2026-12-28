@@ -1,5 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { useCharacterContext, useTeam } from '@genshin-optimizer/zzz/db-ui'
+import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates'
+import { Box, LinearProgress, Stack, Typography } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { useCharacterContext, useTeam } from '@zenless-companion/zzz/db-ui'
 import {
   type AgentSetup,
   SetupOwnerTag,
@@ -8,13 +10,11 @@ import {
   useEquippedOptTargetValue,
   useResolvedOptTarget,
   useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import {
   UpgradeBasis,
   useAgentSetup,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import TipsAndUpdatesIcon from '@mui/icons-material/TipsAndUpdates'
-import { Box, LinearProgress, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'

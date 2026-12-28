@@ -2,7 +2,7 @@
 import {
   WorkerLoadError,
   workerErrorReason,
-} from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/util'
 import type { Block } from 'tesseract.js'
 import workerPath from 'tesseract.js/dist/worker.min.js?url'
 

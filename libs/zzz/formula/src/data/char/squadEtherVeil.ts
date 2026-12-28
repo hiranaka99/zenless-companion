@@ -1,5 +1,5 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { max } from '@genshin-optimizer/pando/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
+import { max } from '@zenless-companion/pando/engine'
 import { delusionRepriseOn } from './delusionReprise'
 import { anyEtherVeilOn } from './etherVeil'
 import { wellspringOn } from './wellspring'

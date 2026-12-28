@@ -1,6 +1,6 @@
-import { type StatKey, statKeyTextMap } from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { Tooltip, Typography } from '@mui/material'
+import { type StatKey, statKeyTextMap } from '@zenless-companion/zzz/consts'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 
 /**
  * The visible name for a `NamedStatIcon`, once the nearest container

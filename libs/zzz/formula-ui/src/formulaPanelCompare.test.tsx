@@ -1,15 +1,15 @@
-import { Calculator } from '@genshin-optimizer/game-opt/engine'
-import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { prod } from '@genshin-optimizer/pando/engine'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
+import { act, fireEvent, within } from '@testing-library/react'
+import { Calculator } from '@zenless-companion/game-opt/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
+import { prod } from '@zenless-companion/pando/engine'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
+import type { TagMapNodeEntries } from '@zenless-companion/zzz/formula'
 import {
   discTagMapNodeEntries,
   own,
   ownBuff,
   wengineTagMapNodeEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { act, fireEvent, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { addSourceNames, linesOf, openPanel, rowsIn } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'

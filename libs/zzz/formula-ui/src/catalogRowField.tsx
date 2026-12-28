@@ -1,5 +1,5 @@
-import type { Field } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { SkillKey } from '@genshin-optimizer/zzz/consts'
+import type { Field } from '@zenless-companion/game-opt/sheet-ui'
+import type { SkillKey } from '@zenless-companion/zzz/consts'
 import type { CatalogJoinedRow } from './catalogListing'
 import { TagTitle } from './components/TagTitle'
 import { dimLabel } from './dimLabels'

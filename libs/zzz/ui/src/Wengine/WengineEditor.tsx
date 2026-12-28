@@ -1,16 +1,3 @@
-import { CardThemed, ImgIcon, ModalWrapper } from '@genshin-optimizer/common/ui'
-import { shallowCompareObj } from '@genshin-optimizer/common/util'
-import { FieldDisplayList } from '@genshin-optimizer/game-opt/sheet-ui'
-import { rarityDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
-import { type LocationKey, maxLevel } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
-import {
-  getWengineStat,
-  getWengineStats,
-} from '@genshin-optimizer/zzz/stats/wengine'
 import CloseIcon from '@mui/icons-material/Close'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import Lock from '@mui/icons-material/Lock'
@@ -26,6 +13,19 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
+import { CardThemed, ImgIcon, ModalWrapper } from '@zenless-companion/common/ui'
+import { shallowCompareObj } from '@zenless-companion/common/util'
+import { FieldDisplayList } from '@zenless-companion/game-opt/sheet-ui'
+import { rarityDefIcon } from '@zenless-companion/zzz/assets/common'
+import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { type LocationKey, maxLevel } from '@zenless-companion/zzz/consts'
+import type { ICachedWengine } from '@zenless-companion/zzz/db'
+import { useDatabaseContext, useWengine } from '@zenless-companion/zzz/db-ui'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import {
+  getWengineStat,
+  getWengineStats,
+} from '@zenless-companion/zzz/stats/wengine'
 import { type JSX, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'

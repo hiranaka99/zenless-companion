@@ -1,4 +1,4 @@
-import { prod, read, sum } from '@genshin-optimizer/pando/engine'
+import { prod, read, sum } from '@zenless-companion/pando/engine'
 import type { Progress } from './common.js'
 import { buildCount } from './common.js'
 import { Worker } from './worker.js'

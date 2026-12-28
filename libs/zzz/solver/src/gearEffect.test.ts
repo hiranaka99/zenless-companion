@@ -1,7 +1,7 @@
-import { objKeyMap, objMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { own } from '@genshin-optimizer/zzz/formula'
+import { objKeyMap, objMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
+import { own } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test } from 'vitest'
 import { type GearEffectArgs, gearCanChange } from './index'
 import {

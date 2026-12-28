@@ -1,6 +1,7 @@
 // Exercise the real coordinator and nested worker_threads. Observe OS worker
 // creation and compilation at their host boundaries, outside the Search protocol.
 import '../wasm/coordinator.mjs'
+
 const observe = (event: string) =>
   process
     .getBuiltinModule('node:worker_threads')

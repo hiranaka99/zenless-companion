@@ -2,7 +2,7 @@ import {
   type BuildResult,
   type Progress,
   Solver,
-} from '@genshin-optimizer/game-opt/solver'
+} from '@zenless-companion/game-opt/solver'
 import { configFromRequest, type OptimizeRequest } from './request'
 
 /** Asks for the best builds so far. Does nothing once the search ended. */

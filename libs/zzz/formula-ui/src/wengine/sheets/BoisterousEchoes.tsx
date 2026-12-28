@@ -1,4 +1,4 @@
-import * as BoisterousEchoes from '@genshin-optimizer/zzz/formula/meta/wengine/BoisterousEchoes'
+import * as BoisterousEchoes from '@zenless-companion/zzz/formula/meta/wengine/BoisterousEchoes'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

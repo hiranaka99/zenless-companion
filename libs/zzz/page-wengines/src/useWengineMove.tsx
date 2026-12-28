@@ -1,15 +1,15 @@
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
+import { Box, Button } from '@mui/material'
+import type { LocationKey } from '@zenless-companion/zzz/consts'
+import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import {
   NoticeSnackbar,
   undoButtonProps,
-} from '@genshin-optimizer/zzz/ui/components'
+} from '@zenless-companion/zzz/ui/components'
 import {
   noticeSeverity,
   useGearMove,
   useGearMoveText,
-} from '@genshin-optimizer/zzz/ui/gear-move'
-import { Box, Button } from '@mui/material'
+} from '@zenless-companion/zzz/ui/gear-move'
 import { type RefObject, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 

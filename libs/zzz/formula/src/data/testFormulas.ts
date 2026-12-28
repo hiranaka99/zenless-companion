@@ -1,5 +1,5 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { getConditional } from '../conditionalUtil'
 import { normalizeSheetFormulaKeys } from '../formulaMeta'
 import { conditionalCatalog } from '../meta/conditionalCatalog'

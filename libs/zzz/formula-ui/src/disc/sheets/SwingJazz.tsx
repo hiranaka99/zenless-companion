@@ -1,4 +1,4 @@
-import * as SwingJazz from '@genshin-optimizer/zzz/formula/meta/disc/SwingJazz'
+import * as SwingJazz from '@zenless-companion/zzz/formula/meta/disc/SwingJazz'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

@@ -1,6 +1,6 @@
-import { tag } from '@genshin-optimizer/game-opt/engine'
-import type { AnyNode, NumNode, StrNode } from '@genshin-optimizer/pando/engine'
-import type { PandoStatKey } from '@genshin-optimizer/zzz/consts'
+import { tag } from '@zenless-companion/game-opt/engine'
+import type { AnyNode, NumNode, StrNode } from '@zenless-companion/pando/engine'
+import type { PandoStatKey } from '@zenless-companion/zzz/consts'
 import { type AbilityDim, type DmgQ, isHitDmgQ } from '../../formulaMeta'
 import type { Read, Tag } from '.'
 import {

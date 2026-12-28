@@ -1,4 +1,4 @@
-import { max, prod, sum } from '@genshin-optimizer/pando/engine'
+import { max, prod, sum } from '@zenless-companion/pando/engine'
 import type { TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 

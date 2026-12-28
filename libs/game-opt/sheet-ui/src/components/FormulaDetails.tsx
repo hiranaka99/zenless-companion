@@ -1,7 +1,7 @@
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
-import type { CalcMeta, Tag } from '@genshin-optimizer/game-opt/engine'
-import type { CalcResult } from '@genshin-optimizer/pando/engine'
 import { Box, Divider, Stack, Typography } from '@mui/material'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import type { CalcMeta, Tag } from '@zenless-companion/game-opt/engine'
+import type { CalcResult } from '@zenless-companion/pando/engine'
 import { useContext, useMemo } from 'react'
 import {
   FormulaTextCacheContext,

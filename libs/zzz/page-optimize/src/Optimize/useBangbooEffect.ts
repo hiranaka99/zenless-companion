@@ -1,10 +1,10 @@
-import type { BangbooEffect } from '@genshin-optimizer/zzz/db'
+import type { BangbooEffect } from '@zenless-companion/zzz/db'
 import {
   bangbooEffect,
   TeamEntriesContext,
   useResolvedOptTarget,
   useZzzCalcContext,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import { useContext, useMemo } from 'react'
 
 /** What the squad's Bangboo does for the Agent whose target it is. */

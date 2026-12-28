@@ -12,11 +12,11 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/wengineStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`. The combined runtime table stores `phaseParams[position][phase]`, with index 0 reserved in each phase row. The individual file keeps the source order.
    _Done when_ `Data/Wengine/<Key>.json` exists with 5 phases of `params`.
 
-3. **Stat map.** Run `nx g @genshin-optimizer/zzz/stats:gen-map wengine <Key>`. Then name each entry in `libs/zzz/stats/src/mappedStats/wengine/maps/<Key>.ts`.
+3. **Stat map.** Run `nx g @zenless-companion/zzz/stats:gen-map wengine <Key>`. Then name each entry in `libs/zzz/stats/src/mappedStats/wengine/maps/<Key>.ts`.
    The params are scraped **by position** from the phase description: the Nth number in the text is `params[N]`. The order is not by stat type. Name the entries in the order the numbers appear in the text, and a trailing duration becomes `duration: data_gen[o++][1]`.
    _Done when_ every number in the phase-1 text maps to one named entry. Check each one against `Data/Wengine/<Key>.json`.
 
-4. **Formula sheet.** Run `nx g @genshin-optimizer/zzz/formula:gen-sheet wengine <Key>`. It writes the sheet and the index. Import the stat map directly from `@genshin-optimizer/zzz/stats/wengine/<Key>`. Fill in the buffs in `libs/zzz/formula/src/data/wengine/sheets/<Key>.ts`.
+4. **Formula sheet.** Run `nx g @zenless-companion/zzz/formula:gen-sheet wengine <Key>`. It writes the sheet and the index. Import the stat map directly from `@zenless-companion/zzz/stats/wengine/<Key>`. Fill in the buffs in `libs/zzz/formula/src/data/wengine/sheets/<Key>.ts`.
    - Passives use `buff('passive_<stat>', ...)`, conditionals use `buff('cond_<stat>', ...)`. `buff` comes from `wengineBuffs(key)` and hides the buff when the W-Engine isn't equipped or the specialty doesn't match.
    - For one row that applies per matching damage type, use `dmgTypeBuff(name, stat, types, value)` from `wengineBuffs(key)`. If the row needs a different display stat, pass it last as in [Lunar Pleniluna](../formula/src/data/wengine/sheets/LunarPleniluna.ts).
    - Read every value as `subscript(phase, dm.<entry>)`. Numbers always come from the stat map, never typed by hand.
@@ -28,7 +28,7 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 5. **Formula meta.** Run `nx run zzz-formula:gen-file`. It writes `libs/zzz/formula/src/meta/wengine/<Key>.ts` and updates the saved-team validation catalogs. Runs skip byte-identical files.
    _Done when_ `meta/wengine/<Key>.ts` lists every conditional and buff that the sheet registers.
 
-6. **UI sheet.** Run `nx g @genshin-optimizer/zzz/formula-ui:gen-sheet wengine <Key>`. Import the sheet metadata from `@genshin-optimizer/zzz/formula/meta/wengine/<Key>`. In `libs/zzz/formula-ui/src/wengine/sheets/<Key>.tsx`, pass `wengineSheet` a `fields` block for the passives and one `conditional` block per conditional. It adds the phase text itself.
+6. **UI sheet.** Run `nx g @zenless-companion/zzz/formula-ui:gen-sheet wengine <Key>`. Import the sheet metadata from `@zenless-companion/zzz/formula/meta/wengine/<Key>`. In `libs/zzz/formula-ui/src/wengine/sheets/<Key>.tsx`, pass `wengineSheet` a `fields` block for the passives and one `conditional` block per conditional. It adds the phase text itself.
    _Done when_ every buff from step 4 appears in a field.
 
 7. **Labels.** Add `libs/zzz/localization/assets/locales/en/wengine_<Key>.json`, mapping each conditional name to its label. Use the in-game wording: "Equipper uses an <strong>EX Special Attack</strong> …".

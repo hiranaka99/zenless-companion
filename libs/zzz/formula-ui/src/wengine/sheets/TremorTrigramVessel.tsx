@@ -1,4 +1,4 @@
-import * as TremorTrigramVessel from '@genshin-optimizer/zzz/formula/meta/wengine/TremorTrigramVessel'
+import * as TremorTrigramVessel from '@zenless-companion/zzz/formula/meta/wengine/TremorTrigramVessel'
 import { trans } from '../../util'
 import { wengineSheet } from '../components'
 

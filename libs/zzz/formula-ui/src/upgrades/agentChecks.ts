@@ -1,21 +1,21 @@
-import { notEmpty, objKeyMap } from '@genshin-optimizer/common/util'
+import { notEmpty, objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type BangbooEffect,
   defaultOptConfig,
   type ICachedDisc,
   type ICachedWengine,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   findUpgrades,
   getUpgradeDiscs,
   type Upgrade,
   type UpgradeSetup,
-} from '@genshin-optimizer/zzz/solver'
+} from '@zenless-companion/zzz/solver'
 import {
   type AgentCalculation,
   type AgentSetup,

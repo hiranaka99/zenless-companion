@@ -1,4 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type { Calculator } from '@zenless-companion/game-opt/engine'
 import { createContext } from 'react'
 
 /** Optional snapshot for sheets whose conditional labels and available buffs

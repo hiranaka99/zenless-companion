@@ -1,5 +1,5 @@
-import * as CannonRotor from '@genshin-optimizer/zzz/formula/meta/wengine/CannonRotor'
-import dm from '@genshin-optimizer/zzz/stats/wengine/CannonRotor'
+import * as CannonRotor from '@zenless-companion/zzz/formula/meta/wengine/CannonRotor'
+import dm from '@zenless-companion/zzz/stats/wengine/CannonRotor'
 import { cooldownField, fieldForBuff, trans } from '../../util'
 import { PhaseWrapper, wengineSheet } from '../components'
 

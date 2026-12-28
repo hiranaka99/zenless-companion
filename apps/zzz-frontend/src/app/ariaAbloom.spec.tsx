@@ -1,7 +1,7 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterEach, expect, it, vi } from 'vitest'
 import { currentStatus, renderOptimize } from './optimizeTestUtils'
 

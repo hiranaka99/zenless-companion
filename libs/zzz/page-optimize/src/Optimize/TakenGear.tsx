@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { type BuildEquipPlan, takenPieces } from '@genshin-optimizer/zzz/db'
 import { Typography } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { type BuildEquipPlan, takenPieces } from '@zenless-companion/zzz/db'
 import { Trans, useTranslation } from 'react-i18next'
 
 /** How many pieces a build takes, and from which Agents. Nothing if it doesn't. */

@@ -5,12 +5,12 @@ import {
   type StrNode,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Anton'
+} from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Anton'
 import { anomalySources } from '../../common/anomaly'
 import {
   allBoolConditionals,

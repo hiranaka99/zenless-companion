@@ -1,4 +1,4 @@
-import * as DreamlitHearth from '@genshin-optimizer/zzz/formula/meta/wengine/DreamlitHearth'
+import * as DreamlitHearth from '@zenless-companion/zzz/formula/meta/wengine/DreamlitHearth'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

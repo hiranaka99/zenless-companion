@@ -1,7 +1,7 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { optimizeAddress } from '@genshin-optimizer/zzz/util'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import { Button, type SxProps, type Theme } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 

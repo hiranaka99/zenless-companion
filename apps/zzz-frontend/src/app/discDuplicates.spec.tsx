@@ -1,8 +1,8 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import PageDiscs from '@genshin-optimizer/zzz/page-discs'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { renderPage } from './characterTestUtils'
 

@@ -1,21 +1,21 @@
-import { loadBackupCodec } from '@genshin-optimizer/common/util'
-import { pageShown } from '@genshin-optimizer/zzz/util'
+import { loadBackupCodec } from '@zenless-companion/common/util'
+import { pageShown } from '@zenless-companion/zzz/util'
 import { type ComponentType, createElement, lazy, useEffect } from 'react'
 
 // React.lazy and speculative navigation share the browser's module cache.
 const imports = {
-  '/': () => import('@genshin-optimizer/zzz/page-home'),
-  '/characters': () => import('@genshin-optimizer/zzz/page-characters'),
-  '/discs': () => import('@genshin-optimizer/zzz/page-discs'),
-  '/optimize': () => import('@genshin-optimizer/zzz/page-optimize'),
+  '/': () => import('@zenless-companion/zzz/page-home'),
+  '/characters': () => import('@zenless-companion/zzz/page-characters'),
+  '/discs': () => import('@zenless-companion/zzz/page-discs'),
+  '/optimize': () => import('@zenless-companion/zzz/page-optimize'),
   '/settings': async () => {
     const [page] = await Promise.all([
-      import('@genshin-optimizer/zzz/page-settings'),
+      import('@zenless-companion/zzz/page-settings'),
       loadBackupCodec(),
     ])
     return page
   },
-  '/wengines': () => import('@genshin-optimizer/zzz/page-wengines'),
+  '/wengines': () => import('@zenless-companion/zzz/page-wengines'),
 }
 
 export function lazyPage(path: keyof typeof imports) {

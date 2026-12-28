@@ -7,9 +7,9 @@ import {
   subscript,
   sum,
   tagVal,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Lycaon'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Lycaon'
 import {
   allBoolConditionals,
   allNumConditionals,

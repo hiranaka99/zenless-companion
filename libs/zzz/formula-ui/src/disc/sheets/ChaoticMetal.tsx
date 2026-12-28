@@ -1,4 +1,4 @@
-import * as ChaoticMetal from '@genshin-optimizer/zzz/formula/meta/disc/ChaoticMetal'
+import * as ChaoticMetal from '@zenless-companion/zzz/formula/meta/disc/ChaoticMetal'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

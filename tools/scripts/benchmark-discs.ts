@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { filterFunction } from '@genshin-optimizer/common/util'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { filterFunction } from '@zenless-companion/common/util'
+import { allDiscSetKeys } from '@zenless-companion/zzz/consts'
 import {
   prepareZOODPreview,
   previewZOOD,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db'
+import { randomDevDisc } from '@zenless-companion/zzz/db/devData'
 import {
   discFilterConfigs,
   initialDiscFilterOption,
-} from '@genshin-optimizer/zzz/util'
+} from '@zenless-companion/zzz/util'
 
 function measure(fn: () => void, setup?: () => void) {
   const ms = []

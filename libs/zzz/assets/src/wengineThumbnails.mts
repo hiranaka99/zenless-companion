@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
 
 const thumbnails = import.meta.glob<string>('./gen/wengines/*/icon.png', {
   eager: true,

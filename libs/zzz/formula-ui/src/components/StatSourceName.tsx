@@ -1,26 +1,26 @@
-import type { TraceSource } from '@genshin-optimizer/game-opt/engine'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { Conditional } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { Box, Skeleton } from '@mui/material'
+import type { TraceSource } from '@zenless-companion/game-opt/engine'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { Conditional } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   allSkillKeys,
   isBangbooKey,
   isDiscSetKey,
   isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import {
   coreSkillStats,
   isMember,
   type Member,
   reader,
   registeredBuffName,
-} from '@genshin-optimizer/zzz/formula'
-import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
-import { CharacterName } from '@genshin-optimizer/zzz/ui/character'
-import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
-import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import { Box, Skeleton } from '@mui/material'
+} from '@zenless-companion/zzz/formula'
+import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
+import { CharacterName } from '@zenless-companion/zzz/ui/character'
+import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
+import { WengineName } from '@zenless-companion/zzz/ui/wengine'
 import { Fragment, type ReactNode, Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type BuffOnSheet, readBuffOnSheet } from '../buffOnSheet'

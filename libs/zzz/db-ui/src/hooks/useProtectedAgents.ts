@@ -1,5 +1,5 @@
-import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { useDataManagerBase } from '@zenless-companion/common/database-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useDatabaseContext } from '../context'
 

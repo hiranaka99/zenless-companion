@@ -2,7 +2,7 @@ import type {
   BangbooKey,
   BangbooRarityKey,
   BangbooSkillKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON } from '../../util'
 import { BangbooIdMap, bangbooRarityMap } from './consts'
 

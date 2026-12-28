@@ -1,17 +1,17 @@
-import { indexFormulas, usedNames } from '@genshin-optimizer/game-opt/engine'
+import { indexFormulas, usedNames } from '@zenless-companion/game-opt/engine'
 import type {
   AnyNode,
   ReRead,
   TagMapEntries,
-} from '@genshin-optimizer/pando/engine'
-import { constant, TagMapSubset } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
+import { constant, TagMapSubset } from '@zenless-companion/pando/engine'
 import {
   type BangbooKey,
   type CharacterKey,
   isDiscSetKey,
   isWengineKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { Calculator } from './calculator'
 import { compileKeys } from './data/compile'
 import { compiledSheets, loadFormulaSheets } from './data/runtime'

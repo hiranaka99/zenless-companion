@@ -5,10 +5,10 @@ import {
   subscript,
   sum,
   tag,
-} from '@genshin-optimizer/pando/engine'
-import dm from '@genshin-optimizer/zzz/stats/char/team/Sunna'
-import type { CharacterDatum } from '@genshin-optimizer/zzz/stats/character'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/pando/engine'
+import dm from '@zenless-companion/zzz/stats/char/team/Sunna'
+import type { CharacterDatum } from '@zenless-companion/zzz/stats/character'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   allBoolConditionals,
   allStatics,

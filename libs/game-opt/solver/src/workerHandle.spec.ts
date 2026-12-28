@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { read } from '@genshin-optimizer/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import type { Command, Response } from './workerHandle.js'
 
 afterEach(() => {

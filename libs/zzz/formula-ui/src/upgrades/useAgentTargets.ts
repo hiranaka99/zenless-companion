@@ -1,10 +1,10 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type TargetAgentIssue,
   targetAgentIssue,
-} from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { useMemo } from 'react'
 import {
   type AgentCalculation,

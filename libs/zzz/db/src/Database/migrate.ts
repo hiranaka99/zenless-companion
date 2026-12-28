@@ -8,8 +8,8 @@
 import {
   type DBStorage,
   dbVersionKey,
-} from '@genshin-optimizer/common/database'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/database'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { movedHits } from './movedHits'
 
 export const currentDBVersion = 6

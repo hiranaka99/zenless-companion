@@ -1,5 +1,5 @@
-import * as DeepSeaVisitor from '@genshin-optimizer/zzz/formula/meta/wengine/DeepSeaVisitor'
-import dm from '@genshin-optimizer/zzz/stats/wengine/DeepSeaVisitor'
+import * as DeepSeaVisitor from '@zenless-companion/zzz/formula/meta/wengine/DeepSeaVisitor'
+import dm from '@zenless-companion/zzz/stats/wengine/DeepSeaVisitor'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

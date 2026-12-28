@@ -1,5 +1,5 @@
-import * as DemaraBatteryMarkII from '@genshin-optimizer/zzz/formula/meta/wengine/DemaraBatteryMarkII'
-import dm from '@genshin-optimizer/zzz/stats/wengine/DemaraBatteryMarkII'
+import * as DemaraBatteryMarkII from '@zenless-companion/zzz/formula/meta/wengine/DemaraBatteryMarkII'
+import dm from '@zenless-companion/zzz/stats/wengine/DemaraBatteryMarkII'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

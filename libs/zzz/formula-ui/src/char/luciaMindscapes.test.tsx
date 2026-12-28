@@ -1,9 +1,9 @@
+import { fireEvent } from '@testing-library/react'
 import {
   conditionalEntries,
   own,
   ownBuff,
-} from '@genshin-optimizer/zzz/formula'
-import { fireEvent } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
 import { describe, expect, it, vi } from 'vitest'
 import { calc, type Setup } from '../formulaTestUtils'
 import {

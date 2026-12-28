@@ -1,6 +1,6 @@
-import { DropdownButton } from '@genshin-optimizer/common/ui'
-import { allPhaseKeys, type PhaseKey } from '@genshin-optimizer/zzz/consts'
 import { MenuItem } from '@mui/material'
+import { DropdownButton } from '@zenless-companion/common/ui'
+import { allPhaseKeys, type PhaseKey } from '@zenless-companion/zzz/consts'
 import { useTranslation } from 'react-i18next'
 
 export function PhaseDropdown({

@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { conditionalEntries, own, ownBuff } from '../..'
 import { gearEntries } from '../testGear'
 import { listedTargetValue } from './listedTargetValue'

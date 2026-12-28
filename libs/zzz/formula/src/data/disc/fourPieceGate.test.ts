@@ -1,9 +1,9 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
 import {
   allDiscSetKeys,
   type CharacterKey,
   type DiscSetKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   charTagMapNodeEntries,
   discTagMapNodeEntries,

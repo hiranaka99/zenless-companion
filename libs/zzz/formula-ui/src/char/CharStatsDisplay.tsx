@@ -1,18 +1,18 @@
-import { shallowCompareObj } from '@genshin-optimizer/common/util'
-import type { Read, Tag } from '@genshin-optimizer/game-opt/engine'
+import { shallowCompareObj } from '@zenless-companion/common/util'
+import type { Read, Tag } from '@zenless-companion/game-opt/engine'
 import {
   FieldDisplayList,
   MultiTagFieldDisplay,
   TagFieldDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import type { FormulaRef, Tag as ZzzTag } from '@genshin-optimizer/zzz/formula'
-import { listingJoinId, sameFormula } from '@genshin-optimizer/zzz/formula'
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
+} from '@zenless-companion/game-opt/sheet-ui'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import type { FormulaRef, Tag as ZzzTag } from '@zenless-companion/zzz/formula'
+import { listingJoinId, sameFormula } from '@zenless-companion/zzz/formula'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import {
   statHighlightSx,
   statOverlaySx,
-} from '@genshin-optimizer/zzz/ui/highlight'
+} from '@zenless-companion/zzz/ui/highlight'
 import { memo, useCallback, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { dimReadForDisplay } from '../catalogListing'

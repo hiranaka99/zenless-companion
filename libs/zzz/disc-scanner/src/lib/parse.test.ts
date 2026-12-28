@@ -1,5 +1,5 @@
-import { levenshteinDistance } from '@genshin-optimizer/common/util'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
+import { levenshteinDistance } from '@zenless-companion/common/util'
+import { allDiscSetKeys } from '@zenless-companion/zzz/consts'
 import discNames from '../../../dm-localization/assets/locales/en/discNames_gen.json'
 import { maxSetNameErrors, parseSet, parseSetSlot } from './parse'
 

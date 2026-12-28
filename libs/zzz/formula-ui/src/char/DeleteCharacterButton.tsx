@@ -1,8 +1,3 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  useDatabaseContext,
-  useSavedBuilds,
-} from '@genshin-optimizer/zzz/db-ui'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   Button,
@@ -12,6 +7,11 @@ import {
   DialogContentText,
   DialogTitle,
 } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  useDatabaseContext,
+  useSavedBuilds,
+} from '@zenless-companion/zzz/db-ui'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'

@@ -1,9 +1,9 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   type Candidate,
   type Progress,
   Solver,
-} from '@genshin-optimizer/game-opt/solver'
+} from '@zenless-companion/game-opt/solver'
 import {
   cmpGE,
   compile,
@@ -12,7 +12,7 @@ import {
   read,
   sum,
   traverse,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   allDiscSlotKeys,
   allSpecialtyKeys,
@@ -23,13 +23,13 @@ import {
   type DiscSubStatKey,
   discSlotToMainStatKeys,
   isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
+import { initialCharacterData } from '@zenless-companion/zzz/db'
 import {
   maxedDevWengine,
   randomDevDisc,
-} from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db/devData'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -49,23 +49,23 @@ import {
   withPreset,
   zzzCalculatorWithEntries,
   zzzCalculatorWithValues,
-} from '@genshin-optimizer/zzz/formula'
-import * as Anby from '@genshin-optimizer/zzz/formula/meta/char/Anby'
-import * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
-import * as Billy from '@genshin-optimizer/zzz/formula/meta/char/Billy'
-import * as Evelyn from '@genshin-optimizer/zzz/formula/meta/char/Evelyn'
-import * as Kafka from '@genshin-optimizer/zzz/formula/meta/char/Kafka'
-import * as NangongYu from '@genshin-optimizer/zzz/formula/meta/char/NangongYu'
-import * as Norma from '@genshin-optimizer/zzz/formula/meta/char/Norma'
-import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
-import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
-import * as Yixuan from '@genshin-optimizer/zzz/formula/meta/char/Yixuan'
-import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
-import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
-import * as BranchBladeSong from '@genshin-optimizer/zzz/formula/meta/disc/BranchBladeSong'
-import * as KingOfTheSummit from '@genshin-optimizer/zzz/formula/meta/disc/KingOfTheSummit'
-import * as ThornedRose from '@genshin-optimizer/zzz/formula/meta/disc/ThornedRose'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/formula'
+import * as Anby from '@zenless-companion/zzz/formula/meta/char/Anby'
+import * as Aria from '@zenless-companion/zzz/formula/meta/char/Aria'
+import * as Billy from '@zenless-companion/zzz/formula/meta/char/Billy'
+import * as Evelyn from '@zenless-companion/zzz/formula/meta/char/Evelyn'
+import * as Kafka from '@zenless-companion/zzz/formula/meta/char/Kafka'
+import * as NangongYu from '@zenless-companion/zzz/formula/meta/char/NangongYu'
+import * as Norma from '@zenless-companion/zzz/formula/meta/char/Norma'
+import * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
+import * as Velina from '@zenless-companion/zzz/formula/meta/char/Velina'
+import * as Yixuan from '@zenless-companion/zzz/formula/meta/char/Yixuan'
+import * as Yuzuha from '@zenless-companion/zzz/formula/meta/char/Yuzuha'
+import * as BloodwingNocturne from '@zenless-companion/zzz/formula/meta/disc/BloodwingNocturne'
+import * as BranchBladeSong from '@zenless-companion/zzz/formula/meta/disc/BranchBladeSong'
+import * as KingOfTheSummit from '@zenless-companion/zzz/formula/meta/disc/KingOfTheSummit'
+import * as ThornedRose from '@zenless-companion/zzz/formula/meta/disc/ThornedRose'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { createOptimizeRequest, type OptimizeRequestArgs } from './config'

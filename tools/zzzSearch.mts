@@ -27,7 +27,7 @@ export function zzzSearch(compare = false): Plugin {
       return {
         resolve: {
           alias: {
-            '@genshin-optimizer/zzz/solver/backend': resolve(
+            '@zenless-companion/zzz/solver/backend': resolve(
               crate,
               '../src/typescript.mts'
             ),

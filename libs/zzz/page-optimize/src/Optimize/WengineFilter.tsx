@@ -1,25 +1,3 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import { CardThemed, SqBadge } from '@genshin-optimizer/common/ui'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import { type ICachedWengine, initialWengine } from '@genshin-optimizer/zzz/db'
-import {
-  OptConfigContext,
-  useCharacterContext,
-  useDatabaseContext,
-  useTargetSetting,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import {
-  CharCalcMockCountProvider,
-  useSetupOwner,
-  WengineSheetDisplay,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { countWenginesBySpecialty } from '@genshin-optimizer/zzz/solver'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import {
   Button,
   CardContent,
@@ -29,6 +7,28 @@ import {
   Typography,
 } from '@mui/material'
 import { Box } from '@mui/system'
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import { CardThemed, SqBadge } from '@zenless-companion/common/ui'
+import { objKeyMap } from '@zenless-companion/common/util'
+import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
+import { allWengineKeys } from '@zenless-companion/zzz/consts'
+import { type ICachedWengine, initialWengine } from '@zenless-companion/zzz/db'
+import {
+  OptConfigContext,
+  useCharacterContext,
+  useDatabaseContext,
+  useTargetSetting,
+  useTeam,
+} from '@zenless-companion/zzz/db-ui'
+import {
+  CharCalcMockCountProvider,
+  useSetupOwner,
+  WengineSheetDisplay,
+} from '@zenless-companion/zzz/formula-ui'
+import { countWenginesBySpecialty } from '@zenless-companion/zzz/solver'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import { WengineToggle } from '@zenless-companion/zzz/ui/toggles'
 import {
   memo,
   type RefObject,

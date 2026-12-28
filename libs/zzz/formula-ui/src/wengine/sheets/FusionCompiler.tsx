@@ -1,5 +1,5 @@
-import * as FusionCompiler from '@genshin-optimizer/zzz/formula/meta/wengine/FusionCompiler'
-import dm from '@genshin-optimizer/zzz/stats/wengine/FusionCompiler'
+import * as FusionCompiler from '@zenless-companion/zzz/formula/meta/wengine/FusionCompiler'
+import dm from '@zenless-companion/zzz/stats/wengine/FusionCompiler'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

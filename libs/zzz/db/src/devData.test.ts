@@ -1,6 +1,6 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { validateDiscWithErrors } from '@genshin-optimizer/zzz/schema'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import { validateDiscWithErrors } from '@zenless-companion/zzz/schema'
 import { ZzzDatabase } from './Database'
 import { addDevData, randomDevDisc } from './devData'
 

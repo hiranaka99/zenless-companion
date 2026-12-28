@@ -1,19 +1,19 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import CheckIcon from '@mui/icons-material/Check'
+import CheckroomIcon from '@mui/icons-material/Checkroom'
+import { Button, Typography } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
   type BuildGear,
   planBuildEquip,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useInventoryLocked,
   useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
-import CheckIcon from '@mui/icons-material/Check'
-import CheckroomIcon from '@mui/icons-material/Checkroom'
-import { Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { useContext, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'

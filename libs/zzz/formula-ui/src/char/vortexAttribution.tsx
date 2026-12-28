@@ -1,17 +1,17 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
-import { read } from '@genshin-optimizer/pando/engine'
+import { Box } from '@mui/material'
+import { valueString } from '@zenless-companion/common/util'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
+import { read } from '@zenless-companion/pando/engine'
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   vortexChoices,
   vortexSelection,
   windContributorId,
-} from '@genshin-optimizer/zzz/formula'
-import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
-import { Box } from '@mui/material'
+} from '@zenless-companion/zzz/formula'
+import * as Velina from '@zenless-companion/zzz/formula/meta/char/Velina'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCharCatalogRows, useZzzCalcContext } from '../hooks'

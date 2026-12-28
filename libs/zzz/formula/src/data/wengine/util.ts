@@ -1,21 +1,21 @@
-import { registerEquipment } from '@genshin-optimizer/game-opt/formula'
-import type { NumNode } from '@genshin-optimizer/pando/engine'
+import { registerEquipment } from '@zenless-companion/game-opt/formula'
+import type { NumNode } from '@zenless-companion/pando/engine'
 import {
   cmpEq,
   cmpGE,
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   allMilestoneKeys,
   maxLevel,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   getWengineBaseStat,
   getWengineStat,
-} from '@genshin-optimizer/zzz/stats/wengine'
+} from '@zenless-companion/zzz/stats/wengine'
 import type {
   DamageType,
   Read,

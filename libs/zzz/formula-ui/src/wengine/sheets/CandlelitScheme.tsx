@@ -1,4 +1,4 @@
-import * as CandlelitScheme from '@genshin-optimizer/zzz/formula/meta/wengine/CandlelitScheme'
+import * as CandlelitScheme from '@zenless-companion/zzz/formula/meta/wengine/CandlelitScheme'
 import { fieldForBuff, st, trans } from '../../util'
 import { wengineSheet } from '../components'
 

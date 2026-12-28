@@ -1,4 +1,4 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { createTestDBStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '../Database'
 
 describe('DisplayCharacterEntry', () => {

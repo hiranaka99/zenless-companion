@@ -1,6 +1,6 @@
-import { getUnitStr } from '@genshin-optimizer/common/util'
-import type { TargetHit } from '@genshin-optimizer/zzz/db'
 import { Box, Typography } from '@mui/material'
+import { getUnitStr } from '@zenless-companion/common/util'
+import type { TargetHit } from '@zenless-companion/zzz/db'
 import { useTranslation } from 'react-i18next'
 import type { ResolvedOptTarget, ResolvedTargetHit } from './agentCalculator'
 import { OptTargetSelectedLabel } from './optTargetDisplay'

@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Harumasa from '@genshin-optimizer/zzz/formula/meta/char/Harumasa'
-import dm from '@genshin-optimizer/zzz/stats/char/Harumasa'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Harumasa from '@zenless-companion/zzz/formula/meta/char/Harumasa'
+import dm from '@zenless-companion/zzz/stats/char/Harumasa'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

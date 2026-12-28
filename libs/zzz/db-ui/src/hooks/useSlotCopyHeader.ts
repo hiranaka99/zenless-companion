@@ -1,4 +1,4 @@
-import { followSlotCopies, slotCopyHeader } from '@genshin-optimizer/zzz/db'
+import { followSlotCopies, slotCopyHeader } from '@zenless-companion/zzz/db'
 import { useSyncExternalStore } from 'react'
 
 export function useSlotCopyHeader(slot: number) {

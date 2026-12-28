@@ -1,5 +1,5 @@
-import { objMap } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { objMap } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { squadCalculator } from './char/testSquad'
 import { gearEntries } from './testGear'
 import {

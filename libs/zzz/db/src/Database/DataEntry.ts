@@ -1,5 +1,5 @@
-import { DataEntryBase } from '@genshin-optimizer/common/database'
-import { deepFreeze } from '@genshin-optimizer/common/util'
+import { DataEntryBase } from '@zenless-companion/common/database'
+import { deepFreeze } from '@zenless-companion/common/util'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 

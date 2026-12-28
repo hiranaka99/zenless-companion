@@ -1,5 +1,5 @@
-import * as HailstormShrine from '@genshin-optimizer/zzz/formula/meta/wengine/HailstormShrine'
-import dm from '@genshin-optimizer/zzz/stats/wengine/HailstormShrine'
+import * as HailstormShrine from '@zenless-companion/zzz/formula/meta/wengine/HailstormShrine'
+import dm from '@zenless-companion/zzz/stats/wengine/HailstormShrine'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

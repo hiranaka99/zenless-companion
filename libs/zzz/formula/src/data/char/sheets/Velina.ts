@@ -9,12 +9,12 @@ import {
   subscript,
   sum,
   tagVal,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   allAttributeAnomalyKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Velina'
+} from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Velina'
 import { ifWindswept } from '../../common/anomaly'
 import { vortexSelection, windbiteMult_ } from '../../common/vortexAttribution'
 import {

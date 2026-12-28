@@ -1,6 +1,6 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { openPicker, renderPage } from './characterTestUtils'
 
 function selectAgent(name: string) {

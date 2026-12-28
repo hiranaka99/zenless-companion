@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { expect } from 'vitest'
 import { calculateAgent } from '../agentCalculator'
 

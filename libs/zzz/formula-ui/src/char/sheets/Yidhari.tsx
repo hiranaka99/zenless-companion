@@ -1,7 +1,7 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Yidhari from '@genshin-optimizer/zzz/formula/meta/char/Yidhari'
-import dm from '@genshin-optimizer/zzz/stats/char/Yidhari'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Yidhari from '@zenless-companion/zzz/formula/meta/char/Yidhari'
+import dm from '@zenless-companion/zzz/stats/char/Yidhari'
 import { fieldForBuff, trans } from '../../util'
 import { type AgentFormula, agentField, createBaseSheet } from '../sheetUtil'
 

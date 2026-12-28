@@ -4,8 +4,8 @@ import {
   type NumNode,
   sum,
   tagVal,
-} from '@genshin-optimizer/pando/engine'
-import dm from '@genshin-optimizer/zzz/stats/char/Velina'
+} from '@zenless-companion/pando/engine'
+import dm from '@zenless-companion/zzz/stats/char/Velina'
 import { own, ownBuff, percent, registerBuff, team, teamBuff } from '../util'
 
 // Velina contributes one count to each category. Any other match qualifies once.

@@ -1,4 +1,4 @@
-import * as WrathfulVajra from '@genshin-optimizer/zzz/formula/meta/wengine/WrathfulVajra'
+import * as WrathfulVajra from '@zenless-companion/zzz/formula/meta/wengine/WrathfulVajra'
 import { fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

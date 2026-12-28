@@ -1,12 +1,12 @@
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { Box } from '@mui/material'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   anomalySources,
   type Calculator,
   ordinarySlots,
   remielleStoredCount,
-} from '@genshin-optimizer/zzz/formula'
-import type * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
-import { Box } from '@mui/material'
+} from '@zenless-companion/zzz/formula'
+import type * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
 import { useTranslation } from 'react-i18next'
 import {
   useResolvedOptTarget,

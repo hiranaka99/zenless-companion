@@ -1,18 +1,18 @@
-import { CardThemed, ImgIcon } from '@genshin-optimizer/common/ui'
-import { statValueString, type Unit } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
+import { Box, Typography } from '@mui/material'
+import { CardThemed, ImgIcon } from '@zenless-companion/common/ui'
+import { statValueString, type Unit } from '@zenless-companion/common/util'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   discMaxLevel,
   getDiscSubStatBaseVal,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { isMaxLevel, type Upgrade } from '@genshin-optimizer/zzz/solver'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { isMaxLevel, type Upgrade } from '@zenless-companion/zzz/solver'
 import {
   StatDisplay,
   useCharacterNames,
-} from '@genshin-optimizer/zzz/ui/character'
-import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/ui/character'
+import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
 import { memo, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Gain } from './Gain'

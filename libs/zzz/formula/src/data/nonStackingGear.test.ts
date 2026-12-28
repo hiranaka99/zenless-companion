@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { sheetSettings } from './testFormulas'
 import { type GearKey, wearing } from './testGear'
 import { enemyDebuff, own, ownBuff, type Read } from './util'

@@ -9,7 +9,7 @@ import {
   type DiscMainStatKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type { IDisc } from './disc'
 import { isRecord } from './record'
 

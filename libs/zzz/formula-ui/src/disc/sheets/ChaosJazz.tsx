@@ -1,4 +1,4 @@
-import * as ChaosJazz from '@genshin-optimizer/zzz/formula/meta/disc/ChaosJazz'
+import * as ChaosJazz from '@zenless-companion/zzz/formula/meta/disc/ChaosJazz'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

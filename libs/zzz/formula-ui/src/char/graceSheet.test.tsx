@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { render } from '@testing-library/react'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Grace_gen.json'
 import english from '../../../localization/assets/locales/en/char_Grace.json'

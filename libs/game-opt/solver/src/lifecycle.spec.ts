@@ -1,5 +1,5 @@
-import { WorkerLoadError } from '@genshin-optimizer/common/util'
-import { read } from '@genshin-optimizer/pando/engine'
+import { WorkerLoadError } from '@zenless-companion/common/util'
+import { read } from '@zenless-companion/pando/engine'
 import { Solver, type SolverConfig } from './index.js'
 import type { Command, ProgressMsg } from './workerHandle.js'
 

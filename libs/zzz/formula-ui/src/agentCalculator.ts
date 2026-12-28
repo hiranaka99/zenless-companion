@@ -1,13 +1,13 @@
-import { notEmpty, toDecimal } from '@genshin-optimizer/common/util'
-import type { Preset, Read } from '@genshin-optimizer/game-opt/engine'
-import { constant } from '@genshin-optimizer/pando/engine'
+import { notEmpty, toDecimal } from '@zenless-companion/common/util'
+import type { Preset, Read } from '@zenless-companion/game-opt/engine'
+import { constant } from '@zenless-companion/pando/engine'
 import {
   allDiscSlotKeys,
   type BangbooKey,
   type CharacterKey,
   type DiscSubStatKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   BangbooEffect,
   BuildEquipPlan,
@@ -17,7 +17,7 @@ import type {
   TargetSettings,
   Team,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   countedHits,
   getTeamTarget,
@@ -26,14 +26,14 @@ import {
   isEnemyStunned,
   teamCharacterKeys,
   withEnemyStunned,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import type {
   Calculator,
   FormulaRef,
   Tag,
   TagMapNodeEntries,
   WengineConfig,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   bangbooTagMapNodeEntries,
   calculatorWithoutBangboo,
@@ -54,9 +54,9 @@ import {
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import type { ICharacter, IDisc } from '@genshin-optimizer/zzz/schema'
-import type { TargetFrame } from '@genshin-optimizer/zzz/solver'
+} from '@zenless-companion/zzz/formula'
+import type { ICharacter, IDisc } from '@zenless-companion/zzz/schema'
+import type { TargetFrame } from '@zenless-companion/zzz/solver'
 import {
   type CatalogJoinedRow,
   dimReadForDisplay,

@@ -1,3 +1,6 @@
+import Delete from '@mui/icons-material/Delete'
+import RestoreIcon from '@mui/icons-material/Restore'
+import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   CopyNotSavedError,
   CopyUnreadableError,
@@ -9,14 +12,11 @@ import {
   parseSlotCopyHeader,
   replaceWith,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useSlotCopyHeader,
-} from '@genshin-optimizer/zzz/db-ui'
-import Delete from '@mui/icons-material/Delete'
-import RestoreIcon from '@mui/icons-material/Restore'
-import { Box, Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { type RefObject, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

@@ -3,8 +3,8 @@ import {
   type DiscSubStatKey,
   discMaxLevel,
   discSubstatRollData,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 
 type Substat = { key: DiscSubStatKey; upgrades: number }
 

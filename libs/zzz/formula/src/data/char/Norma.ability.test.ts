@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { conditionalEntries, enemy } from '../util'
 import { type SquadMember, squad } from './testSquad'
 

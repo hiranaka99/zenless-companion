@@ -1,5 +1,5 @@
-import { isIn } from '@genshin-optimizer/common/util'
-import { isSkillKey, type SkillKey } from '@genshin-optimizer/zzz/consts'
+import { isIn } from '@zenless-companion/common/util'
+import { isSkillKey, type SkillKey } from '@zenless-companion/zzz/consts'
 import type { Tag } from './data/util'
 
 export const abilityDims = [

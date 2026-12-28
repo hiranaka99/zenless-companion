@@ -1,6 +1,6 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { renderPage } from './characterTestUtils'
 
 it('repairs saved targets when opening Characters without opening the editor', async () => {

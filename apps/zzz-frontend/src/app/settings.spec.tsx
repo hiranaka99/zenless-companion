@@ -1,10 +1,3 @@
-import {
-  DBLocalStorage,
-  SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { LocalStorageUsageCard } from '@genshin-optimizer/common/react-util'
-import { importZOOD, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -14,6 +7,13 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  DBLocalStorage,
+  SandboxStorage,
+} from '@zenless-companion/common/database'
+import { LocalStorageUsageCard } from '@zenless-companion/common/react-util'
+import { importZOOD, ZzzDatabase } from '@zenless-companion/zzz/db'
+import { theme } from '@zenless-companion/zzz/theme'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
@@ -1116,10 +1116,10 @@ describe('in a tab that is older than the saved data', () => {
       )
     }
     vi.resetModules()
-    const { loadBackupCodec } = await import('@genshin-optimizer/common/util')
+    const { loadBackupCodec } = await import('@zenless-companion/common/util')
     await loadBackupCodec()
-    const tab = await import('@genshin-optimizer/zzz/db-ui')
-    const { DatabaseCard } = await import('@genshin-optimizer/zzz/ui/settings')
+    const tab = await import('@zenless-companion/zzz/db-ui')
+    const { DatabaseCard } = await import('@zenless-companion/zzz/ui/settings')
     const Outdated = () => tab.useOutdated() && 'This tab is outdated'
     render(
       <I18nextProvider i18n={i18n}>

@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { formulas } from '../testFormulas'
 import { ownBuff, type TagMapNodeEntries } from '../util'
 import { type CritMode, squad } from './testSquad'

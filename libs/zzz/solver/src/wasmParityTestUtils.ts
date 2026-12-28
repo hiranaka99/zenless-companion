@@ -1,9 +1,9 @@
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import { expect } from 'vitest'
 import { type BuildSolverArgs, createBuildSolver } from './index'
 
 export async function expectWasmParity(query: BuildSolverArgs) {
-  const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+  const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
   const ts = createBuildSolver()
   const rust = createBuildSolver({ experimentalBackend: rustWasm })
   try {

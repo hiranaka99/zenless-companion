@@ -4,9 +4,9 @@ import {
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Pyrois'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Pyrois'
 import { ifWindswept } from '../../common/anomaly'
 import { isStunned } from '../../common/enemy'
 import {

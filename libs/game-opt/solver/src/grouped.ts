@@ -4,7 +4,7 @@ import {
   normalizeGroupedInputs,
   prepareGroupedGraph,
   type Range,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   type CandidateGroup,
   type Different,

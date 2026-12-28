@@ -1,8 +1,8 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
-import type { ICharacter } from '@genshin-optimizer/zzz/schema'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import type { Calculator } from '@zenless-companion/zzz/formula'
+import type { ICharacter } from '@zenless-companion/zzz/schema'
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
 import {
   agentTag,

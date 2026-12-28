@@ -1,5 +1,5 @@
-import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
-import * as Snap from '@genshin-optimizer/zzz/formula/meta/bangboo/Snap'
+import type { BangbooKey } from '@zenless-companion/zzz/consts'
+import * as Snap from '@zenless-companion/zzz/formula/meta/bangboo/Snap'
 import { fieldForBuff, trans } from '../../util'
 import { BangbooSkillWrapper } from '../components'
 import type { BangbooUISheet } from '../consts'

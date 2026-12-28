@@ -3,7 +3,7 @@ import {
   type NumNode,
   prod,
   tag,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { enemyAnomalyDmgAttribute, enemyDisorderBase } from '../common/anomaly'
 import { ofEnemyAnomalyBuilder } from '../common/anomalyBuilder'
 import { anomalyDamage } from '../common/dmg'

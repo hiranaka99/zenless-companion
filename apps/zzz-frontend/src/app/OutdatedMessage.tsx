@@ -1,6 +1,6 @@
-import { useOutdated } from '@genshin-optimizer/zzz/db-ui'
 import Refresh from '@mui/icons-material/Refresh'
 import { Alert, Button, useTheme } from '@mui/material'
+import { useOutdated } from '@zenless-companion/zzz/db-ui'
 import { useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'

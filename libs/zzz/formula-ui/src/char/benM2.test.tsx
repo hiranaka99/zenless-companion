@@ -1,5 +1,5 @@
-import { own } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
+import { own } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import { calc } from '../formulaTestUtils'
 import { Sheet, sectionRows, setupSheets } from './sheetTestUtils'

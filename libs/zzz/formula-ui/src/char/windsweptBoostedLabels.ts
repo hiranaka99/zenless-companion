@@ -1,5 +1,5 @@
-import type { TagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+import type { TagField } from '@zenless-companion/game-opt/sheet-ui'
+import * as anomalyMeta from '@zenless-companion/zzz/formula/meta/common/anomaly'
 // Not `../util`: it reaches `buildTagFieldMaps`, which imports this file.
 import { st } from '../sheetTranslate'
 

@@ -1,16 +1,16 @@
-import { SortByButton } from '@genshin-optimizer/common/ui'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
+import { SortByButton } from '@zenless-companion/common/ui'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSetKeys } from '@zenless-companion/zzz/consts'
 import {
   type DiscSortKey,
   discSortKeys,
   type ICachedDisc,
   type IDisplayDisc,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useDisplayDisc,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 

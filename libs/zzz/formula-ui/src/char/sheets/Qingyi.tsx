@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Qingyi from '@genshin-optimizer/zzz/formula/meta/char/Qingyi'
-import dm from '@genshin-optimizer/zzz/stats/char/Qingyi'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Qingyi from '@zenless-companion/zzz/formula/meta/char/Qingyi'
+import dm from '@zenless-companion/zzz/stats/char/Qingyi'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

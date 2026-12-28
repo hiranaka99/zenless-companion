@@ -1,5 +1,5 @@
-import * as CinderCobalt from '@genshin-optimizer/zzz/formula/meta/wengine/CinderCobalt'
-import dm from '@genshin-optimizer/zzz/stats/wengine/CinderCobalt'
+import * as CinderCobalt from '@zenless-companion/zzz/formula/meta/wengine/CinderCobalt'
+import dm from '@zenless-companion/zzz/stats/wengine/CinderCobalt'
 import { cooldownField, durationField, fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

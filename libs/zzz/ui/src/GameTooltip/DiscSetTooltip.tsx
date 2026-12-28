@@ -1,5 +1,5 @@
-import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { useTranslation } from 'react-i18next'
 import { DiscSet2p, DiscSet4p, DiscSetName } from '../Disc/DiscTrans'
 import {

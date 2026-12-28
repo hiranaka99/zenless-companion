@@ -1,5 +1,5 @@
-import * as MarcatoDesire from '@genshin-optimizer/zzz/formula/meta/wengine/MarcatoDesire'
-import dm from '@genshin-optimizer/zzz/stats/wengine/MarcatoDesire'
+import * as MarcatoDesire from '@zenless-companion/zzz/formula/meta/wengine/MarcatoDesire'
+import dm from '@zenless-companion/zzz/stats/wengine/MarcatoDesire'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

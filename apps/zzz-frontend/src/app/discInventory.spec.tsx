@@ -1,33 +1,32 @@
 import {
   createTestDBStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   discSlotToMainStatKeys,
   type LocationKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type ICachedDisc,
   importZOOD,
   loadLiveImport,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { useInventoryDiscs } from '@genshin-optimizer/zzz/db-ui'
-import PageDiscs from '@genshin-optimizer/zzz/page-discs'
-import { theme } from '@genshin-optimizer/zzz/theme'
+} from '@zenless-companion/zzz/db'
+import { useInventoryDiscs } from '@zenless-companion/zzz/db-ui'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { theme } from '@zenless-companion/zzz/theme'
 import {
   CompactDiscCard,
   DiscFilterPanel,
   DiscInventory,
   useDiscFilterTotals,
-} from '@genshin-optimizer/zzz/ui/disc'
+} from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
-} from '@genshin-optimizer/zzz/ui/disc-editor'
+} from '@zenless-companion/zzz/ui/disc-editor'
 // The editor imports its body on demand. Load it before the tests start.
-import '@genshin-optimizer/zzz/ui/disc-editor-body'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+import '@zenless-companion/zzz/ui/disc-editor-body'
 import {
   act,
   fireEvent,
@@ -37,6 +36,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'

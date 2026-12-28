@@ -1,5 +1,5 @@
-import { formatText } from '@genshin-optimizer/common/pipeline'
 import type { Tree } from '@nx/devkit'
+import { formatText } from '@zenless-companion/common/pipeline'
 import { sheetKeys, sheetTypes } from '../sheetKeys'
 
 const root = 'libs/zzz/formula/src'

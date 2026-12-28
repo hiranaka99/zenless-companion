@@ -1,5 +1,5 @@
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
-import { parseStoredDisc, validateDisc } from '@genshin-optimizer/zzz/schema'
+import type { IDisc } from '@zenless-companion/zzz/schema'
+import { parseStoredDisc, validateDisc } from '@zenless-companion/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'

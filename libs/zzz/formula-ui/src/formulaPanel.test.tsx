@@ -1,9 +1,16 @@
-import { Calculator } from '@genshin-optimizer/game-opt/engine'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+} from '@testing-library/react'
+import { Calculator } from '@zenless-companion/game-opt/engine'
 import {
   bangbooMaxLevels,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { TagMapNodeEntries } from '@zenless-companion/zzz/formula'
 import {
   bangbooTagMapNodeEntries,
   conditionalEntries,
@@ -14,15 +21,8 @@ import {
   ownBuff,
   wengineTagMapNodeEntries,
   withPreset,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  waitFor,
-} from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Setup } from './formulaTestUtils'
 import {

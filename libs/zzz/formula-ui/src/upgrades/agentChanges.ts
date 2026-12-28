@@ -1,4 +1,4 @@
-import { range } from '@genshin-optimizer/common/util'
+import { range } from '@zenless-companion/common/util'
 import {
   allPhaseKeys,
   allSkillKeys,
@@ -6,7 +6,7 @@ import {
   type PhaseKey,
   type SkillKey,
   skillByLevel,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type { SquadMember } from '../agentCalculator'
 import type { TrialChange } from './trialChanges'
 

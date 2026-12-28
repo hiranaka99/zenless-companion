@@ -1,5 +1,5 @@
-import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
 import { render, waitFor } from '@testing-library/react'
+import type { FormulaRef } from '@zenless-companion/zzz/formula'
 import { describe, expect, it } from 'vitest'
 import remielleLabels from '../../localization/assets/locales/en/char_Remielle.json'
 import { OptTargetSelectedLabel } from './optTargetDisplay'

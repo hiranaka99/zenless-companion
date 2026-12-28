@@ -1,6 +1,6 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { fireEvent, screen, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderOptimize } from './optimizeTestUtils'
 

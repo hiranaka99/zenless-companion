@@ -1,11 +1,3 @@
-import type {
-  BuildEquipPlan,
-  Equipment,
-  SwapProgress,
-} from '@genshin-optimizer/zzz/db'
-import { CompactDiscCard } from '@genshin-optimizer/zzz/ui/disc'
-import { useGearMoves } from '@genshin-optimizer/zzz/ui/gear-move'
-import { CompactWengineCard } from '@genshin-optimizer/zzz/ui/wengine'
 import CheckIcon from '@mui/icons-material/Check'
 import WarningAmberIcon from '@mui/icons-material/WarningAmber'
 import {
@@ -17,6 +9,14 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import type {
+  BuildEquipPlan,
+  Equipment,
+  SwapProgress,
+} from '@zenless-companion/zzz/db'
+import { CompactDiscCard } from '@zenless-companion/zzz/ui/disc'
+import { useGearMoves } from '@zenless-companion/zzz/ui/gear-move'
+import { CompactWengineCard } from '@zenless-companion/zzz/ui/wengine'
 import type { TFunction } from 'i18next'
 import { type ReactNode, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'

@@ -1,9 +1,9 @@
-import type { Unit } from '@genshin-optimizer/common/util'
+import type { Unit } from '@zenless-companion/common/util'
 import type {
   Calculator,
   IConditionalData,
-} from '@genshin-optimizer/game-opt/engine'
-import type { Tag } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/game-opt/engine'
+import type { Tag } from '@zenless-companion/pando/engine'
 import type { ReactNode } from 'react'
 
 export type TagField = {

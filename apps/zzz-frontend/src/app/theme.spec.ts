@@ -1,5 +1,5 @@
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { blend, decomposeColor, getContrastRatio } from '@mui/system'
+import { theme } from '@zenless-companion/zzz/theme'
 
 it('keeps fixed Typography colors at 4.5:1 contrast on every ZZZ surface', () => {
   const { palette } = theme

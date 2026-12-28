@@ -1,11 +1,11 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import {
-  commonDefIcon,
-  mindscapeDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, IconButton, ListSubheader, Typography } from '@mui/material'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import {
+  commonDefIcon,
+  mindscapeDefIcon,
+} from '@zenless-companion/zzz/assets/common'
 import type { ReactNode } from 'react'
 import { type coreAndPotentialKeys, mindscapeLevels } from './char/consts'
 import type {

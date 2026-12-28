@@ -1,4 +1,4 @@
-import * as SteelCushion from '@genshin-optimizer/zzz/formula/meta/wengine/SteelCushion'
+import * as SteelCushion from '@zenless-companion/zzz/formula/meta/wengine/SteelCushion'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

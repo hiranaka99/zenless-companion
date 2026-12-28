@@ -3,5 +3,5 @@ import { wengineSheet } from '../components'
 const key = '<%= sheet %>'
 
 // TODO: Add a `fields` document for the passives and one `conditional` document
-// per conditional, from `@genshin-optimizer/zzz/formula/meta/wengine/<%= sheet %>`
+// per conditional, from `@zenless-companion/zzz/formula/meta/wengine/<%= sheet %>`
 export default wengineSheet(key, [])

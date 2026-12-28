@@ -1,5 +1,6 @@
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { Box, Typography } from '@mui/material'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BangbooEffect,
   countStunned,
@@ -7,11 +8,10 @@ import {
   getTeamTarget,
   type Team,
   teamCharacterKeys,
-} from '@genshin-optimizer/zzz/db'
-import { usePickedEnemy } from '@genshin-optimizer/zzz/db-ui'
-import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
-import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db'
+import { usePickedEnemy } from '@zenless-companion/zzz/db-ui'
+import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
+import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { Trans, useTranslation } from 'react-i18next'
 import type { ResolvedOptTarget } from '../agentCalculator'
 import { TagDisplay } from '../components'

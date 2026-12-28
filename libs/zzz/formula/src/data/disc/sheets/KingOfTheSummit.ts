@@ -1,7 +1,7 @@
-import { stackToken } from '@genshin-optimizer/game-opt/engine'
-import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { cmpEq, cmpGE, sum } from '@genshin-optimizer/pando/engine'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { stackToken } from '@zenless-companion/game-opt/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
+import { cmpEq, cmpGE, sum } from '@zenless-companion/pando/engine'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import {
   allBoolConditionals,
   own,

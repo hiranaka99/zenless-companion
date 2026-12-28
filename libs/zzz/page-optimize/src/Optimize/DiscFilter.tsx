@@ -1,26 +1,26 @@
+import { Button, CardContent, MenuItem, Stack, Typography } from '@mui/material'
+import { Box } from '@mui/system'
+import { visuallyHidden } from '@mui/utils'
 import {
   CardThemed,
   DropdownButton,
   SqBadge,
-} from '@genshin-optimizer/common/ui'
-import { toggleArr } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/ui'
+import { toggleArr } from '@zenless-companion/common/util'
 import type {
   DiscMainStatKey,
   DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   allDiscSlotKeys,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import { Button, CardContent, MenuItem, Stack, Typography } from '@mui/material'
-import { Box } from '@mui/system'
-import { visuallyHidden } from '@mui/utils'
+} from '@zenless-companion/zzz/db-ui'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { memo, type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { countDiscSets } from '../assumptions'

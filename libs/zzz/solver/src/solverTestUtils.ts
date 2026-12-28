@@ -1,21 +1,21 @@
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import {
   type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type ICachedDisc,
   type ICachedWengine,
   initialCharacterData,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   charTagMapNodeEntries,
   discsToTagMapNodeEntries,
   wengineTagMapNodeEntries,
   withMember,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { createOptimizeRequest, type OptimizeRequestArgs } from './config'

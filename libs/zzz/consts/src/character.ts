@@ -1,4 +1,4 @@
-import { isIn } from '@genshin-optimizer/common/util'
+import { isIn } from '@zenless-companion/common/util'
 
 export const allCharacterKeys = [
   'Alice',

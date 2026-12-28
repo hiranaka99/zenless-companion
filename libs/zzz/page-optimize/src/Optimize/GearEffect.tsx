@@ -1,14 +1,14 @@
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { OptConfig } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import { useZzzCalcContext } from '@genshin-optimizer/zzz/formula-ui'
+import { Alert, Box, Button, Typography } from '@mui/material'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { OptConfig } from '@zenless-companion/zzz/db'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import { useZzzCalcContext } from '@zenless-companion/zzz/formula-ui'
 import {
   type BuildSolverArgs,
   gearCanChange,
-} from '@genshin-optimizer/zzz/solver'
-import { OptimizeLink } from '@genshin-optimizer/zzz/ui/character'
-import { Alert, Box, Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/solver'
+import { OptimizeLink } from '@zenless-companion/zzz/ui/character'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSecondStat, useSecondStatLabel } from './SecondStat'

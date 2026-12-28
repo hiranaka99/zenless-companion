@@ -1,27 +1,27 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { ThemeProvider, Typography } from '@mui/material'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { Calculator } from '@zenless-companion/game-opt/engine'
+import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
   ConditionalValuesContext,
   DocumentDisplay,
   FieldsDisplay,
   SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
-import { initialWengine } from '@genshin-optimizer/zzz/db'
-import { own } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider, Typography } from '@mui/material'
-import { fireEvent, render, screen } from '@testing-library/react'
+} from '@zenless-companion/zzz/consts'
+import { initialWengine } from '@zenless-companion/zzz/db'
+import { own } from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import {
   afterAll,

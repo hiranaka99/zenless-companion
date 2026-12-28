@@ -1,11 +1,14 @@
-import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
-import { TextFieldLazy } from '@genshin-optimizer/common/ui'
-import type { StatKey } from '@genshin-optimizer/zzz/consts'
+import CheckBoxIcon from '@mui/icons-material/CheckBox'
+import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
+import { IconButton, Stack, Typography } from '@mui/material'
+import { useDataManagerBase } from '@zenless-companion/common/database-ui'
+import { TextFieldLazy } from '@zenless-companion/common/ui'
+import type { StatKey } from '@zenless-companion/zzz/consts'
 import {
   allAttributeAnomalyKeys,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
-import type { BonusStatTag } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { BonusStatTag } from '@zenless-companion/zzz/db'
 import {
   bonusStatDamageTypes,
   bonusStatKeys,
@@ -13,17 +16,14 @@ import {
   bonusStatsWithAttribute,
   bonusStatsWithDamageType1,
   bonusStatsWithDamageType2,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useTargetSetting,
-} from '@genshin-optimizer/zzz/db-ui'
-import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import { IconButton, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'

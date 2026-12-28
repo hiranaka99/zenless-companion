@@ -1,5 +1,5 @@
-import * as RoaringRide from '@genshin-optimizer/zzz/formula/meta/wengine/RoaringRide'
-import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringRide'
+import * as RoaringRide from '@zenless-companion/zzz/formula/meta/wengine/RoaringRide'
+import dm from '@zenless-companion/zzz/stats/wengine/RoaringRide'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,11 +1,11 @@
+import { Alert, Button } from '@mui/material'
 import {
   AriaAbloomStatus,
   OptTargetLabel,
   OrdinaryLuminizeStatus,
   SetupOwnerTag,
   useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Alert, Button } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import { useEditHits, useHitIssues } from '../OptTargetRow/useTargetHits'
 import { focusSearchControls } from '../optimizeSections'

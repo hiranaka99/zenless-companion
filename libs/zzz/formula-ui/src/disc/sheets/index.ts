@@ -1,5 +1,5 @@
 // WARNING: Generated file, do not modify
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import type { DiscSheet } from '../components/discSheet'
 import AstralVoice from './AstralVoice'
 import BloodwingNocturne from './BloodwingNocturne'

@@ -1,12 +1,12 @@
-import { DropdownButton } from '@genshin-optimizer/common/ui'
-import { critModeKeys } from '@genshin-optimizer/zzz/db'
+import { Box, MenuItem } from '@mui/material'
+import { DropdownButton } from '@zenless-companion/common/ui'
+import { critModeKeys } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useTargetSetting,
-} from '@genshin-optimizer/zzz/db-ui'
-import { useSetupOwner } from '@genshin-optimizer/zzz/formula-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { Box, MenuItem } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { useSetupOwner } from '@zenless-companion/zzz/formula-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { useTranslation } from 'react-i18next'
 import { hitModeId } from '../optimizeSections'
 

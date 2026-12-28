@@ -1,4 +1,4 @@
-import { deepFreeze } from '@genshin-optimizer/common/util'
+import { deepFreeze } from '@zenless-companion/common/util'
 import type { TriggerString } from './common'
 import type { Database } from './Database'
 import { hydrateRecord } from './DBStorage'

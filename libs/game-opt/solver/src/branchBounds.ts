@@ -4,7 +4,7 @@ import {
   type NumTagFree,
   type SetBudget,
   setSum,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 
 type Side = 'lo' | 'hi'
 type Signs = {

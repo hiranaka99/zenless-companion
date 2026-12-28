@@ -1,5 +1,5 @@
-import { cmpGE, constant } from '@genshin-optimizer/pando/engine'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { cmpGE, constant } from '@zenless-companion/pando/engine'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,

@@ -1,7 +1,7 @@
 import type {
   Database,
   DataManagerBase,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import { useCallback, useSyncExternalStore } from 'react'
 
 type ItemManager<Key extends string, Value> = Pick<

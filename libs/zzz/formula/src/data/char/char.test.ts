@@ -1,11 +1,11 @@
-import { detach, read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { detach, read } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import pyrois, {
   data_gen as pyroisStats,
-} from '@genshin-optimizer/zzz/stats/char/Pyrois'
-import remielle from '@genshin-optimizer/zzz/stats/char/Remielle'
-import roxyMap from '@genshin-optimizer/zzz/stats/char/Roxy'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/stats/char/Pyrois'
+import remielle from '@zenless-companion/zzz/stats/char/Remielle'
+import roxyMap from '@zenless-companion/zzz/stats/char/Roxy'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   listTeammateTeamBuffReads,
   remielleStoredVoidflares,

@@ -1,25 +1,3 @@
-import {
-  CardThemed,
-  DropdownButton,
-  NumberInputLazy,
-} from '@genshin-optimizer/common/ui'
-import { getUnitStr } from '@genshin-optimizer/common/util'
-import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
-import type { StatFilterTag } from '@genshin-optimizer/zzz/db'
-import {
-  newStatFilterTag,
-  type StatFilter,
-  type StatFilterStatKey,
-  type StatFilters,
-  statFilterStatKeys,
-  statFilterStatQtKeys,
-} from '@genshin-optimizer/zzz/db'
-import {
-  OptConfigContext,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { getTagLabel } from '@genshin-optimizer/zzz/formula-ui'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
@@ -35,6 +13,28 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material'
+import {
+  CardThemed,
+  DropdownButton,
+  NumberInputLazy,
+} from '@zenless-companion/common/ui'
+import { getUnitStr } from '@zenless-companion/common/util'
+import { statKeyTextMap } from '@zenless-companion/zzz/consts'
+import type { StatFilterTag } from '@zenless-companion/zzz/db'
+import {
+  newStatFilterTag,
+  type StatFilter,
+  type StatFilterStatKey,
+  type StatFilters,
+  statFilterStatKeys,
+  statFilterStatQtKeys,
+} from '@zenless-companion/zzz/db'
+import {
+  OptConfigContext,
+  useDatabaseContext,
+} from '@zenless-companion/zzz/db-ui'
+import { getTagLabel } from '@zenless-companion/zzz/formula-ui'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { memo, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatAttributeDropdown, ValueTypeDropdown } from '../StatDropdowns'

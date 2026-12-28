@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { Calculator } from '@zenless-companion/zzz/formula'
 import {
   type CatalogJoinedRow,
   groupJoinedRows,

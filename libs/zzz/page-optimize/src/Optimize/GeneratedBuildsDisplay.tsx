@@ -1,4 +1,7 @@
-import { valueString } from '@genshin-optimizer/common/util'
+import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
+import { valueString } from '@zenless-companion/common/util'
 import {
   countStunned,
   type GeneratedBuild,
@@ -7,21 +10,18 @@ import {
   planBuildEquip,
   type StatFilterTag,
   wornGear,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useDiscs,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   largestHit,
   targetMetricKey,
   useEquippedOptTargetValue,
-} from '@genshin-optimizer/zzz/formula-ui'
-import BookmarkAddOutlinedIcon from '@mui/icons-material/BookmarkAddOutlined'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { IconButton, Stack, Tooltip, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { type ComponentProps, memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

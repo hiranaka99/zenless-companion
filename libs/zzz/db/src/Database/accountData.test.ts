@@ -1,7 +1,7 @@
 import {
   createTestSandboxStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import { ZzzDatabase } from './Database'
 import { getSlotSummary, saveSlotSummary } from './slotSummary'
 import { isUntouched } from './untouched'

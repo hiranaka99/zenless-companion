@@ -1,4 +1,4 @@
-import * as KrakensCradle from '@genshin-optimizer/zzz/formula/meta/wengine/KrakensCradle'
+import * as KrakensCradle from '@zenless-companion/zzz/formula/meta/wengine/KrakensCradle'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,4 +1,4 @@
-import * as FangedMetal from '@genshin-optimizer/zzz/formula/meta/disc/FangedMetal'
+import * as FangedMetal from '@zenless-companion/zzz/formula/meta/disc/FangedMetal'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

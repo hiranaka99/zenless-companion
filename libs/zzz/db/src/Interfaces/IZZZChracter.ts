@@ -1,5 +1,5 @@
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import type { ICharacter } from '@genshin-optimizer/zzz/schema'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
+import type { ICharacter } from '@zenless-companion/zzz/schema'
 
 export interface ICharMeta {
   description: string

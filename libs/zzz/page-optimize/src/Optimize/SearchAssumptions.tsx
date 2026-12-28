@@ -1,22 +1,22 @@
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+import { Box, Button, Typography } from '@mui/material'
 import {
   type BangbooEffect,
   type critModeKey,
   getTeamEnemy,
   stunnedStatesDiffer,
   type TeamConditional,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   usePickedEnemy,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   useResolvedOptTarget,
   useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { Box, Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { type ReactNode, type RefObject, useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { bangbooText, countConditionals, stunnedText } from '../assumptions'

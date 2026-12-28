@@ -1,6 +1,6 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '../Database'
 import {
   type LiveImportChoices,

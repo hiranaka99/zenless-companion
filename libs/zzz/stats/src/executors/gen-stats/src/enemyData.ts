@@ -2,7 +2,7 @@ import {
   getMonstersDetailedJSONData,
   type MonsterStats,
   monsterElements,
-} from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/dm'
 import type { EnemyTable } from '../../../enemies'
 
 export type LeftOutEnemy = {

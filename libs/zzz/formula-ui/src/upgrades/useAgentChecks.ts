@@ -1,9 +1,9 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { notEmpty } from '@genshin-optimizer/common/util'
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import { notEmpty } from '@zenless-companion/common/util'
 import {
   useDatabaseContext,
   useProtectedAgents,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import { useMemo } from 'react'
 import { type AgentCheck, readAgentChecks } from './agentChecks'
 import { useUnchanged } from './useUnchanged'

@@ -1,4 +1,4 @@
-import * as LunarPleniluna from '@genshin-optimizer/zzz/formula/meta/wengine/LunarPleniluna'
+import * as LunarPleniluna from '@zenless-companion/zzz/formula/meta/wengine/LunarPleniluna'
 import { trans } from '../../util'
 import { wengineSheet } from '../components'
 

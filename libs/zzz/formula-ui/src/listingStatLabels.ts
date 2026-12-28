@@ -1,5 +1,5 @@
-import type { StatKey } from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import type { StatKey } from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
 
 /** The stats shown under the name of the stat that they cap. */
 export const cappedStats: Partial<Record<string, StatKey>> = {

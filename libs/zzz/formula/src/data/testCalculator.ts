@@ -1,5 +1,5 @@
-import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
-import { setDebugMode } from '@genshin-optimizer/pando/engine'
+import { indexFormulas } from '@zenless-companion/game-opt/engine'
+import { setDebugMode } from '@zenless-companion/pando/engine'
 import { Calculator } from '../calculator'
 import { data } from '.'
 import { compileKeys } from './compile'

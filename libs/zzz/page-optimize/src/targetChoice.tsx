@@ -1,21 +1,21 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   countedHits,
   getTeamTarget,
   type TargetAgentIssue,
   type Team,
   targetAgentIssue,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useCharacter,
   useCharacterContext,
   useDatabaseContext,
   useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   useResolvedOptTarget,
   useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import { createContext } from 'react'
 import { useTranslation } from 'react-i18next'
 

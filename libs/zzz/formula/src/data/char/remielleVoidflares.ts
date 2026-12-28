@@ -1,4 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   cmpEq,
   cmpGE,
@@ -6,8 +6,8 @@ import {
   type NumNode,
   prod,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import dm from '@genshin-optimizer/zzz/stats/char/team/Remielle'
+} from '@zenless-companion/pando/engine'
+import dm from '@zenless-companion/zzz/stats/char/team/Remielle'
 import { allListConditionals, own } from '../util'
 import {
   remielleSpecialMindscape,

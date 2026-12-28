@@ -1,5 +1,5 @@
-import { Solver } from '@genshin-optimizer/game-opt/solver'
-import { cmpGE, min, prod, read, sum } from '@genshin-optimizer/pando/engine'
+import { Solver } from '@zenless-companion/game-opt/solver'
+import { cmpGE, min, prod, read, sum } from '@zenless-companion/pando/engine'
 import { afterEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 

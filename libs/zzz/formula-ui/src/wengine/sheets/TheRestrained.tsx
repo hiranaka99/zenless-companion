@@ -1,5 +1,5 @@
-import * as TheRestrained from '@genshin-optimizer/zzz/formula/meta/wengine/TheRestrained'
-import dm from '@genshin-optimizer/zzz/stats/wengine/TheRestrained'
+import * as TheRestrained from '@zenless-companion/zzz/formula/meta/wengine/TheRestrained'
+import dm from '@zenless-companion/zzz/stats/wengine/TheRestrained'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

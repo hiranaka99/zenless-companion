@@ -1,11 +1,11 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { TargetAgentIssue } from '@genshin-optimizer/zzz/db'
+import { Alert, Box, Button, Typography } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { TargetAgentIssue } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { OptimizeLink } from '@genshin-optimizer/zzz/ui/character'
-import { Alert, Box, Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { OptimizeLink } from '@zenless-companion/zzz/ui/character'
 import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from './OptTargetRow'

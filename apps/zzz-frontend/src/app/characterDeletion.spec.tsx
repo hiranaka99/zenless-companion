@@ -1,6 +1,6 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { renderPage } from './characterTestUtils'
 
 function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {

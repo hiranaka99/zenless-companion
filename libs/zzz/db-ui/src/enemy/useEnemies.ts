@@ -1,8 +1,8 @@
-import type { TeamEnemy } from '@genshin-optimizer/zzz/db'
+import type { TeamEnemy } from '@zenless-companion/zzz/db'
 import { useEffect, useState } from 'react'
 import { isEnemyChanged } from './enemyPreset'
 
-type Enemies = typeof import('@genshin-optimizer/zzz/stats/enemies')
+type Enemies = typeof import('@zenless-companion/zzz/stats/enemies')
 
 let loaded: Enemies | undefined
 
@@ -17,7 +17,7 @@ export function useEnemies(needed: boolean): {
   useEffect(() => {
     if (!needed || failed || loaded) return
     let ignore = false
-    import('@genshin-optimizer/zzz/stats/enemies').then(
+    import('@zenless-companion/zzz/stats/enemies').then(
       (enemies) => {
         loaded = enemies
         if (!ignore) setEnemies(enemies)

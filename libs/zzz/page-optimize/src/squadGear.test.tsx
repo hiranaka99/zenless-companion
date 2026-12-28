@@ -1,13 +1,13 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { act, fireEvent, screen } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
 import {
   type CharacterKey,
   discSlotToMainStatKeys,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { act, fireEvent, screen } from '@testing-library/react'
+} from '@zenless-companion/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { describe, expect, it } from 'vitest'
 import discNames from '../../dm-localization/assets/locales/en/discNames_gen.json'
 import sheetLabels from '../../localization/assets/locales/en/sheet.json'

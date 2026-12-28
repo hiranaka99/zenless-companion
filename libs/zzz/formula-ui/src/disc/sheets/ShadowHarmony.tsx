@@ -1,4 +1,4 @@
-import * as ShadowHarmony from '@genshin-optimizer/zzz/formula/meta/disc/ShadowHarmony'
+import * as ShadowHarmony from '@zenless-companion/zzz/formula/meta/disc/ShadowHarmony'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

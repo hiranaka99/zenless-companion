@@ -1,16 +1,16 @@
-import { ColorText, DropdownButton } from '@genshin-optimizer/common/ui'
+import { MenuItem } from '@mui/material'
+import { ColorText, DropdownButton } from '@zenless-companion/common/ui'
 import {
   type AttributeKey,
   allAttributeKeys,
   elementalData,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   bonusStatQtKeys,
   statFilterStatQtKeys,
-} from '@genshin-optimizer/zzz/db'
-import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
-import { MenuItem } from '@mui/material'
+} from '@zenless-companion/zzz/db'
+import { AttributeName } from '@zenless-companion/zzz/ui/character'
 import { useTranslation } from 'react-i18next'
 
 export function StatAttributeDropdown<

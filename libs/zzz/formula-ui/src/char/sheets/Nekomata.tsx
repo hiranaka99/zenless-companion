@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Nekomata from '@genshin-optimizer/zzz/formula/meta/char/Nekomata'
-import dm from '@genshin-optimizer/zzz/stats/char/Nekomata'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Nekomata from '@zenless-companion/zzz/formula/meta/char/Nekomata'
+import dm from '@zenless-companion/zzz/stats/char/Nekomata'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

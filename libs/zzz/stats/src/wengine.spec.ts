@@ -1,4 +1,4 @@
-import { allPhaseKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import { allPhaseKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import { getWenginesData } from './executors/gen-stats/src/wengineData'
 import { getWengineStats } from './wengine'

@@ -1,11 +1,11 @@
-import type { AnyNode } from '@genshin-optimizer/pando/engine'
+import type { AnyNode } from '@zenless-companion/pando/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
   allWengineKeys,
   isDiscSetKey,
   isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { data } from './data'
 import { loadFormulaSheets } from './data/runtime'
 import { coreSkillStats, isMember } from './data/util'

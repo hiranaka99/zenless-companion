@@ -1,8 +1,8 @@
 import type {
   Document,
   UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
 import { trans } from '../../util'
 import { PhaseWrapper } from './PhaseWrapper'
 

@@ -1,4 +1,4 @@
-import * as CauldronOfClarity from '@genshin-optimizer/zzz/formula/meta/wengine/CauldronOfClarity'
+import * as CauldronOfClarity from '@zenless-companion/zzz/formula/meta/wengine/CauldronOfClarity'
 import { fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,4 +1,4 @@
-import * as TheSimmeringPot from '@genshin-optimizer/zzz/formula/meta/wengine/TheSimmeringPot'
+import * as TheSimmeringPot from '@zenless-companion/zzz/formula/meta/wengine/TheSimmeringPot'
 import { fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

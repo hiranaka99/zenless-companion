@@ -1,5 +1,6 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { render, within } from '@testing-library/react'
+import { valueString } from '@zenless-companion/common/util'
+import { initialCharacterData } from '@zenless-companion/zzz/db'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -11,9 +12,8 @@ import {
   teamData,
   withMember,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { render, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { expect, it } from 'vitest'
 import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
 import { Sheet, setupSheets } from './sheetTestUtils'

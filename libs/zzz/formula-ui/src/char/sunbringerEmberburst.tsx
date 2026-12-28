@@ -1,13 +1,13 @@
-import { objMap } from '@genshin-optimizer/common/util'
+import { objMap } from '@zenless-companion/common/util'
 import type {
   IConditionalData,
   INumConditionalData,
-} from '@genshin-optimizer/game-opt/engine'
-import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
-import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
-import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
+} from '@zenless-companion/game-opt/engine'
+import type { Document, TagField } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import * as Sunbringer from '@zenless-companion/zzz/formula/meta/char/Sunbringer'
+import dm from '@zenless-companion/zzz/stats/char/Sunbringer'
 import type { ReactNode } from 'react'
 import { trans } from '../util'
 

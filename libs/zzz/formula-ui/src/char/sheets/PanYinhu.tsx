@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as PanYinhu from '@genshin-optimizer/zzz/formula/meta/char/PanYinhu'
-import dm from '@genshin-optimizer/zzz/stats/char/PanYinhu'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as PanYinhu from '@zenless-companion/zzz/formula/meta/char/PanYinhu'
+import dm from '@zenless-companion/zzz/stats/char/PanYinhu'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

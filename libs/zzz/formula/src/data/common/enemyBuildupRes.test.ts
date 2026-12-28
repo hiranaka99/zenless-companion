@@ -1,8 +1,8 @@
-import type { AttributeKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   allAttributeKeys,
   allCharacterKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { squad } from '../char/testSquad'
 import { formulas } from '../testFormulas'
 import { enemy, type Tag } from '../util'

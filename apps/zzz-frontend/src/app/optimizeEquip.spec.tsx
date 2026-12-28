@@ -1,12 +1,12 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   importZOOD,
   initialWengine,
   loadLiveImport,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { loadedSheetEntries } from '@genshin-optimizer/zzz/formula'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import { loadedSheetEntries } from '@zenless-companion/zzz/formula'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'

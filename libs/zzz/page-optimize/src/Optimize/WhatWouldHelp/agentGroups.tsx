@@ -1,18 +1,18 @@
-import type { Conditional } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Conditional } from '@zenless-companion/game-opt/sheet-ui'
 import {
   type AgentSetup,
   agentCalculator,
   agentTag,
   loadCalculatorSheets,
   type SquadMember,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import {
   agentChanges,
   setupAfterChange,
   type TrialChange,
   unsetMindscapeEffects,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
+import { WengineName } from '@zenless-companion/zzz/ui/wengine'
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { type ChangeGroup, changeText } from './ChangeGroups'

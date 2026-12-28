@@ -1,7 +1,7 @@
-import { isTagField, type TagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import { registeredBuffEntryType } from '@genshin-optimizer/zzz/formula'
 import { cleanup, render } from '@testing-library/react'
+import { isTagField, type TagField } from '@zenless-companion/game-opt/sheet-ui'
+import { allDiscSetKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
+import { registeredBuffEntryType } from '@zenless-companion/zzz/formula'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { fieldsFromDocument } from './teammate/teamBuffDocuments'
 import {

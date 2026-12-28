@@ -1,7 +1,7 @@
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import { formulas, sheetSettings } from '../testFormulas'
 import { ownBuff } from '../util'

@@ -1,4 +1,4 @@
-import * as WoodpeckerElectro from '@genshin-optimizer/zzz/formula/meta/disc/WoodpeckerElectro'
+import * as WoodpeckerElectro from '@zenless-companion/zzz/formula/meta/disc/WoodpeckerElectro'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

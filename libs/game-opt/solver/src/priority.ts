@@ -2,7 +2,7 @@ import {
   computeCndRanges,
   type NumTagFree,
   RangePlan,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { Candidate } from './common.js'
 
 /** Estimate a candidate's marginal score with all other slots optimistic.

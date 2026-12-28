@@ -1,9 +1,11 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { ThemeProvider } from '@mui/material'
+import { render, waitFor } from '@testing-library/react'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   elementalData,
   isWengineKey,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type FormulaCatalogEntry,
   type FormulaSheet,
@@ -12,11 +14,9 @@ import {
   isMember,
   STAT_SHEET,
   toTag,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { render, waitFor } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import { theme } from '@zenless-companion/zzz/theme'
 import { beforeAll, expect, it } from 'vitest'
 import burniceLabels from '../../localization/assets/locales/en/char_Burnice.json'
 import evelynLabels from '../../localization/assets/locales/en/char_Evelyn.json'

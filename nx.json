@@ -64,10 +64,10 @@
       }
     },
     {
-      "plugin": "@genshin-optimizer/biome"
+      "plugin": "@zenless-companion/biome"
     },
     {
-      "plugin": "@genshin-optimizer/typecheck"
+      "plugin": "@zenless-companion/typecheck"
     }
   ],
   "analytics": false

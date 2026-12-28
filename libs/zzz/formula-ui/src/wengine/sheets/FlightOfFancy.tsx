@@ -1,5 +1,5 @@
-import * as FlightOfFancy from '@genshin-optimizer/zzz/formula/meta/wengine/FlightOfFancy'
-import dm from '@genshin-optimizer/zzz/stats/wengine/FlightOfFancy'
+import * as FlightOfFancy from '@zenless-companion/zzz/formula/meta/wengine/FlightOfFancy'
+import dm from '@zenless-companion/zzz/stats/wengine/FlightOfFancy'
 import { cooldownField, durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

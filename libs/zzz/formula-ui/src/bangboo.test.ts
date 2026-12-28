@@ -1,8 +1,8 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import type { BangbooKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import type { BangbooKey, CharacterKey } from '@zenless-companion/zzz/consts'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import type { FormulaRef } from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import {
   bangbooEffect,

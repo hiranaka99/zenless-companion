@@ -1,4 +1,4 @@
-import type { AnyNode, ReRead } from '@genshin-optimizer/pando/engine'
+import type { AnyNode, ReRead } from '@zenless-companion/pando/engine'
 import {
   compileTagMapKeys,
   constant,
@@ -7,7 +7,7 @@ import {
   prod,
   sum,
   TagMapSubsetValues,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { Calculator } from './calculator'
 import type { Tag, TagMapNodeEntries } from './read'
 import { nonStackingTeamDataEntries, Read, usedQ } from './read'

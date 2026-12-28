@@ -1,6 +1,6 @@
-import { CustomNumberInput } from '@genshin-optimizer/common/ui'
-import { discMaxLevel, wengineMaxLevel } from '@genshin-optimizer/zzz/consts'
 import { Box, Slider } from '@mui/material'
+import { CustomNumberInput } from '@zenless-companion/common/ui'
+import { discMaxLevel, wengineMaxLevel } from '@zenless-companion/zzz/consts'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

@@ -1,5 +1,5 @@
-import * as SeveredInnocence from '@genshin-optimizer/zzz/formula/meta/wengine/SeveredInnocence'
-import dm from '@genshin-optimizer/zzz/stats/wengine/SeveredInnocence'
+import * as SeveredInnocence from '@zenless-companion/zzz/formula/meta/wengine/SeveredInnocence'
+import dm from '@zenless-companion/zzz/stats/wengine/SeveredInnocence'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Koleda from '@genshin-optimizer/zzz/formula/meta/char/Koleda'
-import dm from '@genshin-optimizer/zzz/stats/char/Koleda'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Koleda from '@zenless-companion/zzz/formula/meta/char/Koleda'
+import dm from '@zenless-companion/zzz/stats/char/Koleda'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

@@ -1,4 +1,3 @@
-import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import {
   act,
   cleanup,
@@ -7,6 +6,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { initialWengine, type ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {

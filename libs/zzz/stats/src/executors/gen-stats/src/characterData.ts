@@ -4,9 +4,9 @@ import {
   range,
   transposeArray,
   verifyObjKeys,
-} from '@genshin-optimizer/common/util'
-import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { CharacterData } from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/common/util'
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
+import type { CharacterData } from '@zenless-companion/zzz/dm'
 import {
   filterUnbuffedKits,
   getCharactersDetailedJSONData,
@@ -15,7 +15,7 @@ import {
   type HitTerm,
   hakushinSkillMap,
   type SkillAbility,
-} from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/dm'
 import type { CharacterDatum, SkillHit, SkillParam } from '../../../char'
 import { extractParamsFromString } from './util'
 

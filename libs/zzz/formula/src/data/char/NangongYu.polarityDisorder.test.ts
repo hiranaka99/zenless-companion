@@ -1,5 +1,5 @@
-import { detach, read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { detach, read } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { toTag } from '../../formulaRef'
 import { conditionalEntries, own, ownBuff } from '../util'

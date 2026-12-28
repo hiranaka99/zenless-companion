@@ -4,8 +4,8 @@ import {
   type DiscSetKey,
   type DiscSlotKey,
   type DiscSubStatKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 
 /**
  * Three discs for each slot: one for CRIT, one for Anomalies and one for ATK.

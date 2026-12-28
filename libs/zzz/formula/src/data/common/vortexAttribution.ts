@@ -4,10 +4,10 @@ import {
   prod,
   tag,
   tagVal,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { CharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { allNumConditionals, allStatics, type TagMapNodeEntries } from '../util'
 import type { ConsumedAnomaly } from './anomaly'
 import { anomalyDamage } from './dmg'

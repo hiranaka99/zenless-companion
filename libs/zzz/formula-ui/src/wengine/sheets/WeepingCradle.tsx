@@ -1,5 +1,5 @@
-import * as WeepingCradle from '@genshin-optimizer/zzz/formula/meta/wengine/WeepingCradle'
-import dm from '@genshin-optimizer/zzz/stats/wengine/WeepingCradle'
+import * as WeepingCradle from '@zenless-companion/zzz/formula/meta/wengine/WeepingCradle'
+import dm from '@zenless-companion/zzz/stats/wengine/WeepingCradle'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

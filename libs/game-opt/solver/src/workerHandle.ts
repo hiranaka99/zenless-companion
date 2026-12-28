@@ -1,4 +1,4 @@
-import type { NumTagFree } from '@genshin-optimizer/pando/engine'
+import type { NumTagFree } from '@zenless-companion/pando/engine'
 import type { BuildResult, Progress } from './common.js'
 import type { DispatchWork } from './dispatch.js'
 import { Worker, type WorkerConfig } from './worker.js'

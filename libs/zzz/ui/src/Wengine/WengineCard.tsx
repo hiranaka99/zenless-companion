@@ -1,17 +1,17 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
+import { Box, Typography } from '@mui/material'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
   wengineAsset,
   wenginePhaseIcon,
-} from '@genshin-optimizer/zzz/assets/wengines'
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
-import { useWengine } from '@genshin-optimizer/zzz/db-ui'
-import type { IWengine } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/assets/wengines'
+import type { LocationKey } from '@zenless-companion/zzz/consts'
+import { useWengine } from '@zenless-companion/zzz/db-ui'
+import type { IWengine } from '@zenless-companion/zzz/schema'
 import {
   getWengineStat,
   getWengineStats,
-} from '@genshin-optimizer/zzz/stats/wengine'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/stats/wengine'
 import { type JSX, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'

@@ -1,13 +1,13 @@
 import { writeFileSync } from 'node:fs'
-import { formatText } from '@genshin-optimizer/common/pipeline'
-import { allDiscSetKeys } from '@genshin-optimizer/zzz/consts'
 import { workspaceRoot } from '@nx/devkit'
+import { formatText } from '@zenless-companion/common/pipeline'
+import { allDiscSetKeys } from '@zenless-companion/zzz/consts'
 
 export default async function genDiscIndex() {
   const path = `${workspaceRoot}/libs/zzz/formula-ui/src/disc/sheets/index.ts`
   const index = `
 // WARNING: Generated file, do not modify
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import type { DiscSheet } from '../components/discSheet'
 ${allDiscSetKeys
   .map((setKey) => `import ${setKey} from './${setKey}'`)

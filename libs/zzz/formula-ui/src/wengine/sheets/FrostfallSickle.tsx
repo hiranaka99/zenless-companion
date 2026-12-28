@@ -1,4 +1,4 @@
-import * as FrostfallSickle from '@genshin-optimizer/zzz/formula/meta/wengine/FrostfallSickle'
+import * as FrostfallSickle from '@zenless-companion/zzz/formula/meta/wengine/FrostfallSickle'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

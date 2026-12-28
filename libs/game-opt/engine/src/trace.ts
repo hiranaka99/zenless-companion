@@ -4,8 +4,8 @@ import type {
   CalcOperands,
   CalcResult,
   TagCache,
-} from '@genshin-optimizer/pando/engine'
-import { Calculator as BaseCalculator } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
+import { Calculator as BaseCalculator } from '@zenless-companion/pando/engine'
 import type { Tag } from './read'
 
 /**

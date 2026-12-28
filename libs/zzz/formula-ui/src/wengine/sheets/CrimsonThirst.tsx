@@ -1,4 +1,4 @@
-import * as CrimsonThirst from '@genshin-optimizer/zzz/formula/meta/wengine/CrimsonThirst'
+import * as CrimsonThirst from '@zenless-companion/zzz/formula/meta/wengine/CrimsonThirst'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

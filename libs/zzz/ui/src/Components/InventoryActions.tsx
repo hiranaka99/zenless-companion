@@ -1,4 +1,4 @@
-import type { DiscSlotKey, LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { DiscSlotKey, LocationKey } from '@zenless-companion/zzz/consts'
 import type { ReactNode } from 'react'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { editIcon, lockIcon, unlockIcon } from './inventoryIcons'

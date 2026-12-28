@@ -4,7 +4,7 @@ import {
   prod,
   sum,
   tag,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { enemy, own, percent } from '../util'
 import { critMult, defMultAgainst, resMult } from './dmg'
 import { isStunned } from './enemy'

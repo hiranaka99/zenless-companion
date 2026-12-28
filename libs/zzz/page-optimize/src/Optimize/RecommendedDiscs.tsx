@@ -1,12 +1,12 @@
-import { anyDiscRules } from '@genshin-optimizer/zzz/db'
+import StarIcon from '@mui/icons-material/Star'
+import { Button, Typography } from '@mui/material'
+import { anyDiscRules } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
-import StarIcon from '@mui/icons-material/Star'
-import { Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 

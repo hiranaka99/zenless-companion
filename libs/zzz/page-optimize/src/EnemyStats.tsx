@@ -1,22 +1,22 @@
-import { NumberInputLazy } from '@genshin-optimizer/common/ui'
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { EnemyStatsTag } from '@genshin-optimizer/zzz/db'
+import { Box, InputAdornment, Stack, Typography } from '@mui/material'
+import { NumberInputLazy } from '@zenless-companion/common/ui'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
+import { DocumentDisplay } from '@zenless-companion/game-opt/sheet-ui'
+import type { EnemyStatsTag } from '@zenless-companion/zzz/db'
 import {
   enemyStatKeys,
   getTeamEnemy,
   getTeamTarget,
   type Team,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   isResKey,
   useCharacterContext,
   useDatabaseContext,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
-import * as enemyMeta from '@genshin-optimizer/zzz/formula/meta/common/enemy'
-import { TagDisplay } from '@genshin-optimizer/zzz/formula-ui'
-import { Box, InputAdornment, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import * as enemyMeta from '@zenless-companion/zzz/formula/meta/common/enemy'
+import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import { EnemyPresetField } from './Enemy/EnemyPresetField'
 import { EnemyResTable, partitionEnemyStats } from './Enemy/EnemyResTable'

@@ -1,20 +1,3 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { shorten } from '@genshin-optimizer/common/util'
-import type {
-  LiveImportChoices,
-  LiveImportMatch,
-  LiveImportPreview,
-  LiveSnapshot,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import {
-  isBuiltInLiveImportOrigin,
-  type ReviewError,
-  reviewError,
-  useDatabaseContext,
-  useLiveImport,
-} from '@genshin-optimizer/zzz/db-ui'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import {
   Button,
@@ -25,6 +8,23 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { shorten } from '@zenless-companion/common/util'
+import type {
+  LiveImportChoices,
+  LiveImportMatch,
+  LiveImportPreview,
+  LiveSnapshot,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import {
+  isBuiltInLiveImportOrigin,
+  type ReviewError,
+  reviewError,
+  useDatabaseContext,
+  useLiveImport,
+} from '@zenless-companion/zzz/db-ui'
 import type { TFunction } from 'i18next'
 import { useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'

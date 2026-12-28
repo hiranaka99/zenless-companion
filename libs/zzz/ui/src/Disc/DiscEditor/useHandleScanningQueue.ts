@@ -1,11 +1,11 @@
-import { isLoadError } from '@genshin-optimizer/common/util'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { isLoadError } from '@zenless-companion/common/util'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import type {
   CaptureFrame,
   Processed,
-} from '@genshin-optimizer/zzz/disc-scanner'
-import { ScanningQueue } from '@genshin-optimizer/zzz/disc-scanner'
-import { assetMissing, reloadTimeout } from '@genshin-optimizer/zzz/util'
+} from '@zenless-companion/zzz/disc-scanner'
+import { ScanningQueue } from '@zenless-companion/zzz/disc-scanner'
+import { assetMissing, reloadTimeout } from '@zenless-companion/zzz/util'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { discardIdleOcr, linesFromImage, prewarmOcr } from './ScanningUtil'
 

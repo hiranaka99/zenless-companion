@@ -6,7 +6,7 @@ import type {
   SkillKey,
   SpecialtyKey,
   StatKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 
 export const attributeMap: Record<number, AttributeKey> = {
   200: 'physical',

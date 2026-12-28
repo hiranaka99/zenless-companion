@@ -1,13 +1,13 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   allDiscSlotKeys,
   coreByLevel,
   skillByLevel,
-} from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { LiveImportProvider } from '@genshin-optimizer/zzz/db-ui'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import { LiveImportProvider } from '@zenless-companion/zzz/db-ui'
+import PageCharacter from '@zenless-companion/zzz/page-characters'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import { renderPage } from './characterTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'

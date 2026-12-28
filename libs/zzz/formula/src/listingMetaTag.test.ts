@@ -1,6 +1,6 @@
-import { constant, prod, read, sum, tag } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { constant, prod, read, sum, tag } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   charTagMapNodeEntries,
   conditionalEntries,

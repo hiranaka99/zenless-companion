@@ -1,4 +1,4 @@
-import type { FilterConfigs } from '@genshin-optimizer/common/util'
+import type { FilterConfigs } from '@zenless-companion/common/util'
 import type {
   DiscMainStatKey,
   DiscRarityKey,
@@ -6,12 +6,12 @@ import type {
   DiscSlotKey,
   DiscSubStatKey,
   LocationKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   allDiscRarityKeys,
   allDiscSlotKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 
 export type DiscFilterOption = {
   discSetKeys: DiscSetKey[]

@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/schema'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { ICharacter, IWengine } from '@zenless-companion/zzz/schema'
 import type { ICharMeta, IZenlessObjectDescription } from '../Interfaces'
 import {
   currentDBVersion,

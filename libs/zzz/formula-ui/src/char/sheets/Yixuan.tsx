@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Yixuan from '@genshin-optimizer/zzz/formula/meta/char/Yixuan'
-import dm from '@genshin-optimizer/zzz/stats/char/Yixuan'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Yixuan from '@zenless-companion/zzz/formula/meta/char/Yixuan'
+import dm from '@zenless-companion/zzz/stats/char/Yixuan'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

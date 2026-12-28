@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { CharacterEditorDialog } from '@genshin-optimizer/zzz/ui/character'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { CharacterEditorDialog } from '@zenless-companion/zzz/ui/character'
 import { lazy } from 'react'
 
 export const CharacterEditorContent = lazy(() =>

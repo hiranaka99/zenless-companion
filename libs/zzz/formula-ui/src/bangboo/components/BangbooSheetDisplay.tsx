@@ -1,4 +1,5 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { Stack, Typography } from '@mui/material'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   type Conditional,
   ConditionalValuesContext,
@@ -6,15 +7,14 @@ import {
   SetConditionalContext,
   type SetConditionalFunc,
   type UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { TeamBangboo } from '@genshin-optimizer/zzz/db'
-import { bangbooReach } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { TeamBangboo } from '@zenless-companion/zzz/db'
+import { bangbooReach } from '@zenless-companion/zzz/formula'
 import {
   CharacterName,
   useCharacterNames,
-} from '@genshin-optimizer/zzz/ui/character'
-import { Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/ui/character'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { agentTag } from '../../agentCalculator'

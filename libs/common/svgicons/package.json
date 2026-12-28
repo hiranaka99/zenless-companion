@@ -1,5 +1,5 @@
 {
-  "name": "@genshin-optimizer/common/svgicons",
+  "name": "@zenless-companion/common/svgicons",
   "sideEffects": false,
   "version": "0.0.1",
   "exports": {

@@ -1,4 +1,4 @@
-import { dynTag, type NumNode } from '@genshin-optimizer/pando/engine'
+import { dynTag, type NumNode } from '@zenless-companion/pando/engine'
 import {
   type DmgTag,
   type FormulaArg,

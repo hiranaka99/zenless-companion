@@ -1,12 +1,12 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   type AttributeKey,
   allCharacterKeys,
   type CharacterKey,
   elementalData,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 // use client due to hydration difference between client rendering and server in translation
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 

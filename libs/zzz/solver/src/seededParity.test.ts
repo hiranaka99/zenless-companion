@@ -1,5 +1,5 @@
-import { objMap } from '@genshin-optimizer/common/util'
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import { objMap } from '@zenless-companion/common/util'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { inventory } from '../benchmarkInventory'
@@ -17,7 +17,7 @@ describe.runIf(process.env['ZZZ_WASM'] === '1')(
     const ts = createBuildSolver()
     let rust: BuildSolver
     beforeAll(async () => {
-      const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+      const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
       vi.stubGlobal('Worker', SolverWorker)
       rust = createBuildSolver({ experimentalBackend: rustWasm })
       searches = await benchmarkSearches()

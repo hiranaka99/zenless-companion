@@ -1,9 +1,3 @@
-import { CardThemed, ImgIcon, ModalWrapper } from '@genshin-optimizer/common/ui'
-import { bangbooAsset } from '@genshin-optimizer/zzz/assets/bangboos'
-import { rarityDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import { allBangbooKeys, type BangbooKey } from '@genshin-optimizer/zzz/consts'
-import { getBangbooStat } from '@genshin-optimizer/zzz/stats/bangboo'
-import { BangbooName } from '@genshin-optimizer/zzz/ui/bangboo'
 import BlockIcon from '@mui/icons-material/Block'
 import CloseIcon from '@mui/icons-material/Close'
 import {
@@ -14,6 +8,12 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
+import { CardThemed, ImgIcon, ModalWrapper } from '@zenless-companion/common/ui'
+import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
+import { rarityDefIcon } from '@zenless-companion/zzz/assets/common'
+import { allBangbooKeys, type BangbooKey } from '@zenless-companion/zzz/consts'
+import { getBangbooStat } from '@zenless-companion/zzz/stats/bangboo'
+import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
 import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 

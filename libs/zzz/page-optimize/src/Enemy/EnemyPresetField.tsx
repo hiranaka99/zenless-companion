@@ -1,11 +1,11 @@
-import { getTeamEnemy } from '@genshin-optimizer/zzz/db'
+import ManageSearchIcon from '@mui/icons-material/ManageSearch'
+import { Button, Stack, Typography } from '@mui/material'
+import { getTeamEnemy } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   usePickedEnemy,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
-import ManageSearchIcon from '@mui/icons-material/ManageSearch'
-import { Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { enemyPickerId } from '../optimizeSections'

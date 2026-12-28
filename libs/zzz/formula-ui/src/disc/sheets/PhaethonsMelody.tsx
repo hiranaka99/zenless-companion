@@ -1,4 +1,4 @@
-import * as PhaethonsMelody from '@genshin-optimizer/zzz/formula/meta/disc/PhaethonsMelody'
+import * as PhaethonsMelody from '@zenless-companion/zzz/formula/meta/disc/PhaethonsMelody'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

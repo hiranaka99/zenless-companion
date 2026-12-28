@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import type { DiscIds } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { TargetHit } from './DataManagers/TeamDataManager'

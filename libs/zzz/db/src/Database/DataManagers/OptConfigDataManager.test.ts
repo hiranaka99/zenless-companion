@@ -1,12 +1,12 @@
 import {
   createTestDBStorage,
   createTestSandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   allAttributeKeys,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
+} from '@zenless-companion/zzz/consts'
+import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { ZzzDatabase } from '../Database'
 import { defaultOptConfig } from '../defaultOptConfig'
 import { anyDiscRules, statFilterStatKeys } from './OptConfigDataManager'

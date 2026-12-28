@@ -1,9 +1,9 @@
+import type { Tree } from '@nx/devkit'
 import {
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { Tree } from '@nx/devkit'
+} from '@zenless-companion/zzz/consts'
 import genDiscIndex from './genDiscIndex'
 import genSheet from './genSheet'
 export default async function genSheetGenerator(tree: Tree) {

@@ -1,11 +1,11 @@
-import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
+import { Box } from '@mui/material'
+import { SetConditionalContext } from '@zenless-companion/game-opt/sheet-ui'
 import {
   anomalySources,
   ariaAbloomSelection,
   own,
-} from '@genshin-optimizer/zzz/formula'
-import type * as Aria from '@genshin-optimizer/zzz/formula/meta/char/Aria'
-import { Box } from '@mui/material'
+} from '@zenless-companion/zzz/formula'
+import type * as Aria from '@zenless-companion/zzz/formula/meta/char/Aria'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'

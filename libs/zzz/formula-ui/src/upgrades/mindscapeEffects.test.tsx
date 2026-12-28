@@ -1,9 +1,9 @@
+import { render } from '@testing-library/react'
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import { effectiveConditionals } from '@genshin-optimizer/zzz/formula'
-import { render } from '@testing-library/react'
+} from '@zenless-companion/zzz/consts'
+import { effectiveConditionals } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import { loadTeamSheets } from '../teamSheets'
 import { unsetMindscapeEffects } from './mindscapeEffects'

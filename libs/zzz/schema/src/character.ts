@@ -1,4 +1,4 @@
-import { clamp } from '@genshin-optimizer/common/util'
+import { clamp } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   type CharacterKey,
@@ -7,7 +7,7 @@ import {
   type SkillKey,
   skillByLevel,
   validateLevelMilestone,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { boundedNumber, isRecord, isUnknownKey } from './record'
 
 export type ICharacter = Record<SkillKey, number> & {

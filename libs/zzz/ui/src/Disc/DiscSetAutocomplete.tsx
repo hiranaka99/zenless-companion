@@ -2,9 +2,9 @@ import {
   GeneralAutocomplete,
   GeneralAutocompleteMulti,
   ImgIcon,
-} from '@genshin-optimizer/common/ui'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import { allDiscSetKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/ui'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { allDiscSetKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscSetTooltip } from '../GameTooltip'

@@ -1,4 +1,4 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { expect, onTestFinished, vi } from 'vitest'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'

@@ -1,11 +1,11 @@
-import { shallowCompareObj } from '@genshin-optimizer/common/util'
+import { shallowCompareObj } from '@zenless-companion/common/util'
 import {
   isOutdated,
   type LiveImportPreview,
   loadLiveImport,
   slotAccount,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   createContext,
   type ReactNode,

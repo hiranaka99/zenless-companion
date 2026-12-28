@@ -1,5 +1,5 @@
-import { isIn } from '@genshin-optimizer/common/util'
 import type { Tree } from '@nx/devkit'
+import { isIn } from '@zenless-companion/common/util'
 import { sheetKeys, sheetTypes } from '../sheetKeys'
 import genIndex from './genIndex'
 import genSheet from './genSheet'

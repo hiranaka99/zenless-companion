@@ -1,5 +1,6 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { Box, Typography } from '@mui/material'
+import { valueString } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildGear,
   countedHits,
@@ -7,7 +8,7 @@ import {
   type GeneratedBuildList,
   type SearchedHit,
   stunnedStatesDiffer,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   HitStunned,
   type ResolvedTargetHit,
@@ -16,9 +17,8 @@ import {
   TargetHitLabel,
   useEquippedHitTotals,
   useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { AgentTargetProvider } from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
+import { AgentTargetProvider } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { Suspense, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

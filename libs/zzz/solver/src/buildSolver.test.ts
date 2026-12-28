@@ -1,24 +1,24 @@
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { type Progress, Solver } from '@genshin-optimizer/game-opt/solver'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { type Progress, Solver } from '@zenless-companion/game-opt/solver'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   ICachedDisc,
   StatFilter,
   StatFilterTag,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   defaultOptConfig,
   initialCharacterData,
-} from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   calculatorForWengines,
   charTagMapNodeEntries,
@@ -30,8 +30,8 @@ import {
   teamData,
   withMember,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
+} from '@zenless-companion/zzz/formula'
+import * as Ellen from '@zenless-companion/zzz/formula/meta/char/Ellen'
 import { afterEach, beforeAll, expect, onTestFinished, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
@@ -44,9 +44,9 @@ import {
 import type { OptimizeRequest } from './request'
 import { createOptimizeConfig, disc, rustDefault } from './solverTestUtils'
 
-vi.mock('@genshin-optimizer/zzz/formula', async (original) => {
+vi.mock('@zenless-companion/zzz/formula', async (original) => {
   const formula =
-    await original<typeof import('@genshin-optimizer/zzz/formula')>()
+    await original<typeof import('@zenless-companion/zzz/formula')>()
   return {
     ...formula,
     calculatorForWengines: vi.fn(formula.calculatorForWengines),
@@ -631,7 +631,7 @@ test('propagates a child solver worker load error from the coordinator', async (
 })
 
 async function pairedSolvers() {
-  const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+  const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
   vi.stubGlobal('Worker', SolverWorker)
   solver = createBuildSolver({ experimentalBackend: rustWasm })
   const ts = createBuildSolver()
@@ -1029,7 +1029,7 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
 test.runIf(process.env['ZZZ_WASM'] === '1')(
   'Rust WASM rejects a coordinator script startup failure as a load error',
   async () => {
-    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
     vi.stubGlobal(
       'Worker',
       class {
@@ -1159,7 +1159,7 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
 test.runIf(process.env['ZZZ_WASM'] === '1')(
   'Rust WASM ignores a queued coordinator failure after cancellation',
   async () => {
-    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
     vi.stubGlobal('Worker', SolverWorker)
     let worker!: Worker
     solver = createBuildSolver({

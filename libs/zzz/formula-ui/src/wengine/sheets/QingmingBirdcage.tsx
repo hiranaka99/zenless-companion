@@ -1,5 +1,5 @@
-import * as QingmingBirdcage from '@genshin-optimizer/zzz/formula/meta/wengine/QingmingBirdcage'
-import dm from '@genshin-optimizer/zzz/stats/wengine/QingmingBirdcage'
+import * as QingmingBirdcage from '@zenless-companion/zzz/formula/meta/wengine/QingmingBirdcage'
+import dm from '@zenless-companion/zzz/stats/wengine/QingmingBirdcage'
 import { cooldownField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

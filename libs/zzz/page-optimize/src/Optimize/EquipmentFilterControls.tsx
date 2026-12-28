@@ -1,26 +1,3 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import {
-  type CharacterKey,
-  isDiscSetKey,
-  isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  defaultOptConfig,
-  type FilterField,
-  type FilterGroup,
-  filterFields,
-  type OptConfig,
-  type TeamConditional,
-} from '@genshin-optimizer/zzz/db'
-import {
-  OptConfigContext,
-  useCharacterContext,
-  useDatabaseContext,
-  useTargetSetting,
-} from '@genshin-optimizer/zzz/db-ui'
-import { useSetupOwner } from '@genshin-optimizer/zzz/formula-ui'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import CloseIcon from '@mui/icons-material/Close'
@@ -37,6 +14,29 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import { useBoolState } from '@zenless-companion/common/react-util'
+import { CardThemed, ModalWrapper } from '@zenless-companion/common/ui'
+import { objKeyMap } from '@zenless-companion/common/util'
+import {
+  type CharacterKey,
+  isDiscSetKey,
+  isWengineKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  defaultOptConfig,
+  type FilterField,
+  type FilterGroup,
+  filterFields,
+  type OptConfig,
+  type TeamConditional,
+} from '@zenless-companion/zzz/db'
+import {
+  OptConfigContext,
+  useCharacterContext,
+  useDatabaseContext,
+  useTargetSetting,
+} from '@zenless-companion/zzz/db-ui'
+import { useSetupOwner } from '@zenless-companion/zzz/formula-ui'
 import {
   type ReactNode,
   type RefObject,

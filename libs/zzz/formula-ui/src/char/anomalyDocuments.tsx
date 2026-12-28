@@ -2,10 +2,10 @@ import type {
   ConditionalDocument,
   Document,
   TagField,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { defaultEnemyAnomaly, type Tag } from '@genshin-optimizer/zzz/formula'
-import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { defaultEnemyAnomaly, type Tag } from '@zenless-companion/zzz/formula'
+import * as anomalyMeta from '@zenless-companion/zzz/formula/meta/common/anomaly'
 import type { ReactNode } from 'react'
 import { TagDisplay } from '../components'
 import { st } from '../util'

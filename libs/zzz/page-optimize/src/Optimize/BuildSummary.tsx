@@ -1,7 +1,9 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+import { Box, Typography } from '@mui/material'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -9,14 +11,14 @@ import {
   isDiscSetKey,
   isWengineKey,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
-import type { BuildEquipPlan, BuildGear } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { BuildEquipPlan, BuildGear } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   type useDiscs,
   type useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
-import { own } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db-ui'
+import { own } from '@zenless-companion/zzz/formula'
 import {
   BuildCalcProvider,
   BuildOptTargetProvider,
@@ -24,12 +26,10 @@ import {
   useEquippedHitTotals,
   useEquippedValue,
   useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
-import { DiscSetName } from '@genshin-optimizer/zzz/ui/disc'
-import { WengineName } from '@genshin-optimizer/zzz/ui/wengine'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
+import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
+import { WengineName } from '@zenless-companion/zzz/ui/wengine'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTargetAgent } from '../targetChoice'

@@ -1,5 +1,5 @@
-import * as TusksOfFury from '@genshin-optimizer/zzz/formula/meta/wengine/TusksOfFury'
-import dm from '@genshin-optimizer/zzz/stats/wengine/TusksOfFury'
+import * as TusksOfFury from '@zenless-companion/zzz/formula/meta/wengine/TusksOfFury'
+import dm from '@zenless-companion/zzz/stats/wengine/TusksOfFury'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,18 +1,19 @@
+import { act, renderHook } from '@testing-library/react'
 import {
   DBLocalStorage,
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   compressToB64Gzip,
   objKeyMap,
   unzipFromB64Gzip,
-} from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   allWengineKeys,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   deleteData,
   getSlotSummary,
@@ -20,14 +21,13 @@ import {
   previewZOOD,
   replaceWith,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   DatabaseProvider,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { act, renderHook } from '@testing-library/react'
+} from '@zenless-companion/zzz/db-ui'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
 const slots = [1, 2, 3, 4] as const
@@ -833,11 +833,11 @@ it.each(slots)(
 async function openTab() {
   vi.resetModules()
   const { DatabaseProvider, useDatabaseContext, useOutdated } = await import(
-    '@genshin-optimizer/zzz/db-ui'
+    '@zenless-companion/zzz/db-ui'
   )
   const { applyBuildEquip, getSlotSummary, planBuildEquip, slotAccount } =
-    await import('@genshin-optimizer/zzz/db')
-  const { loadBackupCodec } = await import('@genshin-optimizer/common/util')
+    await import('@zenless-companion/zzz/db')
+  const { loadBackupCodec } = await import('@zenless-companion/common/util')
   await loadBackupCodec()
   const tab = renderHook(
     () => ({

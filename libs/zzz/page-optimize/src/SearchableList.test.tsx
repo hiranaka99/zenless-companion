@@ -1,6 +1,6 @@
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider, Typography } from '@mui/material'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { theme } from '@zenless-companion/zzz/theme'
 import { type ReactNode, useMemo, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {

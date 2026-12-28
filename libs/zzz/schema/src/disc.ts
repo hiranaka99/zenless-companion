@@ -3,11 +3,11 @@ import {
   zodBoolean,
   zodBoundedNumber,
   zodEnumWithDefault,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import type {
   DiscMainStatKey,
   DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   allDiscMainStatKeys,
   allDiscRarityKeys,
@@ -19,7 +19,7 @@ import {
   discSlotToMainStatKeys,
   discSubstatRollData,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
 import { boundedNumber, isRecord, isTimestamp, isUnknownKey } from './record'
 

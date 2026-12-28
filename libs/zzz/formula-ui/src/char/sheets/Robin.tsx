@@ -1,7 +1,7 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Robin from '@genshin-optimizer/zzz/formula/meta/char/Robin'
-import dm from '@genshin-optimizer/zzz/stats/char/Robin'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Robin from '@zenless-companion/zzz/formula/meta/char/Robin'
+import dm from '@zenless-companion/zzz/stats/char/Robin'
 import { fieldForBuff, trans } from '../../util'
 import { type AgentFormula, agentField, createBaseSheet } from '../sheetUtil'
 

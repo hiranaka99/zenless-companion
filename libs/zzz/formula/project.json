@@ -5,7 +5,7 @@
   "projectType": "library",
   "targets": {
     "gen-file": {
-      "executor": "@genshin-optimizer/zzz/formula:gen-desc",
+      "executor": "@zenless-companion/zzz/formula:gen-desc",
       "options": {
         "outputPath": "libs/zzz/formula/src/meta"
       }

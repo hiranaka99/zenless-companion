@@ -1,5 +1,5 @@
-import { read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { read } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import { anomalyMeta } from '../../meta'
 import { windswept } from '../directIgnore/testIgnoreTable'

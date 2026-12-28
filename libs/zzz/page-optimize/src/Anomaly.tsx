@@ -1,9 +1,9 @@
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
+import { Box } from '@mui/system'
+import { DocumentDisplay } from '@zenless-companion/game-opt/sheet-ui'
 import {
   AnomalyTiming,
   anomalyDocuments,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Box } from '@mui/system'
+} from '@zenless-companion/zzz/formula-ui'
 
 export function AnomalySection() {
   return (

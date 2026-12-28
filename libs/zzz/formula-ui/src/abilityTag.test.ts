@@ -1,4 +1,4 @@
-import { formulaCatalog } from '@genshin-optimizer/zzz/formula'
+import { formulaCatalog } from '@zenless-companion/zzz/formula'
 import { describe, expect, it } from 'vitest'
 import { parseAbilityFromTag } from './abilityTag'
 

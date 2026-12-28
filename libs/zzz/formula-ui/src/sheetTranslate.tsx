@@ -3,8 +3,8 @@ import type {
   CharacterKey,
   DiscSetKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
+} from '@zenless-companion/zzz/consts'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import type { ReactNode } from 'react'
 import './sheetLocales.mjs'
 

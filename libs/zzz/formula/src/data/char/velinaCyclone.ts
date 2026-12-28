@@ -8,8 +8,8 @@ import {
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import dm from '@genshin-optimizer/zzz/stats/char/Velina'
+} from '@zenless-companion/pando/engine'
+import dm from '@zenless-companion/zzz/stats/char/Velina'
 import {
   allListConditionals,
   customDmg,

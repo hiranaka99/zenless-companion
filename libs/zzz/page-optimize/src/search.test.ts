@@ -1,11 +1,11 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap, WorkerLoadError } from '@genshin-optimizer/common/util'
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap, WorkerLoadError } from '@zenless-companion/common/util'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type FilterField,
   importZOOD,
@@ -14,14 +14,14 @@ import {
   type StatFilter,
   type TargetHit,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db'
+import type { Calculator } from '@zenless-companion/zzz/formula'
 import {
   type BuildSolver,
   getEligibleEquipment,
   type LimitCheck,
   type SolvedBuild,
-} from '@genshin-optimizer/zzz/solver'
+} from '@zenless-companion/zzz/solver'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { rejectStorageWrite } from '../../../../tools/testing/rejectStorageWrite'
 import { stubReload } from '../../../../tools/testing/stubReload'

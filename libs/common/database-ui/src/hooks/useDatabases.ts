@@ -3,8 +3,8 @@ import {
   DBLocalStorage,
   type DBStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { shallowCompareObj } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/database'
+import { shallowCompareObj } from '@zenless-companion/common/util'
 import { useCallback, useMemo, useState } from 'react'
 
 export function useDatabases<DB extends Database>(

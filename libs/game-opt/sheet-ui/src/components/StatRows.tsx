@@ -1,19 +1,19 @@
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import type { Theme } from '@mui/material'
+import { Box, ButtonBase } from '@mui/material'
 import type {
   StatParts,
   Tag,
   Trace,
   TraceSource,
   TraceStat,
-} from '@genshin-optimizer/game-opt/engine'
+} from '@zenless-companion/game-opt/engine'
 import {
   statBreakdown,
   statParts,
   statsIn,
-} from '@genshin-optimizer/game-opt/engine'
-import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import type { Theme } from '@mui/material'
-import { Box, ButtonBase } from '@mui/material'
+} from '@zenless-companion/game-opt/engine'
+import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
 import type { ReactNode } from 'react'
 import { useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'

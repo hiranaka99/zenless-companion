@@ -1,4 +1,4 @@
-import type { DmgQ } from '@genshin-optimizer/zzz/formula'
+import type { DmgQ } from '@zenless-companion/zzz/formula'
 
 /** Every DMG formula kind needs a label */
 const DMG_DIM_LABEL: Record<DmgQ, string> = {

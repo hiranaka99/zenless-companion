@@ -1,4 +1,4 @@
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
 import { squad, squadCalculator } from './char/testSquad'
 import { type GearKey, gearEntries } from './testGear'
 import { conditionalEntries, type DmgTag, own, type Read } from './util'

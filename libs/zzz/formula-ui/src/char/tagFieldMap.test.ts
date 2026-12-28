@@ -1,6 +1,6 @@
-import { setDebugMode } from '@genshin-optimizer/pando/engine'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { loadFormulaSheets } from '@genshin-optimizer/zzz/formula'
+import { setDebugMode } from '@zenless-companion/pando/engine'
+import type { Tag } from '@zenless-companion/zzz/formula'
+import { loadFormulaSheets } from '@zenless-companion/zzz/formula'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { tagFieldSubset } from './tagFieldMap'
 

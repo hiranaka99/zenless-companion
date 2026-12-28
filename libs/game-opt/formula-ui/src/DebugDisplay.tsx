@@ -1,10 +1,3 @@
-import {
-  CardThemed,
-  CodeBlock,
-  ModalWrapper,
-} from '@genshin-optimizer/common/ui'
-import { prettify } from '@genshin-optimizer/common/util'
-import type { Calculator, Read } from '@genshin-optimizer/game-opt/engine'
 import CloseIcon from '@mui/icons-material/Close'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -18,6 +11,13 @@ import {
   Typography,
 } from '@mui/material'
 import { Box, Stack } from '@mui/system'
+import {
+  CardThemed,
+  CodeBlock,
+  ModalWrapper,
+} from '@zenless-companion/common/ui'
+import { prettify } from '@zenless-companion/common/util'
+import type { Calculator, Read } from '@zenless-companion/game-opt/engine'
 import { type ReactNode, useContext, useState } from 'react'
 import type { DebugReadTarget } from './context'
 import { CalcContext, SetDebugTargetContext, TagContext } from './context'

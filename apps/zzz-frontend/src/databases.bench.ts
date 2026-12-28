@@ -1,18 +1,18 @@
+import { renderHook } from '@testing-library/react'
 import {
   DBLocalStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import { getSlotSummary, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/common/database'
+import { allWengineKeys } from '@zenless-companion/zzz/consts'
+import { getSlotSummary, ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   maxedDevWengine,
   randomDevDisc,
-} from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db/devData'
 import {
   DatabaseProvider,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { renderHook } from '@testing-library/react'
+} from '@zenless-companion/zzz/db-ui'
 import { beforeAll, expect, test, vi } from 'vitest'
 
 const slots = [1, 2, 3, 4] as const

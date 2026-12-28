@@ -1,52 +1,26 @@
 import {
   useDataEntryBase,
   useDataManagerValues,
-} from '@genshin-optimizer/common/database-ui'
-import { SortByButton } from '@genshin-optimizer/common/ui'
+} from '@zenless-companion/common/database-ui'
+import { SortByButton } from '@zenless-companion/common/ui'
 import {
   filterFunction,
   objKeyMap,
   sortFunction,
-} from '@genshin-optimizer/common/util'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/util'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
 import {
   allSpecialtyKeys,
   allWengineRarityKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisplayWengine } from '@genshin-optimizer/zzz/db'
-import { initialWengine } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { IDisplayWengine } from '@zenless-companion/zzz/db'
+import { initialWengine } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useInventoryLocked,
-} from '@genshin-optimizer/zzz/db-ui'
-import { EmptyState } from '@genshin-optimizer/zzz/ui/components'
-import '@genshin-optimizer/zzz/i18n/routes'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import type { ActiveFilterChip } from '@genshin-optimizer/zzz/ui/command-bar'
-import {
-  ActiveFilterChips,
-  CommandBar,
-  CommandBarCount,
-  CommandBarSearch,
-  CommandBarSpacer,
-  FilterDrawerButton,
-} from '@genshin-optimizer/zzz/ui/command-bar'
-import { InventoryGrid } from '@genshin-optimizer/zzz/ui/inventory-grid'
-import { WengineToggle } from '@genshin-optimizer/zzz/ui/toggles'
-import {
-  normalizeWengineName,
-  useWengineNames,
-  WENGINE_ROW_CARD_HEIGHT_PX,
-  WengineRowCard,
-  WengineRowTooltip,
-  wengineFilterConfigs,
-  wengineSortConfigs,
-  wengineSortMap,
-} from '@genshin-optimizer/zzz/ui/wengine'
-import {
-  WengineEditor,
-  WengineSelectionModal,
-} from '@genshin-optimizer/zzz/ui/wengine-modals'
+} from '@zenless-companion/zzz/db-ui'
+import { EmptyState } from '@zenless-companion/zzz/ui/components'
+import '@zenless-companion/zzz/i18n/routes'
 import AddIcon from '@mui/icons-material/Add'
 import ClearIcon from '@mui/icons-material/Clear'
 import {
@@ -59,6 +33,32 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import type { ActiveFilterChip } from '@zenless-companion/zzz/ui/command-bar'
+import {
+  ActiveFilterChips,
+  CommandBar,
+  CommandBarCount,
+  CommandBarSearch,
+  CommandBarSpacer,
+  FilterDrawerButton,
+} from '@zenless-companion/zzz/ui/command-bar'
+import { InventoryGrid } from '@zenless-companion/zzz/ui/inventory-grid'
+import { WengineToggle } from '@zenless-companion/zzz/ui/toggles'
+import {
+  normalizeWengineName,
+  useWengineNames,
+  WENGINE_ROW_CARD_HEIGHT_PX,
+  WengineRowCard,
+  WengineRowTooltip,
+  wengineFilterConfigs,
+  wengineSortConfigs,
+  wengineSortMap,
+} from '@zenless-companion/zzz/ui/wengine'
+import {
+  WengineEditor,
+  WengineSelectionModal,
+} from '@zenless-companion/zzz/ui/wengine-modals'
 import {
   Suspense,
   useCallback,

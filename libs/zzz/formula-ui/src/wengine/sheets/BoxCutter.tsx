@@ -1,5 +1,5 @@
-import * as BoxCutter from '@genshin-optimizer/zzz/formula/meta/wengine/BoxCutter'
-import dm from '@genshin-optimizer/zzz/stats/wengine/BoxCutter'
+import * as BoxCutter from '@zenless-companion/zzz/formula/meta/wengine/BoxCutter'
+import dm from '@zenless-companion/zzz/stats/wengine/BoxCutter'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

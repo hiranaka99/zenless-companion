@@ -1,12 +1,12 @@
-import { objMap } from '@genshin-optimizer/common/util'
+import { objMap } from '@zenless-companion/common/util'
 import type {
   SpecialtyKey,
   WengineBaseStatKey,
   WengineKey,
   WengineRarityKey,
   WengineSubStatKey,
-} from '@genshin-optimizer/zzz/consts'
-import { getWengineDetailedJSONData } from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/consts'
+import { getWengineDetailedJSONData } from '@zenless-companion/zzz/dm'
 import { extractParamsFromString } from './util'
 
 export type WengineDatum = {

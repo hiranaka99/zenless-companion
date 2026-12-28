@@ -1,7 +1,7 @@
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 
 /** The Optimize page of an Agent, or without one, of the Agent used last. */
 export const optimizeAddress = (agent?: CharacterKey) =>

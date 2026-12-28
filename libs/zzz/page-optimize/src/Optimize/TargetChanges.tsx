@@ -1,11 +1,13 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { Box, Typography } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
+import { valueString } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipPlan,
   takenPieces,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type AgentCalculation,
   type AgentSetup,
@@ -15,15 +17,13 @@ import {
   readAgentSetup,
   setupAfterEquip,
   targetUnit,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import {
   AgentTargetProvider,
   loadTargetNames,
   TargetMetric,
   useUpgradeWork,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { Box, Typography } from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
 import { Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './BuildSummary'

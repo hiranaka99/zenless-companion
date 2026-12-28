@@ -1,5 +1,5 @@
-import * as OriginalTransmorpher from '@genshin-optimizer/zzz/formula/meta/wengine/OriginalTransmorpher'
-import dm from '@genshin-optimizer/zzz/stats/wengine/OriginalTransmorpher'
+import * as OriginalTransmorpher from '@zenless-companion/zzz/formula/meta/wengine/OriginalTransmorpher'
+import dm from '@zenless-companion/zzz/stats/wengine/OriginalTransmorpher'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

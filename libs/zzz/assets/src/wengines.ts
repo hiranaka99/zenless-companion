@@ -1,4 +1,4 @@
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
 import phases from './common/phases'
 import wengines from './gen/wengines'
 

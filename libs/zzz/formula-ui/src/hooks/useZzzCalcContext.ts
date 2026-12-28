@@ -1,5 +1,5 @@
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
+import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { Calculator } from '@zenless-companion/zzz/formula'
 import { use, useMemo } from 'react'
 
 export function useZzzCalcContext(enabled = true) {

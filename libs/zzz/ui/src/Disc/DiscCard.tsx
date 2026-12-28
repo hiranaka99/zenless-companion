@@ -1,16 +1,16 @@
-import { ColorText } from '@genshin-optimizer/common/ui'
-import { statValueString } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
+import { Box, Typography } from '@mui/material'
+import type { Theme } from '@mui/system'
+import { ColorText } from '@zenless-companion/common/ui'
+import { statValueString } from '@zenless-companion/common/util'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import type { DiscRarityKey } from '@zenless-companion/zzz/consts'
 import {
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
   rarityColor,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import type { IDisc, ISubstat } from '@genshin-optimizer/zzz/schema'
-import { Box, Typography } from '@mui/material'
-import type { Theme } from '@mui/system'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import type { IDisc, ISubstat } from '@zenless-companion/zzz/schema'
 import { type JSX, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../Character/StatDisplay'

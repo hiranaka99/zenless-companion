@@ -1,4 +1,4 @@
-import { clamp } from '@genshin-optimizer/common/util'
+import { clamp } from '@zenless-companion/common/util'
 
 export type Color = {
   r: number

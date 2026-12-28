@@ -1,4 +1,4 @@
-import * as FeatheredFate from '@genshin-optimizer/zzz/formula/meta/disc/FeatheredFate'
+import * as FeatheredFate from '@zenless-companion/zzz/formula/meta/disc/FeatheredFate'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

@@ -1,18 +1,18 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { SandboxStorage } from '@zenless-companion/common/database'
 import {
   allDiscSubStatKeys,
   type CharacterKey,
   type DiscSlotKey,
   type DiscSubStatKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type ICachedDisc,
   initialWengine,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
+} from '@zenless-companion/zzz/db'
+import type { FormulaRef } from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import { loadCalculatorSheets, readAgentSetup } from '../agentCalculator'
 import { resetTeamSheets } from '../teamSheets'

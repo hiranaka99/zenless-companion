@@ -1,4 +1,4 @@
-import type { AnyNode } from '@genshin-optimizer/pando/engine'
+import type { AnyNode } from '@zenless-companion/pando/engine'
 import { loadedSheetEntries } from './data/runtime'
 import {
   type EntryType,

@@ -1,8 +1,8 @@
-import type { Tag } from '@genshin-optimizer/game-opt/engine'
-import { TagRowIdContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import { isFormulaSheet, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
 import { Box } from '@mui/material'
+import type { Tag } from '@zenless-companion/game-opt/engine'
+import { TagRowIdContext } from '@zenless-companion/game-opt/sheet-ui'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import { isFormulaSheet, STAT_SHEET } from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
 import { useResolvedOptTarget } from './hooks'
 

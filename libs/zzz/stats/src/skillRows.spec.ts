@@ -1,9 +1,9 @@
-import { nameToKey } from '@genshin-optimizer/common/util'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { nameToKey } from '@zenless-companion/common/util'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   getCharactersDetailedJSONData,
   hakushinSkillMap,
-} from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/dm'
 import type { SkillHit } from './char'
 import { getCharactersData } from './executors/gen-stats/src/characterData'
 import jane from './mappedStats/char/maps/Jane'

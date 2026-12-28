@@ -1,4 +1,4 @@
-import * as DawnsBloom from '@genshin-optimizer/zzz/formula/meta/disc/DawnsBloom'
+import * as DawnsBloom from '@zenless-companion/zzz/formula/meta/disc/DawnsBloom'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

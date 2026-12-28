@@ -1,7 +1,7 @@
-import type { CharacterKey, LocationKey } from '@genshin-optimizer/zzz/consts'
-import { type GearSlot, occupant, slotOf } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { Box } from '@mui/material'
+import type { CharacterKey, LocationKey } from '@zenless-companion/zzz/consts'
+import { type GearSlot, occupant, slotOf } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type ReactNode,
   useContext,

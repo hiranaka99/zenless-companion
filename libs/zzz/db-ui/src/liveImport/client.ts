@@ -2,7 +2,7 @@ import {
   isOutdated,
   type LiveSnapshot,
   trackInventory,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   type CaptureStatus,
   decodeFrame,

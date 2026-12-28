@@ -1,12 +1,12 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc, ZzzDatabase } from '@zenless-companion/zzz/db'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 
 /** With an explicit ID, store the disc as-is. Only new discs get a generated ID and date. */
 export function addDisc(

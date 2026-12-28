@@ -1,7 +1,7 @@
-import type { FormulaText } from '@genshin-optimizer/game-opt/sheet-ui'
-import { constant, read, sum, tag } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
+import type { FormulaText } from '@zenless-companion/game-opt/sheet-ui'
+import { constant, read, sum, tag } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { TagMapNodeEntries } from '@zenless-companion/zzz/formula'
 import {
   conditionalEntries,
   enemy,
@@ -11,9 +11,9 @@ import {
   own,
   ownBuff,
   wengineTagMapNodeEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { buffs as CorinBuffs } from '@genshin-optimizer/zzz/formula/meta/char/Corin'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+} from '@zenless-companion/zzz/formula'
+import { buffs as CorinBuffs } from '@zenless-companion/zzz/formula/meta/char/Corin'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { beforeAll, describe, expect, it } from 'vitest'
 import charHugo from '../../localization/assets/locales/en/char_Hugo.json'
 import {

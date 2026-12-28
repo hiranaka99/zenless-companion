@@ -1,4 +1,4 @@
-import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document, Field } from '@zenless-companion/game-opt/sheet-ui'
 import { isSkillAbilityTextDocument } from './sheetDocuments'
 
 /** Insert render-time ability formula fields after each ability header text doc. */

@@ -1,5 +1,6 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { BuildGear } from '@genshin-optimizer/zzz/db'
+import { Typography } from '@mui/material'
+import { valueString } from '@zenless-companion/common/util'
+import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
   BuildCalcProvider,
   BuildOptTargetProvider,
@@ -9,8 +10,7 @@ import {
   targetUnit,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'

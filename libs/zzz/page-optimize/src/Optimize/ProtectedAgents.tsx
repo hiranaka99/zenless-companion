@@ -1,15 +1,3 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  useDatabaseContext,
-  useKeepGear,
-  useProtectedAgents,
-} from '@genshin-optimizer/zzz/db-ui'
-import { TeamEntriesContext } from '@genshin-optimizer/zzz/formula-ui'
-import {
-  CharIconCircle,
-  useCharacterNames,
-} from '@genshin-optimizer/zzz/ui/character'
 import ShieldIcon from '@mui/icons-material/Shield'
 import {
   Box,
@@ -20,6 +8,18 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  useDatabaseContext,
+  useKeepGear,
+  useProtectedAgents,
+} from '@zenless-companion/zzz/db-ui'
+import { TeamEntriesContext } from '@zenless-companion/zzz/formula-ui'
+import {
+  CharIconCircle,
+  useCharacterNames,
+} from '@zenless-companion/zzz/ui/character'
 import { useContext, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EquipmentFilterDialog } from './EquipmentFilterControls'

@@ -1,5 +1,5 @@
-import * as StarlightEngine from '@genshin-optimizer/zzz/formula/meta/wengine/StarlightEngine'
-import dm from '@genshin-optimizer/zzz/stats/wengine/StarlightEngine'
+import * as StarlightEngine from '@zenless-companion/zzz/formula/meta/wengine/StarlightEngine'
+import dm from '@zenless-companion/zzz/stats/wengine/StarlightEngine'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

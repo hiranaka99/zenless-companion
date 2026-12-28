@@ -1,24 +1,24 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { SetConditionalFunc } from '@zenless-companion/game-opt/sheet-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   getMainCharacterKey,
   type ICachedCharacter,
   type Team,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   CharacterContext,
   useTargetSetting,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   agentTag,
   CharCalcProvider,
   ResolvedOptTargetProvider,
   useSetConditionals,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import { type ReactNode, useCallback, useMemo } from 'react'
 
 /**

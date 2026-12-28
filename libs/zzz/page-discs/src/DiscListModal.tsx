@@ -1,4 +1,3 @@
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   CardContent,
@@ -7,6 +6,7 @@ import {
   IconButton,
   Typography,
 } from '@mui/material'
+import { CardThemed, ModalWrapper } from '@zenless-companion/common/ui'
 import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 

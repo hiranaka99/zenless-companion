@@ -1,4 +1,4 @@
-import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import page_optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import upgrades from '../../../localization/assets/locales/en/upgrades.json'
 import whatWouldHelp from '../../../localization/assets/locales/en/whatWouldHelp.json'

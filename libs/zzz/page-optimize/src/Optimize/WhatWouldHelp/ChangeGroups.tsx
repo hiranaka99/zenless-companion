@@ -1,11 +1,11 @@
-import type { Unit } from '@genshin-optimizer/common/util'
+import { Box, Typography } from '@mui/material'
+import type { Unit } from '@zenless-companion/common/util'
 import {
   Gain,
   type TrialChange,
   type TrialResult,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { isBetter } from '@genshin-optimizer/zzz/solver'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
+import { isBetter } from '@zenless-companion/zzz/solver'
 import { type ReactNode, useId } from 'react'
 import { Translation, useTranslation } from 'react-i18next'
 

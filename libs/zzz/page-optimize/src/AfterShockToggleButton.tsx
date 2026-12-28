@@ -1,5 +1,5 @@
-import { damageTypeKeysMap } from '@genshin-optimizer/zzz/formula-ui'
 import { Button } from '@mui/material'
+import { damageTypeKeysMap } from '@zenless-companion/zzz/formula-ui'
 
 export function AfterShockToggleButton({
   isAftershock,

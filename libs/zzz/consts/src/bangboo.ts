@@ -1,4 +1,4 @@
-import { isIn } from '@genshin-optimizer/common/util'
+import { isIn } from '@zenless-companion/common/util'
 
 /** The Bangboo that raise the values of an Agent. */
 export const allBangbooKeys = [

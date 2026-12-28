@@ -1,4 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscMainStatKeys,
   allDiscRarityKeys,
@@ -14,7 +14,7 @@ import {
   discSubstatRollData,
   milestoneMaxLevel,
   skillByLevel,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.

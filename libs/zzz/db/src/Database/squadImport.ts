@@ -1,8 +1,8 @@
 import {
   type CharacterKey,
   isCharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import type { IZenlessObjectDescription } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { DataManager } from './DataManager'

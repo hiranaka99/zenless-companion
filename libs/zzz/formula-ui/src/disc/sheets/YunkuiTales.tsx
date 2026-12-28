@@ -1,4 +1,4 @@
-import * as YunkuiTales from '@genshin-optimizer/zzz/formula/meta/disc/YunkuiTales'
+import * as YunkuiTales from '@zenless-companion/zzz/formula/meta/disc/YunkuiTales'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

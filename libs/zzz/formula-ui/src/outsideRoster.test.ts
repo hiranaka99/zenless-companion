@@ -1,14 +1,14 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { setDebugMode } from '@genshin-optimizer/pando/engine'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { setDebugMode } from '@zenless-companion/pando/engine'
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type FormulaRef,
   initialTeam,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   enemyAnomalyBuilderKey,
   loadFormulaSheets,
@@ -16,9 +16,9 @@ import {
   ownBuff,
   squadWindsweptDuration,
   teamBuff,
-} from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { agentCalculator, agentTag, readAgentSetup } from './agentCalculator'
 

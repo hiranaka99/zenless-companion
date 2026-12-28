@@ -1,10 +1,10 @@
-import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { AttributeKey } from '@zenless-companion/zzz/consts'
 import {
   getTeamEnemy,
   type TeamEnemyStat,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
 import { expect, vi } from 'vitest'
 
 // ZZZ 3.4, HakushinData c89ce79 monster/30042.json. The picker lists its variant

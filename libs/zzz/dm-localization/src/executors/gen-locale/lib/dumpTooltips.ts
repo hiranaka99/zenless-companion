@@ -1,5 +1,5 @@
-import { dumpFile } from '@genshin-optimizer/common/pipeline'
-import { getTooltipJSONData } from '@genshin-optimizer/zzz/dm'
+import { dumpFile } from '@zenless-companion/common/pipeline'
+import { getTooltipJSONData } from '@zenless-companion/zzz/dm'
 import { processText } from './util'
 
 export function dumpTooltips(fileDir: string) {

@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Banyue from '@genshin-optimizer/zzz/formula/meta/char/Banyue'
-import dm from '@genshin-optimizer/zzz/stats/char/Banyue'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Banyue from '@zenless-companion/zzz/formula/meta/char/Banyue'
+import dm from '@zenless-companion/zzz/stats/char/Banyue'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

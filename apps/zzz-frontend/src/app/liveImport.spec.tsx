@@ -1,30 +1,3 @@
-import {
-  DBLocalStorage,
-  dbIndexKey,
-  SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import {
-  getSlotSummary,
-  type LiveSnapshot,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
-import swap from '@genshin-optimizer/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
-import upgrade from '@genshin-optimizer/zzz/db/liveImport/examples/04-upgrade-and-progression.json'
-import gap from '@genshin-optimizer/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
-import change from '@genshin-optimizer/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
-import tabs from '@genshin-optimizer/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
-import accountSteps from '@genshin-optimizer/zzz/db/liveImport/examples/10-account-data.json'
-import {
-  DatabaseProvider,
-  LiveImportProvider,
-  loadLiveImportClient,
-  useDatabaseContext,
-  useLiveImport,
-} from '@genshin-optimizer/zzz/db-ui'
-import { i18n as appI18n } from '@genshin-optimizer/zzz/i18n'
-import PageSettings from '@genshin-optimizer/zzz/page-settings'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -36,6 +9,33 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  DBLocalStorage,
+  dbIndexKey,
+  SandboxStorage,
+} from '@zenless-companion/common/database'
+import {
+  getSlotSummary,
+  type LiveSnapshot,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
+import swap from '@zenless-companion/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
+import upgrade from '@zenless-companion/zzz/db/liveImport/examples/04-upgrade-and-progression.json'
+import gap from '@zenless-companion/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
+import change from '@zenless-companion/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
+import tabs from '@zenless-companion/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
+import accountSteps from '@zenless-companion/zzz/db/liveImport/examples/10-account-data.json'
+import {
+  DatabaseProvider,
+  LiveImportProvider,
+  loadLiveImportClient,
+  useDatabaseContext,
+  useLiveImport,
+} from '@zenless-companion/zzz/db-ui'
+import { i18n as appI18n } from '@zenless-companion/zzz/i18n'
+import PageSettings from '@zenless-companion/zzz/page-settings'
+import { theme } from '@zenless-companion/zzz/theme'
 import { createInstance } from 'i18next'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -1300,7 +1300,7 @@ describe('in a tab that is older than the saved data', () => {
     const db = activeDatabase()
     approveInventory(db)
     vi.resetModules()
-    const tab = await import('@genshin-optimizer/zzz/db-ui')
+    const tab = await import('@zenless-companion/zzz/db-ui')
     await tab.loadLiveImportClient()
     const { result } = renderHook(
       () => ({ ...tab.useLiveImport(), outdated: tab.useOutdated() }),

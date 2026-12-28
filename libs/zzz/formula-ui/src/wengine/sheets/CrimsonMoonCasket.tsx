@@ -1,4 +1,4 @@
-import * as CrimsonMoonCasket from '@genshin-optimizer/zzz/formula/meta/wengine/CrimsonMoonCasket'
+import * as CrimsonMoonCasket from '@zenless-companion/zzz/formula/meta/wengine/CrimsonMoonCasket'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

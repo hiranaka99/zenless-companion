@@ -1,5 +1,5 @@
-import { withOverlay } from '@genshin-optimizer/zzz/formula'
-import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
+import { withOverlay } from '@zenless-companion/zzz/formula'
+import type { ResolvedTargetHit } from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import { AttributeDropdown } from '../StatDropdowns'
 import { AfterShockOverlayToggle } from './AfterShockOverlayToggle'

@@ -1,17 +1,17 @@
-import { allDiscSetKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { defaultTeam } from '@genshin-optimizer/zzz/db'
+import { Box, Button, Typography } from '@mui/material'
+import { allDiscSetKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
+import { defaultTeam } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useTargetSetting,
   useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   CharCalcMockCountProvider,
   DiscSheetDisplay,
   useSetConditionals,
   useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Box, Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { memo, type RefObject, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

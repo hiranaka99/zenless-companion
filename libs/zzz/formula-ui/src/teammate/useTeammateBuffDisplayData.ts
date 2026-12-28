@@ -1,11 +1,11 @@
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   type Document,
   SheetStructureContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey, DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import type { useWengine } from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey, DiscSetKey } from '@zenless-companion/zzz/consts'
+import type { useWengine } from '@zenless-companion/zzz/db-ui'
 import {
   type Calculator,
   conditionalKeysFromReads,
@@ -13,7 +13,7 @@ import {
   own,
   teamBuffListingKey,
   teammateConditionalKeysReadByMain,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { useCallback, useContext, useMemo } from 'react'
 import { useZzzCalcContext } from '../hooks'
 import { charSheets, wengineUiSheets } from '../teamSheets'

@@ -1,16 +1,16 @@
-import type { UISheetElement } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { UISheetElement } from '@zenless-companion/game-opt/sheet-ui'
 import type {
   BangbooKey,
   CharacterKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   loadFormulaSheets,
   resetFormulaSheets,
   sheetLoader,
   teamSheetLoader,
-} from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+} from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import type { BangbooUISheet } from './bangboo/consts'
 import type { CharUISheet } from './char/consts'
 import { loadCharacterLabels } from './sheetLocales.mjs'

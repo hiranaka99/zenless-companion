@@ -1,24 +1,24 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { getUnitStr } from '@genshin-optimizer/common/util'
+import CloseIcon from '@mui/icons-material/Close'
+import EditIcon from '@mui/icons-material/Edit'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import ShieldIcon from '@mui/icons-material/Shield'
+import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
+import { useBoolState } from '@zenless-companion/common/react-util'
+import { getUnitStr } from '@zenless-companion/common/util'
 import {
   allSpecialtyKeys,
   discMaxLevel,
   discSlotToMainStatKeys,
   statKeyTextMap,
   wengineMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
-import type { FilterField, OptConfig } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { FilterField, OptConfig } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
   useProtectedAgents,
-} from '@genshin-optimizer/zzz/db-ui'
-import CloseIcon from '@mui/icons-material/Close'
-import EditIcon from '@mui/icons-material/Edit'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import ShieldIcon from '@mui/icons-material/Shield'
-import { Box, Button, Typography, useMediaQuery, useTheme } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import {
   type ReactNode,
   type RefObject,

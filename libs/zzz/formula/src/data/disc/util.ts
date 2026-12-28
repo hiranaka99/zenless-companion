@@ -1,12 +1,12 @@
-import { registerEquipment } from '@genshin-optimizer/game-opt/formula'
+import { registerEquipment } from '@zenless-companion/game-opt/formula'
 import {
   cmpGE,
   cmpNE,
   type NumNode,
   tagVal,
-} from '@genshin-optimizer/pando/engine'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { disc2pEffect } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/pando/engine'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
+import { disc2pEffect } from '@zenless-companion/zzz/consts'
 import type {
   DamageType,
   Read,

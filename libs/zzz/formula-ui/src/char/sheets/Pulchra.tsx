@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Pulchra from '@genshin-optimizer/zzz/formula/meta/char/Pulchra'
-import dm from '@genshin-optimizer/zzz/stats/char/Pulchra'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Pulchra from '@zenless-companion/zzz/formula/meta/char/Pulchra'
+import dm from '@zenless-companion/zzz/stats/char/Pulchra'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

@@ -1,4 +1,4 @@
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
+import type { Calculator } from '@zenless-companion/game-opt/engine'
 import type { ReactNode } from 'react'
 import type { Document } from './document'
 

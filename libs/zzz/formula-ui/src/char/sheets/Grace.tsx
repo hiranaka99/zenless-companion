@@ -1,9 +1,9 @@
 import {
   type CharacterKey,
   graceHeaderOnlyAbilities,
-} from '@genshin-optimizer/zzz/consts'
-import * as Grace from '@genshin-optimizer/zzz/formula/meta/char/Grace'
-import dm from '@genshin-optimizer/zzz/stats/char/Grace'
+} from '@zenless-companion/zzz/consts'
+import * as Grace from '@zenless-companion/zzz/formula/meta/char/Grace'
+import dm from '@zenless-companion/zzz/stats/char/Grace'
 import { fieldForBuff, st, trans } from '../../util'
 import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 

@@ -1,12 +1,12 @@
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   getTeamTarget,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'

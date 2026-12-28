@@ -1,35 +1,3 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { valueString } from '@genshin-optimizer/common/util'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  SetConditionalContext,
-  type SetConditionalFunc,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  allAttributeKeys,
-  allSkillKeys,
-  type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  type ICachedCharacter,
-  initialCharacterData,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import {
-  CharacterContext,
-  DatabaseContext,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import {
-  type FormulaRef,
-  isMember,
-  isSheet,
-  validateFormulaRef,
-} from '@genshin-optimizer/zzz/formula'
-import { conditionals as sunbringerSettings } from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -39,6 +7,38 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { valueString } from '@zenless-companion/common/util'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import {
+  ConditionalValuesContext,
+  SetConditionalContext,
+  type SetConditionalFunc,
+} from '@zenless-companion/game-opt/sheet-ui'
+import {
+  allAttributeKeys,
+  allSkillKeys,
+  type CharacterKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  type ICachedCharacter,
+  initialCharacterData,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import {
+  CharacterContext,
+  DatabaseContext,
+  useTeam,
+} from '@zenless-companion/zzz/db-ui'
+import {
+  type FormulaRef,
+  isMember,
+  isSheet,
+  validateFormulaRef,
+} from '@zenless-companion/zzz/formula'
+import { conditionals as sunbringerSettings } from '@zenless-companion/zzz/formula/meta/char/Sunbringer'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import { theme } from '@zenless-companion/zzz/theme'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'

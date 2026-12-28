@@ -1,12 +1,12 @@
-import type { BaseRead } from '@genshin-optimizer/pando/engine'
+import type { BaseRead } from '@zenless-companion/pando/engine'
 import type {
   CharacterKey,
   DiscSetKey,
   SpecialtyKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { isWengineKey } from '@genshin-optimizer/zzz/consts'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
+} from '@zenless-companion/zzz/consts'
+import { isWengineKey } from '@zenless-companion/zzz/consts'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import { discTagMapNodeEntries, wengineTagMapNodeEntries } from '..'
 import type * as meta from '../meta'
 import { type SquadMember, squadCalculator } from './char/testSquad'

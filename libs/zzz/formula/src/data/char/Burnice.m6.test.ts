@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { fireRes, resGain } from '../directIgnore/testIgnoreTable'
 import { own, ownBuff } from '../util'
 import { listedTargets, listedTargetValue } from './listedTargetValue'

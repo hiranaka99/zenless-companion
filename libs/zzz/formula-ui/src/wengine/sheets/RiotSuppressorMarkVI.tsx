@@ -1,4 +1,4 @@
-import * as RiotSuppressorMarkVI from '@genshin-optimizer/zzz/formula/meta/wengine/RiotSuppressorMarkVI'
+import * as RiotSuppressorMarkVI from '@zenless-companion/zzz/formula/meta/wengine/RiotSuppressorMarkVI'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

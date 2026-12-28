@@ -2,9 +2,9 @@ import {
   createTestSandboxStorage,
   DBLocalStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/common/database'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'

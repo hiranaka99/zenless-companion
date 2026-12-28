@@ -2,7 +2,7 @@ import type {
   BuildEquipPlan,
   BuildSearch,
   SavedBuild,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import type { TFunction } from 'i18next'
 import { hitSeparator } from '../OptTargetRow/OptSelector'
 

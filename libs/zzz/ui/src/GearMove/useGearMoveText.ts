@@ -1,5 +1,5 @@
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
-import { type Equipment, isDisc } from '@genshin-optimizer/zzz/db'
+import type { LocationKey } from '@zenless-companion/zzz/consts'
+import { type Equipment, isDisc } from '@zenless-companion/zzz/db'
 import { useTranslation } from 'react-i18next'
 import type { GearKind, GearMove, GearNotice } from './useGearMove'
 

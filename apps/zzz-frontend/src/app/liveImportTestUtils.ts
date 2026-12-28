@@ -1,5 +1,5 @@
-import { loadLiveImport, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import { loadLiveImport, type ZzzDatabase } from '@zenless-companion/zzz/db'
+import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
 import { expect, onTestFinished, vi } from 'vitest'
 
 /** Links the inventory to a game without any gear, until the test ends. */

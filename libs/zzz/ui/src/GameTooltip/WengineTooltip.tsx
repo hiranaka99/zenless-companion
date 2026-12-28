@@ -1,6 +1,6 @@
-import { wengineAsset } from '@genshin-optimizer/zzz/assets/wengines'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
+import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
 import {
   WengineName,

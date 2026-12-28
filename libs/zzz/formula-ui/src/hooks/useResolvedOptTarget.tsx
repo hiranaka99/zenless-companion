@@ -1,5 +1,5 @@
-import type { Preset } from '@genshin-optimizer/game-opt/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { Preset } from '@zenless-companion/game-opt/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   getMainCharacterKey,
   getTeamTarget,
@@ -7,12 +7,12 @@ import {
   missingTargetHits,
   type Team,
   teamCharacterKeys,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useStableTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   createContext,
   type ReactNode,

@@ -1,11 +1,11 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
 import {
   initialWengine,
   type TeamConditional,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
+} from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import {
   type AgentSetup,

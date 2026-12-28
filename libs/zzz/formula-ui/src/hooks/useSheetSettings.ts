@@ -1,7 +1,7 @@
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import { useContext } from 'react'
 
 /**

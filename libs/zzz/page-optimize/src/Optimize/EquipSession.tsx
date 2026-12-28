@@ -1,15 +1,3 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  type BuildEquipChange,
-  type BuildGear,
-  undoBuildEquip,
-} from '@genshin-optimizer/zzz/db'
-import {
-  useDatabaseContext,
-  useInventoryLocked,
-  useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
-import { useGearMoves } from '@genshin-optimizer/zzz/ui/gear-move'
 import UndoIcon from '@mui/icons-material/Undo'
 import {
   Button,
@@ -18,6 +6,18 @@ import {
   ThemeProvider,
   Typography,
 } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  type BuildEquipChange,
+  type BuildGear,
+  undoBuildEquip,
+} from '@zenless-companion/zzz/db'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+  useOutdated,
+} from '@zenless-companion/zzz/db-ui'
+import { useGearMoves } from '@zenless-companion/zzz/ui/gear-move'
 import {
   createContext,
   type ReactNode,

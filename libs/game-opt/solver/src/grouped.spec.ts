@@ -9,7 +9,7 @@ import {
   subscript,
   sum,
   sumfrac,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { onTestFinished } from 'vitest'
 import { Solver, type SolverConfig } from './index.js'
 import { Worker as SolverWorker } from './worker.js'

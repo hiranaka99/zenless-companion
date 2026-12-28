@@ -1,9 +1,3 @@
-import { teamCharacterKeys } from '@genshin-optimizer/zzz/db'
-import { useCharacterContext, useTeamSlice } from '@genshin-optimizer/zzz/db-ui'
-import {
-  SetupOwnerTag,
-  useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
 import GroupsIcon from '@mui/icons-material/Groups'
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAdd'
 import TuneIcon from '@mui/icons-material/Tune'
@@ -15,6 +9,12 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { teamCharacterKeys } from '@zenless-companion/zzz/db'
+import { useCharacterContext, useTeamSlice } from '@zenless-companion/zzz/db-ui'
+import {
+  SetupOwnerTag,
+  useResolvedOptTarget,
+} from '@zenless-companion/zzz/formula-ui'
 import { memo, type Ref, useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { targetOptionsId } from '../optimizeSections'

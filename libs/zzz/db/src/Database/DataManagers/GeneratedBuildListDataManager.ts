@@ -1,15 +1,15 @@
 import {
   zodReadableRows,
   zodTypedRecord,
-} from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allBangbooKeys,
   allCharacterKeys,
   allDiscSlotKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { FormulaRef } from '@zenless-companion/zzz/formula'
 import { z } from 'zod'
 import type { DiscIds, ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'

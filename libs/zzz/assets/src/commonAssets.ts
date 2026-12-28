@@ -2,7 +2,7 @@ import type {
   FactionKey,
   Raritykey,
   SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import faction from './common/faction'
 import mindscape from './common/mindscape'
 import rarity from './common/rarity'

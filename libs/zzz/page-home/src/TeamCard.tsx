@@ -1,5 +1,3 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import GroupsIcon from '@mui/icons-material/Groups'
 import {
   Box,
@@ -9,6 +7,8 @@ import {
   Link,
   Typography,
 } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import failchon from './teamIcons/failchon.png'

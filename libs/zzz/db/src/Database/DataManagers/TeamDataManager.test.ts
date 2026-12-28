@@ -1,11 +1,11 @@
 import {
   createTestDBStorage,
   createTestSandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import { type FormulaRef, toTag } from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/common/database'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
+import { type FormulaRef, toTag } from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { ZzzDatabase } from '../Database'
 import { importZOOD } from '../upload'
 import {

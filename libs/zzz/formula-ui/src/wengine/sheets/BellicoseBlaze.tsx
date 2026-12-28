@@ -1,4 +1,4 @@
-import * as BellicoseBlaze from '@genshin-optimizer/zzz/formula/meta/wengine/BellicoseBlaze'
+import * as BellicoseBlaze from '@zenless-companion/zzz/formula/meta/wengine/BellicoseBlaze'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

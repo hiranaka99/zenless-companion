@@ -1,6 +1,6 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { type BackendModule, createInstance } from 'i18next'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'

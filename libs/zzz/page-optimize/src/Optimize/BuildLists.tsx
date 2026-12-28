@@ -1,10 +1,10 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { GeneratedBuildList, SavedBuild } from '@genshin-optimizer/zzz/db'
+import { Box, Button, Typography } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { GeneratedBuildList, SavedBuild } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useSavedBuilds,
-} from '@genshin-optimizer/zzz/db-ui'
-import { Box, Button, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'

@@ -1,4 +1,4 @@
-import * as TheSkyAblaze from '@genshin-optimizer/zzz/formula/meta/disc/TheSkyAblaze'
+import * as TheSkyAblaze from '@zenless-companion/zzz/formula/meta/disc/TheSkyAblaze'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

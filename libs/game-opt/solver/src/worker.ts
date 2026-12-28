@@ -3,7 +3,7 @@ import type {
   PruneCache,
   Range,
   SetBudget,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { BuildResult, Candidate, Progress } from './common.js'
 import { buildOrder, minKeep } from './common.js'
 import {

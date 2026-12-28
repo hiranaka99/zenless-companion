@@ -1,14 +1,15 @@
-import StarIcon from '@mui/icons-material/Star'
-import { Button, Typography } from '@mui/material'
 import { anyDiscRules } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
-import { type RefObject, useContext } from 'react'
+import { StarIcon } from 'lucide-react'
+import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
+import { focusSetting } from './settings'
 
 export const useRecommendedDiscs = () =>
   getRecommendedDiscs(useCharacterContext()!.key)
@@ -16,8 +17,8 @@ export const useRecommendedDiscs = () =>
 export function RecommendedIcon() {
   return (
     <StarIcon
-      color="warning"
-      sx={{ fontSize: '1rem', verticalAlign: 'text-bottom' }}
+      aria-hidden
+      className="inline size-4 fill-current align-text-bottom text-rank-s"
     />
   )
 }
@@ -27,27 +28,23 @@ export function RecommendedNote() {
   const { t } = useTranslation('page_optimize')
   if (!useRecommendedDiscs().sets.length) return null
   return (
-    <Typography variant="body2">
+    <p className="text-muted-foreground">
       <RecommendedIcon /> {t('recommendedNote')}
-    </Typography>
+    </p>
   )
 }
 
-export function AllowAnyDiscs({
-  discFilters,
-}: {
-  discFilters: RefObject<Pick<HTMLButtonElement, 'focus'> | null>
-}) {
+export function AllowAnyDiscs() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
   return (
     <Button
-      variant="outlined"
-      color="inherit"
+      variant="outline"
+      className="h-11 md:h-9"
       onClick={() => {
         // This button goes away once there is nothing to widen.
-        discFilters.current?.focus()
+        focusSetting('mainStats')
         database.optConfigs.set(optConfigId, anyDiscRules())
       }}
     >

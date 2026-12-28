@@ -10,7 +10,14 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
-import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
+import {
+  closeSetting,
+  openSetting,
+  renderOptimize,
+  settingRow,
+  setupAnby,
+  targetTurboVolt,
+} from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -56,36 +63,33 @@ async function openPage(
   return { database, protect, keepsGear, ...view }
 }
 
-const activeFilters = () =>
-  screen.queryAllByRole('button', { name: /^\d protected agents? · / })
-const list = () => screen.getByRole('dialog', { name: 'Protected agents' })
+const keepGear = () => openSetting('Keep gear of')
+const kept = () => settingRow('Keep gear of').textContent
+const list = () => screen.getByRole('region', { name: 'Protected agents' })
 const switches = () =>
   within(
     within(list()).getByRole('group', { name: 'Keep this Agent’s gear' })
-  ).getAllByRole<HTMLInputElement>('switch')
+  ).getAllByRole('switch')
 const agentsOn = () =>
   switches().map(
-    ({ labels, checked }) =>
-      `${labels![0].textContent}: ${checked ? 'on' : 'off'}`
+    (toggle) =>
+      `${(toggle as HTMLButtonElement).labels[0].textContent}: ${
+        toggle.getAttribute('aria-checked') === 'true' ? 'on' : 'off'
+      }`
   )
 const toggle = (name: string) =>
   fireEvent.click(within(list()).getByRole('switch', { name }))
-/** A press of Enter or Space on a focused button also clicks it. */
-const press = (button: HTMLElement) => {
-  act(() => button.focus())
-  fireEvent.click(button)
-}
 const pressEscape = () =>
   act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   })
 
-it('changes who is protected from the active filter, also Agents who wear nothing', async () => {
+it('changes who is protected from the row that names them, also Agents who wear nothing', async () => {
   const { protect, keepsGear } = await openPage()
+  expect(kept()).toBe('Keep gear ofNobody')
   protect('Ben')
-  const [filter] = activeFilters()
-  expect(filter.textContent).toBe('1 protected agent · Ben')
-  press(filter)
+  expect(kept()).toBe('Keep gear of1 AgentBen')
+  await keepGear()
   // Anby wears nothing. Ben doesn't either, but his switch is on.
   expect(agentsOn()).toEqual(['Ben: on', 'Billy: off', 'Nicole: off'])
   toggle('Billy')
@@ -94,77 +98,34 @@ it('changes who is protected from the active filter, also Agents who wear nothin
   expect(agentsOn()).toEqual(['Ben: off', 'Billy: on', 'Nicole: off'])
   expect(keepsGear()).toEqual(['Billy'])
   await pressEscape()
-  expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(activeFilters()[0])
-  expect(activeFilters().map((button) => button.textContent)).toEqual([
-    '1 protected agent · Billy',
-    '1 protected agent · Billy',
-  ])
-  press(activeFilters()[1])
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(settingRow('Keep gear of'))
+  expect(kept()).toBe('Keep gear of1 AgentBilly')
+  await keepGear()
   expect(agentsOn()).toEqual(['Billy: on', 'Nicole: off'])
-  await pressEscape()
+  toggle('Billy')
+  expect(agentsOn()).toEqual(['Billy: off', 'Nicole: off'])
+  expect(kept()).toBe('Keep gear ofNobody')
+  toggle('Billy')
+  expect(kept()).toBe('Keep gear of1 AgentBilly')
 })
 
-it('keeps the list open and then moves focus to the filters when the last protected Agent goes', async () => {
+it('updates the counts of the filters right away', async () => {
   const { protect } = await openPage()
-  protect('Billy')
-  for (const [index, name] of [
-    [0, 'W-Engine filters and conditionals'],
-    [1, 'Disc filters'],
-  ] as const) {
-    press(activeFilters()[index])
-    toggle('Billy')
-    expect(agentsOn()).toEqual(['Billy: off', 'Nicole: off'])
-    // Back on, the filter is a new button.
-    toggle('Billy')
-    await pressEscape()
-    expect(document.activeElement).toBe(activeFilters()[index])
-    press(activeFilters()[index])
-    toggle('Billy')
-    fireEvent.click(within(list()).getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(activeFilters()).toEqual([])
-    expect(document.activeElement).toBe(screen.getByRole('button', { name }))
-    protect('Billy')
-  }
-})
-
-it('protects the first Agent from either filter dialog, and updates its counts right away', async () => {
-  const { keepsGear } = await openPage()
-  expect(activeFilters()).toEqual([])
-  for (const [name, agent, count] of [
-    ['Disc filters', 'Nicole', () => 'Disc 1'],
-    ['W-Engine filters and conditionals', 'Billy', () => /^Stun,/],
-  ] as const) {
-    const opener = screen.getByRole('button', { name })
-    press(opener)
-    const dialog = screen.getByRole('dialog', { name })
-    const eligible = () => {
-      const label = count()
-      return typeof label === 'string'
-        ? within(dialog).getByText(label).textContent
-        : within(dialog).getByRole('button', { name: label, hidden: true })
-            .textContent
-    }
-    expect(eligible()).toMatch(/2$/)
-    const change = await within(dialog).findByRole('button', {
-      name: 'Protected agents',
-    })
-    press(change)
-    toggle(agent)
-    expect(eligible()).toMatch(/1$/)
-    // Escape closes one dialog at a time.
-    await pressEscape()
-    expect(screen.getByRole('dialog')).toBe(dialog)
-    expect(document.activeElement).toBe(change)
-    await pressEscape()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(opener)
-  }
-  expect(keepsGear()).toEqual(['Billy', 'Nicole'])
-  expect(activeFilters()[0].textContent).toBe(
-    '2 protected agents · Billy, Nicole'
+  const slot1 = (await openSetting('Main stats')).getByLabelText(
+    'Eligible discs by slot'
   )
+  expect(slot1.textContent).toMatch(/^Disc 12/)
+  protect('Nicole')
+  expect(slot1.textContent).toMatch(/^Disc 11/)
+  await closeSetting()
+  const stun = (await openSetting('W-Engine')).getByRole('button', {
+    name: /^Stun,/,
+  })
+  expect(stun.textContent).toMatch(/2$/)
+  protect('Billy')
+  expect(stun.textContent).toMatch(/1$/)
+  expect(kept()).toBe('Keep gear of2 AgentsBilly, Nicole')
 })
 
 const protectSquad = () =>
@@ -182,7 +143,7 @@ it('protects each member of the current squad once, without a link to the squad'
     })
   await setTeammate('Ben')
   protect('Nicole')
-  press(activeFilters()[0])
+  await keepGear()
   expect(squadMessage()).toBe('')
   protectSquad()
   // The Agent being optimized is a member too, and nobody loses protection.
@@ -199,7 +160,7 @@ it('protects each member of the current squad once, without a link to the squad'
 
   await setTeammate('Billy')
   expect(keepsGear().sort()).toEqual(['Anby', 'Ben'])
-  press(activeFilters()[0])
+  await keepGear()
   expect(squadMessage()).toBe('')
   expect(agentsOn()).toEqual([
     'Anby: on',
@@ -213,16 +174,10 @@ it('marks the results as previous, or says why a running search stopped', async 
   const { database } = await openPage()
   const optimize = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
-  const openList = async () => {
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
-    })
-    press(screen.getByRole('button', { name: 'Protected agents' }))
-  }
   optimize()
   await screen.findByText(/Build 1:/)
   const previous = () => screen.queryByText(/previous search/i)
-  await openList()
+  await keepGear()
   // Ben wears nothing, so the search loses nothing.
   act(() => {
     database.charMeta.set('Ben', { keepGear: true })
@@ -230,7 +185,6 @@ it('marks the results as previous, or says why a running search stopped', async 
   expect(previous()).toBeNull()
   toggle('Nicole')
   expect(previous()).toBeTruthy()
-  await pressEscape()
   await pressEscape()
 
   // It never answers, so the search goes on until an edit stops it. The page
@@ -241,7 +195,7 @@ it('marks the results as previous, or says why a running search stopped', async 
   })
   optimize()
   await screen.findByRole('progressbar')
-  await openList()
+  await keepGear()
   toggle('Ben')
   expect(screen.queryByText(/^Search stopped/)).toBeNull()
   toggle('Nicole')
@@ -255,10 +209,7 @@ it('can protect the squad while nobody wears gear', async () => {
     for (const { id } of discs.values) discs.set(id, { location: '' })
     for (const { id } of wengines.values) wengines.set(id, { location: '' })
   })
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
-  })
-  press(screen.getByRole('button', { name: 'Protected agents' }))
+  await keepGear()
   expect(within(list()).getByText('No agent wears gear.')).toBeTruthy()
   protectSquad()
   expect(agentsOn()).toEqual(['Anby: on'])
@@ -270,10 +221,7 @@ it('says that the squad is protected when a member isn’t in the roster', async
     database.teams.setTeammate('Anby', 'Ben', 0)
     database.chars.remove('Ben')
   })
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
-  })
-  press(screen.getByRole('button', { name: 'Protected agents' }))
+  await keepGear()
   expect(squadMessage()).toBe('')
   protectSquad()
   expect(database.charMeta.get('Ben').keepGear).toBe(true)
@@ -283,10 +231,7 @@ it('says that the squad is protected when a member isn’t in the roster', async
 it('works while Live Import locks the inventory, and shows in the Agent editor', async () => {
   const { database, keepsGear, unmount } = await openPage(linkEmptyInventory)
   expect(database.canEditInventory()).toBe(false)
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Disc filters' }))
-  })
-  press(screen.getByRole('button', { name: 'Protected agents' }))
+  await keepGear()
   expect(agentsOn()).toEqual(['Billy: off', 'Nicole: off'])
   toggle('Billy')
   protectSquad()

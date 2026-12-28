@@ -12,7 +12,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
-import { renderOptimize, setupAnby } from './optimizeTestUtils'
+import { equipName, renderOptimize, setupAnby } from './optimizeTestUtils'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -89,11 +89,13 @@ function setup(...hits: TargetHit[]) {
 const click = (name: string | RegExp) =>
   fireEvent.click(screen.getByRole('button', { name }))
 const row = (name: string) => screen.getByRole('group', { name })
-/** The lists of hits in the card of a build. */
-const shareLists = (name: string) =>
-  within(
-    row(name).closest<HTMLElement>('[class*="MuiCard-root"]')!
-  ).queryAllByRole('list', { name: /Share of each hit/ })
+/** The lists of hits of a build. Only the best one shows them unasked. */
+function shareLists(name: string) {
+  const build = within(row(name).closest<HTMLElement>('[data-slot="build"]')!)
+  const expand = build.queryByRole('button', { name: /^Expand / })
+  if (expand) fireEvent.click(expand)
+  return build.queryAllByRole('list', { name: /Share of each hit/ })
+}
 type Share = { label: string; share?: string; change?: string }
 /** What a list says about each hit. */
 const read = (list: HTMLElement): Share[] =>
@@ -160,7 +162,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   const vsBest = shares('Build 2').map(({ change }) => change)
   expect(shares('Build 1').every(({ change }) => !change)).toBe(true)
   click('Compare with equipped')
-  click('Equip build 1')
+  click(equipName(1))
   await screen.findByText(/Equipped build 1 on Anby/)
   expect(shares('Build 1').map(({ change }) => change)).toEqual([
     '0%',

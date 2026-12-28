@@ -10,11 +10,14 @@ import {
 } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
+  closeSetting,
   currentStatus,
-  openDiscFilters,
+  openMenu,
   openOptimize,
+  openSetting,
   optimizeButton,
   renderOptimize,
+  settingRow,
   setupAnby,
   setupRemielle,
   targetTurboVolt,
@@ -53,9 +56,7 @@ it('widens the disc rules only when that frees a missing slot', async () => {
   })
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
   expect(allowAny()).toBeNull()
-  expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Disc filters' })
-  )
+  expect(document.activeElement).toBe(settingRow('Sets'))
 })
 
 /** Billy wears the only disc in slot 6 and one of the two W-Engines. */
@@ -83,7 +84,7 @@ async function openWithBillysGear() {
   return { ...opened, setTeammate }
 }
 
-it('leaves squad members’ gear out of both filter dialogs and outdates the results when the squad changes', async () => {
+it('leaves squad members’ gear out of the counts and outdates the results when the squad changes', async () => {
   const { setTeammate } = await openWithBillysGear()
   const start = optimizeButton()
   fireEvent.click(start)
@@ -94,28 +95,25 @@ it('leaves squad members’ gear out of both filter dialogs and outdates the res
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(start.disabled).toBe(true)
 
-  const closeDialog = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  }
-  await openDiscFilters()
-  const discs = within(screen.getByRole('dialog', { name: 'Disc filters' }))
-  expect(discs.getByText(/squad members’ discs are always left/)).toBeTruthy()
-  expect(discs.getByText('Disc 5').textContent).toBe('Disc 5 1')
-  expect(discs.getByText('Disc 6').textContent).toBe('Disc 6 0')
+  const keepGear = await openSetting('Keep gear of')
+  expect(
+    keepGear.getByText(/squad members’ discs are always left/)
+  ).toBeTruthy()
+  expect(
+    keepGear.getByText(/squad members’ W-Engines are always left/)
+  ).toBeTruthy()
+  await closeSetting()
+  const discs = (await openSetting('Main stats')).getByLabelText(
+    'Eligible discs by slot'
+  )
+  expect(discs.textContent).toMatch(/Disc 51Disc 60$/)
   await setTeammate(null)
-  expect(discs.getByText('Disc 6').textContent).toBe('Disc 6 1')
-  await closeDialog()
+  expect(discs.textContent).toMatch(/Disc 51Disc 61$/)
+  await closeSetting()
   expect(start.disabled).toBe(false)
 
-  fireEvent.click(
-    screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
-  )
-  const wengines = within(screen.getByRole('dialog'))
+  const wengines = await openSetting('W-Engine')
   await wengines.findByText('Demara Battery Mark II')
-  expect(
-    wengines.getByText(/squad members’ W-Engines are always left/)
-  ).toBeTruthy()
   const counts = () => [
     wengines.getByRole('button', { name: /^Stun,/ }).textContent,
     wengines
@@ -126,7 +124,6 @@ it('leaves squad members’ gear out of both filter dialogs and outdates the res
   expect(counts()).toEqual(['2', '2'])
   await setTeammate('Billy')
   expect(counts()).toEqual(['1', '1'])
-  await closeDialog()
 })
 
 it('names squad members’ gear as the reason only for gear that they alone hold back', async () => {
@@ -177,8 +174,7 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
     act(() => {
       database.charMeta.set(key, { keepGear })
     })
-  const protectedAgents = () =>
-    screen.queryAllByText(/^\d protected agent/).map((text) => text.textContent)
+  const kept = () => settingRow('Keep gear of').textContent
   fireEvent.click(start)
   await screen.findByText(/Build 1:/)
   act(() => {
@@ -186,30 +182,19 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
   })
   // Anby uses her own gear, Nicole has none and Ellen isn't in the roster.
   for (const key of ['Anby', 'Nicole', 'Ellen'] as const) keepGear(key, true)
-  expect(protectedAgents()).toEqual([
-    '1 protected agent · Nicole',
-    '1 protected agent · Nicole',
-  ])
+  expect(kept()).toBe('Keep gear of1 AgentNicole')
   expect(screen.queryByText(/previous search/i)).toBeNull()
 
   keepGear('Billy', true)
-  expect(protectedAgents()).toEqual([
-    '2 protected agents · Billy, Nicole',
-    '2 protected agents · Billy, Nicole',
-  ])
+  expect(kept()).toBe('Keep gear of2 AgentsBilly, Nicole')
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(start.disabled).toBe(true)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
-  )
-  const stun = () =>
-    within(screen.getByRole('dialog')).getByRole('button', { name: /^Stun,/ })
-      .textContent
+  const editor = await openSetting('W-Engine')
+  const stun = () => editor.getByRole('button', { name: /^Stun,/ }).textContent
   expect(stun()).toBe('1')
   keepGear('Billy', false)
   expect(stun()).toBe('2')
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await closeSetting()
   expect(start.disabled).toBe(false)
 
   const filters = (change: Partial<OptConfig>) =>
@@ -217,15 +202,16 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
       database.optConfigs.set(configId, change)
     })
   filters({ useEquipped: false })
-  expect(protectedAgents()).toHaveLength(1)
+  expect(kept()).toBe('Keep gear of1 AgentNicoleAll other Agents’ discs too')
   filters({ useEquippedWengine: false })
-  expect(protectedAgents()).toEqual([])
-  filters({ useEquippedWengine: true, optWengine: false })
-  expect(protectedAgents()).toEqual([])
-  filters({ optWengine: true })
-  expect(protectedAgents()).toHaveLength(1)
+  expect(kept()).toBe('Keep gear ofAll other Agents')
+  filters({ useEquipped: true })
+  expect(kept()).toBe(
+    'Keep gear of1 AgentNicoleAll other Agents’ W-Engines too'
+  )
+  filters({ useEquippedWengine: true })
   keepGear('Nicole', false)
-  expect(protectedAgents()).toEqual([])
+  expect(kept()).toBe('Keep gear ofNobody')
 })
 
 it('names protected gear as the reason for an empty slot or a missing W-Engine', async () => {
@@ -347,22 +333,50 @@ it('distinguishes missing gear from excluded gear and opens the relevant filters
   fireEvent.click(
     requirements.getByRole('button', { name: 'Adjust W-Engine filters' })
   )
-  const dialog = within(
-    await screen.findByRole('dialog', {
-      name: 'W-Engine filters and conditionals',
-    })
-  )
-  fireEvent.click(dialog.getByRole('button', { name: /close/i }))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(await screen.findByRole('dialog', { name: 'W-Engine' })).toBeTruthy()
+  await closeSetting()
   fireEvent.click(
     requirements.getByRole('button', { name: 'Adjust disc filters' })
   )
+  // Billy wears the only disc of slot 6.
   fireEvent.click(
-    await screen.findByRole('button', { name: /use equipped discs/i })
+    await screen.findByRole('switch', { name: /use equipped discs/i })
   )
   expect(requirements.queryByText(/no eligible Drive Disc/i)).toBeNull()
   expect(
     requirements.getByText(/no Drive Disc in your inventory for slot 2/i)
+  ).toBeTruthy()
+})
+
+it('opens the setting that rules out the discs of a slot', async () => {
+  const { database, configId } = await openOptimize({ optWengine: true })
+  const adjust = () =>
+    act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Adjust disc filters' })
+      )
+    })
+  // Billy wears the only disc of slot 6.
+  await adjust()
+  expect(screen.getByRole('dialog', { name: 'Keep gear of' })).toBeTruthy()
+  await closeSetting()
+  act(() => {
+    database.optConfigs.set(configId, { useEquipped: true, slot6: ['atk_'] })
+  })
+  await adjust()
+  expect(screen.getByRole('dialog', { name: 'Main stats' })).toBeTruthy()
+  await closeSetting()
+  act(() => {
+    database.optConfigs.set(configId, {
+      slot6: [...discSlotToMainStatKeys['6']],
+      levelHigh: 14,
+      levelLow: 14,
+    })
+  })
+  await adjust()
+  expect(settingRow('Disc levels').getAttribute('aria-expanded')).toBe('true')
+  expect(
+    screen.getByRole('textbox', { name: 'Minimum disc level' })
   ).toBeTruthy()
 })
 
@@ -375,7 +389,12 @@ it('explains each missing input and enables Optimize when the last slot is fille
   // The recommended target is enough to search with
   expect(currentStatus().textContent).not.toMatch(/target/i)
   expect(screen.getByText(/equip a W-Engine/i)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Optimize W-Engine' }))
+  fireEvent.click(
+    (await openSetting('W-Engine')).getByRole('switch', {
+      name: 'Optimize W-Engine',
+    })
+  )
+  await closeSetting()
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
   expect(optimizeButton().disabled).toBe(true)
   act(() => {
@@ -425,8 +444,10 @@ it('reports an empty set search only on Optimize and clears it when the filters 
 it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK', async () => {
   const { database, storage } = setupRemielle()
   const view = await renderOptimize(database)
+  await openSetting('Limits')
   const button = (name: string) => screen.getByRole('button', { name })
   const select = async (label: string, option: string, current?: string) => {
+    openMenu(button(label))
     fireEvent.click(button(label))
     if (current)
       expect(
@@ -449,7 +470,7 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   const bound = within(
     screen.getAllByRole('group', { name: /Electric DMG Bonus/ })[0]
   )
-  fireEvent.click(bound.getByRole('button', { name: 'Max', pressed: false }))
+  fireEvent.click(bound.getByRole('radio', { name: 'Max', checked: false }))
   const bonus = () =>
     screen.getByRole<HTMLInputElement>('textbox', {
       name: 'Maximum Electric DMG Bonus%',
@@ -459,25 +480,33 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   fireEvent.keyDown(bonus(), { key: 'Enter' })
   expect(document.activeElement).toBe(bonus())
   expect(bonus().value).toBe('12.5')
-  const toggle = () => button('Enable Electric DMG Bonus limit')
-  expect(toggle().getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(toggle())
-  expect(toggle().getAttribute('aria-pressed')).toBe('false')
-  expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+  const isOn = (stat: string) =>
+    screen
+      .getByRole('switch', { name: `Enable ${stat} limit` })
+      .getAttribute('aria-checked') === 'true'
+  const toggle = () =>
+    fireEvent.click(
+      screen.getByRole('switch', { name: 'Enable Electric DMG Bonus limit' })
+    )
+  expect(isOn('Electric DMG Bonus')).toBe(true)
+  toggle()
+  expect(isOn('Electric DMG Bonus')).toBe(false)
+  expect(isOn('ATK')).toBe(true)
 
   view.unmount()
   await renderOptimize(new ZzzDatabase(1, storage))
+  await openSetting('Limits')
   expect(bonus().value).toBe('12.5')
   expect(button('Electric DMG Bonus value type: Combat')).toBeTruthy()
-  expect(toggle().getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(toggle())
-  expect(toggle().getAttribute('aria-pressed')).toBe('true')
+  expect(isOn('Electric DMG Bonus')).toBe(false)
+  toggle()
+  expect(isOn('Electric DMG Bonus')).toBe(true)
   fireEvent.click(button('Delete Electric DMG Bonus limit'))
   expect(screen.queryByRole('button', { name: /DMG Bonus/ })).toBeNull()
   expect(screen.getByDisplayValue('1500')).toBe(
     screen.getByRole('textbox', { name: 'Minimum ATK' })
   )
-  expect(button('Enable ATK limit').getAttribute('aria-pressed')).toBe('true')
+  expect(isOn('ATK')).toBe(true)
 })
 
 it('keeps focus when committing a stat limit and distinguishes empty, current and previous results', async () => {
@@ -486,7 +515,8 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
     useEquipped: true,
   })
   act(() => targetTurboVolt(database))
-  fireEvent.click(screen.getByRole('button', { name: 'Add stat limit' }))
+  await openSetting('Limits')
+  openMenu(screen.getByRole('button', { name: 'Add stat limit' }))
   fireEvent.click(screen.getByRole('menuitem', { name: 'ATK' }))
   const limit = screen.getByRole<HTMLInputElement>('textbox', {
     name: 'Minimum ATK',
@@ -523,8 +553,8 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   fireEvent.click(screen.getByRole('button', { name: 'Disable the ATK limit' }))
   expect(
     screen
-      .getByRole('button', { name: 'Enable ATK limit' })
-      .getAttribute('aria-pressed')
+      .getByRole('switch', { name: 'Enable ATK limit' })
+      .getAttribute('aria-checked')
   ).toBe('false')
   fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
   expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
@@ -533,7 +563,7 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText(/previous search/i)).toBeNull()
   expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /\+[\d.]+% vs equipped/
+    /\+[\d.]+% over your gear/
   )
   act(() => {
     database.optConfigs.set(configId, { slot6: ['atk_'] })
@@ -544,6 +574,6 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
       /ready to search|complete the requirements above|no builds match/i
     )
   ).toBeNull()
-  expect(screen.queryByText(/vs equipped/)).toBeNull()
+  expect(screen.queryByText(/over your gear/)).toBeNull()
   expect(screen.queryByRole('progressbar')).toBeNull()
 })

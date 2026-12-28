@@ -1,5 +1,3 @@
-import UpgradeIcon from '@mui/icons-material/Upgrade'
-import { Stack, Typography } from '@mui/material'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { useStableValue } from '@zenless-companion/common/react-util'
 import type { Unit } from '@zenless-companion/common/util'
@@ -55,8 +53,7 @@ type Props = {
 export function UpgradeCandidates(props: Props) {
   const { t } = useTranslation('upgrades')
   return (
-    <ExpandablePanel title={t('title')} icon={<UpgradeIcon />}>
-      <Typography>{t('intro')}</Typography>
+    <ExpandablePanel title={t('title')} summary={t('intro')}>
       <Candidates {...props} />
     </ExpandablePanel>
   )
@@ -99,7 +96,7 @@ function Candidates({ targetRef, openSetup }: Props) {
   )
   if (!setup || !hasGear(build))
     return (
-      <Stack role="status" spacing={1} sx={{ alignItems: 'flex-start' }}>
+      <div role="status" className="flex flex-col items-start gap-3">
         {!setup && (
           <MissingTarget
             message={t(resolved.ref ? 'inactiveTarget' : 'missingTarget')}
@@ -113,7 +110,7 @@ function Candidates({ targetRef, openSetup }: Props) {
             onClick={() => openSetup('eq')}
           />
         )}
-      </Stack>
+      </div>
     )
   return (
     <>

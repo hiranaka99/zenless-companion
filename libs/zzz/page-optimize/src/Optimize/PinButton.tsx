@@ -1,7 +1,7 @@
-import PushPinIcon from '@mui/icons-material/PushPin'
-import PushPinOutlinedIcon from '@mui/icons-material/PushPinOutlined'
-import { IconButton, Tooltip } from '@mui/material'
+import { cn } from 'cn'
+import { PinIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { IconButton } from './IconButton'
 
 /** Names a build of either list. A rank belongs to one Search. */
 export type Pin =
@@ -24,16 +24,13 @@ export function PinButton({
 }) {
   const { t } = useTranslation('page_optimize')
   return (
-    <Tooltip title={t(isPinned ? 'unpinBuild' : 'pinBuild', { name })}>
-      <IconButton
-        id={isPinned ? pinnedButtonId : undefined}
-        aria-pressed={isPinned}
-        color={isPinned ? 'success' : 'default'}
-        sx={{ width: 44, height: 44 }}
-        onClick={() => onPin(isPinned ? undefined : pin)}
-      >
-        {isPinned ? <PushPinIcon /> : <PushPinOutlinedIcon />}
-      </IconButton>
-    </Tooltip>
+    <IconButton
+      id={isPinned ? pinnedButtonId : undefined}
+      label={t(isPinned ? 'unpinBuild' : 'pinBuild', { name })}
+      aria-pressed={isPinned}
+      onClick={() => onPin(isPinned ? undefined : pin)}
+    >
+      <PinIcon className={cn(isPinned && 'fill-current text-primary')} />
+    </IconButton>
   )
 }

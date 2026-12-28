@@ -1,19 +1,3 @@
-import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import EditIcon from '@mui/icons-material/Edit'
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipPlan,
@@ -25,24 +9,55 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
-  useDiscs,
-  useWengine,
 } from '@zenless-companion/zzz/db-ui'
 import {
+  BuildCalcProvider,
   targetMetricKey,
   useEquippedHitTotals,
   useEquippedOptTargetValue,
 } from '@zenless-companion/zzz/formula-ui'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '@zenless-companion/zzz/kit/alert-dialog'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
-import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { cn } from 'cn'
+import {
+  BookmarkPlusIcon,
+  ChevronDownIcon,
+  PencilIcon,
+  Trash2Icon,
+} from 'lucide-react'
+import {
+  memo,
+  Suspense,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
-import { SectionHeading } from '../SectionHeading'
 import { useTargetAgent } from '../targetChoice'
-import { BuildRow } from './BuildRow'
+import { BuildDetails } from './BuildDetails'
+import {
+  ChangedVsPinned,
+  GearCircles,
+  MainStats,
+  useBuildPieces,
+} from './BuildGear'
 import { CurrentKeyStats, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
 import { CurrentHits } from './HitShares'
+import { IconButton } from './IconButton'
 import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
 import {
@@ -51,6 +66,8 @@ import {
   savedTime,
   slotNames,
 } from './savedBuildName'
+import { TakenGear } from './TakenGear'
+import { useDialogFocus } from './useDialogFocus'
 
 /** Everything in it works while Live Import locks the inventory. */
 export const SavedBuilds = memo(function SavedBuilds({
@@ -75,31 +92,19 @@ export const SavedBuilds = memo(function SavedBuilds({
     deleted.current = false
   }, [builds])
   return (
-    <Stack
-      component="section"
+    <section
       ref={section}
       tabIndex={-1}
       aria-label={t('savedBuilds')}
-      spacing={1}
-      sx={{
-        container: 'builds / inline-size',
-        scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)`,
-      }}
+      className="@container/builds flex flex-col gap-3 outline-none"
+      style={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
     >
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          columnGap: 2,
-        }}
-      >
-        <SectionHeading title="savedBuilds" />
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <SectionHeading>{t('savedBuilds')}</SectionHeading>
         <SaveEquippedGear />
-      </Box>
+      </div>
       <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
-      <Typography color="textSecondary">
+      <p className="max-w-[75ch] text-muted-foreground">
         {!builds.length
           ? t('noSavedBuilds')
           : targetAgent
@@ -109,21 +114,25 @@ export const SavedBuilds = memo(function SavedBuilds({
             : t('savedBuildsHelp')}
         {builds.some(({ automatic }) => automatic) &&
           ` ${t('savedCopiesHelp', { number: maxBeforeCopies })}`}
-      </Typography>
-      {builds.map((build) => (
-        <SavedBuildRow
-          key={build.id}
-          saved={build}
-          baseValue={baseValue}
-          baseHits={baseHits}
-          pinned={pinned}
-          onPin={onPin}
-          onDelete={() => {
-            deleted.current = true
-          }}
-        />
-      ))}
-    </Stack>
+      </p>
+      {!!builds.length && (
+        <div>
+          {builds.map((build) => (
+            <SavedBuildRow
+              key={build.id}
+              saved={build}
+              baseValue={baseValue}
+              baseHits={baseHits}
+              pinned={pinned}
+              onPin={onPin}
+              onDelete={() => {
+                deleted.current = true
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   )
 })
 
@@ -136,15 +145,14 @@ function SaveEquippedGear() {
       suggestion={t('saveBuild.equippedName')}
       button={(open) => (
         <Button
-          variant="outlined"
-          color="inherit"
-          startIcon={<BookmarkAddIcon />}
+          variant="outline"
           disabled={
             !worn.wengineId && !Object.values(worn.discIds).some(Boolean)
           }
           onClick={open}
-          sx={{ minHeight: 44 }}
+          className="h-11 md:h-9"
         >
+          <BookmarkPlusIcon />
           {t('saveBuild.equipped')}
         </Button>
       )}
@@ -174,10 +182,10 @@ function SavedBuildRow({
   const character = useCharacterContext()!
   const targetAgent = useTargetAgent()
   const { gear } = saved
-  const isPinned = pinned?.build === gear
+  const other = pinned?.build === gear ? undefined : pinned
   const name = savedBuildName(t, saved)
-  const discs = useDiscs(gear.discIds)
-  const wengine = useWengine(gear.wengineId)
+  const pieces = useBuildPieces(gear)
+  const { discs, wengine } = pieces
   // The plan reads the current gear of the build and Agent from the database.
   const plan = useMemo(
     () =>
@@ -188,57 +196,89 @@ function SavedBuildRow({
     ...(wengine ? [] : (['wengine'] as const)),
     ...allDiscSlotKeys.filter((slot) => !discs[slot]),
   ]
+  const detailsId = useId()
+  const [expanded, setExpanded] = useState(false)
   return (
-    <BuildRow
-      build={gear}
-      title={name}
-      name={name}
-      discs={discs}
-      wengine={wengine}
-      plan={plan}
-      keyStats={!targetAgent && <CurrentKeyStats />}
-      pinned={pinned}
-      score={
-        <>
-          <Typography sx={{ fontWeight: 'bold' }}>{name}</Typography>
+    <div data-slot="build" className="border-t">
+      <fieldset
+        aria-label={name}
+        className="min-w-0 grid gap-x-8 gap-y-2 py-3 @3xl/builds:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+      >
+        <div className="flex min-w-0 flex-col gap-1.5 [overflow-wrap:anywhere]">
+          <h3 className="font-semibold">{name}</h3>
+          <GearCircles {...pieces} />
+          <MainStats {...pieces} />
+        </div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <CurrentScore
             build={gear}
-            pinned={isPinned ? undefined : pinned}
+            pinned={other}
             equippedValue={pinned ? undefined : baseValue}
           />
+          {!targetAgent && (
+            // A new W-Engine loads its sheet first
+            <Suspense fallback={null}>
+              <BuildCalcProvider
+                discIds={gear.discIds}
+                wengineId={gear.wengineId}
+              >
+                <CurrentKeyStats />
+              </BuildCalcProvider>
+            </Suspense>
+          )}
+          <div className="text-muted-foreground text-sm">
+            <TakenGear plan={plan} />
+            {other && <ChangedVsPinned build={gear} pinned={other} />}
+          </div>
           {!!emptySlots.length && (
-            <Typography variant="body2" sx={{ color: 'warning.light' }}>
+            <p className="text-sm">
               {plan
                 ? t('emptySlots', { slots: slotNames(t, emptySlots) })
                 : t('noPiecesLeft')}
-            </Typography>
+            </p>
           )}
-          {!saved.automatic && <SavedFrom saved={saved} />}
-        </>
-      }
-      hits={
-        <CurrentHits
-          build={gear}
-          pinned={isPinned ? undefined : pinned}
-          equipped={pinned ? undefined : baseHits}
-        />
-      }
-      actions={
-        <>
+        </div>
+        <div className="-ml-2 flex flex-wrap items-center gap-1 self-start @3xl/builds:ml-0 @3xl/builds:justify-end">
           {onPin && (
             <PinButton
               pin={{ list: 'saved', id: saved.id }}
               name={name}
-              isPinned={isPinned}
+              isPinned={!!pinned && !other}
               onPin={onPin}
             />
           )}
           <RenameBuild id={saved.id} name={name} />
           <DeleteBuild id={saved.id} name={name} onDelete={onDelete} />
           <EquipBuild plan={plan} build={gear} name={name} saved />
-        </>
-      }
-    />
+          <IconButton
+            label={t(expanded ? 'collapseBuild' : 'expandBuild', { name })}
+            aria-expanded={expanded}
+            aria-controls={expanded ? detailsId : undefined}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <ChevronDownIcon
+              className={cn('transition-transform', expanded && 'rotate-180')}
+            />
+          </IconButton>
+        </div>
+        {!saved.automatic && <SavedFrom saved={saved} />}
+      </fieldset>
+      {expanded && (
+        <BuildDetails
+          id={detailsId}
+          build={gear}
+          title={name}
+          name={name}
+          pinned={pinned}
+        >
+          <CurrentHits
+            build={gear}
+            pinned={other}
+            equipped={pinned ? undefined : baseHits}
+          />
+        </BuildDetails>
+      )}
+    </div>
   )
 }
 
@@ -246,7 +286,7 @@ function SavedBuildRow({
 function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   return (
-    <Typography variant="body2" color="textSecondary">
+    <p className="col-span-full text-muted-foreground text-sm [overflow-wrap:anywhere]">
       {t('savedOn', { date: savedTime(t, savedDate) })}
       {search && (
         <>
@@ -266,7 +306,7 @@ function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
           })}
         </>
       )}
-    </Typography>
+    </p>
   )
 }
 
@@ -276,14 +316,12 @@ function RenameBuild({ id, name }: { id: string; name: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Tooltip title={t('renameBuild', { name })}>
-        <IconButton
-          sx={{ width: 44, height: 44 }}
-          onClick={() => setOpen(true)}
-        >
-          <EditIcon />
-        </IconButton>
-      </Tooltip>
+      <IconButton
+        label={t('renameBuild', { name })}
+        onClick={() => setOpen(true)}
+      >
+        <PencilIcon />
+      </IconButton>
       {open && (
         <BuildNameDialog
           title={t('renameBuild', { name })}
@@ -308,51 +346,44 @@ function DeleteBuild({
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const [open, setOpen] = useState(false)
-  const titleId = useId()
-  const descriptionId = useId()
-  const close = () => setOpen(false)
+  const cancel = useRef<HTMLButtonElement>(null)
+  const focus = useDialogFocus(cancel)
   return (
     <>
-      <Tooltip title={t('deleteBuild', { name })}>
-        <IconButton
-          sx={{ width: 44, height: 44 }}
-          onClick={() => setOpen(true)}
-        >
-          <DeleteForeverIcon />
-        </IconButton>
-      </Tooltip>
-      <Dialog
-        open={open}
-        onClose={close}
-        role="alertdialog"
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-        maxWidth="xs"
+      <IconButton
+        label={t('deleteBuild', { name })}
+        onClick={() => setOpen(true)}
       >
-        <DialogTitle id={titleId}>
-          {t('deleteBuildTitle', { name })}
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText id={descriptionId}>
+        <Trash2Icon />
+      </IconButton>
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent {...focus}>
+          <AlertDialogTitle className="font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere]">
+            {t('deleteBuildTitle', { name })}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[0.9375rem]">
             {t('deleteBuildDescription')}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button autoFocus variant="text" onClick={close}>
-            {t('cancel')}
-          </Button>
-          <Button
-            color="error"
-            startIcon={<DeleteForeverIcon />}
-            onClick={() => {
-              close()
-              if (database.generatedBuildList.remove(id)) onDelete()
-            }}
-          >
-            {t('confirmDeleteBuild')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+          </AlertDialogDescription>
+          <AlertDialogFooter className="flex-row justify-end">
+            <AlertDialogCancel
+              ref={cancel}
+              variant="ghost"
+              className="h-11 md:h-10"
+            >
+              {t('cancel')}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              className="h-11 md:h-10"
+              onClick={() => {
+                if (database.generatedBuildList.remove(id)) onDelete()
+              }}
+            >
+              {t('confirmDeleteBuild')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

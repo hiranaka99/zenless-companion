@@ -1,4 +1,3 @@
-import { Alert, Button } from '@mui/material'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
@@ -8,9 +7,11 @@ import {
   OptConfigContext,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { focusSearchControls } from '../optimizeSections'
+import { Notice } from './Notice'
 
 /** Exact counts have up to 15 digits, which nobody can compare. */
 export const compactCount = (count: number) =>
@@ -44,15 +45,11 @@ export function LongSearchWarning({
   )
   if (total < LONG_SEARCH) return null
   return (
-    <Alert
-      severity="warning"
-      sx={{ alignItems: 'center' }}
+    <Notice
       action={
         <Button
-          color="inherit"
-          variant="outlined"
-          size="small"
-          sx={{ minHeight: { xs: 44, sm: 32 } }}
+          variant="outline"
+          className="h-11 md:h-9"
           onClick={() => {
             database.optConfigs.set(optConfigId, { allowRainbow: false })
             focusSearchControls()
@@ -63,6 +60,6 @@ export function LongSearchWarning({
       }
     >
       {t('longSearch', { count: wengines.length, total: compactCount(total) })}
-    </Alert>
+    </Notice>
   )
 }

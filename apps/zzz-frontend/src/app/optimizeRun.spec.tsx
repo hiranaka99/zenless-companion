@@ -1,20 +1,36 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine } from '@zenless-companion/zzz/db'
-import { theme } from '@zenless-companion/zzz/theme'
 import { defaultWorkerCount } from '@zenless-companion/zzz/ui/components'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { stubReload } from '../../../../tools/testing/stubReload'
 import { addDisc } from './gearTestUtils'
 import {
+  equipName,
   openBuildsTab,
+  openMenu,
+  openSetting,
   renderOptimize,
   setupAnby,
   switchAgent,
   targetTurboVolt,
-  trackRenders,
 } from './optimizeTestUtils'
+
+const { renderSetting } = vi.hoisted(() => ({ renderSetting: vi.fn() }))
+vi.mock(
+  // biome-ignore lint/style/noRestrictedImports: Counts how often it renders.
+  import('../../../../libs/zzz/page-optimize/src/SettingRow'),
+  async (load) => {
+    const { SettingRow } = await load()
+    return {
+      SettingRow: (props) => {
+        renderSetting()
+        return SettingRow(props)
+      },
+    }
+  }
+)
 
 afterEach(() => {
   vi.useRealTimers()
@@ -27,7 +43,7 @@ function setCores(cores: number | undefined) {
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores!)
 }
 
-async function openSearch(cores: number, openBuilds = true, testTheme = theme) {
+async function openSearch(cores: number, openBuilds = true) {
   setCores(cores)
   const { database, configId } = setupAnby({ optWengine: true })
   targetTurboVolt(database)
@@ -46,7 +62,7 @@ async function openSearch(cores: number, openBuilds = true, testTheme = theme) {
       })
     }
   }
-  const view = await renderOptimize(database, openBuilds, testTheme)
+  const view = await renderOptimize(database, openBuilds)
   const discIds = (set: 'AstralVoice' | 'BloodwingNocturne') =>
     allDiscSlotKeys.map(
       (slot) =>
@@ -198,28 +214,32 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     ])
   })
   const first = screen.getByRole('group', { name: 'Build 1' })
-  expect(first.textContent).toContain('DMG 12345')
+  expect(first.textContent).toContain('DMG 12,345')
   expect(first.textContent).toContain('Demara Battery Mark II')
   expect(first.textContent).toContain('4× Astral Voice (slots 1, 2, 3, 4)')
   expect(first.textContent).toContain('2× Bloodwing Nocturne')
-  expect(first.textContent).toContain('W-Engine changed')
-  expect(first.textContent).toContain('Changed slots: 5, 6')
+  const changes = within(first)
+    .getAllByRole('listitem')
+    .map((piece) => piece.textContent)
+  expect(changes.map((text) => /New, unequipped/.test(text))).toEqual([
+    ...[true, false, false, false, false, true, true],
+  ])
+  expect(first.textContent).toContain('The W-Engine and 2 discs change')
   const second = screen.getByRole('group', { name: 'Build 2' })
   expect(second.textContent).toContain('4× Astral Voice (slots 3, 4, 5, 6)')
   expect(second.textContent).toContain('Demara Battery Mark II')
-  expect(second.textContent).not.toContain('W-Engine changed')
-  expect(second.textContent).toContain('Changed slots: 1, 2')
-  expect(second.textContent).toContain('DMG 12345')
+  expect(second.textContent).toContain('2 changes')
+  expect(second.textContent).toContain('DMG 12,345')
   expect(first.textContent).toContain('Tied at displayed precision')
   expect(second.textContent).toContain('Tied at displayed precision')
-  expect(first.textContent).toMatch(/\+[\d.]+% vs equipped/)
-  expect(second.textContent).toMatch(/\+[\d.]+% vs equipped/)
+  expect(first.textContent).toMatch(/\+[\d.,]+% over your gear/)
+  expect(second.textContent).toMatch(/\+[\d.,]+% vs equipped/)
 
   act(() => {
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
-  expect(screen.queryByText(/vs equipped/)).toBeNull()
+  expect(screen.queryByText(/vs equipped|your gear:/i)).toBeNull()
   const [saved] = database.generatedBuildList.values
   expect(saved).toMatchObject({
     target: {
@@ -233,7 +253,7 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   expect(run()).toMatch(/Turbo Volt.*DMG/)
   expect(run()).toContain(new Date(saved.buildDate).toLocaleString())
   for (const row of [first, second])
-    expect(row.textContent).toContain('DMG 12345')
+    expect(row.textContent).toContain('DMG 12,345')
   act(() => {
     database.teams.setTargetHit('Anby', {
       sheet: 'stat',
@@ -241,9 +261,9 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
       dim: 'final',
     })
   })
-  expect(first.textContent).toContain('DMG 12345')
+  expect(first.textContent).toContain('DMG 12,345')
   expect(run()).toContain('Turbo Volt')
-  expect(first.textContent).not.toMatch(/PEN|vs equipped/)
+  expect(first.textContent).not.toMatch(/PEN|vs equipped|your gear/i)
 })
 
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
@@ -263,17 +283,17 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   })
   const row = screen.getByRole('group', { name: 'Build 1' })
   expect(row.textContent).toContain('PEN 42')
-  expect(row.textContent).toContain('vs equipped (0)')
+  expect(row.textContent).toContain('Your gear: 0')
   expect(row.textContent).not.toMatch(/[\d.]%|NaN|∞|Tied/)
   act(() => targetTurboVolt(database))
   expect(screen.getByText(/previous search: PEN · Final/)).toBeTruthy()
   expect(row.textContent).toContain('PEN 42')
-  expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
+  expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped|your gear/i)
 })
 
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
   const { database } = await openSearch(1, false)
-  expect(screen.queryByText('Optimize W-Engine')).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Search controls' })).toBeNull()
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
   await openBuildsTab(builds)
   const Worker = stubWorker()
@@ -516,15 +536,18 @@ it('keeps results current after equipping one, and compares builds with a pinned
   const second = screen.getByRole('group', { name: 'Build 2' })
   expect(second.textContent).toMatch(/-50(\.0)?% vs build 1/)
 
+  click(/^expand build 2$/i)
   click(/^compare the other builds with build 2$/i)
+  click(/^collapse build 2$/i)
   expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()
   expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
     /\+100(\.0)?% vs build 2.*Changed slots: 5, 6/
   )
-  expect(screen.queryByText(/vs equipped/)).toBeNull()
+  expect(screen.queryByText(/vs equipped|your gear:/i)).toBeNull()
   click(/^compare with equipped$/i)
 
-  click(/^equip build 2$/i)
+  click(/^expand build 2$/i)
+  click(equipName(2))
   await afterPaint()
   expect(screen.getByText(/Equipped build 2 on Anby/)).toBeTruthy()
   expect(database.chars.get('Anby')?.equippedWengine).toBe(engine)
@@ -534,43 +557,32 @@ it('keeps results current after equipping one, and compares builds with a pinned
   await afterPaint()
   expect(database.chars.get('Anby')?.equippedWengine).toBe('')
   expect(screen.queryByText(/previous search/i)).toBeNull()
-  expect(screen.getAllByText(/vs equipped/)).toHaveLength(2)
+  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
+    /over your gear/
+  )
+  expect(second.textContent).toMatch(/vs equipped/)
 })
 
-it('updates progress without rendering the W-Engine filter again', async () => {
-  const renderFilter = vi.fn()
-  await openSearch(
-    1,
-    true,
-    trackRenders(
-      'MuiButton',
-      renderFilter,
-      ({ children }) => children === 'Optimize W-Engine'
-    )
-  )
+it('updates progress without rendering the search settings again', async () => {
+  await openSearch(1)
   const Worker = await startSearch()
-  expect(renderFilter).toHaveBeenCalled()
-  renderFilter.mockClear()
+  expect(renderSetting).toHaveBeenCalled()
+  renderSetting.mockClear()
   act(() => Worker.mock.instances[0].report(30))
   expect(screen.getByRole('progressbar')).toBeTruthy()
-  expect(renderFilter).not.toHaveBeenCalled()
+  expect(renderSetting).not.toHaveBeenCalled()
 })
 
 it('keeps previous builds and search settings after an execution failure until Retry succeeds', async () => {
   const { database, configId, buildIds: ids } = await openSearch(4)
   const Worker = stubWorker()
   expect(screen.queryByRole('combobox', { name: 'Workers' })).toBeNull()
-  const advanced = screen.getByRole('button', {
-    name: 'Advanced settings',
-    expanded: false,
-  })
-  fireEvent.click(advanced)
-  expect(advanced.getAttribute('aria-expanded')).toBe('true')
+  await openSetting('Results')
   const workers = screen.getByRole('combobox', { name: 'Workers' })
   expect(workers.textContent).toBe('3 workers')
-  fireEvent.mouseDown(workers)
+  openMenu(workers)
   fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Build limit' }))
+  openMenu(screen.getByRole('combobox', { name: 'Build limit' }))
   fireEvent.click(screen.getByRole('option', { name: 'Up to 3 builds' }))
   act(() => {
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })

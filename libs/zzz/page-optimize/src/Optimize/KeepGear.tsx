@@ -1,28 +1,51 @@
-import ShieldIcon from '@mui/icons-material/Shield'
-import {
-  Box,
-  Button,
-  FormControl,
-  FormControlLabel,
-  FormLabel,
-  Switch,
-  Typography,
-} from '@mui/material'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
+  OptConfigContext,
   useDatabaseContext,
   useKeepGear,
   useProtectedAgents,
 } from '@zenless-companion/zzz/db-ui'
 import { TeamEntriesContext } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   CharIconCircle,
   useCharacterNames,
 } from '@zenless-companion/zzz/ui/character'
-import { useContext, useRef, useState } from 'react'
+import { useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { EquipmentFilterDialog } from './EquipmentFilterControls'
+import { FilterSwitch, RestoreDefaults } from './FilterControls'
+
+/** Whose gear a search leaves out. Works while Live Import locks the inventory. */
+export function KeepGear() {
+  const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const { optConfigId, optConfig } = useContext(OptConfigContext)
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <FilterSwitch
+          label={t('useEquippedDiscs')}
+          help={t('squadDiscsLeftOut')}
+          checked={optConfig.useEquipped}
+          onChange={(useEquipped) =>
+            database.optConfigs.set(optConfigId, { useEquipped })
+          }
+        />
+        <FilterSwitch
+          label={t('useEquippedWengines')}
+          help={t('squadWenginesLeftOut')}
+          checked={optConfig.useEquippedWengine}
+          onChange={(useEquippedWengine) =>
+            database.optConfigs.set(optConfigId, { useEquippedWengine })
+          }
+        />
+        <RestoreDefaults fields={['useEquipped', 'useEquippedWengine']} />
+      </div>
+      <ProtectedAgents />
+    </div>
+  )
+}
 
 /**
  * The Agents who wear gear, and the protected ones, who can lose theirs. Nobody
@@ -46,55 +69,32 @@ function useListedAgents() {
   return [...listed].sort((a, b) => nameOrder[a] - nameOrder[b])
 }
 
-/** Opens the list from a filter dialog, also when nobody is protected yet. */
-export function ProtectedAgentsButton() {
-  const { t } = useTranslation('page_optimize')
-  return (
-    <EquipmentFilterDialog
-      opener={useRef(null)}
-      title={t('protectedAgents.title')}
-      Icon={ShieldIcon}
-    >
-      <ProtectedAgentsList />
-    </EquipmentFilterDialog>
-  )
-}
-
-/** Everything in it works while Live Import locks the inventory. */
-export function ProtectedAgentsList() {
+function ProtectedAgents() {
   const { t } = useTranslation('page_optimize')
   const agents = useListedAgents()
   return (
-    <>
-      <Typography variant="body2" color="textSecondary">
+    <section
+      aria-label={t('protectedAgents.title')}
+      className="flex flex-col gap-3 border-t pt-5"
+    >
+      <h3 className="font-semibold">{t('protectedAgents.title')}</h3>
+      <p className="max-w-[75ch] text-muted-foreground">
         {t('protectedAgents.help')}
-      </Typography>
+      </p>
       <ProtectSquad />
       {agents.length ? (
-        <FormControl component="fieldset">
-          <FormLabel
-            component="legend"
-            sx={{ '&, &.Mui-focused': { color: 'text.primary' } }}
-          >
-            {t('protectedAgents.keepGear')}
-          </FormLabel>
-          <Box
-            sx={{
-              display: 'grid',
-              columnGap: 2,
-              gridTemplateColumns:
-                'repeat(auto-fill, minmax(min(100%, 14rem), 1fr))',
-            }}
-          >
+        <fieldset>
+          <legend className="mb-1">{t('protectedAgents.keepGear')}</legend>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-x-4">
             {agents.map((key) => (
               <AgentSwitch key={key} characterKey={key} />
             ))}
-          </Box>
-        </FormControl>
+          </div>
+        </fieldset>
       ) : (
-        <Typography>{t('protectedAgents.empty')}</Typography>
+        <p>{t('protectedAgents.empty')}</p>
       )}
-    </>
+    </section>
   )
 }
 
@@ -107,19 +107,10 @@ function ProtectSquad() {
   useDataManagerValues(database.charMeta)
   const done = members.every((key) => database.charMeta.get(key).keepGear)
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: 1,
-        rowGap: 0.5,
-      }}
-    >
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <Button
-        variant="outlined"
-        color="inherit"
-        sx={{ minHeight: 44 }}
+        variant="outline"
+        className="h-11 md:h-9"
         onClick={() => {
           for (const key of members)
             database.charMeta.set(key, { keepGear: true })
@@ -127,13 +118,13 @@ function ProtectSquad() {
       >
         {t('protectedAgents.squad')}
       </Button>
-      <Typography variant="body2" color="textSecondary">
+      <p className="text-muted-foreground text-sm">
         {t('protectedAgents.squadHelp')}
-      </Typography>
-      <Typography role="status" variant="body2" sx={{ flexBasis: '100%' }}>
+      </p>
+      <p role="status" className="basis-full text-sm empty:hidden">
         {done && t('protectedAgents.squadDone')}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   )
 }
 
@@ -141,22 +132,15 @@ function AgentSwitch({ characterKey }: { characterKey: CharacterKey }) {
   const { database } = useDatabaseContext()
   const { names } = useCharacterNames()
   return (
-    <FormControlLabel
-      sx={{ minHeight: 44, mr: 0 }}
-      control={
-        <Switch
-          checked={useKeepGear(characterKey)}
-          onChange={(_, keepGear) =>
-            database.charMeta.set(characterKey, { keepGear })
-          }
-        />
-      }
+    <FilterSwitch
       label={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <>
           <CharIconCircle characterKey={characterKey} />
           {names[characterKey]}
-        </Box>
+        </>
       }
+      checked={useKeepGear(characterKey)}
+      onChange={(keepGear) => database.charMeta.set(characterKey, { keepGear })}
     />
   )
 }

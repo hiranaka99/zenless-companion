@@ -1,4 +1,3 @@
-import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   ambiguousLevel,
   getLevelString,
@@ -22,6 +21,7 @@ import {
   type WengineChange,
   wengineChange,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import { LevelSelect } from '@zenless-companion/zzz/ui/level'
@@ -62,25 +62,21 @@ export function TrialWengine(props: SetupProps) {
   const { t } = useTranslation('whatWouldHelp')
   const titleId = useId()
   return (
-    <Box
-      component="section"
+    <section
       aria-labelledby={titleId}
-      sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+      className="min-w-0 border-t pt-3 [overflow-wrap:anywhere]"
     >
-      <Typography id={titleId} component="h3" sx={{ fontWeight: 700 }}>
+      <h3 id={titleId} className="font-semibold">
         {t('wengine.title')}
-      </Typography>
-      <Typography variant="body2" color="textSecondary">
-        {t('wengine.intro')}
-      </Typography>
-      <Typography variant="body2" sx={{ mb: 1 }}>
-        {t('wengine.discsStay')}
-      </Typography>
+      </h3>
+      <p className="mb-3 max-w-[75ch] text-muted-foreground">
+        {t('wengine.intro')} {t('wengine.discsStay')}
+      </p>
       {/* Keeps the rest of the panel while names or texts load. */}
       <Suspense fallback={t('wengine.loading')}>
         <TrialContent {...props} />
       </Suspense>
-    </Box>
+    </section>
   )
 }
 
@@ -97,21 +93,18 @@ function TrialContent({ setup, geared }: SetupProps) {
         : { wengine: initialWengine(key), updates: [] }
     )
   return (
-    <Stack spacing={1}>
+    <div className="flex flex-col items-start gap-3">
       <Button
-        variant="outlined"
-        color="inherit"
+        variant="outline"
         aria-haspopup="dialog"
         onClick={() => setPicking(true)}
-        sx={{ minHeight: 44, alignSelf: 'flex-start' }}
+        className="h-11 md:h-9"
       >
         {t(trial ? 'wengine.pickOther' : 'wengine.pick')}
       </Button>
       {picking !== undefined && (
-        <LoadBoundary
-          fallback={<Typography>{t('wengine.pickFailed')}</Typography>}
-        >
-          <Suspense fallback={<Typography>{t('wengine.loading')}</Typography>}>
+        <LoadBoundary fallback={<p>{t('wengine.pickFailed')}</p>}>
+          <Suspense fallback={<p>{t('wengine.loading')}</p>}>
             <WengineSelectionModal
               show={picking}
               onHide={() => setPicking(false)}
@@ -129,7 +122,7 @@ function TrialContent({ setup, geared }: SetupProps) {
           setTrial={setTrial}
         />
       )}
-    </Stack>
+    </div>
   )
 }
 
@@ -167,15 +160,7 @@ function PickedWengine({
   )
   return (
     <>
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 1,
-          '& button': { minHeight: 44 },
-        }}
-      >
+      <div className="flex flex-wrap items-center gap-2 [&_button]:min-h-11">
         <LevelSelect
           focusMenu
           level={wengine.level}
@@ -190,43 +175,41 @@ function PickedWengine({
           phase={wengine.phase}
           setPhase={(phase) => edit({ phase })}
         />
-      </Box>
+      </div>
       <div>
-        <Typography role="status" component="div">
+        <div role="status">
           {state === 'failed' ? (
             t('wengine.failed')
           ) : (
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1 }}>
+            <div className="flex flex-wrap gap-x-2">
               <span>{names[wengine.key]}</span>{' '}
               {result ? (
                 <ResultGain result={result} unit={unit} />
               ) : (
                 <span>{t('calculating')}</span>
               )}
-            </Box>
+            </div>
           )}
-        </Typography>
-        <Typography variant="body2" color="textSecondary">
+        </div>
+        <p className="text-muted-foreground">
           <ComparedWith wengine={geared.wengine} />
-        </Typography>
+        </p>
       </div>
       {state !== 'failed' && (
         <LoadBoundary
           key={wengine.key}
-          fallback={<Typography>{t('wengine.effectsFailed')}</Typography>}
+          fallback={<p>{t('wengine.effectsFailed')}</p>}
         >
-          <Suspense
-            fallback={<Typography>{t('wengine.effectsLoading')}</Typography>}
-          >
+          <Suspense fallback={<p>{t('wengine.effectsLoading')}</p>}>
             <TrialSheetProvider
               setup={setup}
               change={change}
               onConditionals={changeConditionals}
             >
               <EffectsNote change={change} />
-              <Box sx={{ maxWidth: 400 }}>
+              <div className="w-full max-w-100">
                 <WengineSheetDisplay wengine={wengine} />
-              </Box>
+              </div>
             </TrialSheetProvider>
           </Suspense>
         </LoadBoundary>
@@ -249,16 +232,14 @@ function EffectsNote({
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L437374
   if (type !== getCharacterMeta(member).specialty)
     return (
-      <Typography>
+      <p>
         {t('wengine.otherSpecialty', {
           specialty: t(`page_wengine:specialty.${type}`),
         })}
-      </Typography>
+      </p>
     )
   return (
-    allEffectsOff(key, member, conditionals) && (
-      <Typography>{t('wengine.allOff')}</Typography>
-    )
+    allEffectsOff(key, member, conditionals) && <p>{t('wengine.allOff')}</p>
   )
 }
 

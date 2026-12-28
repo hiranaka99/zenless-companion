@@ -1,22 +1,24 @@
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Snackbar,
-  TextField,
-} from '@mui/material'
 import type { BuildGear, BuildSearch } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
-import { type ReactNode, useId, useState } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+} from '@zenless-companion/zzz/kit/dialog'
+import { Input } from '@zenless-companion/zzz/kit/input'
+import { Label } from '@zenless-companion/zzz/kit/label'
+import { type ReactNode, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Notice } from './Notice'
+import { StatusToast } from './StatusToast'
 import { freeBuildName, maxBuildNameLength } from './savedBuildName'
+import { useDialogFocus } from './useDialogFocus'
 
 /** `onSave` says whether it saved the name. It throws if the storage is full. */
 export function BuildNameDialog({
@@ -32,7 +34,9 @@ export function BuildNameDialog({
 }) {
   const { t } = useTranslation('page_optimize')
   const outdated = useOutdated()
-  const titleId = useId()
+  const inputId = useId()
+  const input = useRef<HTMLInputElement>(null)
+  const focus = useDialogFocus(input)
   const [name, setName] = useState(initial)
   const [failed, setFailed] = useState(false)
   const trimmed = name.trim()
@@ -47,46 +51,51 @@ export function BuildNameDialog({
     else setFailed(true)
   }
   return (
-    <Dialog
-      open
-      aria-labelledby={titleId}
-      onClose={onClose}
-      fullWidth
-      maxWidth="xs"
-    >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (trimmed) save()
-        }}
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        {...focus}
       >
-        <DialogTitle id={titleId}>{title}</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            margin="dense"
-            label={t('saveBuild.name')}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            onFocus={(event) => event.target.select()}
-            slotProps={{
-              htmlInput: { maxLength: maxBuildNameLength, autoComplete: 'off' },
-            }}
-          />
-          {failed && !outdated && (
-            <Alert severity="error">{t('saveBuild.failed')}</Alert>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button variant="text" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button type="submit" disabled={!trimmed}>
-            {t('saveBuild.save')}
-          </Button>
-        </DialogActions>
-      </form>
+        <DialogTitle className="font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere]">
+          {title}
+        </DialogTitle>
+        <form
+          className="grid gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (trimmed) save()
+          }}
+        >
+          <div className="grid gap-2">
+            <Label htmlFor={inputId}>{t('saveBuild.name')}</Label>
+            <Input
+              ref={input}
+              id={inputId}
+              value={name}
+              maxLength={maxBuildNameLength}
+              autoComplete="off"
+              onChange={(event) => setName(event.target.value)}
+              onFocus={(event) => event.target.select()}
+              className="h-11 md:h-10"
+            />
+          </div>
+          {failed && !outdated && <Notice>{t('saveBuild.failed')}</Notice>}
+          <DialogFooter className="flex-row justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-11 md:h-10"
+              onClick={onClose}
+            >
+              {t('cancel')}
+            </Button>
+            <Button type="submit" className="h-11 md:h-10" disabled={!trimmed}>
+              {t('saveBuild.save')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
     </Dialog>
   )
 }
@@ -137,13 +146,11 @@ export function SaveBuild({
           }}
         />
       )}
-      <Snackbar
-        open={savedAs !== undefined}
-        autoHideDuration={6000}
-        onClose={(_, reason) => reason === 'timeout' && setSavedAs(undefined)}
-        message={t('saveBuild.saved', { name: savedAs })}
-        slotProps={{ content: { role: 'status' } }}
-      />
+      {savedAs !== undefined && (
+        <StatusToast key={savedAs} onDone={() => setSavedAs(undefined)}>
+          {t('saveBuild.saved', { name: savedAs })}
+        </StatusToast>
+      )}
     </>
   )
 }

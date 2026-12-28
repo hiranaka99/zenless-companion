@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   useCharacterContext,
@@ -40,41 +39,22 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
   if (locked && slot) setSlot(undefined)
   const close = () => setSlot(undefined)
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 1,
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        '@container (min-width: 500px)': {
-          gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-        },
-        '@container (min-width: 1060px)': {
-          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-        },
-        '@container (min-width: 2100px)': {
-          gridTemplateColumns: 'repeat(8, minmax(0, 1fr))',
-        },
-      }}
-    >
-      <Box {...gearSlotAttribute('wengine')} sx={{ display: 'contents' }}>
+    <div className="grid grid-cols-1 gap-2 @min-[500px]:grid-cols-2 @min-[1060px]:grid-cols-4 @min-[2100px]:grid-cols-8">
+      <div {...gearSlotAttribute('wengine')} className="contents">
         <CompactWengineCard
           wengine={wengine}
           onClick={locked ? wengine && onClick : () => setSlot('wengine')}
         />
-      </Box>
+      </div>
       <DiscSetCardCompact discs={discs} />
       {Object.entries(discs).map(([slotKey, disc]) => (
-        <Box
-          key={slotKey}
-          {...gearSlotAttribute(slotKey)}
-          sx={{ display: 'contents' }}
-        >
+        <div key={slotKey} {...gearSlotAttribute(slotKey)} className="contents">
           <CompactDiscCard
             disc={disc}
             slotKey={slotKey}
             onClick={locked ? disc && onClick : () => setSlot(slotKey)}
           />
-        </Box>
+        </div>
       ))}
       <Suspense fallback={null}>
         {slot === 'wengine' ? (
@@ -97,6 +77,6 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
           )
         )}
       </Suspense>
-    </Box>
+    </div>
   )
 }

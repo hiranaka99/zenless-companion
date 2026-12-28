@@ -1,4 +1,3 @@
-import { Box, Button, Typography } from '@mui/material'
 import { allDiscSetKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
 import { defaultTeam } from '@zenless-companion/zzz/db'
 import {
@@ -12,38 +11,20 @@ import {
   useSetConditionals,
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
-import { memo, type RefObject, useRef, useState } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { memo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  ChangesSetupOf,
-  EquipmentFilterDialog,
-  isActiveFor,
-} from './EquipmentFilterControls'
-
-/** Which set effects the search counts on, apart from which sets it allows. */
-export function SetConditionals({
-  eligible,
-  opener,
-}: {
-  eligible: ReadonlySet<DiscSetKey>
-  opener: RefObject<HTMLButtonElement | null>
-}) {
-  const { t } = useTranslation('page_optimize')
-  return (
-    <EquipmentFilterDialog
-      opener={opener}
-      title={t('setConditionals')}
-      conditionals="disc"
-    >
-      <SetSheets eligible={eligible} />
-    </EquipmentFilterDialog>
-  )
-}
+import { ChangesSetupOf, isActiveFor } from './FilterControls'
 
 // Switching one effect leaves the other cards alone.
 const SetSheet = memo(DiscSheetDisplay)
 
-function SetSheets({ eligible }: { eligible: ReadonlySet<DiscSetKey> }) {
+/** Which set effects the search counts on, apart from which sets it allows. */
+export function SetConditionals({
+  eligible,
+}: {
+  eligible: ReadonlySet<DiscSetKey>
+}) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
   const owner = useSetupOwner()!
@@ -58,24 +39,22 @@ function SetSheets({ eligible }: { eligible: ReadonlySet<DiscSetKey> }) {
     ? allDiscSetKeys
     : allDiscSetKeys.filter((set) => eligible.has(set) || activeSets.has(set))
   return (
-    <>
-      <Typography ref={help} tabIndex={-1}>
+    <div className="flex flex-col gap-3">
+      <p ref={help} tabIndex={-1} className="max-w-[75ch] outline-none">
         {t('setConditionalsHelp')}
-      </Typography>
+      </p>
       <ChangesSetupOf />
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+      <div className="flex flex-wrap gap-2">
         <Button
-          variant="outlined"
-          color="inherit"
-          sx={{ minHeight: 44 }}
+          variant="outline"
+          className="h-11 md:h-9"
           onClick={() => setShowAll(!showAll)}
         >
           {t(showAll ? 'showRelevantSets' : 'showAllSets')}
         </Button>
         <Button
-          variant="outlined"
-          color="inherit"
-          sx={{ minHeight: 44 }}
+          variant="outline"
+          className="h-11 md:h-9"
           disabled={!active.length}
           onClick={() => {
             setConditionals(active.map((row) => ({ ...row, condValue: 0 })))
@@ -84,23 +63,15 @@ function SetSheets({ eligible }: { eligible: ReadonlySet<DiscSetKey> }) {
         >
           {t('turnAllOff')}
         </Button>
-      </Box>
-      {!sets.length && <Typography>{t('noSetConditionals')}</Typography>}
+      </div>
+      {!sets.length && <p>{t('noSetConditionals')}</p>}
       <CharCalcMockCountProvider character={character} team={team}>
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 1,
-            gridTemplateColumns:
-              'repeat(auto-fill, minmax(min(100%, 18rem), 1fr))',
-            overflowWrap: 'anywhere',
-          }}
-        >
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3 [overflow-wrap:anywhere]">
           {sets.map((set) => (
             <SetSheet key={set} setKey={set} />
           ))}
-        </Box>
+        </div>
       </CharCalcMockCountProvider>
-    </>
+    </div>
   )
 }

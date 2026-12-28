@@ -1,4 +1,3 @@
-import { Box, Typography } from '@mui/material'
 import type { Unit } from '@zenless-companion/common/util'
 import {
   Gain,
@@ -54,18 +53,11 @@ export function ChangeGroups({
   unit: Unit
 }) {
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gap: 2,
-        alignItems: 'start',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 17rem), 1fr))',
-      }}
-    >
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] items-start gap-x-8 gap-y-6">
       {groups.map((group) => (
         <Group key={group.id} group={group} results={results} unit={unit} />
       ))}
-    </Box>
+    </div>
   )
 }
 
@@ -83,51 +75,29 @@ function Group({
   if (list.every(({ result }) => result))
     list.sort((a, b) => sortValue(b.result!) - sortValue(a.result!))
   return (
-    <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-      <Typography id={titleId} component="h3" sx={{ fontWeight: 700 }}>
+    <div className="min-w-0 [overflow-wrap:anywhere]">
+      <h3 id={titleId} className="font-semibold">
         {title}
-      </Typography>
-      {notes && (
-        <Typography component="div" variant="body2" color="textSecondary">
-          {notes}
-        </Typography>
-      )}
-      <Box
-        component="ul"
-        aria-labelledby={titleId}
-        sx={{ listStyle: 'none', m: 0, mt: 0.5, p: 0 }}
-      >
+      </h3>
+      {notes && <div className="text-muted-foreground text-sm">{notes}</div>}
+      <ul aria-labelledby={titleId} className="mt-1.5">
         {list.map(({ id, label, notes, result }) => (
-          <Box
-            key={id}
-            component="li"
-            sx={{ borderTop: 1, borderColor: 'divider', py: 0.5 }}
-          >
-            <Box
-              sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                columnGap: 1,
-              }}
-            >
-              <Box component="span" sx={{ minWidth: 0 }}>
-                {label}
-              </Box>
+          <li key={id} className="border-t py-1.5">
+            <div className="flex justify-between gap-x-3">
+              <span className="min-w-0">{label}</span>
               {result ? (
                 <ResultGain result={result} unit={unit} />
               ) : (
                 <span>…</span>
               )}
-            </Box>
+            </div>
             {notes && (
-              <Typography component="div" variant="body2" color="textSecondary">
-                {notes}
-              </Typography>
+              <div className="text-muted-foreground text-sm">{notes}</div>
             )}
-          </Box>
+          </li>
         ))}
-      </Box>
-    </Box>
+      </ul>
+    </div>
   )
 }
 
@@ -148,10 +118,7 @@ export function ResultGain({
 }) {
   const { t } = useTranslation('whatWouldHelp')
   return (
-    <Box
-      component="strong"
-      sx={{ flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}
-    >
+    <strong className="shrink-0 font-semibold">
       {value === undefined || !Number.isFinite(value - current) ? (
         t('row.unavailable')
       ) : (
@@ -162,6 +129,6 @@ export function ResultGain({
           none={t('row.noGain')}
         />
       )}
-    </Box>
+    </strong>
   )
 }

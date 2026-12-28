@@ -9,11 +9,28 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
+  confirmEquip,
   linkGame,
   renderOptimize,
   setupAnby,
   targetTurboVolt,
 } from './optimizeTestUtils'
+
+const { renderEquip } = vi.hoisted(() => ({ renderEquip: vi.fn() }))
+vi.mock(
+  // biome-ignore lint/style/noRestrictedImports: Counts how often it renders.
+  import('../../../../libs/zzz/page-optimize/src/Optimize/EquipBuild'),
+  async (load) => {
+    const original = await load()
+    return {
+      ...original,
+      EquipBuild: (props) => {
+        renderEquip()
+        return original.EquipBuild(props)
+      },
+    }
+  }
+)
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -91,7 +108,7 @@ it('keeps a result under the suggested name through another search and a reload'
   await save()
   const [name] = names()
   expect(name).toMatch(/Turbo Volt/)
-  expect(score(name!)).toMatch(/DMG [\d.]+\+[\d.]+% vs equipped/)
+  expect(score(name!)).toMatch(/DMG [\d.,]+\+[\d.,]+% vs equipped/)
   expect(score(name!)).toMatch(/From a search: .*Turbo Volt.* · DMG · /)
 
   // Leaves only the worn discs for the next search.
@@ -115,6 +132,29 @@ it('keeps a result under the suggested name through another search and a reload'
   expect(saved.gear).toMatchObject({ discIds: better, wengineId })
 })
 
+it('keeps the equip buttons idle during filter edits and reviews the current owner', async () => {
+  const { database, better, wengineId } = setup()
+  const config = database.optConfigs.keys[0]
+  database.optConfigs.newOrSetGeneratedBuildList(config, {
+    buildDate: 1,
+    builds: [{ discIds: better, wengineId, value: 42 }],
+  })
+  await renderOptimize(database)
+  expect(renderEquip).toHaveBeenCalled()
+  renderEquip.mockClear()
+  act(() => {
+    database.optConfigs.set(config, { optWengine: false })
+  })
+  expect(renderEquip).not.toHaveBeenCalled()
+  act(() => {
+    database.discs.set(better[1], { location: 'Billy' })
+  })
+  click('Review build 1')
+  expect(
+    within(await screen.findByRole('dialog')).getByText('Worn by Billy')
+  ).toBeTruthy()
+})
+
 it('recalculates with the target, enemy, squad and gear of now', async () => {
   const { database, better } = setup()
   targetTurboVolt(database)
@@ -126,8 +166,9 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
   })
   await renderOptimize(database)
   const value = () =>
-    within(row('Mine')).getByText(/^[\d.]+$/, { selector: ':not(dd) > strong' })
-      .textContent
+    within(row('Mine')).getByText(/^[\d.,]+$/, {
+      selector: ':not(dd) > strong',
+    }).textContent
   const seen = [value()]
   const change = async (edit: () => void) => {
     act(edit)
@@ -160,7 +201,7 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
       dim: 'final',
     })
   })
-  expect(score('Mine')).toMatch(/HP [\d.]+\+[\d.]+% vs equipped/)
+  expect(score('Mine')).toMatch(/HP [\d.,]+\+[\d.,]+% vs equipped/)
   act(() => targetTurboVolt(database))
   await change(() => {
     database.teams.setTargetHit('Anby', {
@@ -169,7 +210,7 @@ it('recalculates with the target, enemy, squad and gear of now', async () => {
       dim: 'dazeBuildup',
     })
   })
-  expect(score('Mine')).toMatch(/Daze [\d.]+/)
+  expect(score('Mine')).toMatch(/Daze [\d.,]+/)
 })
 
 it('saves the equipped gear with empty slots, and shows it without a value if the target is inactive', async () => {
@@ -232,7 +273,12 @@ function setupCannon() {
   return { database, cannon, key, cannonRef, better } as const
 }
 
-const damage = (name: string) => Number(score(name).match(/DMG ([\d.]+)/)?.[1])
+const damage = (name: string) =>
+  Number(
+    score(name)
+      .match(/DMG ([\d.,]+)/)?.[1]
+      .replaceAll(',', '')
+  )
 
 it('shows the value of builds that enable a target the equipped gear lacks', async () => {
   const { database, cannon, key } = setupCannon()
@@ -245,8 +291,8 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
   expect(score('Unable')).not.toMatch(/DMG/)
 
   click('Compare the other builds with Weak')
-  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.]+% vs Weak/))
-  expect(score('Strong')).toContain(`vs Weak (${weak})`)
+  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.,]+% vs Weak/))
+  expect(score('Strong')).toContain(`vs Weak (${weak.toLocaleString('en')})`)
   expect(score('Unable')).not.toMatch(/DMG|vs /)
   click('Compare the other builds with Unable')
   await waitFor(() => expect(score('Strong')).not.toMatch(/vs /))
@@ -286,7 +332,7 @@ it('shows key stats when a saved build enables a target, and marks builds that l
 
   // Comparing with a build that can do the target flags builds that can't.
   click('Compare the other builds with Weak')
-  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.]+% vs Weak/))
+  await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.,]+% vs Weak/))
   for (const name of ['Unable', 'NoEngine']) {
     expect(score(name)).toContain('Target unavailable with this build')
     expect(score(name)).not.toMatch(/DMG|-100%|vs Weak|CRIT Rate/)
@@ -311,7 +357,7 @@ it('shows key stats when a saved build enables a target, and marks builds that l
   // Pinning a build that can't do the target doesn't compare other builds with 0.
   click('Compare the other builds with Unable')
   await waitFor(() => expect(score('Strong')).not.toMatch(/vs /))
-  expect(score('Strong')).toMatch(/DMG [\d.]+/)
+  expect(score('Strong')).toMatch(/DMG [\d.,]+/)
   expect(score('Strong')).toMatch(/CRIT Rate/)
   expect(score('Unable')).toContain('Target unavailable with this build')
   click('Compare with equipped')
@@ -323,15 +369,14 @@ it('shows key stats when a saved build enables a target, and marks builds that l
       { ref: cannonRef, count: 1, stunned: false },
     ])
   })
-  await waitFor(() => expect(score('Strong')).toMatch(/Total DMG [\d.]+/))
+  await waitFor(() => expect(score('Strong')).toMatch(/Total DMG [\d.,]+/))
   expect(score('Strong')).toMatch(/CRIT Rate/)
   expect(score('Unable')).toContain('Target unavailable with this build')
   expect(score('Unable')).not.toMatch(/Total DMG|-100%|vs equipped|CRIT Rate/)
   expect(
-    within(row('Unable').closest('[class*="MuiCard-root"]')!).queryByRole(
-      'list',
-      { name: /Share of each hit/ }
-    )
+    within(row('Unable').closest('[data-slot="build"]')!).queryByRole('list', {
+      name: /Share of each hit/,
+    })
   ).toBeNull()
 })
 
@@ -520,7 +565,7 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   expect(database.exportZOOD()).toEqual(before)
 
   click('Equip Part')
-  click('Confirm equip')
+  fireEvent.click(confirmEquip())
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(wears(database)).toEqual({
     discIds: { ...better, 5: worn[5], 6: worn[6] },
@@ -548,11 +593,11 @@ it('compares the target with the gear that a build keeps in its empty slots', as
   const values = () =>
     within(screen.getByRole('dialog'))
       .getByRole('group', { name: 'Anby' })
-      .textContent.match(/Before([\d.]+)After([\d.]+)Change\+[\d.]+%$/)
+      .textContent.match(/Before([\d.,]+)After([\d.,]+)Change\+[\d.,]+%$/)
   await waitFor(() => expect(values()).toBeTruthy())
   const [, before, after] = values()!
   expect(database.storage.entries).toEqual(saved)
-  click('Confirm equip')
+  fireEvent.click(confirmEquip())
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   const tile = await screen.findByRole('group', {
@@ -626,7 +671,7 @@ it('moves nothing if a piece disappears during the review, and says when none is
   act(() => {
     database.discs.remove(better[1])
   })
-  click('Confirm equip')
+  fireEvent.click(confirmEquip())
   const alert = (await screen.findByRole('alert')).textContent
   expect(alert).toMatch(/changed or is missing.*Nothing was moved/)
   expect(alert).not.toMatch(/Optimize|search/i)
@@ -657,7 +702,7 @@ it('saves the gear that a result replaces, to equip again after leaving the page
   })
   const equip = () => {
     click('Review build 1')
-    click('Confirm equip')
+    fireEvent.click(confirmEquip())
   }
   equip()
   expect((await screen.findByRole('alert')).textContent).toMatch(

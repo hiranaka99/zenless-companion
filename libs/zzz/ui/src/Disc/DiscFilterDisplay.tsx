@@ -7,6 +7,7 @@ import {
   allDiscSlotKeys,
   allDiscSubStatKeys,
   allLocationKeys,
+  discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import type { DiscFilterOption } from '@zenless-companion/zzz/util'
@@ -151,12 +152,17 @@ export function DiscMainStatFilter({
   totals,
 }: FilterControlProps) {
   const { t } = useTranslation('disc')
+  const { slotKeys, mainStatKeys } = filterOption
+  const possible = new Set([
+    ...slotKeys.flatMap((slotKey) => discSlotToMainStatKeys[slotKey]),
+    ...mainStatKeys,
+  ])
   return (
     <FilterToggles
       offWhenEmpty
       label={t('autocompleteLabels.mainStats')}
-      keys={allDiscMainStatKeys}
-      value={filterOption.mainStatKeys}
+      keys={allDiscMainStatKeys.filter((key) => possible.has(key))}
+      value={mainStatKeys}
       onChange={(mainStatKeys) => filterOptionDispatch({ mainStatKeys })}
       totals={totals?.['mainStatTotal']}
     >

@@ -49,6 +49,8 @@ export function SpecialtyFilter({
           <>
             <img
               alt=""
+              loading="lazy"
+              decoding="async"
               src={specialtyDefIcon(key)}
               style={{ width: 22, height: 22 }}
             />

@@ -18,7 +18,7 @@ export function CompactWengineCard({
     <>
       <StatHighlightRules />
       <GearCard location="" onClick={onClick}>
-        <WengineFace wengine={wengine} />
+        <WengineFace wengine={wengine} nameArt />
       </GearCard>
     </>
   )

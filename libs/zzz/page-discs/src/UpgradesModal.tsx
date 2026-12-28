@@ -43,7 +43,9 @@ export function UpgradesModal({
     <DiscListModal title={t('title')} onClose={onHide}>
       <div className="flex flex-col gap-3">
         <p>{t('agents.intro')}</p>
-        <UpgradeMethod />
+        <div className="[&_ul]:list-disc">
+          <UpgradeMethod />
+        </div>
         <ValidatedTeams>
           <Results discIds={discIds} />
         </ValidatedTeams>

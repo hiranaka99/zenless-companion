@@ -16,8 +16,8 @@ import { StatDisplay } from '../Character/StatDisplay'
 import { statHighlightSx } from '../context/StatHighlight'
 
 // The virtual grids need the height of a card before it is on the page.
-export const DISC_ROW_CARD_HEIGHT_PX = 214
-export const WENGINE_ROW_CARD_HEIGHT_PX = 184
+export const DISC_ROW_CARD_HEIGHT_PX = 220
+export const WENGINE_ROW_CARD_HEIGHT_PX = 190
 /** The height of a row in the tables. */
 export const GEAR_TABLE_ROW_PX = 48
 
@@ -90,30 +90,32 @@ export function GearFace({
   children?: ReactNode
 }) {
   return (
-    <div className="flex w-full flex-col gap-2 text-left">
-      <div className="flex gap-3">
-        <GearArt {...art}>
-          <span className="absolute bottom-0 left-0 rounded-sm bg-strip px-1.5 font-semibold text-[0.8125rem] text-heading tabular-nums leading-5">
-            {levelLabel && <span className="sr-only">{levelLabel} </span>}
-            {level}
-          </span>
-        </GearArt>
-        <div className="flex min-w-0 flex-1 flex-col">
+    <div className="@container flex w-full flex-col gap-2 text-left">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+        <div className="row-span-2 @max-[16rem]:row-span-1">
+          <GearArt {...art}>
+            <span className="absolute bottom-0 left-0 rounded-sm bg-strip px-1.5 font-semibold text-[0.8125rem] text-heading tabular-nums leading-5">
+              {levelLabel && <span className="sr-only">{levelLabel} </span>}
+              {level}
+            </span>
+          </GearArt>
+        </div>
+        <div className="min-w-0">
           <div className="font-semibold text-[0.9375rem] text-heading leading-5">
             {name}
           </div>
           <div className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-sm">
             {meta}
           </div>
-          <div
-            data-stat={mainStatKey}
-            className="mt-auto flex items-baseline justify-between gap-2 rounded-sm"
-          >
-            <StatName statKey={mainStatKey} />
-            <span className="font-semibold text-heading text-lg tabular-nums leading-6">
-              {mainValue}
-            </span>
-          </div>
+        </div>
+        <div
+          data-stat={mainStatKey}
+          className="flex items-baseline justify-between gap-2 self-end rounded-sm @max-[16rem]:col-span-2 @max-[16rem]:mt-1.5"
+        >
+          <StatName statKey={mainStatKey} />
+          <span className="font-semibold text-heading text-lg tabular-nums leading-6">
+            {mainValue}
+          </span>
         </div>
       </div>
       {children}
@@ -140,7 +142,7 @@ export function StatList({
   return (
     <dl
       className={cn(
-        'grid min-h-12 grid-cols-2 content-start gap-x-4 text-sm leading-6',
+        'grid min-h-12 grid-cols-2 content-start gap-x-4 text-sm leading-6 @max-[16rem]:grid-cols-1',
         className
       )}
     >
@@ -152,11 +154,11 @@ export function StatList({
 export function StatEntry({
   statKey,
   value,
-  upgrades = 0,
+  upgrades,
 }: {
   statKey: StatKey
   value: string
-  /** How many times the stat went up */
+  /** How many times the stat went up. Keeps room for it when 0. */
   upgrades?: number
 }) {
   const name = statKeyTextMap[statKey] ?? statKey
@@ -167,9 +169,11 @@ export function StatEntry({
       </dt>
       <dd className="ml-auto flex whitespace-nowrap font-medium tabular-nums">
         {value}
-        <span className="w-5 text-right text-positive">
-          {upgrades > 0 && `+${upgrades}`}
-        </span>
+        {upgrades !== undefined && (
+          <span className="w-5 text-right text-positive">
+            {upgrades > 0 && `+${upgrades}`}
+          </span>
+        )}
       </dd>
     </div>
   )

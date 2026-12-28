@@ -66,9 +66,12 @@ export function wengineStatValues({
 /** A W-Engine on a card that is not in the inventory grid. */
 export function WengineFace({
   wengine,
+  nameArt = false,
   meta,
 }: {
   wengine: Pick<IWengine, 'key' | 'level' | 'modification' | 'phase'>
+  /** Gives the image the W-Engine's name. */
+  nameArt?: boolean
   /** Follows the Phase. */
   meta?: ReactNode
 }) {
@@ -80,7 +83,11 @@ export function WengineFace({
   return (
     <WengineTooltip wengineKey={key} phase={phase} sx={{ width: '100%' }}>
       <GearFace
-        art={{ src: wengineAsset(key, 'icon'), rarity }}
+        art={{
+          src: wengineAsset(key, 'icon'),
+          rarity,
+          alt: nameArt ? name : '',
+        }}
         level={t('card.level', { value: level })}
         name={<span className="line-clamp-2">{name}</span>}
         meta={

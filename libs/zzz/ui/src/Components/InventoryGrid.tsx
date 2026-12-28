@@ -23,7 +23,7 @@ export { useBelow } from './useBelow'
 export { gap as inventoryGap, InventorySurface }
 
 const gap = 12
-const minWidth = 300
+const minWidth = 320
 // About as much above and below the window for short rows as for tall cards.
 const overscan = 660
 
@@ -287,11 +287,11 @@ export function InventoryGrid<Item extends { id: string }>({
   return (
     <InventorySurface tooltip={tooltip}>
       {table ? (
-        <div className="max-[90rem]:overflow-x-auto">
+        <div className="relative max-[90rem]:overflow-x-auto">
           <table
             aria-label={table.label}
             aria-rowcount={items.length + 1}
-            className={cn('block', table.minWidth)}
+            className={cn('block text-[0.9375rem]', table.minWidth)}
           >
             <thead
               style={{ top: COMMAND_BAR_BOTTOM }}

@@ -146,7 +146,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
   await act(async () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   })
-  expect(document.activeElement).toBe(picker)
+  await waitFor(() => expect(document.activeElement).toBe(picker))
   expect(screen.queryByRole('menu')).toBeNull()
   await act(async () => {
     fireEvent.keyDown(picker, { key: 'Enter' })
@@ -155,7 +155,7 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
     fireEvent.click(screen.getByRole('menuitem', { name: 'PEN' }))
   })
   expect(picker.textContent).toContain('PEN')
-  expect(document.activeElement).toBe(picker)
+  await waitFor(() => expect(document.activeElement).toBe(picker))
   expect(close).not.toHaveBeenCalled()
 })
 

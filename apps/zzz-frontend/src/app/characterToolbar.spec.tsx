@@ -46,7 +46,7 @@ it('keeps sort, Add and the full filter drawer operable on a narrow roster', asy
     key: 'Escape',
   })
   expect(await screen.findByRole('button', { name: 'Filters 1' })).toBe(more)
-  expect(document.activeElement).toBe(more)
+  await waitFor(() => expect(document.activeElement).toBe(more))
   fireEvent.click(more)
   fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
   expect(screen.getByRole('status').textContent).toBe('1 Agent')
@@ -100,7 +100,7 @@ it('lets the keyboard leave the sort menu without closing the Agent picker', asy
   expect(menu.contains(document.activeElement)).toBe(true)
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
-  expect(document.activeElement).toBe(sortBy)
+  await waitFor(() => expect(document.activeElement).toBe(sortBy))
   expect(screen.getByRole('textbox', { name: 'Agent name' })).toBeTruthy()
 })
 

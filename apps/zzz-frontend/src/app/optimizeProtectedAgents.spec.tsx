@@ -100,7 +100,9 @@ it('changes who is protected from the row that names them, also Agents who wear 
   expect(keepsGear()).toEqual(['Billy'])
   await pressEscape()
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(document.activeElement).toBe(settingRow('Keep gear of'))
+  await waitFor(() =>
+    expect(document.activeElement).toBe(settingRow('Keep gear of'))
+  )
   expect(kept()).toBe('Keep gear of 1 Agent Billy')
   await keepGear()
   expect(agentsOn()).toEqual(['Billy: on', 'Nicole: off'])

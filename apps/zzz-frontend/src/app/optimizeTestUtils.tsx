@@ -6,6 +6,7 @@ import {
   type RenderResult,
   render,
   screen,
+  waitFor,
   within,
 } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
@@ -433,11 +434,18 @@ export function openSetupRow(
 export const shownAgent = (name: string) =>
   screen.findByRole('heading', { hidden: true, level: 1, name })
 
-export const closeSetting = () =>
-  act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    // The focus goes back a moment later, which would close another panel.
-    await new Promise((resolve) => setTimeout(resolve))
+export async function closeSetting() {
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+  await focusReturned()
+}
+
+/**
+ * A closed dialog gives the focus back a moment later. A panel that opens
+ * before that closes again.
+ */
+export const focusReturned = () =>
+  waitFor(() => expect(document.activeElement).not.toBe(document.body), {
+    interval: 1,
   })
 
 /** The button that equips a result or a saved build. It says what changes. */

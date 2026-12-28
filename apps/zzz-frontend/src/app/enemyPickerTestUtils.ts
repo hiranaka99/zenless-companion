@@ -6,7 +6,7 @@ import {
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { expect, vi } from 'vitest'
-import { openSetupRow } from './optimizeTestUtils'
+import { focusReturned, openSetupRow } from './optimizeTestUtils'
 
 // ZZZ 3.4, HakushinData c89ce79 monster/30042.json. The picker lists its variant
 // 31351, and 31353 has the same values.
@@ -51,10 +51,12 @@ export async function openPicker() {
   return searchField()
 }
 
-export const pickerClosed = () =>
-  waitFor(() =>
+export async function pickerClosed() {
+  await waitFor(() =>
     expect(screen.queryByRole('dialog', { name: 'Choose enemy' })).toBeNull()
   )
+  await focusReturned()
+}
 
 export async function closePicker() {
   fireEvent.keyDown(searchField(), { key: 'Escape' })

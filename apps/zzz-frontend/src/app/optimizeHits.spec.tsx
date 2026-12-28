@@ -12,6 +12,7 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
 import {
   equipName,
+  focusReturned,
   openBuildsTab,
   openSetupRow,
   renderOptimize,
@@ -71,6 +72,8 @@ const button = (name: string | RegExp) =>
   screen.getByRole<HTMLButtonElement>('button', { name })
 const click = (name: string | RegExp) => fireEvent.click(button(name))
 async function openList(name: 'Add hits' | 'Edit hits') {
+  // As in a browser, so that closing the list has a place for the focus.
+  act(() => screen.getByRole('button', { name }).focus())
   click(name)
   return within(await screen.findByRole('dialog', { name: 'Target hits' }))
 }
@@ -193,6 +196,7 @@ it('closes the entire hit list from the close button while adding a hit', async 
   await list.findByRole('combobox', { name: 'Search targets' })
   fireEvent.click(list.getByRole('button', { name: 'Close target hits' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await focusReturned()
   const reopened = await openList('Add hits')
   expect(reopened.getByRole('button', { name: 'Add a hit' })).toBeTruthy()
   expect(rows(reopened)).toHaveLength(1)

@@ -1,4 +1,4 @@
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { getUnitStr } from '@zenless-companion/common/util'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
 import type { BuildGear } from '@zenless-companion/zzz/db'
@@ -18,6 +18,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import { memo, startTransition, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
+import { groupedValue } from './format'
 
 type DetailsProps = {
   build: BuildGear
@@ -114,8 +115,8 @@ const ChangedStats = memo(function ChangedStats({
     const stat = dimReadForDisplay(row, 'final', ref)
     if (!stat) return []
     const unit = getUnitStr(stat.tag.q ?? '')
-    const before = valueString(equipped.compute(stat.read).val, unit)
-    const after = valueString(calc.compute(stat.read).val, unit)
+    const before = groupedValue(equipped.compute(stat.read).val, unit)
+    const after = groupedValue(calc.compute(stat.read).val, unit)
     return before === after ? [] : [{ tag: stat.tag, before, after }]
   })
   if (!changes.length)

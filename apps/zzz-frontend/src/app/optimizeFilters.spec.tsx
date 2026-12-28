@@ -19,6 +19,7 @@ import {
   optimizeButton,
   renderOptimize,
   settingRow,
+  settingText,
   setupAnby,
   targetTurboVolt,
 } from './optimizeTestUtils'
@@ -63,11 +64,11 @@ it('sums up every setting in its row', async () => {
     setFilter4: ['ChaoticMetal'],
     maxBuildsToShow: 10,
   })
-  const text = (label: string) => settingRow(label).textContent
+  const text = settingText
   expect(text('Sets')).toContain('4p Chaotic Metal')
   expect(text('Sets')).toContain('2p Astral Voice or Bloodwing Nocturne')
   expect(text('Main stats')).toMatch(/Slot 4 ATK%Slot 5 2 stats/)
-  expect(text('Limits')).toBe('LimitsNone')
+  expect(text('Limits')).toBe('Limits None')
   expect(text('Keep gear of')).toContain('All other Agents')
   expect(text('W-Engine')).toContain('Equipped one')
   expect(text('Set conditionals')).toContain('None on')
@@ -95,8 +96,8 @@ it('sums up every setting in its row', async () => {
       ],
     })
   })
-  expect(text('Sets')).toBe('SetsAny setsRainbow builds too')
-  expect(text('Limits')).toBe('LimitsATK at least 15001 is off')
+  expect(text('Sets')).toBe('Sets Any sets Rainbow builds too')
+  expect(text('Limits')).toBe('Limits ATK at least 1500 1 is off')
   expect(text('Disc levels')).toContain('Any level')
 })
 
@@ -364,8 +365,8 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
     ])
   })
   expect(assumed().textContent).toBe('1 disc conditional on')
-  expect(settingRow('Set conditionals').textContent).toBe(
-    'Set conditionals1 conditional on'
+  expect(settingText('Set conditionals')).toBe(
+    'Set conditionals 1 conditional on'
   )
 })
 
@@ -632,7 +633,7 @@ it('reopens saved disc filters with only the chosen restrictions cleared', async
     slot5: ['hp_'],
     setFilter2: ['AstralVoice', 'BloodwingNocturne'],
   })
-  const text = (label: string) => settingRow(label).textContent
+  const text = settingText
   expect(text('Main stats')).toContain('Slot 4 ATK%Slot 5 HP%')
   const mainStats = await openSetting('Main stats')
   fireEvent.click(
@@ -663,7 +664,7 @@ it('reopens saved disc filters with only the chosen restrictions cleared', async
     (await openSetting('Sets')).getByRole('button', { name: /reset 2p/i })
   )
   await closeSetting()
-  expect(text('Sets')).toBe('SetsAny sets')
+  expect(text('Sets')).toBe('Sets Any sets')
   expect(text('Main stats')).toContain('Slot 4 AnySlot 5 HP%')
 })
 
@@ -674,7 +675,7 @@ it('resets W-Engine filters to the Agent’s defaults without turning W-Engine s
     wEngineTypes: ['stun'],
     slot4: ['atk_'],
   })
-  const text = () => settingRow('W-Engine').textContent
+  const text = () => settingText('W-Engine')
   expect(text()).toContain('Stun · Lv. 60')
   const editor = await openSetting('W-Engine')
   const restore = () =>
@@ -741,8 +742,8 @@ it('leaves W-Engine rules out of the row while W-Engines aren’t searched', asy
     wEngineTypes: ['attack'],
   })
   act(() => targetTurboVolt(database))
-  const text = () => settingRow('W-Engine').textContent
-  expect(text()).toBe('W-EngineEquipped one')
+  const text = () => settingText('W-Engine')
+  expect(text()).toBe('W-Engine Equipped one')
   const start = optimizeButton()
   const editor = await openSetting('W-Engine')
   fireEvent.click(editor.getByRole('switch', { name: 'Optimize W-Engine' }))

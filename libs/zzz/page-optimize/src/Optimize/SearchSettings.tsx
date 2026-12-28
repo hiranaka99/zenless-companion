@@ -306,12 +306,12 @@ function KeepGearRow({
       }
       detail={
         <>
-          {problem && <span className="block">{problem}</span>}
+          {problem && <span className="block">{problem}</span>}{' '}
           {!everyone && (
             <>
               <span className="block">
                 {agents.map((agent) => t(`charNames_gen:${agent}`)).join(', ')}
-              </span>
+              </span>{' '}
               {!useEquipped && t('searchSettings.allDiscs')}
               {!useEquippedWengine && t('searchSettings.allWengines')}
             </>

@@ -13,7 +13,7 @@ it.each<[value: number, current: number, unit: Unit, text: string]>([
   [100 + 1e-12, 100, '', '0%'],
   // From 0 there is no percentage of the current value.
   [0.24, 0, '%', '0% → 24%'],
-  [1234.5, 0, '', '0 → 1234.5'],
+  [1234.5, 0, '', '0 → 1,234.5'],
   [0, 0, '%', '0%'],
 ])(
   'shows what %d is worth from %d with the unit "%s"',

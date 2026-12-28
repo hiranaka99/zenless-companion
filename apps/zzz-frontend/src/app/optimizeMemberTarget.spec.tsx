@@ -736,7 +736,7 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
   const now = await dealt(database)
   const basis = screen.getByLabelText('What the numbers use').textContent
   expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
-  expect(basis).toContain(`now ${valueString(now)}`)
+  expect(basis).toContain(`now ${groupedText(now)}`)
 
   // What the hit gains once Soukaku wears each of the finished discs
   const gains: number[] = []
@@ -775,7 +775,7 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   const now = await dealt(database)
   const basis = screen.getByLabelText('What the numbers use').textContent
   expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
-  expect(basis).toContain(`now ${valueString(now)}`)
+  expect(basis).toContain(`now ${groupedText(now)}`)
 
   /** What the hit gains once Soukaku really has the change */
   async function gainOf(change: (copy: ZzzDatabase) => void) {

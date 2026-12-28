@@ -1,6 +1,11 @@
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@zenless-companion/zzz/kit/popover'
 import { cn } from 'cn'
+import { InfoIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
@@ -19,16 +24,7 @@ export function useTookText() {
   }
 }
 
-export function SRankHistory({
-  histories,
-  wasRead,
-}: {
-  histories: ChannelHistory[]
-  /** ZZZ-Fetcher read the history, even if it held no pulls. */
-  wasRead: boolean
-}) {
-  const { t } = useTranslation('page_pulls')
-  const titleId = useId()
+export function SRankHistory({ histories }: { histories: ChannelHistory[] }) {
   // One scale for all, so that bars compare across the channels too.
   const highest = Math.max(
     ...histories.flatMap(({ sRanks }) =>
@@ -36,73 +32,45 @@ export function SRankHistory({
     ),
     1
   )
-  const hasTook = (type: Took['type']) =>
-    histories.some(({ sRanks }) =>
-      sRanks.some(({ took }) => took.type === type)
-    )
-  return (
-    <section aria-labelledby={titleId}>
-      <SectionHeading id={titleId}>{t('history.title')}</SectionHeading>
-      {histories.length ? (
-        <>
-          <div className="mt-1 max-w-prose text-muted-foreground">
-            <p>{t('history.intro')}</p>
-            {hasTook('atLeast') && <p>{t('history.atLeast')}</p>}
-            {hasTook('unknown') && <p>{t('history.gap')}</p>}
-            {histories.some(({ channelType }) => channelType > 100) && (
-              <p>{t('history.rerun')}</p>
-            )}
-          </div>
-          {histories.map((history) => (
-            <Channel
-              key={history.channelType}
-              history={history}
-              highest={highest}
-            />
-          ))}
-        </>
-      ) : (
-        <p className="mt-2 max-w-prose text-muted-foreground">
-          {t(wasRead ? 'history.empty' : 'history.setting')}
-        </p>
-      )}
-    </section>
-  )
+  return histories.map((history) => (
+    <Channel key={history.channelType} history={history} highest={highest} />
+  ))
 }
 
 /** S-Ranks shown before asking for the rest. */
 const COLLAPSED = 12
 
 function Channel({
-  history: { channelType, pulls, sRanks, sinceS, average },
+  history,
   highest,
 }: {
   history: ChannelHistory
   highest: number
 }) {
   const { t } = useTranslation('page_pulls')
+  const { channelType, pulls, sRanks, sinceS, average } = history
   const format = useFormat()
   const titleId = useId()
   const [showsAll, setShowsAll] = useState(false)
   return (
     <section
       aria-labelledby={titleId}
-      className="mt-4 grid gap-x-8 gap-y-4 border-t py-5 lg:grid-cols-[17rem_minmax(0,1fr)]"
+      className="grid gap-x-8 gap-y-4 border-t py-6 first:border-t-0 first:pt-0 lg:grid-cols-[17rem_minmax(0,1fr)]"
     >
       <div>
-        <h3 id={titleId} className="font-semibold text-heading text-lg">
-          {channelName(t, channelType)}
-        </h3>
+        <div className="flex items-center gap-1">
+          <h2 id={titleId} className="font-semibold text-heading text-lg">
+            {channelName(t, channelType)}
+          </h2>
+          {!!sRanks.length && <CountInfo history={history} />}
+        </div>
         {average && (
-          <p>
+          <p className="my-2 font-display text-4xl text-muted-foreground leading-none">
             <Trans
               t={t}
               i18nKey="history.average"
-              count={average.sRanks}
               values={{ average: format.average(average.pulls) }}
-              components={{
-                n: <strong className="font-semibold text-heading" />,
-              }}
+              components={{ n: <span className="text-heading" /> }}
             />
           </p>
         )}
@@ -148,6 +116,48 @@ function Channel({
         </div>
       )}
     </section>
+  )
+}
+
+/** What the numbers and marks of a channel mean, as far as it has them. */
+function CountInfo({
+  history: { channelType, sRanks, average },
+}: {
+  history: ChannelHistory
+}) {
+  const { t } = useTranslation('page_pulls')
+  const label = t('history.info.label', {
+    channel: channelName(t, channelType),
+  })
+  const hasTook = (type: Took['type']) =>
+    sRanks.some(({ took }) => took.type === type)
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          className="-my-2 text-muted-foreground pointer-coarse:size-11"
+        >
+          <InfoIcon />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        collisionPadding={16}
+        aria-label={label}
+        className="grid w-80 max-w-[calc(100vw-2rem)] gap-2 text-sm"
+      >
+        <p>{t('history.info.intro')}</p>
+        {average && (
+          <p>{t('history.info.average', { count: average.sRanks })}</p>
+        )}
+        {hasTook('atLeast') && <p>{t('history.info.atLeast')}</p>}
+        {hasTook('unknown') && <p>{t('history.info.gap')}</p>}
+        {channelType > 100 && <p>{t('history.info.rerun')}</p>}
+      </PopoverContent>
+    </Popover>
   )
 }
 

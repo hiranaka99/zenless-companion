@@ -13,7 +13,7 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import PagePulls from '@zenless-companion/zzz/page-pulls'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation } from 'react-router-dom'
 
 const now = Math.floor(Date.now() / 1000)
 const day = 86_400
@@ -68,12 +68,18 @@ const history = (list: ReturnType<typeof pulls>) => ({
   pulls: list,
 })
 
+let address: string
+function Address() {
+  const { pathname, search } = useLocation()
+  address = pathname + search
+  return null
+}
 let database: ZzzDatabase
 function Page() {
   database = useDatabaseContext().database
   return <PagePulls />
 }
-function openPage(accountData?: object) {
+function openPage(accountData?: object, address = '/pulls') {
   if (accountData)
     new ZzzDatabase(1, new DBLocalStorage(localStorage)).accountData.receive({
       version: 1,
@@ -81,18 +87,25 @@ function openPage(accountData?: object) {
       ...accountData,
     })
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[address]}>
       <DatabaseProvider>
         <Page />
+        <Address />
       </DatabaseProvider>
     </MemoryRouter>
   )
 }
 const region = (name: string) => screen.getByRole('region', { name })
+/** What a tab shows. Opens it first. */
+function panel(name: string) {
+  const tab = screen.getByRole('tab', { name })
+  if (tab.ariaSelected !== 'true') fireEvent.mouseDown(tab)
+  return screen.getByRole('tabpanel', { name })
+}
 const openRow = (name: string) =>
-  within(region('Open channels')).getByText(name).closest('li')!
+  within(panel('Open channels')).getByText(name).closest('li')!
 const counts = (name: string) =>
-  within(within(region('S-Rank history')).getByRole('list', { name }))
+  within(within(panel('S-Rank history')).getByRole('list', { name }))
     .getAllByRole('listitem')
     .map((item) => item.firstChild?.textContent)
 const rows = () =>
@@ -116,7 +129,7 @@ it('explains where the data comes from while there is none', () => {
   expect(
     screen.getByRole('link', { name: 'Get ZZZ-Fetcher' }).getAttribute('href')
   ).toBe('https://github.com/hiranaka99/ZZZ-Fetcher')
-  expect(screen.queryByRole('region')).toBeNull()
+  expect(screen.queryByRole('tab')).toBeNull()
 })
 
 it('shows the guarantees of open channels and what the player can afford', () => {
@@ -161,7 +174,8 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   expect(within(stable).getByText('Always open')).toBeTruthy()
   expect(stable.querySelector('img')?.src).toContain('MasterTape')
   // Without a history the page says how to get one.
-  expect(region('S-Rank history').textContent).toContain('Save pull history')
+  expect(panel('S-Rank history').textContent).toContain('Save pull history')
+  expect(panel('All pulls').textContent).toContain('Save pull history')
   expect(screen.queryByRole('table')).toBeNull()
 })
 
@@ -197,25 +211,36 @@ it('lists the pulls that each S-Rank took, with averages', () => {
       ...pulls(3, 90, { s: 14102 }, 95, { s: 14102 }),
     ]),
   })
-  expect(region('Open channels').textContent).toContain('has no open channels')
+  expect(panel('Open channels').textContent).toContain('has no open channels')
   expect(counts('Exclusive Channel')).toEqual([
     '80 pulls',
     '70 pulls',
     'At least 43 pulls',
   ])
   const agents = region('Exclusive Channel')
-  expect(agents.textContent).toContain(
-    '75 pulls per S-Rank on average, from 2 S-Ranks'
-  )
+  expect(agents.textContent).toContain('75 pulls per S-Rank')
   expect(
     within(agents).getByText('12 pulls since the last S-Rank')
   ).toBeTruthy()
   expect(within(agents).getByText('Unknown Agent')).toBeTruthy()
-  expect(screen.getByText(/^Your history starts part-way/)).toBeTruthy()
   // Both have more pulls than an S-Rank can take.
   expect(counts('W-Engine Channel')).toEqual(['Count unknown', 'Count unknown'])
-  expect(region('W-Engine Channel').textContent).not.toContain('average')
-  expect(screen.getByText(/pulls are missing/)).toBeTruthy()
+  expect(region('W-Engine Channel').textContent).not.toContain('per S-Rank')
+  // What the numbers and marks mean only shows on request.
+  const info = (channel: string) => {
+    const name = `What the counts of the ${channel} mean`
+    fireEvent.click(screen.getByRole('button', { name }))
+    return screen.getByRole('dialog', { name }).textContent
+  }
+  expect(screen.queryByText(/history starts part-way/)).toBeNull()
+  const agentInfo = info('Exclusive Channel')
+  expect(agentInfo).toContain('from the 2 S-Ranks whose full count is known')
+  expect(agentInfo).toContain('history starts part-way')
+  expect(agentInfo).not.toContain('pulls are missing')
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  const engineInfo = info('W-Engine Channel')
+  expect(engineInfo).toContain('pulls are missing')
+  expect(engineInfo).not.toContain('average')
 })
 
 it('shows the latest S-Ranks of a channel first, and all on request', () => {
@@ -233,6 +258,7 @@ it('filters thousands of pulls by channel and rank, a page at a time', async () 
       ...pulls(1, 2000),
     ]),
   })
+  panel('All pulls')
   expect(screen.getByText('4,032 pulls')).toBeTruthy()
   expect(rows()).toHaveLength(50)
   fireEvent.click(screen.getByRole('button', { name: 'Next' }))
@@ -250,9 +276,31 @@ it('filters thousands of pulls by channel and rank, a page at a time', async () 
   expect(rows()).toHaveLength(50)
 })
 
+it('keeps the open tab in the address and the filters while tabs change', async () => {
+  openPage(
+    { pullHistory: history(pulls(2, 60, { s: ELLEN })) },
+    '/pulls?view=all'
+  )
+  expect(screen.getByText('61 pulls')).toBeTruthy()
+  await choose('Rank', 'S-Rank')
+  panel('S-Rank history')
+  expect(address).toBe('/pulls?view=history')
+  panel('Open channels')
+  expect(address).toBe('/pulls')
+  panel('All pulls')
+  expect(rows()).toHaveLength(1)
+})
+
+it('opens the channels for an address with an unknown tab', () => {
+  openPage({ channels: [exclusive()] }, '/pulls?view=nope')
+  expect(screen.getByRole('tab', { name: 'Open channels' }).ariaSelected).toBe(
+    'true'
+  )
+})
+
 it('follows new data, and tells an empty history from none', () => {
   openPage({ channels: [exclusive()], pullHistory: history([]) })
-  expect(region('S-Rank history').textContent).toContain('listed no pulls')
+  expect(panel('S-Rank history').textContent).toContain('listed no pulls')
   act(() => {
     database.accountData.receive({
       version: 1,

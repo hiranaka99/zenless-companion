@@ -1,5 +1,11 @@
 {
   "title": "Pulls",
+  "views": {
+    "label": "Channels, S-Ranks and pulls",
+    "channels": "Open channels",
+    "history": "S-Rank history",
+    "all": "All pulls"
+  },
   "updated": "From your game data of {{date}}",
   "channel": {
     "1": "Stable Channel",
@@ -17,7 +23,6 @@
     "other": "Rank {{rank}}"
   },
   "now": {
-    "title": "Open channels",
     "missing": "Your data has no open channels. A new import from ZZZ-Fetcher adds them.",
     "featured": "Featured: {{names}}",
     "selected": "Selected: {{names}}",
@@ -50,30 +55,32 @@
     "shared": "Each channel is counted as if it got all your Polychromes, at {{cost}} for a tape."
   },
   "history": {
-    "title": "S-Rank history",
     "setting": "There are no pulls in your data yet. Turn on \"Save pull history\" in ZZZ-Fetcher and open Search History in the game.",
     "empty": "The game listed no pulls when ZZZ-Fetcher read the history.",
     "count_one": "{{count, number}} pull since {{date}}",
     "count_other": "{{count, number}} pulls since {{date}}",
-    "average_one": "<n>{{average}}</n> pulls for the only S-Rank with a full count",
-    "average_other": "<n>{{average}}</n> pulls per S-Rank on average, from {{count}} S-Ranks",
+    "average": "<n>{{average}} pulls</n> per S-Rank",
+    "info": {
+      "label": "What the counts of the {{channel}} mean",
+      "intro": "Each number is how many pulls that S-Rank took, newest first.",
+      "average_one": "The average is from the only S-Rank whose full count is known.",
+      "average_other": "The average is from the {{count}} S-Ranks whose full count is known.",
+      "atLeast": "A plus means that your history starts part-way, so that S-Rank may have taken more pulls.",
+      "gap": "A question mark means that pulls are missing before that S-Rank.",
+      "rerun": "The game lists reruns apart in its history, so they are counted apart here too."
+    },
     "sinceS_one": "{{count, number}} pull since the last S-Rank",
     "sinceS_other": "{{count, number}} pulls since the last S-Rank",
     "noS": "No S-Rank in this history",
-    "atLeast": "Your history starts part-way, so the first S-Rank of each channel may have taken more pulls than its count. That count has a plus and isn't in the average.",
-    "gap": "A question mark means that pulls are missing before that S-Rank.",
-    "rerun": "Reruns are listed apart in the game's history, so they are counted apart too.",
     "took_one": "{{count}} pull",
     "took_other": "{{count}} pulls",
     "tookAtLeast_one": "At least {{count}} pull",
     "tookAtLeast_other": "At least {{count}} pulls",
     "tookUnknown": "Count unknown",
-    "intro": "Pulls that each S-Rank took, newest first.",
     "showAll": "Show all {{count}} S-Ranks",
     "showFewer": "Show fewer"
   },
   "table": {
-    "title": "All pulls",
     "channel": "Channel",
     "rank": "Rank",
     "allChannels": "All channels",

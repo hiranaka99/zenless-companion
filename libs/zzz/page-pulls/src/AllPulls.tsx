@@ -1,6 +1,5 @@
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Label } from '@zenless-companion/zzz/kit/label'
-import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import {
   Select,
   SelectContent,
@@ -17,7 +16,7 @@ import {
   TableRow,
 } from '@zenless-companion/zzz/kit/table'
 import { cn } from 'cn'
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
 import { ItemPortrait, useItemName } from './PullItem'
@@ -27,21 +26,28 @@ import { useFormat } from './useFormat'
 
 const PAGE_SIZE = 50
 const ALL = 'all'
+export const noFilters = { channel: ALL, rank: ALL, page: 0 }
+type Filters = typeof noFilters
 const rankText: Record<number, string | undefined> = {
   2: 'text-rank-b',
   3: 'text-rank-a',
   4: 'text-rank-s',
 }
 
-export function AllPulls({ histories }: { histories: ChannelHistory[] }) {
+export function AllPulls({
+  histories,
+  filters,
+  onFilter,
+}: {
+  histories: ChannelHistory[]
+  filters: Filters
+  onFilter: (filters: Filters) => void
+}) {
   const { t } = useTranslation('page_pulls')
   const itemName = useItemName()
   const tookText = useTookText()
   const { dateTime } = useFormat()
-  const titleId = useId()
-  const [channel, setChannel] = useState(ALL)
-  const [rank, setRank] = useState(ALL)
-  const [requestedPage, setPage] = useState(0)
+  const { channel, rank } = filters
   const { pulls, ranks, took } = useMemo(() => {
     const pulls = histories.flatMap(({ pulls }) => pulls).sort(newestFirst)
     return {
@@ -64,21 +70,17 @@ export function AllPulls({ histories }: { histories: ChannelHistory[] }) {
     [pulls, channel, rank]
   )
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
-  const page = Math.min(requestedPage, pages - 1)
+  const page = Math.min(filters.page, pages - 1)
   const start = page * PAGE_SIZE
   const rankName = (rank: number) => t([`rank.${rank}`, 'rank.other'], { rank })
-  const filterBy = (set: (value: string) => void) => (value: string) => {
-    set(value)
-    setPage(0)
-  }
+  const setPage = (page: number) => onFilter({ ...filters, page })
   return (
-    <section aria-labelledby={titleId}>
-      <SectionHeading id={titleId}>{t('table.title')}</SectionHeading>
-      <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3">
+    <>
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <Filter
           label={t('table.channel')}
           value={channel}
-          onChange={filterBy(setChannel)}
+          onChange={(channel) => onFilter({ channel, rank, page: 0 })}
           all={t('table.allChannels')}
           options={histories.map(({ channelType }) => [
             String(channelType),
@@ -88,7 +90,7 @@ export function AllPulls({ histories }: { histories: ChannelHistory[] }) {
         <Filter
           label={t('table.rank')}
           value={rank}
-          onChange={filterBy(setRank)}
+          onChange={(rank) => onFilter({ channel, rank, page: 0 })}
           all={t('table.allRanks')}
           options={ranks.map((rank) => [String(rank), rankName(rank)])}
         />
@@ -98,7 +100,7 @@ export function AllPulls({ histories }: { histories: ChannelHistory[] }) {
       </div>
       {shown.length ? (
         <div className="mt-4">
-          <Table aria-labelledby={titleId}>
+          <Table aria-label={t('views.all')}>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>{t('table.item')}</TableHead>
@@ -165,7 +167,7 @@ export function AllPulls({ histories }: { histories: ChannelHistory[] }) {
       ) : (
         <p className="mt-4 text-muted-foreground">{t('table.none')}</p>
       )}
-    </section>
+    </>
   )
 }
 

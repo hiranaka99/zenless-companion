@@ -16,6 +16,7 @@ import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { PlusIcon } from 'lucide-react'
 import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HelpDetails } from '../HelpDetails'
 import { PickerBody, PickerDialog } from '../PickerDialog'
 import { useDraft } from '../useDraft'
 import { HitRow, type RowControl } from './HitRow'
@@ -113,7 +114,10 @@ export function HitList({
       }}
     >
       <PickerBody className="space-y-4">
-        <p className="text-muted-foreground text-sm">{t('hitList.help')}</p>
+        <HelpDetails title={t('hitList.howItWorks')}>
+          <p>{t('hitList.help')}</p>
+          <p>{t('severalHitsSlower')}</p>
+        </HelpDetails>
         {several && <NameField />}
         <ol ref={list} aria-label={t('hitList.hits')}>
           {hits.map((hit, i) => (

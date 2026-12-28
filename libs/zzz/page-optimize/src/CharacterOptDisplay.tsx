@@ -17,7 +17,6 @@ import {
   useCallback,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
 import { AgentHead } from './AgentHead'
 import { UndoEquip } from './Optimize/EquipSession'
 import { SearchSettings } from './Optimize/SearchSettings'
@@ -76,14 +75,10 @@ export function CharacterOptDisplay({
             <div className="border-t">
               <OptTargetRow targetRef={targetRef} />
             </div>
-            <TargetAgentNotice
-              ownSetup={!wide && tab === 'setup'}
-              targetRef={targetRef}
-            />
+            <TargetAgentNotice ownSetup={setupShown} targetRef={targetRef} />
             {tabs}
             <VisitedPanel tab={wide ? undefined : 'setup'} active={setupShown}>
               <TabContent active={setupShown}>
-                {wide && <UnusedSetup />}
                 <OwnSetup>
                   <TargetTile />
                   <SetupRows />
@@ -156,22 +151,6 @@ function VisitedPanel({
       {...props}
       className={cn(props.className, !active && 'hidden')}
     />
-  )
-}
-
-/** Next to results that it has no effect on. Tabs say so above it. */
-function UnusedSetup() {
-  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  const { key } = useCharacterContext()!
-  const used = useTargetAgent()
-  if (!used) return null
-  return (
-    <p className="border-t py-3 text-muted-foreground text-sm">
-      {t('targetAgent.unusedSetup', {
-        agent: t(`charNames_gen:${used}`),
-        geared: t(`charNames_gen:${key}`),
-      })}
-    </p>
   )
 }
 

@@ -98,11 +98,10 @@ it('leaves squad members’ gear out of the counts and outdates the results when
 
   const keepGear = await openSetting('Keep gear of')
   expect(
-    keepGear.getByText(/squad members’ discs are always left/)
-  ).toBeTruthy()
-  expect(
-    keepGear.getByText(/squad members’ W-Engines are always left/)
-  ).toBeTruthy()
+    keepGear.getAllByRole('switch', {
+      description: /Other squad members keep their discs and W-Engines/,
+    })
+  ).toHaveLength(2)
   await closeSetting()
   const discs = (await openSetting('Main stats')).getByLabelText(
     'Eligible discs by slot'

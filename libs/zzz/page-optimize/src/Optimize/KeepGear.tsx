@@ -12,7 +12,7 @@ import {
   CharIconCircle,
   useCharacterNames,
 } from '@zenless-companion/zzz/ui/character'
-import { useContext, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterSwitch, RestoreDefaults } from './FilterControls'
 
@@ -20,13 +20,14 @@ import { FilterSwitch, RestoreDefaults } from './FilterControls'
 export function KeepGear() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
+  const helpId = useId()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <FilterSwitch
           label={t('useEquippedDiscs')}
-          help={t('squadDiscsLeftOut')}
+          describedBy={helpId}
           checked={optConfig.useEquipped}
           onChange={(useEquipped) =>
             database.optConfigs.set(optConfigId, { useEquipped })
@@ -34,12 +35,15 @@ export function KeepGear() {
         />
         <FilterSwitch
           label={t('useEquippedWengines')}
-          help={t('squadWenginesLeftOut')}
+          describedBy={helpId}
           checked={optConfig.useEquippedWengine}
           onChange={(useEquippedWengine) =>
             database.optConfigs.set(optConfigId, { useEquippedWengine })
           }
         />
+        <p id={helpId} className="text-muted-foreground text-sm">
+          {t('squadGearLeftOut')}
+        </p>
         <RestoreDefaults fields={['useEquipped', 'useEquippedWengine']} />
       </div>
       <ProtectedAgents />

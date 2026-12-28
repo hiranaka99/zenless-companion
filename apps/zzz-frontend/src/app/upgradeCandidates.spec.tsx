@@ -97,6 +97,10 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
   expect(list[4]).not.toMatch(/chance|average/i)
 
   const panel = screen.getByRole('region', { name: 'Upgrade candidates' })
+  const help = within(panel).getByText('Comparison method and estimated odds')
+  expect(help.closest('details')?.open).toBe(false)
+  fireEvent.click(help)
+  expect(help.closest('details')?.open).toBe(true)
   for (const text of [
     /only one disc is swapped at a time.*full search may find more/i,
     /cover every way the remaining rolls can fall/i,

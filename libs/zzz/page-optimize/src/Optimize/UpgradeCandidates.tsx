@@ -39,6 +39,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HelpDetails } from '../HelpDetails'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
@@ -53,7 +54,7 @@ type Props = {
 export function UpgradeCandidates(props: Props) {
   const { t } = useTranslation('upgrades')
   return (
-    <ExpandablePanel title={t('title')} summary={t('intro')}>
+    <ExpandablePanel title={t('title')}>
       <Candidates {...props} />
     </ExpandablePanel>
   )
@@ -125,7 +126,10 @@ function Candidates({ targetRef, openSetup }: Props) {
           />
         </SetupOwnerTag>
       )}
-      <UpgradeMethod />
+      <HelpDetails title={t('comparisonDetails')}>
+        <p>{t('intro')}</p>
+        <UpgradeMethod />
+      </HelpDetails>
       <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
     </>
   )

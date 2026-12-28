@@ -1,5 +1,6 @@
 {
   "title": "Upgrade candidates",
+  "comparisonDetails": "Comparison method and estimated odds",
   "intro": "Compares each disc with the one that this agent wears in the same slot.",
   "missingTarget": "Select an optimization target to compare discs.",
   "inactiveTarget": "This target is unavailable with this squad and its current settings, so discs can’t be compared.",

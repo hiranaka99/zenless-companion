@@ -8,12 +8,9 @@ import type { OptTargetHandle } from '../OptTargetRow'
 /** A section that starts closed. Its content only exists while it is open. */
 export function ExpandablePanel({
   title,
-  summary,
   children,
 }: {
   title: string
-  /** What it is good for, while it is closed. */
-  summary: string
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -40,7 +37,6 @@ export function ExpandablePanel({
           />
         </button>
       </h2>
-      <p className="max-w-[75ch] pb-3 text-muted-foreground">{summary}</p>
       {open && (
         <div id={contentId} className="flex flex-col gap-3 pb-6">
           {children}

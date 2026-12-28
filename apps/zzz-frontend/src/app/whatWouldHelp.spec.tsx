@@ -94,6 +94,10 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
   expect(changeRow('Slot 6 main stat', 'Impact%')).toMatch(/No gain$/)
   expect(screen.queryByRole('list', { name: 'Slot 5 main stat' })).toBeNull()
 
+  const help = within(panel).getByText('How changes are calculated')
+  expect(help.closest('details')?.open).toBe(false)
+  fireEvent.click(help)
+  expect(help.closest('details')?.open).toBe(true)
   for (const text of [
     /Instead of ATK%, at the same rank and level: A-Rank, Lv\. 12/,
     /already has them as substats: CRIT Rate%, CRIT DMG%, Anomaly Proficiency/,

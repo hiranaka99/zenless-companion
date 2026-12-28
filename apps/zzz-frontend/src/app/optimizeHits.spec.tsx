@@ -113,6 +113,11 @@ it('starts a list with the recommended target or a chosen hit, and keeps the sha
   // Anby's recommended target is Daze.
   await renderOptimize(database, false)
   const list = await openList('Add hits')
+  const help = list.getByText('How hits are counted')
+  expect(help.closest('details')?.open).toBe(false)
+  fireEvent.click(help)
+  expect(help.closest('details')?.open).toBe(true)
+  expect(list.getByText(/can take longer to search than one/)).toBeTruthy()
   expect(rows(list)).toHaveLength(1)
   expect(list.queryByRole('textbox')).toBeNull()
   // Switching it to DMG chooses it, and then it can be combined.
@@ -258,7 +263,7 @@ it('has the same total in the tile, results and saved builds before and after eq
         ].filter(({ key }) => key !== 'atk' || slot !== '2') as never,
       })
   const view = await renderOptimize(database)
-  expect(screen.getByText(/can take longer to search than one/)).toBeTruthy()
+  expect(screen.queryByText(/can take longer to search than one/)).toBeNull()
   click('Optimize')
   await screen.findByText('3 builds found')
 

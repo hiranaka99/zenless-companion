@@ -686,6 +686,7 @@ it('says whose hit a saved or pinned build was found for', async () => {
   click('Save')
   const from = await screen.findByText(/From a search: Ellen · .*DMG/)
   expect(from).toBeTruthy()
+  click('About saved builds')
   expect(
     screen.getByText(/^Values are for Ellen’s target, with Ellen’s/)
   ).toBeTruthy()

@@ -70,6 +70,22 @@ it('shows the settings next to the results on wide windows, without tabs', async
   expect(row('enemyStats')).toBeTruthy()
 })
 
+it('keeps explanations out of the way until requested', async () => {
+  await renderWide(setup())
+  expect(screen.queryByText(/Compares each disc with/)).toBeNull()
+  expect(screen.queryByText(/Shows what a single change/)).toBeNull()
+  const help = screen.getByRole('button', { name: 'About saved builds' })
+  expect(help.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText(/Save a build from/)).toBeNull()
+  fireEvent.click(help)
+  expect(help.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByText(/Save a build from/).id).toBe(
+    help.getAttribute('aria-controls')
+  )
+  fireEvent.click(help)
+  expect(screen.queryByText(/Save a build from/)).toBeNull()
+})
+
 it('keeps the settings and the results in two tabs on narrow windows', async () => {
   await renderOptimize(setup(), false)
   const [setupTab, builds] = screen.getAllByRole('tab')

@@ -61,7 +61,7 @@
     "title": "Page not found",
     "address": "There is nothing at this address.",
     "agent": "There is no Agent with the name in this address.",
-    "characters": "Open Characters",
+    "characters": "Open Agents",
     "optimize": "Open Optimize"
   },
   "unlocked": "Unlocked",
@@ -73,10 +73,10 @@
   "countOf": "<strong>{{count}}</strong> of {{total}}",
   "close": "Close",
   "equip": "Equip",
-  "selectCharacter": "Select Character",
+  "selectCharacter": "Select Agent",
   "editCharacter": "Edit {{name}}",
-  "loadingCharacterEditor": "Loading character editor…",
-  "loadingCharacters": "Loading characters…",
+  "loadingCharacterEditor": "Loading Agent…",
+  "loadingCharacters": "Loading Agents…",
   "sortMap": {
     "name": "Name",
     "level": "Level",

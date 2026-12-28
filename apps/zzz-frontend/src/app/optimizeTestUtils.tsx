@@ -390,7 +390,7 @@ export async function switchAgent(from: string, to: string) {
   const button = { hidden: true, name: from }
   fireEvent.click(await screen.findByRole('button', button))
   const picker = within(
-    await screen.findByRole('dialog', { name: 'Select Character' })
+    await screen.findByRole('dialog', { name: 'Select Agent' })
   )
   const agent = await picker.findByRole('heading', { name: to })
   await act(async () => {

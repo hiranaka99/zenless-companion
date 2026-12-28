@@ -49,12 +49,12 @@ it('announces roster loading while waiting for character names', async () => {
   act(() => {
     database.chars.getOrCreate('Anby')
   })
-  expect(screen.getByRole('status').textContent).toBe('Loading characters…')
+  expect(screen.getByRole('status').textContent).toBe('Loading Agents…')
   await act(async () => resolve())
   expect(
     await screen.findByRole('link', { name: 'Edit Anby' }, { timeout: 60000 })
   ).toBeTruthy()
-  expect(screen.queryByText('Loading characters…')).toBeNull()
+  expect(screen.queryByText('Loading Agents…')).toBeNull()
 })
 
 it.each(['Close', 'Escape'])(

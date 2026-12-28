@@ -23,8 +23,7 @@ export function PageTitle() {
 
   const names = [t('ui:pageTitle')]
   if (tab && exists) {
-    if (agent && page === 'optimize')
-      names.unshift(t(`charNames_gen:${agent}`, { defaultValue: '' }))
+    if (agent) names.unshift(t(`charNames_gen:${agent}`, { defaultValue: '' }))
     names.unshift(t(`tabs.${tab}`))
   }
   const title = names.filter(Boolean).join(' - ')

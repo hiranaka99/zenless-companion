@@ -296,14 +296,14 @@ it('works while Live Import locks the inventory, and shows in the Agent editor',
   unmount()
 
   renderPage(new ZzzDatabase(1, database.storage))
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit Anby' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'Edit Anby' }))
   expect(
     (
-      await screen.findByRole<HTMLInputElement>(
+      await screen.findByRole(
         'switch',
         { name: 'Keep this Agent’s gear' },
         { timeout: 60000 }
       )
-    ).checked
-  ).toBe(true)
+    ).getAttribute('aria-checked')
+  ).toBe('true')
 }, 120000)

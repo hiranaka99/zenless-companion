@@ -217,7 +217,7 @@ const discOwners = () =>
   screen.getAllByRole<HTMLInputElement>('combobox').map((input) => input.value)
 const slot4Pickers = () =>
   screen.getAllByRole<HTMLInputElement>('combobox', {
-    name: 'Characters Slot 4',
+    name: 'Agents Slot 4',
   })
 
 it('relabels equipped and unequipped discs when the language changes with the inventory open', async () => {
@@ -500,7 +500,7 @@ it('orders the owner filter in the app language and still finds original names',
   render(page(inventory(), undefined, translations))
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
-  const owners = drawer.getByRole('combobox', { name: 'Characters' })
+  const owners = drawer.getByRole('combobox', { name: 'Agents' })
   act(() => owners.focus())
   fireEvent.mouseDown(owners)
   const options = await screen.findAllByRole('option')
@@ -518,7 +518,7 @@ it('switches from all equipped discs to specific owners and describes what is in
   const bar = within(container)
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
-  const owners = drawer.getByRole('combobox', { name: 'Characters' })
+  const owners = drawer.getByRole('combobox', { name: 'Agents' })
   fireEvent.mouseDown(owners)
   fireEvent.click(await screen.findByRole('option', { name: /Nicole/ }))
   fireEvent.keyDown(owners, { key: 'Escape' })

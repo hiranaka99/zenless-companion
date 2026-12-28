@@ -53,7 +53,7 @@
   "setEffectNum": "{{setNum}}-Set",
   "discFilter": "Disc Filter",
   "filterLocation": {
-    "location": "Characters"
+    "location": "Agents"
   },
   "button": {
     "unequipDisc": "Unequip Disc"

@@ -1,13 +1,3 @@
-import {
-  Box,
-  Chip,
-  Stack,
-  ToggleButtonGroup,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { ImgIcon, SolidColoredToggleButton } from '@zenless-companion/common/ui'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import {
   rarityDefIcon,
@@ -23,11 +13,24 @@ import {
   allCharacterRarityKeys,
   allSpecialtyKeys,
 } from '@zenless-companion/zzz/consts'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@zenless-companion/zzz/kit/sheet'
 import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
+import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FilterDrawerButton } from '../Components/CommandBar'
+import { useMedia } from '../util/useMedia'
+import { FilterToggle, Tally } from './FilterToggle'
 
+const useNarrow = () => useMedia('(max-width: 767.98px)')
+
+/** The filters in a row, and on a phone in a sheet behind a button. */
 export function CharacterFilters({
   count,
   activeCount,
@@ -39,31 +42,48 @@ export function CharacterFilters({
   onReset: () => void
   children: ReactNode
 }) {
-  const narrow = useMediaQuery(useTheme().breakpoints.down('md'))
-  if (!narrow) return <>{children}</>
+  const { t } = useTranslation('ui')
+  if (!useNarrow())
+    return <div className="flex flex-wrap gap-x-5 gap-y-2">{children}</div>
   return (
-    <FilterDrawerButton
-      count={count}
-      activeCount={activeCount}
-      onReset={onReset}
-      buttonSx={{
-        minHeight: 44,
-        color: 'text.secondary',
-        px: { xs: 0.75, sm: 1 },
-        '& .MuiButton-startIcon': { ml: 0, mr: 0.5 },
-      }}
-    >
-      <Stack spacing={2}>{children}</Stack>
-    </FilterDrawerButton>
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button variant="outline" className="h-11">
+          <SlidersHorizontalIcon />
+          {t('filters')}
+          {!!activeCount && (
+            <>
+              {' '}
+              <span className="font-bold text-primary">{activeCount}</span>
+            </>
+          )}
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        className="w-full max-w-md gap-0"
+      >
+        <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
+          <SheetTitle className="font-display font-normal text-3xl text-heading">
+            {t('filters')}
+          </SheetTitle>
+          {count}
+          <Button variant="ghost" onClick={onReset} className="ml-auto h-11">
+            {t('reset')}
+          </Button>
+          <SheetClose asChild>
+            <Button variant="ghost" aria-label={t('close')} className="size-11">
+              <XIcon />
+            </Button>
+          </SheetClose>
+        </div>
+        <div className="flex flex-col gap-6 overflow-y-auto p-4">
+          {children}
+        </div>
+      </SheetContent>
+    </Sheet>
   )
-}
-
-export const characterSortSx = {
-  '& .MuiButton-root': {
-    minHeight: { xs: 44, md: 32 },
-    minWidth: { xs: 44, md: 0 },
-    px: { xs: 0.75, md: 1 },
-  },
 }
 
 type FilterProps<Key extends string> = {
@@ -87,82 +107,41 @@ function CharacterFilterToggle<Key extends string>({
   icon: (key: Key) => ReactNode
 }) {
   const { t } = useTranslation('page_characters')
-  const narrow = useMediaQuery(useTheme().breakpoints.down('md'))
+  const narrow = useNarrow()
   const toggle = handleMultiSelect([...keys])
   return (
-    <Box>
-      <Typography sx={{ mb: 0.5, display: { md: 'none' } }}>{label}</Typography>
-      <ToggleButtonGroup
-        aria-label={label}
-        value={value}
-        size="small"
-        sx={(theme) => ({
-          display: { xs: 'grid', md: 'inline-flex' },
-          gridTemplateColumns:
-            'repeat(auto-fit, minmax(min(136px, 100%), 1fr))',
-          gap: { xs: 0.5, md: 0 },
-          '& .MuiToggleButton-root.MuiToggleButtonGroup-grouped': {
-            minHeight: { xs: 44, md: 32 },
-            minWidth: 0,
-            px: 0.5,
-            py: 0.25,
-            gap: 0.5,
-            '&:focus-visible': {
-              outline: '2px solid currentColor',
-              outlineOffset: -3,
-            },
-            '&.Mui-selected': { boxShadow: 'inset 0 -2px currentColor' },
-          },
-          [theme.breakpoints.down('md')]: {
-            '& .MuiToggleButton-root.MuiToggleButtonGroup-grouped': {
-              borderRadius: 1,
-              m: 0,
-              '&.Mui-selected': { color: 'common.black' },
-            },
-          },
-        })}
-      >
-        {keys.map((key) => {
-          const title = name(key)
-          return (
-            <SolidColoredToggleButton
-              key={key}
-              value={key}
-              title={title}
-              aria-label={t('filter.option', {
-                name: title,
-                tally: totals[key],
-              })}
-              selectedColor={narrow ? 'success' : 'primary'}
-              onClick={() => onChange(toggle(value, key))}
-            >
-              {icon(key)}
-              <Box
-                component="span"
-                sx={{
-                  display: { md: 'none' },
-                  flex: 1,
-                  overflowWrap: 'anywhere',
-                }}
-              >
-                {title}
-              </Box>
-              <Chip
-                label={totals[key]}
-                size="small"
-                sx={{
-                  display: { xs: 'none', sm: 'inline-flex' },
-                  fontVariantNumeric: 'tabular-nums',
-                  bgcolor: 'contentDark.main',
-                  color: 'common.white',
-                  '& .MuiChip-label': { px: 0.75 },
-                }}
-              />
-            </SolidColoredToggleButton>
-          )
-        })}
-      </ToggleButtonGroup>
-    </Box>
+    // biome-ignore lint/a11y/useSemanticElements: a set of buttons, not a form
+    <div
+      role="group"
+      aria-label={label}
+      className={
+        narrow ? 'grid grid-cols-2 gap-2' : 'flex flex-wrap items-center gap-1'
+      }
+    >
+      {narrow && (
+        <span aria-hidden className="col-span-2 text-muted-foreground text-sm">
+          {label}
+        </span>
+      )}
+      {keys.map((key) => {
+        const title = name(key)
+        return (
+          <FilterToggle
+            key={key}
+            title={title}
+            aria-label={t('filter.option', { name: title, tally: totals[key] })}
+            filtering={value.length !== keys.length}
+            pressed={value.includes(key)}
+            onPressedChange={() => onChange(toggle(value, key))}
+            className={narrow ? 'justify-start px-3' : undefined}
+          >
+            {icon(key)}
+            {narrow && <span className="mr-auto">{title}</span>}
+            <Tally>{totals[key]}</Tally>
+          </FilterToggle>
+        )
+      })}
+    </div>
   )
 }
 
@@ -174,7 +153,7 @@ export function CharSpecialtyToggle(props: FilterProps<SpecialtyKey>) {
       keys={allSpecialtyKeys}
       label={t('specialty.label')}
       name={(key) => t(`specialty.${key}`)}
-      icon={(key) => <ImgIcon src={specialtyDefIcon(key)} size={2} />}
+      icon={(key) => <img src={specialtyDefIcon(key)} alt="" />}
     />
   )
 }
@@ -187,7 +166,12 @@ export function ElementToggle(props: FilterProps<AttributeKey>) {
       keys={allAttributeKeys}
       label={t('filter.attribute')}
       name={(key) => t(`sheet:attributes.${key}`)}
-      icon={(key) => <ElementIcon ele={key} />}
+      icon={(key) => (
+        <ElementIcon
+          ele={key}
+          iconProps={{ style: { fontSize: '1.4em', color: `var(--${key})` } }}
+        />
+      )}
     />
   )
 }
@@ -200,7 +184,7 @@ export function CharacterRarityToggle(props: FilterProps<CharacterRarityKey>) {
       keys={allCharacterRarityKeys}
       label={t('filter.rank')}
       name={(rank) => t('filter.rankName', { rank })}
-      icon={(key) => <ImgIcon src={rarityDefIcon(key)} size={1.5} />}
+      icon={(key) => <img src={rarityDefIcon(key)} alt="" />}
     />
   )
 }

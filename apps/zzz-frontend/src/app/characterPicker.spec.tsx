@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { renderPage } from './characterTestUtils'
+import { agentPage, renderPage } from './characterTestUtils'
 
 const total = allCharacterKeys.length
 
@@ -11,20 +11,20 @@ function openPicker(
   width = 1440
 ) {
   renderPage(database, { width })
-  fireEvent.click(screen.getByRole('button', { name: 'Add Character' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add Agent' }))
   return screen.getByRole<HTMLInputElement>('textbox', {
-    name: 'Character Name',
+    name: 'Agent name',
   })
 }
 
 it('counts available agents even on an empty roster', () => {
   const search = openPicker()
-  expect(screen.getAllByText('NEW')).toHaveLength(total)
+  expect(screen.getAllByText('New')).toHaveLength(total)
   const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`${total} catalog agents`)
+  expect(status.textContent).toBe(`${total} Agents`)
   // Shipped English labels and libs/zzz/stats/Data/Characters/Soldier{0Anby,11}.json
   fireEvent.change(search, { target: { value: 'Soldier' } })
-  expect(status.textContent).toBe(`2 of ${total} catalog agents`)
+  expect(status.textContent).toBe(`2 of ${total} Agents`)
   expect(screen.getByRole('button', { name: 'Attack, 2' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Fire, 1' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Electric, 1' })).toBeTruthy()
@@ -36,7 +36,7 @@ it('tallies alternatives against the other filters and removes only the chosen c
   fireEvent.click(screen.getByRole('button', { name: 'Attack, 2' }))
   fireEvent.click(screen.getByRole('button', { name: 'Electric, 1' }))
   const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`1 of ${total} catalog agents`)
+  expect(status.textContent).toBe(`1 of ${total} Agents`)
   expect(
     screen.getByRole('button', { name: 'Fire, 1', pressed: false })
   ).toBeTruthy()
@@ -56,13 +56,13 @@ it('tallies alternatives against the other filters and removes only the chosen c
   )
   expect(document.activeElement).toBe(search)
   expect(search.value).toBe('Anby')
-  expect(status.textContent).toBe(`2 of ${total} catalog agents`)
+  expect(status.textContent).toBe(`2 of ${total} Agents`)
   fireEvent.click(
     screen.getByRole('button', { name: 'Remove filter for Electric' })
   )
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
   expect(search.value).toBe('')
-  expect(status.textContent).toBe(`${total} catalog agents`)
+  expect(status.textContent).toBe(`${total} Agents`)
 })
 
 it('explains no matches and resets only picker criteria, preserving sort and the roster', () => {
@@ -81,15 +81,15 @@ it('explains no matches and resets only picker criteria, preserving sort and the
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
   fireEvent.change(search, { target: { value: 'Anby' } })
   const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`0 of ${total} catalog agents`)
-  const message = 'No agents match your search or filters'
+  expect(status.textContent).toBe(`0 of ${total} Agents`)
+  const message = 'No Agents match your search or filters'
   expect(screen.getByRole('heading', { name: message })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(search.value).toBe('')
   expect(document.activeElement).toBe(search)
   expect(screen.queryByText(message)).toBeNull()
   expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull()
-  expect(status.textContent).toBe(`${total} catalog agents`)
+  expect(status.textContent).toBe(`${total} Agents`)
   expect(screen.getByRole('button', { name: 'Name' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Ascending' })).toBeTruthy()
   fireEvent.keyDown(search, { key: 'Escape' })
@@ -107,18 +107,14 @@ it('distinguishes new and owned agents at 320px and opens the existing record', 
   const saved = database.chars.get('Soldier0Anby')
   const search = openPicker(database, 320)
   fireEvent.change(search, { target: { value: 'Anby' } })
-  expect(screen.getByRole('status').textContent).toBe(
-    `2 of ${total} catalog agents`
-  )
-  expect(screen.getByRole('button', { name: /^Anby.*NEW/i })).toBeTruthy()
+  expect(screen.getByRole('status').textContent).toBe(`2 of ${total} Agents`)
+  expect(screen.getByRole('button', { name: /^Anby.*New/ })).toBeTruthy()
   const owned = screen.getByRole('button', { name: /Soldier 0 - Anby.*Owned/i })
   expect(owned.textContent).toContain('Owned')
   expect(owned.textContent).toContain('M2')
   fireEvent.click(owned)
-  expect(
-    screen.getByRole('dialog', { name: 'Edit Soldier 0 - Anby' })
-  ).toBeTruthy()
-  await screen.findByRole('button', { name: 'Done' }, { timeout: 60000 })
+  agentPage('Soldier 0 - Anby')
+  await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
   const reloaded = new ZzzDatabase(1, storage)
   expect(reloaded.chars.keys).toEqual(['Soldier0Anby'])
   expect(reloaded.chars.get('Soldier0Anby')).toEqual(saved)

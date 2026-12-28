@@ -1,8 +1,15 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { openPicker, renderPage } from './characterTestUtils'
+import {
+  agentLink,
+  agentPage,
+  backToRoster,
+  openPicker,
+  queryAgentLink,
+  renderPage,
+} from './characterTestUtils'
 
 function filterBy(label: string) {
   fireEvent.click(
@@ -40,7 +47,7 @@ function expectFreshPicker(ownedCount: number) {
   expect(openPicker()).toHaveProperty('value', '')
   expect(screen.getByRole('button', { name: 'Level' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Descending' })).toBeTruthy()
-  const badges = screen.getAllByText('NEW')
+  const badges = screen.getAllByText('New')
   expect(badges).toHaveLength(allCharacterKeys.length - ownedCount)
   const owned = screen.getByRole('heading', { name: 'Anby' })
   expect(
@@ -63,8 +70,8 @@ function expectRoster(query: string) {
   expect(screen.getByRole('textbox')).toHaveProperty('value', query)
   expect(screen.getByRole('button', { name: 'Name' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Ascending' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: /Anby/ })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
+  expect(agentLink('Anby')).toBeTruthy()
+  expect(queryAgentLink('Nicole')).toBeNull()
 }
 
 // The file's first test also pays for the first render of the roster and picker.
@@ -81,7 +88,7 @@ it('keeps the active filters and sort local to each database', () => {
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   other.chars.getOrCreate('Nicole')
   const otherView = renderPage(other)
-  expect(screen.getByRole('button', { name: /Nicole/ })).toBeTruthy()
+  expect(agentLink('Nicole')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Level' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Descending' })).toBeTruthy()
   otherView.unmount()
@@ -91,7 +98,7 @@ it('keeps the active filters and sort local to each database', () => {
 
 it.each(['Close', 'Escape', 'backdrop'])(
   'discards the picker on %s and keeps the saved roster across reloads',
-  (exit) => {
+  async (exit) => {
     const { database, storage, view } = filteredRoster()
     const saved = database.displayCharacter.get()
     const search = narrowPickerTo('Nicole')
@@ -99,12 +106,13 @@ it.each(['Close', 'Escape', 'backdrop'])(
     if (exit === 'Close')
       fireEvent.click(screen.getByRole('button', { name: /^Close/ }))
     else if (exit === 'Escape') fireEvent.keyDown(search, { key: 'Escape' })
-    else
-      fireEvent.click(
-        search
-          .closest('[role="presentation"]')!
-          .querySelector('[aria-hidden="true"]')!
-      )
+    else {
+      // Radix starts to listen for a press outside in the next task.
+      await act(() => new Promise((resolve) => setTimeout(resolve)))
+      const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
+      fireEvent.pointerDown(backdrop, { button: 0 })
+      fireEvent.click(backdrop)
+    }
     expectRoster('Anb')
     expectFreshPicker(1)
     view.unmount()
@@ -116,7 +124,7 @@ it.each(['Close', 'Escape', 'backdrop'])(
 )
 
 it.each(['Nicole', 'Anby'] as const)(
-  'opens %s once in the editor without relaxing the roster and forgets the picker query',
+  'opens the page of %s once without relaxing the roster and forgets the picker query',
   async (agent) => {
     const { database, storage, view } = filteredRoster()
     const saved = database.displayCharacter.get()
@@ -124,19 +132,12 @@ it.each(['Nicole', 'Anby'] as const)(
     narrowPickerTo(agent)
     expect(database.displayCharacter.getStorage()).toEqual(saved)
     fireEvent.click(screen.getByRole('button', { name: new RegExp(agent) }))
-    const editorAction = await screen.findByText(
-      'Delete Character',
-      {},
-      { timeout: 60000 }
-    )
-    const editor = within(
-      editorAction.closest<HTMLElement>('[role="presentation"]')!
-    )
-    expect(editor.getAllByText(agent).length).toBeGreaterThan(0)
+    agentPage(agent)
+    await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
     const keys = agent === 'Nicole' ? ['Anby', 'Nicole'] : ['Anby']
     expect(database.chars.keys).toEqual(keys)
     expect(database.chars.get('Anby')).toEqual(owned)
-    fireEvent.keyDown(editorAction, { key: 'Escape' })
+    await backToRoster()
     expectRoster('Anb')
     expectFreshPicker(keys.length)
     view.unmount()

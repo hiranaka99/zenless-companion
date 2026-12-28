@@ -1,0 +1,63 @@
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  CharacterContext,
+  useCharacter,
+  useInventoryLocked,
+} from '@zenless-companion/zzz/db-ui'
+import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import {
+  EquippedGrid,
+  SkillDropdown,
+} from '@zenless-companion/zzz/ui/character'
+import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
+import { useTranslation } from 'react-i18next'
+import { CharStatsDisplay } from './CharStatsDisplay'
+
+/** An Agent's gear and skills, and the stats and damage that come of them. */
+export function AgentBuild({ characterKey }: { characterKey: CharacterKey }) {
+  const { t } = useTranslation('page_characters')
+  const character = useCharacter(characterKey)
+  const locked = useInventoryLocked()
+  if (!character) return null
+  return (
+    <CharacterContext.Provider value={character}>
+      <div {...statHighlightScope} className="flex min-w-0 flex-col gap-10">
+        <fieldset
+          // The key closes open menus and dialogs when the lock changes.
+          key={String(locked)}
+          disabled={locked}
+          className="flex min-w-0 flex-col gap-10"
+        >
+          <section>
+            <SectionHeading className="mb-3">
+              {t('characterEditor.gear')}
+            </SectionHeading>
+            <EquippedGrid />
+          </section>
+          <section>
+            <SectionHeading className="mb-3">
+              {t('characterEditor.skills')}
+            </SectionHeading>
+            {/* biome-ignore lint/a11y/useSemanticElements: already in a fieldset */}
+            <div
+              role="group"
+              aria-label={t('characterEditor.skills')}
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+            >
+              {allSkillKeys.map((key) => (
+                <SkillDropdown key={key} skillKey={key} />
+              ))}
+              <SkillDropdown skillKey="core" />
+            </div>
+          </section>
+        </fieldset>
+        <section className="max-w-3xl [&_svg]:inline-block">
+          <SectionHeading className="mb-3">
+            {t('characterEditor.stats')}
+          </SectionHeading>
+          <CharStatsDisplay />
+        </section>
+      </div>
+    </CharacterContext.Provider>
+  )
+}

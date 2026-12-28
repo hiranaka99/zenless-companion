@@ -1,7 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
-import { renderPage } from './characterTestUtils'
+import { DeleteCharacterButton } from '@zenless-companion/zzz/ui/character'
+import { useState } from 'react'
+import { agentLink, queryAgentLink, renderPage } from './characterTestUtils'
 
 function equip(database: ZzzDatabase, location: 'OrphieMagus' | 'Anby') {
   database.chars.getOrCreate(location)
@@ -31,12 +33,12 @@ it('returns to the roster without creating records for an unavailable link to An
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   const { router } = renderPage(database, { route: '/characters/Anby' })
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
   await waitFor(() =>
     expect(router.state.location.pathname).toBe('/characters')
   )
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Add Character' })
+    screen.getByRole('button', { name: 'Add Agent' })
   )
   const saved = new ZzzDatabase(1, storage)
   expect(saved.chars.keys).toEqual([])
@@ -45,12 +47,12 @@ it('returns to the roster without creating records for an unavailable link to An
 
 async function openDeletion(database: ZzzDatabase) {
   const { router } = renderPage(database)
-  const card = screen.getByRole('button', { name: /Orphie & Magus/ })
+  const card = agentLink('Orphie & Magus')
   await act(async () => card.focus())
   fireEvent.click(card)
   const trigger = await screen.findByRole(
     'button',
-    { name: 'Delete Character' },
+    { name: 'Delete Agent' },
     { timeout: 60000 }
   )
   await act(async () => trigger.focus())
@@ -86,7 +88,7 @@ it.each(['Cancel', 'Escape'])(
       }
     })
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
     const saved = new ZzzDatabase(1, storage)
     expect(saved.chars.get('OrphieMagus')).toEqual(agent)
     expect(saved.wengines.get(engineId)?.location).toBe('OrphieMagus')
@@ -102,15 +104,15 @@ it('focuses Add Character after deleting the last agent and keeps their gear in 
   const equippedDisc = database.discs.get(discId)
   const { dialog, router } = await openDeletion(database)
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-  const add = await screen.findByRole('button', { name: 'Add Character' })
-  expect(screen.queryByRole('button', { name: /Orphie & Magus/ })).toBeNull()
+  const add = await screen.findByRole('button', { name: 'Add Agent' })
+  expect(queryAgentLink('Orphie & Magus')).toBeNull()
   const saved = new ZzzDatabase(1, storage)
   expect(saved.chars.keys).toEqual([])
   expect(saved.wengines.get(engineId)).toEqual({ ...engine, location: '' })
   expect(saved.discs.get(discId)).toEqual({ ...equippedDisc, location: '' })
   expect(document.activeElement).toBe(add)
   await act(async () => router.navigate(-1))
-  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(queryAgentLink('Orphie & Magus')).toBeNull()
   expect(router.state.location.pathname).toBe('/characters')
   expect(new ZzzDatabase(1, storage).chars.keys).toEqual([])
 })
@@ -133,9 +135,9 @@ it('updates the roster count and leaves another agent and their equipment unchan
   const { dialog } = await openDeletion(database)
   expect(dialog.textContent).toContain('Their 2 saved builds will be deleted.')
   fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
-  const add = await screen.findByRole('button', { name: 'Add Character' })
+  const add = await screen.findByRole('button', { name: 'Add Agent' })
   expect(document.activeElement).toBe(add)
-  expect(screen.getByRole('button', { name: /Anby/ })).toBeTruthy()
+  expect(agentLink('Anby')).toBeTruthy()
   expect(screen.getByText('1', { selector: 'strong' })).toBeTruthy()
   const saved = new ZzzDatabase(1, storage)
   expect(saved.chars.keys).toEqual(['Anby'])
@@ -144,4 +146,24 @@ it('updates the roster count and leaves another agent and their equipment unchan
   expect(saved.discs.get(discId)).toEqual(equippedDisc)
   expect(saved.generatedBuildList.savedBuilds('OrphieMagus')).toEqual([])
   expect(saved.generatedBuildList.savedBuilds('Anby')).toHaveLength(1)
+})
+
+it('takes back the question when the inventory gets locked', () => {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.chars.getOrCreate('Anby')
+  let lock = () => {}
+  function Page() {
+    const [locked, setLocked] = useState(false)
+    lock = () => setLocked(true)
+    return <DeleteCharacterButton characterKey="Anby" disabled={locked} />
+  }
+  renderPage(database, { element: <Page /> })
+  fireEvent.click(screen.getByRole('button', { name: 'Delete Agent' }))
+  expect(screen.getByRole('alertdialog')).toBeTruthy()
+  act(() => lock())
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Delete Agent' })
+      .disabled
+  ).toBe(true)
 })

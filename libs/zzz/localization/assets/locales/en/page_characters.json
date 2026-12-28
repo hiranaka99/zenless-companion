@@ -1,23 +1,49 @@
 {
-  "addNew": "Add Character",
+  "addNew": "Add Agent",
   "catalog": {
     "owned": "Owned",
-    "agents_one": "catalog agent",
-    "agents_other": "catalog agents"
+    "agents_one": "Agent",
+    "agents_other": "Agents"
   },
   "roster": {
-    "empty": "Your roster is empty",
-    "noMatches": "No agents match your search or filters",
-    "hiddenAddition": "Added {{name}}. Your search or filters hide this agent.",
-    "agents_one": "agent",
-    "agents_other": "agents"
+    "empty": "You have no Agents yet",
+    "noMatches": "No Agents match your search or filters",
+    "hiddenAddition": "Added {{name}}. Your search or filters hide this Agent.",
+    "agents_one": "Agent",
+    "agents_other": "Agents",
+    "title": "Agents",
+    "view": "View",
+    "grid": "Portraits",
+    "table": "Table"
   },
   "charLevel": "Lv. {{level}}",
   "characterCard": {
     "edit": "Edit {{name}}",
     "description": "Level {{level}} of {{cap}}. Mindscape {{mindscape}}. Basic Attack {{basic}}, Dodge {{dodge}}, Assist {{assist}}, Special Attack {{special}}, Chain Attack {{chain}}, Core Skill {{core}}.",
+    "wengine": "W-Engine equipped.",
+    "noWengine": "No W-Engine.",
+    "discs_one": "{{count}} of 6 Drive Discs equipped.",
+    "discs_other": "{{count}} of 6 Drive Discs equipped.",
     "protected": "Protected",
-    "protectedDescription": "Other agents’ searches leave their gear out."
+    "protectedDescription": "Other Agents’ searches leave their gear out."
+  },
+  "table": {
+    "agent": "Agent",
+    "level": "Level",
+    "mindscape": "Mindscape",
+    "core": "Core",
+    "basic": "Basic",
+    "dodge": "Dodge",
+    "assist": "Assist",
+    "special": "Special",
+    "chain": "Chain",
+    "wengine": "W-Engine",
+    "sets": "Sets",
+    "missing": "Missing gear",
+    "set": "{{count}} {{name}}",
+    "missingDiscs_one": "disc {{slots}}",
+    "missingDiscs_other": "discs {{slots}}",
+    "missingAllDiscs": "all discs"
   },
   "optimizeLink": {
     "text": "Optimize",
@@ -25,19 +51,24 @@
   },
   "characterEditor": {
     "done": "Done",
-    "localSave": "Changes save automatically to this local database.",
+    "localSave": "Changes are saved in this browser as you make them.",
     "keepGear": "Keep this Agent’s gear",
-    "keepGearHelp": "Other agents’ searches leave out their Drive Discs and W-Engine.",
+    "keepGearHelp": "Other Agents’ searches leave out their Drive Discs and W-Engine.",
     "skills": "Skills",
-    "delete": "Delete Character",
+    "delete": "Delete Agent",
     "deleteTitle": "Delete {{name}}?",
-    "deleteDescription": "This removes the agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
+    "deleteDescription": "This removes the Agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
     "deleteSavedBuilds_one": "Their saved build will be deleted.",
     "deleteSavedBuilds_other": "Their {{count}} saved builds will be deleted.",
     "cancel": "Cancel",
     "confirmDelete": "Delete",
-    "new": "NEW",
-    "none": "None"
+    "new": "New",
+    "none": "None",
+    "gear": "Gear",
+    "stats": "Stats",
+    "previous": "Previous Agent: {{name}}",
+    "next": "Next Agent: {{name}}",
+    "others": "Other Agents"
   },
   "basic": "Basic Lv. {{level}}",
   "dodge": "Dodge Lv. {{level}}",
@@ -46,6 +77,9 @@
   "chain": "Chain Lv. {{level}}",
   "core": "Core Lv. {{level}}",
   "tabEquip": {
+    "wengine": "W-Engine",
+    "slot": "Slot {{slotKey}}",
+    "sets": "Sets",
     "chooseWengine": "Choose a W-Engine",
     "chooseDisc": "Choose a Drive Disc for slot {{slotKey}}",
     "swapDisc": "Swap Drive Disc in slot {{slotKey}}",
@@ -53,7 +87,7 @@
   },
   "mindscapeTitle": "Mindscape",
   "mindscape": "M{{level}}",
-  "characterName": "Character Name",
+  "characterName": "Agent name",
   "filter": {
     "attribute": "Attribute",
     "rank": "Rank",

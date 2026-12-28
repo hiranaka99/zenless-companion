@@ -1,5 +1,3 @@
-import { MenuItem } from '@mui/material'
-import { DropdownButton, ImgIcon } from '@zenless-companion/common/ui'
 import { range } from '@zenless-companion/common/util'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
@@ -11,6 +9,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
+import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
 import { useTranslation } from 'react-i18next'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
 
@@ -24,25 +23,22 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey | 'core' }) {
       ? range(0, coreByLevel(character.level))
       : range(1, skillByLevel(character.level))
   const dropdown = (
-    <DropdownButton
-      focusMenu
-      fullWidth
-      title={t(skillKey, { level })}
-      color="primary"
-      sx={{ minHeight: 44 }}
-      startIcon={<ImgIcon src={commonDefIcon(skillKey)} size={1.75} />}
+    <MenuButton
+      className="h-11 w-full"
+      icon={
+        <img src={commonDefIcon(skillKey)} alt="" className="-ml-1 size-7" />
+      }
+      value={level}
+      onSelect={(next) =>
+        database.chars.set(character.key, { [skillKey]: next })
+      }
+      choices={levels.map((level) => ({
+        value: level,
+        label: t(skillKey, { level }),
+      }))}
     >
-      {levels.map((i) => (
-        <MenuItem
-          key={i}
-          selected={level === i}
-          disabled={level === i}
-          onClick={() => database.chars.set(character.key, { [skillKey]: i })}
-        >
-          {t(skillKey, { level: i })}
-        </MenuItem>
-      ))}
-    </DropdownButton>
+      <span className="mr-auto">{t(skillKey, { level })}</span>
+    </MenuButton>
   )
   return skillKey === 'core' ? (
     <CoreTooltip characterKey={character.key} core={level}>

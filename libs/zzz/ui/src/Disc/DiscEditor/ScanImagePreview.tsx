@@ -1,9 +1,10 @@
-import { Box, Stack, Typography } from '@mui/material'
 import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { ScanPreview } from './useHandleScanningQueue'
 
 export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
   const { image, imageWidth, imageHeight, ocrLines, fileName } = preview
+  const { t } = useTranslation('disc')
   const strokeWidth = Math.max(1.5, imageWidth / 500)
   const wordStrokeWidth = Math.max(1, imageWidth / 700)
   // Only the mounted preview owns a URL. Queued and discarded scans never need one.
@@ -18,51 +19,24 @@ export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
   )
 
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={2}
-      sx={{
-        alignItems: { xs: 'center', sm: 'flex-start' },
-        width: '100%',
-      }}
-    >
-      <Box
-        sx={{
-          position: 'relative',
-          width: '100%',
-          flex: { sm: '1 1 0' },
-          minWidth: 0,
-          maxWidth: { xs: 350, sm: 'none' },
-          maxHeight: 1500,
-          aspectRatio: `${imageWidth} / ${imageHeight}`,
-        }}
+    <div className="flex w-full flex-col items-center gap-4 sm:flex-row sm:items-start">
+      <div
+        className="relative w-full min-w-0 max-w-[350px] sm:max-w-none sm:flex-1"
+        style={{ aspectRatio: `${imageWidth} / ${imageHeight}` }}
       >
-        <Box
-          component="img"
+        <img
           loading="lazy"
           decoding="async"
           ref={attachPreview}
-          alt={fileName || 'Screenshot to parse for disc values'}
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-          }}
+          alt={fileName || t('editor.scan.imageAlt')}
+          className="absolute inset-0 size-full object-contain"
         />
         {ocrLines.length > 0 && (
-          <Box
-            component="svg"
+          <svg
+            aria-hidden
             viewBox={`0 0 ${imageWidth} ${imageHeight}`}
             preserveAspectRatio="xMidYMid meet"
-            sx={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              pointerEvents: 'none',
-            }}
+            className="pointer-events-none absolute inset-0 size-full fill-positive/10 stroke-positive"
           >
             {ocrLines.map((line, lineIndex) => (
               <g key={`line-${lineIndex}-${line.text}`}>
@@ -71,8 +45,6 @@ export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
                   y={line.y}
                   width={line.width}
                   height={line.height}
-                  fill="rgba(76, 175, 80, 0.08)"
-                  stroke="#4caf50"
                   strokeWidth={strokeWidth}
                   strokeDasharray={`${strokeWidth * 4} ${strokeWidth * 2}`}
                   vectorEffect="non-scaling-stroke"
@@ -84,90 +56,37 @@ export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
                     y={word.y}
                     width={word.width}
                     height={word.height}
-                    fill="rgba(129, 199, 132, 0.15)"
-                    stroke="#a5d6a7"
                     strokeWidth={wordStrokeWidth}
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
               </g>
             ))}
-          </Box>
+          </svg>
         )}
-      </Box>
+      </div>
       {ocrLines.length > 0 && (
-        <Stack
-          spacing={1}
-          sx={{
-            width: '100%',
-            flex: { sm: '1 1 0' },
-            minWidth: 0,
-            maxWidth: { xs: 350, sm: 'none' },
-          }}
-        >
-          <Stack
-            direction="row"
-            sx={{
-              flexWrap: 'wrap',
-              gap: 1.5,
-            }}
-          >
-            <Typography
-              variant="caption"
-              sx={{
-                color: 'text.secondary',
-              }}
+        <div className="w-full min-w-0 max-w-[350px] text-muted-foreground text-sm sm:max-w-none sm:flex-1">
+          <div className="mb-2 flex flex-wrap gap-x-4">
+            <span>
+              <span className="mr-1.5 inline-block h-2.5 w-3.5 border-2 border-positive border-dashed" />
+              {t('editor.scan.line')}
+            </span>
+            <span>
+              <span className="mr-1.5 inline-block h-2.5 w-3.5 border border-positive" />
+              {t('editor.scan.word')}
+            </span>
+          </div>
+          {ocrLines.map((line, index) => (
+            <div
+              key={`${index}-${line.text}`}
+              className="font-mono leading-snug [overflow-wrap:anywhere]"
             >
-              <Box
-                component="span"
-                sx={{
-                  display: 'inline-block',
-                  width: 14,
-                  height: 10,
-                  border: `${strokeWidth}px dashed #4caf50`,
-                  verticalAlign: 'middle',
-                  mr: 0.5,
-                }}
-              />
-              Line (incl. wrap)
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{
-                color: 'text.secondary',
-              }}
-            >
-              <Box
-                component="span"
-                sx={{
-                  display: 'inline-block',
-                  width: 14,
-                  height: 10,
-                  border: `${wordStrokeWidth}px solid #a5d6a7`,
-                  verticalAlign: 'middle',
-                  mr: 0.5,
-                }}
-              />
-              Word
-            </Typography>
-          </Stack>
-          <Stack spacing={0.25} sx={{ width: '100%' }}>
-            {ocrLines.map((line, index) => (
-              <Typography
-                key={`${index}-${line.text}`}
-                variant="caption"
-                sx={{
-                  color: 'text.secondary',
-                  fontFamily: 'monospace',
-                  lineHeight: 1.3,
-                }}
-              >
-                {line.text}
-              </Typography>
-            ))}
-          </Stack>
-        </Stack>
+              {line.text}
+            </div>
+          ))}
+        </div>
       )}
-    </Stack>
+    </div>
   )
 }

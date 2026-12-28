@@ -1,62 +1,50 @@
-import AddIcon from '@mui/icons-material/Add'
-import ChevronRightIcon from '@mui/icons-material/ChevronRight'
-import CloseIcon from '@mui/icons-material/Close'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import LockIcon from '@mui/icons-material/Lock'
-import LockOpenIcon from '@mui/icons-material/LockOpen'
-import RefreshIcon from '@mui/icons-material/Refresh'
-import ReplayIcon from '@mui/icons-material/Replay'
-import SaveIcon from '@mui/icons-material/Save'
-import UpdateIcon from '@mui/icons-material/Update'
+import { usePrev } from '@zenless-companion/common/ui'
+import { range } from '@zenless-companion/common/util'
 import {
-  Alert,
-  Box,
-  Button,
-  CardContent,
-  CardHeader,
-  darken,
-  Grid,
-  IconButton,
-  TextField,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
-import { CardThemed, ModalWrapper, usePrev } from '@zenless-companion/common/ui'
-import { range, statValueString } from '@zenless-companion/common/util'
-import {
+  allDiscRarityKeys,
   allDiscSlotKeys,
   discMaxLevel,
   discSlotToMainStatKeys,
-  getDiscMainStatVal,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Input } from '@zenless-companion/zzz/kit/input'
 import {
   type IDisc,
   type ISubstat,
   validateDiscWithErrors,
 } from '@zenless-companion/zzz/schema'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
+import { cn } from 'cn'
+import {
+  LockIcon,
+  LockOpenIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCcwIcon,
+} from 'lucide-react'
 import type { ChangeEvent, RefObject } from 'react'
 import {
   Suspense,
   useCallback,
   useEffect,
   useEffectEvent,
-  useId,
   useMemo,
   useReducer,
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../../Character/LocationAutocomplete'
-import { StatDisplay } from '../../Character/StatDisplay'
-import { ReturnFocus } from '../../Components/ReturnFocus'
+import { ChoiceButton } from '../../Components/ChoiceButton'
+import { FilterField } from '../../Components/FilterToggles'
+import { GearAlert } from '../../Components/GearAlert'
+import { GearDialog } from '../../Components/GearDialog'
+import { GearMenu } from '../../Components/GearMenu'
 import { GearMoveOutlet, useGearMoves } from '../../GearMove'
 import { DiscCardObj } from '../DiscCard'
-import { DiscMainStatGroup } from '../DiscMainStatGroup'
-import { DiscRarityDropdown } from '../DiscRarityDropdown'
-import { DiscSetAutocomplete } from '../DiscSetAutocomplete'
+import { DiscSetSelect } from '../DiscSetPicker'
+import { discMainValue, discStatName } from '../discStats'
 import {
   type DiscEditorSnackbarKind,
   useDiscEditorSnackbar,
@@ -161,7 +149,6 @@ export function DiscEditorBody({
   upload: RefObject<((files: File[]) => void) | null>
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen', 'ui'])
-  const titleId = useId()
   const { database } = useDatabaseContext()
   const pushSnackbar = useDiscEditorSnackbar()
   const { saveDisc } = useGearMoves()
@@ -352,8 +339,6 @@ export function DiscEditorBody({
     setDisc({ substats: handleSubstats(index, substat, disc) })
   }
 
-  const theme = useTheme()
-  const grmd = useMediaQuery(theme.breakpoints.up('md'))
   const removeId = disc.id || prev?.id
   const texts = scannedData?.texts
   const canClearDisc = () =>
@@ -384,104 +369,81 @@ export function DiscEditorBody({
     }
   }, [uploadFiles, pending, upload])
 
+  const footer = (
+    <>
+      {!!removeId && (
+        <Button
+          variant="ghost"
+          onClick={() => removeDisc(removeId)}
+          className="text-destructive hover:text-destructive pointer-coarse:h-11"
+        >
+          {t('editor.delete')}
+        </Button>
+      )}
+      <Button
+        variant="ghost"
+        onClick={onCloseModal}
+        className="ml-auto pointer-coarse:h-11"
+      >
+        {t('editor.cancel')}
+      </Button>
+      {prevEditType === 'edit' && prev?.id ? (
+        <Button
+          onClick={() => updateDisc(prev.id, disc)}
+          disabled={saveDisabled}
+          className="pointer-coarse:h-11"
+        >
+          {t('editor.btnSave')}
+        </Button>
+      ) : (
+        <>
+          <Button
+            // An upgraded or duplicate disc is most likely the same disc.
+            variant={prev ? 'outline' : 'default'}
+            onClick={() => validatedDisc && addDisc(validatedDisc)}
+            disabled={saveDisabled}
+            className="pointer-coarse:h-11"
+          >
+            {t('editor.btnAdd')}
+          </Button>
+          {prev && (
+            <Button
+              onClick={() =>
+                validatedDisc && updateDisc(prev.id, validatedDisc)
+              }
+              disabled={saveDisabled}
+              className="pointer-coarse:h-11"
+            >
+              {t('editor.btnUpdate')}
+            </Button>
+          )}
+        </>
+      )}
+    </>
+  )
+  const mainStatKeys = slotKey ? discSlotToMainStatKeys[slotKey] : []
+
   return (
     <Suspense fallback={false}>
-      <ModalWrapper
-        open
-        disableRestoreFocus
+      <GearDialog
+        title={t('editor.title')}
+        closeLabel={t('editor.close')}
         onClose={onCloseModal}
-        containerProps={{
-          'aria-labelledby': titleId,
-          maxWidth: showDetails || allowUpload ? 'lg' : 'sm',
-          sx: { p: 1, minHeight: '100dvh' },
-        }}
+        footer={footer}
+        className={cn(
+          showDetails || allowUpload ? 'sm:max-w-5xl' : 'sm:max-w-xl'
+        )}
       >
-        <CardThemed
-          bgt="dark"
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            maxHeight: 'calc(100dvh - 16px)',
-            '& .MuiButton-contained.MuiButton-colorSuccess:not(.Mui-disabled)':
-              {
-                bgcolor: darken(theme.palette.success.main, 0.24),
-                color: 'common.white',
-                '&:hover': {
-                  bgcolor: darken(theme.palette.success.main, 0.34),
-                },
-              },
-            '@media (pointer: coarse)': {
-              '& .MuiButton-root': { minHeight: 44 },
-            },
-          }}
+        <div
+          className={cn(
+            'grid items-start gap-6',
+            (showDetails || allowUpload) && 'lg:grid-cols-2'
+          )}
         >
-          <ReturnFocus />
-          <CardHeader
-            title={t('editor.title')}
-            slotProps={{ title: { id: titleId, variant: 'h6' } }}
-            sx={{
-              p: { xs: 1, sm: 2 },
-              flexShrink: 0,
-              '& .MuiCardHeader-action': { m: 0 },
-            }}
-            action={
-              <>
-                {allowEmpty && (
-                  <Button
-                    variant="text"
-                    color="inherit"
-                    startIcon={<ReplayIcon />}
-                    disabled={!scannedData && !disc.id && !dirty}
-                    onClick={() => canClearDisc() && clearEditor()}
-                  >
-                    {t('editor.btnClear')}
-                  </Button>
-                )}
-                <IconButton
-                  sx={{ p: 1.25 }}
-                  aria-label={t('editor.close')}
-                  onClick={onCloseModal}
-                >
-                  <CloseIcon />
-                </IconButton>
-              </>
-            }
-          />
-          <CardContent
-            sx={{ overflowY: 'auto', p: { xs: 1, sm: 2 }, pt: { sm: 1 } }}
-          >
-            <Box
-              sx={{
-                display: 'grid',
-                gap: 2,
-                mb: prev ? 2 : 0,
-                gridTemplateColumns: {
-                  xs: 'minmax(0, 1fr)',
-                  md:
-                    showDetails || allowUpload
-                      ? 'repeat(2, minmax(0, 1fr))'
-                      : 'minmax(0, 1fr)',
-                },
-                gridTemplateAreas: showDetails
-                  ? {
-                      xs: '"fields" "stats" "scan"',
-                      md: '"fields stats" "scan stats"',
-                    }
-                  : {
-                      xs: '"fields" "scan"',
-                      md: allowUpload ? '"fields scan"' : '"fields"',
-                    },
-              }}
-            >
-              <Box
-                sx={{
-                  gridArea: 'fields',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 1.5,
-                }}
-              >
-                <DiscSetAutocomplete
+          <div className="flex min-w-0 flex-col gap-5">
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <DiscSetSelect
                   // A scan can leave a saved disc without a set. The choice
                   // stays open until the disc is saved.
                   disabled={
@@ -496,196 +458,146 @@ export function DiscEditorBody({
                     )
                   }
                 />
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 1,
-                    flexWrap: 'wrap',
-                  }}
+              </div>
+              {allowEmpty && (
+                <Button
+                  variant="ghost"
+                  disabled={!scannedData && !disc.id && !dirty}
+                  onClick={() => canClearDisc() && clearEditor()}
+                  className="h-11"
                 >
-                  <Typography
-                    sx={{ color: 'text.secondary', flex: '1 1 5rem' }}
+                  <RotateCcwIcon />
+                  {t('editor.btnClear')}
+                </Button>
+              )}
+            </div>
+            <FilterField label={t('slot')}>
+              <fieldset aria-label={t('slot')} className="flex flex-wrap gap-1">
+                {allDiscSlotKeys.map((sk) => (
+                  <ChoiceButton
+                    key={sk}
+                    aria-label={t('slotName', { slotKey: sk })}
+                    pressed={sk === slotKey}
+                    onClick={() => setDisc({ slotKey: sk })}
+                    disabled={!!disc.id}
                   >
-                    {slotKey ? t('slotName', { slotKey }) : t('slot')}
-                  </Typography>
-                  <Box
-                    role="group"
-                    aria-label={t('slot')}
-                    sx={{
-                      display: 'flex',
-                      gap: 0.5,
-                      flex: '6 1 18rem',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    {allDiscSlotKeys.map((sk) => (
-                      <Button
-                        key={sk}
-                        aria-label={t('slotName', { slotKey: sk })}
-                        aria-pressed={sk === slotKey}
-                        color={sk === slotKey ? 'success' : 'primary'}
-                        onClick={() => setDisc({ slotKey: sk })}
-                        disabled={!!disc.id}
-                        sx={{
-                          flex: '1 0 44px',
-                          minWidth: 44,
-                          px: 0.5,
-                          ...(sk === slotKey && {
-                            '&.Mui-disabled': {
-                              bgcolor: darken(theme.palette.success.main, 0.24),
-                              color: 'common.white',
-                            },
-                          }),
-                        }}
-                      >
-                        {sk}
-                      </Button>
-                    ))}
-                  </Box>
-                </Box>
-                {showDetails && (
-                  <>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                      <DiscRarityDropdown
-                        rarity={rarity}
-                        onRarityChange={(rarity) => setDisc({ rarity })}
-                        disabled={!!disc.id}
-                      />
-                      <Box
-                        sx={{ display: 'flex', gap: 0.5, flex: '1 1 12rem' }}
-                      >
+                    {sk}
+                  </ChoiceButton>
+                ))}
+              </fieldset>
+            </FilterField>
+            {showDetails && (
+              <>
+                <div className="flex flex-wrap gap-x-6 gap-y-5">
+                  <FilterField label={t('editor.rarity')}>
+                    <GearMenu
+                      value={rarity}
+                      onSelect={(rarity) => setDisc({ rarity })}
+                      choices={allDiscRarityKeys.map((value) => ({
+                        value,
+                        label: value,
+                      }))}
+                      disabled={!!disc.id}
+                      aria-label={`${t('editor.rarity')} ${rarity}`}
+                      className="w-20"
+                    >
+                      {rarity}
+                    </GearMenu>
+                  </FilterField>
+                  <FilterField label={t('editor.level')}>
+                    <div className="flex flex-wrap gap-2">
+                      <div className="flex gap-1">
                         <Button
+                          variant="outline"
+                          size="icon"
                           aria-label={t('editor.decreaseLevel')}
                           onClick={() => setDisc({ level: level - 1 })}
                           disabled={level === 0}
-                          sx={{ minWidth: 44 }}
+                          className="pointer-coarse:size-11"
                         >
-                          -
+                          <MinusIcon />
                         </Button>
-                        <TextField
-                          label={t('editor.level')}
-                          size="small"
-                          sx={{ flex: '1 0 5rem' }}
-                          slotProps={{
-                            htmlInput: {
-                              inputMode: 'numeric',
-                              style: {
-                                textAlign: 'center',
-                                fontVariantNumeric: 'tabular-nums',
-                              },
-                            },
-                          }}
+                        <Input
+                          aria-label={t('editor.level')}
+                          inputMode="numeric"
                           value={level}
-                          onChange={(e) =>
+                          onChange={(event) =>
                             setDisc({
-                              level: Number.parseInt(e.target.value) || 0,
+                              level: Number.parseInt(event.target.value) || 0,
                             })
                           }
+                          className="w-14 text-center text-base md:text-[0.9375rem] pointer-coarse:h-11"
                         />
                         <Button
+                          variant="outline"
+                          size="icon"
                           aria-label={t('editor.increaseLevel')}
                           onClick={() => setDisc({ level: level + 1 })}
                           disabled={level === discMaxLevel[rarity]}
-                          sx={{ minWidth: 44 }}
+                          className="pointer-coarse:size-11"
                         >
-                          +
+                          <PlusIcon />
                         </Button>
-                      </Box>
-                    </Box>
-                    <Box
-                      role="group"
-                      aria-label={t('editor.level')}
-                      sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}
-                    >
-                      {range(0, discMaxLevel[rarity] / 3)
-                        .map((i) => 3 * i)
-                        .map((i) => (
-                          <Button
-                            key={i}
-                            aria-label={t('editor.setLevel', { level: i })}
-                            aria-pressed={level === i}
-                            color={level === i ? 'success' : 'primary'}
-                            onClick={() => setDisc({ level: i })}
-                            sx={{
-                              flex: '1 0 44px',
-                              minWidth: 44,
-                              px: 0.5,
-                            }}
-                          >
-                            {i}
-                          </Button>
-                        ))}
-                    </Box>
-                    <Box
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 1,
-                      }}
-                    >
-                      <Typography sx={{ color: 'text.secondary' }}>
-                        {t('mainStat')}
-                      </Typography>
-                      {disc.mainStatKey && (
-                        <>
-                          <StatDisplay statKey={disc.mainStatKey} showPercent />
-                          <Typography
-                            sx={{
-                              fontWeight: 700,
-                              fontVariantNumeric: 'tabular-nums',
-                            }}
-                          >
-                            {statValueString(
-                              getDiscMainStatVal(
-                                rarity,
-                                disc.mainStatKey,
-                                level
-                              ),
-                              disc.mainStatKey
-                            )}
-                          </Typography>
-                        </>
-                      )}
-                      <DiscMainStatGroup
-                        slotKey={slotKey}
-                        statKey={disc.mainStatKey}
-                        setStatKey={(mainStatKey) => setDisc({ mainStatKey })}
-                      />
-                    </Box>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <LocationAutocomplete
-                        aria-label={t('editor.owner')}
-                        discSlotKey={slotKey}
-                        discId={disc.id ?? ''}
-                        locKey={disc.location ?? ''}
-                        setLocKey={(charKey) => setDisc({ location: charKey })}
-                        sx={{ minWidth: 0, flexGrow: 1 }}
-                      />
-                      <Button
-                        aria-label={t('editor.lock')}
-                        aria-pressed={!!disc.lock}
-                        onClick={() => setDisc({ lock: !disc.lock })}
-                        color={disc.lock ? 'success' : 'primary'}
-                        sx={{ minWidth: 44, px: 1 }}
+                      </div>
+                      <fieldset
+                        aria-label={t('editor.level')}
+                        className="flex flex-wrap gap-1"
                       >
-                        {disc.lock ? <LockIcon /> : <LockOpenIcon />}
-                      </Button>
-                    </Box>
-                  </>
-                )}
-              </Box>
-              {showDetails && (
-                <Box
-                  sx={{
-                    gridArea: 'stats',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1,
-                    containerType: 'inline-size',
-                  }}
-                >
+                        {range(0, discMaxLevel[rarity] / 3)
+                          .map((i) => 3 * i)
+                          .map((i) => (
+                            <ChoiceButton
+                              key={i}
+                              aria-label={t('editor.setLevel', { level: i })}
+                              pressed={level === i}
+                              onClick={() => setDisc({ level: i })}
+                              className="px-0"
+                            >
+                              {i}
+                            </ChoiceButton>
+                          ))}
+                      </fieldset>
+                    </div>
+                  </FilterField>
+                </div>
+                <FilterField label={t('mainStat')}>
+                  {disc.mainStatKey && (
+                    <div className="flex items-center gap-2 font-semibold text-heading text-lg">
+                      <StatIcon statKey={disc.mainStatKey} />
+                      <span>{discStatName(disc.mainStatKey)}</span>
+                      <span className="tabular-nums">
+                        {discMainValue({
+                          rarity,
+                          mainStatKey: disc.mainStatKey,
+                          level,
+                        })}
+                      </span>
+                    </div>
+                  )}
+                  {mainStatKeys.length > 1 && (
+                    <fieldset
+                      aria-label={t('mainStat')}
+                      className="flex flex-wrap gap-1"
+                    >
+                      {mainStatKeys.map((stat) => (
+                        <ChoiceButton
+                          key={stat}
+                          pressed={disc.mainStatKey === stat}
+                          onClick={() => setDisc({ mainStatKey: stat })}
+                        >
+                          {discStatName(stat)}
+                        </ChoiceButton>
+                      ))}
+                    </fieldset>
+                  )}
+                </FilterField>
+              </>
+            )}
+          </div>
+          {showDetails && (
+            <div className="flex min-w-0 flex-col gap-5">
+              <FilterField label={t('filterSubstats')}>
+                <div className="flex w-full flex-col gap-2">
                   {[0, 1, 2, 3].map((index) => (
                     <SubstatInput
                       rarity={rarity}
@@ -695,197 +607,119 @@ export function DiscEditorBody({
                       setSubstat={setSubstat}
                     />
                   ))}
-                  {hasErrors && (
-                    <Alert
-                      variant="filled"
-                      severity="error"
-                      sx={{ whiteSpace: 'pre-line' }}
-                    >
-                      {errors.join('\n')}
-                    </Alert>
-                  )}
-                </Box>
+                </div>
+              </FilterField>
+              {hasErrors && (
+                <GearAlert tone="error" className="whitespace-pre-line">
+                  {errors.join('\n')}
+                </GearAlert>
               )}
-              {allowUpload && (
-                <Box sx={{ gridArea: 'scan' }}>
-                  <DiscScanPanel
-                    uploadLabel={t('editor.uploadBtn')}
-                    onUpload={onUpload}
-                    onDebugChange={setScanDebug}
-                    capture={capture}
-                    onToggleCapture={
-                      !isCapturing
-                        ? startCapture
-                        : hasUploads
-                          ? stopCapture
-                          : stopScanning
-                    }
-                    preview={scannedData}
-                    queueTotal={queueTotal}
-                    processedNum={processedNum}
-                    scanningNum={scanningNum}
-                    onClearQueue={stopScanning}
-                  />
-                  {scanError && (
-                    <Alert
-                      severity="error"
-                      sx={{ mt: 1 }}
-                      action={
-                        scanError === 'load' && (
-                          <Button
-                            color="inherit"
-                            size="small"
-                            startIcon={<RefreshIcon />}
-                            onClick={() => location.reload()}
-                          >
-                            {t('ui:error.reload')}
-                          </Button>
-                        )
-                      }
-                    >
-                      {t(
-                        scanError === 'load'
-                          ? 'editor.scanLoadFailed'
-                          : 'editor.scanFailed'
-                      )}
-                    </Alert>
-                  )}
-                  {!!texts?.length && (
-                    <Alert
-                      severity="warning"
-                      sx={{ mt: 1, whiteSpace: 'pre-line' }}
-                    >
-                      {texts.join('\n')}
-                    </Alert>
-                  )}
-                </Box>
-              )}
-            </Box>
-
-            {/* Duplicate/Updated/Edit UI */}
-            {prev && (
-              <Grid
-                container
-                sx={{ justifyContent: 'space-around' }}
-                spacing={1}
-              >
-                <ComparedDisc
-                  title={
-                    prevEditType === 'edit'
-                      ? t('editor.beforeEdit')
-                      : prevEditType === 'duplicate'
-                        ? t('editor.dupeDisc')
-                        : t('editor.updateDisc')
-                  }
-                  disc={prev}
-                />
-                {grmd && (
-                  <Grid
-                    size={{
-                      md: 1,
-                    }}
-                    sx={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
+              <FilterField label={t('gear.owner')}>
+                <div className="flex w-full items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <LocationAutocomplete
+                      aria-label={t('editor.owner')}
+                      discSlotKey={slotKey}
+                      discId={disc.id ?? ''}
+                      locKey={disc.location ?? ''}
+                      setLocKey={(charKey) => setDisc({ location: charKey })}
+                    />
+                  </div>
+                  <ChoiceButton
+                    aria-label={t('editor.lock')}
+                    title={t('editor.lock')}
+                    pressed={!!disc.lock}
+                    onClick={() => setDisc({ lock: !disc.lock })}
+                    className="size-10 px-0 pointer-coarse:size-11"
                   >
-                    <CardThemed bgt="light" sx={{ display: 'flex' }}>
-                      <ChevronRightIcon sx={{ fontSize: 40 }} />
-                    </CardThemed>
-                  </Grid>
-                )}
-                <ComparedDisc
-                  title={t('editor.preview')}
-                  disc={validatedDisc}
-                />
-              </Grid>
-            )}
-          </CardContent>
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 1,
-              flexShrink: 0,
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              p: { xs: 1, sm: 2 },
-              pb: 'max(8px, env(safe-area-inset-bottom))',
-              borderTop: 1,
-              borderColor: 'contentLight.main',
-              '& .MuiButton-root': { px: { xs: 1, sm: 2 } },
-              '& .MuiButton-startIcon': {
-                display: { xs: 'none', sm: 'inherit' },
-              },
-            }}
-          >
-            {!!removeId && (
-              <Button
-                startIcon={<DeleteForeverIcon />}
-                onClick={() => removeDisc(removeId)}
-                color="error"
-                sx={{ mr: 'auto' }}
-              >
-                {t('editor.delete')}
-              </Button>
-            )}
-            <Button variant="text" color="inherit" onClick={onCloseModal}>
-              {t('editor.cancel')}
-            </Button>
-            {prev && prevEditType !== 'edit' && (
-              <Button
-                startIcon={<UpdateIcon />}
-                onClick={() =>
-                  validatedDisc && updateDisc(prev.id, validatedDisc)
+                    {disc.lock ? <LockIcon /> : <LockOpenIcon />}
+                  </ChoiceButton>
+                </div>
+              </FilterField>
+            </div>
+          )}
+          {allowUpload && (
+            <div
+              className={cn(
+                'flex min-w-0 flex-col gap-2',
+                showDetails && 'lg:col-span-2'
+              )}
+            >
+              <DiscScanPanel
+                uploadLabel={t('editor.uploadBtn')}
+                onUpload={onUpload}
+                onDebugChange={setScanDebug}
+                capture={capture}
+                onToggleCapture={
+                  !isCapturing
+                    ? startCapture
+                    : hasUploads
+                      ? stopCapture
+                      : stopScanning
                 }
-                disabled={saveDisabled}
-                color="success"
-              >
-                {t('editor.btnUpdate')}
-              </Button>
-            )}
-            {prevEditType === 'edit' && prev?.id ? (
-              <Button
-                startIcon={<SaveIcon />}
-                onClick={() => updateDisc(prev.id, disc)}
-                disabled={saveDisabled}
-              >
-                {t('editor.btnSave')}
-              </Button>
-            ) : (
-              <Button
-                startIcon={<AddIcon />}
-                onClick={() => validatedDisc && addDisc(validatedDisc)}
-                disabled={saveDisabled}
-                color={prevEditType === 'duplicate' ? 'warning' : 'primary'}
-              >
-                {t('editor.btnAdd')}
-              </Button>
-            )}
-          </Box>
-          <GearMoveOutlet />
-        </CardThemed>
-      </ModalWrapper>
+                preview={scannedData}
+                queueTotal={queueTotal}
+                processedNum={processedNum}
+                scanningNum={scanningNum}
+                onClearQueue={stopScanning}
+              />
+              {scanError && (
+                <GearAlert
+                  tone="error"
+                  action={
+                    scanError === 'load' && (
+                      <Button
+                        variant="outline"
+                        onClick={() => location.reload()}
+                        className="pointer-coarse:h-11"
+                      >
+                        {t('ui:error.reload')}
+                      </Button>
+                    )
+                  }
+                >
+                  {t(
+                    scanError === 'load'
+                      ? 'editor.scanLoadFailed'
+                      : 'editor.scanFailed'
+                  )}
+                </GearAlert>
+              )}
+              {!!texts?.length && (
+                <GearAlert tone="warning" className="whitespace-pre-line">
+                  {texts.join('\n')}
+                </GearAlert>
+              )}
+            </div>
+          )}
+        </div>
+
+        {prev && (
+          <div className="mt-6 grid gap-4 border-t pt-6 sm:grid-cols-2">
+            <ComparedDisc
+              title={
+                prevEditType === 'edit'
+                  ? t('editor.beforeEdit')
+                  : prevEditType === 'duplicate'
+                    ? t('editor.dupeDisc')
+                    : t('editor.updateDisc')
+              }
+              disc={prev}
+            />
+            <ComparedDisc title={t('editor.preview')} disc={validatedDisc} />
+          </div>
+        )}
+        <GearMoveOutlet />
+      </GearDialog>
     </Suspense>
   )
 }
 
 function ComparedDisc({ title, disc }: { title: string; disc?: IDisc }) {
   return (
-    <Grid
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-      size={{ xs: 12, md: 5.5, lg: 4 }}
-    >
-      <CardThemed bgt="light">
-        <Typography
-          variant="h6"
-          sx={{ py: 1, color: 'text.secondary', textAlign: 'center' }}
-        >
-          {title}
-        </Typography>
-      </CardThemed>
+    <section>
+      <h3 className="mb-2 font-semibold text-heading">{title}</h3>
       {disc && <DiscCardObj disc={disc} />}
-    </Grid>
+    </section>
   )
 }

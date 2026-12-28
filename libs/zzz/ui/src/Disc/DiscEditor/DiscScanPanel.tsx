@@ -1,34 +1,18 @@
-import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'
-import ScreenShareIcon from '@mui/icons-material/ScreenShare'
-import StopIcon from '@mui/icons-material/Stop'
-import {
-  Alert,
-  Button,
-  CardContent,
-  Checkbox,
-  CircularProgress,
-  FormControlLabel,
-  Grid,
-  LinearProgress,
-  Skeleton,
-  Typography,
-} from '@mui/material'
-import { styled } from '@mui/system'
-import { CardThemed } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Progress } from '@zenless-companion/zzz/kit/progress'
+import { cn } from 'cn'
+import { ImageUpIcon, MonitorUpIcon, SquareIcon } from 'lucide-react'
 import type { ChangeEvent } from 'react'
-import { Suspense, useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useEffect, useRef, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { GearAlert } from '../../Components/GearAlert'
 import { ScanDebugModal } from './ScanDebugModal'
 import { ScanImagePreview } from './ScanImagePreview'
 import { ScanInfoModal } from './ScanInfoModal'
 import type { CaptureState } from './useGameCapture'
 import { CAPTURE_INTERVAL_MS } from './useGameCapture'
 import type { ScanPreview } from './useHandleScanningQueue'
-
-const InputInvis = styled('input')({
-  display: 'none',
-})
 
 function useCaptureCountdown(deadlineAt: number) {
   const [now, setNow] = useState(() => Date.now())
@@ -47,41 +31,28 @@ function useCaptureCountdown(deadlineAt: number) {
   }
 }
 
-function CaptureCountdownAlert({
-  deadlineAt,
-  hint,
-}: {
-  deadlineAt: number
-  hint: string
-}) {
+function CaptureCountdownAlert({ deadlineAt }: { deadlineAt: number }) {
+  const { t } = useTranslation('disc')
   const { progress, secondsLeft } = useCaptureCountdown(deadlineAt)
-
+  const next = t('editor.scan.next', { seconds: secondsLeft })
   return (
-    <Alert severity="info" sx={{ mt: 1 }}>
-      <Typography sx={{ mb: 1 }}>{hint}</Typography>
-      <LinearProgress variant="determinate" value={progress} />
-      <Typography variant="caption" sx={{ mt: 0.5, display: 'block' }}>
-        Next capture in {secondsLeft}s
-      </Typography>
-    </Alert>
+    <GearAlert tone="info">
+      <p>{t('editor.captureActiveHint')}</p>
+      <Progress aria-label={next} value={progress} className="my-2" />
+      <p className="text-muted-foreground text-sm">{next}</p>
+    </GearAlert>
   )
 }
 
-function CapturePausedAlert({
-  hint,
-  pausedHint,
-}: {
-  hint: string
-  pausedHint: string
-}) {
+function CapturePausedAlert() {
+  const { t } = useTranslation('disc')
   return (
-    <Alert severity="info" sx={{ mt: 1 }}>
-      <Typography sx={{ mb: 1 }}>{hint}</Typography>
-      <LinearProgress />
-      <Typography variant="caption" sx={{ mt: 0.5, display: 'block' }}>
-        {pausedHint}
-      </Typography>
-    </Alert>
+    <GearAlert tone="warning">
+      <p>{t('editor.captureActiveHint')}</p>
+      <p className="mt-1 font-medium text-heading">
+        {t('editor.capturePausedInvalid')}
+      </p>
+    </GearAlert>
   )
 }
 
@@ -111,107 +82,91 @@ export function DiscScanPanel({
   onClearQueue,
 }: DiscScanPanelProps) {
   const { t } = useTranslation('disc')
+  const fileInput = useRef<HTMLInputElement>(null)
   const isCapturing = capture !== null
 
   return (
-    <CardThemed bgt="light">
-      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Suspense fallback={<Skeleton width="100%" height={100} />}>
-          <Grid
-            container
-            spacing={1}
-            sx={{
-              alignItems: 'center',
-            }}
+    <section
+      aria-label={t('editor.scan.title')}
+      className="flex flex-col gap-3 rounded-lg bg-card p-4"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={fileInput}
+          accept="image/*"
+          id="disc-scan-file-input"
+          aria-label={uploadLabel}
+          multiple
+          type="file"
+          onChange={onUpload}
+          className="hidden"
+        />
+        <Button
+          variant="outline"
+          onClick={() => fileInput.current?.click()}
+          className="pointer-coarse:h-11"
+        >
+          <ImageUpIcon />
+          {uploadLabel}
+        </Button>
+        <Button
+          variant="outline"
+          onClick={onToggleCapture}
+          className="pointer-coarse:h-11"
+        >
+          {isCapturing ? <SquareIcon /> : <MonitorUpIcon />}
+          {t(isCapturing ? 'editor.scan.stop' : 'editor.scan.start')}
+        </Button>
+        <ScanInfoModal />
+        {shouldShowDevComponents && (
+          <label className="flex min-h-9 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              onChange={(event) => onDebugChange(event.target.checked)}
+            />
+            Capture debug images
+          </label>
+        )}
+        {shouldShowDevComponents && preview?.debugImgs && (
+          <ScanDebugModal imgs={preview.debugImgs} />
+        )}
+      </div>
+
+      {isCapturing &&
+        (typeof capture === 'number' ? (
+          <CaptureCountdownAlert deadlineAt={capture} />
+        ) : (
+          <CapturePausedAlert />
+        ))}
+
+      {preview && <ScanImagePreview preview={preview} />}
+
+      {queueTotal > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Progress
+            aria-label={t('editor.scan.progress')}
+            value={(100 * processedNum) / queueTotal}
+            className={cn(
+              scanningNum && 'animate-pulse motion-reduce:animate-none'
+            )}
+          />
+          <span className="flex-1 tabular-nums">
+            <Trans
+              t={t}
+              i18nKey="editor.scan.queue"
+              values={{ total: queueTotal }}
+              components={{ strong: <strong /> }}
+            />
+          </span>
+          <Button
+            variant="ghost"
+            onClick={onClearQueue}
+            className="pointer-coarse:h-11"
           >
-            <Grid
-              sx={{
-                flexGrow: 1,
-              }}
-            >
-              <label htmlFor="disc-scan-file-input">
-                <InputInvis
-                  accept="image/*"
-                  id="disc-scan-file-input"
-                  multiple
-                  type="file"
-                  onChange={onUpload}
-                />
-                <Button
-                  component="span"
-                  nativeButton={false}
-                  startIcon={<PhotoCameraIcon />}
-                >
-                  {uploadLabel}
-                </Button>
-              </label>
-            </Grid>
-            <Grid>
-              <Button
-                onClick={onToggleCapture}
-                startIcon={isCapturing ? <StopIcon /> : <ScreenShareIcon />}
-                color={isCapturing ? 'error' : 'primary'}
-              >
-                {isCapturing ? 'Stop Capture' : 'Capture Screen'}
-              </Button>
-            </Grid>
-            {shouldShowDevComponents && (
-              <Grid>
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      onChange={(_, checked) => onDebugChange(checked)}
-                    />
-                  }
-                  label="Capture debug images"
-                />
-              </Grid>
-            )}
-            {shouldShowDevComponents && preview?.debugImgs && (
-              <Grid>
-                <ScanDebugModal imgs={preview.debugImgs} />
-              </Grid>
-            )}
-            <Grid>
-              <ScanInfoModal />
-            </Grid>
-          </Grid>
-
-          {isCapturing &&
-            (typeof capture === 'number' ? (
-              <CaptureCountdownAlert
-                deadlineAt={capture}
-                hint={t('editor.captureActiveHint')}
-              />
-            ) : (
-              <CapturePausedAlert
-                hint={t('editor.captureActiveHint')}
-                pausedHint={t('editor.capturePausedInvalid')}
-              />
-            ))}
-
-          {preview && <ScanImagePreview preview={preview} />}
-
-          {queueTotal > 0 && (
-            <>
-              <LinearProgress
-                variant="buffer"
-                value={(100 * processedNum) / queueTotal}
-                valueBuffer={(100 * (processedNum + scanningNum)) / queueTotal}
-              />
-              <CardThemed sx={{ pl: 2, display: 'flex', alignItems: 'center' }}>
-                {!!scanningNum && <CircularProgress size="1em" />}
-                <Typography sx={{ flexGrow: 1, ml: 1 }}>
-                  Screenshots in file-queue: <b>{queueTotal}</b>
-                </Typography>
-                <Button size="small" color="error" onClick={onClearQueue}>
-                  Clear file-queue
-                </Button>
-              </CardThemed>
-            </>
-          )}
-        </Suspense>
-      </CardContent>
-    </CardThemed>
+            {t('editor.scan.clearQueue')}
+          </Button>
+        </div>
+      )}
+    </section>
   )
 }

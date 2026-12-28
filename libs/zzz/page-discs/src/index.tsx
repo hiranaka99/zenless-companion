@@ -2,17 +2,17 @@ import { useBoolState } from '@zenless-companion/common/react-util'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
+  useInventoryDiscs,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/routes'
-import ChecklistIcon from '@mui/icons-material/Checklist'
-import { Box, Button } from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@zenless-companion/zzz/ui/disc-editor'
-
+import { GearHeading } from '@zenless-companion/zzz/ui/inventory-grid'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectionBar } from './SelectionBar'
@@ -29,6 +29,7 @@ export default function PageDiscs() {
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
+  const hasDiscs = !!useInventoryDiscs().length
   const { t } = useTranslation('disc')
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(noDiscs)
@@ -67,14 +68,7 @@ export default function PageDiscs() {
 
   return (
     <DiscEditorSnackbarProvider>
-      <Box
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1,
-          mb: 1,
-        }}
-      >
+      <div className="flex flex-col gap-3">
         <Suspense fallback={false}>
           {!locked && (
             <DiscEditor
@@ -91,25 +85,40 @@ export default function PageDiscs() {
         <Suspense fallback={false}>
           {showDup && <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />}
         </Suspense>
+        <GearHeading page="discs">
+          {hasDiscs && (
+            <>
+              <Button
+                variant="ghost"
+                onClick={onShowDup}
+                className="pointer-coarse:h-11"
+              >
+                {t('duplicates')}
+              </Button>
+              <Button
+                variant={selecting ? 'outline' : 'ghost'}
+                aria-pressed={selecting}
+                onClick={() => {
+                  setSelecting(!selecting)
+                  setSelected(noDiscs)
+                }}
+                className="pointer-coarse:h-11"
+              >
+                {t('selection.start')}
+              </Button>
+              <Button
+                disabled={locked}
+                onClick={onAddNew}
+                className="pointer-coarse:h-11"
+              >
+                {t('addDisc')}
+              </Button>
+            </>
+          )}
+        </GearHeading>
         <DiscInventory
           onAdd={onAddNew}
           onEdit={onEdit}
-          onShowDup={onShowDup}
-          actions={
-            <Button
-              size="small"
-              color="secondary"
-              variant={selecting ? 'outlined' : 'text'}
-              aria-pressed={selecting}
-              onClick={() => {
-                setSelecting(!selecting)
-                setSelected(noDiscs)
-              }}
-              startIcon={<ChecklistIcon />}
-            >
-              {t('selection.start')}
-            </Button>
-          }
           selection={selecting ? { ids: selected, onSelect } : undefined}
           selectionBar={
             selecting && (
@@ -120,7 +129,7 @@ export default function PageDiscs() {
             )
           }
         />
-      </Box>
+      </div>
     </DiscEditorSnackbarProvider>
   )
 }

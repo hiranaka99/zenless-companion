@@ -1,4 +1,3 @@
-import { SortByButton } from '@zenless-companion/common/ui'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSetKeys } from '@zenless-companion/zzz/consts'
 import {
@@ -13,6 +12,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { SortControl } from '../Components/SortControl'
 
 /** Compares discs in the chosen order. */
 export function useDiscSort({
@@ -49,18 +49,13 @@ export function useDiscSort({
   }, [sortType, ascending, setOrder])
 }
 
-/** Changes the order that the Discs page and the swap dialog share. */
-export function DiscSortButton({ compact = false }: { compact?: boolean }) {
-  const { t } = useTranslation('disc')
+/** The order that the Discs page and the swap dialog share. */
+export function DiscSortButton() {
   const { database } = useDatabaseContext()
   const { sortType, ascending } = useDisplayDisc()
   return (
-    <SortByButton
-      aria-label={t('sortBy')}
-      size="small"
-      compact={compact}
-      focusMenu
-      sortKeys={[...discSortKeys]}
+    <SortControl
+      sortKeys={discSortKeys}
       value={sortType}
       onChange={(sortType) => database.displayDisc.set({ sortType })}
       ascending={ascending}

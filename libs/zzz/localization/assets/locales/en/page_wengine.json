@@ -64,7 +64,6 @@
     "edit": "Edit W-Engine",
     "invalidLevel": "Enter a whole number from 1 to {{maxLevel}}.",
     "lock": "Lock W-Engine",
-    "mainStats": "Main stats",
     "owner": "W-Engine owner",
     "save": "Save"
   },
@@ -74,8 +73,7 @@
   "restoreScope": "All W-Engines are hidden. Turn on either option above or choose an agent below.",
   "subheadings": {
     "rank": "Rank",
-    "agents": "Agents",
-    "inventory": "Inventory"
+    "agents": "Agents"
   },
   "card": {
     "level": "Lv.{{value}}",

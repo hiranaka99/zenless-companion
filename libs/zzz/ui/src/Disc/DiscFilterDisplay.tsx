@@ -1,22 +1,4 @@
-import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
-import LockIcon from '@mui/icons-material/Lock'
-import LockOpenIcon from '@mui/icons-material/LockOpen'
-import PersonSearchIcon from '@mui/icons-material/PersonSearch'
-import {
-  alpha,
-  Box,
-  Button,
-  Card,
-  Chip,
-  Divider,
-  darken,
-  Grid,
-  ToggleButton,
-  Typography,
-} from '@mui/material'
-import Stack from '@mui/system/Stack'
-import { SolidToggleButtonGroup } from '@zenless-companion/common/ui'
-import { bulkCatTotal, handleMultiSelect } from '@zenless-companion/common/util'
+import { bulkCatTotal } from '@zenless-companion/common/util'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   allDiscMainStatKeys,
@@ -28,27 +10,30 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import type { DiscFilterOption } from '@zenless-companion/zzz/util'
+import { LockIcon, LockOpenIcon } from 'lucide-react'
 import { memo, Suspense, useMemo } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { LocationFilterMultiAutocomplete } from '../Character/LocationFilterMultiAutocomplete'
+import {
+  FilterField,
+  FilterSwitch,
+  FilterToggles,
+} from '../Components/FilterToggles'
 import { LevelRangeSlider } from '../Components/LevelRangeSlider'
-import { DiscSlotToggle } from '../toggles'
-import { DiscSetMultiAutocomplete } from './DiscSetAutocomplete'
-import { StatMultiAutocomplete } from './StatMultiAutocomplete'
+import { DiscSetFilter, FilterPopover } from './DiscSetPicker'
+import { discStatName } from './discStats'
 
 const lockedValues = ['locked', 'unlocked'] as const
-
-const rarityHandler = handleMultiSelect([...allDiscRarityKeys])
-const lineHandler = handleMultiSelect([1, 2, 3, 4])
-const lockedHandler = handleMultiSelect([...lockedValues])
+const lineValues = [1, 2, 3, 4] as const
 
 interface DiscFilterPanelProps {
   filterOption: DiscFilterOption
   filterOptionDispatch: (option: Partial<DiscFilterOption>) => void
   filteredIds: string[]
+  /** All discs are for one slot. */
   disableSlotFilter?: boolean
-  /** 1 stacks every group in one column, e.g. inside a narrow drawer */
-  columns?: 1 | 2
+  /** Leaves out the slot, set and main stat, which are next to the panel. */
+  barFilters?: boolean
 }
 
 /**
@@ -134,23 +119,63 @@ export function DiscFilterPanel({
   return <DiscFilterControls {...props} totals={totals} />
 }
 
+type Totals = ReturnType<typeof useDiscFilterTotals>
+type FilterControlProps = Pick<
+  DiscFilterPanelProps,
+  'filterOption' | 'filterOptionDispatch'
+> & { totals?: Totals }
+
+export function DiscSlotFilter({
+  filterOption,
+  filterOptionDispatch,
+  totals,
+}: FilterControlProps) {
+  const { t } = useTranslation('disc')
+  return (
+    <FilterToggles
+      label={t('slot')}
+      keys={allDiscSlotKeys}
+      value={filterOption.slotKeys}
+      onChange={(slotKeys) => filterOptionDispatch({ slotKeys })}
+      totals={totals?.['slotTotal']}
+      itemLabel={totals ? undefined : (slotKey) => t('slotName', { slotKey })}
+    >
+      {(slotKey) => slotKey}
+    </FilterToggles>
+  )
+}
+
+export function DiscMainStatFilter({
+  filterOption,
+  filterOptionDispatch,
+  totals,
+}: FilterControlProps) {
+  const { t } = useTranslation('disc')
+  return (
+    <FilterToggles
+      offWhenEmpty
+      label={t('autocompleteLabels.mainStats')}
+      keys={allDiscMainStatKeys}
+      value={filterOption.mainStatKeys}
+      onChange={(mainStatKeys) => filterOptionDispatch({ mainStatKeys })}
+      totals={totals?.['mainStatTotal']}
+    >
+      {discStatName}
+    </FilterToggles>
+  )
+}
+
 export const DiscFilterControls = memo(function DiscFilterControls({
   filterOption,
   filterOptionDispatch,
   disableSlotFilter = false,
-  columns = 2,
+  barFilters = false,
   totals,
-}: Omit<DiscFilterPanelProps, 'filteredIds'> & {
-  totals: ReturnType<typeof useDiscFilterTotals>
-}) {
+}: Omit<DiscFilterPanelProps, 'filteredIds'> & { totals: Totals }) {
   const { t } = useTranslation(['disc', 'ui'])
-  const groupSize = { xs: 12, md: columns === 1 ? 12 : 6 }
-
   const {
     discSetKeys,
-    mainStatKeys,
     rarity,
-    slotKeys,
     levelLow,
     levelHigh,
     substats,
@@ -160,246 +185,127 @@ export const DiscFilterControls = memo(function DiscFilterControls({
     locked,
     lines,
   } = filterOption
-
-  const {
-    rarityTotal,
-    slotTotal,
-    lockedTotal,
-    linesTotal,
-    equippedTotal,
-    setTotal,
-    mainStatTotal,
-    subStatTotal,
-    locationTotal,
-  } = totals
+  const { equippedTotal } = totals
+  const control = { filterOption, filterOptionDispatch, totals }
   return (
-    <Box
-      sx={(theme) => ({
-        '& .MuiToggleButtonGroup-root .MuiToggleButton-root.Mui-selected, & .MuiButton-contained.MuiButton-colorSuccess':
-          {
-            bgcolor: darken(theme.palette.success.main, 0.24),
-            color: 'common.white',
-            '&:hover': { bgcolor: darken(theme.palette.success.main, 0.34) },
-          },
-        '& .MuiToggleButton-root .MuiChip-root, & .MuiButton-root .MuiChip-root':
-          {
-            bgcolor: alpha(theme.palette.common.black, 0.2),
-            color: 'common.white',
-            height: 'auto',
-            minHeight: 24,
-            '& .MuiChip-label': {
-              whiteSpace: 'normal',
-              overflowWrap: 'anywhere',
-              px: 0.5,
-            },
-          },
-      })}
-    >
-      <Grid container spacing={1}>
-        <Grid
-          size={groupSize}
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
-          <Trans t={t} i18nKey="subheadings.general" />
-          <Stack spacing={1}>
-            <Divider sx={{ bgcolor: 'contentNormal.light' }} />
-            <Typography variant="body2" color="textSecondary">
-              {t('inventory.level')}
-            </Typography>
-            <Card>
-              <LevelRangeSlider
-                gear="disc"
-                low={levelLow}
-                high={levelHigh}
-                onChange={(levelLow, levelHigh) =>
-                  filterOptionDispatch({ levelLow, levelHigh })
-                }
-              />
-            </Card>
-            <SolidToggleButtonGroup fullWidth value={rarity} size="small">
-              {allDiscRarityKeys.map((rarityKey) => (
-                <ToggleButton
-                  key={rarityKey}
-                  sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}
-                  value={rarityKey}
-                  onClick={() =>
-                    filterOptionDispatch({
-                      rarity: rarityHandler(rarity, rarityKey),
-                    })
-                  }
-                >
-                  {rarityKey}
-                  <Chip label={rarityTotal[rarityKey]} size="small" />
-                </ToggleButton>
-              ))}
-            </SolidToggleButtonGroup>
-            <SolidToggleButtonGroup fullWidth value={lines} size="small">
-              {[1, 2, 3, 4].map((line) => (
-                <ToggleButton
-                  key={line}
-                  sx={{
-                    flexDirection: { xs: 'column', sm: 'row' },
-                    gap: { xs: 0.25, sm: 1 },
-                    flexWrap: 'wrap',
-                  }}
-                  value={line}
-                  onClick={() =>
-                    filterOptionDispatch({
-                      lines: lineHandler(lines, line) as Array<1 | 2 | 3 | 4>,
-                    })
-                  }
-                >
-                  <Box
-                    sx={{
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {t('sub', { count: line })}
-                  </Box>
-                  <Chip label={linesTotal[line]} size="small" />
-                </ToggleButton>
-              ))}
-            </SolidToggleButtonGroup>
-            <Typography variant="body2" color="textSecondary">
-              {t('slot')}
-            </Typography>
-            <DiscSlotToggle
-              aria-label={t('slot')}
-              disabled={disableSlotFilter}
-              onChange={(slotKeys: DiscSlotKey[]) =>
-                filterOptionDispatch({ slotKeys })
-              }
-              totals={slotTotal}
-              value={slotKeys}
-            />
-          </Stack>
-          <Stack
-            spacing={1.5}
-            sx={{
-              pt: 1.5,
-            }}
+    <div className="flex flex-col gap-5">
+      {!barFilters && (
+        <>
+          {!disableSlotFilter && (
+            <FilterField label={t('slot')}>
+              <DiscSlotFilter {...control} />
+            </FilterField>
+          )}
+          <FilterPopover
+            label={t('autocompleteLabels.sets')}
+            activeCount={discSetKeys.length}
           >
-            <DiscSetMultiAutocomplete
-              totals={setTotal}
+            <DiscSetFilter
+              totals={totals['setTotal']}
               discSetKeys={discSetKeys}
               setDiscSetKeys={(discSetKeys) =>
                 filterOptionDispatch({ discSetKeys })
               }
             />
-            <StatMultiAutocomplete
-              label={t('autocompleteLabels.mainStats')}
-              allKeys={allDiscMainStatKeys}
-              totals={mainStatTotal}
-              valueKeys={mainStatKeys}
-              onChange={(mainStatKeys) =>
-                filterOptionDispatch({ mainStatKeys })
-              }
-            />
-            <StatMultiAutocomplete
-              label={t('autocompleteLabels.substats')}
-              fullWidth
-              totals={subStatTotal}
-              valueKeys={substats}
-              onChange={(substats) => filterOptionDispatch({ substats })}
-              allKeys={allDiscSubStatKeys}
-            />
-          </Stack>
-        </Grid>
-        <Grid
-          size={groupSize}
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1,
-          }}
+          </FilterPopover>
+          <FilterField label={t('mainStat')}>
+            <DiscMainStatFilter {...control} />
+          </FilterField>
+        </>
+      )}
+      <FilterField label={t('filterSubstats')}>
+        <FilterToggles
+          offWhenEmpty
+          label={t('autocompleteLabels.substats')}
+          keys={allDiscSubStatKeys}
+          value={substats}
+          onChange={(substats) => filterOptionDispatch({ substats })}
+          totals={totals['subStatTotal']}
         >
-          <Box>
-            <Trans t={t} i18nKey="subheadings.inventory" />
-            <Stack spacing={1}>
-              <Divider sx={{ bgcolor: 'contentNormal.light' }} />
-              <SolidToggleButtonGroup fullWidth value={locked} size="small">
-                {lockedValues.map((v, i) => (
-                  <ToggleButton
-                    key={v}
-                    value={v}
-                    sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}
-                    onClick={() =>
-                      filterOptionDispatch({ locked: lockedHandler(locked, v) })
-                    }
-                  >
-                    {i ? <LockOpenIcon /> : <LockIcon />}
-                    <Trans i18nKey={`ui:${v}`} t={t} />
-                    <Box sx={{ flexBasis: { xs: '100%', sm: 'auto' } }}>
-                      <Chip
-                        label={lockedTotal[i ? 'unlocked' : 'locked']}
-                        size="small"
-                      />
-                    </Box>
-                  </ToggleButton>
-                ))}
-              </SolidToggleButtonGroup>
-              <Button
-                startIcon={<BusinessCenterIcon />}
-                aria-pressed={showInventory}
-                color={showInventory ? 'success' : 'secondary'}
-                onClick={() =>
-                  filterOptionDispatch({ showInventory: !showInventory })
-                }
-              >
-                {t('unequippedDiscs')}{' '}
-                <Chip
-                  sx={{ ml: 1 }}
-                  label={equippedTotal['unequipped']}
-                  size="small"
-                />
-              </Button>
-              <Button
-                startIcon={<PersonSearchIcon />}
-                aria-pressed={showEquipped}
-                color={showEquipped ? 'success' : 'secondary'}
-                onClick={() =>
-                  filterOptionDispatch({
-                    showEquipped: !showEquipped,
-                    locations: [],
-                  })
-                }
-              >
-                {t('equippedDiscs')}{' '}
-                <Chip
-                  sx={{ ml: 1 }}
-                  label={equippedTotal['equipped']}
-                  size="small"
-                />
-              </Button>
-            </Stack>
-            <Stack
-              spacing={1.5}
-              sx={{
-                pt: 1.5,
-              }}
-            >
-              <Suspense fallback={null}>
-                <LocationFilterMultiAutocomplete
-                  totals={locationTotal}
-                  locations={showEquipped ? [] : locations}
-                  setLocations={(locations) =>
-                    filterOptionDispatch({
-                      locations,
-                      showEquipped: locations.length === 0,
-                    })
-                  }
-                />
-                <Typography variant="body2" color="textSecondary">
-                  {t('inventory.chooseOwners')}
-                </Typography>
-              </Suspense>
-            </Stack>
-          </Box>
-        </Grid>
-      </Grid>
-    </Box>
+          {discStatName}
+        </FilterToggles>
+      </FilterField>
+      <FilterField label={t('inventory.level')}>
+        <LevelRangeSlider
+          gear="disc"
+          low={levelLow}
+          high={levelHigh}
+          onChange={(levelLow, levelHigh) =>
+            filterOptionDispatch({ levelLow, levelHigh })
+          }
+        />
+      </FilterField>
+      <FilterField label={t('rank')}>
+        <FilterToggles
+          label={t('rank')}
+          keys={allDiscRarityKeys}
+          value={rarity}
+          onChange={(rarity) => filterOptionDispatch({ rarity })}
+          totals={totals['rarityTotal']}
+        >
+          {(key) => key}
+        </FilterToggles>
+      </FilterField>
+      <FilterField label={t('gear.lines')}>
+        <FilterToggles
+          label={t('gear.lines')}
+          keys={lineValues}
+          value={lines}
+          onChange={(lines) => filterOptionDispatch({ lines })}
+          totals={totals['linesTotal']}
+        >
+          {(key) => key}
+        </FilterToggles>
+      </FilterField>
+      <FilterField label={t('gear.lock')}>
+        <FilterToggles
+          label={t('gear.lock')}
+          keys={lockedValues}
+          value={locked}
+          onChange={(locked) => filterOptionDispatch({ locked })}
+          totals={totals['lockedTotal']}
+        >
+          {(key) => (
+            <>
+              {key === 'locked' ? <LockIcon /> : <LockOpenIcon />}
+              {t(`ui:${key}`)}
+            </>
+          )}
+        </FilterToggles>
+      </FilterField>
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <FilterSwitch
+          checked={showInventory}
+          onChange={(showInventory) => filterOptionDispatch({ showInventory })}
+          total={equippedTotal['unequipped']}
+        >
+          {t('unequippedDiscs')}
+        </FilterSwitch>
+        <FilterSwitch
+          checked={showEquipped}
+          onChange={(showEquipped) =>
+            filterOptionDispatch({ showEquipped, locations: [] })
+          }
+          total={equippedTotal['equipped']}
+        >
+          {t('equippedDiscs')}
+        </FilterSwitch>
+        <Suspense fallback={null}>
+          <LocationFilterMultiAutocomplete
+            totals={totals['locationTotal']}
+            locations={showEquipped ? [] : locations}
+            setLocations={(locations) =>
+              filterOptionDispatch({
+                locations,
+                showEquipped: locations.length === 0,
+              })
+            }
+          />
+          <p className="text-muted-foreground text-sm">
+            {t('inventory.chooseOwners')}
+          </p>
+        </Suspense>
+      </div>
+    </div>
   )
 })

@@ -1,34 +1,29 @@
-import { visuallyHidden } from '@mui/utils'
-import { statValueString } from '@zenless-companion/common/util'
-import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import type { DiscRarityKey, LocationKey } from '@zenless-companion/zzz/consts'
-import {
-  getDiscMainStatVal,
-  getDiscSubStatBaseVal,
-  rarityColor,
-  statKeyTextMap,
-} from '@zenless-companion/zzz/consts'
+import { discCase, discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import type { LocationKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useDisc } from '@zenless-companion/zzz/db-ui'
-import type { ISubstat } from '@zenless-companion/zzz/schema'
+import { cn } from 'cn'
 import { memo } from 'react'
-import { StatDisplay } from '../Character/StatDisplay'
-import { InventoryActions } from '../Components/InventoryActions'
+import {
+  DISC_ROW_CARD_HEIGHT_PX,
+  GearArt,
+  GearFace,
+  rankText,
+  StatName,
+} from '../Components/GearCard'
+import {
+  InventoryActions,
+  InventoryButtons,
+  InventoryOwner,
+} from '../Components/InventoryActions'
 import { DiscSetTooltipContent } from '../GameTooltip/DiscSetTooltip'
+import { DiscStats } from './DiscFace'
 import type { DiscInventoryLabels } from './DiscTrans'
+import { discMainValue } from './discStats'
 
-export { DISC_ROW_CARD_HEIGHT_PX } from '../Components/InventoryStyles'
+export { DISC_ROW_CARD_HEIGHT_PX }
 
-export const DiscRowCard = memo(function DiscRowCard({
-  disc,
-  imagePriority,
-  locked,
-  onEdit,
-  onMove,
-  labels,
-  selected = false,
-  onSelect,
-}: {
+type DiscRowProps = {
   disc: ICachedDisc
   locked: boolean
   imagePriority?: 'high' | 'auto'
@@ -38,111 +33,155 @@ export const DiscRowCard = memo(function DiscRowCard({
   selected?: boolean
   /** Shows a checkbox to select the disc */
   onSelect?: (id: string, selected: boolean) => void
-}) {
+}
+
+function useDiscActions({
+  disc: { id, slotKey, location, lock },
+  locked,
+  onEdit,
+  onMove,
+  labels,
+}: DiscRowProps) {
   const { database } = useDatabaseContext()
-  const discId = disc.id
-  const { slotKey, setKey, rarity, level, mainStatKey, substats, location } =
-    disc
-  const slot = labels.slots[slotKey]
+  return {
+    owner: {
+      inventoryLocked: locked,
+      discId: id,
+      discSlotKey: slotKey,
+      location,
+      locationLabel: `${labels.location} ${labels.slots[slotKey]}`,
+      setLocation: (location: LocationKey) => onMove(id, location),
+    },
+    buttons: {
+      inventoryLocked: locked,
+      lock,
+      onLockToggle: () => database.discs.set(id, { lock: !lock }),
+      onEdit: onEdit && (() => onEdit(id)),
+      labels,
+    },
+  }
+}
+
+function SelectDisc({
+  disc,
+  labels,
+  selected = false,
+  onSelect,
+}: DiscRowProps) {
+  if (!onSelect) return null
+  const { id, setKey, slotKey, level } = disc
+  return (
+    <label className="flex size-9 shrink-0 cursor-pointer items-center justify-center pointer-coarse:size-11">
+      <input
+        type="checkbox"
+        aria-label={`${labels.select} ${labels.names[setKey]} ${labels.slots[slotKey]}, ${labels.level} ${level}`}
+        checked={selected}
+        onChange={(event) => onSelect(id, event.target.checked)}
+        className="size-5 cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      />
+    </label>
+  )
+}
+
+const nameButton =
+  'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+
+export const DiscRowCard = memo(function DiscRowCard(props: DiscRowProps) {
+  const { disc, imagePriority, labels, selected } = props
+  const { slotKey, setKey, rarity, level, mainStatKey } = disc
+  const { owner, buttons } = useDiscActions(props)
   return (
     <div
-      className={`inventory-card disc-row ${rarityColor[rarity]}${selected ? ' selected' : ''}`}
+      style={{ height: DISC_ROW_CARD_HEIGHT_PX }}
+      className={cn(
+        'disc-row flex flex-col rounded-lg bg-card p-3 pb-1.5 text-card-foreground',
+        selected && 'ring-2 ring-primary'
+      )}
     >
-      <div className="art">
-        <img
-          alt=""
-          src={discDefIcon(setKey)}
-          loading={imagePriority ? 'eager' : 'lazy'}
-          fetchPriority={imagePriority}
-          decoding="async"
-        />
-        <span className="level">
-          <span style={visuallyHidden}>{labels.level} </span>
-          {level}
-        </span>
-      </div>
-      <div className="details">
-        <button type="button" className="name" data-inventory-tooltip={discId}>
-          <strong className="rank">
-            <span style={visuallyHidden}>{labels.rank} </span>
-            {rarity}
-          </strong>
-          <span>{labels.names[setKey]}</span>
-          <small>{slot}</small>
-        </button>
-        <div className="main">
-          <StatDisplay statKey={mainStatKey} />
-          <span>
-            {statValueString(
-              getDiscMainStatVal(rarity, mainStatKey, level),
-              mainStatKey
-            )}
-          </span>
-        </div>
-      </div>
-      <dl className="substats">
-        {substats.map(
-          (substat) =>
-            substat.key && (
-              <SubstatCell
-                key={substat.key}
-                substat={substat}
-                rarity={rarity}
-              />
-            )
-        )}
-      </dl>
-      <InventoryActions
-        inventoryLocked={locked}
-        discId={discId}
-        discSlotKey={slotKey}
-        location={location}
-        locationLabel={`${labels.location} ${slot}`}
-        setLocation={(location) => onMove(discId, location)}
-        lock={disc.lock}
-        onLockToggle={() => database.discs.set(discId, { lock: !disc.lock })}
-        onEdit={onEdit && (() => onEdit(discId))}
-        labels={labels}
+      <GearFace
+        art={{ src: discCase(setKey, rarity), imagePriority }}
+        level={level}
+        levelLabel={labels.level}
+        name={
+          <button
+            type="button"
+            data-inventory-tooltip={disc.id}
+            className={cn('line-clamp-2', nameButton)}
+          >
+            <span className="sr-only">
+              {labels.rank} {rarity}
+            </span>{' '}
+            {labels.names[setKey]}
+          </button>
+        }
+        meta={labels.slots[slotKey]}
+        mainStatKey={mainStatKey}
+        mainValue={discMainValue(disc)}
       >
-        {onSelect && (
-          <label className="select">
-            <input
-              type="checkbox"
-              aria-label={`${labels.select} ${labels.names[setKey]} ${slot}, ${labels.level} ${level}`}
-              checked={selected}
-              onChange={(event) => onSelect(discId, event.target.checked)}
-            />
-          </label>
-        )}
+        <DiscStats disc={disc} />
+      </GearFace>
+      <InventoryActions {...owner} {...buttons}>
+        <SelectDisc {...props} />
       </InventoryActions>
     </div>
   )
 })
 
-function SubstatCell({
-  substat,
-  rarity,
-}: {
-  substat: ISubstat
-  rarity: DiscRarityKey
-}) {
-  const { key, upgrades } = substat
-  if (!upgrades || !key) return null
-  const displayValue = statValueString(
-    getDiscSubStatBaseVal(key, rarity) * upgrades,
-    key
-  )
+export const discTableColumns =
+  'grid gap-x-3 grid-cols-[minmax(13.5rem,1fr)_2.5rem_3.5rem_minmax(11.5rem,0.8fr)_minmax(35rem,3fr)_9.5rem_4.75rem] pointer-coarse:grid-cols-[minmax(13.5rem,1fr)_2.5rem_3.5rem_minmax(11.5rem,0.8fr)_minmax(35rem,3fr)_9.5rem_5.75rem]'
 
+/** The cells for one disc in the table. */
+export const DiscTableRow = memo(function DiscTableRow(props: DiscRowProps) {
+  const { disc, imagePriority, labels } = props
+  const { slotKey, setKey, rarity, level, mainStatKey } = disc
+  const { owner, buttons } = useDiscActions(props)
   return (
-    <div>
-      <dt title={statKeyTextMap[key]}>{statKeyTextMap[key] ?? key}</dt>
-      <dd>
-        {displayValue}
-        {upgrades > 1 && <span className="upgrades">+{upgrades - 1}</span>}
-      </dd>
-    </div>
+    <>
+      <td className="flex min-w-0 items-center gap-2">
+        <SelectDisc {...props} />
+        <GearArt
+          src={discDefIcon(setKey)}
+          imagePriority={imagePriority}
+          size="row"
+        />
+        <span className={cn('w-3 font-semibold', rankText[rarity])}>
+          <span className="sr-only">{labels.rank} </span>
+          {rarity}
+        </span>
+        <button
+          type="button"
+          data-inventory-tooltip={disc.id}
+          className={cn(
+            'min-w-0 truncate font-medium text-heading',
+            nameButton
+          )}
+        >
+          {labels.names[setKey]}
+        </button>
+      </td>
+      <td>{slotKey}</td>
+      <td>{level}</td>
+      <td className="flex min-w-0 justify-between gap-2">
+        <StatName statKey={mainStatKey} />
+        <span className="font-semibold text-heading">
+          {discMainValue(disc)}
+        </span>
+      </td>
+      <td>
+        <DiscStats
+          disc={disc}
+          className="min-h-0 grid-cols-4 gap-x-3 text-[0.8125rem] leading-normal"
+        />
+      </td>
+      <td>
+        <InventoryOwner {...owner} />
+      </td>
+      <td className="flex">
+        <InventoryButtons {...buttons} />
+      </td>
+    </>
   )
-}
+})
 
 export function DiscRowTooltip({ id }: { id: string }) {
   const item = useDisc(id)

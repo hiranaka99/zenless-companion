@@ -1,82 +1,53 @@
-import InfoIcon from '@mui/icons-material/Info'
-import {
-  Alert,
-  Box,
-  Button,
-  CardContent,
-  CardHeader,
-  Divider,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
 import { useBoolState } from '@zenless-companion/common/react-util'
-import { CardThemed, ModalWrapper } from '@zenless-companion/common/ui'
-import { Suspense } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { Trans, useTranslation } from 'react-i18next'
+import { GearDialog } from '../../Components/GearDialog'
 import card from './card-sc.png'
 import full from './full-sc.png'
+
 export function ScanInfoModal() {
   const { t } = useTranslation('disc', { keyPrefix: 'editor.scanInfo' })
   const [show, onOpen, onClose] = useBoolState()
   return (
     <>
-      <Button color="info" onClick={onOpen} aria-label={t('title')}>
-        <InfoIcon />
-      </Button>
-      <ModalWrapper
-        open={show}
-        onClose={onClose}
-        containerProps={{ maxWidth: 'sm', 'aria-label': t('title') }}
+      <Button
+        variant="link"
+        onClick={onOpen}
+        className="px-0 pointer-coarse:h-11"
       >
-        <CardThemed>
-          <CardHeader title={t('title')} />
-          <Divider />
-          <CardContent>
-            <Suspense
-              fallback={
-                <Skeleton variant="rectangular" width="100%" height={1000} />
-              }
-            >
-              <Stack spacing={1}>
-                <Alert severity="info">{t('language')}</Alert>
-                <Typography>
-                  <Trans t={t} i18nKey="full" />
-                </Typography>
-                <Box>
-                  <Box
-                    component="img"
-                    loading="lazy"
-                    decoding="async"
-                    src={full}
-                    alt={t('fullAlt')}
-                    sx={{
-                      aspectRatio: '1924 / 1081',
-                      height: '300px',
-                    }}
-                  />
-                </Box>
-                <Typography>
-                  <Trans t={t} i18nKey="crop" />
-                </Typography>
-                <Box>
-                  <Box
-                    component="img"
-                    loading="lazy"
-                    decoding="async"
-                    src={card}
-                    alt={t('cropAlt')}
-                    sx={{
-                      aspectRatio: '481 / 863',
-                      height: '400px',
-                    }}
-                  />
-                </Box>
-              </Stack>
-            </Suspense>
-          </CardContent>
-        </CardThemed>
-      </ModalWrapper>
+        {t('title')}
+      </Button>
+      {show && (
+        <GearDialog
+          title={t('title')}
+          onClose={onClose}
+          className="sm:max-w-2xl"
+        >
+          <div className="flex flex-col items-start gap-4">
+            <p className="font-medium text-heading">{t('language')}</p>
+            <p>
+              <Trans t={t} i18nKey="full" />
+            </p>
+            <img
+              loading="lazy"
+              decoding="async"
+              src={full}
+              alt={t('fullAlt')}
+              className="aspect-[1924/1081] w-full max-w-xl rounded-md"
+            />
+            <p>
+              <Trans t={t} i18nKey="crop" />
+            </p>
+            <img
+              loading="lazy"
+              decoding="async"
+              src={card}
+              alt={t('cropAlt')}
+              className="aspect-[481/863] h-96 rounded-md"
+            />
+          </div>
+        </GearDialog>
+      )}
     </>
   )
 }

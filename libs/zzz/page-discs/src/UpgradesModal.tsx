@@ -1,7 +1,3 @@
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import UpgradeIcon from '@mui/icons-material/Upgrade'
-import { Box, Button, Stack, Typography } from '@mui/material'
 import { defaultTeam } from '@zenless-companion/zzz/db'
 import { useTeam } from '@zenless-companion/zzz/db-ui'
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
@@ -20,6 +16,7 @@ import {
   useAgentChecks,
   useUpgradeWork,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   canBeat,
   compareUpgrades,
@@ -27,6 +24,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { memo, Suspense, useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -42,14 +40,14 @@ export function UpgradesModal({
 }) {
   const { t } = useTranslation('upgrades')
   return (
-    <DiscListModal title={t('title')} icon={<UpgradeIcon />} onClose={onHide}>
-      <Stack spacing={1}>
-        <Typography>{t('agents.intro')}</Typography>
+    <DiscListModal title={t('title')} onClose={onHide}>
+      <div className="flex flex-col gap-3">
+        <p>{t('agents.intro')}</p>
         <UpgradeMethod />
         <ValidatedTeams>
           <Results discIds={discIds} />
         </ValidatedTeams>
-      </Stack>
+      </div>
     </DiscListModal>
   )
 }
@@ -139,14 +137,14 @@ function Results({ discIds }: { discIds: readonly string[] }) {
         )}
       </UpgradeResults>
       {done && hidden > 0 && (
-        <Typography variant="body2" color="textSecondary">
+        <p className="text-muted-foreground text-sm">
           <Trans
             t={t}
             i18nKey="agents.notListed"
             count={hidden}
             components={{ strong: <strong /> }}
           />
-        </Typography>
+        </p>
       )}
     </>
   )
@@ -171,18 +169,16 @@ function LeftOut(
     ])
   if (!notes.length) return null
   return (
-    <Box role="group" aria-labelledby={titleId}>
-      <Typography id={titleId} variant="body2" sx={{ fontWeight: 700 }}>
+    <fieldset aria-labelledby={titleId} className="text-sm">
+      <p id={titleId} className="font-semibold text-heading">
         {t('agents.leftOut')}
-      </Typography>
-      <Box component="ul" sx={{ m: 0, pl: 2.5, color: 'text.secondary' }}>
+      </p>
+      <ul className="list-disc pl-5 text-muted-foreground">
         {notes.map(([reason, agents]) => (
-          <Typography key={reason} component="li" variant="body2">
-            {t(`agents.${reason}`, { agents })}
-          </Typography>
+          <li key={reason}>{t(`agents.${reason}`, { agents })}</li>
         ))}
-      </Box>
-    </Box>
+      </ul>
+    </fieldset>
   )
 }
 
@@ -201,10 +197,8 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
       unit={targetUnit(agent.target)}
       agent={names[key]}
       target={
-        <Box sx={{ typography: 'body2' }}>
-          <Box component="span" sx={{ color: 'text.secondary' }}>
-            {t('row.target')}{' '}
-          </Box>
+        <div className="text-sm">
+          <span className="text-muted-foreground">{t('row.target')} </span>
           <Suspense fallback="…">
             <AgentTargetProvider agent={agent}>
               <OptTargetLabel target={agent.target} inline />
@@ -212,43 +206,31 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
           </Suspense>
           {' · '}
           <TargetMetric target={agent.target} />
-        </Box>
+        </div>
       }
       action={
         <>
-          <Box
-            sx={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              columnGap: 1,
-              '& > .MuiButton-root': {
-                minHeight: { xs: 44, sm: 36 },
-                textAlign: 'start',
-              },
-            }}
-          >
+          <div className="flex flex-wrap gap-x-2">
             <Button
-              size="small"
-              variant="text"
-              color="inherit"
+              variant="ghost"
               aria-expanded={open}
               aria-controls={open ? basisId : undefined}
-              endIcon={open ? <ExpandLessIcon /> : <ExpandMoreIcon />}
               onClick={() => setOpen(!open)}
+              className="h-auto min-h-9 whitespace-normal text-left pointer-coarse:min-h-11"
             >
               {t('row.basis', { agent: names[key] })}
+              {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
             </Button>
             <Button
-              size="small"
-              variant="text"
-              color="inherit"
-              component={Link}
-              to={optimizeAddress(key)}
-              sx={{ textDecoration: 'underline' }}
+              variant="link"
+              asChild
+              className="h-auto min-h-9 whitespace-normal text-left pointer-coarse:min-h-11"
             >
-              {t('row.open', { agent: names[key] })}
+              <Link to={optimizeAddress(key)}>
+                {t('row.open', { agent: names[key] })}
+              </Link>
             </Button>
-          </Box>
+          </div>
           {open && (
             <div id={basisId}>
               <Suspense fallback="…">

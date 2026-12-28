@@ -1,11 +1,8 @@
-import { Box, Button } from '@mui/material'
 import type { LocationKey } from '@zenless-companion/zzz/consts'
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
+import { NoticeSnackbar } from '@zenless-companion/zzz/ui/components'
 import {
-  NoticeSnackbar,
-  undoButtonProps,
-} from '@zenless-companion/zzz/ui/components'
-import {
+  NoticeButton,
   noticeSeverity,
   useGearMove,
   useGearMoveText,
@@ -23,7 +20,7 @@ export function useWengineMove(
   const source = useRef<Element | null>(null)
   const saveFromRow = useCallback(
     (...args: Parameters<typeof save>) => {
-      const row = document.activeElement?.closest('li[aria-posinset]') ?? null
+      const row = document.activeElement?.closest('[data-index]') ?? null
       const { status, id } = save(...args)
       if (status === 'moved') source.current = row
       return id
@@ -66,20 +63,12 @@ export function useWengineMove(
     dismiss,
     run: restore,
     button: (separate = false) => (
-      <Button {...undoButtonProps} aria-keyshortcuts="Alt+U" onClick={restore}>
+      <NoticeButton aria-keyshortcuts="Alt+U" onClick={restore}>
         {t(separate ? 'move.undoMove' : 'ui:gearMove.undo')}
-        <Box
-          component="kbd"
-          aria-hidden
-          sx={{
-            display: { xs: 'none', sm: 'inline' },
-            ml: 1,
-            fontSize: 12,
-          }}
-        >
+        <kbd aria-hidden className="font-sans text-sm max-sm:hidden">
           Alt+U
-        </Box>
-      </Button>
+        </kbd>
+      </NoticeButton>
     ),
   }
   const summary =

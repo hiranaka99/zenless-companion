@@ -233,10 +233,10 @@ it('names drawer chips and returns focus to search after keyboard removal', () =
     name: page_wengine.wengineName,
   })
   for (const [label, key] of [
-    ['Locked only', 'Enter'],
-    ['Rarity B', ' '],
-    ['Unequipped hidden', 'Enter'],
-    ['Equipped by Nicole', ' '],
+    ['Locked only', 'Delete'],
+    ['Rarity B', 'Backspace'],
+    ['Unequipped hidden', 'Delete'],
+    ['Equipped by Nicole', 'Backspace'],
   ]) {
     const name = `Remove filter for ${label}`
     const chip = screen.getByRole('button', { name })
@@ -479,9 +479,7 @@ it('offers to reveal a renamed copy hidden by the current search', async () => {
   })
   fireEvent.change(search, { target: { value: 'vault' } })
   const editor = within(await startEdit())
-  fireEvent.click(
-    editor.getByRole('button', { name: wengineNames_gen.TheVault })
-  )
+  fireEvent.click(editor.getByRole('button', { name: 'Change W-Engine' }))
   fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
   expect(editor.getByText(/replace The Vault with Weeping Cradle/)).toBeTruthy()
   fireEvent.click(editor.getByRole('button', { name: 'Save' }))
@@ -684,9 +682,7 @@ it('confirms the saved copy, keeps the draft on cancel and deletes only that cop
   const view = renderInventory(db)
   const confirm = watchConfirm()
   const editor = within(await startEdit('Edit The Vault, Level 12, Phase 2'))
-  fireEvent.click(
-    editor.getByRole('button', { name: wengineNames_gen.TheVault })
-  )
+  fireEvent.click(editor.getByRole('button', { name: 'Change W-Engine' }))
   fireEvent.click(await screen.findByText(wengineNames_gen.WeepingCradle))
   const level = editor.getByRole('spinbutton', { name: 'Level' })
   fireEvent.change(level, { target: { value: '18' } })
@@ -701,7 +697,7 @@ it('confirms the saved copy, keeps the draft on cancel and deletes only that cop
   )
   expect(db.wengines.values).toEqual(original)
   expect(
-    editor.getByRole('button', { name: wengineNames_gen.WeepingCradle })
+    editor.getByRole('heading', { name: wengineNames_gen.WeepingCradle })
   ).toBeTruthy()
   expect(editor.getByDisplayValue('18')).toBeTruthy()
   expect(editor.getByRole('button', { name: 'Phase 3' })).toBeTruthy()
@@ -899,10 +895,9 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
     confirm.mockClear()
   }
   confirm.mockReturnValue(true)
-  const backdrop = editor
-    .closest('[role="presentation"]')!
-    .querySelector('[aria-hidden="true"]')!
+  const backdrop = document.querySelector('[data-slot="dialog-overlay"]')!
   await act(async () => {
+    fireEvent.pointerDown(backdrop)
     fireEvent.click(backdrop)
   })
   expect(confirm).toHaveBeenCalledWith(page_wengine.editor.discard)

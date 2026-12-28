@@ -1,5 +1,3 @@
-import DifferenceIcon from '@mui/icons-material/Difference'
-import { Alert, Box, Stack, Typography } from '@mui/material'
 import {
   useDatabaseContext,
   useDisc,
@@ -19,6 +17,7 @@ import {
   inventoryColumns,
   inventoryGridStyle,
 } from '@zenless-companion/zzz/ui/inventory-grid'
+import { cn } from 'cn'
 import {
   type ComponentProps,
   useCallback,
@@ -38,11 +37,7 @@ export function DupModal({
 }) {
   const { t } = useTranslation('disc')
   return (
-    <DiscListModal
-      title={t('showDupes')}
-      icon={<DifferenceIcon />}
-      onClose={onHide}
-    >
+    <DiscListModal title={t('showDupes')} onClose={onHide}>
       <DupContent setDiscToEdit={setDiscToEdit} />
     </DiscListModal>
   )
@@ -84,7 +79,7 @@ function DupContent({
 
   // Short lists scroll with the dialog and allow headings to wrap.
   const windowed = layout.positions.size > 24
-  const scroller = useCallback((node: HTMLDivElement | null) => {
+  const scroller = useCallback((node: HTMLElement | null) => {
     if (!node) return
     const resize = () =>
       setViewport({
@@ -104,19 +99,14 @@ function DupContent({
   const end = windowed ? top + height + 2 * rowHeight : layout.total
 
   return (
-    <Stack spacing={2}>
+    <>
       {dupList.length ? (
-        <Box
+        <section
           ref={scroller}
-          role="region"
           aria-label={t('showDupes')}
-          sx={
+          className={
             windowed
-              ? {
-                  maxHeight: '65dvh',
-                  overflowY: 'auto',
-                  overflowAnchor: 'none',
-                }
+              ? 'max-h-[calc(100dvh-11rem)] overflow-y-auto [overflow-anchor:none]'
               : undefined
           }
           onScroll={(event) => {
@@ -126,7 +116,7 @@ function DupContent({
           }}
         >
           <InventorySurface tooltip={DiscRowTooltip}>
-            <Box
+            <div
               style={
                 windowed
                   ? { position: 'relative', height: layout.total }
@@ -161,19 +151,16 @@ function DupContent({
                         : undefined
                     }
                   >
-                    <Typography
-                      component="h3"
-                      variant="subtitle1"
+                    <h3
                       title={title}
-                      noWrap={windowed}
-                      sx={{
-                        fontWeight: 700,
-                        height: windowed ? headingHeight : undefined,
-                        mb: windowed ? 0 : 1,
-                      }}
+                      className={cn(
+                        'font-semibold text-heading',
+                        windowed ? 'truncate' : 'mb-2'
+                      )}
+                      style={windowed ? { height: headingHeight } : undefined}
                     >
                       {title}
-                    </Typography>
+                    </h3>
                     <ol
                       style={inventoryGridStyle(
                         Math.min(columns, ids.length),
@@ -188,14 +175,9 @@ function DupContent({
                           aria-posinset={index + 1}
                           aria-setsize={ids.length}
                         >
-                          <Typography
-                            component="h4"
-                            variant="body2"
-                            color="textSecondary"
-                            sx={{ height: 24 }}
-                          >
+                          <h4 className="h-6 text-muted-foreground text-sm">
                             {t('duplicateCopy', { number: index + 1 })}
-                          </Typography>
+                          </h4>
                           <DuplicateDisc
                             locked={locked}
                             labels={labels}
@@ -209,16 +191,14 @@ function DupContent({
                   </section>
                 )
               })}
-            </Box>
+            </div>
           </InventorySurface>
-        </Box>
+        </section>
       ) : (
-        <Alert variant="filled" severity="success">
-          {t('noDupAlert')}
-        </Alert>
+        <p>{t('noDupAlert')}</p>
       )}
       {moveNotice}
-    </Stack>
+    </>
   )
 }
 

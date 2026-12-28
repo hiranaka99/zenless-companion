@@ -98,6 +98,21 @@ export function sampleAccount(now = Math.floor(Date.now() / 1000)) {
   for (let i = 0; i < 120; i++)
     disc(pick(sets), 1 + random(6), '', pick([0, 3, 9, 15, 15, 15]))
 
+  const squads = [
+    ['Ether', ['Yixuan', 'Lucy', 'Nicole'], 'Snap'],
+    ['Disorder', ['Miyabi', 'Yanagi', 'Soukaku'], 'PomPom'],
+    ['', ['Jane', 'Seth'], undefined],
+  ]
+  squads.forEach(([name, agents, bangboo], order) => {
+    entries[`zzz_namedSquad_${order}`] = {
+      name,
+      agents,
+      ...(bangboo && { bangboo }),
+      order,
+      rooms: [],
+    }
+  })
+
   const day = 86400
   const channel = (type, id, featured, pullsUntilS, pullsUntilA) => ({
     id,

@@ -231,6 +231,10 @@ test('timeLeft counts full days, then hours', () => {
   expect(timeLeft(start, start)).toBe('ended')
 })
 
+test('timeLeft has no countdown for a channel that stays open', () => {
+  expect(timeLeft(start + 26_665 * 86_400, start)).toBe('permanent')
+})
+
 describe('pullItem', () => {
   test('knows Agents, W-Engines and Bangboo', () => {
     expect(pullItem(LYCAON)).toEqual({ kind: 'agent', key: 'Lycaon' })

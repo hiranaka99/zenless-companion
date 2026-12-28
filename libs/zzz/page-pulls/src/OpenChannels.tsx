@@ -1,8 +1,9 @@
+import { itemDefIcon } from '@zenless-companion/zzz/assets/common'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
-import { ItemPortrait, useItemName } from './PullItem'
+import { ItemPortrait, Portrait, useItemName } from './PullItem'
 import {
   type Affordable,
   affordablePulls,
@@ -16,6 +17,12 @@ import {
 } from './pulls'
 
 type Items = Parameters<typeof affordablePulls>[1]
+
+/** The permanent channels show what their pulls cost, not whom they feature. */
+const costImages: Record<number, string | undefined> = {
+  1: itemDefIcon('masterTape'),
+  5: itemDefIcon('boopon'),
+}
 
 export function OpenChannels({
   channels,
@@ -80,18 +87,23 @@ function ChannelRow({
   const { type, pullsUntilS, pullsUntilA, featuredS, selectedBangboo } = channel
   const left = timeLeft(channel.endsAt, now)
   const shown = selectedBangboo ? [selectedBangboo] : featuredS
+  const costImage = costImages[type]
   const names = new Intl.ListFormat(i18n.language).format(shown.map(itemName))
   return (
     <li className="grid gap-x-8 gap-y-3 border-t py-5 md:grid-cols-2 md:items-center lg:grid-cols-3">
       <div className="flex items-center gap-4 md:max-lg:col-span-2">
-        {shown.map((id) => (
-          <ItemPortrait
-            key={id}
-            itemId={id}
-            rank={RANK_S}
-            className="size-16"
-          />
-        ))}
+        {costImage ? (
+          <Portrait image={costImage} rank={RANK_S} className="size-16" />
+        ) : (
+          shown.map((id) => (
+            <ItemPortrait
+              key={id}
+              itemId={id}
+              rank={RANK_S}
+              className="size-16"
+            />
+          ))
+        )}
         <div className="min-w-0">
           <h3 className="font-semibold text-heading text-lg">
             {channelName(t, type)}
@@ -103,8 +115,8 @@ function ChannelRow({
           )}
           {left && (
             <p className="text-muted-foreground">
-              {left === 'ended'
-                ? t('now.ended')
+              {typeof left === 'string'
+                ? t(`now.${left}`)
                 : t(
                     left.unit === 'days' ? 'now.endsInDays' : 'now.endsInHours',
                     { count: left.count }

@@ -8,7 +8,7 @@ import { type Costs, dennyId } from './costs'
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RewardTemplateTb.json#L8844-L11088
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RewardTemplateTb.json#L14550-L16563
 
-type Range = { min: number; max: number }
+export type Range = { min: number; max: number }
 
 // The dump has no name for the cost of an Enemy Card, so it is from
 // https://zenless-zone-zero.fandom.com/wiki/Combat_Simulation?oldid=182679:
@@ -35,7 +35,7 @@ export const allStageKeys = [
   'expert',
 ] as const
 export type StageKey = (typeof allStageKeys)[number]
-type Drop = { stage: StageKey; cost: number; amount: Range }
+export type Drop = { stage: StageKey; cost: number; amount: Range }
 
 const drops: Record<string, Drop> = {
   [dennyId]: {
@@ -81,6 +81,36 @@ const ranked: Record<string, Drop> = {
   },
 }
 
+/** What to farm for a material. Every rank of a kind has the same target. */
+export type Source = {
+  target: string
+  drop: Drop
+  /** What one of the material counts for in `drop.amount`. */
+  worth: number
+}
+
+/** Missing for a boss material and for what no known stage drops. */
+export function sourceOf(id: string): Source | undefined {
+  const [group, rank, type] = [id.slice(0, 4), Number(id[4]), id[5]]
+  if (drops[id]) return { target: id, drop: drops[id], worth: 1 }
+  if (ranked[group])
+    return {
+      target: group + type,
+      drop: ranked[group],
+      worth: inLowest[rank - 1],
+    }
+  if (group === '1105')
+    return {
+      target: id,
+      drop: { stage: 'expert', cost: expertCost, amount: { min: 5, max: 5 } },
+      worth: 1,
+    }
+  return undefined
+}
+
+/** A Notorious Hunt fight drops one of these. */
+export const isBossMaterial = (id: string) => id.startsWith('1100')
+
 export type Farming = {
   /** Battery Charge by stage. The highest is with the lowest drops. */
   stages: Partial<Record<StageKey, Range>>
@@ -99,26 +129,16 @@ const addRanges = (a: Range | undefined, b: Range): Range => ({
 /** The Battery Charge that it takes to get everything that is missing. */
 export function farming(missing: Costs): Farming {
   const amounts = new Map<string, { drop: Drop; amount: number }>()
-  const add = (key: string, drop: Drop, amount: number) =>
-    amounts.set(key, {
-      drop,
-      amount: (amounts.get(key)?.amount ?? 0) + amount,
-    })
   const uncounted: string[] = []
   let fights = 0
   for (const [id, count] of Object.entries(missing)) {
     if (!count) continue
-    const [group, rank, type] = [id.slice(0, 4), Number(id[4]), id[5]]
-    if (drops[id]) add(id, drops[id], count)
-    else if (ranked[group])
-      add(group + type, ranked[group], count * inLowest[rank - 1])
-    else if (group === '1105')
-      add(
-        id,
-        { stage: 'expert', cost: expertCost, amount: { min: 5, max: 5 } },
-        count
-      )
-    else if (group === '1100') fights += count
+    const source = sourceOf(id)
+    if (source) {
+      const { target, drop, worth } = source
+      const amount = (amounts.get(target)?.amount ?? 0) + count * worth
+      amounts.set(target, { drop, amount })
+    } else if (isBossMaterial(id)) fights += count
     else uncounted.push(id)
   }
   const stages: Farming['stages'] = {}

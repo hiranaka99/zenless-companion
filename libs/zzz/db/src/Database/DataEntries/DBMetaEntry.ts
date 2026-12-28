@@ -9,10 +9,32 @@ import { DataEntry } from '../DataEntry'
 
 const characterKeys = new Set<string>(allCharacterKeys)
 
+export const allServerKeys = ['america', 'europe', 'asia'] as const
+/** Those of Asia and of TW, HK and MO have the same time. */
+export type ServerKey = (typeof allServerKeys)[number]
+
+/** The Notorious Hunt fights that the player ticked off. */
+export type WeeklyHunts = {
+  done: number
+  /** The end of their week, in Unix seconds. */
+  resetsAt: number
+}
+
 export type IDBMeta = {
   name: string
   lastEdit: number
   optCharKey?: CharacterKey
+  /** The game server, for its reset times. */
+  server?: ServerKey
+  hunts?: WeeklyHunts
+}
+
+function parseHunts(raw: unknown): WeeklyHunts | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const { done, resetsAt } = raw as Partial<WeeklyHunts>
+  if (!Number.isInteger(done) || !Number.isInteger(resetsAt)) return undefined
+  if (done! < 0) return undefined
+  return { done: done!, resetsAt: resetsAt! }
 }
 
 export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
@@ -26,7 +48,8 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   }
   override validate(obj: unknown): IDBMeta | undefined {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
-    const { name, lastEdit, optCharKey } = obj as Partial<IDBMeta>
+    const { name, lastEdit, optCharKey, server, hunts } =
+      obj as Partial<IDBMeta>
     const meta: IDBMeta = {
       name:
         typeof name === 'string' ? name : `Database ${this.database.dbIndex}`,
@@ -38,6 +61,9 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
     if ('optCharKey' in obj)
       meta.optCharKey =
         optCharKey && characterKeys.has(optCharKey) ? optCharKey : undefined
+    if (server && allServerKeys.includes(server)) meta.server = server
+    const parsedHunts = parseHunts(hunts)
+    if (parsedHunts) meta.hunts = parsedHunts
     return meta
   }
 
@@ -60,6 +86,10 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   markEdited() {
     if (this.batch) this.batch.edited = true
     else this.set({ lastEdit: Date.now() })
+  }
+  /** Counts as an edit, so other tabs and the backup get it too. */
+  trackHunts(patch: Pick<IDBMeta, 'server' | 'hunts'>) {
+    this.set({ ...patch, lastEdit: Date.now() })
   }
   /** The equipment transaction saved this timestamp alongside the gear. */
   publishSavedEdit(meta: IDBMeta, notify: () => void) {

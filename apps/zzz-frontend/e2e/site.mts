@@ -8,9 +8,9 @@ const notes = 'Release notes from the test'
 export const pages = {
   Home: { path: '/', title: '', shows: (page) => page.getByText(notes) },
   Discs: { path: '/discs', title: 'Discs', shows: button('Add disc') },
-  Characters: {
+  Agents: {
     path: '/characters',
-    title: 'Characters',
+    title: 'Agents',
     shows: button('Add Character'),
   },
   'W-Engines': {
@@ -24,6 +24,9 @@ export const pages = {
     title: 'Optimize - Anby',
     shows: button(/Basic Attack: Turbo Volt/),
   },
+  Squads: { path: '/squads', title: 'Squads', shows: heading('Squads') },
+  Plan: { path: '/plan', title: 'Plan', shows: heading('Plan') },
+  Pulls: { path: '/pulls', title: 'Pulls', shows: heading('Pulls') },
   Settings: {
     path: '/settings',
     title: 'Settings',
@@ -35,9 +38,15 @@ export const pages = {
 >
 export type PageName = keyof typeof pages
 export const pageNames = Object.keys(pages) as PageName[]
+/** The Discs page leads to W-Engines, so the header only links to Gear once. */
+export const headerPageNames = pageNames.filter((name) => name !== 'W-Engines')
 
 function button(name: string | RegExp) {
   return (page: Page) => page.getByRole('button', { name }).first()
+}
+
+function heading(name: string) {
+  return (page: Page) => page.getByRole('heading', { name, level: 1 })
 }
 
 class Site {

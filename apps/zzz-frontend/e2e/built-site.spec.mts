@@ -1,4 +1,4 @@
-import { expect, pageNames, pages, test } from './site.mjs'
+import { expect, headerPageNames, pageNames, pages, test } from './site.mjs'
 
 for (const name of pageNames)
   test(`${name} opens by its address`, async ({ site }) => {
@@ -10,8 +10,8 @@ test('Every page opens from the header', async ({ site }) => {
   expect(
     (await site.headerPaths()).sort(),
     'The page list in site.mts should match the header'
-  ).toEqual(pageNames.map((name) => pages[name].path).sort())
-  for (const name of pageNames) await site.openFromHeader(name)
+  ).toEqual(headerPageNames.map((name) => pages[name].path).sort())
+  for (const name of headerPageNames) await site.openFromHeader(name)
 })
 
 test('Optimize goes on to the address of the Agent used last', async ({

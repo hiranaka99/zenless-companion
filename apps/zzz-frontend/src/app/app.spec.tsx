@@ -49,7 +49,7 @@ async function openApp(
   loadPage: (name: string) => () => ReactNode
 ) {
   vi.resetModules()
-  for (const name of ['discs', 'wengines', 'settings'])
+  for (const name of ['discs', 'wengines', 'squads', 'settings'])
     vi.doMock(`@zenless-companion/zzz/page-${name}`, () => ({
       default: loadPage(name),
     }))
@@ -407,7 +407,7 @@ describe('App', () => {
         name === 'discs' ? () => 'The discs page' : missingFile()
       )
       await screen.findByText('The discs page')
-      openPage('wengines')
+      openPage('squads')
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -433,7 +433,7 @@ describe('App', () => {
       )
       fireEvent.click(await screen.findByText('Break'))
       await screen.findByRole('alert')
-      openPage('wengines')
+      openPage('squads')
       await waitFor(() => expect(reload).toHaveBeenCalledTimes(2))
     })
 
@@ -458,8 +458,8 @@ describe('App', () => {
       const loadPage = vi.fn(missingFile)
       await openApp('discs', loadPage)
       await screen.findByRole('alert')
-      openPage('wengines')
-      await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith('wengines'))
+      openPage('squads')
+      await waitFor(() => expect(loadPage).toHaveBeenLastCalledWith('squads'))
       expect(await screen.findByRole('alert')).toBeTruthy()
       await expectNoReload(reload, 1)
     })
@@ -573,7 +573,7 @@ describe('App', () => {
       await screen.findByText('The discs page')
       fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
       const menu = await screen.findByRole('dialog')
-      fireEvent.click(within(menu).getByText('W-Engines'))
+      fireEvent.click(within(menu).getByText('Squads'))
       await waitFor(() => expect(reload).toHaveBeenCalledOnce())
       expect(screen.queryByRole('alert')).toBeNull()
     })
@@ -678,8 +678,8 @@ describe('App', () => {
         return () => `The ${name} page`
       })
       await screen.findByRole('alert')
-      openPage('wengines')
-      expect(await screen.findByText('The wengines page')).toBeTruthy()
+      openPage('squads')
+      expect(await screen.findByText('The squads page')).toBeTruthy()
       expect(screen.queryByRole('alert')).toBeNull()
 
       online = true
@@ -945,8 +945,8 @@ describe('App', () => {
       await openApp('discs', (name) => () => `The ${name} page`)
       await screen.findByText('The discs page')
       expect(screen.queryByRole('alert')).toBeNull()
-      openPage('wengines')
-      await screen.findByText('The wengines page')
+      openPage('squads')
+      await screen.findByText('The squads page')
       await expectNoReload(reload)
       expect(screen.queryByRole('alert')).toBeNull()
       await hearOfUpdate()
@@ -1104,7 +1104,7 @@ describe('App', () => {
       await screen.findByText('The discs page')
       await hearOfUpdate()
       fail = true
-      openPage('wengines')
+      openPage('squads')
       await waitFor(() => expect(screen.queryByRole('banner')).toBeNull())
       expect(
         screen.getAllByRole('alert').map((alert) => alert.textContent)

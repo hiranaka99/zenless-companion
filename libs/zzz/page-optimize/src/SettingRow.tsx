@@ -209,7 +209,8 @@ function SheetRow({
           content.current?.focus({ preventScroll: true })
         }}
         onEscapeKeyDown={(event) => {
-          if (popupOpen()) event.preventDefault()
+          if (popupOpen() || belongsToPanel(event.target))
+            event.preventDefault()
           else escaped.current = true
         }}
         onInteractOutside={(event) => {

@@ -216,24 +216,22 @@ it('says what is missing without an active target or gear, and leads there', asy
   expect(panel.getByText(/wears no gear/)).toBeTruthy()
   expect(panel.queryByRole('list', { name: /average gain/ })).toBeNull()
   fireEvent.click(panel.getByRole('button', { name: 'Choose target' }))
-  expect(
-    await screen.findByRole('combobox', { name: 'Search targets' })
-  ).toBeTruthy()
+  fireEvent.keyDown(
+    await screen.findByRole('combobox', { name: 'Search targets' }),
+    { key: 'Escape' }
+  )
   await act(async () => targetTurboVolt(database))
   expect(panel.queryByRole('button', { name: 'Choose target' })).toBeNull()
-  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
-  onTestFinished(() => scroll.mockRestore())
+  // The focus goes back a moment later, which would close the panel.
+  await waitFor(() => expect(document.activeElement?.id).toBe('opt-target'))
   await act(async () => {
     fireEvent.click(panel.getByRole('button', { name: 'Equip gear' }))
   })
-  await waitFor(() =>
-    expect(
-      screen.getByRole('tab', { name: 'Setup' }).getAttribute('aria-selected')
-    ).toBe('true')
-  )
-  expect(scroll.mock.contexts[0]).toBe(
-    screen.getByRole('region', { name: 'Equip' })
-  )
+  const gear = within(await screen.findByRole('dialog', { name: 'Gear' }))
+  expect(gear.getByRole('button', { name: /slot 1/i })).toBeTruthy()
+  expect(
+    screen.getByRole('tab', { name: 'Setup' }).getAttribute('aria-selected')
+  ).toBe('true')
 })
 
 it('works through hundreds of discs step by step, and drops old work when the setup changes', async () => {

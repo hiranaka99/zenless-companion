@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import type { CharacterKey, LocationKey } from '@zenless-companion/zzz/consts'
 import { type GearSlot, occupant, slotOf } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
@@ -138,9 +137,9 @@ export function GearMoveOutlet() {
   const moves = useContext(GearMoveContext)
   return (
     moves && (
-      <Box
+      <div
         ref={moves.outlet}
-        sx={{ '& .MuiSnackbar-root': { bottom: 'max(80px, 12dvh)' } }}
+        className="[&_.MuiSnackbar-root]:bottom-[max(80px,12dvh)]!"
       />
     )
   )

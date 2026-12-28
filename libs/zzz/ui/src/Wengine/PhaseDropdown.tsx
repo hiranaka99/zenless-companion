@@ -1,31 +1,25 @@
-import { MenuItem } from '@mui/material'
-import { DropdownButton } from '@zenless-companion/common/ui'
 import { allPhaseKeys, type PhaseKey } from '@zenless-companion/zzz/consts'
 import { useTranslation } from 'react-i18next'
+import { GearMenu } from '../Components/GearMenu'
 
 export function PhaseDropdown({
   phase,
   setPhase,
-  focusMenu = false,
 }: {
   phase: PhaseKey
   setPhase: (r: PhaseKey) => void
-  /** Moves the focus into the open menu */
+  /** Has no effect. The menu always takes the focus. */
   focusMenu?: boolean
 }) {
   const { t } = useTranslation('ui')
+  const label = (value: PhaseKey) => t('phase', { value })
   return (
-    <DropdownButton title={t('phase', { value: phase })} focusMenu={focusMenu}>
-      {allPhaseKeys.map((r) => (
-        <MenuItem
-          key={r}
-          onClick={() => setPhase(r)}
-          selected={phase === r}
-          disabled={phase === r}
-        >
-          {t('phase', { value: r })}
-        </MenuItem>
-      ))}
-    </DropdownButton>
+    <GearMenu
+      value={phase}
+      onSelect={setPhase}
+      choices={allPhaseKeys.map((value) => ({ value, label: label(value) }))}
+    >
+      {label(phase)}
+    </GearMenu>
   )
 }

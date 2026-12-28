@@ -8,7 +8,7 @@
       "crop": "If the scanner can't read the screenshot, crop it to the Drive Disc details. On Windows, press <strong>Windows + Shift + S</strong> to select the area.",
       "cropAlt": "Cropped Drive Disc details"
     },
-    "title": "Disc Editor",
+    "title": "Disc editor",
     "close": "Close disc editor",
     "cancel": "Cancel",
     "chooseSet": "Choose a disc set",
@@ -23,15 +23,15 @@
       "noSubstat": "Empty",
       "substatFormat": "Substat {{value}}"
     },
-    "preview": "Disc Preview",
+    "preview": "Disc preview",
     "dupeDisc": "Duplicate disc detected",
     "updateDisc": "Upgraded disc detected",
-    "beforeEdit": "Before Edit",
-    "btnSave": "Save Disc",
-    "btnAdd": "Add Disc",
+    "beforeEdit": "Before the edit",
+    "btnSave": "Save disc",
+    "btnAdd": "Add disc",
     "btnClear": "Clear",
-    "btnUpdate": "Update Disc",
-    "uploadBtn": "Upload Screenshot (or Ctrl-V)",
+    "btnUpdate": "Update disc",
+    "uploadBtn": "Upload screenshot (or Ctrl+V)",
     "clearPrompt": "Discard unsaved changes to this disc?",
     "clearScan": "Discard the current scan and any unsaved changes?",
     "delete": "Delete",
@@ -42,16 +42,28 @@
     "discAdded": "Disc added",
     "discUpdated": "Disc updated",
     "discRemoved": "Disc deleted",
-    "captureActiveHint": "Screen capture is active. Screenshots are taken every 5 seconds when idle. Valid scanned discs are automatically added or updated at the next capture.",
-    "capturePausedInvalid": "Resolve scan errors or clear to continue capture",
+    "captureActiveHint": "Screen capture is active. It takes a screenshot every 5 seconds and saves each valid disc at the next capture.",
+    "capturePausedInvalid": "Paused. Fix the errors of this disc or clear it to continue.",
     "scanLoadFailed": "Drive Disc scanning could not be loaded. Zenless Companion may have been updated, or you may be offline. Reload to try again.",
-    "scanFailed": "Could not scan the screenshot. Try again."
+    "scanFailed": "Could not scan the screenshot. Try again.",
+    "scan": {
+      "title": "Scan a screenshot",
+      "start": "Capture screen",
+      "stop": "Stop capture",
+      "next": "Next capture in {{seconds}} s",
+      "progress": "Scan progress",
+      "queue": "Screenshots in the queue: <strong>{{total}}</strong>",
+      "clearQueue": "Clear queue",
+      "imageAlt": "The scanned screenshot",
+      "line": "Line",
+      "word": "Word"
+    }
   },
   "slot": "Slot",
   "slotName": "Slot {{slotKey}}",
   "discSlot": "Drive Disc slot {{slotKey}}",
   "setEffectNum": "{{setNum}}-Set",
-  "discFilter": "Disc Filter",
+  "discFilter": "Disc filters",
   "filterLocation": {
     "location": "Agents"
   },
@@ -67,20 +79,17 @@
     "stale": "Equipment changed again. Check the current discs before moving them."
   },
   "sortBy": "Sort by",
-  "mainStat": "Main Stat",
+  "mainStat": "Main stat",
   "showingNum_one": "Showing <1>{{count}}</1> out of {{value}} Disc",
   "showingNum_other": "Showing <1>{{count}}</1> out of {{value}} Discs",
   "resetFilters": "Reset filters",
-  "edit": "Edit Disc",
+  "edit": "Edit disc",
   "autocompleteLabels": {
-    "mainStats": "Main Stats",
-    "substats": "Sub-Stats",
-    "set": "Disc Set",
-    "sets": "Disc Sets"
+    "mainStats": "Main stats",
+    "substats": "Substats",
+    "set": "Disc set",
+    "sets": "Disc sets"
   },
-  "sub_one": "{{count}} sub",
-  "sub_other": "{{count}} subs",
-  "addNew": "Add New Disc",
   "addDisc": "Add disc",
   "duplicates": "Duplicates",
   "selection": {
@@ -111,8 +120,8 @@
   "duplicateGroup": "{{set}} · {{slot}} · {{count}} copies",
   "duplicateCopy": "Copy {{number}}",
   "noDupAlert": "There are no duplicate discs in your inventory.",
-  "equippedDiscs": "All Equipped Discs",
-  "unequippedDiscs": "All Unequipped Discs",
+  "equippedDiscs": "Equipped discs",
+  "unequippedDiscs": "Unequipped discs",
   "inventory": {
     "discs_one": "disc",
     "discs_other": "discs",
@@ -132,9 +141,24 @@
     "withOwners": "Unequipped + {{owners}}",
     "owners": "Equipped by {{owners}}"
   },
-  "subheadings": {
-    "general": "General",
-    "inventory": "Inventory"
-  },
-  "noActiveSets": "No Active Sets"
+  "noActiveSets": "No Active Sets",
+  "gear": {
+    "discs": "Discs",
+    "wengines": "W-Engines",
+    "view": "View",
+    "cards": "Cards",
+    "table": "Table",
+    "search": "Search discs",
+    "clearSearch": "Clear search",
+    "noSets": "No sets match your search.",
+    "lines": "Number of substats",
+    "lock": "Lock",
+    "owner": "Owner",
+    "actions": "Actions",
+    "equipped": "Equipped",
+    "name": "Name",
+    "phase": "Phase",
+    "baseStat": "Base stat",
+    "advancedStat": "Advanced stat"
+  }
 }

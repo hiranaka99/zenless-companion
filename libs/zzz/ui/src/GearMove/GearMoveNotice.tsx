@@ -1,8 +1,8 @@
-import CloseIcon from '@mui/icons-material/Close'
-import { Button, IconButton, type SnackbarCloseReason } from '@mui/material'
-import { type Ref, Suspense } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { XIcon } from 'lucide-react'
+import { type ComponentProps, type Ref, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NoticeSnackbar, undoButtonProps } from '../Components/NoticeSnackbar'
+import { NoticeSnackbar } from '../Components/NoticeSnackbar'
 import type { GearNotice } from './useGearMove'
 import { noticeSeverity, useGearMoveText } from './useGearMoveText'
 
@@ -10,10 +10,21 @@ type GearMoveNoticeProps = {
   notice: GearNotice
   onUndo: () => void
   /** The reason is missing if the player used the close button. */
-  onClose: (reason?: SnackbarCloseReason) => void
+  onClose: ComponentProps<typeof NoticeSnackbar>['onClose']
   /** How long a move stays. By default until the player closes it. */
   moveDuration?: number
   ref?: Ref<HTMLDivElement>
+}
+
+/** What the player can do about a message, such as Undo. */
+export function NoticeButton(props: ComponentProps<typeof Button>) {
+  return (
+    <Button
+      variant="link"
+      {...props}
+      className="h-11 px-3 font-semibold underline"
+    />
+  )
 }
 
 export function GearMoveNotice(props: GearMoveNoticeProps) {
@@ -45,18 +56,16 @@ function Notice({
       action={
         move && (
           <>
-            <Button size="small" {...undoButtonProps} onClick={onUndo}>
-              {t('gearMove.undo')}
-            </Button>
+            <NoticeButton onClick={onUndo}>{t('gearMove.undo')}</NoticeButton>
             {!moveDuration && (
-              <IconButton
+              <Button
+                variant="ghost"
                 aria-label={t('close')}
-                color="inherit"
-                sx={{ width: 44, height: 44 }}
+                className="size-11"
                 onClick={() => onClose()}
               >
-                <CloseIcon fontSize="small" />
-              </IconButton>
+                <XIcon />
+              </Button>
             )}
           </>
         )

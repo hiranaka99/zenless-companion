@@ -1,13 +1,18 @@
-import { Alert, Snackbar } from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { XIcon } from 'lucide-react'
 import {
   createContext,
   type ReactNode,
   useCallback,
   useContext,
+  useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { GearAlert } from '../../Components/GearAlert'
 import { GearMoveContext, GearMoveProvider } from '../../GearMove'
 import { DISC_MOVE_DURATION_MS } from '../useDiscMove'
 
@@ -30,7 +35,6 @@ export function DiscEditorSnackbarProvider({
 }: {
   children: ReactNode
 }) {
-  const { t } = useTranslation('disc')
   const snackbarIdRef = useRef(0)
   const [snackbars, setSnackbars] = useState<SnackbarItem[]>([])
 
@@ -46,28 +50,19 @@ export function DiscEditorSnackbarProvider({
   const editor = (
     <DiscEditorSnackbarContext.Provider value={pushSnackbar}>
       {children}
-      {snackbars.map((item, index) => (
-        <Snackbar
-          key={item.id}
-          open
-          autoHideDuration={4000}
-          onClose={(_, reason) => {
-            if (reason === 'clickaway') return
-            dismiss(item.id)
-          }}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-          sx={{ bottom: (theme) => theme.spacing(2 + index * 7) }}
-        >
-          <Alert
-            onClose={() => dismiss(item.id)}
-            severity={item.kind === 'duplicate' ? 'warning' : 'success'}
-            variant="filled"
-            sx={{ width: '100%' }}
+      {!!snackbars.length &&
+        // The page behind an open editor is hidden from screen readers.
+        createPortal(
+          <div
+            data-gear-toast
+            className="pointer-events-auto fixed bottom-4 left-4 z-60 flex w-80 max-w-[calc(100vw-2rem)] flex-col-reverse gap-2"
           >
-            {t(messageKeys[item.kind])}
-          </Alert>
-        </Snackbar>
-      ))}
+            {snackbars.map(({ id, kind }) => (
+              <Toast key={id} kind={kind} onClose={() => dismiss(id)} />
+            ))}
+          </div>,
+          document.body
+        )}
     </DiscEditorSnackbarContext.Provider>
   )
   // The Agent editor already shows a message for all of its gear.
@@ -77,6 +72,46 @@ export function DiscEditorSnackbarProvider({
     <GearMoveProvider moveDuration={DISC_MOVE_DURATION_MS}>
       {editor}
     </GearMoveProvider>
+  )
+}
+
+function Toast({
+  kind,
+  onClose,
+}: {
+  kind: DiscEditorSnackbarKind
+  onClose: () => void
+}) {
+  const { t } = useTranslation(['disc', 'ui'])
+  const [held, setHeld] = useState(false)
+  const close = useEffectEvent(onClose)
+  useEffect(() => {
+    if (held) return
+    const timeout = window.setTimeout(close, 4000)
+    return () => window.clearTimeout(timeout)
+  }, [held])
+  return (
+    <GearAlert
+      tone={kind === 'duplicate' ? 'warning' : 'success'}
+      onPointerEnter={() => setHeld(true)}
+      onPointerLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+      className="flex-nowrap bg-popover shadow-lg"
+      action={
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('ui:close')}
+          onClick={onClose}
+          className="pointer-coarse:size-11"
+        >
+          <XIcon />
+        </Button>
+      }
+    >
+      {t(messageKeys[kind])}
+    </GearAlert>
   )
 }
 

@@ -1,11 +1,5 @@
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import LockIcon from '@mui/icons-material/Lock'
-import LockOpenIcon from '@mui/icons-material/LockOpen'
-import { Button, Chip, Stack, ToggleButton, Typography } from '@mui/material'
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import { SolidToggleButtonGroup } from '@zenless-companion/common/ui'
-import { bulkCatTotal, handleMultiSelect } from '@zenless-companion/common/util'
+import { bulkCatTotal } from '@zenless-companion/common/util'
 import {
   allLocationKeys,
   allWengineRarityKeys,
@@ -14,19 +8,16 @@ import type { ICachedWengine, IDisplayWengine } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import { LocationFilterMultiAutocomplete } from '@zenless-companion/zzz/ui/character'
-import { WengineRarityToggle } from '@zenless-companion/zzz/ui/toggles'
-import { Suspense, useMemo } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import {
+  FilterField,
+  FilterSwitch,
+  FilterToggles,
+} from '@zenless-companion/zzz/ui/inventory-grid'
+import { LockIcon, LockOpenIcon } from 'lucide-react'
+import { type ReactNode, Suspense, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
-const selectedText = {
-  color: 'common.black',
-  '&:hover': { color: 'common.white' },
-}
-const countStyle = { bgcolor: 'contentDark.main', color: 'common.white' }
-
-export const lockedValues = ['locked', 'unlocked'] as const
-
-const lockedHandler = handleMultiSelect([...lockedValues])
+const lockedValues = ['locked', 'unlocked'] as const
 
 export function ownerFilter(locations: IDisplayWengine['locations']) {
   return { locations, showEquipped: locations.length === 0 }
@@ -68,9 +59,15 @@ function useDrawerTotals({ allWengines, wengines }: FilterProps) {
   }, [allWengines, wengines])
 }
 
-/** The W-Engine filters that live in the "More filters" drawer. */
-export default function WengineFilter(props: FilterProps) {
-  const { t } = useTranslation(['page_wengine', 'ui'])
+/** The W-Engine filters that live behind the "More filters" button. */
+export default function WengineFilter({
+  children,
+  ...props
+}: FilterProps & {
+  /** Filters that have no place in the bar on a phone */
+  children?: ReactNode
+}) {
+  const { t } = useTranslation(['page_wengine', 'ui', 'disc'])
   const { database } = useDatabaseContext()
   const state = useDataEntryBase(database.displayWengine)
 
@@ -79,90 +76,59 @@ export default function WengineFilter(props: FilterProps) {
     useDrawerTotals(props)
 
   return (
-    <Stack spacing={2}>
-      <Stack spacing={1}>
-        <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-          {t('subheadings.rank')}
-        </Typography>
-        <WengineRarityToggle
-          fullWidth
+    <div className="flex flex-col gap-5">
+      {children}
+      <FilterField label={t('subheadings.rank')}>
+        <FilterToggles
+          label={t('subheadings.rank')}
+          keys={allWengineRarityKeys}
           onChange={(rarity) => database.displayWengine.set({ rarity })}
           value={rarity}
           totals={wengineRarityTotals}
-        />
-      </Stack>
-      <Stack spacing={1}>
-        <Typography variant="subtitle2" sx={{ color: 'text.secondary' }}>
-          <Trans t={t} i18nKey="subheadings.inventory" />
-        </Typography>
-        <SolidToggleButtonGroup fullWidth value={locked} size="small">
-          {lockedValues.map((v, i) => (
-            <ToggleButton
-              key={v}
-              value={v}
-              sx={{ display: 'flex', gap: 1, '&&&.Mui-selected': selectedText }}
-              onClick={() =>
-                database.displayWengine.set({
-                  locked: lockedHandler(locked, v),
-                })
-              }
-            >
-              {i ? <LockOpenIcon /> : <LockIcon />}
-              <Trans t={t} i18nKey={`ui:${v}`} />
-              <Chip
-                label={lockedTotal[i ? 'unlocked' : 'locked']}
-                size="small"
-                sx={countStyle}
-              />
-            </ToggleButton>
-          ))}
-        </SolidToggleButtonGroup>
-        <Button
-          startIcon={
-            showInventory ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />
-          }
-          aria-pressed={showInventory}
-          color={showInventory ? 'success' : 'secondary'}
-          sx={showInventory ? selectedText : undefined}
-          onClick={() =>
-            database.displayWengine.set({
-              showInventory: !showInventory,
-            })
-          }
         >
-          {t('wengineInInv')}{' '}
-          <Chip
-            sx={{ ml: 1, ...countStyle }}
-            label={equippedTotal['unequipped']}
-            size="small"
-          />
-        </Button>
-        <Button
-          startIcon={
-            showEquipped ? <CheckBoxIcon /> : <CheckBoxOutlineBlankIcon />
-          }
-          aria-pressed={showEquipped}
-          color={showEquipped ? 'success' : 'secondary'}
-          sx={showEquipped ? selectedText : undefined}
-          onClick={() =>
-            database.displayWengine.set({
-              showEquipped: !showEquipped,
-              locations: [],
-            })
-          }
+          {(key) => key}
+        </FilterToggles>
+      </FilterField>
+      <FilterField label={t('disc:gear.lock')}>
+        <FilterToggles
+          label={t('disc:gear.lock')}
+          keys={lockedValues}
+          value={locked}
+          onChange={(locked) => database.displayWengine.set({ locked })}
+          totals={lockedTotal}
         >
-          {t('equippedWengine')}{' '}
-          <Chip
-            sx={{ ml: 1, ...countStyle }}
-            label={equippedTotal['equipped']}
-            size="small"
-          />
-        </Button>
-        <Typography variant="body2" color="textSecondary" role="status">
+          {(key) => (
+            <>
+              {key === 'locked' ? <LockIcon /> : <LockOpenIcon />}
+              {t(`ui:${key}`)}
+            </>
+          )}
+        </FilterToggles>
+      </FilterField>
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <FilterSwitch
+          checked={showInventory}
+          onChange={(showInventory) =>
+            database.displayWengine.set({ showInventory })
+          }
+          total={equippedTotal['unequipped']}
+        >
+          {t('wengineInInv')}
+        </FilterSwitch>
+        <FilterSwitch
+          checked={showEquipped}
+          onChange={(showEquipped) =>
+            database.displayWengine.set({ showEquipped, locations: [] })
+          }
+          total={equippedTotal['equipped']}
+        >
+          {t('equippedWengine')}
+        </FilterSwitch>
+        <p role="status" className="text-muted-foreground text-sm">
           {!showInventory && !showEquipped && !locations.length
             ? t('restoreScope')
             : t('chooseOwners')}
-        </Typography>
+        </p>
         <Suspense fallback={null}>
           <LocationFilterMultiAutocomplete
             label={t('subheadings.agents')}
@@ -173,7 +139,7 @@ export default function WengineFilter(props: FilterProps) {
             }
           />
         </Suspense>
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   )
 }

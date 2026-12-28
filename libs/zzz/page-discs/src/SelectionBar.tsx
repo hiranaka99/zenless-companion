@@ -1,6 +1,5 @@
-import UpgradeIcon from '@mui/icons-material/Upgrade'
-import { Box, Button, LinearProgress, Typography } from '@mui/material'
 import { useBoolState } from '@zenless-companion/common/react-util'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { lazy, Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -22,20 +21,8 @@ export function SelectionBar({
   const [show, onShow, onHide] = useBoolState()
   const ids = useMemo(() => [...selected], [selected])
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 1,
-        '& > button': { minHeight: { xs: 44, sm: 36 } },
-      }}
-    >
-      <Typography
-        role="status"
-        variant="body2"
-        sx={{ fontVariantNumeric: 'tabular-nums' }}
-      >
+    <div className="flex flex-wrap items-center gap-2 border-t pt-2">
+      <span role="status" className="text-sm tabular-nums">
         {ids.length ? (
           <Trans
             t={t}
@@ -46,37 +33,37 @@ export function SelectionBar({
         ) : (
           t('selection.hint')
         )}
-      </Typography>
+      </span>
       <Button
-        size="small"
+        variant="outline"
         disabled={!ids.length}
         onClick={onShow}
-        startIcon={<UpgradeIcon />}
+        className="pointer-coarse:h-11"
       >
         {t('selection.check')}
       </Button>
       <Button
-        size="small"
-        variant="text"
-        color="secondary"
+        variant="ghost"
         disabled={!ids.length}
         aria-label={t('selection.clearLabel')}
         onClick={onClear}
+        className="pointer-coarse:h-11"
       >
         {t('selection.clear')}
       </Button>
       {show && (
         <Suspense
           fallback={
-            <LinearProgress
+            <div
+              role="progressbar"
               aria-label={t('selection.loading')}
-              sx={{ flexBasis: '100%' }}
+              className="h-1 basis-full animate-pulse rounded-full bg-primary motion-reduce:animate-none"
             />
           }
         >
           <UpgradesModal discIds={ids} onHide={onHide} />
         </Suspense>
       )}
-    </Box>
+    </div>
   )
 }

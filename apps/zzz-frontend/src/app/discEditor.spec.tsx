@@ -77,17 +77,17 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
     clipboardData: { files },
   })
   fireEvent.paste(window, { clipboardData: { files: [] } })
-  expect(screen.queryByText('Disc Editor')).toBeNull()
+  expect(screen.queryByText('Disc editor')).toBeNull()
   expect(comparisons).not.toHaveBeenCalled()
 
   fireEvent.paste(window, { clipboardData: { files } })
   fireEvent.paste(window, { clipboardData: { files } })
   // Inside `act`, React shows the loaded editor without its 300 ms pause.
   await act(() => vi.dynamicImportSettled())
-  const queue = await screen.findByText(/Screenshots in file-queue/)
-  expect(queue.textContent).toContain('file-queue: 2')
+  const queue = await screen.findByText(/Screenshots in the queue/)
+  expect(queue.textContent).toContain('queue: 2')
   fireEvent.paste(window, { clipboardData: { files } })
-  expect(queue.textContent).toContain('file-queue: 3')
+  expect(queue.textContent).toContain('queue: 3')
   fireEvent.click(
     screen.getByRole('button', { name: 'How to scan screenshots' })
   )
@@ -114,7 +114,7 @@ async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {
     )
   )
   await act(() => vi.dynamicImportSettled())
-  const dialog = await screen.findByRole('dialog', { name: 'Disc Editor' })
+  const dialog = await screen.findByRole('dialog', { name: 'Disc editor' })
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
   onTestFinished(() => {
     confirm.mockRestore()
@@ -130,7 +130,7 @@ it('waits for set and slot choices before showing dependent disc controls', asyn
   await openDiscEditor('empty')
   const input = screen.getByRole('combobox', { name: 'Choose a disc set' })
   expect(screen.queryByLabelText('Level')).toBeNull()
-  fireEvent.mouseDown(input)
+  fireEvent.click(input)
   fireEvent.click(
     await screen.findByRole('option', { name: discNames_gen.AstralVoice })
   )
@@ -150,7 +150,7 @@ it('waits for set and slot choices before showing dependent disc controls', asyn
 it('validates an existing disc immediately and closes an unchanged disc without prompting', async () => {
   const { dialog, confirm, onClose } = await openDiscEditor('spare')
   const save = screen.getByRole<HTMLButtonElement>('button', {
-    name: 'Save Disc',
+    name: 'Save disc',
   })
   expect(save.disabled).toBe(false)
   fireEvent.keyDown(dialog, { key: 'Escape' })
@@ -206,7 +206,7 @@ it('undoes an owner change from the editor without reverting other saved edits',
   const owner = screen.getByRole('combobox', { name: 'Disc owner' })
   fireEvent.mouseDown(owner)
   fireEvent.click(await screen.findByRole('option', { name: 'Anby' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save Disc' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save disc' }))
   expect(db.discs.get('spare')).toMatchObject({ location: 'Anby', lock: true })
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(db.discs.get('spare')).toMatchObject({ location: '', lock: true })
@@ -216,7 +216,7 @@ it('keeps Undo available after a character equipment editor closes on save', asy
   const { db, unmountEditor } = await openDiscEditor('spare')
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Disc owner' }))
   fireEvent.click(await screen.findByRole('option', { name: 'Anby' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save Disc' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save disc' }))
   unmountEditor()
   expect(db.discs.get('spare')?.location).toBe('Anby')
   fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
@@ -228,8 +228,8 @@ it('keeps the editor open when a saved copy no longer exists', async () => {
   act(() => {
     db.discs.remove('spare')
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Save Disc' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save disc' }))
   expect(screen.getByText(disc.move.failed)).toBeTruthy()
   expect(db.discs.get('spare')).toBeUndefined()
-  expect(screen.getByRole('button', { name: 'Save Disc' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Save disc' })).toBeTruthy()
 })

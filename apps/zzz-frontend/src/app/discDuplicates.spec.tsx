@@ -51,7 +51,7 @@ it('shows each saved copy once with its own owner, lock, edit action and named s
     modal.getByRole('heading', { name: /Astral Voice · Slot 4 · 3 copies/ })
   ).toBeTruthy()
   expect(modal.getAllByRole('listitem')).toHaveLength(3)
-  expect(modal.getAllByRole('button', { name: 'Edit Disc' })).toHaveLength(3)
+  expect(modal.getAllByRole('button', { name: 'Edit disc' })).toHaveLength(3)
   const copy = within(modal.getAllByRole('listitem')[1])
   expect(copy.getByRole('heading', { name: 'Copy 2' })).toBeTruthy()
   expect(copy.getByRole('button', { name: /Rank S Astral Voice/ })).toBeTruthy()
@@ -98,7 +98,7 @@ it('keeps the focused copy when a new duplicate starts windowing the list', asyn
   const db = new ZzzDatabase(1, createTestDBStorage())
   for (let i = 0; i < 24; i++) db.discs.new(base)
   const modal = await openDuplicates(db)
-  const edit = modal.getAllByRole('button', { name: 'Edit Disc' })[23]
+  const edit = modal.getAllByRole('button', { name: 'Edit disc' })[23]
   act(() => edit.focus())
   act(() => {
     db.discs.new(base)
@@ -113,7 +113,7 @@ it('keeps focus and tab neighbors mounted across duplicate groups', async () => 
   for (let i = 0; i < 2; i++) db.discs.new(base)
   for (let i = 0; i < 30; i++) db.discs.new({ ...base, setKey: 'SwingJazz' })
   const modal = await openDuplicates(db)
-  const edit = modal.getAllByRole('button', { name: 'Edit Disc' })[1]
+  const edit = modal.getAllByRole('button', { name: 'Edit disc' })[1]
   act(() => edit.focus())
   const scroller = modal.getByRole('region', { name: 'Duplicate discs' })
   fireEvent.scroll(scroller, { target: { scrollTop: 100000 } })

@@ -41,6 +41,8 @@ function setup(...agents: CharacterKey[]) {
 }
 
 async function renderDiscs(database: ZzzDatabase) {
+  // Room for every disc, as the page only mounts the cards near the window.
+  vi.stubGlobal('innerHeight', 3000)
   const app = await testApp()
   const pages = (
     <Routes>

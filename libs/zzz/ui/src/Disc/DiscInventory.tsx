@@ -1,33 +1,14 @@
-import AddIcon from '@mui/icons-material/Add'
-import AlbumIcon from '@mui/icons-material/Album'
-import DifferenceIcon from '@mui/icons-material/Difference'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import {
-  Box,
-  Button,
-  Skeleton,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
-import {
-  filterFunction,
-  handleMultiSelect,
-} from '@zenless-companion/common/util'
-import {
-  allDiscMainStatKeys,
-  allDiscRarityKeys,
-  allDiscSlotKeys,
-  allDiscSubStatKeys,
-  statKeyTextMap,
-} from '@zenless-companion/zzz/consts'
+import { filterFunction } from '@zenless-companion/common/util'
+import { allDiscRarityKeys } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useDisplayDisc,
   useInventoryDiscs,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { DiscFilterOption } from '@zenless-companion/zzz/util'
 import {
   discFilterConfigs,
@@ -42,31 +23,46 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components'
 import {
   ActiveFilterChips,
+  ColumnHeading,
   CommandBar,
   CommandBarCount,
+  CommandBarSearch,
   EmptyState,
   FilterDrawerButton,
+  GearViewToggle,
   InventoryGrid,
+  useGearView,
 } from '../Components'
-import { DiscFilterPanel, useDiscFilterTotals } from './DiscFilterDisplay'
+import { GEAR_TABLE_ROW_PX } from '../Components/GearCard'
+import { useBelow } from '../Components/useBelow'
+import {
+  DiscFilterPanel,
+  DiscMainStatFilter,
+  DiscSlotFilter,
+  useDiscFilterTotals,
+} from './DiscFilterDisplay'
 import {
   DISC_ROW_CARD_HEIGHT_PX,
   DiscRowCard,
   DiscRowTooltip,
+  DiscTableRow,
+  discTableColumns,
 } from './DiscRowCard'
-import { DiscSetMultiAutocomplete } from './DiscSetAutocomplete'
+import { DiscSetFilter, FilterPopover } from './DiscSetPicker'
 import { DiscSortButton, useDiscSort } from './DiscSort'
-import { DiscSetName, useDiscInventoryLabels } from './DiscTrans'
-import { FilterPopoverButton } from './FilterPopoverButton'
-import { StatMultiAutocomplete } from './StatMultiAutocomplete'
+import {
+  type DiscInventoryLabels,
+  DiscSetName,
+  useDiscInventoryLabels,
+} from './DiscTrans'
+import { discStatName } from './discStats'
 import { useDiscMove } from './useDiscMove'
-
-const slotHandler = handleMultiSelect([...allDiscSlotKeys])
 
 // Popovers mount their children on open. Keep the counting hook inside
 // that boundary so a closed filter never scans the inventory.
@@ -80,12 +76,30 @@ function FilterTotals({
   return children(totals)
 }
 
+/** Whether every word of the query starts a word that describes the disc. */
+function useDiscSearch(search: string, { names, slots }: DiscInventoryLabels) {
+  const { t } = useTranslation('charNames_gen')
+  const query = useDeferredValue(search)
+  return useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    if (!words.length) return
+    return ({ setKey, slotKey, mainStatKey, location }: ICachedDisc) => {
+      const text = ` ${[
+        names[setKey],
+        slots[slotKey],
+        discStatName(mainStatKey),
+        location && t(location),
+      ]
+        .join(' ')
+        .toLowerCase()}`
+      return words.every((word) => text.includes(` ${word}`))
+    }
+  }, [query, names, slots, t])
+}
+
 export type DiscInventoryProps = {
   onAdd?: () => void
   onEdit?: (id: string) => void
-  onShowDup?: () => void
-  /** More buttons for the command bar */
-  actions?: ReactNode
   /** Shows a checkbox on each disc */
   selection?: DiscSelection
   /** Stays in view below the command bar's controls */
@@ -100,8 +114,6 @@ export type DiscSelection = {
 export const DiscInventory = memo(function DiscInventory({
   onAdd,
   onEdit,
-  onShowDup,
-  actions,
   selection,
   selectionBar,
 }: DiscInventoryProps) {
@@ -116,6 +128,11 @@ export const DiscInventory = memo(function DiscInventory({
   const labels = useDiscInventoryLabels()
   const locked = useInventoryLocked()
   const { moveDisc, moveNotice } = useDiscMove()
+  const phone = useBelow('md')
+  const view = useGearView()
+  const searchInput = useRef<HTMLInputElement>(null)
+  const [search, setSearch] = useState('')
+  const matchesSearch = useDiscSearch(search, labels)
   const discDisplayState = useDisplayDisc()
   const deferredDiscDisplayState = useDeferredValue(discDisplayState)
   const allDiscs = useInventoryDiscs()
@@ -128,13 +145,15 @@ export const DiscInventory = memo(function DiscInventory({
     () => [...allDiscs].sort(compareDiscs),
     [allDiscs, compareDiscs]
   )
-  const discs = useMemo(
-    () =>
-      sortedDiscs.filter(
-        filterFunction(deferredFilterOption, discFilterConfigs)
-      ),
-    [sortedDiscs, deferredFilterOption]
-  )
+  const discs = useMemo(() => {
+    const matchesFilters = filterFunction(
+      deferredFilterOption,
+      discFilterConfigs
+    )
+    return sortedDiscs.filter(
+      (disc) => matchesFilters(disc) && (!matchesSearch || matchesSearch(disc))
+    )
+  }, [sortedDiscs, deferredFilterOption, matchesSearch])
 
   // A new order starts at the first disc. Added and changed discs move to
   // their place without scrolling the page.
@@ -158,17 +177,28 @@ export const DiscInventory = memo(function DiscInventory({
   function onReset() {
     database.displayDisc.set({ action: 'reset' })
   }
+  function clearAll() {
+    onReset()
+    setSearch('')
+    searchInput.current?.focus()
+  }
   const filterInput = {
     allDiscs,
     filteredIds: discIds,
     slotKeys: deferredFilterOption.slotKeys,
   }
+  const control = { filterOption, filterOptionDispatch }
 
-  const chips = useActiveDiscFilterChips(filterOption, filterOptionDispatch)
-  // Filters that live only in the drawer
-  const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
-
-  const { slotKeys, discSetKeys, mainStatKeys, substats } = filterOption
+  const removeFilter = useCallback(
+    (option: Partial<DiscFilterOption>) => {
+      filterOptionDispatch(option)
+      // The button that did this goes away.
+      searchInput.current?.focus()
+    },
+    [filterOptionDispatch]
+  )
+  const chips = useActiveDiscFilterChips(filterOption, removeFilter)
+  const { discSetKeys, mainStatKeys } = filterOption
   const count = (
     <CommandBarCount
       count={discIds.length}
@@ -176,262 +206,184 @@ export const DiscInventory = memo(function DiscInventory({
       label={t('inventory.discs', { count: totalDiscsNum })}
     />
   )
+  const card = {
+    locked,
+    labels,
+    onEdit,
+    onMove: moveDisc,
+    onSelect: selection?.onSelect,
+  }
+  const heading = {
+    value: sortType,
+    ascending,
+    onChange: database.displayDisc.set.bind(database.displayDisc),
+  }
 
   return (
     <>
       <CommandBar
         chips={
           <>
-            <ActiveFilterChips
-              chips={chips}
-              onClearAll={onReset}
-              maxHeight="25dvh"
-            />
+            <ActiveFilterChips chips={chips} onClearAll={clearAll} />
             {selectionBar}
           </>
         }
-        sx={{
-          '& .MuiButton-outlined.MuiButton-colorSecondary, & .MuiButton-text.MuiButton-colorSecondary':
-            {
-              color: 'text.secondary',
-            },
-          '& .MuiButton-outlined.MuiButton-colorPrimary': {
-            color: 'text.primary',
-          },
-          '& .MuiChip-label': {
-            whiteSpace: 'normal',
-            overflowWrap: 'anywhere',
-          },
-          '& .MuiChip-root': { height: 'auto', minHeight: 24 },
-        }}
       >
-        <Stack
-          direction="row"
-          spacing={1}
-          sx={{ alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}
-        >
-          <Typography variant="body2" color="textSecondary">
-            {t('slot')}
-          </Typography>
-          <ToggleButtonGroup
-            size="small"
-            aria-label={t('slot')}
-            value={slotKeys}
-            sx={{
-              flexGrow: 1,
-              '& .MuiToggleButton-root': {
-                flexGrow: 1,
-                px: 1.25,
-                py: 0.25,
-                '@media (pointer: coarse)': { minWidth: 44, minHeight: 44 },
-              },
-              '& .MuiToggleButton-root.Mui-selected': {
-                bgcolor: 'primary.dark',
-                color: 'primary.contrastText',
-                '&:hover': { bgcolor: 'primary.main' },
+        <div className="min-w-0 flex-1 md:max-w-60">
+          <CommandBarSearch
+            inputRef={searchInput}
+            value={search}
+            onChange={setSearch}
+            label={t('gear.search')}
+            clear={{
+              label: t('gear.clearSearch'),
+              onClick: () => {
+                setSearch('')
+                searchInput.current?.focus()
               },
             }}
-          >
-            {allDiscSlotKeys.map((slotKey) => (
-              <ToggleButton
-                key={slotKey}
-                value={slotKey}
-                aria-label={t('slotName', { slotKey })}
-                onClick={() =>
-                  filterOptionDispatch({
-                    slotKeys: slotHandler(slotKeys, slotKey),
-                  })
-                }
-              >
-                {slotKey}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
-        </Stack>
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: {
-              xs: 'repeat(2, 1fr)',
-              sm: 'repeat(4, auto)',
-            },
-            gap: { xs: 1, sm: 0.5 },
-            width: { xs: '100%', sm: 'auto' },
-          }}
-        >
-          <FilterPopoverButton
-            label={t('filterSet')}
-            activeCount={discSetKeys.length}
-          >
-            <FilterTotals {...filterInput}>
-              {({ setTotal }) => (
-                <DiscSetMultiAutocomplete
-                  totals={setTotal}
-                  discSetKeys={discSetKeys}
-                  setDiscSetKeys={(discSetKeys) =>
-                    filterOptionDispatch({ discSetKeys })
-                  }
-                />
-              )}
-            </FilterTotals>
-          </FilterPopoverButton>
-          <FilterPopoverButton
-            label={t('mainStat')}
-            activeCount={mainStatKeys.length}
-          >
-            <FilterTotals {...filterInput}>
-              {({ mainStatTotal }) => (
-                <StatMultiAutocomplete
-                  label={t('autocompleteLabels.mainStats')}
-                  allKeys={allDiscMainStatKeys}
-                  totals={mainStatTotal}
-                  valueKeys={mainStatKeys}
-                  onChange={(mainStatKeys) =>
-                    filterOptionDispatch({ mainStatKeys })
-                  }
-                />
-              )}
-            </FilterTotals>
-          </FilterPopoverButton>
-          <FilterPopoverButton
-            label={t('filterSubstats')}
-            activeCount={substats.length}
-          >
-            <FilterTotals {...filterInput}>
-              {({ subStatTotal }) => (
-                <StatMultiAutocomplete
-                  label={t('autocompleteLabels.substats')}
-                  fullWidth
-                  totals={subStatTotal}
-                  valueKeys={substats}
-                  onChange={(substats) => filterOptionDispatch({ substats })}
-                  allKeys={allDiscSubStatKeys}
-                />
-              )}
-            </FilterTotals>
-          </FilterPopoverButton>
-          <FilterDrawerButton
-            activeCount={drawerOnlyCount}
-            title={
-              <>
-                {t('discFilter')} {count}
-              </>
-            }
-            onReset={onReset}
-          >
-            <Suspense
-              fallback={
-                <Skeleton variant="rectangular" width="100%" height={400} />
-              }
+          />
+        </div>
+        {!phone && (
+          <>
+            <div className="flex items-center gap-2">
+              <span aria-hidden className="text-muted-foreground text-sm">
+                {t('slot')}
+              </span>
+              <DiscSlotFilter {...control} />
+            </div>
+            <FilterPopover
+              label={t('filterSet')}
+              activeCount={discSetKeys.length}
             >
-              <DiscFilterPanel
-                allDiscs={allDiscs}
-                filteredIds={discIds}
-                columns={1}
-                filterOption={filterOption}
-                filterOptionDispatch={filterOptionDispatch}
-              />
-            </Suspense>
-          </FilterDrawerButton>
-        </Box>
-        <Stack
-          direction="row"
-          spacing={{ xs: 1, sm: 0.5 }}
-          useFlexGap
-          sx={{
-            alignItems: 'center',
-            flexWrap: { xs: 'wrap', sm: 'nowrap' },
-            justifyContent: 'space-between',
-            ml: 'auto',
-            width: { xs: '100%', sm: 'auto' },
-            '& > button': { flexShrink: 0 },
-          }}
+              <FilterTotals {...filterInput}>
+                {({ setTotal }) => (
+                  <DiscSetFilter
+                    totals={setTotal}
+                    discSetKeys={discSetKeys}
+                    setDiscSetKeys={(discSetKeys) =>
+                      filterOptionDispatch({ discSetKeys })
+                    }
+                  />
+                )}
+              </FilterTotals>
+            </FilterPopover>
+            <FilterPopover
+              label={t('mainStat')}
+              activeCount={mainStatKeys.length}
+              className="p-4"
+            >
+              <FilterTotals {...filterInput}>
+                {(totals) => (
+                  <DiscMainStatFilter {...control} totals={totals} />
+                )}
+              </FilterTotals>
+            </FilterPopover>
+          </>
+        )}
+        <FilterDrawerButton
+          activeCount={
+            chips.filter(({ key }) => phone || key.startsWith('more:')).length
+          }
+          title={t('discFilter')}
+          count={count}
+          onReset={onReset}
         >
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: 'center',
-              width: { xs: '100%', sm: 'auto' },
-              '& > [role="status"]': { flexGrow: 1 },
-            }}
-          >
-            {count}
-            <DiscSortButton compact />
-          </Stack>
-          <Button
-            size="small"
-            color="secondary"
-            variant="text"
-            onClick={onShowDup}
-            startIcon={<DifferenceIcon />}
-          >
-            {t('duplicates')}
-          </Button>
-          {actions}
-          <Button
-            disabled={locked}
-            size="small"
-            onClick={onAdd}
-            startIcon={<AddIcon />}
-          >
-            {t('addDisc')}
-          </Button>
-        </Stack>
+          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+            <DiscFilterPanel
+              {...control}
+              allDiscs={allDiscs}
+              filteredIds={discIds}
+              barFilters={!phone}
+            />
+          </Suspense>
+        </FilterDrawerButton>
+        <div className="flex items-center gap-2 max-md:w-full md:ml-auto">
+          <div className="mr-auto md:mr-1">{count}</div>
+          <DiscSortButton />
+          <GearViewToggle />
+        </div>
       </CommandBar>
       {moveNotice}
       {!discIds.length ? (
         totalDiscsNum ? (
           <EmptyState title={t('inventory.noMatches')}>
-            <Button
-              color="error"
-              onClick={onReset}
-              startIcon={<RestartAltIcon />}
-            >
+            <Button variant="outline" size="lg" onClick={clearAll}>
               {t('resetFilters')}
             </Button>
           </EmptyState>
         ) : (
-          <EmptyState
-            icon={<AlbumIcon sx={{ fontSize: 48, color: 'text.secondary' }} />}
-            title={t('inventory.empty')}
-          >
-            <Typography color="textSecondary" sx={{ maxWidth: '46ch' }}>
+          <EmptyState title={t('inventory.empty')}>
+            <p className="max-w-[46ch] text-muted-foreground">
               {t('inventory.getStarted')}
-            </Typography>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-              <Button disabled={locked} onClick={onAdd} startIcon={<AddIcon />}>
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button size="lg" disabled={locked} onClick={onAdd}>
                 {t('inventory.addOrScan')}
               </Button>
-              <Button href="#/settings" variant="outlined" color="inherit">
-                {t('inventory.import')}
+              <Button size="lg" variant="outline" asChild>
+                <a href="#/settings">{t('inventory.import')}</a>
               </Button>
-            </Stack>
+            </div>
           </EmptyState>
         )
       ) : (
-        <Suspense
-          fallback={
-            <Skeleton variant="rectangular" width="100%" height="60vh" />
-          }
-        >
-          <InventoryGrid
-            tooltip={DiscRowTooltip}
-            items={discs}
-            cardHeight={DISC_ROW_CARD_HEIGHT_PX}
-            renderCard={(disc, imagePriority) => (
-              <DiscRowCard
-                imagePriority={imagePriority}
-                disc={disc}
-                locked={locked}
-                labels={labels}
-                onEdit={onEdit}
-                onMove={moveDisc}
-                selected={!!selection?.ids.has(disc.id)}
-                onSelect={selection?.onSelect}
-              />
-            )}
-          />
+        <Suspense fallback={<Skeleton className="h-[60vh] w-full bg-card" />}>
+          {view === 'table' ? (
+            <InventoryGrid
+              key="table"
+              tooltip={DiscRowTooltip}
+              items={discs}
+              cardHeight={GEAR_TABLE_ROW_PX}
+              table={{
+                label: t('gear.discs'),
+                columns: discTableColumns,
+                minWidth: 'min-w-[85rem]',
+                head: (
+                  <>
+                    <ColumnHeading sort={{ ...heading, key: 'set' }}>
+                      {t('filterSet')}
+                    </ColumnHeading>
+                    <ColumnHeading sort={{ ...heading, key: 'slot' }}>
+                      {t('slot')}
+                    </ColumnHeading>
+                    <ColumnHeading sort={{ ...heading, key: 'level' }}>
+                      {t('editor.level')}
+                    </ColumnHeading>
+                    <ColumnHeading>{t('mainStat')}</ColumnHeading>
+                    <ColumnHeading>{t('filterSubstats')}</ColumnHeading>
+                    <ColumnHeading>{t('gear.owner')}</ColumnHeading>
+                    <ColumnHeading>
+                      <span className="sr-only">{t('gear.actions')}</span>
+                    </ColumnHeading>
+                  </>
+                ),
+              }}
+              renderCard={(disc, imagePriority) => (
+                <DiscTableRow
+                  {...card}
+                  imagePriority={imagePriority}
+                  disc={disc}
+                  selected={!!selection?.ids.has(disc.id)}
+                />
+              )}
+            />
+          ) : (
+            <InventoryGrid
+              key="cards"
+              tooltip={DiscRowTooltip}
+              items={discs}
+              cardHeight={DISC_ROW_CARD_HEIGHT_PX}
+              renderCard={(disc, imagePriority) => (
+                <DiscRowCard
+                  {...card}
+                  imagePriority={imagePriority}
+                  disc={disc}
+                  selected={!!selection?.ids.has(disc.id)}
+                />
+              )}
+            />
+          )}
         </Suspense>
       )}
     </>
@@ -484,15 +436,15 @@ function useActiveDiscFilterChips(
     mainStatKeys.forEach((key) =>
       chips.push({
         key: `main:${key}`,
-        label: `${t('mainStat')}: ${statKeyTextMap[key] ?? key}`,
+        label: `${t('mainStat')}: ${discStatName(key)}`,
         onDelete: () =>
           dispatch({ mainStatKeys: mainStatKeys.filter((k) => k !== key) }),
       })
     )
     substats.forEach((key) =>
       chips.push({
-        key: `sub:${key}`,
-        label: t('chips.sub', { value: statKeyTextMap[key] ?? key }),
+        key: `more:sub:${key}`,
+        label: t('chips.sub', { value: discStatName(key) }),
         onDelete: () =>
           dispatch({ substats: substats.filter((k) => k !== key) }),
       })

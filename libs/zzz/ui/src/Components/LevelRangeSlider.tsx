@@ -1,8 +1,8 @@
-import { Box, Slider } from '@mui/material'
-import { CustomNumberInput } from '@zenless-companion/common/ui'
 import { discMaxLevel, wengineMaxLevel } from '@zenless-companion/zzz/consts'
+import { RangeSlider } from '@zenless-companion/zzz/kit/range-slider'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { GearNumberInput } from './GearNumberInput'
 
 export function LevelRangeSlider({
   gear,
@@ -20,61 +20,36 @@ export function LevelRangeSlider({
   const minimum = disc ? t('inventory.minimum') : t('minLevel')
   const maximum = disc ? t('inventory.maximum') : t('maxLevel')
   const maxLevel = disc ? discMaxLevel['S'] : wengineMaxLevel
-  const inputStyle = {
-    px: 1,
-    flex: disc ? '0 0 3em' : '0 0 3.5em',
-    bgcolor: disc ? 'primary.dark' : undefined,
-  }
   // Keep the thumb positions local until the drag ends.
   const [drag, setDrag] = useState<number[]>()
   const range = drag ?? [low, high]
 
   return (
-    <Box
-      sx={{
-        width: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        bgcolor: 'contentLight.main',
-      }}
-    >
-      <CustomNumberInput
+    <div className="flex w-full items-center gap-3">
+      <GearNumberInput
+        aria-label={minimum}
         value={range[0]}
         onChange={(value) => onChange(value, high)}
-        sx={inputStyle}
-        inputProps={{
-          'aria-label': minimum,
-          min: 0,
-          max: high,
-          sx: { textAlign: 'center' },
-        }}
+        min={0}
+        max={high}
       />
-      <Slider
-        sx={{ flex: '0 1 100%', mx: 2 }}
-        getAriaLabel={(index) => (index === 0 ? minimum : maximum)}
+      <RangeSlider
+        thumbs={[{ 'aria-label': minimum }, { 'aria-label': maximum }]}
         value={range}
-        onChange={(_, value) => {
-          if (Array.isArray(value)) setDrag(value)
-        }}
-        onChangeCommitted={(_, value) => {
-          setDrag(undefined)
-          if (Array.isArray(value)) onChange(value[0], value[1])
-        }}
-        valueLabelDisplay="auto"
         max={maxLevel}
-        marks
+        onValueChange={setDrag}
+        onValueCommit={([low, high]) => {
+          setDrag(undefined)
+          onChange(low, high)
+        }}
       />
-      <CustomNumberInput
+      <GearNumberInput
+        aria-label={maximum}
         value={range[1]}
         onChange={(value) => onChange(low, value)}
-        sx={inputStyle}
-        inputProps={{
-          'aria-label': maximum,
-          min: low,
-          max: maxLevel,
-          sx: { textAlign: 'center' },
-        }}
+        min={low}
+        max={maxLevel}
       />
-    </Box>
+    </div>
   )
 }

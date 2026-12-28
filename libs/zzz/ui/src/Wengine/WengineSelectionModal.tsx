@@ -1,26 +1,5 @@
-import ClearIcon from '@mui/icons-material/Clear'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Box,
-  Button,
-  CardContent,
-  Divider,
-  IconButton,
-  InputAdornment,
-  TextField,
-  Typography,
-} from '@mui/material'
-import {
-  CardThemed,
-  ImgIcon,
-  ModalWrapper,
-  usePrev,
-} from '@zenless-companion/common/ui'
+import { usePrev } from '@zenless-companion/common/ui'
 import { catTotal, objKeyMap } from '@zenless-companion/common/util'
-import {
-  rarityDefIcon,
-  specialtyDefIcon,
-} from '@zenless-companion/zzz/assets/common'
 import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
 import type {
   SpecialtyKey,
@@ -33,8 +12,9 @@ import {
   allWengineRarityKeys,
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
-import type { ChangeEvent } from 'react'
+import { cn } from 'cn'
 import {
   memo,
   useCallback,
@@ -45,8 +25,13 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CommandBarSearch } from '../Components/CommandBar'
+import { FilterToggles } from '../Components/FilterToggles'
+import { rankText } from '../Components/GearCard'
+import { GearDialog } from '../Components/GearDialog'
 import { GameTooltip, WengineTooltipContent } from '../GameTooltip'
-import { WengineRarityToggle, WengineToggle } from '../toggles'
+import { SpecialtyFilter } from './SpecialtyFilter'
+import { SpecialtyIcon } from './WengineFace'
 import { useWengineNames } from './WengineTrans'
 import { normalizedWengineNames, normalizeWengineName } from './wengineSortUtil'
 
@@ -92,7 +77,6 @@ export function WengineSelectionModal(props: WengineSelectionModalProps) {
 }
 
 function WengineSelectionModalBody({
-  show,
   onHide,
   onSelect,
   phase = 1,
@@ -160,106 +144,64 @@ function WengineSelectionModalBody({
   )
 
   return (
-    <ModalWrapper
-      open={show}
+    <GearDialog
+      title={t('selectWengine')}
       onClose={onHide}
-      containerProps={{
-        'aria-label': t('selectWengine'),
-        sx: { p: 1, justifyContent: 'flex-start' },
-      }}
-    >
-      <CardThemed
-        sx={{
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: 'calc(100dvh - 16px)',
-        }}
-      >
-        <CardContent
-          sx={{
-            display: 'flex',
-            gap: 1,
-            flexWrap: 'wrap',
-            alignItems: 'center',
-          }}
-        >
-          <WengineToggle
-            showAll
+      initialFocus={searchInput}
+      className="sm:max-w-[min(72rem,calc(100%-4rem))]"
+      bodyClassName="flex flex-col p-0 sm:p-0 overflow-hidden"
+      toolbar={
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-full sm:w-64">
+            <CommandBarSearch
+              inputRef={searchInput}
+              value={searchTerm}
+              onChange={setSearchTerm}
+              label={t('wengineName')}
+              clear={{
+                label: t('inventory.clearSearch'),
+                onClick: clearSearch,
+              }}
+            />
+          </div>
+          <SpecialtyFilter
             value={wengineFilter}
             totals={wengineTotals}
             onChange={setWenginefilter}
-            size="small"
           />
-          <WengineRarityToggle
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          <FilterToggles
+            label={t('subheadings.rank')}
+            keys={allWengineRarityKeys}
             onChange={setRarity}
             value={rarity}
             totals={wengineRarityTotals}
-          />
-          <TextField
-            autoFocus
-            inputRef={searchInput}
-            onFocus={(event) => event.target.select()}
-            slotProps={{
-              input: {
-                endAdornment: searchTerm && (
-                  <InputAdornment position="end">
-                    <IconButton
-                      size="small"
-                      edge="end"
-                      aria-label={t('inventory.clearSearch')}
-                      onClick={clearSearch}
-                    >
-                      <ClearIcon fontSize="small" />
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              },
-              inputLabel: {
-                sx: { '&.Mui-focused': { color: 'text.primary' } },
-              },
-            }}
-            size="small"
-            value={searchTerm}
-            onChange={(e: ChangeEvent<HTMLTextAreaElement>) =>
-              setSearchTerm(e.target.value)
-            }
-            label={t('wengineName')}
-            sx={{ flex: { xs: '1 1 50%', sm: '0 1 auto' }, minWidth: 0 }}
-          />
-          <IconButton
-            aria-label={t('ui:close')}
-            onClick={onHide}
-            sx={{ ml: 'auto' }}
           >
-            <CloseIcon />
-          </IconButton>
-        </CardContent>
-        {wengineFilter.length !== allSpecialtyKeys.length && (
-          <Typography variant="body2" sx={{ px: 1, pb: 1 }}>
-            {t('specialty.count', {
-              name: wengineFilter
-                .map((key) => t(`specialty.${key}`))
-                .join(', '),
-              current: wengineIdList.length,
-              total: wengineFilter.reduce(
-                (sum, key) => sum + wengineTotals[key].total,
-                0
-              ),
-            })}
-          </Typography>
-        )}
-        <Divider />
-        <WengineResults
-          matches={wengineIdList}
-          names={names}
-          phase={phase}
-          onHide={onHide}
-          onSelect={onSelect}
-          clearFilters={clearFilters}
-        />
-      </CardThemed>
-    </ModalWrapper>
+            {(key) => key}
+          </FilterToggles>
+        </div>
+      }
+    >
+      {wengineFilter.length !== allSpecialtyKeys.length && (
+        <p className="px-4 pt-3 text-muted-foreground text-sm sm:px-6">
+          {t('specialty.count', {
+            name: wengineFilter.map((key) => t(`specialty.${key}`)).join(', '),
+            current: wengineIdList.length,
+            total: wengineFilter.reduce(
+              (sum, key) => sum + wengineTotals[key].total,
+              0
+            ),
+          })}
+        </p>
+      )}
+      <WengineResults
+        matches={wengineIdList}
+        names={names}
+        phase={phase}
+        onHide={onHide}
+        onSelect={onSelect}
+        clearFilters={clearFilters}
+      />
+    </GearDialog>
   )
 }
 
@@ -291,58 +233,21 @@ const WengineResults = memo(function WengineResults({
         )
       }}
     >
-      <CardContent
-        component="ul"
-        sx={{
-          m: 0,
-          listStyle: 'none',
-          overflowY: 'auto',
-          display: 'grid',
-          gap: 1,
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            sm: 'repeat(2, minmax(0, 1fr))',
-            md: 'repeat(3, minmax(0, 1fr))',
-            lg: 'repeat(4, minmax(0, 1fr))',
-          },
-          '& button[data-wengine]': {
-            typography: 'subtitle1',
-            bgcolor: 'contentLight.main',
-            color: 'inherit',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '100%',
-            height: '100%',
-            border: 0,
-            p: 0,
-            overflow: 'hidden',
-            borderRadius: 1,
-            cursor: 'pointer',
-            '&:hover': { filter: 'brightness(1.12)' },
-            '&:focus-visible': {
-              outline: '2px solid currentColor',
-              outlineOffset: 2,
-            },
-          },
-          '& button[data-wengine] > span': {
-            flex: 1,
-            minWidth: 0,
-            px: 1,
-            overflowWrap: 'anywhere',
-          },
-        }}
+      <ul
+        style={{ overflowY: 'auto' }}
+        className="grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-2 overscroll-contain p-4 sm:px-6"
       >
         {!matches.length && (
-          <Box
-            component="li"
-            sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 6 }}
-          >
-            <Typography role="status" variant="h6" gutterBottom>
-              {t('noCatalogMatches')}
-            </Typography>
-            <Button onClick={clearFilters}>{t('ui:clearAll')}</Button>
-          </Box>
+          <li className="col-span-full flex flex-col items-center gap-3 py-12 text-center">
+            <p role="status">{t('noCatalogMatches')}</p>
+            <Button
+              variant="outline"
+              onClick={clearFilters}
+              className="pointer-coarse:h-11"
+            >
+              {t('ui:clearAll')}
+            </Button>
+          </li>
         )}
         {matches.map((key) => {
           const { rarity, type } = getWengineStat(key)
@@ -357,34 +262,39 @@ const WengineResults = memo(function WengineResults({
                   onHide()
                   onSelect(key)
                 }}
+                className="flex h-full w-full items-center gap-3 rounded-lg bg-card p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 <img
                   loading="lazy"
                   decoding="async"
                   src={wengineAsset(key, 'icon')}
                   alt=""
-                  width={100}
-                  height={100}
-                  className={`grad-${rarity}`}
+                  width={64}
+                  height={64}
+                  className={`grad-${rarity} shrink-0 rounded-md`}
                 />
-                <span>
+                <span className="min-w-0 flex-1">
                   <span hidden id={descriptionId}>
                     {t('catalogDescription', {
                       rank: rarity,
                       specialty: t(`specialty.${type}`),
                     })}
                   </span>
-                  <span>{names[key]}</span>
-                  <span style={{ display: 'flex', alignItems: 'baseline' }}>
-                    <ImgIcon size={1.5} src={specialtyDefIcon(type)} />
-                    <ImgIcon size={1.5} src={rarityDefIcon(rarity)} />
+                  <span className="block font-medium text-heading leading-5 [overflow-wrap:anywhere]">
+                    {names[key]}
+                  </span>
+                  <span aria-hidden className="mt-1 flex items-center gap-2">
+                    <span className={cn('font-semibold', rankText[rarity])}>
+                      {rarity}
+                    </span>
+                    <SpecialtyIcon specialty={type} name="" />
                   </span>
                 </span>
               </button>
             </li>
           )
         })}
-      </CardContent>
+      </ul>
     </GameTooltip>
   )
 })

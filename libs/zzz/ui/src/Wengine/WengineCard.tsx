@@ -1,24 +1,12 @@
-import { Box, Typography } from '@mui/material'
-import { ImgIcon } from '@zenless-companion/common/ui'
-import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
-import {
-  wengineAsset,
-  wenginePhaseIcon,
-} from '@zenless-companion/zzz/assets/wengines'
 import type { LocationKey } from '@zenless-companion/zzz/consts'
 import { useWengine } from '@zenless-companion/zzz/db-ui'
 import type { IWengine } from '@zenless-companion/zzz/schema'
-import {
-  getWengineStat,
-  getWengineStats,
-} from '@zenless-companion/zzz/stats/wengine'
 import { type JSX, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
-import { GearCard, GearEditButton, GearMainStat } from '../Components/GearCard'
-import { WengineTooltip } from '../GameTooltip'
+import { GearCard, GearEditButton } from '../Components/GearCard'
 import { useGearMoves } from '../GearMove'
-import { WengineSubstatDisplay } from './WengineSubstatDisplay'
+import { WengineFace } from './WengineFace'
 
 export const WengineCard = memo(function WengineCard({
   wengineId,
@@ -55,114 +43,34 @@ export function WengineCardObj({
   extraButtons?: JSX.Element
 }) {
   const { t } = useTranslation(['page_wengine', 'wengineNames_gen'])
-  const { key, level, phase, location, modification } = wengine
-  const name = t(`wengineNames_gen:${key}`)
-  const wengineStat = getWengineStat(key)
-  const wengineStats = getWengineStats(key, level, modification)
+  const { key, level, phase, location } = wengine
+  const copy = { name: t(`wengineNames_gen:${key}`), level, phase }
 
   return (
     <GearCard
-      kind="wengine"
       location={location}
       onClick={onClick}
-      header={
-        <>
-          <WengineTooltip
-            wengineKey={key}
-            phase={phase}
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              maxWidth: '100%',
-            }}
-          >
-            <Typography
-              noWrap
-              variant="subtitle1"
-              align="center"
-              sx={{
-                fontWeight: 'bold',
-                maxWidth: '100%',
-                width: '200px',
-              }}
-            >
-              <ImgIcon size={2} src={specialtyDefIcon(wengineStat.type)} />{' '}
-              {name}
-            </Typography>
-            <Box
-              component="img"
-              loading="lazy"
-              decoding="async"
-              alt=""
-              src={wengineAsset(key, 'icon')}
-              sx={{
-                width: '150px',
-                height: '150px',
-              }}
-            />
-          </WengineTooltip>
-          <Box
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              width: '100%',
-              alignItems: 'center',
-            }}
-          >
-            <Typography
-              sx={{
-                fontWeight: 'bold',
-              }}
-              variant="h6"
-            >
-              {t('card.level', { value: level })}
-            </Typography>
-            <Box>
-              <ImgIcon
-                size={3}
-                src={wenginePhaseIcon(`p${phase}`)}
-                style={{
-                  paddingBlock: '10px',
-                  marginTop: 0,
-                  marginBottom: 0,
-                  width: '5em',
-                }}
-              />{' '}
-            </Box>
-          </Box>
-        </>
-      }
       ownerControl={
         setLocation && (
           <LocationAutocomplete
-            aria-label={t('card.owner', { name, level, phase })}
+            aria-label={t('card.owner', copy)}
             locKey={location}
             setLocKey={setLocation}
           />
         )
       }
       actions={
-        <>
-          {onEdit && (
-            <GearEditButton
-              label={t('card.edit', { name, level, phase })}
-              onEdit={onEdit}
-            />
-          )}
-          {extraButtons}
-        </>
+        (onEdit || extraButtons) && (
+          <>
+            {onEdit && (
+              <GearEditButton label={t('card.edit', copy)} onEdit={onEdit} />
+            )}
+            {extraButtons}
+          </>
+        )
       }
     >
-      <GearMainStat
-        rarity={wengineStat.rarity}
-        statKey={wengineStat.base_statkey}
-        value={wengineStats[wengineStat.base_statkey].toFixed()}
-      />
-      <WengineSubstatDisplay
-        substatKey={wengineStat.second_statkey}
-        substatValue={wengineStats[wengineStat.second_statkey]}
-      />
+      <WengineFace wengine={wengine} />
     </GearCard>
   )
 }

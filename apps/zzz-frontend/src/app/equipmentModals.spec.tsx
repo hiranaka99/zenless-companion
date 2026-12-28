@@ -185,7 +185,9 @@ it('sorts the discs to swap in the order of the Discs page, after the equipped o
   )
   await screen.findAllByAltText('Disc Piece Image')
   const sets = () =>
-    screen.getAllByText(/^\[4\]/).map((name) => name.textContent.slice(4))
+    screen
+      .getAllByText(/^(Swing Jazz|Puffer Electro|Chaos Jazz|Astral Voice)$/)
+      .map((name) => name.textContent)
   expect(sets()).toEqual([
     'Chaos Jazz',
     'Astral Voice',
@@ -536,12 +538,12 @@ it('shares the message of the Agent editor with its disc editor, and refuses an 
   })
   fireEvent.click(editButton)
   await act(() => vi.dynamicImportSettled())
-  const editor = await screen.findByRole('dialog', { name: 'Disc Editor' })
+  const editor = await screen.findByRole('dialog', { name: 'Disc editor' })
   fireEvent.mouseDown(
     within(editor).getByRole('combobox', { name: 'Disc owner' })
   )
   fireEvent.click(await screen.findByRole('option', { name: /^Billy/ }))
-  fireEvent.click(within(editor).getByRole('button', { name: 'Save Disc' }))
+  fireEvent.click(within(editor).getByRole('button', { name: 'Save disc' }))
   const notice = await within(agentEditor()).findByRole('alert')
   expect(notice.textContent).toMatch(
     /moved from Anby to Billy\.Anby now has Astral Voice/

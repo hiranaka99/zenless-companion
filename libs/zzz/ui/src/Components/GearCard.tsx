@@ -1,120 +1,255 @@
-import Edit from '@mui/icons-material/Edit'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import {
-  Box,
-  Button,
-  CardActionArea,
-  CardContent,
-  Skeleton,
-  Stack,
-  Typography,
-} from '@mui/material'
-import { BootstrapTooltip, CardThemed } from '@zenless-companion/common/ui'
-import {
+  allStatKeys,
   type LocationKey,
   type Raritykey,
-  rarityColor,
   type StatKey,
+  statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { cn } from 'cn'
+import { PencilIcon } from 'lucide-react'
 import { type ReactNode, Suspense } from 'react'
 import { CharacterName } from '../Character/CharacterTrans'
 import { StatDisplay } from '../Character/StatDisplay'
-import { ZCard } from './ZCard'
+import { statHighlightSx } from '../context/StatHighlight'
+
+// The virtual grids need the height of a card before it is on the page.
+export const DISC_ROW_CARD_HEIGHT_PX = 220
+export const WENGINE_ROW_CARD_HEIGHT_PX = 190
+/** The height of a row in the tables. */
+export const GEAR_TABLE_ROW_PX = 48
+
+const artSizes = { card: 92, row: 40 }
+
+export const rankText: Record<Raritykey, string> = {
+  S: 'text-rank-s',
+  A: 'text-rank-a',
+  B: 'text-rank-b',
+}
+
+type ArtProps = {
+  src: string
+  alt?: string
+  imagePriority?: 'high' | 'auto'
+  /** For art that doesn't show its rank. */
+  rarity?: Raritykey
+}
+
+export function GearArt({
+  src,
+  alt = '',
+  imagePriority,
+  rarity,
+  size = 'card',
+  children,
+}: ArtProps & { size?: keyof typeof artSizes; children?: ReactNode }) {
+  const px = artSizes[size]
+  return (
+    <div
+      className={cn(
+        'relative shrink-0 self-start rounded-md',
+        rarity && `grad-${rarity}`
+      )}
+    >
+      <img
+        alt={alt}
+        src={src}
+        loading={imagePriority ? 'eager' : 'lazy'}
+        fetchPriority={imagePriority}
+        decoding="async"
+        style={{ width: px, height: px }}
+        className="object-contain"
+      />
+      {children}
+    </div>
+  )
+}
+
+/** What a piece of gear is and what it gives. */
+export function GearFace({
+  art,
+  level,
+  levelLabel,
+  name,
+  meta,
+  mainStatKey,
+  mainValue,
+  children,
+}: {
+  art: ArtProps
+  level: ReactNode
+  /** Names the level where only its number shows. */
+  levelLabel?: string
+  name: ReactNode
+  meta: ReactNode
+  mainStatKey: StatKey
+  mainValue: string
+  /** The other stats */
+  children?: ReactNode
+}) {
+  return (
+    <div className="@container flex w-full flex-col gap-2 text-left">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+        <div className="row-span-2 @max-[16rem]:row-span-1">
+          <GearArt {...art}>
+            <span className="absolute bottom-0 left-0 rounded-sm bg-strip px-1.5 font-semibold text-[0.8125rem] text-heading tabular-nums leading-5">
+              {levelLabel && <span className="sr-only">{levelLabel} </span>}
+              {level}
+            </span>
+          </GearArt>
+        </div>
+        <div className="min-w-0">
+          <div className="font-semibold text-[0.9375rem] text-heading leading-5">
+            {name}
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-sm">
+            {meta}
+          </div>
+        </div>
+        <div
+          data-stat={mainStatKey}
+          className="flex items-baseline justify-between gap-2 self-end rounded-sm @max-[16rem]:col-span-2 @max-[16rem]:mt-1.5"
+        >
+          <StatName statKey={mainStatKey} />
+          <span className="font-semibold text-heading text-lg tabular-nums leading-6">
+            {mainValue}
+          </span>
+        </div>
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** The icon and the name of a stat, on one line. */
+export function StatName({ statKey }: { statKey: StatKey }) {
+  return (
+    <span className="min-w-0 truncate [&_svg]:mr-0.5 [&_svg]:inline-block [&_svg]:align-[-0.125em]">
+      <StatDisplay statKey={statKey} />
+    </span>
+  )
+}
+
+export function StatList({
+  children,
+  className,
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <dl
+      className={cn(
+        'grid min-h-12 grid-cols-2 content-start gap-x-4 text-sm leading-6 @max-[16rem]:grid-cols-1',
+        className
+      )}
+    >
+      {children}
+    </dl>
+  )
+}
+
+export function StatEntry({
+  statKey,
+  value,
+  upgrades,
+}: {
+  statKey: StatKey
+  value: string
+  /** How many times the stat went up. Keeps room for it when 0. */
+  upgrades?: number
+}) {
+  const name = statKeyTextMap[statKey] ?? statKey
+  return (
+    <div data-stat={statKey} className="flex min-w-0 gap-1.5 rounded-sm">
+      <dt title={name} className="min-w-0 truncate text-muted-foreground">
+        {name}
+      </dt>
+      <dd className="ml-auto flex whitespace-nowrap font-medium tabular-nums">
+        {value}
+        {!!upgrades && ' '}
+        {upgrades !== undefined && (
+          <span className="w-5 text-right text-positive">
+            {upgrades > 0 && `+${upgrades}`}
+          </span>
+        )}
+      </dd>
+    </div>
+  )
+}
+
+const highlightRules = allStatKeys
+  .map((stat) => {
+    const [selector] = Object.keys(statHighlightSx(stat))
+    return `${selector.replace('&', `[data-stat="${stat}"]`)}{background-color:rgb(200 200 200/.2)}`
+  })
+  .join('')
+
+/** Marks the same stat on every card while the pointer is over one. */
+export function StatHighlightRules() {
+  return (
+    <style href="gear-stat-highlight" precedence="medium">
+      {highlightRules}
+    </style>
+  )
+}
 
 export function GearCard({
-  kind,
-  header,
   children,
   location,
   ownerControl,
   actions,
   onClick,
 }: {
-  kind: 'disc' | 'wengine'
-  header: ReactNode
   children: ReactNode
   location: LocationKey
   ownerControl?: ReactNode
-  actions: ReactNode
+  actions?: ReactNode
+  /** Makes the whole face a button. */
   onClick?: () => void
 }) {
-  const content = (
-    <CardContent>
-      <CardThemed bgt="light" sx={{ borderRadius: '12px' }}>
-        <CardContent
-          sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            paddingBottom: kind === 'wengine' ? '0 !important' : undefined,
-          }}
-        >
-          {header}
-        </CardContent>
-      </CardThemed>
-      <Stack spacing={1} sx={{ pt: 1 }}>
-        {children}
-      </Stack>
-    </CardContent>
-  )
+  const owner =
+    ownerControl ?? (location && <CharacterName characterKey={location} />)
   return (
     <Suspense
-      fallback={
-        <Skeleton
-          variant="rectangular"
-          sx={{ width: '100%', height: '100%', minHeight: 350 }}
-        />
-      }
+      fallback={<Skeleton className="h-52 w-full rounded-lg bg-card" />}
     >
-      <ZCard
-        bgt="dark"
-        sx={{
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          flexGrow: 1,
-        }}
-      >
+      <div className="flex h-full flex-col rounded-lg bg-card text-card-foreground">
         {onClick ? (
-          <CardActionArea onClick={onClick}>{content}</CardActionArea>
+          <button
+            type="button"
+            onClick={onClick}
+            className="flex flex-1 rounded-lg p-3 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            {children}
+          </button>
         ) : (
-          <Box
-            sx={
-              kind === 'disc'
-                ? { flexGrow: 1, display: 'flex', flexDirection: 'column' }
-                : undefined
-            }
-          >
-            {content}
-          </Box>
+          <div className="flex-1 p-3">{children}</div>
         )}
-        <Box sx={{ flexGrow: 1 }} />
-        <Box
-          sx={{
-            p: 1,
-            display: 'flex',
-            gap: 1,
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <Box sx={{ flexGrow: 1 }}>
-            {ownerControl ??
-              (location && <CharacterName characterKey={location} />)}
-          </Box>
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 1,
-              alignItems: 'stretch',
-              height: '100%',
-              '& .MuiButton-root': { minWidth: 0, height: '100%' },
-            }}
-          >
+        {(owner || actions) && (
+          <div className="mx-3 flex min-h-11 items-center gap-1 border-t py-1">
+            <div className="min-w-0 flex-1 text-sm">{owner}</div>
             {actions}
-          </Box>
-        </Box>
-      </ZCard>
+          </div>
+        )}
+      </div>
     </Suspense>
+  )
+}
+
+/** The Agent who has the gear, on a card without space for the name. */
+export function GearOwner({ location }: { location: LocationKey }) {
+  if (!location) return null
+  return (
+    <img
+      alt=""
+      src={characterCircles[location]}
+      loading="lazy"
+      decoding="async"
+      className="ml-auto size-6 rounded-full"
+    />
   )
 }
 
@@ -126,57 +261,15 @@ export function GearEditButton({
   onEdit: () => void
 }) {
   return (
-    <BootstrapTooltip title={label} placement="top">
-      <Button color="info" size="small" onClick={onEdit}>
-        <Edit />
-      </Button>
-    </BootstrapTooltip>
-  )
-}
-
-export function GearMainStat({
-  statKey,
-  value,
-  rarity,
-}: {
-  statKey: StatKey
-  value: string
-  rarity?: Raritykey
-}) {
-  return (
-    <Box
-      sx={
-        rarity
-          ? {
-              display: 'flex',
-              gap: 1,
-              alignItems: 'center',
-              width: '100%',
-              color: `${rarityColor[rarity]}.main`,
-            }
-          : {
-              display: 'flex',
-              alignItems: 'center',
-              flexGrow: 1,
-              fontWeight: 'bold',
-            }
-      }
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      onClick={onEdit}
+      className="pointer-coarse:size-11"
     >
-      <Typography
-        variant="subtitle1"
-        noWrap
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          flexGrow: 1,
-          fontWeight: 'bold',
-        }}
-      >
-        <StatDisplay statKey={statKey} />
-      </Typography>
-      <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-        {value}
-      </Typography>
-    </Box>
+      <PencilIcon />
+    </Button>
   )
 }

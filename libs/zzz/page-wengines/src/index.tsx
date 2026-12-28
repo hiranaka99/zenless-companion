@@ -2,18 +2,17 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
-import { SortByButton } from '@zenless-companion/common/ui'
 import {
   filterFunction,
   objKeyMap,
   sortFunction,
 } from '@zenless-companion/common/util'
-import type { WengineKey } from '@zenless-companion/zzz/consts'
+import type { SpecialtyKey, WengineKey } from '@zenless-companion/zzz/consts'
 import {
   allSpecialtyKeys,
   allWengineRarityKeys,
 } from '@zenless-companion/zzz/consts'
-import type { IDisplayWengine } from '@zenless-companion/zzz/db'
+import type { IDisplayWengine, WengineSortKey } from '@zenless-companion/zzz/db'
 import { initialWengine } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
@@ -21,18 +20,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { EmptyState } from '@zenless-companion/zzz/ui/components'
 import '@zenless-companion/zzz/i18n/routes'
-import AddIcon from '@mui/icons-material/Add'
-import ClearIcon from '@mui/icons-material/Clear'
-import {
-  Box,
-  Button,
-  IconButton,
-  InputAdornment,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import type { ActiveFilterChip } from '@zenless-companion/zzz/ui/command-bar'
 import {
@@ -40,20 +28,31 @@ import {
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
-  CommandBarSpacer,
   FilterDrawerButton,
 } from '@zenless-companion/zzz/ui/command-bar'
-import { InventoryGrid } from '@zenless-companion/zzz/ui/inventory-grid'
-import { WengineToggle } from '@zenless-companion/zzz/ui/toggles'
+import {
+  ColumnHeading,
+  FilterField,
+  GEAR_TABLE_ROW_PX,
+  GearHeading,
+  GearViewToggle,
+  InventoryGrid,
+  SortControl,
+  useBelow,
+  useGearView,
+} from '@zenless-companion/zzz/ui/inventory-grid'
 import {
   normalizeWengineName,
+  SpecialtyFilter,
   useWengineNames,
   WENGINE_ROW_CARD_HEIGHT_PX,
   WengineRowCard,
   WengineRowTooltip,
+  WengineTableRow,
   wengineFilterConfigs,
   wengineSortConfigs,
   wengineSortMap,
+  wengineTableColumns,
 } from '@zenless-companion/zzz/ui/wengine'
 import {
   WengineEditor,
@@ -73,10 +72,11 @@ import { useAddedWengine } from './useAddedWengine'
 import { useWengineMove } from './useWengineMove'
 import WengineFilter, { ownerFilter } from './WengineFilter'
 
-const sortKeys = Object.keys(wengineSortMap)
+const sortKeys = Object.keys(wengineSortMap) as WengineSortKey[]
+
 export default function PageWengine() {
-  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const compactSort = useMediaQuery(useTheme().breakpoints.down('xl'))
+  const phone = useBelow('md')
+  const view = useGearView()
   const { t, i18n } = useTranslation([
     'page_wengine',
     'disc',
@@ -245,7 +245,8 @@ export default function PageWengine() {
         removeLabel: t('specialty.remove', { names }),
         onDelete: () => {
           database.displayWengine.set({ specialty: [...allSpecialtyKeys] })
-          allSpecialtiesRef.current?.focus()
+          const next = allSpecialtiesRef.current ?? searchInput.current
+          next?.focus()
         },
       })
     }
@@ -300,29 +301,9 @@ export default function PageWengine() {
       )
     return chips
   }, [database, displayWengine, t])
-  const drawerOnlyCount = chips.filter((c) => c.key.startsWith('more:')).length
-  const addButton = (
-    <>
-      <Button
-        ref={addition.addButton}
-        disabled={inventoryLocked}
-        size="small"
-        onClick={() => {
-          addition.dismiss()
-          setNewWengineModalShow(true)
-        }}
-        startIcon={<AddIcon />}
-        sx={{
-          '@media (max-width: 339px)': {
-            '& .MuiButton-startIcon': { display: 'none' },
-          },
-        }}
-      >
-        {t('addWengine')}
-      </Button>
-      {addition.notice}
-    </>
-  )
+  const drawerOnlyCount = chips.filter(
+    ({ key }) => phone || key.startsWith('more:')
+  ).length
   const noMatches = totalWengineNum > 0 && wengines.length === 0
   const countProps = {
     count: wengines.length,
@@ -330,8 +311,36 @@ export default function PageWengine() {
     label: t('inventory.wengines', { count: totalWengineNum }),
   }
 
+  const specialtyFilter = {
+    value: displayWengine.specialty,
+    onChange: (specialty: SpecialtyKey[]) =>
+      database.displayWengine.set({ specialty }),
+    totals: counts,
+  }
+  const grid = {
+    tooltip: WengineRowTooltip,
+    items: wengines,
+    onCardFocus: (id: string) => {
+      returnFocusId.current = id
+    },
+    target: addition.target,
+  }
+  const card = {
+    locked: inventoryLocked,
+    labels,
+    onEdit: editWengine,
+    onMove: moveWengine,
+  }
+  const heading = {
+    value: sortType,
+    ascending,
+    onChange: (sort: Partial<IDisplayWengine>) =>
+      database.displayWengine.set(sort),
+  }
+
   return (
-    <Box
+    // biome-ignore lint/a11y/noStaticElementInteractions: Alt+U undoes a move from any control on the page.
+    <div
       onKeyDown={(event) => {
         if (
           movement.undo &&
@@ -349,13 +358,10 @@ export default function PageWengine() {
           movement.undo.run()
         }
       }}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
+      className="flex flex-col gap-3 [&_[data-index]:focus]:outline-2 [&_[data-index]:focus]:outline-ring [&_[data-index]:focus]:outline-offset-2"
+      style={{
         // Leave room to scroll the last card above Undo and the back-to-top button.
-        paddingBottom: wengines.length ? `${WENGINE_ROW_CARD_HEIGHT_PX}px` : 0,
-        '& li:focus': { outline: '2px solid currentColor', outlineOffset: 2 },
+        paddingBottom: wengines.length ? WENGINE_ROW_CARD_HEIGHT_PX : 0,
       }}
     >
       <Suspense fallback={false}>
@@ -383,6 +389,20 @@ export default function PageWengine() {
           />
         )}
       </Suspense>
+      <GearHeading page="wengines">
+        <Button
+          ref={addition.addButton}
+          disabled={inventoryLocked}
+          onClick={() => {
+            addition.dismiss()
+            setNewWengineModalShow(true)
+          }}
+          className="pointer-coarse:h-11"
+        >
+          {t('addWengine')}
+        </Button>
+        {addition.notice}
+      </GearHeading>
       <CommandBar
         chips={
           <ActiveFilterChips
@@ -391,40 +411,22 @@ export default function PageWengine() {
           />
         }
       >
-        <Box sx={{ flex: compact ? '1 1 160px' : '0 1 200px', minWidth: 0 }}>
+        <div className="min-w-0 flex-1 md:max-w-60">
           <CommandBarSearch
             value={searchTerm}
             onChange={setSearchTerm}
             label={t('wengineName')}
             inputRef={searchInput}
-            endAdornment={
-              searchTerm && (
-                <InputAdornment position="end">
-                  <IconButton
-                    size="small"
-                    edge="end"
-                    aria-label={t('inventory.clearSearch')}
-                    onClick={clearSearch}
-                  >
-                    <ClearIcon fontSize="small" />
-                  </IconButton>
-                </InputAdornment>
-              )
-            }
+            clear={{ label: t('inventory.clearSearch'), onClick: clearSearch }}
           />
-        </Box>
-        {compact && addButton}
-        <WengineToggle
-          showAll
-          allButtonRef={allSpecialtiesRef}
-          onChange={(specialty) => database.displayWengine.set({ specialty })}
-          value={displayWengine.specialty}
-          totals={counts}
-          size="small"
-          sx={{ '& .MuiToggleButton-root': { py: 0.25, minWidth: 0 } }}
-        />
+        </div>
+        {!phone && (
+          <SpecialtyFilter
+            {...specialtyFilter}
+            allButtonRef={allSpecialtiesRef}
+          />
+        )}
         <FilterDrawerButton
-          buttonSx={{ color: 'common.white', borderColor: 'text.secondary' }}
           activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
           count={<CommandBarCount {...countProps} />}
@@ -432,81 +434,106 @@ export default function PageWengine() {
           resetLabel={t('disc:resetFilters')}
         >
           {searchTerm && (
-            <Stack direction="row" sx={{ alignItems: 'center', mb: 2, gap: 1 }}>
-              <Typography
-                variant="body2"
-                sx={{ flex: 1, overflowWrap: 'anywhere' }}
-              >
+            <div className="mb-4 flex items-center gap-2">
+              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {t('wengineName')} <strong>{searchTerm}</strong>
-              </Typography>
+              </span>
               <Button
-                size="small"
-                color="secondary"
+                variant="outline"
                 onClick={() => setSearchTerm('')}
+                className="pointer-coarse:h-11"
               >
                 {t('inventory.clearSearch')}
               </Button>
-            </Stack>
+            </div>
           )}
-          <WengineFilter allWengines={allWengines} wengines={wengines} />
+          <WengineFilter allWengines={allWengines} wengines={wengines}>
+            {phone && (
+              <FilterField label={t('specialty.label')}>
+                <SpecialtyFilter {...specialtyFilter} showTotals />
+              </FilterField>
+            )}
+          </WengineFilter>
         </FilterDrawerButton>
-        {!compact && <CommandBarSpacer />}
-        <Box
-          sx={{
-            display: { xs: 'block', sm: 'contents' },
-            flex: '1 1 0',
-            textAlign: 'center',
-          }}
-        >
-          <CommandBarCount {...countProps} compact={compact} />
-        </Box>
-        <SortByButton
-          compact={compactSort}
-          size="small"
-          sortKeys={sortKeys}
-          value={sortType}
-          onChange={(sortType) => database.displayWengine.set({ sortType })}
-          ascending={ascending}
-          onChangeAsc={(ascending) =>
-            database.displayWengine.set({ ascending })
-          }
-        />
-        {!compact && addButton}
+        <div className="flex items-center gap-2 max-md:w-full md:ml-auto">
+          <div className="mr-auto md:mr-1">
+            <CommandBarCount {...countProps} />
+          </div>
+          <SortControl
+            sortKeys={sortKeys}
+            value={sortType}
+            onChange={(sortType) => database.displayWengine.set({ sortType })}
+            ascending={ascending}
+            onChangeAsc={(ascending) =>
+              database.displayWengine.set({ ascending })
+            }
+          />
+          <GearViewToggle />
+        </div>
       </CommandBar>
       {!initial && !newWengineModalShow && addition.hasMoveNotice && moveNotice}
-      {wengines.length ? (
-        <InventoryGrid
-          tooltip={WengineRowTooltip}
-          items={wengines}
-          onCardFocus={(id) => {
-            returnFocusId.current = id
-          }}
-          target={addition.target}
-          cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
-          renderCard={(wengine, imagePriority) => (
-            <WengineRowCard
-              imagePriority={imagePriority}
-              wengine={wengine}
-              locked={inventoryLocked}
-              labels={labels}
-              onEdit={editWengine}
-              onMove={moveWengine}
-            />
-          )}
-        />
-      ) : (
+      {!wengines.length ? (
         <EmptyState
           title={noMatches ? t('inventory.noMatches') : t('inventory.empty')}
         >
           {noMatches ? (
-            <Button onClick={clearAll}>{t('ui:clearAll')}</Button>
+            <Button variant="outline" size="lg" onClick={clearAll}>
+              {t('ui:clearAll')}
+            </Button>
           ) : (
-            <Typography color="textSecondary">
-              {t('inventory.getStarted')}
-            </Typography>
+            <p className="text-muted-foreground">{t('inventory.getStarted')}</p>
           )}
         </EmptyState>
+      ) : view === 'table' ? (
+        <InventoryGrid
+          {...grid}
+          key="table"
+          cardHeight={GEAR_TABLE_ROW_PX}
+          table={{
+            label: t('disc:gear.wengines'),
+            columns: wengineTableColumns,
+            minWidth: 'min-w-[76rem]',
+            head: (
+              <>
+                <ColumnHeading sort={{ ...heading, key: 'name' }}>
+                  {t('disc:gear.name')}
+                </ColumnHeading>
+                <ColumnHeading>{t('specialty.label')}</ColumnHeading>
+                <ColumnHeading sort={{ ...heading, key: 'level' }}>
+                  {t('ui:sortMap.level')}
+                </ColumnHeading>
+                <ColumnHeading>{t('disc:gear.phase')}</ColumnHeading>
+                <ColumnHeading>{t('disc:gear.baseStat')}</ColumnHeading>
+                <ColumnHeading>{t('disc:gear.advancedStat')}</ColumnHeading>
+                <ColumnHeading>{t('disc:gear.owner')}</ColumnHeading>
+                <ColumnHeading>
+                  <span className="sr-only">{t('disc:gear.actions')}</span>
+                </ColumnHeading>
+              </>
+            ),
+          }}
+          renderCard={(wengine, imagePriority) => (
+            <WengineTableRow
+              {...card}
+              imagePriority={imagePriority}
+              wengine={wengine}
+            />
+          )}
+        />
+      ) : (
+        <InventoryGrid
+          {...grid}
+          key="cards"
+          cardHeight={WENGINE_ROW_CARD_HEIGHT_PX}
+          renderCard={(wengine, imagePriority) => (
+            <WengineRowCard
+              {...card}
+              imagePriority={imagePriority}
+              wengine={wengine}
+            />
+          )}
+        />
       )}
-    </Box>
+    </div>
   )
 }

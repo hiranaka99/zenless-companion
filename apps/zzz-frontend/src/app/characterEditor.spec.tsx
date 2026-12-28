@@ -163,10 +163,10 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
     })
   )
   expect(
-    picker.queryByRole('button', { name: /\[6\] Astral Voice/ })
+    picker.queryByRole('button', { name: /Astral Voice Slot 6/ })
   ).toBeNull()
   fireEvent.click(
-    await picker.findByRole('button', { name: /\[4\] Astral Voice/ })
+    await picker.findByRole('button', { name: /Astral Voice Slot 4/ })
   )
   expect(database.chars.get('Soldier0Anby')?.equippedDiscs).toMatchObject({
     4: 'spare4',

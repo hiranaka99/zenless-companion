@@ -129,7 +129,12 @@ function useResults() {
           name: t(`wengineNames_gen:${key}`),
           icon: wengineAsset(key, 'icon'),
           detail: owned(engines.get(key)),
-          open: () => navigate('/wengines'),
+          open: () => {
+            database.displayWengine.set({ action: 'reset' })
+            navigate('/wengines', {
+              state: { search: t(`wengineNames_gen:${key}`) },
+            })
+          },
         }))
         .sort(byName),
       pages: pages.map(([name, path]) => ({

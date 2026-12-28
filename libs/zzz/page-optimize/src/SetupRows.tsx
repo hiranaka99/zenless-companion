@@ -42,9 +42,6 @@ import { type SetupSection, setupSectionId } from './optimizeSections'
 import { SettingRow } from './SettingRow'
 import { TeammatesSection } from './Teammates'
 
-/** Stat icons stand in front of their text, which the base styles would break. */
-const inlineIcons = '[&_svg[style*=vertical-align]]:inline-block'
-
 /** A row that `openSetting` finds by its key. */
 function SetupRow({
   id,
@@ -53,13 +50,11 @@ function SetupRow({
 }: { id: SetupSection } & Omit<ComponentProps<typeof SettingRow>, 'label'>) {
   const { t } = useTranslation('page_optimize')
   return (
-    <div id={setupSectionId(id)} className={inlineIcons}>
+    <div id={setupSectionId(id)}>
       <SettingRow label={t(`setupRows.${id}`)} {...row}>
         {/* Marks the rows of the target. The editor can be outside the page. */}
         {children && (
-          <OptTargetTagRowSxProvider>
-            <div className={inlineIcons}>{children}</div>
-          </OptTargetTagRowSxProvider>
+          <OptTargetTagRowSxProvider>{children}</OptTargetTagRowSxProvider>
         )}
       </SettingRow>
     </div>

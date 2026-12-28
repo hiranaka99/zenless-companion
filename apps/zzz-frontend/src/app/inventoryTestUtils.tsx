@@ -7,6 +7,7 @@ import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import { createInstance } from 'i18next'
 import type { ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeAll } from 'vitest'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_MagneticStormCharlie_gen.json'
@@ -44,7 +45,7 @@ export function page(
     <I18nextProvider i18n={translations}>
       <ThemeProvider theme={theme}>
         <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          {children}
+          <MemoryRouter>{children}</MemoryRouter>
         </DatabaseContext.Provider>
       </ThemeProvider>
     </I18nextProvider>

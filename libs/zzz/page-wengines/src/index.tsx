@@ -68,6 +68,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation } from 'react-router-dom'
 import { useAddedWengine } from './useAddedWengine'
 import { useWengineMove } from './useWengineMove'
 import WengineFilter, { ownerFilter } from './WengineFilter'
@@ -110,7 +111,14 @@ export default function PageWengine() {
   // Keep the filter state after closing, but defer the first import until needed.
   const [newWengineModalShow, setNewWengineModalShow] = useState<boolean>()
   const displayWengine = useDataEntryBase(database.displayWengine)
-  const [searchTerm, setSearchTerm] = useState('')
+  // The search field in the header opens the page with a name.
+  const { key: visit, state } = useLocation()
+  const [searchTerm, setSearchTerm] = useState<string>(state?.search ?? '')
+  const [shownVisit, setShownVisit] = useState(visit)
+  if (shownVisit !== visit) {
+    setShownVisit(visit)
+    if (state?.search) setSearchTerm(state.search)
+  }
   const returnFocusId = useRef('')
   const query = normalizeWengineName(useDeferredValue(searchTerm))
 

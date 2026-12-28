@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { type Location, MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 import Footer from './Footer'
@@ -13,8 +13,10 @@ beforeAll(async () => void (await import('./SearchDialog.js')), 120000)
 
 afterEach(cleanup)
 
+let visit: Location
 function Address() {
-  return <output>{useLocation().pathname}</output>
+  visit = useLocation()
+  return <output>{visit.pathname}</output>
 }
 
 function open() {
@@ -143,6 +145,17 @@ it('finds W-Engines and pages, and says when nothing has the name', async () => 
   await search('pull')
   fireEvent.click(screen.getByRole('option', { name: 'Pulls' }))
   expect(address()).toBe('/pulls')
+})
+
+it('shows the copies of a W-Engine, whatever was filtered before', async () => {
+  const database = open()
+  database.displayWengine.set({ rarity: ['B'] })
+  fireEvent.click(field())
+  await search('steam')
+  fireEvent.click(screen.getByRole('option', { name: /^Steam Oven/ }))
+  expect(address()).toBe('/wengines')
+  expect(visit.state).toEqual({ search: 'Steam Oven' })
+  expect(database.displayWengine.get().rarity).toHaveLength(3)
 })
 
 it('credits Genshin Optimizer and HoYoverse in the footer', () => {

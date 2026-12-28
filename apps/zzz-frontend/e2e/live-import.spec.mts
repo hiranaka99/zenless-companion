@@ -134,7 +134,7 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     )
 
     await second.goto(`${local.url}#/discs`)
-    await expect(button(second, 'Edit Disc')).toBeDisabled()
+    await expect(button(second, 'Edit disc')).toBeDisabled()
     await expect(
       second.getByRole('combobox', { name: /Agents.*Slot/i }).first()
     ).toBeDisabled()

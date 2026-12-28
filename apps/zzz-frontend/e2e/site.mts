@@ -11,7 +11,7 @@ export const pages = {
   Agents: {
     path: '/characters',
     title: 'Agents',
-    shows: button('Add Character'),
+    shows: button('Add Agent'),
   },
   'W-Engines': {
     path: '/wengines',
@@ -95,9 +95,7 @@ class Site {
   async search() {
     this.visiting = 'Optimize (search)'
     const { page } = this
-    // From Setup, a click before the target is ready would start nothing. This
-    // panel appears once it is known whether a search can start.
-    await page.getByRole('tab', { name: 'Optimize & Builds' }).click()
+    // These settings appear once it is known whether a search can start.
     await expect(
       page.getByRole('region', { name: 'Search controls' })
     ).toBeVisible()

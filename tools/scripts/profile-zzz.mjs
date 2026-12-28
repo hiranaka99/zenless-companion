@@ -679,7 +679,7 @@ async function measureSearch(browser, wasm = false) {
 }
 
 async function profileScroll(page, count) {
-  await page.getByRole('button', { name: 'Edit Disc' }).first().waitFor()
+  await page.getByRole('button', { name: 'Edit disc' }).first().waitFor()
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   const metrics = async () => {
@@ -691,7 +691,7 @@ async function profileScroll(page, count) {
     const start = await metrics()
     const stats = await page.evaluate(async (count) => {
       const buttons = [
-        ...document.querySelectorAll('button[aria-label="Edit Disc"]'),
+        ...document.querySelectorAll('button[aria-label="Edit disc"]'),
       ]
       const tops = buttons.map((b) => b.getBoundingClientRect().top)
       const columns = tops.findIndex((top) => top > tops[0])

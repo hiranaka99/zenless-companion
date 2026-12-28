@@ -7,7 +7,7 @@ import { CheckIcon } from 'lucide-react'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMedia } from '../util/useMedia'
-import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
+import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])
 
@@ -71,7 +71,7 @@ export function WengineToggle({
             pressed={value.includes(key)}
             onPressedChange={() => onChange(wengineTypeHandler(value, key))}
           >
-            <img src={specialtyDefIcon(key)} alt="" />
+            <FilterIcon src={specialtyDefIcon(key)} />
             {(wide || size !== 'small') && (
               <Tally>{current === total ? total : `${current}/${total}`}</Tally>
             )}

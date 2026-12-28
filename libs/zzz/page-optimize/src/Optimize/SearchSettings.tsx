@@ -484,7 +484,7 @@ function NumberSelect<Option extends number>({
         <SelectTrigger id={id} className="h-11! md:h-9!">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent aria-label={label}>
           {options.map((option) => (
             <SelectItem
               key={option}

@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { valueString } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
@@ -384,6 +385,16 @@ export const settingRow = (label: string) =>
   within(screen.getByRole('region', { name: 'Search controls' })).getByRole(
     'button',
     { name: new RegExp(`^${label}`) }
+  )
+
+/** What a row of the search settings says. */
+export const settingText = (label: string) =>
+  settingRow(label).textContent.replace(/\s+/g, ' ').trim()
+
+/** A value as the results show it. */
+export const groupedText = (value: number) =>
+  valueString(value).replace(/\d+/, (whole) =>
+    Number(whole).toLocaleString('en')
   )
 
 /** Opens a row of the search settings, and returns its editor. */

@@ -1,4 +1,3 @@
-import { valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { teamCharacterKeys } from '@zenless-companion/zzz/db'
 import {
@@ -18,6 +17,7 @@ import { CheckIcon } from 'lucide-react'
 import { Suspense, useContext, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MemberLink } from '../MemberLink'
+import { groupedValue } from '../Optimize/format'
 import { focusTargetButton } from '../optimizeSections'
 import { PickerBody, PickerDialog } from '../PickerDialog'
 import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
@@ -134,7 +134,7 @@ function AgentTarget({
           <div className="tabular-nums">
             <TargetMetric target={result.target} />{' '}
             <strong>
-              {valueString(result.value, targetUnit(result.target))}
+              {groupedValue(result.value, targetUnit(result.target))}
             </strong>
           </div>
         )}

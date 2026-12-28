@@ -12,6 +12,7 @@ import {
   openBuildsTab,
   openMenu,
   openSetting,
+  openSetupRow,
   renderOptimize,
   setupAnby,
   switchAgent,
@@ -24,11 +25,12 @@ vi.mock(
   async (
     load: () => Promise<Record<'SettingRow', FunctionComponent<object>>>
   ) => {
-    const { SettingRow } = await load()
+    const original = await load()
     return {
+      ...original,
       SettingRow: (props: object) => {
         renderSetting()
-        return SettingRow(props)
+        return original.SettingRow(props)
       },
     }
   }
@@ -519,7 +521,7 @@ it('marks results as from a previous search once the enemy’s DEF changes', asy
   expect(screen.getByText('1 build found')).toBeTruthy()
   expect(screen.queryByText(/previous search/i)).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
-  const def = screen.getByLabelText('Enemy DEF')
+  const def = openSetupRow('enemyStats').getByLabelText('Enemy DEF')
   fireEvent.change(def, { target: { value: '500' } })
   fireEvent.blur(def)
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))

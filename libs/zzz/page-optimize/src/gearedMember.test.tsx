@@ -8,7 +8,7 @@ import {
   within,
 } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
-import { objKeyMap, valueString } from '@zenless-companion/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -47,6 +47,8 @@ import discNames from '../../dm-localization/assets/locales/en/discNames_gen.jso
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import { Optimize } from './Optimize'
 import { EquipSession } from './Optimize/EquipSession'
+import { groupedValue } from './Optimize/format'
+import { SearchSettings } from './Optimize/SearchSettings'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { SearchButton } from './SearchControls'
 import { SetupProvider } from './SetupProvider'
@@ -185,6 +187,7 @@ function Page({ database }: { database: ZzzDatabase }) {
         <SetupProvider character={character} team={team}>
           <SearchContext.Provider value={search}>
             <OptTargetRow targetRef={targetRef} />
+            <SearchSettings />
             <SearchButton resultsShown onStart={search.start} />
             <Optimize active targetRef={targetRef} openSetup={() => {}} />
           </SearchContext.Provider>
@@ -206,7 +209,7 @@ async function open(database: ZzzDatabase) {
       </DatabaseContext.Provider>
     </ThemeProvider>
   )
-  await screen.findByRole('button', { name: 'Disc filters' })
+  await screen.findByRole('region', { name: 'Search controls' })
 }
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
@@ -267,7 +270,7 @@ describe.each([
 
     // The page says the same, for the equipped gear and between two builds.
     expect(row('Build 1').textContent).toContain(
-      `vs equipped (${valueString(equipped.value)})`
+      `Your gear: ${groupedValue(equipped.value)}`
     )
     expect(isPrevious()).toBe(false)
     act(() => {
@@ -279,25 +282,25 @@ describe.each([
     })
     // Its W-Engine's sheet may still be loading.
     await waitFor(() =>
-      expect(row('Mine').textContent).toContain(valueString(scores[2]))
+      expect(row('Mine').textContent).toContain(groupedValue(scores[2]))
     )
     click('Compare the other builds with Mine')
     await waitFor(() =>
       expect(row('Build 1').textContent).toContain(
-        `vs Mine (${valueString(scores[2])})`
+        `vs Mine (${groupedValue(scores[2])})`
       )
     )
 
     // The details have the stats of the Agent whose gear changes.
     click('Compare with equipped')
-    click('Expand build 1')
+    click('Compare build 1')
     const details = await screen.findByRole('region', {
       name: /^Build 1/,
     })
     const [before, after] = [
       equipped.atk,
       (await wearing(storage, builds[0])).atk,
-    ].map((atk) => valueString(atk))
+    ].map((atk) => groupedValue(atk))
     expect(before).not.toBe(after)
     await waitFor(() =>
       expect(
@@ -318,7 +321,7 @@ describe.each([
     click(/^Set conditionals/)
     const dialog = await screen.findByRole('dialog')
     const heading = await within(dialog).findByText('Astral Voice')
-    const card = heading.closest<HTMLElement>('.MuiCard-root')!
+    const card = heading.closest('section')!
     fireEvent.change(within(card).getByRole('slider'), {
       target: { value: 3 },
     })

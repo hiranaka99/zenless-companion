@@ -18,6 +18,7 @@ import {
   optimizeButton,
   renderOptimize,
   settingRow,
+  settingText,
   setupAnby,
   setupRemielle,
   targetTurboVolt,
@@ -174,7 +175,7 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
     act(() => {
       database.charMeta.set(key, { keepGear })
     })
-  const kept = () => settingRow('Keep gear of').textContent
+  const kept = () => settingText('Keep gear of')
   fireEvent.click(start)
   await screen.findByText(/Build 1:/)
   act(() => {
@@ -182,11 +183,11 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
   })
   // Anby uses her own gear, Nicole has none and Ellen isn't in the roster.
   for (const key of ['Anby', 'Nicole', 'Ellen'] as const) keepGear(key, true)
-  expect(kept()).toBe('Keep gear of1 AgentNicole')
+  expect(kept()).toBe('Keep gear of 1 Agent Nicole')
   expect(screen.queryByText(/previous search/i)).toBeNull()
 
   keepGear('Billy', true)
-  expect(kept()).toBe('Keep gear of2 AgentsNo disc for slot 6Billy, Nicole')
+  expect(kept()).toBe('Keep gear of 2 Agents No disc for slot 6 Billy, Nicole')
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(start.disabled).toBe(true)
   const editor = await openSetting('W-Engine')
@@ -203,17 +204,17 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
     })
   filters({ useEquipped: false })
   expect(kept()).toBe(
-    'Keep gear of1 AgentNo disc for slot 6NicoleAll other Agents’ discs too'
+    'Keep gear of 1 Agent No disc for slot 6 Nicole All other Agents’ discs too'
   )
   filters({ useEquippedWengine: false })
-  expect(kept()).toBe('Keep gear ofAll other AgentsNo disc for slot 6')
+  expect(kept()).toBe('Keep gear of All other Agents No disc for slot 6')
   filters({ useEquipped: true })
   expect(kept()).toBe(
-    'Keep gear of1 AgentNicoleAll other Agents’ W-Engines too'
+    'Keep gear of 1 Agent Nicole All other Agents’ W-Engines too'
   )
   filters({ useEquippedWengine: true })
   keepGear('Nicole', false)
-  expect(kept()).toBe('Keep gear ofNobody')
+  expect(kept()).toBe('Keep gear of Nobody')
 })
 
 it('names protected gear as the reason for an empty slot or a missing W-Engine', async () => {
@@ -304,9 +305,14 @@ it('lists every missing input for an empty inventory and opens the target picker
   ).toBe(true)
   fireEvent.click(requirements.getByRole('button', { name: 'Choose target' }))
   expect(
-    await screen.findByRole('button', {
+    await screen.findByRole('dialog', { name: 'Choose target' })
+  ).toBeTruthy()
+  // The dialog hides the page behind it.
+  expect(
+    screen.getByRole('button', {
       name: /^Unavailable /,
       expanded: true,
+      hidden: true,
     })
   ).toBeTruthy()
 })
@@ -450,8 +456,9 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   const button = (name: string) => screen.getByRole('button', { name })
   const select = async (label: string, option: string, current?: string) => {
     const trigger = button(label)
-    openMenu(trigger)
-    fireEvent.click(trigger)
+    // Menus with a current choice open on a click.
+    if (current) fireEvent.click(trigger)
+    else openMenu(trigger)
     if (current)
       expect(
         screen.getByRole('menuitemradio', { name: current, checked: true })

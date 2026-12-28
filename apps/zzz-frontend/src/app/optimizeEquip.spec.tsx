@@ -605,6 +605,7 @@ it('goes to the selected tab after an Undo from the results', async () => {
   const { database, own } = await takeFromBilly()
   const tab = screen.getByRole('tab', { name: 'Optimize & Builds' })
   await testUtils.openBuildsTab(tab)
+  await testUtils.nextFrame()
   // What the browser does with a tile on the hidden tab.
   const hidden = document.querySelectorAll<HTMLElement>('[hidden] button')
   expect(hidden.length).toBeGreaterThan(0)

@@ -1,8 +1,5 @@
-import { useBoolState } from '@zenless-companion/common/react-util'
-import { ImgIcon } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { DebugReadProvider } from '@zenless-companion/game-opt/formula-ui'
-import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { defaultTeam } from '@zenless-companion/zzz/db'
 import {
@@ -13,34 +10,17 @@ import {
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import '@zenless-companion/zzz/i18n/routes'
-import CheckIcon from '@mui/icons-material/Check'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import {
-  alpha,
-  Box,
-  Button,
-  Menu,
-  MenuItem,
-  Tab,
-  Tabs,
-  ThemeProvider,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material'
+import { ThemeProvider } from '@mui/material'
+import { Tabs, TabsList, TabsTrigger } from '@zenless-companion/zzz/kit/tabs'
 import { createBuildSolver } from '@zenless-companion/zzz/solver'
-import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
-import { CommandBar } from '@zenless-companion/zzz/ui/command-bar'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { NotFound } from '@zenless-companion/zzz/ui/not-found'
 import {
   memo,
-  Suspense,
+  type ReactNode,
   startTransition,
   useContext,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -48,18 +28,19 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
-import { AddAgent, AgentChoice, useChooseAgent } from './AgentChoice'
+import { AddAgent, AgentChoice } from './AgentChoice'
 import { CharacterOptDisplay } from './CharacterOptDisplay'
 import { EnemyPickSession } from './Enemy/EnemyPickSession'
-import { EquipSession, UndoEquip } from './Optimize/EquipSession'
-import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
-import type { OptimizeTab } from './optimizeSections'
+import { EquipSession } from './Optimize/EquipSession'
+import type { OptTargetHandle } from './OptTargetRow'
 import {
   focusSelectedTab,
-  setupSectionId,
-  setupSectionKeys,
+  type OptimizeTab,
+  openSetting,
+  panelId,
+  tabId,
 } from './optimizeSections'
-import { activeColor, focusRing, optimizeTheme } from './optimizeTheme'
+import { optimizeTheme } from './optimizeTheme'
 import {
   ResultsTabLabel,
   SearchButton,
@@ -68,61 +49,12 @@ import {
 } from './SearchControls'
 import { SetupProvider } from './SetupProvider'
 import { createSearch, type SearchSnapshot } from './search'
-import {
-  TargetChoiceContext,
-  useTargetAgent,
-  useTargetChoice,
-} from './targetChoice'
+import { TargetChoiceContext, useTargetChoice } from './targetChoice'
+import { useWide } from './useMedia'
 import { SearchContext } from './useSearch'
 import { useShownAgent } from './useShownAgent'
 
 registerEnglish({ page_optimize })
-
-const SwitchCharacter = memo(function SwitchCharacter({
-  characterKey,
-}: {
-  characterKey: CharacterKey
-}) {
-  const { t } = useTranslation('charNames_gen')
-  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
-  const [show, onShow, onHide] = useBoolState()
-  const chooseAgent = useChooseAgent()
-  return (
-    <>
-      <Button
-        size="small"
-        color={getCharacterMeta(characterKey).attribute}
-        onClick={onShow}
-        aria-label={compact ? t(characterKey) : undefined}
-        startIcon={
-          !compact && (
-            <ImgIcon size={1.75} src={characterCircles[characterKey]} />
-          )
-        }
-        sx={{
-          flexShrink: 0,
-          whiteSpace: 'nowrap',
-          minWidth: 44,
-          minHeight: { xs: 44, sm: 36 },
-          px: { xs: 0.5, sm: 1.25 },
-        }}
-      >
-        {compact ? (
-          <ImgIcon size={2} src={characterCircles[characterKey]} />
-        ) : (
-          t(characterKey)
-        )}
-      </Button>
-      <Suspense fallback={false}>
-        <CharacterSingleSelectionModal
-          show={show}
-          onHide={onHide}
-          onSelect={(key) => key !== characterKey && chooseAgent(key)}
-        />
-      </Suspense>
-    </>
-  )
-})
 
 type OpenAgent = {
   characterKey: CharacterKey
@@ -135,7 +67,6 @@ const OptimizePageContent = memo(function OptimizePageContent({
   tab,
   setTab,
 }: OpenAgent) {
-  const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const search = useMemo(
     () => createSearch({ database, characterKey, solver: createBuildSolver() }),
@@ -148,7 +79,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
   const blocked = !!useContext(TargetChoiceContext).issue
   useLayoutEffect(() => search.setBlocked(blocked), [search, blocked])
   const [seen, setSeen] = useState<SearchSnapshot['results']>()
-  const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+  const wide = useWide()
   const destination = useRef<string>(undefined)
   function changeTab(tab: OptimizeTab) {
     setSeen(search.get().results)
@@ -159,295 +90,86 @@ const OptimizePageContent = memo(function OptimizePageContent({
     setTab('optimize')
   }
   function openSetup(section: string) {
+    if (wide || tab === 'setup') return openSetting(section)
     destination.current = section
     changeTab('setup')
   }
   useEffect(() => {
-    if (tab === 'setup' && destination.current)
-      jumpToSection(destination.current)
+    if (tab === 'setup' && destination.current) openSetting(destination.current)
     destination.current = undefined
   }, [tab])
-  const searchButton = <SearchButton tab={tab} onStart={startSearch} />
   const targetRef = useRef<OptTargetHandle>(null)
-  const ownSetup = !useTargetAgent()
-  const sectionKeys = useMemo(
-    () => setupSectionKeys(characterKey),
-    [characterKey]
-  )
+  // What a search finds is no news where the results always show.
+  const news = { hidden: !wide && tab === 'setup', seen }
   return (
     <SearchContext.Provider value={search}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <CommandBar
-          chips={
+      <SearchFinished {...news} />
+      <EnemyPickSession characterKey={characterKey}>
+        <CharacterOptDisplay
+          key={characterKey}
+          wide={wide}
+          tab={tab}
+          tabs={
+            !wide && (
+              <OptimizeTabs tab={tab} onChange={changeTab}>
+                <ResultsTabLabel {...news} />
+              </OptimizeTabs>
+            )
+          }
+          search={
             <>
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: { xs: 0.5, sm: 2 },
-                  flexWrap: { xs: 'wrap', sm: 'nowrap' },
-                  minWidth: 0,
-                }}
-              >
-                <Tabs
-                  value={tab}
-                  onChange={(_e, v: OptimizeTab) => changeTab(v)}
-                  sx={{
-                    minHeight: { xs: 44, sm: 32 },
-                    flexShrink: 0,
-                    '& .MuiTab-root': {
-                      ...focusRing,
-                      '&.Mui-selected': { color: activeColor },
-                      minHeight: { xs: 44, sm: 32 },
-                      py: 0,
-                      px: 1.5,
-                      minWidth: 'auto',
-                    },
-                    '& .MuiTabs-indicator': { bgcolor: activeColor },
-                  }}
-                >
-                  <Tab value="setup" label={t('setup')} />
-                  <Tab
-                    value="optimize"
-                    label={
-                      <ResultsTabLabel hidden={tab === 'setup'} seen={seen} />
-                    }
-                  />
-                </Tabs>
-                {tab === 'setup' && (
-                  <SetupJumpRow
-                    // The sections are new ones then, for it to watch.
-                    key={ownSetup ? 'own' : 'other'}
-                    keys={sectionKeys}
-                  />
-                )}
-                {compact && tab === 'optimize' && (
-                  <Box sx={{ ml: 'auto' }}>{searchButton}</Box>
-                )}
-              </Box>
               <SearchStopped onStart={startSearch} />
+              <SearchButton
+                resultsShown={wide || tab === 'optimize'}
+                onStart={startSearch}
+              />
             </>
           }
-        >
-          <SwitchCharacter characterKey={characterKey} />
-          <OptTargetRow targetRef={targetRef} />
-          <UndoEquip />
-          {!compact && searchButton}
-        </CommandBar>
-        <SearchFinished hidden={tab === 'setup'} seen={seen} />
-        <EnemyPickSession characterKey={characterKey}>
-          <CharacterOptDisplay
-            key={characterKey}
-            tab={tab}
-            sectionKeys={sectionKeys}
-            targetRef={targetRef}
-            openSetup={openSetup}
-          />
-        </EnemyPickSession>
-      </Box>
+          targetRef={targetRef}
+          openSetup={openSetup}
+        />
+      </EnemyPickSession>
     </SearchContext.Provider>
   )
 })
 
-/**
- * Links to each Setup section, highlighting every section currently on
- * screen (the board shows several side by side on wide windows).
- */
-function SetupJumpRow({ keys }: { keys: string[] }) {
-  const { t } = useTranslation('page_optimize')
-  const theme = useTheme()
-  const compact = useMediaQuery(theme.breakpoints.down('lg'))
-  const [visible, setVisible] = useState(() => keys.slice(0, 1))
-  useEffect(() => {
-    const root = document.documentElement
-    let observer: IntersectionObserver | undefined
-    let margin: string | undefined
-    let sections: (HTMLElement | null)[] = []
-    const observeSections = () => {
-      const style = getComputedStyle(root)
-      const barBottom =
-        Number.parseFloat(style.getPropertyValue('--zo-header-h') || '0') +
-        Number.parseFloat(style.getPropertyValue('--zo-commandbar-h') || '0')
-      const rootMargin = `-${barBottom + 24}px 0px -24px`
-      const targets = keys.map((key) =>
-        document.getElementById(setupSectionId(key))
-      )
-      if (
-        rootMargin === margin &&
-        targets.every((target, i) => sections[i] === target)
-      )
-        return
-      observer?.disconnect()
-      margin = rootMargin
-      sections = targets
-      const onScreen = new Set<string>()
-      const current = new IntersectionObserver(
-        (entries) => {
-          if (current !== observer) return
-          for (const { target, isIntersecting } of entries) {
-            if (isIntersecting) onScreen.add(target.id)
-            else onScreen.delete(target.id)
-          }
-          const next = keys.filter((key) => onScreen.has(setupSectionId(key)))
-          setVisible((previous) =>
-            previous.length === next.length &&
-            previous.every((key, i) => key === next[i])
-              ? previous
-              : next
-          )
-        },
-        { rootMargin }
-      )
-      observer = current
-      for (const section of sections) if (section) current.observe(section)
-    }
-    observeSections()
-    // Columns can remount sections, and sticky bar heights change on wrap.
-    const changes = new MutationObserver(observeSections)
-    const board = document.getElementById('opt-setup-board')
-    if (board) changes.observe(board, { childList: true })
-    changes.observe(root, { attributeFilter: ['style'] })
-    return () => {
-      changes.disconnect()
-      observer?.disconnect()
-      observer = undefined
-    }
-  }, [keys])
-  if (compact) return <SetupSectionPicker keys={keys} visible={visible} />
-  return (
-    <Box
-      component="nav"
-      aria-label={t('setup')}
-      sx={{
-        display: 'flex',
-        gap: 0.5,
-        overflowX: 'auto',
-        minWidth: 0,
-        scrollbarWidth: 'none',
-      }}
-    >
-      {keys.map((key) => {
-        const active = visible.includes(key)
-        return (
-          <Button
-            key={key}
-            size="small"
-            variant="text"
-            color={active ? 'primary' : 'secondary'}
-            aria-current={key === visible[0] ? 'location' : undefined}
-            onClick={() => jumpToSection(key)}
-            sx={{
-              color: active ? activeColor : 'text.secondary',
-              flexShrink: 0,
-              whiteSpace: 'nowrap',
-              py: 0.25,
-              fontWeight: active ? 700 : 500,
-              bgcolor: active
-                ? alpha(theme.palette.primary.main, 0.14)
-                : undefined,
-            }}
-          >
-            {t(key)}
-          </Button>
-        )
-      })}
-    </Box>
-  )
-}
+const allTabs = ['setup', 'optimize'] as const
 
-function jumpToSection(key: string) {
-  const section = document.getElementById(setupSectionId(key))
-  section?.focus({ preventScroll: true })
-  section?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
-function SetupSectionPicker({
-  keys,
-  visible,
+function OptimizeTabs({
+  tab,
+  onChange,
+  children,
 }: {
-  keys: string[]
-  visible: string[]
+  tab: OptimizeTab
+  onChange: (tab: OptimizeTab) => void
+  /** The label of the results. */
+  children: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const menuId = useId()
-  const destination = useRef<string | null>(null)
   return (
-    <Box
-      component="nav"
-      aria-label={t('setup')}
-      sx={{ minWidth: 0, flex: '1 1 98px' }}
+    <Tabs
+      value={tab}
+      // Showing a tab can take a moment, so the arrow keys only move to it.
+      activationMode="manual"
+      onValueChange={(next) => onChange(next as OptimizeTab)}
+      className="sticky top-(--zo-header-h) z-20 -mx-4 border-y bg-background px-4 md:-mx-8 md:px-8"
     >
-      <Button
-        variant="outlined"
-        size="small"
-        aria-haspopup="menu"
-        aria-expanded={!!anchor}
-        aria-controls={anchor ? menuId : undefined}
-        onClick={(event) => setAnchor(event.currentTarget)}
-        endIcon={<ExpandMoreIcon />}
-        sx={{
-          width: '100%',
-          maxWidth: 216,
-          minHeight: 44,
-          color: 'text.primary',
-          borderColor: 'text.secondary',
-        }}
-      >
-        <Box component="span" sx={{ minWidth: 0, lineHeight: 1.25 }}>
-          {t('sections')}
-          {visible[0] && (
-            <Typography
-              component="span"
-              variant="caption"
-              noWrap
-              sx={{ display: 'block', textTransform: 'none' }}
-            >
-              {t(visible[0])}
-            </Typography>
-          )}
-        </Box>
-      </Button>
-      <Menu
-        anchorEl={anchor}
-        open={!!anchor}
-        onClose={() => setAnchor(null)}
-        slotProps={{
-          list: { id: menuId, 'aria-label': t('sections') },
-          transition: {
-            // Wait for the menu to restore focus and unlock scrolling.
-            onExited: () => {
-              if (destination.current) jumpToSection(destination.current)
-              destination.current = null
-            },
-          },
-        }}
-      >
-        {keys.map((key) => (
-          <MenuItem
+      <TabsList variant="line" className="h-12! w-full justify-start gap-4 p-0">
+        {allTabs.map((key) => (
+          <TabsTrigger
             key={key}
-            selected={key === visible[0]}
-            aria-current={key === visible[0] ? 'location' : undefined}
-            onClick={() => {
-              destination.current = key
-              setAnchor(null)
-            }}
-            sx={{
-              minHeight: 44,
-              whiteSpace: 'normal',
-              overflowWrap: 'anywhere',
-              gap: 1,
-            }}
+            value={key}
+            id={tabId(key)}
+            aria-controls={panelId(key)}
+            // Assistive tech sends a click without the press that Radix waits for.
+            onClick={() => key !== tab && onChange(key)}
+            className="flex-none px-1 text-base after:bottom-0!"
           >
-            <CheckIcon
-              fontSize="small"
-              sx={{ visibility: visible.includes(key) ? 'visible' : 'hidden' }}
-            />
-            {t(key)}
-          </MenuItem>
+            {key === 'setup' ? t('setup') : children}
+          </TabsTrigger>
         ))}
-      </Menu>
-    </Box>
+      </TabsList>
+    </Tabs>
   )
 }
 
@@ -497,7 +219,7 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   )
 
   return (
-    <Box>
+    <>
       {character && team && (
         <TargetChoiceContext.Provider value={choice}>
           <SetupProvider character={character} team={team}>
@@ -511,6 +233,6 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
           </SetupProvider>
         </TargetChoiceContext.Provider>
       )}
-    </Box>
+    </>
   )
 }

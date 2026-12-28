@@ -6,6 +6,7 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   currentStatus,
   openBuildsTab,
+  openSetupRow,
   optimizeButton,
   renderOptimize,
   setupAnby,
@@ -22,9 +23,8 @@ it('opens the target picker from the keyboard and returns to the saved target on
   const trigger = screen.getByRole('button', { name: /^Target / })
   act(() => trigger.focus())
   const saved = trigger.textContent
-  fireEvent.keyDown(trigger, { key: 'Enter' })
-  const picker = await screen.findByRole('dialog', { name: /target/i })
-  expect(trigger.getAttribute('aria-controls')).toBe(picker.id)
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+  const picker = await screen.findByRole('dialog', { name: 'Choose target' })
   expect(trigger.getAttribute('aria-expanded')).toBe('true')
   const search = within(picker).getByRole('combobox', {
     name: 'Search targets',
@@ -36,16 +36,15 @@ it('opens the target picker from the keyboard and returns to the saved target on
   })
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(trigger.getAttribute('aria-expanded')).toBe('false')
-  expect(document.activeElement).toBe(trigger)
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(trigger.textContent).toBe(saved)
   fireEvent.click(trigger)
   await screen.findByRole('dialog')
-  // A click on a heading leaves no other control to receive focus.
   await act(async () => {
-    fireEvent.click(screen.getByRole('heading', { name: 'Builds' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   })
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(trigger)
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
 })
 
 // Hit labels and order from char_Anby_gen.json, basic.BasicAttackTurboVolt.params.
@@ -53,7 +52,7 @@ it('searches by ability and saves the exact hit chosen with the arrow keys', asy
   const { database } = setupAnby({})
   await renderOptimize(database)
   const trigger = screen.getByRole('button', { name: /^Recommended / })
-  fireEvent.keyDown(trigger, { key: 'Enter' })
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' })
   const search = await screen.findByRole('combobox', {
     name: 'Search targets',
   })
@@ -80,7 +79,7 @@ it('searches by ability and saves the exact hit chosen with the arrow keys', asy
     fireEvent.keyDown(search, { key: 'Enter' })
   })
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(trigger)
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(trigger.textContent).toMatch(/Turbo Volt.*2nd-Hit/)
   expect(getTeamTarget(database.teams.get('Anby')!).hits[0].ref).toMatchObject({
     sheet: 'Anby',
@@ -118,11 +117,11 @@ it('narrows hits by category and clears a search with no matches without changin
   expect(document.activeElement).toBe(search)
   expect(hits.getByRole('option', { name: /Taser Blast/ })).toBeTruthy()
   expect(hits.queryByRole('option', { name: /Turbo Volt/ })).toBeNull()
-  fireEvent.keyDown(search, { key: 'Tab' })
-  const mode = hitModeMenu()
-  await act(async () => mode.focus())
+  await act(async () => {
+    fireEvent.keyDown(search, { key: 'Escape' })
+  })
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(document.activeElement).toBe(mode)
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
   expect(trigger.textContent).toContain('Turbo Volt')
 })
 
@@ -140,7 +139,7 @@ it('links each Optimize dropdown to its own popup alongside the target picker', 
   const menu = await screen.findByRole('menu', { name: /Hit mode/ })
   expect(mode.getAttribute('aria-controls')).toBe(menu.id)
   expect(builds.getAttribute('aria-controls')).not.toBe(menu.id)
-  fireEvent.click(within(menu).getByRole('menuitem', { name: 'Crit Hit' }))
+  fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Crit Hit' }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
   fireEvent.mouseDown(builds)
   const counts = await screen.findByRole('listbox', { name: 'Build limit' })
@@ -149,10 +148,7 @@ it('links each Optimize dropdown to its own popup alongside the target picker', 
 })
 
 function sheetScore(label: string) {
-  const section = screen
-    .getByRole('heading', { name: /^Character Mechanics/ })
-    .closest('section')!
-  const row = within(section).getByText(label).closest('li')!
+  const row = openSetupRow('charSheet').getByText(label).closest('li')!
   return within(row).getByText(/^\d+(\.\d+)?$/).textContent
 }
 

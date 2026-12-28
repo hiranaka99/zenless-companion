@@ -1,7 +1,7 @@
-import { Box, MenuItem } from '@mui/material'
-import { DropdownButton } from '@zenless-companion/common/ui'
 import type { DamageType } from '@zenless-companion/zzz/formula'
 import { damageTypeKeysMap } from '@zenless-companion/zzz/formula-ui'
+import { useTranslation } from 'react-i18next'
+import { ChoiceMenu } from './ChoiceMenu'
 
 export function DmgTypeDropdown<T extends DamageType>({
   dmgType,
@@ -12,32 +12,19 @@ export function DmgTypeDropdown<T extends DamageType>({
   keys: readonly T[]
   setDmgType: (dmgType?: T) => void
 }) {
+  const { t } = useTranslation('page_optimize')
+  const any = t('dmgType.any')
   return (
-    <DropdownButton
-      title={
-        <Box sx={{ textWrap: 'nowrap' }}>
-          Dmg Type: {dmgType ? damageTypeKeysMap[dmgType] : 'Any'}
-        </Box>
-      }
-    >
-      <MenuItem
-        key={'any'}
-        selected={!dmgType}
-        disabled={!dmgType}
-        onClick={() => setDmgType()}
-      >
-        Any
-      </MenuItem>
-      {keys.map((k) => (
-        <MenuItem
-          key={k}
-          selected={dmgType === k}
-          disabled={dmgType === k}
-          onClick={() => setDmgType(k)}
-        >
-          {damageTypeKeysMap[k]}
-        </MenuItem>
-      ))}
-    </DropdownButton>
+    <ChoiceMenu<T | 'any'>
+      title={t('dmgType.title', {
+        type: dmgType ? damageTypeKeysMap[dmgType] : any,
+      })}
+      value={dmgType ?? 'any'}
+      choices={[
+        { value: 'any', label: any },
+        ...keys.map((value) => ({ value, label: damageTypeKeysMap[value] })),
+      ]}
+      onChange={(key) => setDmgType(key === 'any' ? undefined : key)}
+    />
   )
 }

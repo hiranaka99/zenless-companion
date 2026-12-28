@@ -1,8 +1,4 @@
-import CheckBoxIcon from '@mui/icons-material/CheckBox'
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
-import { IconButton, Stack, Typography } from '@mui/material'
 import { useDataManagerBase } from '@zenless-companion/common/database-ui'
-import { TextFieldLazy } from '@zenless-companion/common/ui'
 import type { StatKey } from '@zenless-companion/zzz/consts'
 import {
   allAttributeAnomalyKeys,
@@ -23,8 +19,11 @@ import {
   useTargetSetting,
 } from '@zenless-companion/zzz/db-ui'
 import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
+import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
+import { Label } from '@zenless-companion/zzz/kit/label'
+import { Textarea } from '@zenless-companion/zzz/kit/textarea'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'
 import { DmgTypeDropdown } from './DmgTypeDropdown'
@@ -41,10 +40,6 @@ export function BonusStatsSection() {
   const { key: characterKey } = useCharacterContext()!
   const rowKey = createStatRowKey()
   const bonusStats = useTargetSetting(characterKey, 'bonusStats')
-  const charMetaDesc = useDataManagerBase(
-    database.charMeta,
-    characterKey
-  )?.description
   function setStat(
     tag: BonusStatTag,
     value: number | null,
@@ -55,39 +50,64 @@ export function BonusStatsSection() {
   }
 
   return (
-    <Stack spacing={1}>
-      {bonusStats.map(({ tag, value, disabled }, i) => (
-        <BonusStatDisplay
-          key={rowKey(tag.q)}
-          tag={tag}
-          value={value}
-          disabled={disabled}
-          setValue={(value) => setStat(tag, value, disabled, i)}
-          onDelete={() => setStat(tag, null, disabled, i)}
-          setTag={(tag) => setStat(tag, value, disabled, i)}
-          toggleDisabled={() => setStat(tag, value, !disabled, i)}
-        />
-      ))}
+    <div className="space-y-4">
+      {!!bonusStats.length && (
+        <div>
+          {bonusStats.map(({ tag, value, disabled }, i) => (
+            <BonusStatDisplay
+              key={rowKey(tag.q)}
+              tag={tag}
+              value={value}
+              disabled={disabled}
+              setValue={(value) => setStat(tag, value, disabled, i)}
+              onDelete={() => setStat(tag, null, disabled, i)}
+              setTag={(tag) => setStat(tag, value, disabled, i)}
+              toggleDisabled={() => setStat(tag, value, !disabled, i)}
+            />
+          ))}
+        </div>
+      )}
       <AddStatDropdown
-        title="Add bonus stat"
+        title={t('addBonusStat')}
         keys={bonusStatKeys}
         onSelect={(q) => setStat({ q, qt: 'combat' }, 0, false)}
       >
         {(key) => <StatDisplay statKey={key as StatKey} showPercent />}
       </AddStatDropdown>
-      <TextFieldLazy
-        label={t('bonusStatsNotesLabel')}
+      <Notes />
+    </div>
+  )
+}
+
+/** Saves when it is left, as Enter starts a new line in it. */
+function Notes() {
+  const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const { key } = useCharacterContext()!
+  const saved = useDataManagerBase(database.charMeta, key)?.description ?? ''
+  const [shown, setShown] = useState(saved)
+  const [text, setText] = useState(saved)
+  if (shown !== saved) {
+    setShown(saved)
+    setText(saved)
+  }
+  const id = useId()
+  return (
+    <div>
+      <Label htmlFor={id} className="mb-1.5 font-normal">
+        {t('bonusStatsNotesLabel')}
+      </Label>
+      <Textarea
+        id={id}
+        rows={3}
         placeholder={t('bonusStatsNotes')}
-        slotProps={{ inputLabel: { shrink: true } }}
-        value={charMetaDesc}
-        onChange={(description) =>
-          database.charMeta.set(characterKey, { description })
-        }
-        multiline
-        minRows={3}
-        fullWidth
+        value={text}
+        onChange={({ target }) => setText(target.value)}
+        onBlur={() => {
+          if (text !== saved) database.charMeta.set(key, { description: text })
+        }}
       />
-    </Stack>
+    </div>
   )
 }
 
@@ -109,7 +129,7 @@ function BonusStatDisplay({
   toggleDisabled: () => void
 }) {
   const { t } = useTranslation('page_optimize')
-  const titleId = useId()
+  const id = useId()
   return (
     <StatEditorRow
       stat={tag.q}
@@ -118,19 +138,23 @@ function BonusStatDisplay({
       deleteLabel="Delete Bonus Stat"
       onDelete={onDelete}
       disabled={disabled}
+      name={
+        <>
+          <Checkbox
+            id={`${id}-enable`}
+            aria-label={t('enable')}
+            aria-labelledby={`${id}-enable ${id}`}
+            checked={!disabled}
+            onCheckedChange={toggleDisabled}
+            // A larger area to tap, without a larger box
+            className="relative size-5 after:absolute after:-inset-3"
+          />
+          <span id={id} className="min-w-0 [overflow-wrap:anywhere]">
+            <TagDisplay tag={tag} />
+          </span>
+        </>
+      }
     >
-      <IconButton
-        id={`${titleId}-enable`}
-        aria-label={t('enable')}
-        aria-labelledby={`${titleId}-enable ${titleId}`}
-        aria-pressed={!disabled}
-        onClick={toggleDisabled}
-      >
-        {disabled ? <CheckBoxOutlineBlankIcon /> : <CheckBoxIcon />}
-      </IconButton>
-      <Typography id={titleId}>
-        <TagDisplay tag={tag} />
-      </Typography>
       <ValueTypeDropdown
         keys={bonusStatQtKeys}
         stat={statKeyTextMap[tag.q] ?? tag.q}

@@ -1,5 +1,5 @@
-import { Button } from '@mui/material'
 import { damageTypeKeysMap } from '@zenless-companion/zzz/formula-ui'
+import { Toggle } from '@zenless-companion/zzz/kit/toggle'
 
 export function AfterShockToggleButton({
   isAftershock,
@@ -9,12 +9,13 @@ export function AfterShockToggleButton({
   setAftershock: (aftershock: boolean) => void
 }) {
   return (
-    <Button
-      aria-pressed={isAftershock}
-      onClick={() => setAftershock(!isAftershock)}
-      color={isAftershock ? 'success' : 'secondary'}
+    <Toggle
+      variant="outline"
+      pressed={isAftershock}
+      onPressedChange={setAftershock}
+      className="h-11 px-3 data-[state=on]:border-primary lg:h-9"
     >
       {damageTypeKeysMap.aftershock}
-    </Button>
+    </Toggle>
   )
 }

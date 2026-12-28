@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   closePicker,
+  enemyEditor,
   enemyOptions,
   heavyStriker,
   openPicker,
@@ -250,7 +251,7 @@ it('picks the example boss with the same values as from the full list', async ()
   expect(enemyPreset).toEqual({ monsterId: 30042, variantId: 31353 })
   expect(current).toMatchObject({ enemyDef: 953, enemyStunMultiplier: 200 })
   await pickerClosed()
-  expect(screen.getByText(thrall)).toBeTruthy()
+  expect(enemyEditor().getByText(thrall)).toBeTruthy()
 
   await openPicker()
   fireEvent.click(optionIn(/^Bosses/, new RegExp(thrall)))
@@ -351,7 +352,7 @@ it('keeps the full list while the host is slow, and stops waiting when the picke
   )
   const { database } = setupAnby({})
   await renderOptimize(database, false)
-  fireEvent.click(screen.getByRole('button', { name: 'Choose enemy' }))
+  fireEvent.click(enemyEditor().getByRole('button', { name: 'Choose enemy' }))
   await act(async () => {
     await vi.dynamicImportSettled()
   })

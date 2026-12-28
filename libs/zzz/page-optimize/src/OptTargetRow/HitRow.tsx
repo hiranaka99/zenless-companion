@@ -1,22 +1,16 @@
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import {
-  Box,
-  Checkbox,
-  FormControlLabel,
-  IconButton,
-  TextField,
-  Typography,
-} from '@mui/material'
 import {
   type ResolvedTargetHit,
   TargetHitLabel,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
+import { Input } from '@zenless-companion/zzz/kit/input'
+import { ArrowDownIcon, ArrowUpIcon, Trash2Icon } from 'lucide-react'
+import { type ReactNode, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDraft } from '../useDraft'
 import { HitOptions } from './HitOptions'
-import { useDraft } from './useDraft'
 import { useEditHit, type useHitIssues } from './useTargetHits'
 
 /** What an element of a row has as `data-control`, to find it for the focus. */
@@ -42,95 +36,97 @@ export function HitRow({
   const { several, enemyStunned } = useResolvedOptTarget()
   const editHit = useEditHit(index)
   const number = index + 1
+  const stunnedId = useId()
   return (
-    <Box
-      component="li"
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: 1,
-        py: 1,
-        borderTop: 1,
-        borderColor: 'divider',
-        '&:last-child': { borderBottom: 1, borderColor: 'divider' },
-      }}
-    >
-      <Box sx={{ flex: '1 1 14rem', minWidth: 0 }}>
+    <li className="flex flex-wrap items-center gap-2 border-t py-3 last:border-b">
+      <div className="min-w-0 flex-[1_1_14rem]">
         <TargetHitLabel hit={hit} />
         {issue && (
-          <Typography variant="body2" sx={{ color: 'warning.light' }}>
-            {t(`hitList.${issue}`)}
-          </Typography>
+          <p className="text-destructive text-sm">{t(`hitList.${issue}`)}</p>
         )}
-      </Box>
+      </div>
       {several && (
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <Box component="span" aria-hidden sx={{ mr: 0.75 }}>
+        <div className="flex items-center">
+          <span aria-hidden className="mr-1.5">
             ×
-          </Box>
+          </span>
           <CountField
             label={t('hitList.count', { number })}
             count={hit.count}
             onChange={(count) => editHit(() => ({ count }))}
           />
-          <IconButton
-            data-control="up"
-            aria-label={t('hitList.moveUp', { number })}
+          <RowButton
+            control="up"
+            label={t('hitList.moveUp', { number })}
             disabled={!index}
             onClick={() => onMove(index - 1)}
-            sx={{ width: 44, height: 44 }}
           >
-            <ArrowUpwardIcon />
-          </IconButton>
-          <IconButton
-            data-control="down"
-            aria-label={t('hitList.moveDown', { number })}
+            <ArrowUpIcon />
+          </RowButton>
+          <RowButton
+            control="down"
+            label={t('hitList.moveDown', { number })}
             disabled={last}
             onClick={() => onMove(index + 1)}
-            sx={{ width: 44, height: 44 }}
           >
-            <ArrowDownwardIcon />
-          </IconButton>
-          <IconButton
-            data-control="remove"
-            aria-label={t('hitList.remove', { number })}
+            <ArrowDownIcon />
+          </RowButton>
+          <RowButton
+            control="remove"
+            label={t('hitList.remove', { number })}
             onClick={onRemove}
-            sx={{ width: 44, height: 44 }}
           >
-            <DeleteForeverIcon />
-          </IconButton>
-        </Box>
+            <Trash2Icon />
+          </RowButton>
+        </div>
       )}
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 1,
-          flexBasis: '100%',
-          '&:empty': { display: 'none' },
-        }}
-      >
+      <div className="flex basis-full flex-wrap items-center gap-2 empty:hidden">
         {several && (
-          <FormControlLabel
-            label={t('hitList.stunned')}
-            control={
-              <Checkbox
-                checked={hit.stunned ?? enemyStunned}
-                onChange={(_, stunned) => editHit(() => ({ stunned }))}
-                slotProps={{
-                  input: {
-                    'aria-label': t('hitList.stunnedOfHit', { number }),
-                  },
-                }}
-              />
-            }
-            sx={{ minHeight: 44, mr: 0.5 }}
-          />
+          <div className="mr-2 flex min-h-11 items-center gap-2">
+            <Checkbox
+              id={stunnedId}
+              aria-label={t('hitList.stunnedOfHit', { number })}
+              checked={hit.stunned ?? enemyStunned}
+              onCheckedChange={(stunned) =>
+                editHit(() => ({ stunned: stunned === true }))
+              }
+            />
+            <label htmlFor={stunnedId} className="py-3">
+              {t('hitList.stunned')}
+            </label>
+          </div>
         )}
         <HitOptions hit={hit} index={index} damageOnly={several} />
-      </Box>
-    </Box>
+      </div>
+    </li>
+  )
+}
+
+function RowButton({
+  control,
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  control: RowControl
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Button
+      data-control={control}
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="size-11"
+    >
+      {children}
+    </Button>
   )
 }
 
@@ -153,20 +149,14 @@ function CountField({
     (text) => onChange(Number(text))
   )
   return (
-    <TextField
+    <Input
       {...draft}
-      size="small"
+      data-control="count"
+      aria-label={label}
+      inputMode="decimal"
+      autoComplete="off"
       onFocus={({ target }) => target.select()}
-      slotProps={{
-        htmlInput: {
-          // An excess property for its type
-          ...{ 'data-control': 'count' },
-          'aria-label': label,
-          inputMode: 'decimal',
-          autoComplete: 'off',
-        },
-      }}
-      sx={{ width: '5.5rem' }}
+      className="h-11 w-20 text-right tabular-nums"
     />
   )
 }

@@ -1,4 +1,3 @@
-import { Box } from '@mui/system'
 import { DocumentDisplay } from '@zenless-companion/game-opt/sheet-ui'
 import {
   AnomalyTiming,
@@ -7,11 +6,11 @@ import {
 
 export function AnomalySection() {
   return (
-    <Box>
+    <div className="space-y-2">
       {anomalyDocuments.map((doc, index) => (
         <DocumentDisplay key={index} document={doc} />
       ))}
       <AnomalyTiming />
-    </Box>
+    </div>
   )
 }

@@ -38,8 +38,9 @@ type SettingRowProps = {
   editor?: 'inline' | 'sheet'
 }
 
+/** Label, value and icon of a row */
 const layout =
-  'grid min-h-12 w-full grid-cols-[6.5rem_minmax(0,1fr)_1rem] items-center gap-x-3 py-2.5 text-left'
+  'grid min-h-12 w-full grid-cols-[6.75rem_minmax(0,1fr)_1rem] items-center gap-x-3 py-2.5 text-left text-[0.9375rem]'
 
 /** One setting: what it is, what it is set to, and its editor on request. */
 export function SettingRow(props: SettingRowProps) {
@@ -50,7 +51,7 @@ export function SettingRow(props: SettingRowProps) {
     <>
       <span id={labelId} className="text-muted-foreground">
         {label}
-      </span>
+      </span>{' '}
       <span className="min-w-0 [overflow-wrap:anywhere]">
         <span className="flex items-center gap-1.5 font-semibold text-foreground">
           {warning && (
@@ -61,7 +62,7 @@ export function SettingRow(props: SettingRowProps) {
             />
           )}
           <span className="min-w-0">{value}</span>
-        </span>
+        </span>{' '}
         {detail && (
           <span className="block text-muted-foreground text-sm">{detail}</span>
         )}
@@ -69,7 +70,7 @@ export function SettingRow(props: SettingRowProps) {
     </>
   )
   return (
-    <div className="border-t">
+    <div className="scroll-mt-32 scroll-mb-24 border-t lg:scroll-m-0">
       {!children ? (
         <div className={layout}>{text}</div>
       ) : editor === 'inline' ? (
@@ -85,12 +86,18 @@ export function SettingRow(props: SettingRowProps) {
   )
 }
 
-const buttonStyle = cn(
+export const settingButtonStyle = cn(
   layout,
+  // The hover and the focus ring need room around the text.
+  '-mx-2 w-[calc(100%+1rem)] px-2',
   'group rounded-sm outline-none transition-colors hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50'
 )
 const iconStyle =
   'size-4 text-muted-foreground transition-transform group-hover:text-foreground'
+
+/** The editor opens below the row, which can be at the end of what is in view. */
+const showWhole = (editor: HTMLElement | null) =>
+  editor?.parentElement?.scrollIntoView?.({ block: 'nearest' })
 
 function InlineRow({
   labelId,
@@ -110,7 +117,7 @@ function InlineRow({
         aria-expanded={open}
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
-        className={buttonStyle}
+        className={settingButtonStyle}
       >
         {text}
         <ChevronDownIcon
@@ -119,7 +126,12 @@ function InlineRow({
         />
       </button>
       {open && (
-        <section id={id} aria-labelledby={labelId} className="pt-1 pb-4">
+        <section
+          ref={showWhole}
+          id={id}
+          aria-labelledby={labelId}
+          className="pt-1 pb-4"
+        >
           {children}
         </section>
       )}
@@ -184,7 +196,7 @@ function SheetRow({
 
   return (
     <Sheet modal={false} open={open} onOpenChange={change}>
-      <SheetTrigger className={buttonStyle}>
+      <SheetTrigger className={settingButtonStyle}>
         {text}
         <ChevronRightIcon aria-hidden className={iconStyle} />
       </SheetTrigger>
@@ -203,7 +215,7 @@ function SheetRow({
         onInteractOutside={(event) => {
           if (belongsToPanel(event.target)) event.preventDefault()
         }}
-        className="w-full gap-0 outline-none data-[state=closed]:duration-150 data-[state=open]:duration-200 sm:max-w-none lg:top-(--zo-header-h) lg:right-auto lg:left-[29rem] lg:h-auto lg:w-[min(60rem,calc(100vw-29rem))] lg:border-r lg:data-[state=closed]:slide-out-to-right-8 lg:data-[state=open]:slide-in-from-right-8 lg:data-[state=closed]:fade-out-0 lg:data-[state=open]:fade-in-0 motion-reduce:animate-none"
+        className="z-40 w-full gap-0 outline-none data-[state=closed]:duration-150 data-[state=open]:duration-200 sm:max-w-none lg:top-(--zo-header-h) lg:left-[29rem] lg:h-auto lg:w-auto lg:data-[state=closed]:slide-out-to-right-8 lg:data-[state=open]:slide-in-from-right-8 lg:data-[state=closed]:fade-out-0 lg:data-[state=open]:fade-in-0 motion-reduce:animate-none"
       >
         <div className="flex shrink-0 items-center gap-2 py-3 pr-3 pl-4 md:pl-8">
           <SheetTitle className="font-display font-normal text-3xl text-heading leading-tight">
@@ -221,7 +233,7 @@ function SheetRow({
           </SheetClose>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 md:px-8">
-          {children}
+          <div className="max-w-6xl">{children}</div>
         </div>
       </SheetContent>
     </Sheet>

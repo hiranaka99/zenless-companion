@@ -26,7 +26,9 @@ import {
   changeRow,
   clickWhatWouldHelp,
   linkGame,
+  openSetupRow,
   renderOptimize,
+  shownAgent,
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
@@ -163,6 +165,8 @@ async function row(
   await waitFor(() => expect(picker.queryByText('Loading…')).toBeNull())
   return picker.getByRole('heading', { name }).closest('li')!
 }
+const agentPicker = async () =>
+  within(await screen.findByRole('dialog', { name: 'Select Character' }))
 async function search(count: RegExp = /builds? found/) {
   click('Optimize')
   await screen.findByText(count)
@@ -173,26 +177,30 @@ it('excludes the main agent and None from teammate results and tallies even afte
   database.chars.getOrCreate('Anby')
   database.dbMeta.set({ optCharKey: 'Anby' })
   await renderOptimize(database, false)
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add First Teammate' })
-  )
+  openSetupRow('teammates')
+  click('Add First Teammate')
+  const picker = await agentPicker()
   const total = allCharacterKeys.length
-  const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`${total - 1} catalog agents`)
-  const search = screen.getByRole('textbox', { name: 'Character Name' })
+  const status = picker.getByRole('status')
+  expect(status.textContent).toBe(`${total - 1} Agents`)
+  const option = (name: string) => picker.queryByRole('option', { name })
+  expect(option('Anby')).toBeNull()
+  const search = picker.getByRole('combobox', { name: 'Character Name' })
   fireEvent.change(search, { target: { value: 'Anby' } })
-  expect(status.textContent).toBe(`1 of ${total - 1} catalog agents`)
-  expect(screen.getByRole('heading', { name: 'Soldier 0 - Anby' })).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
+  expect(status.textContent).toBe('1 Agent')
+  expect(option('Soldier 0 - Anby')).toBeTruthy()
+  expect(option('Anby')).toBeNull()
+  // Enter takes the first match, which must not be nobody.
+  expect(option('None')).toBeNull()
+  click('Filters')
   expect(screen.getByRole('button', { name: 'Stun, 0' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Electric, 1' })).toBeTruthy()
   click('Stun, 0')
-  expect(status.textContent).toBe(`0 of ${total - 1} catalog agents`)
-  expect(screen.getByRole('button', { name: 'None' })).toBeTruthy()
+  expect(status.textContent).toBe('No Agent matches.')
   click('Clear all')
-  expect(status.textContent).toBe(`${total - 1} catalog agents`)
-  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
-  click('None')
+  expect(status.textContent).toBe(`${total - 1} Agents`)
+  expect(option('Anby')).toBeNull()
+  fireEvent.click(option('None')!)
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
@@ -206,19 +214,22 @@ it('allows changing the Optimize agent and choosing or clearing a teammate other
     specialtyType: [getCharacterMeta('Anby').specialty],
   })
   await renderOptimize(database, false)
-  fireEvent.click(await screen.findByRole('button', { name: 'Anby' }))
-  expect(screen.queryByRole('button', { name: 'None' })).toBeNull()
-  click(/Nicole/)
+  await shownAgent('Anby')
+  click('Change Agent')
+  const agents = await agentPicker()
+  expect(agents.queryByRole('option', { name: 'None' })).toBeNull()
+  fireEvent.click(agents.getByRole('option', { name: 'Nicole' }))
   await act(() => vi.dynamicImportSettled())
   await waitFor(() => expect(database.dbMeta.get().optCharKey).toBe('Nicole'))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Add First Teammate' })
-  )
-  expect(screen.queryByRole('button', { name: /Nicole/ })).toBeNull()
-  fireEvent.click(screen.getByRole('heading', { name: 'Anby' }))
+  await shownAgent('Nicole')
+  openSetupRow('teammates')
+  click('Add First Teammate')
+  const teammates = await agentPicker()
+  expect(teammates.queryByRole('option', { name: 'Nicole' })).toBeNull()
+  fireEvent.click(teammates.getByRole('option', { name: 'Anby' }))
   expect(database.teams.get('Nicole')?.teammates[1].characterKey).toBe('Anby')
   click('Anby')
-  click('None')
+  fireEvent.click((await agentPicker()).getByRole('option', { name: 'None' }))
   expect(
     screen.getByRole('button', { name: 'Add First Teammate' })
   ).toBeTruthy()
@@ -642,9 +653,12 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
     name: 'Soukaku’s own target with equipped gear',
   })
   expect(own.textContent).toContain('HP')
-  const defense = screen.getByRole<HTMLInputElement>('textbox', {
-    name: /^Enemy DEF/,
-  })
+  const defense = openSetupRow('enemyStats').getByRole<HTMLInputElement>(
+    'textbox',
+    {
+      name: /^Enemy DEF/,
+    }
+  )
   defense.focus()
   fireEvent.change(defense, { target: { value: '700' } })
   fireEvent.blur(defense)

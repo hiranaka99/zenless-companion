@@ -237,7 +237,9 @@
     "usedSetup": "Only {{geared}}’s gear changes. The target, squad, conditionals and enemy are those on {{agent}}’s own page.",
     "unusedSetup": "The search uses {{agent}}’s target and setup, so nothing here affects it except {{geared}}’s own gear and level.",
     "conditionals": "What you turn on here is saved in {{agent}}’s setup.",
-    "unavailable": "{{agent}}’s target is unavailable with their squad and its current settings. Change it on {{agent}}’s page or choose another target."
+    "unavailable": "{{agent}}’s target is unavailable with their squad and its current settings. Change it on {{agent}}’s page or choose another target.",
+    "addBack": "Add {{member}} under Squad again, or choose another target.",
+    "addTeammates": "Add teammates under Squad to use one of their targets."
   },
   "sinceLastEdit": "since the last change",
   "hitMode": "Hit mode: {{mode}}",
@@ -637,5 +639,56 @@
   "showRelevantSets": "Show relevant sets",
   "settingRow": {
     "warning": "Needs attention"
+  },
+  "setupRows": {
+    "teammates": "Squad",
+    "enemyStats": "Enemy",
+    "Conditionals": "Conditionals",
+    "bonusStats": "Bonus stats",
+    "anomaly": "Anomaly",
+    "emberburst": "Emberburst",
+    "eq": "Gear",
+    "charSheet": "Mechanics",
+    "on_one": "{{count}} on",
+    "on_other": "{{count}} on",
+    "noneOn": "None on",
+    "off_one": "{{count}} turned off",
+    "off_other": "{{count}} turned off",
+    "none": "None",
+    "noTeammates": "No teammates",
+    "ownEnemy": "Your own values",
+    "def": "DEF {{value}}",
+    "enemyChanged": "values changed",
+    "noGear": "No gear equipped",
+    "noWengine": "No W-Engine",
+    "discs": "{{worn}} of 6 discs"
+  },
+  "agentPicker": {
+    "list": "Agents",
+    "inRoster": "In your roster",
+    "notInRoster": "Not in your roster",
+    "clearSearch": "Clear Agent search",
+    "found_one": "{{count}} Agent",
+    "found_other": "{{count}} Agents",
+    "noMatch": "No Agent matches.",
+    "sort": "Sort: {{by}}",
+    "ascending": "Ascending",
+    "descending": "Descending"
+  },
+  "bangbooPicker": {
+    "search": "Search Bangboo",
+    "clearSearch": "Clear Bangboo search",
+    "noMatch": "No Bangboo has this name."
+  },
+  "addTeammate": {
+    "1": "Add First Teammate",
+    "2": "Add Second Teammate"
+  },
+  "changeAgent": "Change Agent",
+  "addBonusStat": "Add bonus stat",
+  "addEnemyStat": "Add enemy stat",
+  "dmgType": {
+    "title": "DMG type: {{type}}",
+    "any": "Any"
   }
 }

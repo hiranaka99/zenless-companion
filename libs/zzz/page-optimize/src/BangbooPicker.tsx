@@ -1,121 +1,119 @@
-import BlockIcon from '@mui/icons-material/Block'
-import CloseIcon from '@mui/icons-material/Close'
-import {
-  Box,
-  Button,
-  CardContent,
-  Divider,
-  IconButton,
-  Typography,
-} from '@mui/material'
-import { CardThemed, ImgIcon, ModalWrapper } from '@zenless-companion/common/ui'
 import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
-import { rarityDefIcon } from '@zenless-companion/zzz/assets/common'
 import { allBangbooKeys, type BangbooKey } from '@zenless-companion/zzz/consts'
 import { getBangbooStat } from '@zenless-companion/zzz/stats/bangboo'
-import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
-import { type ReactNode, useId } from 'react'
+import { BanIcon } from 'lucide-react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { PickerBody, PickerDialog } from './PickerDialog'
+import {
+  SearchableList,
+  SearchableOption,
+  type SearchableSection,
+  useSearchQuery,
+} from './SearchableList'
 
 export function BangbooPicker({
+  open,
+  current,
   onClose,
   onSelect,
 }: {
+  open: boolean
+  current?: BangbooKey
   onClose: () => void
   onSelect: (key: BangbooKey | null) => void
 }) {
   const { t } = useTranslation(['page_optimize', 'ui'])
-  const titleId = useId()
-  const hintId = useId()
   return (
-    <ModalWrapper
-      open
+    <PickerDialog
+      open={open}
       onClose={onClose}
-      containerProps={{
-        'aria-labelledby': titleId,
-        'aria-describedby': hintId,
-        maxWidth: 'sm',
-        sx: { p: 1 },
-      }}
+      title={t('bangboo.choose')}
+      description={t('bangboo.listed')}
+      closeLabel={t('ui:close')}
     >
-      <CardThemed>
-        <Box sx={{ display: 'flex', alignItems: 'center', p: 0.5 }}>
-          <Typography component="h2" variant="h6" id={titleId} sx={{ pl: 1.5 }}>
-            {t('bangboo.choose')}
-          </Typography>
-          <IconButton
-            aria-label={t('ui:close')}
-            onClick={onClose}
-            sx={{ ml: 'auto', width: 44, height: 44 }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-        <Divider />
-        <CardContent>
-          <Typography id={hintId} sx={{ mb: 1 }}>
-            {t('bangboo.listed')}
-          </Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 1,
-              gridTemplateColumns: {
-                xs: 'minmax(0, 1fr)',
-                sm: 'repeat(2, minmax(0, 1fr))',
-              },
-            }}
-          >
-            <Choice
-              icon={<BlockIcon sx={{ fontSize: '4em' }} />}
-              onClick={() => onSelect(null)}
-            >
-              {t('bangboo.none')}
-            </Choice>
-            {allBangbooKeys.map((key) => (
-              <Choice
-                key={key}
-                icon={
-                  <ImgIcon
-                    src={bangbooAsset(key, 'icon')}
-                    size={4}
-                    style={{ marginTop: 0, marginBottom: 0 }}
-                  />
-                }
-                onClick={() => onSelect(key)}
-              >
-                <BangbooName bangbooKey={key} />
-                <ImgIcon
-                  src={rarityDefIcon(getBangbooStat(key).rarity)}
-                  size={1.5}
-                />
-              </Choice>
-            ))}
-          </Box>
-        </CardContent>
-      </CardThemed>
-    </ModalWrapper>
+      <PickerBody className="flex flex-col gap-3 overflow-hidden">
+        <BangbooList current={current} onSelect={onSelect} />
+      </PickerBody>
+    </PickerDialog>
   )
 }
 
-function Choice({
-  icon,
-  onClick,
-  children,
+function BangbooList({
+  current,
+  onSelect,
 }: {
-  icon: ReactNode
-  onClick: () => void
-  children: ReactNode
+  current?: BangbooKey
+  onSelect: (key: BangbooKey | null) => void
 }) {
+  const { t } = useTranslation([
+    'page_optimize',
+    'page_characters',
+    'bangbooNames_gen',
+  ])
+  const search = useSearchQuery()
+  const { terms } = search
+  const sections = useMemo((): SearchableSection<BangbooKey | null>[] => {
+    const matches = allBangbooKeys.filter((key) => {
+      const name = t(`bangbooNames_gen:${key}`).toLocaleLowerCase()
+      return terms.every((term) => name.includes(term))
+    })
+    return [
+      {
+        id: 'none',
+        items: terms.length
+          ? []
+          : [{ key: 'none', value: null, selected: !current }],
+      },
+      ...(['S', 'A'] as const).map((rank) => ({
+        id: rank,
+        title: t('page_characters:filter.rankName', { rank }),
+        items: matches
+          .filter((key) => getBangbooStat(key).rarity === rank)
+          .map((key) => ({ key, value: key, selected: key === current })),
+      })),
+    ].filter(({ items }) => items.length)
+  }, [terms, current, t])
   return (
-    <Button
-      color="inherit"
-      variant="outlined"
-      onClick={onClick}
-      sx={{ justifyContent: 'flex-start', gap: 1, textAlign: 'left' }}
-    >
-      {icon}
-      {children}
-    </Button>
+    <SearchableList
+      search={search}
+      sections={sections}
+      searchLabel={t('bangbooPicker.search')}
+      clearSearchLabel={t('bangbooPicker.clearSearch')}
+      listLabel="Bangboo"
+      defaultActive="selected"
+      listClassName="min-h-0 flex-1"
+      status={
+        <p role="status" className="text-muted-foreground text-sm empty:hidden">
+          {!sections.length && t('bangbooPicker.noMatch')}
+        </p>
+      }
+      onChoose={onSelect}
+      renderItem={({ item, id, active, selected, choose }) => (
+        <SearchableOption
+          id={id}
+          selected={selected}
+          active={active}
+          onChoose={choose}
+        >
+          <span className="flex items-center gap-3">
+            {item ? (
+              <img
+                src={bangbooAsset(item, 'icon')}
+                alt=""
+                className="size-12 shrink-0 object-contain"
+              />
+            ) : (
+              <span className="grid size-12 shrink-0 place-items-center">
+                <BanIcon aria-hidden className="size-6 text-muted-foreground" />
+              </span>
+            )}
+            <span className="min-w-0 font-semibold text-base">
+              {item ? t(`bangbooNames_gen:${item}`) : t('bangboo.none')}
+            </span>
+          </span>
+        </SearchableOption>
+      )}
+    />
   )
 }

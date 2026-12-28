@@ -8,6 +8,7 @@ import { ResolvedOptTargetProvider } from '../hooks/useResolvedOptTarget'
 import { readRosterSheets } from '../teamSheets'
 import { AgentBuild } from './AgentBuild'
 import { CharCalcProvider } from './CharCalcProvider'
+import { CharStatsDisplay } from './CharStatsDisplay'
 
 export function RosterEditor({ characterKey }: { characterKey: CharacterKey }) {
   const character = useCharacter(characterKey)
@@ -15,18 +16,23 @@ export function RosterEditor({ characterKey }: { characterKey: CharacterKey }) {
   const tag = useMemo(() => agentTag(characterKey), [characterKey])
   if (!character) return null
   return (
-    <TagContext.Provider value={tag}>
-      <CharCalcProvider
-        character={character}
-        team={team}
-        readSheets={readRosterSheets}
-        wengineId={character.equippedWengine}
-        discIds={character.equippedDiscs}
-      >
-        <ResolvedOptTargetProvider team={team}>
-          <AgentBuild characterKey={characterKey} />
-        </ResolvedOptTargetProvider>
-      </CharCalcProvider>
-    </TagContext.Provider>
+    <AgentBuild
+      characterKey={characterKey}
+      stats={
+        <TagContext.Provider value={tag}>
+          <CharCalcProvider
+            character={character}
+            team={team}
+            readSheets={readRosterSheets}
+            wengineId={character.equippedWengine}
+            discIds={character.equippedDiscs}
+          >
+            <ResolvedOptTargetProvider team={team}>
+              <CharStatsDisplay />
+            </ResolvedOptTargetProvider>
+          </CharCalcProvider>
+        </TagContext.Provider>
+      }
+    />
   )
 }

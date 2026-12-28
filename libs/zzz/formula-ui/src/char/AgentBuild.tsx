@@ -5,16 +5,24 @@ import {
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   EquippedGrid,
   SkillDropdown,
 } from '@zenless-companion/zzz/ui/character'
 import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
+import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CharStatsDisplay } from './CharStatsDisplay'
 
 /** An Agent's gear and skills, and the stats and damage that come of them. */
-export function AgentBuild({ characterKey }: { characterKey: CharacterKey }) {
+export function AgentBuild({
+  characterKey,
+  stats,
+}: {
+  characterKey: CharacterKey
+  /** May wait for the sheets of new gear. The gear and its focus stay. */
+  stats: ReactNode
+}) {
   const { t } = useTranslation('page_characters')
   const character = useCharacter(characterKey)
   const locked = useInventoryLocked()
@@ -55,7 +63,9 @@ export function AgentBuild({ characterKey }: { characterKey: CharacterKey }) {
           <SectionHeading className="mb-3">
             {t('characterEditor.stats')}
           </SectionHeading>
-          <CharStatsDisplay />
+          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+            {stats}
+          </Suspense>
         </section>
       </div>
     </CharacterContext.Provider>

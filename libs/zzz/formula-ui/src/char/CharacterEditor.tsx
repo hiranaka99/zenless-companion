@@ -9,6 +9,7 @@ import {
 } from '@zenless-companion/zzz/ui/character'
 import { useTranslation } from 'react-i18next'
 import { AgentBuild } from './AgentBuild'
+import { CharStatsDisplay } from './CharStatsDisplay'
 
 /** The Agent's editor in a dialog. Their own page has the same parts. */
 export function CharacterEditorContent({
@@ -38,7 +39,7 @@ export function CharacterEditorContent({
       </div>
       <AgentProfile characterKey={characterKey} />
       <KeepGearSwitch characterKey={characterKey} />
-      <AgentBuild characterKey={characterKey} />
+      <AgentBuild characterKey={characterKey} stats={<CharStatsDisplay />} />
     </div>
   )
 }

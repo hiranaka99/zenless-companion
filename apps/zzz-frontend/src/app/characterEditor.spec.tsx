@@ -125,6 +125,8 @@ it('opens W-Engine selection from the labeled empty slot and equips the chosen i
   fireEvent.click(choose)
   await screen.findByRole('dialog', { name: 'Swap W-Engine' })
   fireEvent.click(await screen.findByText(wengineNames_gen.LunarPleniluna))
+  // Only the stats wait for its sheet. Hiding the rest would lose the focus.
+  expect(screen.getByRole('group', { name: 'Skills' })).toBeTruthy()
   expect(database.chars.get('Soldier0Anby')?.equippedWengine).toBe(id)
 })
 

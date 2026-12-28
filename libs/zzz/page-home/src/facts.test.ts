@@ -5,9 +5,13 @@ import {
 } from '@zenless-companion/zzz/consts'
 import {
   batteryFact,
+  batteryToday,
   durationBetween,
   gearFact,
+  huntsDone,
   isReady,
+  likelyServer,
+  nextWeeklyReset,
   orderRoster,
   pullFact,
   type RosterAgent,
@@ -180,4 +184,51 @@ it.each([
 ] as const)('describes %i seconds in one unit', (seconds, unit, count) => {
   expect(durationBetween(now, now + seconds)).toEqual({ unit, count })
   expect(durationBetween(now, now - seconds)).toEqual({ unit, count })
+})
+
+describe('Battery for today', () => {
+  const noon = new Date(2026, 11, 28, 12).getTime() / 1000
+  const at = (count: number, recoveredAt?: number) => ({
+    updatedAt: noon,
+    items: [{ id: 501, count, recoveredAt }],
+  })
+  it('adds what recovers until midnight, one in 6 minutes', () => {
+    expect(batteryToday(at(30, noon), noon)).toBe(30 + 120)
+    expect(batteryToday(at(30, noon), noon + 60)).toBe(30 + 120)
+    expect(batteryToday(at(230, noon - day), noon)).toBe(240 + 120)
+    expect(batteryToday(at(300), noon)).toBe(300 + 120)
+  })
+  it('is unknown without a recent count', () => {
+    expect(batteryToday({}, noon)).toBeUndefined()
+    expect(batteryToday(at(30, noon), noon + 8 * day)).toBeUndefined()
+  })
+})
+
+describe('weekly Notorious Hunts', () => {
+  const utc = (time: string) => Date.parse(`${time}Z`) / 1000
+  it('resets on Monday at 4:00 of the server', () => {
+    const sunday = utc('2026-12-27T12:00')
+    expect(nextWeeklyReset('europe', sunday)).toBe(utc('2026-12-28T03:00'))
+    expect(nextWeeklyReset('america', sunday)).toBe(utc('2026-12-28T09:00'))
+    expect(nextWeeklyReset('asia', sunday)).toBe(utc('2026-12-27T20:00'))
+    // The moment itself is already the new week.
+    const reset = utc('2026-12-28T03:00')
+    expect(nextWeeklyReset('europe', reset - 1)).toBe(reset)
+    expect(nextWeeklyReset('europe', reset)).toBe(reset + 7 * day)
+  })
+  it('starts over after the reset, and is unknown if never ticked', () => {
+    expect(huntsDone({ done: 2, resetsAt: now + 1 }, now)).toBe(2)
+    expect(huntsDone({ done: 2, resetsAt: now }, now)).toBe(0)
+    expect(huntsDone(undefined, now)).toBeUndefined()
+  })
+  it('guesses the server from the time zone', () => {
+    expect([-480, -180, 0, 120, 480, 540].map(likelyServer)).toEqual([
+      'america',
+      'america',
+      'europe',
+      'europe',
+      'asia',
+      'asia',
+    ])
+  })
 })

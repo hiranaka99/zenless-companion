@@ -8,6 +8,8 @@ import type {
   AccountData,
   ICachedCharacter,
   ICachedDisc,
+  ServerKey,
+  WeeklyHunts,
 } from '@zenless-companion/zzz/db'
 
 export type RosterAgent = Pick<
@@ -145,6 +147,60 @@ export function batteryFact(
   if (fullAt <= now) return { kind: 'full', fullAt }
   const recovered = Math.floor((now - recoveredAt) / batterySeconds)
   return { kind: 'filling', charge: count + Math.max(recovered, 0), fullAt }
+}
+
+/**
+ * What the player can still use until midnight: the charge of now and what
+ * recovers until then. Undefined if the charge is unknown.
+ */
+export function batteryToday(
+  account: AccountData,
+  now: number
+): number | undefined {
+  const battery = batteryFact(account, now)
+  if (!battery) return undefined
+  const charge = battery.kind === 'full' ? batteryCap : battery.charge
+  const midnight = new Date(now * 1000).setHours(24, 0, 0, 0) / 1000
+  // Keep the progress toward the next point while the Battery is filling.
+  if (battery.kind === 'filling')
+    return batteryCap + Math.floor((midnight - battery.fullAt) / batterySeconds)
+  return charge + Math.floor((midnight - now) / batterySeconds)
+}
+
+/**
+ * Hours from UTC, without summer time. The week starts on Monday at 4:00 there:
+ * https://game8.co/games/Zenless-Zone-Zero/archives/460247
+ * https://www.gfinityesports.com/article/zenless-zone-zero-reset-time-daily-weekly
+ */
+const serverOffset: Record<ServerKey, number> = {
+  america: -5,
+  europe: 1,
+  asia: 8,
+}
+const resetHour = 4
+
+/** The next weekly reset, in Unix seconds. */
+export function nextWeeklyReset(server: ServerKey, now: number): number {
+  // 1970 began on a Thursday, so its first Monday is 4 days later.
+  const first = 4 * 86_400 + (resetHour - serverOffset[server]) * 3600
+  return first + (Math.floor((now - first) / week) + 1) * week
+}
+
+/** The server that is most likely for a time zone, in minutes from UTC. */
+export function likelyServer(offset: number): ServerKey {
+  if (offset <= -120) return 'america'
+  return offset < 300 ? 'europe' : 'asia'
+}
+
+/**
+ * The fights done this week. Undefined for a player who never ticked one, as
+ * nothing is known then.
+ */
+export function huntsDone(
+  hunts: WeeklyHunts | undefined,
+  now: number
+): number | undefined {
+  return hunts && (hunts.resetsAt > now ? hunts.done : 0)
 }
 
 export type Duration = { unit: 'day' | 'hour' | 'minute'; count: number }

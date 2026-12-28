@@ -82,7 +82,7 @@ function HeaderContent() {
       <Link
         to="/"
         {...prefetchEvents('/')}
-        className="flex items-center gap-2 whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
+        className="flex min-w-0 items-center gap-2 whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
       >
         {/* No room just above lg, where the menu appears, and xl, where the search field does. */}
         <img
@@ -90,8 +90,12 @@ function HeaderContent() {
           alt=""
           className="size-8 lg:max-[69rem]:hidden xl:max-[84rem]:hidden"
         />
-        {t('pageTitle')}
-        {shouldShowDevComponents && ' (Dev Mode)'}
+        <span className="truncate">
+          {t('pageTitle')}
+          {shouldShowDevComponents && (
+            <span className="max-sm:hidden"> (Dev Mode)</span>
+          )}
+        </span>
       </Link>
       <nav
         aria-label={t('header:menu')}

@@ -1,7 +1,10 @@
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { AccountData } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import type { ReactNode } from 'react'
+import { lazy, type ReactNode, Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
@@ -17,6 +20,11 @@ import {
 import { textLink } from './styles'
 import { useNow } from './useNow'
 
+// The cost of every upgrade is too large for the first load.
+const Farm = lazy(() =>
+  import('./Farm.js').then(({ Farm }) => ({ default: Farm }))
+)
+
 export function Facts({
   gear,
   account,
@@ -27,13 +35,30 @@ export function Facts({
   const { t } = useTranslation('page_home')
   const formatDuration = useDuration()
   const now = useNow()
+  const { database } = useDatabaseContext()
+  const hasPlans = useDataEntryBase(
+    database.plans,
+    ({ plans }) => plans.length > 0
+  )
   const pulls = pullFact(account, now)
   const battery = batteryFact(account, now)
   const { updatedAt } = account
   // Older data can differ from what the game shows by now.
   const isOld = updatedAt !== undefined && now - updatedAt >= 3600
   return (
-    <section aria-label={t('facts.title')} className="grid gap-8 lg:gap-10">
+    <section
+      aria-label={t('facts.title')}
+      className={
+        hasPlans
+          ? 'grid gap-6 lg:[&_h2]:text-[clamp(2.75rem,4vw,3.5rem)]'
+          : 'grid gap-8 lg:gap-10'
+      }
+    >
+      {hasPlans && (
+        <Suspense fallback={<Skeleton className="h-56 max-w-md" />}>
+          <Farm account={account} now={now} />
+        </Suspense>
+      )}
       {gear && <Gear fact={gear} />}
       {pulls && <Pulls fact={pulls} now={now} />}
       {battery && <Battery fact={battery} now={now} />}
@@ -52,7 +77,13 @@ export const factHeading =
   'font-display text-[clamp(2.75rem,5.4vw,4.875rem)] text-muted-foreground leading-[.98]'
 export const strong = <span className="text-heading" />
 
-function Fact({ line, children }: { line: ReactNode; children: ReactNode }) {
+export function Fact({
+  line,
+  children,
+}: {
+  line: ReactNode
+  children: ReactNode
+}) {
   return (
     <div>
       <h2 className={factHeading}>{line}</h2>

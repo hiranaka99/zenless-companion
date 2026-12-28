@@ -72,6 +72,9 @@
         "./libs/zzz/assets/src/commonAssets.ts"
       ],
       "@zenless-companion/zzz/assets/discs": ["./libs/zzz/assets/src/discs.ts"],
+      "@zenless-companion/zzz/assets/materials": [
+        "./libs/zzz/assets/src/materials.ts"
+      ],
       "@zenless-companion/zzz/assets/wengines": [
         "./libs/zzz/assets/src/wengines.ts"
       ],
@@ -131,6 +134,9 @@
       "@zenless-companion/zzz/kit/*": ["./libs/zzz/kit/src/*"],
       "@zenless-companion/zzz/page-plan": [
         "./libs/zzz/page-plan/src/index.tsx"
+      ],
+      "@zenless-companion/zzz/page-plan/today": [
+        "./libs/zzz/page-plan/src/today.ts"
       ],
       "@zenless-companion/zzz/page-pulls": [
         "./libs/zzz/page-pulls/src/index.tsx"

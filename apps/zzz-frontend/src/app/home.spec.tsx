@@ -13,6 +13,7 @@ import { I18nextProvider } from 'react-i18next'
 import { MemoryRouter } from 'react-router-dom'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
+import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
 const i18n = createInstance()
@@ -20,7 +21,7 @@ beforeAll(async () => {
   await i18n.init({
     lng: 'en',
     interpolation: { escapeValue: false },
-    resources: { en: { page_home, charNames_gen } },
+    resources: { en: { page_home, page_plan, charNames_gen } },
   })
 })
 
@@ -216,6 +217,146 @@ it('sums up the account and leaves out what it doesn’t know', () => {
   )
   expect(all.textContent).toMatch(/Since Dec 26, 1:00\sPM, if you haven’t/)
   expect(all.textContent).toContain('from data that is 2 days old')
+})
+
+/** Anby lacks one step of a skill: 10 chips of the highest rank. */
+function planAnby(
+  items?: { id: number; count: number; recoveredAt?: number }[]
+) {
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  addAgent(database, 'Anby')
+  const levels = {
+    level: 60,
+    promotion: 5,
+    core: 6,
+    basic: 9,
+    dodge: 9,
+    assist: 9,
+    special: 9,
+    chain: 9,
+  } as const
+  database.chars.set('Anby', levels)
+  database.plans.put({ agent: 'Anby', ...levels, basic: 10 })
+  if (items)
+    database.accountData.receive({ version: 1, updatedAt: now / 1000, items })
+  return database
+}
+const denny = { id: 10, count: 1_000_000 }
+const charge = (count: number) => ({
+  id: 501,
+  count,
+  recoveredAt: now / 1000,
+})
+async function farmFact(database: ZzzDatabase, time = now) {
+  stubPage()
+  vi.setSystemTime(time)
+  render(home(database))
+  await act(() => vi.dynamicImportSettled())
+  return screen.getByLabelText('What to do next')
+}
+
+it('says what to farm today for the Agents in Plan', async () => {
+  const facts = await farmFact(planAnby([denny, charge(60)]))
+  expect(within(facts).getAllByRole('heading')[0].textContent).toBe(
+    'Farm for Anby today'
+  )
+  // 60 now and 120 until midnight.
+  expect(facts.textContent).toContain('Up to 180 Battery Charge by midnight.')
+  const tasks = within(
+    within(facts).getByRole('list', { name: 'To farm today' })
+  )
+  // 90 of the lowest rank, at least 15 for each card of 20.
+  expect(tasks.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'Specialized Shock Chip120 BatteryAgent Skill · Anby10 needed',
+  ])
+  expect(
+    within(facts).getByRole('link', { name: 'Open Plan' }).getAttribute('href')
+  ).toBe('/plan')
+})
+
+it('shows the full cost separately from the runs that fit before midnight', async () => {
+  const evening = now + 9 * 3600_000
+  const database = planAnby([
+    denny,
+    { ...charge(60), recoveredAt: evening / 1000 },
+  ])
+  const facts = await farmFact(database, evening)
+  expect(facts.textContent).toContain('Up to 90 Battery Charge by midnight.')
+  const list = within(facts).getByRole('list', { name: 'To farm today' })
+  expect(within(list).getByText('120 Battery total')).toBeTruthy()
+  expect(within(list).getByText('80 Battery today · 10 needed')).toBeTruthy()
+})
+
+it('gives the cost of the next step when no run fits today', async () => {
+  const evening = now + 11 * 3600_000
+  const database = planAnby([
+    denny,
+    { ...charge(1), recoveredAt: evening / 1000 },
+  ])
+  const facts = await farmFact(database, evening)
+  expect(facts.textContent).toContain(
+    'Next is Specialized Shock Chip for Anby (120 Battery total).'
+  )
+})
+
+it('shows farming before an Agent joins the roster', async () => {
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  database.plans.put(planAnby().plans.get().plans[0])
+  const facts = await farmFact(database)
+  expect(
+    within(facts).getByRole('list', { name: 'To farm today' })
+  ).toBeTruthy()
+})
+
+it('tracks the Notorious Hunts of the week by hand', async () => {
+  const database = planAnby([denny, charge(60)])
+  database.dbMeta.set({ server: 'europe' })
+  database.plans.put({ ...database.plans.get().plans[0], core: 6 })
+  database.chars.set('Anby', { core: 5 })
+  const facts = await farmFact(database)
+  const hunts = within(facts).getByRole('region', {
+    name: 'Notorious Hunt this week',
+  })
+  const tick = (fight: number) =>
+    fireEvent.click(
+      within(hunts).getByRole('checkbox', { name: `Fight ${fight}` })
+    )
+  const checked = () =>
+    within(hunts)
+      .getAllByRole('checkbox')
+      .map((box) => box.getAttribute('aria-checked') === 'true')
+  expect(hunts.textContent).toContain('Not tracked yet')
+  expect(facts.textContent).toContain('3 fights')
+
+  tick(2)
+  expect(checked()).toEqual([true, true, false])
+  expect(hunts.textContent).toContain('1 of 3 left')
+  expect(facts.textContent).toContain('1 fight')
+  tick(3)
+  expect(hunts.textContent).toContain('0 of 3 left')
+  expect(within(facts).queryByText('Ferocious Grip')).toBeNull()
+  // It survives a reload, and the next week starts over.
+  const { hunts: stored } = new ZzzDatabase(1, database.storage).dbMeta.get()
+  expect(stored?.done).toBe(3)
+  await wait(stored!.resetsAt * 1000 - Date.now() + 60_000)
+  expect(checked()).toEqual([false, false, false])
+  expect(hunts.textContent).toContain('3 of 3 left')
+})
+
+it('counts a whole day while the Battery and the items are unknown', async () => {
+  const facts = await farmFact(planAnby())
+  expect(facts.textContent).toContain('Based on 240 Battery Charge per day.')
+  expect(facts.textContent).toContain('Inventory unknown')
+})
+
+it('says when a plan has every material', async () => {
+  const facts = await farmFact(planAnby([denny, { id: 100133, count: 10 }]))
+  expect(
+    within(facts).getByRole('heading', {
+      name: 'You have everything for your plans',
+    })
+  ).toBeTruthy()
+  expect(facts.textContent).toContain('Upgrade Anby in the game.')
 })
 
 it('names discs to level up once every Agent has gear', () => {

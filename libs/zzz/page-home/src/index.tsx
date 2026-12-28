@@ -160,12 +160,23 @@ function AgentCaption({
 const introAgent = 'Yixuan'
 
 function Intro() {
+  const { database } = useDatabaseContext()
+  const hasPlans = useDataEntryBase(
+    database.plans,
+    ({ plans }) => plans.length > 0
+  )
+  const account = useDataEntryBase(database.accountData)
   const { t } = useTranslation(['page_home', 'charNames_gen'])
   return (
     <FirstScreen>
       <Hero
         text={
           <section>
+            {hasPlans && (
+              <div className="mb-8">
+                <Facts account={account} gear={undefined} />
+              </div>
+            )}
             <h2 className={factHeading}>
               <Trans t={t} i18nKey="intro.title" components={{ b: strong }} />
             </h2>

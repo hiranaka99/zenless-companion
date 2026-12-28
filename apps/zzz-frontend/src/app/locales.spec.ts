@@ -25,7 +25,7 @@ it('keeps bundled route labels ready offline and loads generated descriptions on
   expect(i18n.t('ui:liveImport.lockedInventory')).toContain(
     'Live Import manages this inventory'
   )
-  expect(i18n.t('page_home:quickLinksCard.title')).toBe('Quick Links')
+  expect(i18n.t('page_home:quickLinksCard.title')).toBe('Quick links')
   expect(i18n.t('page_wengine:wengineFilterTitle')).toBe('W-Engine filters')
   expect(i18n.t('disc:rank')).toBe('Rank')
   expect(i18n.t('common:inventory')).toBe('Inventar')

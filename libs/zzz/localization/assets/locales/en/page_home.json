@@ -1,18 +1,88 @@
 {
+  "title": "Account",
+  "facts": {
+    "title": "What to do next",
+    "needGear_one": "<b>{{count}} Agent</b> needs gear",
+    "needGear_other": "<b>{{count}} Agents</b> need gear",
+    "lowDiscs_one": "<b>{{count}} disc</b> can be leveled up",
+    "lowDiscs_other": "<b>{{count}} discs</b> can be leveled up",
+    "geared_one": "<b>Your Agent</b> is fully geared",
+    "geared_other": "<b>All {{count}} Agents</b> are fully geared",
+    "gearedDetail": "Every equipped disc is at its max level.",
+    "names": "{{names}}.",
+    "equippedBy": "Equipped by {{names}}.",
+    "others_one": "{{count}} other",
+    "others_other": "{{count}} others",
+    "findBuild": "Find a build for {{name}}",
+    "openAgent": "Open {{name}}",
+    "pulls_one": "<b>{{count}} pull</b> to a sure S-Rank",
+    "pulls_other": "<b>{{count}} pulls</b> to a sure S-Rank",
+    "afford_zero": "You can’t afford a pull yet.",
+    "afford_one": "You can afford {{count}}.",
+    "afford_other": "You can afford {{count}}.",
+    "channelEnds": "The channel ends in {{time}}.",
+    "channelEnded": "The channel ended {{time}} ago.",
+    "openPulls": "Open Pulls",
+    "batteryFullAt": "Battery full at <b>{{time}}</b>",
+    "batteryFull": "Battery is <b>full</b>",
+    "batteryNow": "{{charge}} of {{cap}} now.",
+    "batterySince": "Since {{time}}, if you haven’t used any.",
+    "batteryRead": "{{charge}} of {{cap}} when last read.",
+    "age": "Pulls and Battery are from data that is {{time}} old."
+  },
+  "duration": {
+    "day_one": "{{count}} day",
+    "day_other": "{{count}} days",
+    "hour_one": "{{count}} hour",
+    "hour_other": "{{count}} hours",
+    "minute_one": "{{count}} minute",
+    "minute_other": "{{count}} minutes"
+  },
+  "agent": {
+    "level": "Lv. {{level}}, M{{mindscape}}.",
+    "lastUsed": "Your last Agent.",
+    "noWengine": "No W-Engine.",
+    "discs_zero": "No discs.",
+    "discs_other": "{{count}} of 6 discs.",
+    "discs_one": "{{count}} of 6 discs.",
+    "open": "Open",
+    "openLabel": "Open {{name}}",
+    "optimize": "Optimize",
+    "optimizeLabel": "Optimize {{name}}"
+  },
+  "roster": {
+    "title": "Your Agents",
+    "ready_one": "<b>{{ready}} of {{count}} Agent</b> is at Lv. 60 with a W-Engine and six discs",
+    "ready_other": "<b>{{ready}} of {{count}} Agents</b> are at Lv. 60 with a W-Engine and six discs",
+    "needsGear": "{{name}}, needs gear",
+    "pause": "Pause",
+    "pauseLabel": "Pause the change of Agents",
+    "play": "Play",
+    "playLabel": "Play the change of Agents"
+  },
+  "intro": {
+    "title": "See what your <b>Agents</b> need",
+    "text": "Bring in your account to see who lacks gear, how close your next S-Rank is, and which discs make the best build. Everything stays in this browser.",
+    "import": "Import your account",
+    "fetcher": "<fetcher>ZZZ-Fetcher</fetcher> for Windows reads your Agents, W-Engines and discs from the game. You can also <agents>add Agents yourself</agents>."
+  },
   "patchNotes": {
-    "loading": "Loading...",
+    "loading": "Loading patch notes…",
     "unavailable": "Patch notes unavailable."
   },
   "quickLinksCard": {
-    "title": "Quick Links",
+    "title": "Quick links",
     "buttons": {
       "patchNotes": {
-        "title": "Patch Notes"
+        "title": "Patch notes"
       }
     }
   },
   "teamCard": {
-    "title": "Credits & Thanks",
+    "title": "Credits and thanks",
+    "origin": "Zenless Companion began as Zenless Optimizer, by <frzyc>frzyc</frzyc> and the <contributors>contributors of genshin-optimizer</contributors>.",
+    "data": "Thanks to <hakushin>hakushin.in</hakushin> for the game data and <enka>enka.network</enka> for the stat icons.",
+    "community": "And to everyone who uses Zenless Companion and supports the project.",
     "jobTitle": {
       "leadDev": "Lead Developer",
       "dev": "Developer",

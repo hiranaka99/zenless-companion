@@ -117,8 +117,8 @@ function SlotMainStats({ slot }: { slot: '4' | '5' | '6' }) {
             pressed={allowed.includes(key)}
             onPressedChange={() => allow(toggleArr(allowed, key))}
           >
-            <span className="sr-only">{title}</span>
-            <StatDisplay statKey={key} showPercent />
+            <span className="sr-only">{title}</span>{' '}
+            <StatDisplay statKey={key} showPercent />{' '}
             {recommended.includes(key) && (
               <>
                 <RecommendedIcon />

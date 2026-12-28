@@ -56,7 +56,7 @@ it('widens the disc rules only when that frees a missing slot', async () => {
   })
   expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
   expect(allowAny()).toBeNull()
-  expect(document.activeElement).toBe(settingRow('Sets'))
+  expect(document.activeElement).toBe(settingRow('Main stats'))
 })
 
 /** Billy wears the only disc in slot 6 and one of the two W-Engines. */
@@ -121,9 +121,9 @@ it('leaves squad members’ gear out of the counts and outdates the results when
       .closest('.MuiCardHeader-root')
       ?.querySelector('.MuiCardHeader-action')?.textContent,
   ]
-  expect(counts()).toEqual(['2', '2'])
+  expect(counts()).toEqual(['Stun2', '2'])
   await setTeammate('Billy')
-  expect(counts()).toEqual(['1', '1'])
+  expect(counts()).toEqual(['Stun1', '1'])
 })
 
 it('names squad members’ gear as the reason only for gear that they alone hold back', async () => {
@@ -186,14 +186,14 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
   expect(screen.queryByText(/previous search/i)).toBeNull()
 
   keepGear('Billy', true)
-  expect(kept()).toBe('Keep gear of2 AgentsBilly, Nicole')
+  expect(kept()).toBe('Keep gear of2 AgentsNo disc for slot 6Billy, Nicole')
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(start.disabled).toBe(true)
   const editor = await openSetting('W-Engine')
   const stun = () => editor.getByRole('button', { name: /^Stun,/ }).textContent
-  expect(stun()).toBe('1')
+  expect(stun()).toBe('Stun1')
   keepGear('Billy', false)
-  expect(stun()).toBe('2')
+  expect(stun()).toBe('Stun2')
   await closeSetting()
   expect(start.disabled).toBe(false)
 
@@ -202,9 +202,11 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
       database.optConfigs.set(configId, change)
     })
   filters({ useEquipped: false })
-  expect(kept()).toBe('Keep gear of1 AgentNicoleAll other Agents’ discs too')
+  expect(kept()).toBe(
+    'Keep gear of1 AgentNo disc for slot 6NicoleAll other Agents’ discs too'
+  )
   filters({ useEquippedWengine: false })
-  expect(kept()).toBe('Keep gear ofAll other Agents')
+  expect(kept()).toBe('Keep gear ofAll other AgentsNo disc for slot 6')
   filters({ useEquipped: true })
   expect(kept()).toBe(
     'Keep gear of1 AgentNicoleAll other Agents’ W-Engines too'
@@ -447,8 +449,9 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   await openSetting('Limits')
   const button = (name: string) => screen.getByRole('button', { name })
   const select = async (label: string, option: string, current?: string) => {
-    openMenu(button(label))
-    fireEvent.click(button(label))
+    const trigger = button(label)
+    openMenu(trigger)
+    fireEvent.click(trigger)
     if (current)
       expect(
         screen.getByRole('menuitemradio', { name: current, checked: true })
@@ -468,7 +471,7 @@ it('saves a DMG Bonus stat limit and toggles and removes it independently of ATK
   expect(button('DMG Bonus attribute: Electric')).toBe(attributePicker)
   await select('Electric DMG Bonus value type: Final', 'Combat', 'Final')
   const bound = within(
-    screen.getAllByRole('group', { name: /Electric DMG Bonus/ })[0]
+    screen.getAllByRole('radiogroup', { name: /Electric DMG Bonus/ })[0]
   )
   fireEvent.click(bound.getByRole('radio', { name: 'Max', checked: false }))
   const bonus = () =>

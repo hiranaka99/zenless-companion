@@ -1,7 +1,8 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine } from '@zenless-companion/zzz/db'
 import { defaultWorkerCount } from '@zenless-companion/zzz/ui/components'
+import type { FunctionComponent } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { stubReload } from '../../../../tools/testing/stubReload'
@@ -19,12 +20,13 @@ import {
 
 const { renderSetting } = vi.hoisted(() => ({ renderSetting: vi.fn() }))
 vi.mock(
-  // biome-ignore lint/style/noRestrictedImports: Counts how often it renders.
-  import('../../../../libs/zzz/page-optimize/src/SettingRow'),
-  async (load) => {
+  '../../../../libs/zzz/page-optimize/src/SettingRow',
+  async (
+    load: () => Promise<Record<'SettingRow', FunctionComponent<object>>>
+  ) => {
     const { SettingRow } = await load()
     return {
-      SettingRow: (props) => {
+      SettingRow: (props: object) => {
         renderSetting()
         return SettingRow(props)
       },
@@ -431,6 +433,7 @@ it('starts from a number field with the value that is on screen', async () => {
       ],
     })
   })
+  await openSetting('Limits')
   const Worker = stubWorker()
   vi.useFakeTimers()
   const field = screen.getByRole<HTMLInputElement>('textbox', {
@@ -470,7 +473,7 @@ it('stops a search early with its best builds and says that better ones may exis
   act(() => worker.report(4e12))
   expect(screen.queryByRole('button', { name: /^stop/i })).toBeNull()
   act(() => worker.report(4e12, [], { best: 1234, computed: 1e12 }))
-  expect(screen.getByText(/Best so far/).textContent).toBe('Best so far: 1234')
+  expect(screen.getByText(/Best so far/).textContent).toBe('Best so far: 1,234')
   expect(screen.getByText(/Checked or ruled out/).textContent).toMatch(
     /^Checked or ruled out 25% of 4T combinations/
   )
@@ -534,9 +537,10 @@ it('keeps results current after equipping one, and compares builds with a pinned
     ])
   )
   const second = screen.getByRole('group', { name: 'Build 2' })
-  expect(second.textContent).toMatch(/-50(\.0)?% vs build 1/)
-
   click(/^expand build 2$/i)
+  expect(second.closest('[data-slot="build"]')?.textContent).toMatch(
+    /-50(\.0)?% vs build 1/
+  )
   click(/^compare the other builds with build 2$/i)
   click(/^collapse build 2$/i)
   expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()

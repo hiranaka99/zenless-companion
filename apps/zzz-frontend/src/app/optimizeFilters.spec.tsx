@@ -276,8 +276,8 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
 
 it('finds disc sets by name, also those without eligible discs', async () => {
   await openOptimize()
-  await openSetting('Sets')
-  const row = () => screen.getAllByRole('listitem').map((r) => r.textContent)
+  const editor = await openSetting('Sets')
+  const row = () => editor.getAllByRole('listitem').map((r) => r.textContent)
   expect(row().some((text) => text.includes('Branch & Blade'))).toBe(false)
   const search = screen.getByRole('searchbox', { name: 'Find a set' })
   fireEvent.change(search, { target: { value: 'branch' } })

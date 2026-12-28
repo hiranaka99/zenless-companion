@@ -192,6 +192,11 @@ export function SearchRequirements({
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
   }, [key, keepsGear, optConfig, discs])
   const wengineHolder = heldBy(withHeldGear.wengines)
+  const wornWengineHelps = useMemo(() => {
+    const filters = { ...optConfig, useEquippedWengine: true }
+    return !!getEligibleEquipment(key, [], filters, [], wengines).wengines
+      .length
+  }, [key, optConfig, wengines])
   return (
     <div role="status">
       <ul className="flex flex-col gap-3">
@@ -227,11 +232,7 @@ export function SearchRequirements({
                   variant="outline"
                   className={actionStyle}
                   onClick={() =>
-                    openSetting(
-                      wengineHolder || !optConfig.useEquippedWengine
-                        ? 'keepGear'
-                        : 'wengine'
-                    )
+                    openSetting(wornWengineHelps ? 'keepGear' : 'wengine')
                   }
                 >
                   {t('adjustWengineFilters')}

@@ -101,11 +101,19 @@ type Share = { label: string; share?: string; change?: string }
 const read = (list: HTMLElement): Share[] =>
   within(list)
     .getAllByRole('listitem')
-    .map(({ children: [label, count, share, change] }) => ({
-      label: `${label.textContent} ${count.textContent}`,
-      share: share.textContent || undefined,
-      change: change?.textContent || undefined,
-    }))
+    .map(({ children }) => {
+      const parts = [...children]
+      const share = parts.findIndex(({ tagName }) => tagName === 'STRONG')
+      return {
+        // The hit, its count, and the enemy's state if that differs.
+        label: parts
+          .slice(0, share)
+          .map(({ textContent }) => textContent)
+          .join(' '),
+        share: parts[share].textContent || undefined,
+        change: parts[share + 1]?.textContent || undefined,
+      }
+    })
 function shares(name: string) {
   const [list, ...others] = shareLists(name)
   expect(others).toEqual([])
@@ -214,6 +222,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   }
   check('Build 1')
   check('Crit')
+  click('Expand build 3')
   click('Compare the other builds with build 3')
   check('Build 1')
   check('Crit')
@@ -275,7 +284,7 @@ it('compares each hit of results with a pinned one, without impossible numbers',
   // From nothing, a hit has no change in percent.
   expect(text('Build 2')).toEqual([
     ['46.2%', '-50%'],
-    ['23.1%', '+1500'],
+    ['23.1%', '+1,500'],
     ['30.8%', '0%'],
   ])
   expect(text('Build 3')).toEqual([

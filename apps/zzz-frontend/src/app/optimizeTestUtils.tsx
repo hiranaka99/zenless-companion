@@ -402,11 +402,17 @@ export async function openSetting(label: string) {
 export const closeSetting = () =>
   act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    // The focus goes back a moment later, which would close another panel.
+    await new Promise((resolve) => setTimeout(resolve))
   })
 
-/** The button that equips a build. It says what changes. */
-export const equipName = (build: number) =>
-  new RegExp(`^Equip .+ of build ${build}$`)
+/** The button that equips a result or a saved build. It says what changes. */
+export function equipName(build: number | string) {
+  const name = typeof build === 'number' ? `build ${build}` : build
+  return new RegExp(
+    `^Equip .+ of ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
+  )
+}
 
 /** The button in the open review that equips what it shows */
 export const confirmEquip = () =>

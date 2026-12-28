@@ -82,8 +82,14 @@ function HeaderContent() {
       <Link
         to="/"
         {...prefetchEvents('/')}
-        className="whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
+        className="flex items-center gap-2 whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
       >
+        {/* No room just above lg, where the menu appears, and xl, where the search field does. */}
+        <img
+          src="./favicon.svg"
+          alt=""
+          className="size-8 lg:max-[69rem]:hidden xl:max-[84rem]:hidden"
+        />
         {t('pageTitle')}
         {shouldShowDevComponents && ' (Dev Mode)'}
       </Link>

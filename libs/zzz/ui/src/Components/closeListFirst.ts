@@ -3,6 +3,7 @@
  * pickers don't need this, because their list is a layer of its own.
  */
 export function closeListFirst(event: KeyboardEvent) {
-  const picker = (event.target as Element).closest('.MuiAutocomplete-root')
+  if (!(event.target instanceof Element)) return
+  const picker = event.target.closest('.MuiAutocomplete-root')
   if (picker?.querySelector('[aria-expanded="true"]')) event.preventDefault()
 }

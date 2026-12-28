@@ -169,6 +169,7 @@ export function StatEntry({
       </dt>
       <dd className="ml-auto flex whitespace-nowrap font-medium tabular-nums">
         {value}
+        {!!upgrades && ' '}
         {upgrades !== undefined && (
           <span className="w-5 text-right text-positive">
             {upgrades > 0 && `+${upgrades}`}

@@ -111,7 +111,7 @@ it.each([
     )
     const row = container.querySelector('.disc-row')!.textContent
     expect(row).toContain(hp)
-    expect(row).toContain(`ATK${atk}+1`)
+    expect(row).toContain(`ATK${atk} +1`)
     unmount()
 
     const card = render(

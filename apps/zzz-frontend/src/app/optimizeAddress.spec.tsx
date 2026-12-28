@@ -35,6 +35,7 @@ import App from './App'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
+  confirmEquip,
   openBuildsTab,
   openSetupRow,
   shownAgent,
@@ -685,7 +686,8 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   fireEvent.click(
     await screen.findByRole('button', { name: /Review build 1/i })
   )
-  fireEvent.click(await screen.findByRole('button', { name: 'Confirm equip' }))
+  await screen.findByRole('dialog')
+  fireEvent.click(confirmEquip())
   await settle()
   const undoButton = { name: /undo.*build 1.*Anby/i }
   expect(await screen.findByRole('button', undoButton)).toBeTruthy()

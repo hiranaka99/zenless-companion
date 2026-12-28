@@ -78,6 +78,25 @@ export function FilterToggle({
   )
 }
 
+/** The image of a choice. Its shape keeps room for it until it loads. */
+export function FilterIcon({
+  src,
+  aspectRatio = '1',
+}: {
+  src: string
+  aspectRatio?: string
+}) {
+  return (
+    <img
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      style={{ aspectRatio }}
+    />
+  )
+}
+
 export function Tally({ children }: { children: ReactNode }) {
   return (
     <span className="text-[0.8125rem] text-muted-foreground tabular-nums">

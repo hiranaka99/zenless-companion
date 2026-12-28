@@ -972,7 +972,7 @@ describe('App', () => {
       await settleImports()
       fireEvent.click(await screen.findByRole('tab', tab))
       await settleImports()
-      await screen.findByRole('button', { name: 'Disc filters' })
+      await screen.findByRole('region', { name: 'Search controls' })
     }
     // Picking an Agent would add them to the roster of this tab only.
     const openChoice = async () => {
@@ -983,7 +983,7 @@ describe('App', () => {
       await settleImports()
       const dialog = await screen.findByRole('dialog')
       const agent = { name: 'Anby' }
-      fireEvent.click(await within(dialog).findByRole('heading', agent))
+      fireEvent.click(await within(dialog).findByRole('option', agent))
       const add = { name: 'Add Anby' }
       const button = await screen.findByRole<HTMLButtonElement>('button', add)
       expect(button.disabled).toBe(true)
@@ -994,8 +994,10 @@ describe('App', () => {
         location.hash = '#/characters/Anby'
       })
       await settleImports()
-      const dialog = await screen.findByRole('dialog')
-      await within(dialog).findByText('Done')
+      await screen.findByRole('heading', { level: 1, name: 'Anby' })
+
+      // The build comes last, after the check of the saved teams.
+      await screen.findByRole('heading', { name: 'Gear' })
     }
     const target = { sheet: 'stat', name: 'atk', dim: 'final' } as const
     it.each<[string, () => Promise<void>, (db: ZzzDatabase) => unknown]>([

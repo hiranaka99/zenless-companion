@@ -6,6 +6,7 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   currentStatus,
   openBuildsTab,
+  openSetting,
   openSetupRow,
   optimizeButton,
   renderOptimize,
@@ -133,14 +134,16 @@ it('links each Optimize dropdown to its own popup alongside the target picker', 
   const { database } = setupAnby({})
   await renderOptimize(database)
   const mode = hitModeMenu()
-  const builds = screen.getByRole('combobox', { name: 'Build limit' })
-  expect(mode.id).not.toBe(builds.id)
   fireEvent.click(mode)
   const menu = await screen.findByRole('menu', { name: /Hit mode/ })
   expect(mode.getAttribute('aria-controls')).toBe(menu.id)
-  expect(builds.getAttribute('aria-controls')).not.toBe(menu.id)
   fireEvent.click(within(menu).getByRole('menuitemradio', { name: 'Crit Hit' }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  const builds = (await openSetting('Results')).getByRole('combobox', {
+    name: 'Build limit',
+  })
+  expect(mode.id).not.toBe(builds.id)
+  expect(builds.getAttribute('aria-controls')).not.toBe(menu.id)
   fireEvent.keyDown(builds, { key: 'Enter' })
   const counts = await screen.findByRole('listbox', { name: 'Build limit' })
   expect(builds.getAttribute('aria-controls')).toBe(counts.id)
@@ -151,6 +154,12 @@ function sheetScore(label: string) {
   const row = openSetupRow('charSheet').getByText(label).closest('li')!
   return within(row).getByText(/^\d+(\.\d+)?$/).textContent
 }
+
+/** The score of a result, without the marks between its digits */
+const score = (build: number) =>
+  within(screen.getByRole('group', { name: `Build ${build}` }))
+    .getByText(/^[\d,]+(\.\d+)?$/, { selector: 'strong' })
+    .textContent.replaceAll(',', '')
 
 it('ranks both sheet scores for Jane selected in Optimize and hides them when she leaves', async () => {
   vi.stubGlobal('Worker', SolverWorker)
@@ -188,9 +197,9 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(screen.getByRole('note').textContent).toMatch(estimate)
   fireEvent.click(optimizeButton())
-  const first = await screen.findByText(/Build 1:/)
-  expect(within(first).getByText(high)).toBeTruthy()
-  expect(within(screen.getByText(/Build 2:/)).getByText(low)).toBeTruthy()
+  await screen.findByText(/Build 1:/)
+  expect(score(1)).toBe(high)
+  expect(score(2)).toBe(low)
   view.unmount()
   const reopened = new ZzzDatabase(1, storage)
   const [main, janeSlot, yanagiSlot] = reopened.teams.get('Remielle')!.teammates
@@ -200,7 +209,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
     screen.getByRole('button', { name: /Target Physical · Luminize/ })
   ).toBeTruthy()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
-  expect(within(screen.getByText(/Build 1:/)).getByText(high)).toBeTruthy()
+  expect(score(1)).toBe(high)
   act(() => {
     reopened.chars.set('Jane', { level: 50 })
   })
@@ -260,12 +269,12 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   const label = 'Luminize (Ultimate: Dazzling Curtain Call)'
   fireEvent.click(menu.getByText(label))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  const score = sheetScore(label)
-  expect(Number(score)).toBeGreaterThan(0)
+  const mixedScore = sheetScore(label)
+  expect(Number(mixedScore)).toBeGreaterThan(0)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   fireEvent.click(optimizeButton())
-  const second = await screen.findByText(/Build 2:/)
-  expect(within(second).getByText(score)).toBeTruthy()
+  await screen.findByText(/Build 2:/)
+  expect(score(2)).toBe(mixedScore)
   view.unmount()
 
   const reopened = new ZzzDatabase(1, storage)
@@ -273,7 +282,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
   reopened.teams.set('Remielle', { teammates: [main, yanagi, jane] })
   await renderOptimize(reopened)
   expect(screen.getByRole('button', { name: mixed })).toBeTruthy()
-  expect(within(screen.getByText(/Build 2:/)).getByText(score)).toBeTruthy()
+  expect(score(2)).toBe(mixedScore)
   act(() => reopened.teams.setTeammate('Remielle', null, 0))
   const warning = currentStatus()
   expect(warning.textContent).toMatch(
@@ -317,7 +326,7 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
   expect(await screen.findByText(/Build 1:/)).toBeTruthy()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   const row = screen.getByRole('group', { name: 'Build 1' })
-  expect(row.textContent).toContain('Unknown metric 12345')
+  expect(row.textContent).toContain('Unknown metric 12,345')
   expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
   expect(row.textContent).not.toMatch(/Luminize|DMG|vs equipped/)
 })

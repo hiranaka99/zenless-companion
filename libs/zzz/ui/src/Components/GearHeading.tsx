@@ -26,7 +26,7 @@ export function GearHeading({
     },
   ] as const
   return (
-    <header className="mb-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div className="mb-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
         <PageHeading>{t('header:tabs.gear')}</PageHeading>
         <nav aria-label={t('header:tabs.gear')} className="flex gap-6">
@@ -48,6 +48,6 @@ export function GearHeading({
       {children && (
         <div className="flex flex-wrap items-center gap-2">{children}</div>
       )}
-    </header>
+    </div>
   )
 }

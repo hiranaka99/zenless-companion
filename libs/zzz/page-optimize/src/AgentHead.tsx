@@ -30,6 +30,8 @@ export function AgentHead({ onEdit }: { onEdit: () => void }) {
       <img
         src={characterPortraits[key]}
         alt=""
+        loading="eager"
+        fetchPriority="high"
         decoding="async"
         className="pointer-events-none absolute top-0 right-0 -z-10 h-full w-[64%] object-cover object-[50%_3%] brightness-[.88] saturate-90 [mask-composite:intersect] [mask-image:linear-gradient(#000_70%,transparent),linear-gradient(90deg,transparent,#000_30%)]"
       />

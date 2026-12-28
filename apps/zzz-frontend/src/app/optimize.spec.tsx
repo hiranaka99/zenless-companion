@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
@@ -11,17 +12,31 @@ import {
 } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import {
+  closeSetting,
   openBuildsTab,
   openOptimize,
+  openSetting,
+  openSetupRow,
   renderOptimize,
+  settingRow,
   setupAnby,
   setupRemielle,
   targetTurboVolt,
-  trackRenders,
 } from './optimizeTestUtils'
-import { stubPhone } from './stubPhone'
+import { watchElements } from './watchElements'
+
+// The page creates its elements with the runtime of Emotion.
+vi.mock('@emotion/react/jsx-dev-runtime', async (original) =>
+  (await import('./watchElements.js')).watchedRuntime(original)
+)
 
 afterEach(() => vi.unstubAllGlobals())
+
+/** The rows of the Agent's setup, in reading order */
+const setupRows = () =>
+  [...document.querySelectorAll('[id^="opt-section-"]')].map(({ id }) =>
+    id.replace('opt-section-', '')
+  )
 
 it('clears both legacy and squad teammate toggles in one team update', async () => {
   const { database } = setupAnby({})
@@ -38,7 +53,7 @@ it('clears both legacy and squad teammate toggles in one team update', async () 
       1
     )
   await renderOptimize(database, false)
-  const toggle = await screen.findByRole('button', {
+  const toggle = await openSetupRow('teammates').findByRole('button', {
     name: /Angelic Chord-ination/,
   })
   const changes: unknown[] = []
@@ -70,7 +85,18 @@ it('edits Emberburst counts and damage, then resets only the panel in one update
   database.teams.setConditional(key, 'enemy', 'isStunned', key, null, 1)
   database.teams.setConditional(key, key, 'eternalDay', key, null, 1)
   await renderOptimize(database, false)
-  const panel = within(screen.getByRole('region', { name: 'Emberburst' }))
+  // Its row is only there for Sunbringer.
+  expect(setupRows()).toEqual([
+    'teammates',
+    'enemyStats',
+    'Conditionals',
+    'bonusStats',
+    'anomaly',
+    'emberburst',
+    'eq',
+    'charSheet',
+  ])
+  const panel = openSetupRow('emberburst')
   const reset = await panel.findByRole<HTMLButtonElement>('button', {
     name: 'Reset',
   })
@@ -120,29 +146,42 @@ it('prioritizes the active Agent portrait on Setup', async () => {
   const { container } = await renderOptimize(database, false)
   const portrait = container.querySelector('img[fetchpriority="high"]')
   expect(portrait?.getAttribute('loading')).toBe('eager')
-  expect(portrait?.getAttribute('src')).toContain('/Anby/circle.png')
+  expect(portrait?.getAttribute('src')).toContain('/Anby/full.png')
 })
 
-it('groups Setup sections and Character Mechanics under consecutive heading levels', async () => {
+it('groups the settings and the Mechanics under consecutive heading levels', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)
-  expect(screen.getByRole('heading', { level: 1, name: 'Setup' })).toBeTruthy()
-  expect(
-    screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-  ).toEqual([
-    'Equip',
+  expect(screen.getByRole('heading', { level: 1, name: 'Anby' })).toBeTruthy()
+  expect(setupRows()).toEqual([
+    'teammates',
+    'enemyStats',
     'Conditionals',
-    'Bonus Stats',
-    'Teammates',
-    'Enemy Editor',
-    'Anomaly Conditionals',
-    'Character Mechanics',
+    'bonusStats',
+    'anomaly',
+    'eq',
+    'charSheet',
   ])
+  for (const [key, name] of [
+    ['teammates', 'Squad'],
+    ['enemyStats', 'Enemy'],
+    ['eq', 'Gear'],
+    ['charSheet', 'Mechanics'],
+  ] as const)
+    expect(
+      openSetupRow(key)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent)
+    ).toEqual([name])
+  const mechanics = openSetupRow('charSheet')
   expect(
-    screen.getByRole('heading', { level: 3, name: 'Basic Attack' })
+    mechanics.getByRole('heading', { level: 3, name: 'Basic Attack' })
   ).toBeTruthy()
   expect(
-    screen.getByRole('heading', { level: 4, name: 'Basic Attack: Turbo Volt' })
+    mechanics.getByRole('heading', {
+      level: 4,
+      name: 'Basic Attack: Turbo Volt',
+    })
   ).toBeTruthy()
   for (const level of [5, 6]) {
     expect(
@@ -154,12 +193,8 @@ it('groups Setup sections and Character Mechanics under consecutive heading leve
 it('keeps equipped stats out of the heading list and nests equipment effects under Conditionals', async () => {
   const { database } = setupRemielle()
   await renderOptimize(database, false)
-  expect(
-    within(screen.getByRole('region', { name: 'Equip' })).getAllByRole(
-      'heading'
-    )
-  ).toHaveLength(1)
-  const effects = within(screen.getByRole('region', { name: 'Conditionals' }))
+  expect(openSetupRow('eq').getAllByRole('heading')).toHaveLength(1)
+  const effects = openSetupRow('Conditionals')
   expect(
     effects.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
   ).toContain('Ode of Resurrected Wings')
@@ -171,7 +206,7 @@ it('keeps equipped stats out of the heading list and nests equipment effects und
 it('opens the selected empty Drive Disc slot and leaves the set summary informational', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)
-  const equipment = within(screen.getByRole('region', { name: 'Equip' }))
+  const equipment = openSetupRow('eq')
   expect(equipment.getByText('No Active Sets')).toBeTruthy()
   expect(equipment.queryByRole('button', { name: /No Active Sets/ })).toBeNull()
   fireEvent.click(
@@ -181,14 +216,16 @@ it('opens the selected empty Drive Disc slot and leaves the set summary informat
     name: 'Choose a Drive Disc for slot 4',
   })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
-  expect(screen.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(dialog.isConnected).toBe(false))
+  // Back to the gear, not to the page.
+  expect(screen.getByRole('dialog', { name: 'Gear' })).toBeTruthy()
 })
 
 it('equips a W-Engine from the empty Setup tile', async () => {
   const { database } = setupAnby({})
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
   await renderOptimize(database, false)
-  const equipment = within(screen.getByRole('region', { name: 'Equip' }))
+  const equipment = openSetupRow('eq')
   fireEvent.click(
     equipment.getByRole('button', { name: /No W-Engine equipped.*Equip/ })
   )
@@ -197,7 +234,8 @@ it('equips a W-Engine from the empty Setup tile', async () => {
   expect(
     await equipment.findByRole('img', { name: 'Demara Battery Mark II' })
   ).toBeTruthy()
-  expect(screen.queryByRole('dialog')).toBeNull()
+  await waitFor(() => expect(dialog.isConnected).toBe(false))
+  expect(screen.getByRole('dialog', { name: 'Gear' })).toBeTruthy()
 })
 
 it('keeps focus and other builds usable while inspecting an unloaded W-Engine without equipping it', async () => {
@@ -222,14 +260,14 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
     )
   const before = assignments()
   const first = screen.getByRole('button', {
-    name: 'Expand build 1',
+    name: 'Compare build 1',
     expanded: false,
   })
   const second = screen.getByRole('button', { name: 'Expand build 2' })
   act(() => first.focus())
   fireEvent.click(first)
   expect(
-    screen.getByRole('button', { name: 'Collapse build 1', expanded: true })
+    screen.getByRole('button', { name: 'Compare build 1', expanded: true })
   ).toBe(first)
   expect(document.activeElement).toBe(first)
   const details = screen.getByRole('region', { name: 'Build 1 details' })
@@ -247,7 +285,7 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   fireEvent.click(first)
   expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
   expect(
-    screen.getByRole('button', { name: 'Expand build 1', expanded: false })
+    screen.getByRole('button', { name: 'Compare build 1', expanded: false })
   ).toBe(first)
   expect(document.activeElement).toBe(first)
   expect(assignments()).toEqual(before)
@@ -276,7 +314,7 @@ it('shows only changed stats alongside equipment before the full calculation she
   database.teams.setTeammate('Remielle', null, 1)
   saveRemielleBuild(setup)
   await renderOptimize(database)
-  fireEvent.click(screen.getByRole('button', { name: 'Expand build 1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Compare build 1' }))
   const details = within(
     screen.getByRole('region', { name: 'Build 1 details' })
   )
@@ -314,7 +352,7 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   second.database.teams.setTeammate('Remielle', null, 1)
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
-  fireEvent.click(screen.getByRole('button', { name: 'Expand build 1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Compare build 1' }))
   const details = () =>
     within(screen.getByRole('region', { name: 'Build 1 details' }))
   const comparison = { name: 'Changed stats vs equipped' }
@@ -336,153 +374,88 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   expect(details().queryByText(hit)).toBeNull()
 })
 
-it('keeps Optimize filters idle during character selection, target changes and hidden edits', async () => {
+it('keeps the search settings idle while an Agent is picked, the target changes or edits are hidden', async () => {
   const { database, configId } = setupAnby({})
-  const filter = vi.fn()
-  await renderOptimize(
-    database,
-    true,
-    trackRenders(
-      'MuiButton',
-      filter,
-      ({ children }) => children === 'Optimize W-Engine'
-    )
-  )
-  expect(filter).toHaveBeenCalled()
-  filter.mockClear()
-  fireEvent.click(screen.getByRole('button', { name: 'Anby' }))
-  const dialog = within(await screen.findByRole('dialog'))
-  fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
-  expect(filter).not.toHaveBeenCalled()
+  const rendered = vi.fn()
+  // The row of the W-Engine reads the search settings and creates this.
+  watchElements((_, { setting }) => {
+    if (setting === 'wengine') rendered()
+  })
+  onTestFinished(() => watchElements(() => {}))
+  await renderOptimize(database)
+  expect(rendered).toHaveBeenCalled()
+  rendered.mockClear()
+  fireEvent.click(screen.getByRole('button', { name: 'Change Agent' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Select Agent' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(dialog.isConnected).toBe(false))
+  expect(rendered).not.toHaveBeenCalled()
   act(() => targetTurboVolt(database))
-  expect(filter).not.toHaveBeenCalled()
+  expect(rendered).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
-  filter.mockClear()
+  rendered.mockClear()
   act(() => {
     database.optConfigs.set(configId, { optWengine: true })
   })
-  expect(filter).not.toHaveBeenCalled()
+  expect(rendered).not.toHaveBeenCalled()
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
+  expect(settingRow('W-Engine').textContent).toContain('0 to choose from')
   expect(
-    screen.getByRole('button', { name: 'Optimize W-Engine', pressed: true })
+    (await openSetting('W-Engine')).getByRole('switch', {
+      name: 'Optimize W-Engine',
+      checked: true,
+    })
   ).toBeTruthy()
+  await closeSetting()
 })
 
 it('keeps the selected tab readable when switching from Setup to Builds', async () => {
   const { database } = setupAnby({})
   await renderOptimize(database, false)
-  // The lightest command bar backdrop, with white behind its 96% tint.
-  const selectedContrast = () =>
-    getContrastRatio(
-      getComputedStyle(screen.getByRole('tab', { selected: true })).color,
-      'rgb(22, 25, 35)'
+  // There is no Tailwind here, so take the colors that the classes name.
+  const styles = readFileSync('src/styles.css', 'utf8')
+  const color = (element: Element, name: RegExp) => {
+    const token = element.className.match(name)![1]
+    return styles.match(new RegExp(`--${token}: (#[0-9a-f]{6});`))![1]
+  }
+  const selectedContrast = () => {
+    const tab = screen.getByRole('tab', { selected: true })
+    expect(tab.dataset.state).toBe('active')
+    return getContrastRatio(
+      color(tab, /(?:^| )data-\[state=active\]:text-([a-z-]+)/),
+      color(tab.closest('.sticky')!, /(?:^| )bg-([a-z-]+)/)
     )
+  }
   expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(selectedContrast()).toBeGreaterThanOrEqual(4.5)
 })
 
-it('marks the first visible Setup section in reading order as intersections change', async () => {
-  const visibility = new Map<Element, (visible: boolean) => void>()
-  vi.stubGlobal(
-    'IntersectionObserver',
-    class {
-      constructor(
-        private callback: (
-          entries: Partial<IntersectionObserverEntry>[]
-        ) => void
-      ) {}
-      observe(target: Element) {
-        visibility.set(target, (isIntersecting) =>
-          this.callback([{ target, isIntersecting }])
-        )
-      }
-      disconnect() {
-        visibility.clear()
-      }
-    }
-  )
+it('keeps an open editor and what is typed in it when the window gets wide', async () => {
+  let wide = false
+  const listeners = new Set<() => void>()
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: wide && query.includes('min-width'),
+    addEventListener: (_: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) =>
+      listeners.delete(listener),
+  }))
   const { database } = setupAnby({})
   await renderOptimize(database, false)
-  const section = (name: string) =>
-    screen.getByRole('heading', { name }).closest('section')!
-  const current = () =>
-    screen.getByRole('button', { current: 'location' }).textContent
-  const bonuses = section('Bonus Stats')
-  const enemy = section('Enemy Editor')
-  act(() => {
-    visibility.get(enemy)?.(true)
-    visibility.get(bonuses)?.(true)
-  })
-  expect(current()).toBe('Bonus Stats')
-  // An unrelated style mutation must not reset which sections intersect.
-  await act(async () => {
-    document.documentElement.style.setProperty('--test-color', 'blue')
-  })
-  act(() => visibility.get(enemy)?.(true))
-  expect(current()).toBe('Bonus Stats')
-  document.documentElement.style.removeProperty('--test-color')
-  act(() => visibility.get(bonuses)?.(false))
-  expect(current()).toBe('Enemy Editor')
-  act(() => visibility.get(enemy)?.(false))
-  expect(screen.queryByRole('button', { current: 'location' })).toBeNull()
-  act(() => visibility.get(bonuses)?.(true))
-  expect(current()).toBe('Bonus Stats')
-  await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(visibility.size).toBe(0)
-})
-
-it('offers every Setup section in reading order on phones and moves focus to the chosen section', async () => {
-  stubPhone()
-  const { database } = setupAnby({})
-  database.chars.getOrCreate('Sunbringer')
-  database.teams.getOrCreate('Sunbringer')
-  database.dbMeta.set({ optCharKey: 'Sunbringer' })
-  await renderOptimize(database, false)
-  const sections = screen.getAllByRole('heading', { level: 2 })
-  const mechanics = screen.getByRole('region', { name: 'Character Mechanics' })
-  const scroll = vi.fn()
-  mechanics.scrollIntoView = scroll
-  const nav = within(screen.getByRole('navigation', { name: 'Setup' }))
-  fireEvent.click(nav.getByRole('button', { name: /Sections/ }))
-  const menu = within(await screen.findByRole('menu', { name: 'Sections' }))
-  expect(menu.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(
-    sections.map((section) => section.textContent)
-  )
-  expect(menu.getByRole('menuitem', { name: 'Emberburst' })).toBeTruthy()
-  expect(menu.getByRole('menuitem', { current: 'location' }).textContent).toBe(
-    'Equip'
-  )
-  fireEvent.click(menu.getByRole('menuitem', { name: 'Character Mechanics' }))
-  await waitFor(() => expect(mechanics.matches(':focus')).toBe(true))
-  expect(screen.queryByRole('menu')).toBeNull()
-  expect(scroll).toHaveBeenCalledWith(
-    expect.objectContaining({ block: 'start' })
-  )
-})
-
-it('keeps Character Mechanics mounted when a wide viewport receives its first size measurement', async () => {
-  vi.stubGlobal('innerWidth', 1920)
-  const measured = new Map<Element, () => void>()
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(private callback: () => void) {}
-      observe(target: Element) {
-        measured.set(target, this.callback)
-      }
-      disconnect() {}
-    }
-  )
-  const { database } = setupAnby({})
-  await renderOptimize(database, false)
-  const mechanics = () =>
-    screen.getByRole('heading', { name: 'Character Mechanics' })
-  const heading = mechanics()
-  const board = document.getElementById('opt-setup-board')!
-  Object.defineProperty(board, 'clientWidth', { value: 1536 })
-  act(() => measured.get(board)!())
-  expect(mechanics()).toBe(heading)
+  const defense =
+    openSetupRow('enemyStats').getByLabelText<HTMLInputElement>('Enemy DEF')
+  fireEvent.change(defense, { target: { value: '700' } })
+  for (const next of [true, false]) {
+    await act(async () => {
+      wide = next
+      for (const listener of [...listeners]) listener()
+      await vi.dynamicImportSettled()
+    })
+    expect(screen.queryAllByRole('tab')).toHaveLength(next ? 0 : 2)
+    expect(screen.getByLabelText('Enemy DEF')).toBe(defense)
+    expect(defense.value).toBe('700')
+  }
 })
 
 it('names what a search assumes and opens the control of each part', async () => {
@@ -494,7 +467,7 @@ it('names what a search assumes and opens the control of each part', async () =>
     )
   fireEvent.click(part('Hit mode: Average'))
   expect(await screen.findByRole('menu', { name: /Hit mode/ })).toBeTruthy()
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Crit Hit' }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Crit Hit' }))
   expect(part('Hit mode: Crit Hit')).toBeTruthy()
   expect(part('0 Setup conditionals on')).toBeTruthy()
   act(() => {
@@ -513,7 +486,7 @@ it('names what a search assumes and opens the control of each part', async () =>
   })
   await waitFor(() =>
     expect(document.activeElement).toBe(
-      screen.getByRole('region', { name: 'Enemy Editor' })
+      screen.getByRole('dialog', { name: 'Enemy' })
     )
   )
 })
@@ -573,7 +546,7 @@ it('updates damage when enemy DEF and stun settings change', async () => {
   const { database } = setupAnby({})
   targetTurboVolt(database)
   await renderOptimize(database, false)
-  const enemy = within(screen.getByRole('region', { name: 'Enemy Editor' }))
+  const enemy = openSetupRow('enemyStats')
   const tile = screen.getByRole('group', { name: 'Target with equipped gear' })
   const edit = (label: string, value: string) => {
     const field = enemy.getByLabelText<HTMLInputElement>(label)
@@ -603,8 +576,7 @@ it.each([
       dim,
     })
     const view = await renderOptimize(database, false)
-    const enemy = () =>
-      within(screen.getByRole('region', { name: 'Enemy Editor' }))
+    const enemy = () => openSetupRow('enemyStats')
     const addStat = () => {
       fireEvent.click(enemy().getByRole('button', { name: 'Add enemy stat' }))
       fireEvent.click(screen.getByRole('menuitem', { name: `Enemy ${label}%` }))
@@ -678,10 +650,14 @@ it('adds no Agent to the roster of an outdated tab, which refuses the teammate t
   await tab.renderOptimize(database, false)
   onTestFinished(() => localStorage.clear())
   localStorage.setItem('zzz_db_ver', '10')
-  fireEvent.click(screen.getByRole('button', { name: 'Add First Teammate' }))
-  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(
+    tab
+      .openSetupRow('teammates')
+      .getByRole('button', { name: 'Add First Teammate' })
+  )
+  const dialog = await screen.findByRole('dialog', { name: 'Select Agent' })
   fireEvent.click(await within(dialog).findByText('Nicole'))
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  await waitFor(() => expect(dialog.isConnected).toBe(false))
   expect(database.isCurrent()).toBe(false)
   expect(database.teams.get('Anby')?.teammates).toHaveLength(1)
   expect(database.chars.keys).toEqual(['Anby'])

@@ -26,7 +26,7 @@ import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMedia } from '../util/useMedia'
-import { FilterGroup, FilterToggle, Tally } from './FilterToggle'
+import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
 const useNarrow = () => useMedia('(max-width: 767.98px)')
 
@@ -151,7 +151,7 @@ export function CharSpecialtyToggle(props: FilterProps<SpecialtyKey>) {
       keys={allSpecialtyKeys}
       label={t('specialty.label')}
       name={(key) => t(`specialty.${key}`)}
-      icon={(key) => <img src={specialtyDefIcon(key)} alt="" />}
+      icon={(key) => <FilterIcon src={specialtyDefIcon(key)} />}
     />
   )
 }
@@ -182,7 +182,9 @@ export function CharacterRarityToggle(props: FilterProps<CharacterRarityKey>) {
       keys={allCharacterRarityKeys}
       label={t('filter.rank')}
       name={(rank) => t('filter.rankName', { rank })}
-      icon={(key) => <img src={rarityDefIcon(key)} alt="" />}
+      icon={(key) => (
+        <FilterIcon src={rarityDefIcon(key)} aspectRatio="336 / 348" />
+      )}
     />
   )
 }

@@ -1,8 +1,8 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   changeConditionals,
   type TeamConditional,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import type { AgentSetup, SquadMember } from '../agentCalculator'
 import type { TrialChange } from './trialChanges'
 

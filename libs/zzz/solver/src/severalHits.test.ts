@@ -1,7 +1,7 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   conditionalEntries,
   enemy,
@@ -13,7 +13,7 @@ import {
   toTag,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test } from 'vitest'
 import {
   type BuildSolverArgs,
@@ -236,7 +236,7 @@ test('says what each hit adds to the score of a build, in the order it is given'
 test.runIf(process.env['ZZZ_WASM'] === '1')(
   'Rust WASM matches an unrestricted hit Search with set bonuses and a stat limit',
   async () => {
-    const { rustWasm } = await import('@genshin-optimizer/zzz/solver/wasm')
+    const { rustWasm } = await import('@zenless-companion/zzz/solver/wasm')
     const wasm = createBuildSolver({ experimentalBackend: rustWasm })
     const target = frames({ basic: 1 })
     const args: BuildSolverArgs = {

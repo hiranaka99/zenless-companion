@@ -1,9 +1,9 @@
-import type { BaseRead } from '@genshin-optimizer/pando/engine'
-import { read } from '@genshin-optimizer/pando/engine'
+import type { BaseRead } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import {
   allAttributeAnomalyKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { formulas } from '../testFormulas'
 import { wearing } from '../testGear'
 import {

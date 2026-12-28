@@ -1,8 +1,8 @@
-import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
+import { useDataManagerBase } from '@zenless-companion/common/database-ui'
 import {
   useCharacterContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import { useMemo } from 'react'
 import type { TalentSheetElementKey } from '../char/consts'
 

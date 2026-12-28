@@ -1,5 +1,5 @@
-import { isIn, objKeyMap } from '@genshin-optimizer/common/util'
-import type { NumNode } from '@genshin-optimizer/pando/engine'
+import { isIn, objKeyMap } from '@zenless-companion/common/util'
+import type { NumNode } from '@zenless-companion/pando/engine'
 import {
   cmpEq,
   cmpGE,
@@ -7,11 +7,11 @@ import {
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Sunbringer'
-import type { SkillParam } from '@genshin-optimizer/zzz/stats/character'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Sunbringer'
+import type { SkillParam } from '@zenless-companion/zzz/stats/character'
 import {
   allBoolConditionals,
   allListConditionals,

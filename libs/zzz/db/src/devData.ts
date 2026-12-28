@@ -9,9 +9,9 @@ import {
   discSlotToMainStatKeys,
   discSubstatRollData,
   wengineMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import type { ZzzDatabase } from './Database'
 
 const DEV_DISC_COUNT = 1000

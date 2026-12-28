@@ -3,7 +3,7 @@ import {
   prune,
   RangePlan,
   traverse,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   buildCount,
   type Candidate,

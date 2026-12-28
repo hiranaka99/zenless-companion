@@ -1,4 +1,4 @@
-import { DBLocalStorage } from '@genshin-optimizer/common/database'
+import { DBLocalStorage } from '@zenless-companion/common/database'
 import { currentDBVersion } from './migrate'
 
 // For the whole tab, not per database: a newer version of the app has taken

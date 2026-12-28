@@ -1,7 +1,8 @@
-import { DocumentDisplay } from '@genshin-optimizer/game-opt/sheet-ui'
-import { read } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { DocumentDisplay } from '@zenless-companion/game-opt/sheet-ui'
+import { read } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { initialCharacterData } from '@zenless-companion/zzz/db'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -12,8 +13,7 @@ import {
   teamData,
   withMember,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { fireEvent, render, screen } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
 import { useState } from 'react'
 import { expect, it } from 'vitest'
 import { joinCatalogRows } from '../catalogListing'

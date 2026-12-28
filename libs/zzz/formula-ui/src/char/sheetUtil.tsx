@@ -1,20 +1,20 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import type { IFormulaData } from '@genshin-optimizer/game-opt/engine'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { objKeyMap } from '@zenless-companion/common/util'
+import type { IFormulaData } from '@zenless-companion/game-opt/engine'
 import type {
   Document,
   UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   commonDefIcon,
   mindscapeDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
-import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { own } from '@genshin-optimizer/zzz/formula'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
-import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
+} from '@zenless-companion/zzz/assets/common'
+import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
+import { own } from '@zenless-companion/zzz/formula'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
 import { tagToTagField, trans } from '../util'
 import {
   allMindscapeSheetElementKeys,

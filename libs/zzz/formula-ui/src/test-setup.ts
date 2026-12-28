@@ -1,6 +1,6 @@
 import '../../../../tools/testing/dom'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { cleanup, configure } from '@testing-library/react'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { afterAll, afterEach, vi } from 'vitest'
 import { resetTeamSheets } from './teamSheets'
 

@@ -1,5 +1,5 @@
-import { withOverlay } from '@genshin-optimizer/zzz/formula'
-import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
+import { withOverlay } from '@zenless-companion/zzz/formula'
+import type { ResolvedTargetHit } from '@zenless-companion/zzz/formula-ui'
 import { AfterShockToggleButton } from '../AfterShockToggleButton'
 import type { ChangeHit } from './useTargetHits'
 

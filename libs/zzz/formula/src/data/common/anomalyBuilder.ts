@@ -3,9 +3,9 @@ import {
   constant,
   dynTag,
   type StrNode,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { allStatics, type TagMapNodeEntries } from '../util'
 import {
   type ConsumedAnomaly,

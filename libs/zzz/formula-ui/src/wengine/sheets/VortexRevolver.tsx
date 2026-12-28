@@ -1,4 +1,4 @@
-import * as VortexRevolver from '@genshin-optimizer/zzz/formula/meta/wengine/VortexRevolver'
+import * as VortexRevolver from '@zenless-companion/zzz/formula/meta/wengine/VortexRevolver'
 import { fieldForBuff } from '../../util'
 import { wengineSheet } from '../components'
 

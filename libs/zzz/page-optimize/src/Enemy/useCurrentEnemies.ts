@@ -1,4 +1,4 @@
-import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
+import { useEnemies } from '@zenless-companion/zzz/db-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

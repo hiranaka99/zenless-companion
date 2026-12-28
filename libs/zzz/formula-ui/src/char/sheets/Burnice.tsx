@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Burnice from '@genshin-optimizer/zzz/formula/meta/char/Burnice'
-import dm from '@genshin-optimizer/zzz/stats/char/Burnice'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Burnice from '@zenless-companion/zzz/formula/meta/char/Burnice'
+import dm from '@zenless-companion/zzz/stats/char/Burnice'
 import { fieldForBuff, trans } from '../../util'
 import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 

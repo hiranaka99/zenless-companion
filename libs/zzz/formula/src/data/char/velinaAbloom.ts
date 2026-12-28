@@ -9,9 +9,9 @@ import {
   type StrNode,
   subscript,
   tag,
-} from '@genshin-optimizer/pando/engine'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/char/Velina'
+} from '@zenless-companion/pando/engine'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
+import dm from '@zenless-companion/zzz/stats/char/Velina'
 import { anomalyEffectMult, ifWindswept } from '../common/anomaly'
 import { anomalyDamage } from '../common/dmg'
 import { vortexChoices, windContributorId } from '../common/vortexAttribution'

@@ -1,4 +1,4 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { i18n } from '@zenless-companion/zzz/i18n'
 
 it('keeps bundled route labels ready offline and loads generated descriptions only in English', async () => {
   const requests: string[] = []
@@ -11,8 +11,8 @@ it('keeps bundled route labels ready offline and loads generated descriptions on
   })
 
   await i18n.changeLanguage('de-DE')
-  await import('@genshin-optimizer/zzz/page-home')
-  await import('@genshin-optimizer/zzz/page-wengines')
+  await import('@zenless-companion/zzz/page-home')
+  await import('@zenless-companion/zzz/page-wengines')
   for (const ns of [
     'page_home',
     'page_wengine',

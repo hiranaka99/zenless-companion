@@ -3,13 +3,13 @@ import {
   type DiscSetKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   defaultOptConfig,
   type ICachedDisc,
   type OptConfig,
-} from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   conditionalEntries,
   enemy,
@@ -20,8 +20,8 @@ import {
   teamData,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import * as Ellen from '@genshin-optimizer/zzz/formula/meta/char/Ellen'
+} from '@zenless-companion/zzz/formula'
+import * as Ellen from '@zenless-companion/zzz/formula/meta/char/Ellen'
 import {
   afterEach,
   beforeAll,

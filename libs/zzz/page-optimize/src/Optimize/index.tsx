@@ -1,12 +1,24 @@
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import RefreshIcon from '@mui/icons-material/Refresh'
+import {
+  Alert,
+  Box,
+  Button,
+  CardContent,
+  LinearProgress,
+  Stack,
+  Typography,
+} from '@mui/material'
 import {
   useDataManagerBase,
   useDataManagerValues,
-} from '@genshin-optimizer/common/database-ui'
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { valueString } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { createOptConfig } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/common/database-ui'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { valueString } from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import { createOptConfig } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
@@ -16,12 +28,12 @@ import {
   useProtectedAgents,
   useTargetSetting,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   hasConditionals,
   isAbilityDim,
   isDmgQ,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   AriaAbloomStatus,
   hitFrames,
@@ -36,29 +48,17 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
   useZzzCalcContext,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import {
   getEligibleEquipment,
   getEquipmentFilters,
-} from '@genshin-optimizer/zzz/solver'
-import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
+} from '@zenless-companion/zzz/solver'
+import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import {
   BuildsSelector,
   defaultWorkerCount,
   WorkerSelector,
-} from '@genshin-optimizer/zzz/ui/components'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import RefreshIcon from '@mui/icons-material/Refresh'
-import {
-  Alert,
-  Box,
-  Button,
-  CardContent,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material'
+} from '@zenless-companion/zzz/ui/components'
 import {
   type ReactNode,
   type RefObject,

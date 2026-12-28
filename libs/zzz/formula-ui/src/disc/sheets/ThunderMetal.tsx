@@ -1,4 +1,4 @@
-import * as ThunderMetal from '@genshin-optimizer/zzz/formula/meta/disc/ThunderMetal'
+import * as ThunderMetal from '@zenless-companion/zzz/formula/meta/disc/ThunderMetal'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

@@ -2,12 +2,12 @@ import {
   zodBoolean,
   zodEnumWithDefault,
   zodFilteredArray,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   allLocationKeys,
   allSpecialtyKeys,
   allWengineRarityKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'

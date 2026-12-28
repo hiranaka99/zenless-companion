@@ -1,16 +1,16 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { range, statValueString } from '@genshin-optimizer/common/util'
+import { Box, Typography } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { range, statValueString } from '@zenless-companion/common/util'
 import {
   wengineAsset,
   wenginePhaseIcon,
-} from '@genshin-optimizer/zzz/assets/wengines'
-import { rarityColor } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/assets/wengines'
+import { rarityColor } from '@zenless-companion/zzz/consts'
+import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import {
   getWengineStat,
   getWengineStats,
-} from '@genshin-optimizer/zzz/stats/wengine'
-import { Box, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/stats/wengine'
 import { useTranslation } from 'react-i18next'
 import { NamedStatIcon, WideStatName } from '../Components'
 import { compactStatSx } from '../context'

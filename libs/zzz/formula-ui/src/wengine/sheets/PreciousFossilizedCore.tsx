@@ -1,4 +1,4 @@
-import * as PreciousFossilizedCore from '@genshin-optimizer/zzz/formula/meta/wengine/PreciousFossilizedCore'
+import * as PreciousFossilizedCore from '@zenless-companion/zzz/formula/meta/wengine/PreciousFossilizedCore'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,12 +1,12 @@
-import { prettify } from '@genshin-optimizer/common/util'
+import { prettify } from '@zenless-companion/common/util'
 import type {
   IConditionalData,
   IFormulaData,
   Tag,
   TagMapNodeEntries,
-} from '@genshin-optimizer/game-opt/engine'
-import type { AnyNode, ReRead } from '@genshin-optimizer/pando/engine'
-import { traverse } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/game-opt/engine'
+import type { AnyNode, ReRead } from '@zenless-companion/pando/engine'
+import { traverse } from '@zenless-companion/pando/engine'
 
 type Conditionals = Record<string, Record<string, IConditionalData>>
 type Formulas<T> = Record<string, Record<string, IFormulaData<T>>>

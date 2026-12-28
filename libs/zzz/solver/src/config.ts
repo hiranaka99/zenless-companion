@@ -1,5 +1,5 @@
-import type { Preset } from '@genshin-optimizer/game-opt/engine'
-import type { NumTagFree } from '@genshin-optimizer/pando/engine'
+import type { Preset } from '@zenless-companion/game-opt/engine'
+import type { NumTagFree } from '@zenless-companion/pando/engine'
 import {
   constant,
   deduplicate,
@@ -8,25 +8,25 @@ import {
   prod,
   read,
   sum,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type {
   CharacterKey,
   DiscSetKey,
   DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
-import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
-import type { StatFilter, StatFilterTag } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import { allDiscSetKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
+import type { StatFilter, StatFilterTag } from '@zenless-companion/zzz/db'
 import {
   type ICachedDisc,
   type ICachedWengine,
   StatFilterTagToTag,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   type Calculator,
   calculatorForCandidates,
   Read,
   type Tag,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import type { OptimizeRequest } from './request'
 import { limitMinimum } from './tolerance'
 

@@ -1,4 +1,4 @@
-import * as KingOfTheSummit from '@genshin-optimizer/zzz/formula/meta/disc/KingOfTheSummit'
+import * as KingOfTheSummit from '@zenless-companion/zzz/formula/meta/disc/KingOfTheSummit'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

@@ -1,8 +1,8 @@
-import type { CalcMeta as CalcMetaBase } from '@genshin-optimizer/game-opt/engine'
-import { Calculator as Base } from '@genshin-optimizer/game-opt/engine'
-import { createFilterDebug } from '@genshin-optimizer/game-opt/formula'
-import { DebugCalculator } from '@genshin-optimizer/pando/engine'
-import { allDiscSetKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
+import type { CalcMeta as CalcMetaBase } from '@zenless-companion/game-opt/engine'
+import { Calculator as Base } from '@zenless-companion/game-opt/engine'
+import { createFilterDebug } from '@zenless-companion/game-opt/formula'
+import { DebugCalculator } from '@zenless-companion/pando/engine'
+import { allDiscSetKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
 import type { Read, Tag } from './data/util'
 import { enemyTag, hitDmgMultQs, ownTag, tagStr } from './data/util'
 

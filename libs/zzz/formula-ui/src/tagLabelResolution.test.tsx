@@ -1,6 +1,6 @@
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { enemy, own, toTag } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
+import type { Tag } from '@zenless-companion/zzz/formula'
+import { enemy, own, toTag } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import { tagFieldSubset } from './char/tagFieldMap'
 import { TagLabel } from './components/TagLabel'

@@ -1,12 +1,12 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import { Stack } from '@mui/material'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import {
   remielleSpecialMindscape as minimum,
   own,
   remielleSpecialSources,
   remielleStoredVoidflares,
-} from '@genshin-optimizer/zzz/formula'
-import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
-import { Stack } from '@mui/material'
+} from '@zenless-companion/zzz/formula'
+import * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'
 import { useSheetSettings } from '../hooks/useSheetSettings'

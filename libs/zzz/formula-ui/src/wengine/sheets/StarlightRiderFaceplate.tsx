@@ -1,4 +1,4 @@
-import * as StarlightRiderFaceplate from '@genshin-optimizer/zzz/formula/meta/wengine/StarlightRiderFaceplate'
+import * as StarlightRiderFaceplate from '@zenless-companion/zzz/formula/meta/wengine/StarlightRiderFaceplate'
 import { fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

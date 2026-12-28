@@ -1,16 +1,3 @@
-import { SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
-import { bulkCatTotal, handleMultiSelect } from '@genshin-optimizer/common/util'
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import {
-  allDiscMainStatKeys,
-  allDiscRarityKeys,
-  allDiscSetKeys,
-  allDiscSlotKeys,
-  allDiscSubStatKeys,
-  allLocationKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
@@ -28,6 +15,19 @@ import {
   Typography,
 } from '@mui/material'
 import Stack from '@mui/system/Stack'
+import { SolidToggleButtonGroup } from '@zenless-companion/common/ui'
+import { bulkCatTotal, handleMultiSelect } from '@zenless-companion/common/util'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscMainStatKeys,
+  allDiscRarityKeys,
+  allDiscSetKeys,
+  allDiscSlotKeys,
+  allDiscSubStatKeys,
+  allLocationKeys,
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import type { DiscFilterOption } from '@zenless-companion/zzz/util'
 import { memo, Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { LocationFilterMultiAutocomplete } from '../Character/LocationFilterMultiAutocomplete'

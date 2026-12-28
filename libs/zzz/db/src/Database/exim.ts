@@ -1,10 +1,10 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type {
   ICharacter,
   IDisc,
   IWengine,
   RejectReason,
-} from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/schema'
 import type { AccountDataResult } from './DataEntries/AccountDataEntry'
 
 function newCounter<T>(): ImportResultCounter<T> {

@@ -1,12 +1,12 @@
-import type { GeneralAutocompleteOption } from '@genshin-optimizer/common/ui'
-import { GeneralAutocomplete } from '@genshin-optimizer/common/ui'
-import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
-import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import type { AutocompleteProps, TextFieldProps } from '@mui/material'
 import { Box, styled, Typography } from '@mui/material'
+import type { GeneralAutocompleteOption } from '@zenless-companion/common/ui'
+import { GeneralAutocomplete } from '@zenless-companion/common/ui'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
+import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type ComponentPropsWithoutRef,
   createContext,

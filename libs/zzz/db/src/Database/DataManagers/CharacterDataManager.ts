@@ -1,12 +1,12 @@
-import type { TriggerString } from '@genshin-optimizer/common/database'
-import { deepFreeze, objKeyMap } from '@genshin-optimizer/common/util'
-import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICharacter } from '@genshin-optimizer/zzz/schema'
+import type { TriggerString } from '@zenless-companion/common/database'
+import { deepFreeze, objKeyMap } from '@zenless-companion/common/util'
+import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import type { ICharacter } from '@zenless-companion/zzz/schema'
 import {
   isUnknownStoredCharacter,
   parseCharacter,
-} from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/schema'
 import type { ICachedCharacter } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataManager } from '../DataManager'

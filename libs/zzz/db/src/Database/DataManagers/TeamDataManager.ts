@@ -4,13 +4,13 @@ import {
   zodEnum,
   zodEnumWithDefault,
   zodReadableRows,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   deepFreeze,
   notEmpty,
   validateValue,
-} from '@genshin-optimizer/common/util'
-import { correctConditionalValue } from '@genshin-optimizer/game-opt/engine/conditional-value'
+} from '@zenless-companion/common/util'
+import { correctConditionalValue } from '@zenless-companion/game-opt/engine/conditional-value'
 import {
   allAttributeKeys,
   allBangbooKeys,
@@ -19,7 +19,7 @@ import {
   type BangbooLevelKey,
   bangbooMaxLevels,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   DamageType,
   Dst,
@@ -29,14 +29,14 @@ import type {
   Sheet,
   SpecificDmgTypeKey,
   Src,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   isDamageRef,
   isMember,
   isSharedConditional,
   parseCombinedAbloomTarget,
   remielleSpecialSources,
-} from '@genshin-optimizer/zzz/formula/persistence'
+} from '@zenless-companion/zzz/formula/persistence'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'

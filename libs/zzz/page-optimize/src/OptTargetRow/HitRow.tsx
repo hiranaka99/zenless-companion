@@ -1,8 +1,3 @@
-import {
-  type ResolvedTargetHit,
-  TargetHitLabel,
-  useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward'
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
@@ -14,6 +9,11 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import {
+  type ResolvedTargetHit,
+  TargetHitLabel,
+  useResolvedOptTarget,
+} from '@zenless-companion/zzz/formula-ui'
 import { useTranslation } from 'react-i18next'
 import { HitOptions } from './HitOptions'
 import { useDraft } from './useDraft'

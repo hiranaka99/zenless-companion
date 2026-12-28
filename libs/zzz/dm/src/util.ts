@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { isIn, nameToKey } from '@genshin-optimizer/common/util'
+import { isIn, nameToKey } from '@zenless-companion/common/util'
 import { HAKUSHIN_PATH } from './consts'
 
 /** Load a data map on first use and share it for the generator process. */

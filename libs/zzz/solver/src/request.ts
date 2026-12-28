@@ -1,19 +1,19 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import type {
   BuildResult,
   Candidate,
   CandidateGroup,
   SolverConfig,
-} from '@genshin-optimizer/game-opt/solver'
-import { traverse } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/game-opt/solver'
+import { traverse } from '@zenless-companion/pando/engine'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
   type DiscSlotKey,
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
 import type { OptimizeRequestArgs } from './config'
 import type { DiscStats } from './discRolls'
 import { rainbowFilter } from './filters'

@@ -1,5 +1,5 @@
-import * as Metanukimorphosis from '@genshin-optimizer/zzz/formula/meta/wengine/Metanukimorphosis'
-import dm from '@genshin-optimizer/zzz/stats/wengine/Metanukimorphosis'
+import * as Metanukimorphosis from '@zenless-companion/zzz/formula/meta/wengine/Metanukimorphosis'
+import dm from '@zenless-companion/zzz/stats/wengine/Metanukimorphosis'
 import { durationField, fieldForBuff, st, trans } from '../../util'
 import { wengineSheet } from '../components'
 

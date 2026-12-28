@@ -1,17 +1,17 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import { useBoolState } from '@zenless-companion/common/react-util'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useInventoryLocked,
-} from '@genshin-optimizer/zzz/db-ui'
-import '@genshin-optimizer/zzz/i18n/routes'
-import { DiscInventory } from '@genshin-optimizer/zzz/ui/disc'
+} from '@zenless-companion/zzz/db-ui'
+import '@zenless-companion/zzz/i18n/routes'
+import ChecklistIcon from '@mui/icons-material/Checklist'
+import { Box, Button } from '@mui/material'
+import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
-} from '@genshin-optimizer/zzz/ui/disc-editor'
-import ChecklistIcon from '@mui/icons-material/Checklist'
-import { Box, Button } from '@mui/material'
+} from '@zenless-companion/zzz/ui/disc-editor'
 
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'

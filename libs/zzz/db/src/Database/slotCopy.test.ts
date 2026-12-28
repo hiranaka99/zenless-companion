@@ -2,15 +2,15 @@ import {
   createTestSandboxStorage,
   DBLocalStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   compressToB64Gzip,
   objKeyMap,
   unzipFromB64Gzip,
-} from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import { ZzzDatabase } from './Database'
 import { createOptConfig } from './defaultOptConfig'
 import {

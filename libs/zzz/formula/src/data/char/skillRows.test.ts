@@ -1,6 +1,6 @@
-import { prod, sum } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import zhao from '@genshin-optimizer/zzz/stats/char/Zhao'
+import { prod, sum } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import zhao from '@zenless-companion/zzz/stats/char/Zhao'
 import { own, ownBuff } from '../util'
 import {
   neutralEnemy,

@@ -1,7 +1,7 @@
 import {
   useDataManagerBase,
   useDataManagerValues,
-} from '@genshin-optimizer/common/database-ui'
+} from '@zenless-companion/common/database-ui'
 import { useDatabaseContext } from '../context'
 
 export function useInventoryDiscs() {

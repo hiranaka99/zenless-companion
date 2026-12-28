@@ -1,4 +1,4 @@
-import * as VortexArrow from '@genshin-optimizer/zzz/formula/meta/wengine/VortexArrow'
+import * as VortexArrow from '@zenless-companion/zzz/formula/meta/wengine/VortexArrow'
 import { fieldForBuff } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,5 +1,5 @@
-import * as ElegantVanity from '@genshin-optimizer/zzz/formula/meta/wengine/ElegantVanity'
-import dm from '@genshin-optimizer/zzz/stats/wengine/ElegantVanity'
+import * as ElegantVanity from '@zenless-companion/zzz/formula/meta/wengine/ElegantVanity'
+import dm from '@zenless-companion/zzz/stats/wengine/ElegantVanity'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

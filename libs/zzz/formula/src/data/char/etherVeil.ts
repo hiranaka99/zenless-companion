@@ -1,5 +1,5 @@
-import { cmpEq, max } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { cmpEq, max } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { member0, member1, member2 } from '../util'
 
 /** An agent and the name of their toggle for an Ether Veil */

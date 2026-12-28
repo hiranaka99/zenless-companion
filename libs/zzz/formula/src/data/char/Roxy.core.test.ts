@@ -1,4 +1,4 @@
-import type { AttributeKey, CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import {
   conditionalKeysFromReads,

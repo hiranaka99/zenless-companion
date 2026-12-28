@@ -1,4 +1,4 @@
-import * as DragonfireMirage from '@genshin-optimizer/zzz/formula/meta/wengine/DragonfireMirage'
+import * as DragonfireMirage from '@zenless-companion/zzz/formula/meta/wengine/DragonfireMirage'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

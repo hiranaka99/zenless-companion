@@ -1,7 +1,7 @@
-import { statValueString } from '@genshin-optimizer/common/util'
-import type { WengineSubStatKey } from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import { Box, Typography } from '@mui/material'
+import { statValueString } from '@zenless-companion/common/util'
+import type { WengineSubStatKey } from '@zenless-companion/zzz/consts'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { StatDisplay } from '../Character/StatDisplay'
 
 export function WengineSubstatDisplay({

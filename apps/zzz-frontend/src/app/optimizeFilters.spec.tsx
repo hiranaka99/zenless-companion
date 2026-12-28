@@ -1,14 +1,14 @@
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import {
   allDiscSlotKeys,
   allSpecialtyKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   defaultOptConfig,
   initialWengine,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
-import { act, fireEvent, screen, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import {

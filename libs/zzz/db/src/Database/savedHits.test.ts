@@ -1,6 +1,6 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { ZzzDatabase } from './Database'
 // Every ability hit listed before the rows followed the in-game skill screen
 // (bae7b1d02), as the DMG dimension of each index. Frozen: never regenerate it.

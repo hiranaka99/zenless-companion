@@ -1,6 +1,6 @@
-import { isIn } from '@genshin-optimizer/common/util'
-import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { Tree } from '@nx/devkit'
+import { isIn } from '@zenless-companion/common/util'
+import { allCharacterKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
 import genMap from './genMap'
 import type { GenMapGeneratorSchema } from './schema'
 export default async function genMapGenerator(

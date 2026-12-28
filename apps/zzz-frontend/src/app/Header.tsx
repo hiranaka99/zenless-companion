@@ -1,16 +1,3 @@
-import {
-  useDataEntryBase,
-  useDataManagerSize,
-} from '@genshin-optimizer/common/database-ui'
-import { AnvilIcon } from '@genshin-optimizer/common/svgicons'
-import {
-  publishHeight,
-  scrollTopAnchorId,
-  Tally,
-} from '@genshin-optimizer/common/ui'
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import DiscFullIcon from '@mui/icons-material/DiscFull'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -32,6 +19,19 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import {
+  useDataEntryBase,
+  useDataManagerSize,
+} from '@zenless-companion/common/database-ui'
+import { AnvilIcon } from '@zenless-companion/common/svgicons'
+import {
+  publishHeight,
+  scrollTopAnchorId,
+  Tally,
+} from '@zenless-companion/common/ui'
+import { shouldShowDevComponents } from '@zenless-companion/common/util'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { agentInAddress } from '@zenless-companion/zzz/util'
 import type { JSX, ReactElement, ReactNode } from 'react'
 import { Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'

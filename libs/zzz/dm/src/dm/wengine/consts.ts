@@ -1,4 +1,4 @@
-import type { WengineRarityKey } from '@genshin-optimizer/zzz/consts'
+import type { WengineRarityKey } from '@zenless-companion/zzz/consts'
 
 export const wengineRarityMap: Record<number, WengineRarityKey> = {
   2: 'B',

@@ -1,5 +1,5 @@
-import * as TheVault from '@genshin-optimizer/zzz/formula/meta/wengine/TheVault'
-import dm from '@genshin-optimizer/zzz/stats/wengine/TheVault'
+import * as TheVault from '@zenless-companion/zzz/formula/meta/wengine/TheVault'
+import dm from '@zenless-companion/zzz/stats/wengine/TheVault'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,12 +1,12 @@
-import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { SetConditionalContext } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   anomalyBuilders,
   type ConsumedAnomaly,
   enemyAnomalyBuilderKey,
   squadEnemyAnomaly,
-} from '@genshin-optimizer/zzz/formula'
-import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+} from '@zenless-companion/zzz/formula'
+import * as anomalyMeta from '@zenless-companion/zzz/formula/meta/common/anomaly'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useZzzCalcContext } from '../hooks'

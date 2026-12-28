@@ -1,4 +1,4 @@
-import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
+import type { AttributeKey } from '@zenless-companion/zzz/consts'
 import table from './enemies_gen.json'
 
 // Load this module only on demand: the table is large and few pages need it.

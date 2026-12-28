@@ -1,7 +1,7 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Box, CardContent, IconButton, Stack, Typography } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
 import { type ReactNode, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildSummary, type BuildSummaryProps } from './BuildSummary'

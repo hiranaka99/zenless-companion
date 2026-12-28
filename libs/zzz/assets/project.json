@@ -5,7 +5,7 @@
   "projectType": "library",
   "targets": {
     "gen-file": {
-      "executor": "@genshin-optimizer/zzz/assets:gen-assets",
+      "executor": "@zenless-companion/zzz/assets:gen-assets",
       "options": {
         "fetchAssets": "local"
       },

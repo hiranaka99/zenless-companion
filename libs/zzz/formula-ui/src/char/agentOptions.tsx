@@ -1,15 +1,15 @@
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type Calculator,
   isMember,
   member0,
   member1,
   member2,
-} from '@genshin-optimizer/zzz/formula'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/formula'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import type { TFunction } from 'i18next'
 
 /** Empty slots can repeat the first member. Keep squad order. */

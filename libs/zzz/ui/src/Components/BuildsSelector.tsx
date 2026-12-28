@@ -1,6 +1,6 @@
-import { maxBuildsToShowList, type OptConfig } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import { MenuItem, Select } from '@mui/material'
+import { maxBuildsToShowList, type OptConfig } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { useTranslation } from 'react-i18next'
 
 export function BuildsSelector({

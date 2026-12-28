@@ -2,7 +2,7 @@ import type {
   Candidate as BaseCnd,
   NumTagFree,
   Range,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 
 export const splitThreshold = 2_000_000 // split if there are more possible builds than this
 export const minKeep = splitThreshold / 16 // permit smaller donations near the end of a search

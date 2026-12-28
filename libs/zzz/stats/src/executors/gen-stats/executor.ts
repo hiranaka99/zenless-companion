@@ -1,17 +1,17 @@
+import { workspaceRoot } from '@nx/devkit'
 import {
   formatAndWriteFiles,
   writeFileIfChanged,
-} from '@genshin-optimizer/common/pipeline'
-import { objMap, transposeArray } from '@genshin-optimizer/common/util'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/pipeline'
+import { objMap, transposeArray } from '@zenless-companion/common/util'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   getCharacterIds,
   getCharactersDetailedJSONData,
   getDiscIds,
   getWengineIds,
   PROJROOT_PATH,
-} from '@genshin-optimizer/zzz/dm'
-import { workspaceRoot } from '@nx/devkit'
+} from '@zenless-companion/zzz/dm'
 import type { GenStatsExecutorSchema } from './schema'
 import { getBangboosData } from './src/bangbooData'
 import { getCharactersData } from './src/characterData'

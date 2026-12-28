@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import { own, ownBuff } from '../util'
 import { squad } from './testSquad'

@@ -1,5 +1,5 @@
-import type { BangbooSkillKey } from '@genshin-optimizer/zzz/consts'
-import { own } from '@genshin-optimizer/zzz/formula'
+import type { BangbooSkillKey } from '@zenless-companion/zzz/consts'
+import { own } from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
 import { useZzzCalcContext } from '../../hooks'
 

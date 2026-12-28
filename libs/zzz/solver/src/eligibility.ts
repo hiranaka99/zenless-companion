@@ -1,15 +1,15 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   allSpecialtyKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   ICachedDisc,
   ICachedWengine,
   OptConfig,
-} from '@genshin-optimizer/zzz/db'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
+} from '@zenless-companion/zzz/db'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 
 /** Set rules are left out: they limit how discs combine, not which may be used. */
 const equipmentFields = [

@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Lighter from '@genshin-optimizer/zzz/formula/meta/char/Lighter'
-import dm from '@genshin-optimizer/zzz/stats/char/Lighter'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Lighter from '@zenless-companion/zzz/formula/meta/char/Lighter'
+import dm from '@zenless-companion/zzz/stats/char/Lighter'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

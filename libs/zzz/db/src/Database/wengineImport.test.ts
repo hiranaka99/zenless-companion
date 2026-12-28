@@ -1,4 +1,4 @@
-import type { IWengine } from '@genshin-optimizer/zzz/schema'
+import type { IWengine } from '@zenless-companion/zzz/schema'
 import type { ZzzDatabase } from './Database'
 import {
   importFile,

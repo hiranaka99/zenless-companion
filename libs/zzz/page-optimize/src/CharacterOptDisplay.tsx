@@ -1,14 +1,19 @@
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import { DebugListingsDisplay } from '@genshin-optimizer/game-opt/formula-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import WarningAmberIcon from '@mui/icons-material/WarningAmber'
+import { Box, Button, Stack, useMediaQuery, useTheme } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
+import { shouldShowDevComponents } from '@zenless-companion/common/util'
+import { DebugListingsDisplay } from '@zenless-companion/game-opt/formula-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   useCharacterContext,
   useDiscSets,
   useDiscs,
   useTeam,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
-import { own } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db-ui'
+import { own } from '@zenless-companion/zzz/formula'
 import {
   CharacterEditor,
   CharStatsDisplay,
@@ -19,15 +24,10 @@ import {
   SunbringerEmberburstDisplay,
   useSetupColumns,
   WengineSheetDisplay,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { CompactCharacterCard } from '@genshin-optimizer/zzz/ui/character'
-import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
-import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import WarningAmberIcon from '@mui/icons-material/WarningAmber'
-import { Box, Button, Stack, useMediaQuery, useTheme } from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
+} from '@zenless-companion/zzz/formula-ui'
+import { CompactCharacterCard } from '@zenless-companion/zzz/ui/character'
+import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
+import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
 import type { ReactNode, RefObject } from 'react'
 import {
   lazy,

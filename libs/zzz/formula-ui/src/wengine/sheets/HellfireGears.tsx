@@ -1,5 +1,5 @@
-import * as HellfireGears from '@genshin-optimizer/zzz/formula/meta/wengine/HellfireGears'
-import dm from '@genshin-optimizer/zzz/stats/wengine/HellfireGears'
+import * as HellfireGears from '@zenless-companion/zzz/formula/meta/wengine/HellfireGears'
+import dm from '@zenless-companion/zzz/stats/wengine/HellfireGears'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

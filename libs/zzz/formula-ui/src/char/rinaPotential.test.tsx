@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { ownBuff } from '@genshin-optimizer/zzz/formula'
 import { render } from '@testing-library/react'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { ownBuff } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import {
   renderSheet,

@@ -1,4 +1,4 @@
-import * as PeacekeeperSpecialized from '@genshin-optimizer/zzz/formula/meta/wengine/PeacekeeperSpecialized'
+import * as PeacekeeperSpecialized from '@zenless-companion/zzz/formula/meta/wengine/PeacekeeperSpecialized'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

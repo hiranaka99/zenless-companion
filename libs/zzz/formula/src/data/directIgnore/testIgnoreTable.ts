@@ -1,13 +1,13 @@
-import { detach, read } from '@genshin-optimizer/pando/engine'
+import { detach, read } from '@zenless-companion/pando/engine'
 import type {
   AttributeKey,
   CharacterKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   getWengineBaseStat,
   getWengineStat,
-} from '@genshin-optimizer/zzz/stats/wengine'
+} from '@zenless-companion/zzz/stats/wengine'
 import { describe, expect, it } from 'vitest'
 import {
   type Calculator,

@@ -1,4 +1,4 @@
-import * as BloodmarrowCoffer from '@genshin-optimizer/zzz/formula/meta/wengine/BloodmarrowCoffer'
+import * as BloodmarrowCoffer from '@zenless-companion/zzz/formula/meta/wengine/BloodmarrowCoffer'
 import { fieldForBuff } from '../../util'
 import { wengineSheet } from '../components'
 

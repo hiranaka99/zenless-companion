@@ -1,9 +1,9 @@
-import { type AnyTagFree, traverse } from '@genshin-optimizer/pando/engine'
+import { type AnyTagFree, traverse } from '@zenless-companion/pando/engine'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
   type DiscSetKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   candidateConfig,
   type OptimizeRequest,

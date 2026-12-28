@@ -1,4 +1,4 @@
-import type { BangbooKey } from '@genshin-optimizer/zzz/consts'
+import type { BangbooKey } from '@zenless-companion/zzz/consts'
 import type { AllStats } from './allStats'
 import { bangboo } from './bangbooStat_gen.json'
 

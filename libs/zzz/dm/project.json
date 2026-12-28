@@ -5,7 +5,7 @@
   "projectType": "library",
   "targets": {
     "get-hakushin": {
-      "executor": "@genshin-optimizer/zzz/dm:gen-hakushin",
+      "executor": "@zenless-companion/zzz/dm:gen-hakushin",
       "outputs": ["{projectRoot}/HakushinData/**/*"]
     }
   }

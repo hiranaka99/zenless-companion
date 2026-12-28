@@ -6,9 +6,9 @@ import {
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey, SpecialtyKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/AstraYao'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey, SpecialtyKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/AstraYao'
 import {
   allBoolConditionals,
   allNumConditionals,

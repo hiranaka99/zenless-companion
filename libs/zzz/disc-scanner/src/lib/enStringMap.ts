@@ -1,4 +1,4 @@
-import { elementalData } from '@genshin-optimizer/zzz/consts'
+import { elementalData } from '@zenless-companion/zzz/consts'
 
 export const statMapEngMap = {
   hp: 'HP',

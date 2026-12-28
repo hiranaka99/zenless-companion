@@ -1,21 +1,21 @@
-import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
+import { iconInlineProps } from '@zenless-companion/common/svgicons'
 import {
   getUnitStr,
   shouldShowDevComponents,
-} from '@genshin-optimizer/common/util'
-import type { StatKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/util'
+import type { StatKey } from '@zenless-companion/zzz/consts'
 import {
   isDiscSetKey,
   isWengineKey,
   statKeyTextMap,
-} from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import {
   isAbilityDim,
   registeredBuffEntryType,
-} from '@genshin-optimizer/zzz/formula'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
+} from '@zenless-companion/zzz/formula'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import {
   getTagLabel,
   namedAbilityDimLabel,

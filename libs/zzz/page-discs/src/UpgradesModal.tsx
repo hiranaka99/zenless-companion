@@ -1,7 +1,11 @@
-import { defaultTeam } from '@genshin-optimizer/zzz/db'
-import { useTeam } from '@genshin-optimizer/zzz/db-ui'
-import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import { OptTargetLabel, targetUnit } from '@genshin-optimizer/zzz/formula-ui'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import UpgradeIcon from '@mui/icons-material/Upgrade'
+import { Box, Button, Stack, Typography } from '@mui/material'
+import { defaultTeam } from '@zenless-companion/zzz/db'
+import { useTeam } from '@zenless-companion/zzz/db-ui'
+import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
+import { OptTargetLabel, targetUnit } from '@zenless-companion/zzz/formula-ui'
 import {
   type AgentCheck,
   AgentTargetProvider,
@@ -15,18 +19,14 @@ import {
   UpgradeRow,
   useAgentChecks,
   useUpgradeWork,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
 import {
   canBeat,
   compareUpgrades,
   type Upgrade,
-} from '@genshin-optimizer/zzz/solver'
-import { useCharacterNames } from '@genshin-optimizer/zzz/ui/character'
-import { optimizeAddress } from '@genshin-optimizer/zzz/util'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import UpgradeIcon from '@mui/icons-material/Upgrade'
-import { Box, Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/solver'
+import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
+import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { memo, Suspense, useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'

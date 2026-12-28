@@ -1,4 +1,4 @@
-import * as CordisGermina from '@genshin-optimizer/zzz/formula/meta/wengine/CordisGermina'
+import * as CordisGermina from '@zenless-companion/zzz/formula/meta/wengine/CordisGermina'
 import { fieldForBuff, st, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,12 +1,12 @@
-import { isPercentStat, objMap } from '@genshin-optimizer/common/util'
-import type { FactionKey } from '@genshin-optimizer/zzz/consts'
+import { isPercentStat, objMap } from '@zenless-companion/common/util'
+import type { FactionKey } from '@zenless-companion/zzz/consts'
 import {
   type AttributeKey,
   allCharacterKeys,
   type CharacterKey,
   type CharacterRarityKey,
   type SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON, readIdMap } from '../../util'
 import type { HakushinSkillKey } from './consts'
 import {

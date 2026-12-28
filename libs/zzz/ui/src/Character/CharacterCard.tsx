@@ -1,24 +1,24 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
+import ShieldIcon from '@mui/icons-material/Shield'
+import { Badge, CardActionArea, Chip, Typography } from '@mui/material'
+import { keyframes } from '@mui/material/styles'
+import { Box } from '@mui/system'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import {
   commonDefIcon,
   rarityDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
+} from '@zenless-companion/zzz/assets/common'
 import {
   allSkillKeys,
   type CharacterKey,
   milestoneMaxLevel,
   type SkillKey,
-} from '@genshin-optimizer/zzz/consts'
-import { useCharacter, useKeepGear } from '@genshin-optimizer/zzz/db-ui'
-import type { CharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
-import ShieldIcon from '@mui/icons-material/Shield'
-import { Badge, CardActionArea, Chip, Typography } from '@mui/material'
-import { keyframes } from '@mui/material/styles'
-import { Box } from '@mui/system'
+} from '@zenless-companion/zzz/consts'
+import { useCharacter, useKeepGear } from '@zenless-companion/zzz/db-ui'
+import type { CharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ZCard } from '../Components'

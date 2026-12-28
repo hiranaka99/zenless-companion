@@ -1,15 +1,15 @@
-import { compile } from '@genshin-optimizer/pando/engine'
+import { compile } from '@zenless-companion/pando/engine'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   ICachedDisc,
   ICachedWengine,
   OptConfig,
-} from '@genshin-optimizer/zzz/db'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db'
+import type { Calculator } from '@zenless-companion/zzz/formula'
 import { buildDetachedSolverBase, type TargetFrame } from './config'
 import {
   type DiscStats,

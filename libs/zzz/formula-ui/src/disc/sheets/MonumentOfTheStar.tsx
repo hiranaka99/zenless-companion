@@ -1,4 +1,4 @@
-import * as MonumentOfTheStar from '@genshin-optimizer/zzz/formula/meta/disc/MonumentOfTheStar'
+import * as MonumentOfTheStar from '@zenless-companion/zzz/formula/meta/disc/MonumentOfTheStar'
 import { fieldForBuff } from '../../util'
 import { discSheet } from '../components/discSheet'
 

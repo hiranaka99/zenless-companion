@@ -1,6 +1,6 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { getTeamTarget, ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import { getTeamTarget, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {

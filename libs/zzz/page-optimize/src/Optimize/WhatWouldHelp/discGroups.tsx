@@ -1,14 +1,14 @@
 import type {
   DiscMainStatKey,
   DiscSubStatKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { SquadMember } from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/consts'
+import type { SquadMember } from '@zenless-companion/zzz/formula-ui'
 import {
   discChanges,
   type MainStatChanges,
   type StatChange,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { Trans, useTranslation } from 'react-i18next'
 import { type ChangeGroup, changeText } from './ChangeGroups'
 

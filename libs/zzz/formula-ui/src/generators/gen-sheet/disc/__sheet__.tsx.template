@@ -3,5 +3,5 @@ import { discSheet } from '../components/discSheet'
 const key = '<%= sheet %>'
 
 // TODO: Add a `fields` document for the passives and one `conditional` document
-// per conditional, from `@genshin-optimizer/zzz/formula/meta/disc/<%= sheet %>`
+// per conditional, from `@zenless-companion/zzz/formula/meta/disc/<%= sheet %>`
 export default discSheet(key, { 4: [] })

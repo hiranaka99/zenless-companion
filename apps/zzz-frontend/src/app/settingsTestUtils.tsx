@@ -1,16 +1,16 @@
+import { ThemeProvider } from '@mui/material'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   DBLocalStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   DatabaseProvider,
   LiveImportProvider,
-} from '@genshin-optimizer/zzz/db-ui'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { DatabaseCard } from '@genshin-optimizer/zzz/ui/settings'
-import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+} from '@zenless-companion/zzz/db-ui'
+import { theme } from '@zenless-companion/zzz/theme'
+import { DatabaseCard } from '@zenless-companion/zzz/ui/settings'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { beforeAll, expect, vi } from 'vitest'

@@ -1,5 +1,5 @@
-import { theme as commonTheme } from '@genshin-optimizer/common/ui'
 import { createTheme, type PaletteColor } from '@mui/material'
+import { theme as commonTheme } from '@zenless-companion/common/ui'
 
 function color(main: string, light?: string): PaletteColor {
   return commonTheme.palette.augmentColor({

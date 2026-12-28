@@ -1,27 +1,3 @@
-import {
-  CardThemed,
-  ImgIcon,
-  NumberInputLazy,
-} from '@genshin-optimizer/common/ui'
-import type {
-  IConditionalData,
-  INumConditionalData,
-} from '@genshin-optimizer/game-opt/engine'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  ConditionalValuesContext,
-  FieldDisplayList,
-  TagFieldDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import {
-  commonDefIcon,
-  mindscapeDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
-import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import * as Sunbringer from '@genshin-optimizer/zzz/formula/meta/char/Sunbringer'
-import dm from '@genshin-optimizer/zzz/stats/char/Sunbringer'
 import AddIcon from '@mui/icons-material/Add'
 import RemoveIcon from '@mui/icons-material/Remove'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -35,6 +11,30 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import {
+  CardThemed,
+  ImgIcon,
+  NumberInputLazy,
+} from '@zenless-companion/common/ui'
+import type {
+  IConditionalData,
+  INumConditionalData,
+} from '@zenless-companion/game-opt/engine'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import {
+  ConditionalValuesContext,
+  FieldDisplayList,
+  TagFieldDisplay,
+} from '@zenless-companion/game-opt/sheet-ui'
+import {
+  commonDefIcon,
+  mindscapeDefIcon,
+} from '@zenless-companion/zzz/assets/common'
+import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import * as Sunbringer from '@zenless-companion/zzz/formula/meta/char/Sunbringer'
+import dm from '@zenless-companion/zzz/stats/char/Sunbringer'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useContext, useId } from 'react'
 import { useTranslation } from 'react-i18next'

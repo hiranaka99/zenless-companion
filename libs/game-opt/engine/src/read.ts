@@ -7,7 +7,7 @@ import type {
   TagMapEntries,
   TagMapEntry,
   TagOverride,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   tag as baseTag,
   cmpEq,
@@ -16,7 +16,7 @@ import {
   prod,
   reread,
   TypedRead,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { IBaseConditionalData } from './IConditionalData'
 import type { Preset } from './listing'
 

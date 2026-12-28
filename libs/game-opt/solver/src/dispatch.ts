@@ -1,4 +1,4 @@
-import type { Candidate, NumTagFree } from '@genshin-optimizer/pando/engine'
+import type { Candidate, NumTagFree } from '@zenless-companion/pando/engine'
 import { minKeep, type Work } from './common.js'
 
 /** Graph IDs are local to a search. Omit for the global graph. */

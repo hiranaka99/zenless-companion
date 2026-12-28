@@ -1,24 +1,3 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import {
-  allDiscSlotKeys,
-  type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  initialWengine,
-  type LiveSnapshot,
-  type OptConfig,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
-import {
-  DatabaseContext,
-  LiveImportProvider,
-  loadLiveImportClient,
-} from '@genshin-optimizer/zzz/db-ui'
-import { i18n as formulaI18n } from '@genshin-optimizer/zzz/i18n'
-import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import type { ComponentsPropsList } from '@mui/material/styles'
 import {
@@ -29,6 +8,27 @@ import {
   screen,
   within,
 } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import {
+  allDiscSlotKeys,
+  type DiscSlotKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  initialWengine,
+  type LiveSnapshot,
+  type OptConfig,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
+import {
+  DatabaseContext,
+  LiveImportProvider,
+  loadLiveImportClient,
+} from '@zenless-companion/zzz/db-ui'
+import { i18n as formulaI18n } from '@zenless-companion/zzz/i18n'
+import PageOptimize from '@zenless-companion/zzz/page-optimize'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { theme } from '@zenless-companion/zzz/theme'
 import { createInstance } from 'i18next'
 import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'

@@ -15,7 +15,7 @@ import {
   subscript,
   sum,
   sumfrac,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { compileBound } from './branchBounds.js'
 import { buildCount } from './common.js'
 import { type Evaluator, evaluate } from './evaluation.js'

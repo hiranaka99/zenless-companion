@@ -1,13 +1,13 @@
-import type { Calculator, StrNode } from '@genshin-optimizer/pando/engine'
+import type { Calculator, StrNode } from '@zenless-companion/pando/engine'
 import {
   allAttributeKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   flavorMatchAttribute,
   remielleFluxAttribute,
   type Tag,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { useZzzCalcContext } from './useZzzCalcContext'
 
 /**

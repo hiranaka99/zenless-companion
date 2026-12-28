@@ -1,13 +1,13 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   type CharacterKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   initialWengine,
   type OptConfig,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   currentStatus,

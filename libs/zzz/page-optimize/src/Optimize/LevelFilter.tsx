@@ -1,10 +1,10 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
+import { CardContent, Divider, Typography } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
 import {
   OptConfigContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { LevelRangeSlider } from '@genshin-optimizer/zzz/ui/components'
-import { CardContent, Divider, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { LevelRangeSlider } from '@zenless-companion/zzz/ui/components'
 import { memo, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 

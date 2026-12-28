@@ -1,6 +1,6 @@
-import { type Unit, valueString } from '@genshin-optimizer/common/util'
-import { isBetter, relativeGain } from '@genshin-optimizer/zzz/solver'
 import { Box } from '@mui/material'
+import { type Unit, valueString } from '@zenless-companion/common/util'
+import { isBetter, relativeGain } from '@zenless-companion/zzz/solver'
 import type { ReactNode } from 'react'
 
 /** How much more or less the target is worth than now */

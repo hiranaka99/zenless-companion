@@ -1,4 +1,4 @@
-import { isIn } from '@genshin-optimizer/common/util'
+import { isIn } from '@zenless-companion/common/util'
 
 export const allWengineRarityKeys = ['S', 'A', 'B'] as const
 export type WengineRarityKey = (typeof allWengineRarityKeys)[number]

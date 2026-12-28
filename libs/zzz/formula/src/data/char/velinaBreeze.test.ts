@@ -1,5 +1,5 @@
-import { read } from '@genshin-optimizer/pando/engine'
-import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
+import { read } from '@zenless-companion/pando/engine'
+import { allSkillKeys } from '@zenless-companion/zzz/consts'
 import {
   own,
   ownBuff,

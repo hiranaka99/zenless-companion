@@ -1,5 +1,5 @@
-import * as PuzzleSphere from '@genshin-optimizer/zzz/formula/meta/wengine/PuzzleSphere'
-import dm from '@genshin-optimizer/zzz/stats/wengine/PuzzleSphere'
+import * as PuzzleSphere from '@zenless-companion/zzz/formula/meta/wengine/PuzzleSphere'
+import dm from '@zenless-companion/zzz/stats/wengine/PuzzleSphere'
 import { durationField, fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

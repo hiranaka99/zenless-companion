@@ -1,6 +1,6 @@
-import type { Read } from '@genshin-optimizer/game-opt/engine'
-import type { FormulaSheet, Tag } from '@genshin-optimizer/zzz/formula'
-import { formulaCatalog, STAT_SHEET } from '@genshin-optimizer/zzz/formula'
+import type { Read } from '@zenless-companion/game-opt/engine'
+import type { FormulaSheet, Tag } from '@zenless-companion/zzz/formula'
+import { formulaCatalog, STAT_SHEET } from '@zenless-companion/zzz/formula'
 import { describe, expect, it } from 'vitest'
 import {
   dimReadForDisplay,

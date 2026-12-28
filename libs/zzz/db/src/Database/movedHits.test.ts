@@ -1,5 +1,5 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { zzzSource } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import { importZOOD } from './upload'

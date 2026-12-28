@@ -1,8 +1,8 @@
 import type {
   Document,
   UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import type { DiscSheet } from '../disc/components/discSheet'
 import { discUiSheets } from '../disc/sheets'
 

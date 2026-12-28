@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { discTagMapNodeEntries } from '../../util'
 import { defGain } from '../directIgnore/testIgnoreTable'
 import { conditionalEntries, own, ownBuff, teamBuff } from '../util'

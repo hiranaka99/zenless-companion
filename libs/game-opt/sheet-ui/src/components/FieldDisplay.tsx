@@ -1,25 +1,25 @@
+import HelpIcon from '@mui/icons-material/Help'
+import type { ListProps, SxProps, Theme } from '@mui/material'
+import { Box, List, ListItem, styled, Typography } from '@mui/material'
 import {
   BootstrapTooltip,
   type CardBackgroundColor,
   ColorText,
   cardPalette,
-} from '@genshin-optimizer/common/ui'
+} from '@zenless-companion/common/ui'
 import {
   getUnitStr,
   type Unit,
   valueString,
-} from '@genshin-optimizer/common/util'
-import type { Read, Tag } from '@genshin-optimizer/game-opt/engine'
+} from '@zenless-companion/common/util'
+import type { Read, Tag } from '@zenless-companion/game-opt/engine'
 import {
   CalcContext,
   TagContext,
   useSetDebugTarget,
-} from '@genshin-optimizer/game-opt/formula-ui'
-import type { BaseRead } from '@genshin-optimizer/pando/engine'
-import { read } from '@genshin-optimizer/pando/engine'
-import HelpIcon from '@mui/icons-material/Help'
-import type { ListProps, SxProps, Theme } from '@mui/material'
-import { Box, List, ListItem, styled, Typography } from '@mui/material'
+} from '@zenless-companion/game-opt/formula-ui'
+import type { BaseRead } from '@zenless-companion/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import { memo, useContext, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

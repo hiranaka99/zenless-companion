@@ -1,11 +1,11 @@
-import { levenshteinDistance } from '@genshin-optimizer/common/util'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { levenshteinDistance } from '@zenless-companion/common/util'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import {
   allDiscSlotKeys,
   discMaxLevel,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { ReactNode } from 'react'
 import { statMapEngMap } from './enStringMap'
 import {

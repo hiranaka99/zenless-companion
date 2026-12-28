@@ -1,5 +1,5 @@
-import * as BashfulDemon from '@genshin-optimizer/zzz/formula/meta/wengine/BashfulDemon'
-import dm from '@genshin-optimizer/zzz/stats/wengine/BashfulDemon'
+import * as BashfulDemon from '@zenless-companion/zzz/formula/meta/wengine/BashfulDemon'
+import dm from '@zenless-companion/zzz/stats/wengine/BashfulDemon'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

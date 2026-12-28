@@ -1,23 +1,23 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { SetConditionalContext } from '@genshin-optimizer/game-opt/sheet-ui'
+import { ThemeProvider } from '@mui/material'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { SetConditionalContext } from '@zenless-companion/game-opt/sheet-ui'
 import {
   allWengineKeys,
   type CharacterKey,
   type SpecialtyKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   initialWengine,
   type TeamConditional,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { CharacterContext, DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { hasConditionals } from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import { CharacterContext, DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { hasConditionals } from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import { theme } from '@zenless-companion/zzz/theme'
 import { useCallback, useMemo, useState } from 'react'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'

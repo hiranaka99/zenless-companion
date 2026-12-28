@@ -1,4 +1,4 @@
-import type { CaptureFrame } from '@genshin-optimizer/zzz/disc-scanner'
+import type { CaptureFrame } from '@zenless-companion/zzz/disc-scanner'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createFrameReader } from './captureFrame'
 import { playCaptureShutterSound } from './scanSounds'

@@ -1,4 +1,4 @@
-import { isLoadError } from '@genshin-optimizer/common/util'
+import { isLoadError } from '@zenless-companion/common/util'
 import { Preprocessor } from './preprocessor'
 import type { Outstanding, Processed, Recognize } from './processImg'
 import { processEntry } from './processImg'

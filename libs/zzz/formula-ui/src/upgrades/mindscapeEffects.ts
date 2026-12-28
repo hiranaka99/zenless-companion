@@ -1,10 +1,10 @@
 import type {
   Conditional,
   Document,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { TeamConditional } from '@genshin-optimizer/zzz/db'
-import { effectiveConditionals } from '@genshin-optimizer/zzz/formula'
-import type { ICharacter } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { TeamConditional } from '@zenless-companion/zzz/db'
+import { effectiveConditionals } from '@zenless-companion/zzz/formula'
+import type { ICharacter } from '@zenless-companion/zzz/schema'
 import { kitDocumentsForMindscape } from '../teammate/teamBuffDocuments'
 import { charSheets } from '../teamSheets'
 

@@ -1,8 +1,8 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { renderPage } from './characterTestUtils'
 
 it.each([

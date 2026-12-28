@@ -1,24 +1,3 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
-import { AnvilIcon, iconInlineProps } from '@genshin-optimizer/common/svgicons'
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { shorten } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  type AccountDataResult,
-  type ImportResult,
-  type ImportResultCounter,
-  type IZenlessObjectDescription,
-  isOutdated,
-  prepareZOODPreview,
-  replaceWith,
-  type SquadImportResult,
-  type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import {
-  useDatabaseContext,
-  useInventoryLocked,
-} from '@genshin-optimizer/zzz/db-ui'
-import type { RejectReason } from '@genshin-optimizer/zzz/schema'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CheckBox from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlank from '@mui/icons-material/CheckBoxOutlineBlank'
@@ -39,6 +18,27 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { AnvilIcon, iconInlineProps } from '@zenless-companion/common/svgicons'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { shorten } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  type AccountDataResult,
+  type ImportResult,
+  type ImportResultCounter,
+  type IZenlessObjectDescription,
+  isOutdated,
+  prepareZOODPreview,
+  replaceWith,
+  type SquadImportResult,
+  type ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@zenless-companion/zzz/db-ui'
+import type { RejectReason } from '@zenless-companion/zzz/schema'
 import {
   Fragment,
   type ReactNode,

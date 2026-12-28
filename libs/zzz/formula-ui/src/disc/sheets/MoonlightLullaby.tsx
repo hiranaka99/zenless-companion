@@ -1,4 +1,4 @@
-import * as MoonlightLullaby from '@genshin-optimizer/zzz/formula/meta/disc/MoonlightLullaby'
+import * as MoonlightLullaby from '@zenless-companion/zzz/formula/meta/disc/MoonlightLullaby'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

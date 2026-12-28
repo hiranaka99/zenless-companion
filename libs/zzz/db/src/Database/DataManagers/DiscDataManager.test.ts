@@ -1,16 +1,16 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
+import { createTestDBStorage } from '@zenless-companion/common/database'
 import {
   allDiscSetKeys,
   discMaxLevel,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import {
   discSchema,
   parseStoredDisc,
   validateDisc,
   validateDiscWithErrors,
-} from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/schema'
 import { ZzzDatabase } from '../Database'
 
 // A plain version of the rules that the fast readers must match.

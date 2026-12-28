@@ -1,4 +1,4 @@
-import * as InfernoMetal from '@genshin-optimizer/zzz/formula/meta/disc/InfernoMetal'
+import * as InfernoMetal from '@zenless-companion/zzz/formula/meta/disc/InfernoMetal'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

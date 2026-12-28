@@ -1,10 +1,10 @@
-import { deepFreeze } from '@genshin-optimizer/common/util'
+import { deepFreeze } from '@zenless-companion/common/util'
 import {
   allSkillKeys,
   type CharacterKey,
   type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discStatsChanged } from '../DataManagers/DiscDataManager'

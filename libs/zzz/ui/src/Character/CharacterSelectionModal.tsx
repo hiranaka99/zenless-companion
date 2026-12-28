@@ -1,24 +1,3 @@
-import { ImgIcon, SortByButton, SqBadge } from '@genshin-optimizer/common/ui'
-import { characterSelections } from '@genshin-optimizer/zzz/assets/characters'
-import {
-  factionDefIcon,
-  rarityDefIcon,
-  specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import type {
-  AttributeKey,
-  CharacterKey,
-  SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  allAttributeKeys,
-  allCharacterKeys,
-  allSpecialtyKeys,
-  milestoneMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
-import { useCharacter } from '@genshin-optimizer/zzz/db-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import Block from '@mui/icons-material/Block'
 import {
   Box,
@@ -32,6 +11,27 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { ImgIcon, SortByButton, SqBadge } from '@zenless-companion/common/ui'
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
+import {
+  factionDefIcon,
+  rarityDefIcon,
+  specialtyDefIcon,
+} from '@zenless-companion/zzz/assets/common'
+import type {
+  AttributeKey,
+  CharacterKey,
+  SpecialtyKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  allAttributeKeys,
+  allCharacterKeys,
+  allSpecialtyKeys,
+  milestoneMaxLevel,
+} from '@zenless-companion/zzz/consts'
+import { useCharacter } from '@zenless-companion/zzz/db-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import {
   memo,
   Suspense,

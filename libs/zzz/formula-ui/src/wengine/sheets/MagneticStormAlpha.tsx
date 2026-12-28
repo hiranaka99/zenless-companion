@@ -1,5 +1,5 @@
-import * as MagneticStormAlpha from '@genshin-optimizer/zzz/formula/meta/wengine/MagneticStormAlpha'
-import dm from '@genshin-optimizer/zzz/stats/wengine/MagneticStormAlpha'
+import * as MagneticStormAlpha from '@zenless-companion/zzz/formula/meta/wengine/MagneticStormAlpha'
+import dm from '@zenless-companion/zzz/stats/wengine/MagneticStormAlpha'
 import { cooldownField, durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

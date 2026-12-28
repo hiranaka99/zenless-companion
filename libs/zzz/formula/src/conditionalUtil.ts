@@ -1,4 +1,4 @@
-import type { IConditionalData } from '@genshin-optimizer/game-opt/engine'
+import type { IConditionalData } from '@zenless-companion/game-opt/engine'
 import type { Sheet } from './data/util'
 import { conditionalCatalog, conditionalRules } from './meta/conditionalCatalog'
 

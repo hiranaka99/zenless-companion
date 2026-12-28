@@ -1,5 +1,5 @@
-import type { Unit } from '@genshin-optimizer/common/util'
 import { render } from '@testing-library/react'
+import type { Unit } from '@zenless-companion/common/util'
 import { expect, it } from 'vitest'
 import { Gain } from './Gain'
 

@@ -1,11 +1,11 @@
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { Progress } from '@zenless-companion/game-opt/solver'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   type StatFilter,
   type StatFilterTag,
   StatFilterTagToTag,
-} from '@genshin-optimizer/zzz/db'
-import { Read, type Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db'
+import { Read, type Tag } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test, vi } from 'vitest'
 import type { BuildSolverArgs, SolvedBuild } from './index'
 import type { OptimizeRequest } from './request'

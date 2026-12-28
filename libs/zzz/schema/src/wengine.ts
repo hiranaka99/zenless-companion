@@ -7,7 +7,7 @@ import {
   validateLevelMilestone,
   type WengineKey,
   wengineMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { boundedNumber, isRecord, isUnknownKey } from './record'
 
 export type IWengine = {

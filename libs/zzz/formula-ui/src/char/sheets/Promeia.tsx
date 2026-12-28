@@ -1,7 +1,7 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Promeia from '@genshin-optimizer/zzz/formula/meta/char/Promeia'
-import dm from '@genshin-optimizer/zzz/stats/char/Promeia'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Promeia from '@zenless-companion/zzz/formula/meta/char/Promeia'
+import dm from '@zenless-companion/zzz/stats/char/Promeia'
 import { trans } from '../../util'
 import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 

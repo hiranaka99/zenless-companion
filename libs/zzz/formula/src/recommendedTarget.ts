@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { FormulaRef } from './persistence'
 import { STAT_SHEET } from './persistence'
 

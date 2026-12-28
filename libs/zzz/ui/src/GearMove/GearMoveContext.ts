@@ -1,5 +1,5 @@
-import type { CharacterKey, LocationKey } from '@genshin-optimizer/zzz/consts'
-import type { GearSlot } from '@genshin-optimizer/zzz/db'
+import type { CharacterKey, LocationKey } from '@zenless-companion/zzz/consts'
+import type { GearSlot } from '@zenless-companion/zzz/db'
 import { createContext, type RefCallback, useContext } from 'react'
 import type { useGearMove } from './useGearMove'
 

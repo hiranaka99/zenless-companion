@@ -1,5 +1,5 @@
-import { optimizeAddress } from '@genshin-optimizer/zzz/util'
 import { Box, Button, Typography } from '@mui/material'
+import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 

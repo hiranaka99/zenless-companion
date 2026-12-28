@@ -1,18 +1,3 @@
-import { CardThemed, ModalWrapper, usePrev } from '@genshin-optimizer/common/ui'
-import { range, statValueString } from '@genshin-optimizer/common/util'
-import {
-  allDiscSlotKeys,
-  discMaxLevel,
-  discSlotToMainStatKeys,
-  getDiscMainStatVal,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import {
-  type IDisc,
-  type ISubstat,
-  validateDiscWithErrors,
-} from '@genshin-optimizer/zzz/schema'
 import AddIcon from '@mui/icons-material/Add'
 import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import CloseIcon from '@mui/icons-material/Close'
@@ -37,6 +22,21 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { CardThemed, ModalWrapper, usePrev } from '@zenless-companion/common/ui'
+import { range, statValueString } from '@zenless-companion/common/util'
+import {
+  allDiscSlotKeys,
+  discMaxLevel,
+  discSlotToMainStatKeys,
+  getDiscMainStatVal,
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  type IDisc,
+  type ISubstat,
+  validateDiscWithErrors,
+} from '@zenless-companion/zzz/schema'
 import type { ChangeEvent, RefObject } from 'react'
 import {
   Suspense,

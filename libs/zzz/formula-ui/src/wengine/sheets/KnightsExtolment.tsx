@@ -1,4 +1,4 @@
-import * as KnightsExtolment from '@genshin-optimizer/zzz/formula/meta/wengine/KnightsExtolment'
+import * as KnightsExtolment from '@zenless-companion/zzz/formula/meta/wengine/KnightsExtolment'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

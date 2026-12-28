@@ -1,6 +1,6 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
-import { useCharacter, useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { agentInAddress, optimizeAddress } from '@genshin-optimizer/zzz/util'
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { useCharacter, useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { agentInAddress, optimizeAddress } from '@zenless-companion/zzz/util'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 

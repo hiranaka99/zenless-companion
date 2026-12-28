@@ -1,9 +1,9 @@
 import {
   WorkerLoadError,
   workerErrorReason,
-} from '@genshin-optimizer/common/util'
-import type { BuildResult, Progress } from '@genshin-optimizer/game-opt/solver'
-import createCoordinator from '@genshin-optimizer/zzz/solver/backend'
+} from '@zenless-companion/common/util'
+import type { BuildResult, Progress } from '@zenless-companion/game-opt/solver'
+import createCoordinator from '@zenless-companion/zzz/solver/backend'
 import type { OptimizeResponse, StopRequest } from './coordinator.js'
 import type { OptimizeRequest } from './request.js'
 

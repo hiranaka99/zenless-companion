@@ -1,7 +1,7 @@
 import type {
   DBStorage,
   TriggerString,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   Database,
   DBLocalStorage,
@@ -9,13 +9,13 @@ import {
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
   serializeSnapshot,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   encodeBackupSync,
   gzipTextAsync,
   loadBackupCodec,
-} from '@genshin-optimizer/common/util'
-import { parseFormulaRef } from '@genshin-optimizer/zzz/formula/persistence'
+} from '@zenless-companion/common/util'
+import { parseFormulaRef } from '@zenless-companion/zzz/formula/persistence'
 import type { IZZZDatabase } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
 import {
@@ -77,7 +77,7 @@ function writeLocalEntry(
 }
 
 type FormulaValidation = Pick<
-  typeof import('@genshin-optimizer/zzz/formula/validation'),
+  typeof import('@zenless-companion/zzz/formula/validation'),
   'getConditional' | 'validateFormulaRef'
 >
 

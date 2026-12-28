@@ -1,10 +1,10 @@
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import { notEmpty, objKeyMap } from '@genshin-optimizer/common/util'
-import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import { notEmpty, objKeyMap } from '@zenless-companion/common/util'
+import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
 import type {
   FormulaTextFunc,
   FullTagDisplayComponent,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   ConditionalValuesContext,
   FormulaTextCacheContext,
@@ -13,25 +13,25 @@ import {
   NestedStatsContext,
   SheetStructureContext,
   StatSourceNameContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { DiscIds, ICachedCharacter, Team } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { DiscIds, ICachedCharacter, Team } from '@zenless-companion/zzz/db'
 import {
   discStatsChanged,
   getTeamTarget,
   teamCharacterKeys,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useCharacter,
   useDiscs,
   useStableTeamSlice,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   type Calculator,
   candidateEquipmentEntries,
@@ -44,8 +44,8 @@ import {
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import type { ICharacter, IWengine } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/formula'
+import type { ICharacter, IWengine } from '@zenless-companion/zzz/schema'
 import type { ReactNode } from 'react'
 import { useContext, useMemo, useState } from 'react'
 import {

@@ -1,6 +1,6 @@
-import { useDataManagerEntries } from '@genshin-optimizer/common/database-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { SavedBuild } from '@genshin-optimizer/zzz/db'
+import { useDataManagerEntries } from '@zenless-companion/common/database-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { SavedBuild } from '@zenless-companion/zzz/db'
 import { useMemo } from 'react'
 import { useDatabaseContext } from '../context'
 

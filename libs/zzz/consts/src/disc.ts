@@ -1,4 +1,4 @@
-import { isIn } from '@genshin-optimizer/common/util'
+import { isIn } from '@zenless-companion/common/util'
 import type { PandoStatKey } from './common'
 
 export const allDiscSlotKeys = ['1', '2', '3', '4', '5', '6'] as const

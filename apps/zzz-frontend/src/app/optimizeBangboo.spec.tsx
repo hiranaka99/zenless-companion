@@ -1,6 +1,6 @@
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import { initialWengine, type ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'

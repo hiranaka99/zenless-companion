@@ -1,10 +1,10 @@
-import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
-import { isTagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import type { Document, Field } from '@zenless-companion/game-opt/sheet-ui'
+import { isTagField } from '@zenless-companion/game-opt/sheet-ui'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import {
   isMindscapeGatedBuff,
   teamBuffListingKey,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
 import type { CharUISheet } from '../char/consts'
 

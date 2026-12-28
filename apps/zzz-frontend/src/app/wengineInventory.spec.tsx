@@ -1,11 +1,3 @@
-import {
-  createTestDBStorage,
-  SandboxStorage,
-} from '@genshin-optimizer/common/database'
-import { allWengineRarityKeys } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import PageWengine from '@genshin-optimizer/zzz/page-wengines'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { getContrastRatio } from '@mui/material'
 import {
   act,
@@ -15,6 +7,14 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  createTestDBStorage,
+  SandboxStorage,
+} from '@zenless-companion/common/database'
+import { allWengineRarityKeys } from '@zenless-companion/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import PageWengine from '@zenless-companion/zzz/page-wengines'
+import { theme } from '@zenless-companion/zzz/theme'
 import common from '../../../../libs/common/localization/assets/locales/en/common.json'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_MagneticStormCharlie_gen.json'

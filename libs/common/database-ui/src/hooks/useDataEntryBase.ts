@@ -1,4 +1,4 @@
-import type { DataEntryBase } from '@genshin-optimizer/common/database'
+import type { DataEntryBase } from '@zenless-companion/common/database'
 import { useCallback, useSyncExternalStore } from 'react'
 
 type Entry<T> = Pick<

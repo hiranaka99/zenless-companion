@@ -1,24 +1,18 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import { DebugReadProvider } from '@genshin-optimizer/game-opt/formula-ui'
-import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { defaultTeam } from '@genshin-optimizer/zzz/db'
+import { useBoolState } from '@zenless-companion/common/react-util'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { shouldShowDevComponents } from '@zenless-companion/common/util'
+import { DebugReadProvider } from '@zenless-companion/game-opt/formula-ui'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { defaultTeam } from '@zenless-companion/zzz/db'
 import {
   useCharacter,
   useDatabaseContext,
   useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import { ValidatedTeams } from '@genshin-optimizer/zzz/db-ui/validated-teams'
-import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
-import '@genshin-optimizer/zzz/i18n/routes'
-import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
-import { CommandBar } from '@genshin-optimizer/zzz/ui/command-bar'
-import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
-import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
+} from '@zenless-companion/zzz/db-ui'
+import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import '@zenless-companion/zzz/i18n/routes'
 import CheckIcon from '@mui/icons-material/Check'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import {
@@ -34,6 +28,12 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { createBuildSolver } from '@zenless-companion/zzz/solver'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
+import { CommandBar } from '@zenless-companion/zzz/ui/command-bar'
+import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
+import { NotFound } from '@zenless-companion/zzz/ui/not-found'
 import {
   memo,
   Suspense,

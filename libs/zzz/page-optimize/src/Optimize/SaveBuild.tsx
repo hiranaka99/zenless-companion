@@ -1,9 +1,3 @@
-import type { BuildGear, BuildSearch } from '@genshin-optimizer/zzz/db'
-import {
-  useCharacterContext,
-  useDatabaseContext,
-  useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
 import {
   Alert,
   Button,
@@ -14,6 +8,12 @@ import {
   Snackbar,
   TextField,
 } from '@mui/material'
+import type { BuildGear, BuildSearch } from '@zenless-companion/zzz/db'
+import {
+  useCharacterContext,
+  useDatabaseContext,
+  useOutdated,
+} from '@zenless-companion/zzz/db-ui'
 import { type ReactNode, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { freeBuildName, maxBuildNameLength } from './savedBuildName'

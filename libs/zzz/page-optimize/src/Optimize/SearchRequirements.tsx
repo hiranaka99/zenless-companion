@@ -1,22 +1,22 @@
-import { getUnitStr } from '@genshin-optimizer/common/util'
-import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import { Box, Button, Stack, Typography } from '@mui/material'
+import { getUnitStr } from '@zenless-companion/common/util'
+import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   anyDiscRules,
   type ICachedDisc,
   type ICachedWengine,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
   useDatabaseContext,
   useInventoryLocked,
-} from '@genshin-optimizer/zzz/db-ui'
-import { CharacterEditor } from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/db-ui'
+import { CharacterEditor } from '@zenless-companion/zzz/formula-ui'
 import {
   getEligibleEquipment,
   type LimitCheck,
-} from '@genshin-optimizer/zzz/solver'
-import { Box, Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/solver'
 import {
   type ReactNode,
   type RefObject,

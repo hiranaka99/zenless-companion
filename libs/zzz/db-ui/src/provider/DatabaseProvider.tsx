@@ -1,6 +1,6 @@
-import { dbIndexKey, dbVersionKey } from '@genshin-optimizer/common/database'
-import { useDatabases } from '@genshin-optimizer/common/database-ui'
-import { isOutdated, revisionKey, ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { dbIndexKey, dbVersionKey } from '@zenless-companion/common/database'
+import { useDatabases } from '@zenless-companion/common/database-ui'
+import { isOutdated, revisionKey, ZzzDatabase } from '@zenless-companion/zzz/db'
 import type { ReactNode } from 'react'
 import {
   useCallback,

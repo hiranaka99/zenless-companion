@@ -1,5 +1,5 @@
-import { compile, type NumTagFree } from '@genshin-optimizer/pando/engine'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { compile, type NumTagFree } from '@zenless-companion/pando/engine'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { buildDetachedSolverBase, type OptimizeRequestArgs } from './config'
 import {
   discStats,

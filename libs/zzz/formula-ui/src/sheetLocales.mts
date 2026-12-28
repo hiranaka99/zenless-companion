@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
 
 // Keep authoring one file per item, but ship the small overrides together
 // with the lazy sheet UI. Generated descriptions stay on demand.

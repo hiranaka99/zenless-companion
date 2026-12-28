@@ -1,4 +1,4 @@
-import * as ChiefSidekick from '@genshin-optimizer/zzz/formula/meta/wengine/ChiefSidekick'
+import * as ChiefSidekick from '@zenless-companion/zzz/formula/meta/wengine/ChiefSidekick'
 import { fieldForBuff, st, trans } from '../../util'
 import { wengineSheet } from '../components'
 

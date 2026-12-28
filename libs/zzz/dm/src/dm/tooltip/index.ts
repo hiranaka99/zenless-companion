@@ -1,4 +1,4 @@
-import { objMap } from '@genshin-optimizer/common/util'
+import { objMap } from '@zenless-companion/common/util'
 import { cached, readHakushinJSON } from '../../util'
 
 type TooltipRawData = { Name: string; Desc: string }

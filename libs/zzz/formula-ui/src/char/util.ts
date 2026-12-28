@@ -1,5 +1,5 @@
-import type { DamageType, Tag } from '@genshin-optimizer/zzz/formula'
-import { isDmgQ } from '@genshin-optimizer/zzz/formula'
+import type { DamageType, Tag } from '@zenless-companion/zzz/formula'
+import { isDmgQ } from '@zenless-companion/zzz/formula'
 
 export function getDmgType({ q, damageType1, damageType2 }: Tag) {
   if (!isDmgQ(q)) return []

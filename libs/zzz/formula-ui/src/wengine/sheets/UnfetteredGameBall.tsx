@@ -1,5 +1,5 @@
-import * as UnfetteredGameBall from '@genshin-optimizer/zzz/formula/meta/wengine/UnfetteredGameBall'
-import dm from '@genshin-optimizer/zzz/stats/wengine/UnfetteredGameBall'
+import * as UnfetteredGameBall from '@zenless-companion/zzz/formula/meta/wengine/UnfetteredGameBall'
+import dm from '@zenless-companion/zzz/stats/wengine/UnfetteredGameBall'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

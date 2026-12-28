@@ -1,5 +1,5 @@
-import * as ReverbMarkI from '@genshin-optimizer/zzz/formula/meta/wengine/ReverbMarkI'
-import dm from '@genshin-optimizer/zzz/stats/wengine/ReverbMarkI'
+import * as ReverbMarkI from '@zenless-companion/zzz/formula/meta/wengine/ReverbMarkI'
+import dm from '@zenless-companion/zzz/stats/wengine/ReverbMarkI'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

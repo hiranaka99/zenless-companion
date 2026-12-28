@@ -1,9 +1,9 @@
 import {
   type CharacterKey,
   juFufuHeaderOnlyAbilities,
-} from '@genshin-optimizer/zzz/consts'
-import * as JuFufu from '@genshin-optimizer/zzz/formula/meta/char/JuFufu'
-import dm from '@genshin-optimizer/zzz/stats/char/JuFufu'
+} from '@zenless-companion/zzz/consts'
+import * as JuFufu from '@zenless-companion/zzz/formula/meta/char/JuFufu'
+import dm from '@zenless-companion/zzz/stats/char/JuFufu'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

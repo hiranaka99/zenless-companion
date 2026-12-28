@@ -1,11 +1,11 @@
-import { objMap } from '@genshin-optimizer/common/util'
+import { objMap } from '@zenless-companion/common/util'
 import {
   type Candidate,
   computeCndRanges,
   prune,
-} from '@genshin-optimizer/pando/engine'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/pando/engine'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import { calculatorForWengines } from '@zenless-companion/zzz/formula'
 import type { BuildSolverArgs } from './buildSolver'
 import { buildDetachedSolverBase } from './config'
 import { rainbowFilter, setsInBuilds } from './filters'

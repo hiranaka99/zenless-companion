@@ -1,4 +1,4 @@
-import type { Tag, TraceStat } from '@genshin-optimizer/game-opt/engine'
+import type { Tag, TraceStat } from '@zenless-companion/game-opt/engine'
 import type { ReactNode } from 'react'
 import { createContext } from 'react'
 

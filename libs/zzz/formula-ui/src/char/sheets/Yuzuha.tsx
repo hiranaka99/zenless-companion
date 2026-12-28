@@ -1,10 +1,10 @@
 import type {
   ConditionalDocument,
   Document,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Yuzuha from '@genshin-optimizer/zzz/formula/meta/char/Yuzuha'
-import dm from '@genshin-optimizer/zzz/stats/char/Yuzuha'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Yuzuha from '@zenless-companion/zzz/formula/meta/char/Yuzuha'
+import dm from '@zenless-companion/zzz/stats/char/Yuzuha'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

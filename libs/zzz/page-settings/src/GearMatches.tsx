@@ -1,13 +1,3 @@
-import { getUnitStr } from '@genshin-optimizer/common/util'
-import type {
-  ICachedDisc,
-  LiveDisc,
-  LiveImportChoices,
-  LiveImportPreview,
-  LiveSnapshot,
-  LiveWengine,
-} from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
 import {
   Button,
   Divider,
@@ -18,6 +8,16 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import { getUnitStr } from '@zenless-companion/common/util'
+import type {
+  ICachedDisc,
+  LiveDisc,
+  LiveImportChoices,
+  LiveImportPreview,
+  LiveSnapshot,
+  LiveWengine,
+} from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

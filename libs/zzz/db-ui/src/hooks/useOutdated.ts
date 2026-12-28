@@ -1,4 +1,4 @@
-import { followOutdated, isOutdated } from '@genshin-optimizer/zzz/db'
+import { followOutdated, isOutdated } from '@zenless-companion/zzz/db'
 import { useSyncExternalStore } from 'react'
 
 /**

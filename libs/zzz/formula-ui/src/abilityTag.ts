@@ -1,10 +1,10 @@
-import type { SkillKey } from '@genshin-optimizer/zzz/consts'
+import type { SkillKey } from '@zenless-companion/zzz/consts'
 import {
   abilityBaseName,
   parseAbilityHitFromName,
   skillFromSkillType,
   type Tag,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 
 /**
  * The generated ability a hit belongs to. A hit that a sheet adds itself, such

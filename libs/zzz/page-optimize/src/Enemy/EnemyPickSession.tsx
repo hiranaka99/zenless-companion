@@ -1,20 +1,20 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { Button } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   defaultTeam,
   getTeamEnemy,
   type TeamEnemy,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   pickEnemy,
   useDatabaseContext,
   useTeamSlice,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   NoticeSnackbar,
   undoButtonProps,
-} from '@genshin-optimizer/zzz/ui/components'
-import { Button } from '@mui/material'
+} from '@zenless-companion/zzz/ui/components'
 import {
   createContext,
   type ReactNode,

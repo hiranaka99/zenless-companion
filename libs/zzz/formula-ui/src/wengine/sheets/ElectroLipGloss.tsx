@@ -1,4 +1,4 @@
-import * as ElectroLipGloss from '@genshin-optimizer/zzz/formula/meta/wengine/ElectroLipGloss'
+import * as ElectroLipGloss from '@zenless-companion/zzz/formula/meta/wengine/ElectroLipGloss'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -3,7 +3,7 @@ import {
   type BangbooLevelKey,
   bangbooMaxLevels,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   bangbooTagMapNodeEntries,
   type Calculator,

@@ -1,4 +1,4 @@
-import * as AstralVoice from '@genshin-optimizer/zzz/formula/meta/disc/AstralVoice'
+import * as AstralVoice from '@zenless-companion/zzz/formula/meta/disc/AstralVoice'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

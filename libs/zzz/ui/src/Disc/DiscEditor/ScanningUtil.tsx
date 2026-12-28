@@ -1,4 +1,4 @@
-import type { OcrTextLine } from '@genshin-optimizer/zzz/disc-scanner'
+import type { OcrTextLine } from '@zenless-companion/zzz/disc-scanner'
 import type { Bbox, Block, Line } from 'tesseract.js'
 
 function toBox({ x0, y0, x1, y1 }: Bbox) {

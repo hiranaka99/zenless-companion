@@ -1,5 +1,5 @@
-import { CardHeaderCustom } from '@genshin-optimizer/common/ui'
 import { Divider } from '@mui/material'
+import { CardHeaderCustom } from '@zenless-companion/common/ui'
 import { createContext, useContext } from 'react'
 import type { Header } from '../types'
 

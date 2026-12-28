@@ -8,9 +8,9 @@ import {
   subscript,
   sum,
   tag,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/char/team/Aria'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm from '@zenless-companion/zzz/stats/char/team/Aria'
 import { anomalyEffectMult, anomalySources } from '../common/anomaly'
 import { buildupApMult, defMult, independentDmgMult } from '../common/dmg'
 import { isStunned } from '../common/enemy'

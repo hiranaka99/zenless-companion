@@ -1,4 +1,4 @@
-import * as HormonePunk from '@genshin-optimizer/zzz/formula/meta/disc/HormonePunk'
+import * as HormonePunk from '@zenless-companion/zzz/formula/meta/disc/HormonePunk'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

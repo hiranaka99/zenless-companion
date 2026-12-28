@@ -1,11 +1,11 @@
-import type { AgentSetup } from '@genshin-optimizer/zzz/formula-ui'
+import type { AgentSetup } from '@zenless-companion/zzz/formula-ui'
 import {
   type TrialChange,
   type TrialResult,
   type TrialWork,
   tryChanges,
   useUpgradeWork,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
 import { useMemo } from 'react'
 
 const nothing: readonly TrialResult[] = []

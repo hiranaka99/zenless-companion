@@ -1,7 +1,7 @@
-import { objMap } from '@genshin-optimizer/common/util'
-import type { DiscIds } from '@genshin-optimizer/zzz/db'
-import { useDiscs, useWengine } from '@genshin-optimizer/zzz/db-ui'
 import { Box } from '@mui/material'
+import { objMap } from '@zenless-companion/common/util'
+import type { DiscIds } from '@zenless-companion/zzz/db'
+import { useDiscs, useWengine } from '@zenless-companion/zzz/db-ui'
 import { CompactDiscCard, DiscSetCardCompact } from '../Disc'
 import { CompactWengineCard } from '../Wengine'
 

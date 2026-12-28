@@ -1,7 +1,7 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Cissia from '@genshin-optimizer/zzz/formula/meta/char/Cissia'
-import dm from '@genshin-optimizer/zzz/stats/char/Cissia'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Cissia from '@zenless-companion/zzz/formula/meta/char/Cissia'
+import dm from '@zenless-companion/zzz/stats/char/Cissia'
 import { trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

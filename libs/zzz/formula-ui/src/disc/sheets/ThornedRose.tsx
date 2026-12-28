@@ -1,4 +1,4 @@
-import * as ThornedRose from '@genshin-optimizer/zzz/formula/meta/disc/ThornedRose'
+import * as ThornedRose from '@zenless-companion/zzz/formula/meta/disc/ThornedRose'
 import { fieldForBuff } from '../../util'
 import { discSheet } from '../components/discSheet'
 

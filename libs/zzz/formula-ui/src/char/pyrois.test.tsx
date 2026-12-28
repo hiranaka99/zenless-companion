@@ -1,6 +1,6 @@
-import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
-import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
 import { fireEvent, within } from '@testing-library/react'
+import type { SetConditionalFunc } from '@zenless-companion/game-opt/sheet-ui'
+import { conditionalEntries } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { renderSheet, setupSheets } from './sheetTestUtils'
 

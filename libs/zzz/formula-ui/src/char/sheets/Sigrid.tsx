@@ -1,10 +1,10 @@
 import {
   type CharacterKey,
   sigridHeaderOnlyAbilities,
-} from '@genshin-optimizer/zzz/consts'
-import { own } from '@genshin-optimizer/zzz/formula'
-import * as Sigrid from '@genshin-optimizer/zzz/formula/meta/char/Sigrid'
-import dm from '@genshin-optimizer/zzz/stats/char/Sigrid'
+} from '@zenless-companion/zzz/consts'
+import { own } from '@zenless-companion/zzz/formula'
+import * as Sigrid from '@zenless-companion/zzz/formula/meta/char/Sigrid'
+import dm from '@zenless-companion/zzz/stats/char/Sigrid'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

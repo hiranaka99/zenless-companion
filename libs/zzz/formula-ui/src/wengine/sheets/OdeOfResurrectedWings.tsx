@@ -1,4 +1,4 @@
-import * as OdeOfResurrectedWings from '@genshin-optimizer/zzz/formula/meta/wengine/OdeOfResurrectedWings'
+import * as OdeOfResurrectedWings from '@zenless-companion/zzz/formula/meta/wengine/OdeOfResurrectedWings'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

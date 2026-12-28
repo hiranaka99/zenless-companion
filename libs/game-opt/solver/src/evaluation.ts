@@ -8,7 +8,7 @@ import {
   type SetBudget,
   setIndicator,
   traverse,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { compileBound, signKey, tableSign } from './branchBounds.js'
 import {
   buildCount,

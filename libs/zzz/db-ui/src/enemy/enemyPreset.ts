@@ -1,12 +1,12 @@
-import { isIn } from '@genshin-optimizer/common/util'
-import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
-import type { TeamEnemy } from '@genshin-optimizer/zzz/db'
+import { isIn } from '@zenless-companion/common/util'
+import { allAttributeKeys } from '@zenless-companion/zzz/consts'
+import type { TeamEnemy } from '@zenless-companion/zzz/db'
 // Only types: the table behind this module loads on demand, see useEnemies.
 import type {
   EnemyChoice,
   EnemyResKey,
   EnemyValues,
-} from '@genshin-optimizer/zzz/stats/enemies'
+} from '@zenless-companion/zzz/stats/enemies'
 
 /** The rows that a preset defines. The others are the player's own debuffs. */
 export const resKeys = [

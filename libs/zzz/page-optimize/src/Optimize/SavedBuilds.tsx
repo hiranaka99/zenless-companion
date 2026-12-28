@@ -1,23 +1,3 @@
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import {
-  type BuildEquipPlan,
-  maxBeforeCopies,
-  planBuildEquip,
-  type SavedBuild,
-  wornGear,
-} from '@genshin-optimizer/zzz/db'
-import {
-  useCharacterContext,
-  useDatabaseContext,
-  useDiscs,
-  useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
-import {
-  targetMetricKey,
-  useEquippedHitTotals,
-  useEquippedOptTargetValue,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { COMMAND_BAR_BOTTOM } from '@genshin-optimizer/zzz/ui/command-bar'
 import BookmarkAddIcon from '@mui/icons-material/BookmarkAdd'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import EditIcon from '@mui/icons-material/Edit'
@@ -34,6 +14,26 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import {
+  type BuildEquipPlan,
+  maxBeforeCopies,
+  planBuildEquip,
+  type SavedBuild,
+  wornGear,
+} from '@zenless-companion/zzz/db'
+import {
+  useCharacterContext,
+  useDatabaseContext,
+  useDiscs,
+  useWengine,
+} from '@zenless-companion/zzz/db-ui'
+import {
+  targetMetricKey,
+  useEquippedHitTotals,
+  useEquippedOptTargetValue,
+} from '@zenless-companion/zzz/formula-ui'
+import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SectionHeading } from '../SectionHeading'

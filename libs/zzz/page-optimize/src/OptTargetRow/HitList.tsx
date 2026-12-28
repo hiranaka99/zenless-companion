@@ -1,14 +1,3 @@
-import {
-  type FormulaRef,
-  maxTargetHits,
-  maxTargetNameLength,
-} from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { isDamageRef } from '@genshin-optimizer/zzz/formula'
-import {
-  useResolvedOptTarget,
-  useSetupOwner,
-} from '@genshin-optimizer/zzz/formula-ui'
 import AddIcon from '@mui/icons-material/Add'
 import {
   Box,
@@ -21,6 +10,17 @@ import {
   Typography,
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
+import {
+  type FormulaRef,
+  maxTargetHits,
+  maxTargetNameLength,
+} from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { isDamageRef } from '@zenless-companion/zzz/formula'
+import {
+  useResolvedOptTarget,
+  useSetupOwner,
+} from '@zenless-companion/zzz/formula-ui'
 import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PickerDialog } from '../PickerDialog'

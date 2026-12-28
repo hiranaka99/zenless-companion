@@ -1,5 +1,5 @@
-import { ambiguousLevel, getLevelString } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
+import { ambiguousLevel, getLevelString } from '@zenless-companion/zzz/consts'
+import type { ICachedWengine } from '@zenless-companion/zzz/db'
 
 /** At a promotion boundary, the cap distinguishes two valid levels. */
 export function wengineLevelLabel({ level, modification }: ICachedWengine) {

@@ -1,14 +1,14 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { getContrastRatio } from '@mui/material'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   getTeamTarget,
   importZOOD,
   initialWengine,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { getContrastRatio } from '@mui/material'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import {
   openBuildsTab,

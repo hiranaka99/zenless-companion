@@ -1,5 +1,5 @@
-import { isIn } from '@genshin-optimizer/common/util'
-import { cmpEq, max, min, prod, sum } from '@genshin-optimizer/pando/engine'
+import { isIn } from '@zenless-companion/common/util'
+import { cmpEq, max, min, prod, sum } from '@zenless-companion/pando/engine'
 import type { TagMapNodeEntries } from '../util'
 import {
   flatAndPercentStats,

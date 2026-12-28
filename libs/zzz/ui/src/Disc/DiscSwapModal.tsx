@@ -1,21 +1,3 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import {
-  CardThemed,
-  ModalWrapper,
-  ShowingItem,
-} from '@genshin-optimizer/common/ui'
-import { filterFunction } from '@genshin-optimizer/common/util'
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import {
-  useDatabaseContext,
-  useDisplayDisc,
-} from '@genshin-optimizer/zzz/db-ui'
-import type { DiscFilterOption } from '@genshin-optimizer/zzz/util'
-import {
-  discFilterConfigs,
-  initialDiscFilterOption,
-} from '@genshin-optimizer/zzz/util'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   Box,
@@ -25,6 +7,24 @@ import {
   Skeleton,
   Typography,
 } from '@mui/material'
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import {
+  CardThemed,
+  ModalWrapper,
+  ShowingItem,
+} from '@zenless-companion/common/ui'
+import { filterFunction } from '@zenless-companion/common/util'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import {
+  useDatabaseContext,
+  useDisplayDisc,
+} from '@zenless-companion/zzz/db-ui'
+import type { DiscFilterOption } from '@zenless-companion/zzz/util'
+import {
+  discFilterConfigs,
+  initialDiscFilterOption,
+} from '@zenless-companion/zzz/util'
 import { Suspense, useMemo, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearMoveOutlet } from '../GearMove'

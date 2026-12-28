@@ -1,5 +1,5 @@
-import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   type Calculator,
   conditionalEntries,
@@ -12,7 +12,7 @@ import {
   toTag,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import type { BuildSolverArgs } from './index'
 import { smallInventory } from './smallInventoryTestUtils'
 import { wornBy } from './solverTestUtils'

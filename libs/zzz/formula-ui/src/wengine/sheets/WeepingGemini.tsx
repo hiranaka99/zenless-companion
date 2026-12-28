@@ -1,4 +1,4 @@
-import * as WeepingGemini from '@genshin-optimizer/zzz/formula/meta/wengine/WeepingGemini'
+import * as WeepingGemini from '@zenless-companion/zzz/formula/meta/wengine/WeepingGemini'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

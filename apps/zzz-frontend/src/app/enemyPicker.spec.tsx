@@ -1,10 +1,10 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   importZOOD,
   type TeamEnemyStat,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
 import { beforeEach, expect, it, vi } from 'vitest'
 import {
   closePicker,
@@ -28,7 +28,7 @@ import {
 } from './optimizeTestUtils'
 
 const tableLoaded = vi.hoisted(() => vi.fn())
-vi.mock('@genshin-optimizer/zzz/stats/enemies', async (original) => {
+vi.mock('@zenless-companion/zzz/stats/enemies', async (original) => {
   tableLoaded()
   return original()
 })

@@ -1,7 +1,7 @@
 import {
   decodeBackupSync,
   loadBackupCodec,
-} from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/util'
 import type { ZzzDatabase } from '../Database'
 import { isOutdated } from '../outdated'
 import {

@@ -1,9 +1,9 @@
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import type { IWengine } from '@genshin-optimizer/zzz/schema'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
+import type { IWengine } from '@zenless-companion/zzz/schema'
 import {
   isUnknownStoredWengine,
   parseWengine,
-} from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/schema'
 import type { ICachedWengine } from '../../Interfaces/IDbWengine'
 import type { ZzzDatabase } from '../Database'
 import { EquipmentDataManager } from '../DataManager'

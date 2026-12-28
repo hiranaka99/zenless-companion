@@ -1,5 +1,5 @@
-import * as HeartstringNocturne from '@genshin-optimizer/zzz/formula/meta/wengine/HeartstringNocturne'
-import dm from '@genshin-optimizer/zzz/stats/wengine/HeartstringNocturne'
+import * as HeartstringNocturne from '@zenless-companion/zzz/formula/meta/wengine/HeartstringNocturne'
+import dm from '@zenless-companion/zzz/stats/wengine/HeartstringNocturne'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

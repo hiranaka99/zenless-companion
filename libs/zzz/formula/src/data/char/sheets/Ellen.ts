@@ -1,7 +1,7 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { cmpGE, prod, subscript, sum } from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Ellen'
+import type { NumNode } from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Ellen'
 import {
   allBoolConditionals,
   allNumConditionals,

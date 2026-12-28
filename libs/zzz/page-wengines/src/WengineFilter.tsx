@@ -1,20 +1,20 @@
-import { useDataEntryBase } from '@genshin-optimizer/common/database-ui'
-import { SolidToggleButtonGroup } from '@genshin-optimizer/common/ui'
-import { bulkCatTotal, handleMultiSelect } from '@genshin-optimizer/common/util'
-import {
-  allLocationKeys,
-  allWengineRarityKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine, IDisplayWengine } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import { LocationFilterMultiAutocomplete } from '@genshin-optimizer/zzz/ui/character'
-import { WengineRarityToggle } from '@genshin-optimizer/zzz/ui/toggles'
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import LockIcon from '@mui/icons-material/Lock'
 import LockOpenIcon from '@mui/icons-material/LockOpen'
 import { Button, Chip, Stack, ToggleButton, Typography } from '@mui/material'
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { SolidToggleButtonGroup } from '@zenless-companion/common/ui'
+import { bulkCatTotal, handleMultiSelect } from '@zenless-companion/common/util'
+import {
+  allLocationKeys,
+  allWengineRarityKeys,
+} from '@zenless-companion/zzz/consts'
+import type { ICachedWengine, IDisplayWengine } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import { LocationFilterMultiAutocomplete } from '@zenless-companion/zzz/ui/character'
+import { WengineRarityToggle } from '@zenless-companion/zzz/ui/toggles'
 import { Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 

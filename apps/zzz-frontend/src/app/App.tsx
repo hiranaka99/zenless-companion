@@ -1,17 +1,14 @@
-import { ScrollTop } from '@genshin-optimizer/common/ui'
-import { isLoadError } from '@genshin-optimizer/common/util'
-import { isOutdated } from '@genshin-optimizer/zzz/db'
+import { ScrollTop } from '@zenless-companion/common/ui'
+import { isLoadError } from '@zenless-companion/common/util'
+import { isOutdated } from '@zenless-companion/zzz/db'
 import {
   DatabaseProvider,
   LiveImportProvider,
   useDatabaseContext,
   useInventoryLocked,
   useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
-import '@genshin-optimizer/zzz/i18n' // import to load translations
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
-import { pageMissing } from '@genshin-optimizer/zzz/util'
+} from '@zenless-companion/zzz/db-ui'
+import '@zenless-companion/zzz/i18n' // import to load translations
 import Refresh from '@mui/icons-material/Refresh'
 import {
   Alert,
@@ -24,6 +21,9 @@ import {
   ThemeProvider,
   useMediaQuery,
 } from '@mui/material'
+import { theme } from '@zenless-companion/zzz/theme'
+import { NotFound } from '@zenless-companion/zzz/ui/not-found'
+import { pageMissing } from '@zenless-companion/zzz/util'
 import { type ReactNode, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
@@ -44,7 +44,7 @@ const PageWengines = lazyPage('/wengines')
 const PageSettings = lazyPage('/settings')
 
 if (process.env.NODE_ENV === 'development')
-  void import('@genshin-optimizer/pando/engine').then(({ setDebugMode }) =>
+  void import('@zenless-companion/pando/engine').then(({ setDebugMode }) =>
     setDebugMode(true)
   )
 

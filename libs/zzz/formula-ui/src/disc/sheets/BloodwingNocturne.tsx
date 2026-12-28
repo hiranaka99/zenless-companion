@@ -1,4 +1,4 @@
-import * as BloodwingNocturne from '@genshin-optimizer/zzz/formula/meta/disc/BloodwingNocturne'
+import * as BloodwingNocturne from '@zenless-companion/zzz/formula/meta/disc/BloodwingNocturne'
 import { fieldForBuff, st } from '../../util'
 import { discSheet } from '../components/discSheet'
 

@@ -1,4 +1,4 @@
-import * as WhiteWaterBallad from '@genshin-optimizer/zzz/formula/meta/disc/WhiteWaterBallad'
+import * as WhiteWaterBallad from '@zenless-companion/zzz/formula/meta/disc/WhiteWaterBallad'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

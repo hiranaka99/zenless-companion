@@ -1,10 +1,10 @@
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   deleteData,
   initialWengine,
   type TeamEnemyStat,
-} from '@genshin-optimizer/zzz/db'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import {
   closePicker,
@@ -27,7 +27,7 @@ import {
 } from './optimizeTestUtils'
 
 const tableLoaded = vi.hoisted(() => vi.fn())
-vi.mock('@genshin-optimizer/zzz/stats/enemies', async (original) => {
+vi.mock('@zenless-companion/zzz/stats/enemies', async (original) => {
   tableLoaded()
   return original()
 })
@@ -279,7 +279,7 @@ it('names the picked enemy in the assumptions, and opens the enemy section from 
   // Next to whether it is Stunned
   expect(enemy.nextElementSibling!.textContent).toBe('Enemy not stunned')
   const { values } = (
-    await import('@genshin-optimizer/zzz/stats/enemies')
+    await import('@zenless-companion/zzz/stats/enemies')
   ).getEnemy(heavyStriker, 50)!
   act(() => {
     database.teams.setEnemy('Anby', {

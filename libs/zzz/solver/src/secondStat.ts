@@ -1,5 +1,5 @@
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import type { Progress } from '@zenless-companion/game-opt/solver'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   createOptimizeRequest,
   createSecondRequest,

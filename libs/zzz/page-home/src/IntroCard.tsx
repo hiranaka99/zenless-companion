@@ -1,5 +1,5 @@
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import { CardContent, Link, Typography } from '@mui/material'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { Trans, useTranslation } from 'react-i18next'
 export function IntroCard() {
   const { t } = useTranslation('page_home')

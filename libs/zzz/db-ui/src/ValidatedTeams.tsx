@@ -1,7 +1,7 @@
 import {
   getConditional,
   validateFormulaRef,
-} from '@genshin-optimizer/zzz/formula/validation'
+} from '@zenless-companion/zzz/formula/validation'
 import { type ReactNode, useLayoutEffect, useReducer } from 'react'
 import { useDatabaseContext } from './context'
 

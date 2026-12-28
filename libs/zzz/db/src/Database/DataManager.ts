@@ -1,4 +1,4 @@
-import { DataManagerBase } from '@genshin-optimizer/common/database'
+import { DataManagerBase } from '@zenless-companion/common/database'
 import type { IZZZDatabase, ZzzDatabase } from '..'
 import { isOutdated } from './outdated'
 export class DataManager<

@@ -1,4 +1,4 @@
-import * as Thoughtbop from '@genshin-optimizer/zzz/formula/meta/wengine/Thoughtbop'
+import * as Thoughtbop from '@zenless-companion/zzz/formula/meta/wengine/Thoughtbop'
 import { fieldForBuff, st, trans } from '../../util'
 import { wengineSheet } from '../components'
 

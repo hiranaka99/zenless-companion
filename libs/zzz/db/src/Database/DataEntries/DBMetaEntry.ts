@@ -1,8 +1,8 @@
-import { deepFreeze } from '@genshin-optimizer/common/util'
+import { deepFreeze } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type { IZenlessObjectDescription } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'

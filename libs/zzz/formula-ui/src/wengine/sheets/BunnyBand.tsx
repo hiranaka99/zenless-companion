@@ -1,4 +1,4 @@
-import * as BunnyBand from '@genshin-optimizer/zzz/formula/meta/wengine/BunnyBand'
+import * as BunnyBand from '@zenless-companion/zzz/formula/meta/wengine/BunnyBand'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

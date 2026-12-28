@@ -1,4 +1,4 @@
-import { own, ownBuff } from '@genshin-optimizer/zzz/formula'
+import { own, ownBuff } from '@zenless-companion/zzz/formula'
 import { describe, expect, it } from 'vitest'
 import english from '../../../localization/assets/locales/en/char_PanYinhu.json'
 import { calc } from '../formulaTestUtils'

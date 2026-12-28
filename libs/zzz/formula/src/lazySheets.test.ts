@@ -1,11 +1,11 @@
-import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
+import { indexFormulas } from '@zenless-companion/game-opt/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
   allWengineKeys,
   isDiscSetKey,
   isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   Calculator,
   calculatorForCandidates,

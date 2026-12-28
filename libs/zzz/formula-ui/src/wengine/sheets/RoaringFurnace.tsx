@@ -1,5 +1,5 @@
-import * as RoaringFurnace from '@genshin-optimizer/zzz/formula/meta/wengine/RoaringFurnace'
-import dm from '@genshin-optimizer/zzz/stats/wengine/RoaringFurnace'
+import * as RoaringFurnace from '@zenless-companion/zzz/formula/meta/wengine/RoaringFurnace'
+import dm from '@zenless-companion/zzz/stats/wengine/RoaringFurnace'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

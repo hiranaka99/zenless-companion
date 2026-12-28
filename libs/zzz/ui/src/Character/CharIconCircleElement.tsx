@@ -1,5 +1,5 @@
-import { characterCircles } from '@genshin-optimizer/zzz/assets/characters'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 
 export function CharIconCircle({
   characterKey,

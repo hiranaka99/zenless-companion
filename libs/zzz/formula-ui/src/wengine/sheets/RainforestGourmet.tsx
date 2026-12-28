@@ -1,5 +1,5 @@
-import * as RainforestGourmet from '@genshin-optimizer/zzz/formula/meta/wengine/RainforestGourmet'
-import dm from '@genshin-optimizer/zzz/stats/wengine/RainforestGourmet'
+import * as RainforestGourmet from '@zenless-companion/zzz/formula/meta/wengine/RainforestGourmet'
+import dm from '@zenless-companion/zzz/stats/wengine/RainforestGourmet'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,4 +1,4 @@
-import { getCharactersDetailedJSONData } from '@genshin-optimizer/zzz/dm'
+import { getCharactersDetailedJSONData } from '@zenless-companion/zzz/dm'
 import aria from '../../mappedStats/char/maps/Aria'
 import harumasa from '../../mappedStats/char/maps/Harumasa'
 import miyabi from '../../mappedStats/char/maps/Miyabi'

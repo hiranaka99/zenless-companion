@@ -1,13 +1,13 @@
+import { Alert, Button } from '@mui/material'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, ICachedWengine } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { Alert, Button } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { focusSearchControls } from '../optimizeSections'

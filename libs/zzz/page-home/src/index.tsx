@@ -1,6 +1,3 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { registerEnglish } from '@genshin-optimizer/zzz/i18n'
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
 import DescriptionIcon from '@mui/icons-material/Description'
 import {
   Box,
@@ -11,6 +8,9 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { lazy, memo, startTransition, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_home from '../../localization/assets/locales/en/page_home.json'

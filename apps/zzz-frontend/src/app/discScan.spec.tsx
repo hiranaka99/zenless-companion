@@ -1,16 +1,16 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import type { DiscSubStatKey } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
-import { theme } from '@genshin-optimizer/zzz/theme'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import type { DiscSubStatKey } from '@zenless-companion/zzz/consts'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import type { IDisc } from '@zenless-companion/zzz/schema'
+import { theme } from '@zenless-companion/zzz/theme'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
-} from '@genshin-optimizer/zzz/ui/disc-editor'
+} from '@zenless-companion/zzz/ui/disc-editor'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 // The editor imports its body on demand. Load it before the tests start.
-import '@genshin-optimizer/zzz/ui/disc-editor-body'
+import '@zenless-companion/zzz/ui/disc-editor-body'
 import { ThemeProvider } from '@mui/material'
 import {
   act,

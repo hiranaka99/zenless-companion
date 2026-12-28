@@ -1,4 +1,4 @@
-import { i18n } from '@genshin-optimizer/zzz/i18n'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Setup } from '../formulaTestUtils'
 import { renderSheet, rows, setupSheets } from './sheetTestUtils'

@@ -1,5 +1,5 @@
-import { initialWengine, type ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { initialWengine, type ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'

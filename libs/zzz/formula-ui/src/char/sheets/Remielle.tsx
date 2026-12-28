@@ -1,14 +1,14 @@
-import { ColorText } from '@genshin-optimizer/common/ui'
-import type { Calculator } from '@genshin-optimizer/game-opt/engine'
-import type { Document, TagField } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { ColorText } from '@zenless-companion/common/ui'
+import type { Calculator } from '@zenless-companion/game-opt/engine'
+import type { Document, TagField } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   own,
   remielleFullStoreSpecialCount,
   remielleStoredVoidflares,
-} from '@genshin-optimizer/zzz/formula'
-import * as Remielle from '@genshin-optimizer/zzz/formula/meta/char/Remielle'
-import dm from '@genshin-optimizer/zzz/stats/char/Remielle'
+} from '@zenless-companion/zzz/formula'
+import * as Remielle from '@zenless-companion/zzz/formula/meta/char/Remielle'
+import dm from '@zenless-companion/zzz/stats/char/Remielle'
 import { useTranslation } from 'react-i18next'
 import { fluxAttribute } from '../../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'

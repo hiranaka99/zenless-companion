@@ -1,5 +1,5 @@
-import { toDecimal } from '@genshin-optimizer/common/util'
-import type { StatFilter } from '@genshin-optimizer/zzz/db'
+import { toDecimal } from '@zenless-companion/common/util'
+import type { StatFilter } from '@zenless-companion/zzz/db'
 
 /** How far a build may miss a stat limit, to allow for rounding. */
 export const LIMIT_TOLERANCE = 1e-7

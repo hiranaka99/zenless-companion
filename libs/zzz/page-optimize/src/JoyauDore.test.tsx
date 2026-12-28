@@ -1,7 +1,7 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
 import { act, fireEvent, screen } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import { expect, it } from 'vitest'
 import { open, score } from './squadTestFixture'
 

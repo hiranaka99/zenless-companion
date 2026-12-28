@@ -1,5 +1,5 @@
-import * as PracticedPerfection from '@genshin-optimizer/zzz/formula/meta/wengine/PracticedPerfection'
-import dm from '@genshin-optimizer/zzz/stats/wengine/PracticedPerfection'
+import * as PracticedPerfection from '@zenless-companion/zzz/formula/meta/wengine/PracticedPerfection'
+import dm from '@zenless-companion/zzz/stats/wengine/PracticedPerfection'
 import { durationField, fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

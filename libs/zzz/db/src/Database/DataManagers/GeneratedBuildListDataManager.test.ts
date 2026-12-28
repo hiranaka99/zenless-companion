@@ -1,10 +1,10 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '../Database'
 import { initialWengine } from './WengineDataManager'
 

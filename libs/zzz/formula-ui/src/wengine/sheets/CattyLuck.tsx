@@ -1,4 +1,4 @@
-import * as CattyLuck from '@genshin-optimizer/zzz/formula/meta/wengine/CattyLuck'
+import * as CattyLuck from '@zenless-companion/zzz/formula/meta/wengine/CattyLuck'
 import { fieldForBuff, st } from '../../util'
 import { wengineSheet } from '../components'
 

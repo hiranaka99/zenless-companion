@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Vivian from '@genshin-optimizer/zzz/formula/meta/char/Vivian'
-import dm from '@genshin-optimizer/zzz/stats/char/Vivian'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Vivian from '@zenless-companion/zzz/formula/meta/char/Vivian'
+import dm from '@zenless-companion/zzz/stats/char/Vivian'
 import { fieldForBuff, trans } from '../../util'
 import { abloomDmgDocument, agentField, createBaseSheet } from '../sheetUtil'
 

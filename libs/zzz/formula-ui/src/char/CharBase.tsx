@@ -1,12 +1,12 @@
-import { ColorText } from '@genshin-optimizer/common/ui'
-import type { TagField } from '@genshin-optimizer/game-opt/sheet-ui'
+import { ColorText } from '@zenless-companion/common/ui'
+import type { TagField } from '@zenless-companion/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
   allAttributeKeys,
   elementalData,
-} from '@genshin-optimizer/zzz/consts'
-import { own, specificDmgTypeKeys } from '@genshin-optimizer/zzz/formula'
-import { StatDisplay } from '@genshin-optimizer/zzz/ui/character'
+} from '@zenless-companion/zzz/consts'
+import { own, specificDmgTypeKeys } from '@zenless-companion/zzz/formula'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { st, trans } from '../sheetTranslate'
 import { damageTypeKeysMap } from './util'
 export const charBaseUiSheet: TagField[] = (

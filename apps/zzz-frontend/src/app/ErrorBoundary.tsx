@@ -1,4 +1,4 @@
-import { isDialogOpen, reloadTimeout } from '@genshin-optimizer/zzz/util'
+import { isDialogOpen, reloadTimeout } from '@zenless-companion/zzz/util'
 import { Component, type ReactNode } from 'react'
 
 type Props = {

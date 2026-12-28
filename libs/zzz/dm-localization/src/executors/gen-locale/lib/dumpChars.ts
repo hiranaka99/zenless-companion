@@ -1,17 +1,17 @@
-import { dumpFile } from '@genshin-optimizer/common/pipeline'
-import { nameToKey } from '@genshin-optimizer/common/util'
+import { dumpFile } from '@zenless-companion/common/pipeline'
+import { nameToKey } from '@zenless-companion/common/util'
 import {
   type CharacterKey,
   graceHeaderOnlyAbilities,
   juFufuHeaderOnlyAbilities,
   sigridHeaderOnlyAbilities,
-} from '@genshin-optimizer/zzz/consts'
-import type { CharacterData } from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/consts'
+import type { CharacterData } from '@zenless-companion/zzz/dm'
 import {
   filterUnbuffedKits,
   getCharactersDetailedJSONData,
   getHitRows,
-} from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/dm'
 import { processText } from './util'
 
 export function dumpChars(fileDir: string) {

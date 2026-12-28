@@ -1,4 +1,4 @@
-import * as ProtoPunk from '@genshin-optimizer/zzz/formula/meta/disc/ProtoPunk'
+import * as ProtoPunk from '@zenless-companion/zzz/formula/meta/disc/ProtoPunk'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

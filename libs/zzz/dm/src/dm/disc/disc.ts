@@ -1,4 +1,4 @@
-import { allDiscSetKeys, type DiscSetKey } from '@genshin-optimizer/zzz/consts'
+import { allDiscSetKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON, readIdMap } from '../../util'
 
 type DiscRawData = {

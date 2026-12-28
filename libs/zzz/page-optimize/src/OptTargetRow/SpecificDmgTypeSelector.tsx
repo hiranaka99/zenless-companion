@@ -1,8 +1,8 @@
 import {
   specificDmgTypeKeys,
   withOverlay,
-} from '@genshin-optimizer/zzz/formula'
-import type { ResolvedTargetHit } from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula'
+import type { ResolvedTargetHit } from '@zenless-companion/zzz/formula-ui'
 import { DmgTypeDropdown } from '../DmgTypeDropdown'
 import type { ChangeHit } from './useTargetHits'
 

@@ -1,6 +1,7 @@
-import { CardThemed, ImgIcon } from '@genshin-optimizer/common/ui'
-import type { Read } from '@genshin-optimizer/game-opt/engine'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { Box, Button, Grid, Stack, Typography } from '@mui/material'
+import { CardThemed, ImgIcon } from '@zenless-companion/common/ui'
+import type { Read } from '@zenless-companion/game-opt/engine'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   type CondValue,
@@ -9,14 +10,14 @@ import {
   SetConditionalContext,
   type SetConditionalFunc,
   TagFieldDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { characterInterknot } from '@genshin-optimizer/zzz/assets/characters'
+} from '@zenless-companion/game-opt/sheet-ui'
+import { characterInterknot } from '@zenless-companion/zzz/assets/characters'
 import {
   factionDefIcon,
   specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import type { CharacterKey, DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { teamCharacterKeys } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/assets/common'
+import type { CharacterKey, DiscSetKey } from '@zenless-companion/zzz/consts'
+import { teamCharacterKeys } from '@zenless-companion/zzz/db'
 import {
   useCharacter,
   useCharacterContext,
@@ -25,24 +26,23 @@ import {
   useDiscs,
   useTeamSlice,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
-import { isSharedConditional, type Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db-ui'
+import { isSharedConditional, type Tag } from '@zenless-companion/zzz/formula'
 import {
   TeammateDiscSheetDisplay,
   TeammateWengineSheetDisplay,
   tagToTagField,
   useSetConditionals,
   useTeammateBuffDisplayData,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
+} from '@zenless-companion/zzz/formula-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import {
   CharacterName,
   CharacterSingleSelectionModal,
   OptimizeLink,
-} from '@genshin-optimizer/zzz/ui/character'
-import { Box, Button, Grid, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/ui/character'
 import type { ReactNode } from 'react'
 import {
   memo,

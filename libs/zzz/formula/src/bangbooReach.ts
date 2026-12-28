@@ -3,8 +3,8 @@ import type {
   CharacterKey,
   FactionKey,
   SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 
 type SquadNeed =
   /** The effect reaches every Agent once the squad has one of these. */

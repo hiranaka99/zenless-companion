@@ -1,5 +1,5 @@
-import { allAttributeKeys } from '@genshin-optimizer/zzz/consts'
 import type { SvgIconProps } from '@mui/material'
+import { allAttributeKeys } from '@zenless-companion/zzz/consts'
 import {
   AnomMasIcon,
   AnomProfIcon,

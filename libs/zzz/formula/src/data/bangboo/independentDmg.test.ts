@@ -1,7 +1,7 @@
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { conditionalEntries } from '../..'
 import { characterId, type SquadMember } from '../char/testSquad'
 import { ownBuff, type TagMapNodeEntries } from '../util'

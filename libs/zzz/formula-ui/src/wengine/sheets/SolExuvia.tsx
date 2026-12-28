@@ -1,4 +1,4 @@
-import * as SolExuvia from '@genshin-optimizer/zzz/formula/meta/wengine/SolExuvia'
+import * as SolExuvia from '@zenless-companion/zzz/formula/meta/wengine/SolExuvia'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

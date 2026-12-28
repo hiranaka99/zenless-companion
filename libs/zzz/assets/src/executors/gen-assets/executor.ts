@@ -1,17 +1,17 @@
 import * as fs from 'node:fs'
+import { workspaceRoot } from '@nx/devkit'
 import {
   generateIndexFromObj,
   writeFileIfChanged,
-} from '@genshin-optimizer/common/pipeline'
-import { objMap } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/pipeline'
+import { objMap } from '@zenless-companion/common/util'
 import {
   DM2D_PATH,
   getBangbooDetailedJSONData,
   getCharactersDetailedJSONData,
   getDiscsDetailedJSONData,
   getWengineDetailedJSONData,
-} from '@genshin-optimizer/zzz/dm'
-import { workspaceRoot } from '@nx/devkit'
+} from '@zenless-companion/zzz/dm'
 import type { GenAssetsExecutorSchema } from './schema'
 
 const destination = `${workspaceRoot}/libs/zzz/assets/src/gen`

@@ -1,17 +1,17 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import PageCharacter from '@genshin-optimizer/zzz/page-characters'
-import { CharacterSingleSelectionModal } from '@genshin-optimizer/zzz/ui/character'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import PageCharacter from '@zenless-companion/zzz/page-characters'
+import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 // The editor imports its body on demand. Load it before the tests start.
-import '@genshin-optimizer/zzz/ui/disc-editor-body'
-import { DiscSwapModal } from '@genshin-optimizer/zzz/ui/disc-swap'
+import '@zenless-companion/zzz/ui/disc-editor-body'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { DiscSwapModal } from '@zenless-companion/zzz/ui/disc-swap'
 import {
   WengineEditor,
   WengineSelectionModal,
-} from '@genshin-optimizer/zzz/ui/wengine'
-import { WengineSwapModal } from '@genshin-optimizer/zzz/ui/wengine-swap'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/ui/wengine'
+import { WengineSwapModal } from '@zenless-companion/zzz/ui/wengine-swap'
 import { MemoryRouter } from 'react-router-dom'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'

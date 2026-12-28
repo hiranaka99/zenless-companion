@@ -1,24 +1,3 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { allSkillKeys, type CharacterKey } from '@genshin-optimizer/zzz/consts'
-import {
-  CharacterContext,
-  useCharacter,
-  useCharacterContext,
-  useDatabaseContext,
-  useInventoryLocked,
-  useKeepGear,
-} from '@genshin-optimizer/zzz/db-ui'
-import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
-import {
-  CharacterCard,
-  CharacterCompactMindscapeSelector,
-  EquippedGrid,
-  OptimizeLink,
-  SkillDropdown,
-} from '@genshin-optimizer/zzz/ui/character'
-import { statHighlightScope } from '@genshin-optimizer/zzz/ui/highlight'
-import { LevelSelect } from '@genshin-optimizer/zzz/ui/level'
-import { PotentialSelect } from '@genshin-optimizer/zzz/ui/potential'
 import {
   Box,
   Button,
@@ -27,6 +6,27 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  CharacterContext,
+  useCharacter,
+  useCharacterContext,
+  useDatabaseContext,
+  useInventoryLocked,
+  useKeepGear,
+} from '@zenless-companion/zzz/db-ui'
+import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
+import {
+  CharacterCard,
+  CharacterCompactMindscapeSelector,
+  EquippedGrid,
+  OptimizeLink,
+  SkillDropdown,
+} from '@zenless-companion/zzz/ui/character'
+import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
+import { LevelSelect } from '@zenless-companion/zzz/ui/level'
+import { PotentialSelect } from '@zenless-companion/zzz/ui/potential'
 import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CharStatsDisplay } from './CharStatsDisplay'

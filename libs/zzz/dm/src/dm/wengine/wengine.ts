@@ -1,10 +1,10 @@
-import { isPercentStat } from '@genshin-optimizer/common/util'
+import { isPercentStat } from '@zenless-companion/common/util'
 import {
   allWengineKeys,
   type SpecialtyKey,
   type WengineKey,
   type WengineRarityKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { cached, readHakushinJSON, readIdMap } from '../../util'
 import { specialtyMap } from '../character/consts'
 import { baseStatMap, subStatMap, wengineRarityMap } from './consts'

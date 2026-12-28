@@ -1,12 +1,12 @@
-import { shallowCompareObj } from '@genshin-optimizer/common/util'
+import { shallowCompareObj } from '@zenless-companion/common/util'
 import {
   allDiscSetKeys,
   type CharacterKey,
   type DiscSetKey,
   disc2pEffect,
-} from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { getRecommendedDiscs } from '@genshin-optimizer/zzz/stats/recommended-discs'
+} from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import type { ZzzDatabase } from './Database'
 import {
   initialOptConfig,

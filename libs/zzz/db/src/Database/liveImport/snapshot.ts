@@ -1,4 +1,4 @@
-import { deepFreeze } from '@genshin-optimizer/common/util'
+import { deepFreeze } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   allDiscSetKeys,
@@ -8,8 +8,8 @@ import {
   type DiscSetKey,
   type LocationKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { z } from 'zod'
 import {
   type LiveSnapshot,

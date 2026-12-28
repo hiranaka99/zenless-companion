@@ -1,5 +1,3 @@
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { BaseRead } from '@genshin-optimizer/pando/engine'
 import CloseIcon from '@mui/icons-material/Close'
 import type { Theme } from '@mui/material'
 import {
@@ -14,6 +12,8 @@ import {
   Tabs,
   Typography,
 } from '@mui/material'
+import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { BaseRead } from '@zenless-companion/pando/engine'
 import type { Ref } from 'react'
 import { useContext, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'

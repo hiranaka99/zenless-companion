@@ -1,16 +1,16 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import { CharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import { incompleteCharSheets } from '@genshin-optimizer/zzz/formula-ui'
-import { theme } from '@genshin-optimizer/zzz/theme'
 import { ThemeProvider } from '@mui/material'
 import { render, screen, within } from '@testing-library/react'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { initialCharacterData } from '@zenless-companion/zzz/db'
+import { CharacterContext } from '@zenless-companion/zzz/db-ui'
+import { incompleteCharSheets } from '@zenless-companion/zzz/formula-ui'
+import { theme } from '@zenless-companion/zzz/theme'
 import { expect, it, vi } from 'vitest'
 import { CharSheetSection } from './CharSheetsDisplay'
 
 // Only the warning above the sheet is under test
-vi.mock('@genshin-optimizer/zzz/formula-ui', async (load) => ({
-  ...(await load<typeof import('@genshin-optimizer/zzz/formula-ui')>()),
+vi.mock('@zenless-companion/zzz/formula-ui', async (load) => ({
+  ...(await load<typeof import('@zenless-companion/zzz/formula-ui')>()),
   CharMechanicsGroupedDisplay: () => null,
 }))
 

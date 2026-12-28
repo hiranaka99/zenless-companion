@@ -5,7 +5,7 @@ import type {
   FactionKey,
   SkillKey,
   SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 
 export type CharacterDatum = {
   id: string

@@ -1,5 +1,5 @@
-import { isIn } from '@genshin-optimizer/common/util'
-import { entryTypes as baseEt } from '@genshin-optimizer/game-opt/engine'
+import { isIn } from '@zenless-companion/common/util'
+import { entryTypes as baseEt } from '@zenless-companion/game-opt/engine'
 import {
   allAttributeKeys,
   allBangbooKeys,
@@ -10,7 +10,7 @@ import {
   allWengineKeys,
   type CharacterKey,
   isCharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 
 export const stats = [
   'hp',

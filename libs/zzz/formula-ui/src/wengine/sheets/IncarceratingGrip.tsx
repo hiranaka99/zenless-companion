@@ -1,4 +1,4 @@
-import * as IncarceratingGrip from '@genshin-optimizer/zzz/formula/meta/wengine/IncarceratingGrip'
+import * as IncarceratingGrip from '@zenless-companion/zzz/formula/meta/wengine/IncarceratingGrip'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

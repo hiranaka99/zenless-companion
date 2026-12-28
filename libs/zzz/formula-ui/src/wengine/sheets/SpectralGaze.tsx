@@ -1,5 +1,5 @@
-import * as SpectralGaze from '@genshin-optimizer/zzz/formula/meta/wengine/SpectralGaze'
-import dm from '@genshin-optimizer/zzz/stats/wengine/SpectralGaze'
+import * as SpectralGaze from '@zenless-companion/zzz/formula/meta/wengine/SpectralGaze'
+import dm from '@zenless-companion/zzz/stats/wengine/SpectralGaze'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

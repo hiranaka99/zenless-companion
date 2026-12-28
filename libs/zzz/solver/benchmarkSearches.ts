@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
-import { objMap } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { initialCharacterData } from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+import { objMap } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { initialCharacterData } from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -17,7 +17,7 @@ import {
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { inventory } from './benchmarkInventory'
 import type { BuildSolverArgs } from './src/index'
 

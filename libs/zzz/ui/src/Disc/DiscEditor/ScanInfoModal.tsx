@@ -1,5 +1,3 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import InfoIcon from '@mui/icons-material/Info'
 import {
   Alert,
@@ -12,6 +10,8 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import { useBoolState } from '@zenless-companion/common/react-util'
+import { CardThemed, ModalWrapper } from '@zenless-companion/common/ui'
 import { Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import card from './card-sc.png'

@@ -7,14 +7,14 @@ import { createServer } from 'node:http'
 import { resolve, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { gzipSync } from 'node:zlib'
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { compressToB64Gzip } from '@genshin-optimizer/common/util'
-import { allSpecialtyKeys } from '@genshin-optimizer/zzz/consts'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { compressToB64Gzip } from '@zenless-companion/common/util'
+import { allSpecialtyKeys } from '@zenless-companion/zzz/consts'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   maxedDevWengine,
   randomDevDisc,
-} from '@genshin-optimizer/zzz/db/devData'
+} from '@zenless-companion/zzz/db/devData'
 import { chromium } from 'playwright-core'
 import { fiveHits } from '../../libs/zzz/solver/benchmarkSearches'
 

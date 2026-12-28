@@ -1,11 +1,11 @@
-import { NumberInputLazy } from '@genshin-optimizer/common/ui'
+import { NumberInputLazy } from '@zenless-companion/common/ui'
 import {
   allAttributeAnomalyKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import * as Velina from '@genshin-optimizer/zzz/formula/meta/char/Velina'
-import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
-import dm from '@genshin-optimizer/zzz/stats/char/Velina'
+} from '@zenless-companion/zzz/consts'
+import * as Velina from '@zenless-companion/zzz/formula/meta/char/Velina'
+import * as anomalyMeta from '@zenless-companion/zzz/formula/meta/common/anomaly'
+import dm from '@zenless-companion/zzz/stats/char/Velina'
 import { useTranslation } from 'react-i18next'
 import { useSheetSettings } from '../../hooks/useSheetSettings'
 import { sharedTargetDocument } from '../../teammate/teamBuffDocuments'

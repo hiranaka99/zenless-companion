@@ -5,7 +5,7 @@ import {
   allWengineKeys,
   type DiscSetKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { data } from '.'
 
 /** The in-game text (ZZZ 3.4), as the app shows it */

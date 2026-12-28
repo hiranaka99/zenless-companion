@@ -1,4 +1,4 @@
-import * as YesterdayCalls from '@genshin-optimizer/zzz/formula/meta/wengine/YesterdayCalls'
+import * as YesterdayCalls from '@zenless-companion/zzz/formula/meta/wengine/YesterdayCalls'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

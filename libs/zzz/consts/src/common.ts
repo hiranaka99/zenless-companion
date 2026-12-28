@@ -1,4 +1,4 @@
-import { isIn, objKeyMap } from '@genshin-optimizer/common/util'
+import { isIn, objKeyMap } from '@zenless-companion/common/util'
 import { allDiscMainStatKeys, allDiscSubStatKeys } from './disc'
 
 export const otherStatKeys = [

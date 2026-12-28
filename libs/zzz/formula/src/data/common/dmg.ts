@@ -1,4 +1,4 @@
-import type { NumNode, StrNode } from '@genshin-optimizer/pando/engine'
+import type { NumNode, StrNode } from '@zenless-companion/pando/engine'
 import {
   cmpEq,
   cmpGT,
@@ -10,7 +10,7 @@ import {
   sum,
   sumfrac,
   tagVal,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type { Member, TagMapNodeEntries } from '../util'
 import { enemy, own, ownBuff, percent } from '../util'
 import { isStunned } from './enemy'

@@ -5,7 +5,7 @@ import {
   RangePlan,
   type SetBudget,
   setIndicator,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 
 type Bucket = { items: Candidate<unknown>[] }
 type Linear = {

@@ -1,4 +1,4 @@
-import * as SixShooter from '@genshin-optimizer/zzz/formula/meta/wengine/SixShooter'
+import * as SixShooter from '@zenless-companion/zzz/formula/meta/wengine/SixShooter'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,4 +1,4 @@
-import { cmpEq, cmpGE, subscript } from '@genshin-optimizer/pando/engine'
+import { cmpEq, cmpGE, subscript } from '@zenless-companion/pando/engine'
 import { allListConditionals, team } from '../util'
 import { remielleFluxAttribute } from './remielleFlux'
 

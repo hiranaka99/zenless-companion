@@ -1,9 +1,9 @@
 import {
   commonDefIcon,
   mindscapeDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import type { CharacterKey, SkillKey } from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
+} from '@zenless-companion/zzz/assets/common'
+import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
 import {
   GameTooltip,

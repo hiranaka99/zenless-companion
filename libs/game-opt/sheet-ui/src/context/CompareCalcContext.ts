@@ -1,4 +1,4 @@
-import type { Calculator, Tag } from '@genshin-optimizer/game-opt/engine'
+import type { Calculator, Tag } from '@zenless-companion/game-opt/engine'
 import { createContext } from 'react'
 
 /** Another build to compare the values of `CalcContext`'s build with. */

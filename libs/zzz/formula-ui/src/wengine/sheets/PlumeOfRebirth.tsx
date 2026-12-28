@@ -1,4 +1,4 @@
-import * as PlumeOfRebirth from '@genshin-optimizer/zzz/formula/meta/wengine/PlumeOfRebirth'
+import * as PlumeOfRebirth from '@zenless-companion/zzz/formula/meta/wengine/PlumeOfRebirth'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

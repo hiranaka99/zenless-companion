@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Miyabi from '@genshin-optimizer/zzz/formula/meta/char/Miyabi'
-import dm from '@genshin-optimizer/zzz/stats/char/Miyabi'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Miyabi from '@zenless-companion/zzz/formula/meta/char/Miyabi'
+import dm from '@zenless-companion/zzz/stats/char/Miyabi'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

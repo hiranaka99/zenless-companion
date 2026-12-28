@@ -1,4 +1,4 @@
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { LocationKey } from '@zenless-companion/zzz/consts'
 import { useCallback } from 'react'
 import { GearMoveNotice, useGearMove } from '../GearMove'
 

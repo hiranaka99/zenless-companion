@@ -1,14 +1,14 @@
 import { fail } from 'node:assert'
-import { read } from '@genshin-optimizer/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import {
   allCharacterKeys,
   allDiscSetKeys,
   allFactionKeys,
   allWengineKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICharacter } from '@genshin-optimizer/zzz/schema'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/consts'
+import type { ICharacter } from '@zenless-companion/zzz/schema'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   charTagMapNodeEntries,
   discTagMapNodeEntries,

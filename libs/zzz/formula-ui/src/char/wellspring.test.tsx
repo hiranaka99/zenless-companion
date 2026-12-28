@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { conditionalEntries } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, it } from 'vitest'
 import { addSourceNames, openPanel } from '../formulaTestUtils'
 import { loadTeamSheets } from '../teamSheets'

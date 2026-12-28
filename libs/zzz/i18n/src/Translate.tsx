@@ -3,10 +3,10 @@ import {
   ColorText,
   ImgIcon,
   TranslateBase,
-} from '@genshin-optimizer/common/ui'
-import '@genshin-optimizer/zzz/theme' // import to validate typing for color variants
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
+} from '@zenless-companion/common/ui'
+import '@zenless-companion/zzz/theme' // import to validate typing for color variants
 import { Divider, Skeleton, Typography } from '@mui/material'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import { type ReactElement, Suspense } from 'react'
 
 function LinkedTooltip({

@@ -1,7 +1,9 @@
-import { useDataManagerValues } from '@genshin-optimizer/common/database-ui'
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import type { Unit } from '@genshin-optimizer/common/util'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import UpgradeIcon from '@mui/icons-material/Upgrade'
+import { Stack, Typography } from '@mui/material'
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import type { Unit } from '@zenless-companion/common/util'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -10,7 +12,7 @@ import {
   useProtectedAgents,
   useTeam,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   SetupOwnerTag,
   TeamEntriesContext,
@@ -20,7 +22,7 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
   useZzzCalcContext,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import {
   hasGear,
   UpgradeBasis,
@@ -29,16 +31,14 @@ import {
   UpgradeRow,
   useUnchanged,
   useUpgradeWork,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
 import {
   canBeat,
   compareUpgrades,
   findUpgrades,
   getUpgradeDiscs,
   type UpgradeSetup,
-} from '@genshin-optimizer/zzz/solver'
-import UpgradeIcon from '@mui/icons-material/Upgrade'
-import { Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/solver'
 import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'

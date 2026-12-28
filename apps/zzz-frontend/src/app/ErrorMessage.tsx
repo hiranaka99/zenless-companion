@@ -1,14 +1,14 @@
-import { isLoadError } from '@genshin-optimizer/common/util'
-import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import Download from '@mui/icons-material/Download'
+import Refresh from '@mui/icons-material/Refresh'
+import { Alert, Box, Button } from '@mui/material'
+import { isLoadError } from '@zenless-companion/common/util'
+import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   downloadDatabase,
   downloadStoredEntries,
   useDatabaseContext,
   useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
-import Download from '@mui/icons-material/Download'
-import Refresh from '@mui/icons-material/Refresh'
-import { Alert, Box, Button } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { useTranslation } from 'react-i18next'
 
 /**

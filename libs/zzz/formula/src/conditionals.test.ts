@@ -1,11 +1,11 @@
-import { extractCondMetadata } from '@genshin-optimizer/game-opt/formula'
+import { extractCondMetadata } from '@zenless-companion/game-opt/formula'
 import {
   allBangbooKeys,
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
-import { getConditional } from '@genshin-optimizer/zzz/formula/validation'
+} from '@zenless-companion/zzz/consts'
+import { getConditional } from '@zenless-companion/zzz/formula/validation'
 import { describe, expect, it } from 'vitest'
 import { data } from './data'
 import { commonSheets } from './data/util'

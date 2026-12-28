@@ -1,4 +1,4 @@
-import * as HalfSugarBunny from '@genshin-optimizer/zzz/formula/meta/wengine/HalfSugarBunny'
+import * as HalfSugarBunny from '@zenless-companion/zzz/formula/meta/wengine/HalfSugarBunny'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

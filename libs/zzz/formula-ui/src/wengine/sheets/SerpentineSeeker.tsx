@@ -1,4 +1,4 @@
-import * as SerpentineSeeker from '@genshin-optimizer/zzz/formula/meta/wengine/SerpentineSeeker'
+import * as SerpentineSeeker from '@zenless-companion/zzz/formula/meta/wengine/SerpentineSeeker'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,8 +1,8 @@
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import { potential as potentials } from '@genshin-optimizer/zzz/stats/shared'
+} from '@zenless-companion/zzz/consts'
+import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
 import { beforeAll, expect, it } from 'vitest'
 import { squadCalculator } from './data/char/testSquad'
 import { loadFormulaSheets } from './data/runtime'

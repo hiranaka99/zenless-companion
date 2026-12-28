@@ -1,9 +1,9 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   conditionalEntries,
   own,
   ownBuff,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { beforeAll, describe, expect, it } from 'vitest'
 import {
   addSourceNames,

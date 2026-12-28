@@ -1,5 +1,5 @@
-import { getUnitStr } from '@genshin-optimizer/common/util'
-import { LIMIT_TOLERANCE, type LimitCheck } from '@genshin-optimizer/zzz/solver'
+import { getUnitStr } from '@zenless-companion/common/util'
+import { LIMIT_TOLERANCE, type LimitCheck } from '@zenless-companion/zzz/solver'
 
 /** Rounds towards the limit's failing side, so 49.96% never reads as 50.0%. */
 export function reachableText({ filter, reachable }: LimitCheck) {

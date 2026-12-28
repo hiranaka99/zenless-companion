@@ -1,9 +1,9 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSlotKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   ICachedCharacter,
   ICachedDisc,

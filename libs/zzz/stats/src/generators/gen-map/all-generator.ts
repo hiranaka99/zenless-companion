@@ -1,5 +1,5 @@
-import { allCharacterKeys, allWengineKeys } from '@genshin-optimizer/zzz/consts'
 import type { Tree } from '@nx/devkit'
+import { allCharacterKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
 import genMap from './genMap'
 export default async function genMapGenerator(tree: Tree) {
   for (const map of allCharacterKeys)

@@ -1,4 +1,4 @@
-import { valueChange } from '@genshin-optimizer/game-opt/sheet-ui'
+import { valueChange } from '@zenless-companion/game-opt/sheet-ui'
 import { describe, expect, it } from 'vitest'
 
 describe('valueChange', () => {

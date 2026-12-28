@@ -1,10 +1,3 @@
-import {
-  CardThemed,
-  DropdownButton,
-  NumberInputLazy,
-} from '@genshin-optimizer/common/ui'
-import { getUnitStr } from '@genshin-optimizer/common/util'
-import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
 import {
   CardContent,
@@ -12,6 +5,13 @@ import {
   InputAdornment,
   MenuItem,
 } from '@mui/material'
+import {
+  CardThemed,
+  DropdownButton,
+  NumberInputLazy,
+} from '@zenless-companion/common/ui'
+import { getUnitStr } from '@zenless-companion/common/util'
+import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import type { ReactNode } from 'react'
 
 export function AddStatDropdown<T extends string>({

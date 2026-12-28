@@ -1,9 +1,9 @@
-import { isLoadError } from '@genshin-optimizer/common/util'
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
+import { isLoadError } from '@zenless-companion/common/util'
+import type { Progress } from '@zenless-companion/game-opt/solver'
 import {
   allDiscSlotKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type BangbooEffect,
   countedHits,
@@ -17,15 +17,15 @@ import {
   type TeamConditional,
   wengineStatsChanged,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db'
+import type { Calculator } from '@zenless-companion/zzz/formula'
 import type {
   BuildSolver,
   BuildSolverArgs,
   LimitCheck,
   TargetFrame,
-} from '@genshin-optimizer/zzz/solver'
-import { assetMissing, reloadTimeout } from '@genshin-optimizer/zzz/util'
+} from '@zenless-companion/zzz/solver'
+import { assetMissing, reloadTimeout } from '@zenless-companion/zzz/util'
 
 /**
  * What a running Search can be stopped by, other than Cancel. When one edit

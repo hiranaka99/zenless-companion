@@ -1,5 +1,5 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+import { valueString } from '@zenless-companion/common/util'
+import type { Tag } from '@zenless-companion/zzz/formula'
 
 /**
  * How the damage tooltip prints a value:

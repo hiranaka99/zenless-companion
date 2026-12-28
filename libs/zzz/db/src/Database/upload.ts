@@ -1,15 +1,15 @@
-import { deepFreeze, shallowCompareObj } from '@genshin-optimizer/common/util'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
+import { deepFreeze, shallowCompareObj } from '@zenless-companion/common/util'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
 import type {
   ICharacter,
   IDisc,
   IWengine,
   RejectReason,
-} from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/schema'
 import {
   keyRejectReasons,
   parseUploadedDisc,
-} from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/schema'
 import type {
   ICachedDisc,
   ICachedWengine,

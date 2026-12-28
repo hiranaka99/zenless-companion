@@ -1,23 +1,23 @@
-import { statValueString } from '@genshin-optimizer/common/util'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
+import { visuallyHidden } from '@mui/utils'
+import { statValueString } from '@zenless-companion/common/util'
+import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
   wenginePhaseIcon,
   wengineThumbnail,
-} from '@genshin-optimizer/zzz/assets/wengines'
+} from '@zenless-companion/zzz/assets/wengines'
 import type {
   LocationKey,
   SpecialtyKey,
   StatKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { ambiguousLevel, rarityColor } from '@genshin-optimizer/zzz/consts'
-import type { ICachedWengine } from '@genshin-optimizer/zzz/db'
-import { useDatabaseContext, useWengine } from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/consts'
+import { ambiguousLevel, rarityColor } from '@zenless-companion/zzz/consts'
+import type { ICachedWengine } from '@zenless-companion/zzz/db'
+import { useDatabaseContext, useWengine } from '@zenless-companion/zzz/db-ui'
 import {
   getWengineStat,
   getWengineStats,
-} from '@genshin-optimizer/zzz/stats/wengine'
-import { visuallyHidden } from '@mui/utils'
+} from '@zenless-companion/zzz/stats/wengine'
 import { memo } from 'react'
 import { StatDisplay } from '../Character/StatDisplay'
 import { InventoryActions } from '../Components/InventoryActions'

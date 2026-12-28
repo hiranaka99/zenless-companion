@@ -5,7 +5,7 @@
   "projectType": "library",
   "targets": {
     "gen-file": {
-      "executor": "@genshin-optimizer/zzz/stats:gen-stats",
+      "executor": "@zenless-companion/zzz/stats:gen-stats",
       "outputs": [
         "{projectRoot}/Data/**/*",
         "{projectRoot}/src/bangbooStat_gen.json",

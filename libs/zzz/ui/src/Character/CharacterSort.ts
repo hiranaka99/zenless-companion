@@ -1,7 +1,7 @@
-import type { SortConfigs } from '@genshin-optimizer/common/util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+import type { SortConfigs } from '@zenless-companion/common/util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { ZzzDatabase } from '@zenless-companion/zzz/db'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 
 const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
 export type CharacterSortKey = (typeof characterSortKeys)[number]

@@ -1,7 +1,7 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import type { DiscSetKey } from '@genshin-optimizer/zzz/consts'
-import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
+import { objKeyMap } from '@zenless-companion/common/util'
+import type { DiscSetKey } from '@zenless-companion/zzz/consts'
+import { allDiscSetKeys, allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 

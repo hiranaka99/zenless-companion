@@ -1,17 +1,17 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import {
   DBLocalStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   compressToB64Gzip,
   unzipFromB64Gzip,
-} from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/util'
 import {
   allDiscSetKeys,
   allDiscSubStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import { isUntouched, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/consts'
+import { isUntouched, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { afterEach, expect, it, vi } from 'vitest'
 import { renderOptimize } from './optimizeTestUtils'
 import {

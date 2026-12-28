@@ -1,4 +1,4 @@
-import { conditionalEntries } from '@genshin-optimizer/zzz/formula'
+import { conditionalEntries } from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import {
   renderSheet,

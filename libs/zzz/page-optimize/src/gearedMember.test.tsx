@@ -1,34 +1,3 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap, valueString } from '@genshin-optimizer/common/util'
-import {
-  allDiscSlotKeys,
-  type CharacterKey,
-  type DiscMainStatKey,
-  type DiscSetKey,
-  type DiscSlotKey,
-  discSlotToMainStatKeys,
-  type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  type BuildGear,
-  type FormulaRef,
-  initialWengine,
-  type TargetHit,
-  ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import {
-  DatabaseContext,
-  useCharacter,
-  useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import { own, Read } from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import type { ISubstat } from '@genshin-optimizer/zzz/schema'
-import { createBuildSolver } from '@genshin-optimizer/zzz/solver'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { GearMoveProvider } from '@genshin-optimizer/zzz/ui/gear-move'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -38,6 +7,37 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap, valueString } from '@zenless-companion/common/util'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+  type DiscMainStatKey,
+  type DiscSetKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
+  type WengineKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  type BuildGear,
+  type FormulaRef,
+  initialWengine,
+  type TargetHit,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import {
+  DatabaseContext,
+  useCharacter,
+  useTeam,
+} from '@zenless-companion/zzz/db-ui'
+import { own, Read } from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import type { ISubstat } from '@zenless-companion/zzz/schema'
+import { createBuildSolver } from '@zenless-companion/zzz/solver'
+import { theme } from '@zenless-companion/zzz/theme'
+import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { Suspense, useRef, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -1,4 +1,4 @@
-import * as NotesFromTheChained from '@genshin-optimizer/zzz/formula/meta/disc/NotesFromTheChained'
+import * as NotesFromTheChained from '@zenless-companion/zzz/formula/meta/disc/NotesFromTheChained'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

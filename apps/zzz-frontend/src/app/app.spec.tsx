@@ -1,17 +1,3 @@
-import {
-  createTestDBStorage,
-  DBLocalStorage,
-} from '@genshin-optimizer/common/database'
-import { importZOOD, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { DatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { Translate } from '@genshin-optimizer/zzz/i18n/translate'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import {
-  CharacterEditorDialog,
-  CharacterSingleSelectionModal,
-} from '@genshin-optimizer/zzz/ui/character'
-import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine'
 import { Dialog, Modal, ThemeProvider } from '@mui/material'
 import {
   act,
@@ -21,6 +7,20 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  createTestDBStorage,
+  DBLocalStorage,
+} from '@zenless-companion/common/database'
+import { importZOOD, ZzzDatabase } from '@zenless-companion/zzz/db'
+import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import { theme } from '@zenless-companion/zzz/theme'
+import {
+  CharacterEditorDialog,
+  CharacterSingleSelectionModal,
+} from '@zenless-companion/zzz/ui/character'
+import { WengineSelectionModal } from '@zenless-companion/zzz/ui/wengine'
 import { createInstance } from 'i18next'
 import {
   type ComponentType,
@@ -50,7 +50,7 @@ async function openApp(
 ) {
   vi.resetModules()
   for (const name of ['discs', 'wengines', 'settings'])
-    vi.doMock(`@genshin-optimizer/zzz/page-${name}`, () => ({
+    vi.doMock(`@zenless-companion/zzz/page-${name}`, () => ({
       default: loadPage(name),
     }))
   const { default: App } = (await import('./App.js')) as unknown as {
@@ -468,7 +468,7 @@ describe('App', () => {
       const reload = stubReload()
       const app = await openApp('discs', () => () => 'The discs page')
       await screen.findByText('The discs page')
-      const { assetMissing } = await import('@genshin-optimizer/zzz/util')
+      const { assetMissing } = await import('@zenless-companion/zzz/util')
       expect(assetMissing()).toBe(true)
       expect(reload).toHaveBeenCalledOnce()
       // Reloading fires pagehide; the worker reload attempt must still be remembered.
@@ -818,7 +818,7 @@ describe('App', () => {
         throw new Error('Broken inventory')
       })
       const message = await screen.findByRole('alert')
-      const { ZzzDatabase } = await import('@genshin-optimizer/zzz/db')
+      const { ZzzDatabase } = await import('@zenless-companion/zzz/db')
       vi.spyOn(ZzzDatabase.prototype, 'exportZOOD').mockImplementation(() => {
         throw new Error('Broken inventory')
       })
@@ -965,7 +965,7 @@ describe('App', () => {
     // slow import can't pass for a blank page.
     const openOptimize = async () => {
       await act(async () => {
-        await import('@genshin-optimizer/zzz/page-optimize')
+        await import('@zenless-companion/zzz/page-optimize')
         location.hash = '#/optimize/Anby'
       })
       const tab = { name: 'Optimize & Builds' }
@@ -977,7 +977,7 @@ describe('App', () => {
     // Picking an Agent would add them to the roster of this tab only.
     const openChoice = async () => {
       await act(async () => {
-        await import('@genshin-optimizer/zzz/page-optimize')
+        await import('@zenless-companion/zzz/page-optimize')
       })
       openPage('optimize')
       await settleImports()
@@ -990,7 +990,7 @@ describe('App', () => {
     }
     const openEditor = async () => {
       await act(async () => {
-        await import('@genshin-optimizer/zzz/formula-ui/roster-editor')
+        await import('@zenless-companion/zzz/formula-ui/roster-editor')
         location.hash = '#/characters/Anby'
       })
       await settleImports()

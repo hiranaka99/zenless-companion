@@ -1,4 +1,4 @@
-import { type EnemyPreset, enemyPresetSchema } from '@genshin-optimizer/zzz/db'
+import { type EnemyPreset, enemyPresetSchema } from '@zenless-companion/zzz/db'
 
 // For this device, whichever slot is open. Without the prefix of saved data
 // ("zzz_"), so no slot, backup, upload or download of stored data has it.

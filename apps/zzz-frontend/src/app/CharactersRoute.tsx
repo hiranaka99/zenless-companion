@@ -1,4 +1,4 @@
-import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
+import { CharacterLoading } from '@zenless-companion/zzz/ui/character-loading'
 import { Suspense } from 'react'
 import { lazyPage } from './pages'
 

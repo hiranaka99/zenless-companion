@@ -1,4 +1,4 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
 import {
   cmpGE,
   cmpGT,
@@ -6,9 +6,9 @@ import {
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Hugo'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Hugo'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,

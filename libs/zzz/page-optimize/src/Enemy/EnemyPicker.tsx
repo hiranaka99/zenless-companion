@@ -1,5 +1,3 @@
-import { useEnemies } from '@genshin-optimizer/zzz/db-ui'
-import type { EnemyChoice } from '@genshin-optimizer/zzz/stats/enemies'
 import {
   Button,
   DialogContent,
@@ -7,6 +5,8 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import { useEnemies } from '@zenless-companion/zzz/db-ui'
+import type { EnemyChoice } from '@zenless-companion/zzz/stats/enemies'
 import { useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { PickerDialog } from '../PickerDialog'

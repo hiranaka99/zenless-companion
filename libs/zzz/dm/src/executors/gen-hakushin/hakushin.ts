@@ -1,8 +1,8 @@
 import {
   fetchJsonFromUrl,
   formatAndWriteFiles,
-} from '@genshin-optimizer/common/pipeline'
-import { objKeyValMap, objMap } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/pipeline'
+import { objKeyValMap, objMap } from '@zenless-companion/common/util'
 import { HAKUSHIN_PATH } from '../../consts'
 
 const URL_BASE = 'https://static.nanoka.cc/zzz/'

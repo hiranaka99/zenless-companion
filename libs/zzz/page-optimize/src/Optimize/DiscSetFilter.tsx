@@ -1,14 +1,14 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { toggleArr } from '@genshin-optimizer/common/util'
-import { discDefIcon } from '@genshin-optimizer/zzz/assets/discs'
-import type { DiscSetKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import { allDiscSetKeys, allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import { Box, Button, Stack, TextField, Typography } from '@mui/material'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { toggleArr } from '@zenless-companion/common/util'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import type { DiscSetKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
+import { allDiscSetKeys, allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   OptConfigContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
-import { Box, Button, Stack, TextField, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { memo, useCallback, useContext, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EquipmentFilterToggle } from './EquipmentFilterControls'

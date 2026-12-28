@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { describe, expect, it } from 'vitest'
 import { listedTargetValue } from './listedTargetValue'
 import { type SquadMember, squadCalculator } from './testSquad'

@@ -1,12 +1,12 @@
-import { createTestDBStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
+import { createTestDBStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
   useDiscEditorSnackbar,
-} from '@genshin-optimizer/zzz/ui/disc-editor'
+} from '@zenless-companion/zzz/ui/disc-editor'
 // The editor imports its body on demand. Load it before the tests start.
-import '@genshin-optimizer/zzz/ui/disc-editor-body'
+import '@zenless-companion/zzz/ui/disc-editor-body'
 import {
   act,
   fireEvent,

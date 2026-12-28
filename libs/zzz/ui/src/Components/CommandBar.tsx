@@ -1,4 +1,3 @@
-import { publishHeight } from '@genshin-optimizer/common/ui'
 import CloseIcon from '@mui/icons-material/Close'
 import ReplayIcon from '@mui/icons-material/Replay'
 import SearchIcon from '@mui/icons-material/Search'
@@ -17,6 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import { visuallyHidden } from '@mui/utils'
+import { publishHeight } from '@zenless-companion/common/ui'
 import type { ReactNode, Ref } from 'react'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'

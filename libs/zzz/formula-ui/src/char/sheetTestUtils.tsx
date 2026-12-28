@@ -1,16 +1,16 @@
-import { CalcContext, TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { CondValue } from '@genshin-optimizer/game-opt/sheet-ui'
+import { ThemeProvider } from '@mui/material'
+import { type RenderResult, render } from '@testing-library/react'
+import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { CondValue } from '@zenless-companion/game-opt/sheet-ui'
 import {
   ConditionalValuesContext,
   DocumentDisplay,
   SetConditionalContext,
   type SetConditionalFunc,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { Calculator } from '@genshin-optimizer/zzz/formula'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { type RenderResult, render } from '@testing-library/react'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { Calculator } from '@zenless-companion/zzz/formula'
+import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { beforeAll } from 'vitest'
 import {

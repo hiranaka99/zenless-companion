@@ -1,7 +1,7 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import { randomDevDisc } from '@genshin-optimizer/zzz/db/devData'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { randomDevDisc } from '@zenless-companion/zzz/db/devData'
 
 /** The same random discs in every run, so that the benchmarks compare. */
 export function inventory(size: number) {

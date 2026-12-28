@@ -1,4 +1,4 @@
-import type { MilestoneKey, WengineKey } from '@genshin-optimizer/zzz/consts'
+import type { MilestoneKey, WengineKey } from '@zenless-companion/zzz/consts'
 import type { AllStats } from './allStats'
 import { wengine } from './wengineStat_gen.json'
 

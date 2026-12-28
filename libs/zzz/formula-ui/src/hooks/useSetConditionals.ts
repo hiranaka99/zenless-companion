@@ -1,15 +1,15 @@
-import type { CondValue } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { TeamConditional } from '@genshin-optimizer/zzz/db'
+import type { CondValue } from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { TeamConditional } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useTargetSetting,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   getConditional,
   isMember,
   isSheet,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { createContext, useCallback, useContext } from 'react'
 
 function validConditional(row: CondValue): row is TeamConditional {

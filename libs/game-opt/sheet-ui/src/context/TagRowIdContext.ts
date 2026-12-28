@@ -1,4 +1,4 @@
-import type { Tag } from '@genshin-optimizer/game-opt/engine'
+import type { Tag } from '@zenless-companion/game-opt/engine'
 import { createContext } from 'react'
 
 /** Stable row identity for selectors shared by a whole sheet. */

@@ -1,18 +1,18 @@
-import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   FormulaTextCacheContext,
   SheetStructureContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   CharacterContext,
   OptConfigContext,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   ResolvedOptTargetContext,
   TeamEntriesContext,
   useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import { Activity, memo, type ReactNode, useContext } from 'react'
 
 /** Activity disconnects subscriptions but can still prerender hidden children.

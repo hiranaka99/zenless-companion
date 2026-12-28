@@ -1,4 +1,4 @@
-import type { LocationKey } from '@genshin-optimizer/zzz/consts'
+import type { LocationKey } from '@zenless-companion/zzz/consts'
 import {
   type Equipment,
   type GearSlot,
@@ -6,13 +6,13 @@ import {
   occupant,
   slotOf,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
   useInventoryLocked,
   useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
-import type { IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/db-ui'
+import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import { useCallback, useEffect, useState } from 'react'
 
 export type GearKind = 'discs' | 'wengines'

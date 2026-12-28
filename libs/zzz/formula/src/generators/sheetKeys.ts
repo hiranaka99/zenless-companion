@@ -3,7 +3,7 @@ import {
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { commonSheets } from '../data/util/listing'
 
 export const sheetKeys = {

@@ -1,6 +1,6 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
 import UpgradeIcon from '@mui/icons-material/Upgrade'
 import { Box, Button, LinearProgress, Typography } from '@mui/material'
+import { useBoolState } from '@zenless-companion/common/react-util'
 import { lazy, Suspense, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 

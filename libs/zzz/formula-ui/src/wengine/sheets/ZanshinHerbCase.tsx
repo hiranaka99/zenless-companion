@@ -1,5 +1,5 @@
-import * as ZanshinHerbCase from '@genshin-optimizer/zzz/formula/meta/wengine/ZanshinHerbCase'
-import dm from '@genshin-optimizer/zzz/stats/wengine/ZanshinHerbCase'
+import * as ZanshinHerbCase from '@zenless-companion/zzz/formula/meta/wengine/ZanshinHerbCase'
+import dm from '@zenless-companion/zzz/stats/wengine/ZanshinHerbCase'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

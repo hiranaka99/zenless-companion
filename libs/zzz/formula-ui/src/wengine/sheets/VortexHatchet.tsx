@@ -1,5 +1,5 @@
-import * as VortexHatchet from '@genshin-optimizer/zzz/formula/meta/wengine/VortexHatchet'
-import dm from '@genshin-optimizer/zzz/stats/wengine/VortexHatchet'
+import * as VortexHatchet from '@zenless-companion/zzz/formula/meta/wengine/VortexHatchet'
+import dm from '@zenless-companion/zzz/stats/wengine/VortexHatchet'
 import { cooldownField, durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

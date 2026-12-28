@@ -1,5 +1,5 @@
-import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import type { DiscRarityKey } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { describe, expect, test } from 'vitest'
 import { remainingRolls, scoreRolls } from './discRolls'
 

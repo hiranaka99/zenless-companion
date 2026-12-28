@@ -5,14 +5,14 @@ import {
   isTagField,
   type TagField,
   type UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import {
   createTagMap,
   formulaCatalog,
   isFormulaSheet,
-} from '@genshin-optimizer/zzz/formula'
-import * as anomalyMeta from '@genshin-optimizer/zzz/formula/meta/common/anomaly'
+} from '@zenless-companion/zzz/formula'
+import * as anomalyMeta from '@zenless-companion/zzz/formula/meta/common/anomaly'
 import {
   bangbooUiSheets,
   charSheets,

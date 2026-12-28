@@ -1,22 +1,3 @@
-import {
-  createTestSandboxStorage,
-  DBLocalStorage,
-} from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import {
-  allDiscSlotKeys,
-  type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import {
-  type DatabaseContextObj,
-  DatabaseProvider,
-  useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { agentInAddress } from '@genshin-optimizer/zzz/util'
 import { ThemeProvider } from '@mui/material'
 import {
   act,
@@ -28,6 +9,25 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import {
+  createTestSandboxStorage,
+  DBLocalStorage,
+} from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+} from '@zenless-companion/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import {
+  type DatabaseContextObj,
+  DatabaseProvider,
+  useDatabaseContext,
+} from '@zenless-companion/zzz/db-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import PageOptimize from '@zenless-companion/zzz/page-optimize'
+import { theme } from '@zenless-companion/zzz/theme'
+import { agentInAddress } from '@zenless-companion/zzz/util'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
@@ -40,7 +40,7 @@ import { stubPhone } from './stubPhone'
 // The first import compiles the page. On a busy machine that takes long.
 beforeAll(async () => {
   i18n.addResourceBundle('en', 'charNames_gen', charNames_gen)
-  await import('@genshin-optimizer/zzz/page-characters')
+  await import('@zenless-companion/zzz/page-characters')
 }, 120000)
 
 beforeEach(() => {

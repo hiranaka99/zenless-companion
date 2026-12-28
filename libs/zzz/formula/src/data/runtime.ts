@@ -1,8 +1,8 @@
-import { indexFormulas } from '@genshin-optimizer/game-opt/engine'
+import { indexFormulas } from '@zenless-companion/game-opt/engine'
 import type {
   RawTagMapKeys,
   TagMapSubsetValues,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
@@ -13,7 +13,7 @@ import {
   isDiscSetKey,
   isWengineKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { sheetLoader, teamSheetLoader } from '../sheetLoader'
 import common from './common'
 import { compileKeys } from './compile'

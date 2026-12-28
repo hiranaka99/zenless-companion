@@ -1,4 +1,4 @@
-import { readDiscPanel } from '@genshin-optimizer/zzz/disc-scanner'
+import { readDiscPanel } from '@zenless-companion/zzz/disc-scanner'
 
 /** Keep the same live video source for every tick of a capture session. */
 export function createFrameReader(stream: MediaStream, signal: AbortSignal) {

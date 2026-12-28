@@ -1,6 +1,7 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { valueString } from '@genshin-optimizer/common/util'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
+import { Box, CardContent, Typography } from '@mui/material'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { valueString } from '@zenless-companion/common/util'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import {
   OptTargetLabel,
   SetupOwnerTag,
@@ -10,8 +11,7 @@ import {
   useEquippedHitTotals,
   useEquippedOptTargetValue,
   useResolvedOptTarget,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Box, CardContent, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changeText } from './Optimize/BuildSummary'

@@ -4,8 +4,8 @@ import {
   findHistogramRange,
   histogramContAnalysis,
   lighterColor,
-} from '@genshin-optimizer/common/img-util'
-import { clamp } from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/img-util'
+import { clamp } from '@zenless-companion/common/util'
 import { cardFillColor, greyBorderColor } from './consts'
 
 type Canvas = OffscreenCanvas | HTMLCanvasElement

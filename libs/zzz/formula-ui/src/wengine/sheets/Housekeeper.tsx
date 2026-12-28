@@ -1,5 +1,5 @@
-import * as Housekeeper from '@genshin-optimizer/zzz/formula/meta/wengine/Housekeeper'
-import dm from '@genshin-optimizer/zzz/stats/wengine/Housekeeper'
+import * as Housekeeper from '@zenless-companion/zzz/formula/meta/wengine/Housekeeper'
+import dm from '@zenless-companion/zzz/stats/wengine/Housekeeper'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

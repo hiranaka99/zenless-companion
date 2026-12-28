@@ -1,4 +1,4 @@
-import * as BunnyInWonderland from '@genshin-optimizer/zzz/formula/meta/disc/BunnyInWonderland'
+import * as BunnyInWonderland from '@zenless-companion/zzz/formula/meta/disc/BunnyInWonderland'
 import { fieldForBuff, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

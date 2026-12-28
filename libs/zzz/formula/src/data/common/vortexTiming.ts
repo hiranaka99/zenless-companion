@@ -5,14 +5,14 @@ import {
   type NumNode,
   prod,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import burnice from '@genshin-optimizer/zzz/stats/char/team/Burnice'
-import jane from '@genshin-optimizer/zzz/stats/char/team/Jane'
-import kafka from '@genshin-optimizer/zzz/stats/char/team/Kafka'
-import phoenix from '@genshin-optimizer/zzz/stats/char/team/Phoenix'
-import promeia from '@genshin-optimizer/zzz/stats/char/team/Promeia'
-import rina from '@genshin-optimizer/zzz/stats/char/team/Rina'
-import roxy from '@genshin-optimizer/zzz/stats/char/team/Roxy'
+} from '@zenless-companion/pando/engine'
+import burnice from '@zenless-companion/zzz/stats/char/team/Burnice'
+import jane from '@zenless-companion/zzz/stats/char/team/Jane'
+import kafka from '@zenless-companion/zzz/stats/char/team/Kafka'
+import phoenix from '@zenless-companion/zzz/stats/char/team/Phoenix'
+import promeia from '@zenless-companion/zzz/stats/char/team/Promeia'
+import rina from '@zenless-companion/zzz/stats/char/team/Rina'
+import roxy from '@zenless-companion/zzz/stats/char/team/Roxy'
 import { gnawed } from '../char/janeConditionals'
 import {
   allBoolConditionals,

@@ -1,13 +1,13 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
 import {
   cmpGE,
   max,
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Nekomata'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Nekomata'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,

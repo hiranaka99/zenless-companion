@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
 import { Box, FormControlLabel, Typography } from '@mui/material'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useTranslation } from 'react-i18next'
 import { MindscapesSwitch, ZCard } from '../Components'
 import { MindscapeTooltip } from '../GameTooltip'

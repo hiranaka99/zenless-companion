@@ -1,7 +1,10 @@
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
-import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
-import { CompareCalcContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import type { BuildGear } from '@genshin-optimizer/zzz/db'
+import ExpandLessIcon from '@mui/icons-material/ExpandLess'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import { Box, Button, Stack, Typography } from '@mui/material'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
+import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
+import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
   BuildCalcProvider,
   CharStatsDisplay,
@@ -10,11 +13,8 @@ import {
   TagTitle,
   useResolvedOptTarget,
   useZzzCalcContext,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { EquipGrid } from '@genshin-optimizer/zzz/ui/character'
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Box, Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
+import { EquipGrid } from '@zenless-companion/zzz/ui/character'
 import { memo, startTransition, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'

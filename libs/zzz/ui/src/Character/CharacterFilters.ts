@@ -2,7 +2,7 @@ import {
   handleMultiSelect,
   objKeyMap,
   sortFunction,
-} from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -12,9 +12,9 @@ import {
   type CharacterKey,
   type CharacterRarityKey,
   type SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
-import { useDatabaseContext } from '@genshin-optimizer/zzz/db-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/consts'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { type RefObject, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components/CommandBar'

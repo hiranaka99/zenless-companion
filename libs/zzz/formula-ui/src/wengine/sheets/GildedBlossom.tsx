@@ -1,4 +1,4 @@
-import * as GildedBlossom from '@genshin-optimizer/zzz/formula/meta/wengine/GildedBlossom'
+import * as GildedBlossom from '@zenless-companion/zzz/formula/meta/wengine/GildedBlossom'
 import { fieldForBuff } from '../../util'
 import { wengineSheet } from '../components'
 

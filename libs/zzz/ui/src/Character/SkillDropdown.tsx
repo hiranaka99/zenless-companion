@@ -1,16 +1,16 @@
-import { DropdownButton, ImgIcon } from '@genshin-optimizer/common/ui'
-import { range } from '@genshin-optimizer/common/util'
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
+import { MenuItem } from '@mui/material'
+import { DropdownButton, ImgIcon } from '@zenless-companion/common/ui'
+import { range } from '@zenless-companion/common/util'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import {
   coreByLevel,
   type SkillKey,
   skillByLevel,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   useCharacterContext,
   useDatabaseContext,
-} from '@genshin-optimizer/zzz/db-ui'
-import { MenuItem } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
 import { useTranslation } from 'react-i18next'
 import { CoreTooltip, SkillTooltip } from '../GameTooltip'
 

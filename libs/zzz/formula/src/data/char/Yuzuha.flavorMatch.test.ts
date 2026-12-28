@@ -1,10 +1,10 @@
-import { detach, read } from '@genshin-optimizer/pando/engine'
+import { detach, read } from '@zenless-companion/pando/engine'
 import {
   type AttributeAnomalyKey,
   type AttributeKey,
   allAttributeKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { toTag, validateFormulaRef } from '../..'
 import {

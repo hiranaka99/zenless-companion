@@ -1,4 +1,4 @@
-import type { Document, Field } from '@genshin-optimizer/game-opt/sheet-ui'
+import type { Document, Field } from '@zenless-companion/game-opt/sheet-ui'
 import { describe, expect, it } from 'vitest'
 import { mindscapeLevels } from '../char/consts'
 import {

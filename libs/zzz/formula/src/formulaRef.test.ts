@@ -1,8 +1,8 @@
-import { allCharacterKeys } from '@genshin-optimizer/zzz/consts'
+import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   toTag,
   validateFormulaRef,
-} from '@genshin-optimizer/zzz/formula/validation'
+} from '@zenless-companion/zzz/formula/validation'
 import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
 import {

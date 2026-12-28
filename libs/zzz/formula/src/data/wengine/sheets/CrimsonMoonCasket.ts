@@ -1,13 +1,13 @@
-import { stackToken } from '@genshin-optimizer/game-opt/engine'
+import { stackToken } from '@zenless-companion/game-opt/engine'
 import {
   cmpEq,
   cmpNE,
   prod,
   subscript,
   sum,
-} from '@genshin-optimizer/pando/engine'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/wengine/CrimsonMoonCasket'
+} from '@zenless-companion/pando/engine'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
+import dm from '@zenless-companion/zzz/stats/wengine/CrimsonMoonCasket'
 import {
   allBoolConditionals,
   notOwnBuff,

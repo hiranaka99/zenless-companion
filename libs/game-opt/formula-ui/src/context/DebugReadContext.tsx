@@ -1,6 +1,6 @@
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import type { Tag } from '@genshin-optimizer/game-opt/engine'
-import type { BaseRead } from '@genshin-optimizer/pando/engine'
+import { shouldShowDevComponents } from '@zenless-companion/common/util'
+import type { Tag } from '@zenless-companion/game-opt/engine'
+import type { BaseRead } from '@zenless-companion/pando/engine'
 import { createContext, useCallback, useContext } from 'react'
 import { TagContext } from './TagContext'
 

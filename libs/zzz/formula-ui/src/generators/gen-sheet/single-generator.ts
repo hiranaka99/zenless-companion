@@ -1,10 +1,10 @@
-import { isIn } from '@genshin-optimizer/common/util'
+import type { Tree } from '@nx/devkit'
+import { isIn } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   allDiscSetKeys,
   allWengineKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { Tree } from '@nx/devkit'
+} from '@zenless-companion/zzz/consts'
 import genDiscIndex from './genDiscIndex'
 import genSheet from './genSheet'
 import type { GenSheetGeneratorSchema } from './schema'

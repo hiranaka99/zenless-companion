@@ -1,14 +1,14 @@
-import type { Document } from '@genshin-optimizer/game-opt/sheet-ui'
+import { Box, Stack } from '@mui/material'
+import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import {
   DocumentContent,
   DocumentGroupProvider,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { commonDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { allSkillKeys } from '@genshin-optimizer/zzz/consts'
-import { own } from '@genshin-optimizer/zzz/formula'
-import { ZCard } from '@genshin-optimizer/zzz/ui/card'
-import { Box, Stack } from '@mui/material'
+} from '@zenless-companion/game-opt/sheet-ui'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import { own } from '@zenless-companion/zzz/formula'
+import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { type ReactNode, useMemo } from 'react'
 import {
   useCharCatalogRows,

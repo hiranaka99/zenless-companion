@@ -3,13 +3,13 @@ import {
   zodFilteredArray,
   zodNumericLiteralWithDefault,
   zodReadableRows,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import {
   removeUndefinedFields,
   shallowCompareObj,
   validateValue,
-} from '@genshin-optimizer/common/util'
-import type { AttributeKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/util'
+import type { AttributeKey } from '@zenless-companion/zzz/consts'
 import {
   allAttributeKeys,
   allDiscSetKeys,
@@ -17,8 +17,8 @@ import {
   discMaxLevel,
   discSlotToMainStatKeys,
   wengineMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../..'
 import { DataManager } from '../DataManager'

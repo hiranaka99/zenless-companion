@@ -1,5 +1,5 @@
-import * as FlamemakerShaker from '@genshin-optimizer/zzz/formula/meta/wengine/FlamemakerShaker'
-import dm from '@genshin-optimizer/zzz/stats/wengine/FlamemakerShaker'
+import * as FlamemakerShaker from '@zenless-companion/zzz/formula/meta/wengine/FlamemakerShaker'
+import dm from '@zenless-companion/zzz/stats/wengine/FlamemakerShaker'
 import { cooldownField, durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

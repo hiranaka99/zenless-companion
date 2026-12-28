@@ -1,5 +1,5 @@
-import * as SharpenedStinger from '@genshin-optimizer/zzz/formula/meta/wengine/SharpenedStinger'
-import dm from '@genshin-optimizer/zzz/stats/wengine/SharpenedStinger'
+import * as SharpenedStinger from '@zenless-companion/zzz/formula/meta/wengine/SharpenedStinger'
+import dm from '@zenless-companion/zzz/stats/wengine/SharpenedStinger'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

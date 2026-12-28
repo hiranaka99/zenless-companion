@@ -1,11 +1,11 @@
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   type ICachedDisc,
   initialWengine,
   type ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import * as upgrades from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import * as upgrades from '@zenless-companion/zzz/formula-ui/upgrades'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import {
@@ -20,7 +20,7 @@ import {
 } from './optimizeTestUtils'
 
 // Only counts the calculations
-vi.mock('@genshin-optimizer/zzz/formula-ui/upgrades', async (original) => {
+vi.mock('@zenless-companion/zzz/formula-ui/upgrades', async (original) => {
   const module = await original<typeof upgrades>()
   return { ...module, tryChanges: vi.fn(module.tryChanges) }
 })

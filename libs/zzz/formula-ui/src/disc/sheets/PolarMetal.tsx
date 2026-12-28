@@ -1,4 +1,4 @@
-import * as PolarMetal from '@genshin-optimizer/zzz/formula/meta/disc/PolarMetal'
+import * as PolarMetal from '@zenless-companion/zzz/formula/meta/disc/PolarMetal'
 import { trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

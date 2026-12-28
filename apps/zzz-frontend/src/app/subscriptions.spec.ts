@@ -1,17 +1,17 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
+import { act, renderHook } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
 import {
   useDataEntryBase,
   useDataManagerEntries,
   useDataManagerKeys,
   useDataManagerSize,
   useDataManagerValues,
-} from '@genshin-optimizer/common/database-ui'
+} from '@zenless-companion/common/database-ui'
 import {
   importZOOD,
   initialWengine,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import { act, renderHook } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
 import { expect, it, vi } from 'vitest'
 
 it('observes complete collection snapshots after a bulk load and clear', () => {

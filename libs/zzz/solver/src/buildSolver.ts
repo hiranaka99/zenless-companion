@@ -1,8 +1,8 @@
-import { toPercent } from '@genshin-optimizer/common/util'
-import type { Progress } from '@genshin-optimizer/game-opt/solver'
-import { type StatFilter, StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
-import { calculatorForWengines } from '@genshin-optimizer/zzz/formula'
-import { stopWhileLoading } from '@genshin-optimizer/zzz/solver/backend'
+import { toPercent } from '@zenless-companion/common/util'
+import type { Progress } from '@zenless-companion/game-opt/solver'
+import { type StatFilter, StatFilterTagToTag } from '@zenless-companion/zzz/db'
+import { calculatorForWengines } from '@zenless-companion/zzz/formula'
+import { stopWhileLoading } from '@zenless-companion/zzz/solver/backend'
 import {
   createOptimizeRequest,
   type OptimizeRequestArgs,

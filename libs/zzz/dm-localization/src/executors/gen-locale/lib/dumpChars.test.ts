@@ -1,15 +1,15 @@
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { nameToKey } from '@genshin-optimizer/common/util'
+import { workspaceRoot } from '@nx/devkit'
+import { nameToKey } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   allSkillKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
-import { getCharactersDetailedJSONData } from '@genshin-optimizer/zzz/dm'
-import type { CharacterDatum } from '@genshin-optimizer/zzz/stats/character'
-import { workspaceRoot } from '@nx/devkit'
+} from '@zenless-companion/zzz/consts'
+import { getCharactersDetailedJSONData } from '@zenless-companion/zzz/dm'
+import type { CharacterDatum } from '@zenless-companion/zzz/stats/character'
 import { dumpChars } from './dumpChars'
 
 type Ability = { name: string; params: string[] }

@@ -1,7 +1,7 @@
 import type {
   BangbooKey,
   BangbooRarityKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 
 export const BangbooIdMap = {
   '54015': 'Snap',

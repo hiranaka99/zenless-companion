@@ -1,4 +1,4 @@
-import { objKeyMap } from '@genshin-optimizer/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
@@ -7,7 +7,7 @@ import {
   type DiscSlotKey,
   isDiscSetKey,
   isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type BangbooEffect,
   countStunned,
@@ -18,8 +18,8 @@ import {
   type TargetHit,
   type Team,
   type TeamConditional,
-} from '@genshin-optimizer/zzz/db'
-import { hasConditionals } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db'
+import { hasConditionals } from '@zenless-companion/zzz/formula'
 import type { TFunction } from 'i18next'
 
 /** Those that are on and still belong to someone in the squad. */

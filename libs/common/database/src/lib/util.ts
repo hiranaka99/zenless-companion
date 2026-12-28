@@ -1,4 +1,4 @@
-import { decodeBackupSync } from '@genshin-optimizer/common/util'
+import { decodeBackupSync } from '@zenless-companion/common/util'
 
 // Snapshot values are already single-line JSON. A JSON key list keeps their
 // order and lets us recover the exact strings without parsing every record.

@@ -1,18 +1,18 @@
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
-import late from '@genshin-optimizer/zzz/db/liveImport/examples/02-late-connection.json'
-import swap from '@genshin-optimizer/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
-import upgrade from '@genshin-optimizer/zzz/db/liveImport/examples/04-upgrade-and-progression.json'
-import removal from '@genshin-optimizer/zzz/db/liveImport/examples/05-confirmed-removal.json'
-import gap from '@genshin-optimizer/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
-import change from '@genshin-optimizer/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
-import tabs from '@genshin-optimizer/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
-import invalid from '@genshin-optimizer/zzz/db/liveImport/examples/09-invalid-messages.json'
-import account from '@genshin-optimizer/zzz/db/liveImport/examples/10-account-data.json'
+import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
+import late from '@zenless-companion/zzz/db/liveImport/examples/02-late-connection.json'
+import swap from '@zenless-companion/zzz/db/liveImport/examples/03-equipment-swap-and-unequip.json'
+import upgrade from '@zenless-companion/zzz/db/liveImport/examples/04-upgrade-and-progression.json'
+import removal from '@zenless-companion/zzz/db/liveImport/examples/05-confirmed-removal.json'
+import gap from '@zenless-companion/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
+import change from '@zenless-companion/zzz/db/liveImport/examples/07-new-login-and-account-switch.json'
+import tabs from '@zenless-companion/zzz/db/liveImport/examples/08-competing-tabs-and-handover.json'
+import invalid from '@zenless-companion/zzz/db/liveImport/examples/09-invalid-messages.json'
+import account from '@zenless-companion/zzz/db/liveImport/examples/10-account-data.json'
 import {
   connectLiveImport,
   type LiveImportState,
   type ReceivedAccountData,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   Fetcher,

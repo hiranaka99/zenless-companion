@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/char/NangongYu'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm from '@zenless-companion/zzz/stats/char/NangongYu'
 import { describe, expect, it } from 'vitest'
 import { ownBuff } from '../util'
 import { listedTargetNames, listedTargetValue } from './listedTargetValue'

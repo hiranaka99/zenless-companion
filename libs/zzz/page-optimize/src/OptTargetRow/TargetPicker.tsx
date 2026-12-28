@@ -1,11 +1,12 @@
-import { getUnitStr, valueString } from '@genshin-optimizer/common/util'
-import { isSkillKey } from '@genshin-optimizer/zzz/consts'
-import type { FormulaRef } from '@genshin-optimizer/zzz/db'
+import { Box, Select, Typography } from '@mui/material'
+import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { isSkillKey } from '@zenless-companion/zzz/consts'
+import type { FormulaRef } from '@zenless-companion/zzz/db'
 import {
   isDamageRef,
   recommendedTarget,
   sameFormula,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   AriaAbloomStatus,
   OrdinaryLuminizeStatus,
@@ -15,8 +16,7 @@ import {
   useSetupOwner,
   useTargetOptionLabel,
   useZzzCalcContext,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Box, Select, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {

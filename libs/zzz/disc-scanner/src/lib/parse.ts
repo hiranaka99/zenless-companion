@@ -1,5 +1,5 @@
-import { levenshteinDistance } from '@genshin-optimizer/common/util'
-import type { DiscRarityKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import { levenshteinDistance } from '@zenless-companion/common/util'
+import type { DiscRarityKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   allDiscMainStatKeys,
   allDiscRarityKeys,
@@ -8,8 +8,8 @@ import {
   type DiscSetKey,
   discMaxLevel,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
-import type { ISubstat } from '@genshin-optimizer/zzz/schema'
+} from '@zenless-companion/zzz/consts'
+import type { ISubstat } from '@zenless-companion/zzz/schema'
 import { statMapEngMap } from './enStringMap'
 
 function findSubstatKey(text: string, isPercent: boolean) {

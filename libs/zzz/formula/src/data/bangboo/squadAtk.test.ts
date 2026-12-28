@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import biggestFan from '@genshin-optimizer/zzz/stats/bangboo/BiggestFan'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import biggestFan from '@zenless-companion/zzz/stats/bangboo/BiggestFan'
 import { bangbooReach, conditionalEntries, own } from '../..'
 import type { SquadMember } from '../char/testSquad'
 import { ownBuff } from '../util'

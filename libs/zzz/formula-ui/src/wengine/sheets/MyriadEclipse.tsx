@@ -1,5 +1,5 @@
-import * as MyriadEclipse from '@genshin-optimizer/zzz/formula/meta/wengine/MyriadEclipse'
-import dm from '@genshin-optimizer/zzz/stats/wengine/MyriadEclipse'
+import * as MyriadEclipse from '@zenless-companion/zzz/formula/meta/wengine/MyriadEclipse'
+import dm from '@zenless-companion/zzz/stats/wengine/MyriadEclipse'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

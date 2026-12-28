@@ -2,7 +2,7 @@ import {
   allCharacterKeys,
   allDiscSetKeys,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import { getRecommendedDiscs } from '../../recommendedDiscs'
 import { extractRecommendedDiscs } from './src/recommendedDiscs'
 

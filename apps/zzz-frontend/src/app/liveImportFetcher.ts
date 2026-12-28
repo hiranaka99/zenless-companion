@@ -1,4 +1,4 @@
-import initial from '@genshin-optimizer/zzz/db/liveImport/examples/01-initial-connection.json'
+import initial from '@zenless-companion/zzz/db/liveImport/examples/01-initial-connection.json'
 import { onTestFinished, vi } from 'vitest'
 
 export class Fetcher {

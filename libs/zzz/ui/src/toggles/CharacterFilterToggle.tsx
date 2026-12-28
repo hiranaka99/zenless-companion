@@ -1,20 +1,3 @@
-import { ImgIcon, SolidColoredToggleButton } from '@genshin-optimizer/common/ui'
-import { handleMultiSelect } from '@genshin-optimizer/common/util'
-import {
-  rarityDefIcon,
-  specialtyDefIcon,
-} from '@genshin-optimizer/zzz/assets/common'
-import type {
-  AttributeKey,
-  CharacterRarityKey,
-  SpecialtyKey,
-} from '@genshin-optimizer/zzz/consts'
-import {
-  allAttributeKeys,
-  allCharacterRarityKeys,
-  allSpecialtyKeys,
-} from '@genshin-optimizer/zzz/consts'
-import { ElementIcon } from '@genshin-optimizer/zzz/svgicons/element'
 import {
   Box,
   Chip,
@@ -24,6 +7,23 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import { ImgIcon, SolidColoredToggleButton } from '@zenless-companion/common/ui'
+import { handleMultiSelect } from '@zenless-companion/common/util'
+import {
+  rarityDefIcon,
+  specialtyDefIcon,
+} from '@zenless-companion/zzz/assets/common'
+import type {
+  AttributeKey,
+  CharacterRarityKey,
+  SpecialtyKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  allAttributeKeys,
+  allCharacterRarityKeys,
+  allSpecialtyKeys,
+} from '@zenless-companion/zzz/consts'
+import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterDrawerButton } from '../Components/CommandBar'

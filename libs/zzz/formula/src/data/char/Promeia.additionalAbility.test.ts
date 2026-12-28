@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { defGain } from '../directIgnore/testIgnoreTable'
 import { listedTargetValue } from './listedTargetValue'
 import { squadCalculator } from './testSquad'

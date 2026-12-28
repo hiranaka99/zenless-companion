@@ -3,7 +3,7 @@ import {
   type DBStorage,
   loadJsonOrB64GzipFromStorage,
   SandboxStorage,
-} from '@genshin-optimizer/common/database'
+} from '@zenless-companion/common/database'
 import { isOutdated } from '../outdated'
 import { revisionKey, slotBackupKey } from '../slotKeys'
 import { restoreEntry } from '../storageWrites'

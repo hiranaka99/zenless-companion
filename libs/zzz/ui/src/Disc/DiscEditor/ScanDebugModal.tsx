@@ -1,6 +1,6 @@
-import { useBoolState } from '@genshin-optimizer/common/react-util'
-import { CardThemed, ModalWrapper } from '@genshin-optimizer/common/ui'
 import { Box, Button, CardContent, Stack, Typography } from '@mui/material'
+import { useBoolState } from '@zenless-companion/common/react-util'
+import { CardThemed, ModalWrapper } from '@zenless-companion/common/ui'
 
 export function ScanDebugModal({ imgs }: { imgs: Record<string, string> }) {
   const [show, onOpen, onClose] = useBoolState()

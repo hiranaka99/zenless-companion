@@ -1,4 +1,4 @@
-import * as CloudcleaveRadiance from '@genshin-optimizer/zzz/formula/meta/wengine/CloudcleaveRadiance'
+import * as CloudcleaveRadiance from '@zenless-companion/zzz/formula/meta/wengine/CloudcleaveRadiance'
 import { fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

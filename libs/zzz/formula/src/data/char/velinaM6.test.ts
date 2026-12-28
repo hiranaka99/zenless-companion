@@ -1,4 +1,4 @@
-import { read } from '@genshin-optimizer/pando/engine'
+import { read } from '@zenless-companion/pando/engine'
 import { expect, it } from 'vitest'
 import { conditionalEntries, own } from '../..'
 import { Phoenix, Roxy, Velina } from '../../meta'

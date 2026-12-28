@@ -3,14 +3,14 @@ import {
   isMultiTagField,
   isTagField,
   type UISheetElement,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   isBangbooKey,
   isDiscSetKey,
   isWengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { Sheet } from '@genshin-optimizer/zzz/formula'
-import { isMember } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/consts'
+import type { Sheet } from '@zenless-companion/zzz/formula'
+import { isMember } from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
 import { isSkillAbilityTextDocument } from './char/sheetDocuments'
 import { fieldsFromDocument } from './teammate/teamBuffDocuments'

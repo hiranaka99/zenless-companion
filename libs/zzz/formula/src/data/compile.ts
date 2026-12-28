@@ -1,8 +1,8 @@
-import { usedNames, usedQ } from '@genshin-optimizer/game-opt/engine'
+import { usedNames, usedQ } from '@zenless-companion/game-opt/engine'
 import {
   compileTagMapKeys,
   type RawTagMapKeys,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import { fixedTags, queryTypes } from './util'
 
 // The two registries grow in insertion order as lazy sheets are imported.

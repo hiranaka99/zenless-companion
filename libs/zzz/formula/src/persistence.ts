@@ -1,4 +1,4 @@
-import { isIn } from '@genshin-optimizer/common/util'
+import { isIn } from '@zenless-companion/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -6,11 +6,11 @@ import {
   allWengineKeys,
   type CharacterKey,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type { DamageType } from './data/util'
 import { isDmgQ } from './formulaMeta'
 
-export { isCharacterKey as isMember } from '@genshin-optimizer/zzz/consts'
+export { isCharacterKey as isMember } from '@zenless-companion/zzz/consts'
 export { remielleSpecialSources } from './data/char/remielleSpecialSources'
 
 /** Catalog/DB namespace for listing stats. Not a Pando sheet. */

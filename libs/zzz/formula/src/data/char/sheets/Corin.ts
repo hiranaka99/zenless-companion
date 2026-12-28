@@ -4,10 +4,10 @@ import {
   subscript,
   sum,
   sumfrac,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import dm, { data_gen } from '@genshin-optimizer/zzz/stats/char/Corin'
-import type { SkillParam } from '@genshin-optimizer/zzz/stats/character'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Corin'
+import type { SkillParam } from '@zenless-companion/zzz/stats/character'
 import { isStunned } from '../../common/enemy'
 import {
   allBoolConditionals,

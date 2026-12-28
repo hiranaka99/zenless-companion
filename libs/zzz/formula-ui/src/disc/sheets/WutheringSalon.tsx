@@ -1,4 +1,4 @@
-import * as WutheringSalon from '@genshin-optimizer/zzz/formula/meta/disc/WutheringSalon'
+import * as WutheringSalon from '@zenless-companion/zzz/formula/meta/disc/WutheringSalon'
 import { fieldForBuff, st, trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

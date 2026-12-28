@@ -1,14 +1,14 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import type { CharacterKey, DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   type ICachedDisc,
   initialWengine,
   type OptConfig,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import PageDiscs from '@genshin-optimizer/zzz/page-discs'
-import PageOptimize from '@genshin-optimizer/zzz/page-optimize'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { heavyStriker } from './enemyPickerTestUtils'

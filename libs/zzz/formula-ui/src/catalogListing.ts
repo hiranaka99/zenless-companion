@@ -1,11 +1,11 @@
-import type { Read } from '@genshin-optimizer/game-opt/engine'
-import { type CharacterKey, isWengineKey } from '@genshin-optimizer/zzz/consts'
+import type { Read } from '@zenless-companion/game-opt/engine'
+import { type CharacterKey, isWengineKey } from '@zenless-companion/zzz/consts'
 import type {
   Calculator,
   FormulaCatalogEntry,
   FormulaRef,
   Tag,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   formulaCatalog,
   isMember,
@@ -14,7 +14,7 @@ import {
   own,
   STAT_SHEET,
   sameFormula,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import {
   allTalentSheetElementKey,
   type TalentSheetElementKey,

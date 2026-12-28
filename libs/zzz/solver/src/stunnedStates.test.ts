@@ -1,7 +1,7 @@
-import { allDiscSlotKeys } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc, StatFilter } from '@genshin-optimizer/zzz/db'
-import { StatFilterTagToTag } from '@genshin-optimizer/zzz/db'
-import { maxedDevWengine } from '@genshin-optimizer/zzz/db/devData'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc, StatFilter } from '@zenless-companion/zzz/db'
+import { StatFilterTagToTag } from '@zenless-companion/zzz/db'
+import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
   conditionalEntries,
   enemy,
@@ -12,7 +12,7 @@ import {
   toTag,
   withPreset,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test } from 'vitest'
 import { findUpgrades, type TargetFrame } from './index'
 import { smallInventory } from './smallInventoryTestUtils'

@@ -1,10 +1,10 @@
-import { objMap, parseFloatBetter } from '@genshin-optimizer/common/util'
+import { objMap, parseFloatBetter } from '@zenless-companion/common/util'
 import type {
   BangbooKey,
   BangbooRarityKey,
   BangbooSkillKey,
-} from '@genshin-optimizer/zzz/consts'
-import { getBangbooDetailedJSONData } from '@genshin-optimizer/zzz/dm'
+} from '@zenless-companion/zzz/consts'
+import { getBangbooDetailedJSONData } from '@zenless-companion/zzz/dm'
 
 type SkillLevelData = { params: number[] }
 export type BangbooDatum = { rarity: BangbooRarityKey } & Record<

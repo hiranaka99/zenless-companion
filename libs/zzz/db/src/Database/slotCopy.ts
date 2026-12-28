@@ -1,9 +1,9 @@
-import { serializeSnapshot } from '@genshin-optimizer/common/database'
+import { serializeSnapshot } from '@zenless-companion/common/database'
 import {
   decodeBackupSync,
   gzipTextAsync,
   loadBackupCodec,
-} from '@genshin-optimizer/common/util'
+} from '@zenless-companion/common/util'
 import type { IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import type { IDBMeta } from './DataEntries'

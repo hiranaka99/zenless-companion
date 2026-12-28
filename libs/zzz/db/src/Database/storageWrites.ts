@@ -1,4 +1,4 @@
-import type { DBStorage } from '@genshin-optimizer/common/database'
+import type { DBStorage } from '@zenless-companion/common/database'
 
 /** Restore in reverse order. A failed restore must not strand earlier writes. */
 export function rollback(undo: (() => void)[]) {

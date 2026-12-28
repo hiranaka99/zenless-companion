@@ -4,8 +4,8 @@ import {
   reader as baseReader,
   presets,
   setReader,
-} from '@genshin-optimizer/game-opt/engine'
-import type { AnyNode } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/game-opt/engine'
+import type { AnyNode } from '@zenless-companion/pando/engine'
 import type {
   Attribute,
   DamageType,

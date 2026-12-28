@@ -1,11 +1,11 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import type {
   CharacterKey,
   DiscSetKey,
   WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import { initialWengine, ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/consts'
+import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import { renderOptimize, trackRenders } from './optimizeTestUtils'

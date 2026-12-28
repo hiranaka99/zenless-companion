@@ -1,4 +1,4 @@
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import { importZOOD } from './upload'
 import { importWithPreview, newDatabase, upload } from './uploadTestUtils'
 

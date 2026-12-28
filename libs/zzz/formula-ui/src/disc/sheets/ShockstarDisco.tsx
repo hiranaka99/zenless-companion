@@ -1,4 +1,4 @@
-import * as ShockstarDisco from '@genshin-optimizer/zzz/formula/meta/disc/ShockstarDisco'
+import * as ShockstarDisco from '@zenless-companion/zzz/formula/meta/disc/ShockstarDisco'
 import { trans } from '../../util'
 import { discSheet } from '../components/discSheet'
 

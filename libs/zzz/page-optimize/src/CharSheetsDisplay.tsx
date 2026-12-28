@@ -1,14 +1,14 @@
-import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
-import { FormulaTextCacheContext } from '@genshin-optimizer/game-opt/sheet-ui'
-import { useCharacterContext } from '@genshin-optimizer/zzz/db-ui'
-import type { IncompleteCharSheet } from '@genshin-optimizer/zzz/formula-ui'
+import { Alert, AlertTitle, Link, Stack } from '@mui/material'
+import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
+import { FormulaTextCacheContext } from '@zenless-companion/game-opt/sheet-ui'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import type { IncompleteCharSheet } from '@zenless-companion/zzz/formula-ui'
 import {
   CharMechanicsGroupedDisplay,
   incompleteCharSheets,
   incompleteSheetIssueUrl,
   incompleteSheetLabel,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { Alert, AlertTitle, Link, Stack } from '@mui/material'
+} from '@zenless-companion/zzz/formula-ui'
 import { Fragment, memo, useContext, useDeferredValue } from 'react'
 
 export function CharSheetSection() {

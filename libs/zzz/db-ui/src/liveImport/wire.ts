@@ -2,7 +2,7 @@ import {
   liveSnapshot as snapshot,
   validatedDelta,
   validatedSnapshot,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import { z } from 'zod'
 
 import { originPattern } from './origin'

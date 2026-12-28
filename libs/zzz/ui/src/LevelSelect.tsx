@@ -1,14 +1,14 @@
-import { DropdownButton, NumberInputLazy } from '@genshin-optimizer/common/ui'
-import { clamp } from '@genshin-optimizer/common/util'
+import SwapVertIcon from '@mui/icons-material/SwapVert'
+import { Box, Button, InputAdornment, MenuItem, TextField } from '@mui/material'
+import { DropdownButton, NumberInputLazy } from '@zenless-companion/common/ui'
+import { clamp } from '@zenless-companion/common/util'
 import {
   ambiguousLevel,
   type MilestoneKey,
   maxLevel,
   milestoneLevels,
   milestoneMaxLevel,
-} from '@genshin-optimizer/zzz/consts'
-import SwapVertIcon from '@mui/icons-material/SwapVert'
-import { Box, Button, InputAdornment, MenuItem, TextField } from '@mui/material'
+} from '@zenless-companion/zzz/consts'
 import { useTranslation } from 'react-i18next'
 
 export function levelSelection(value: number) {

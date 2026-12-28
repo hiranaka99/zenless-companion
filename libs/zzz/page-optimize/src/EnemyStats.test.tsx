@@ -1,34 +1,34 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { ThemeProvider } from '@mui/material'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
-} from '@genshin-optimizer/game-opt/sheet-ui'
+} from '@zenless-companion/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
   allAttributeKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   getTeamEnemy,
   getTeamTarget,
   type TeamEnemyStat,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   CharacterContext,
   DatabaseContext,
   useCharacter,
   useTargetSetting,
   useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   CharCalcProvider,
   useSetConditionals,
-} from '@genshin-optimizer/zzz/formula-ui'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula-ui'
+import { i18n } from '@zenless-companion/zzz/i18n'
+import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'

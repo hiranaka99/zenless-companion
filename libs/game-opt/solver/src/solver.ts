@@ -1,10 +1,10 @@
-import { workerErrorReason } from '@genshin-optimizer/common/util'
+import { workerErrorReason } from '@zenless-companion/common/util'
 import type {
   Candidate,
   NumTagFree,
   SetBudget,
-} from '@genshin-optimizer/pando/engine'
-import { prune } from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
+import { prune } from '@zenless-companion/pando/engine'
 import type { BuildResult, CandidateGroup, Progress, Work } from './common.js'
 import { buildCount, buildOrder, minKeep } from './common.js'
 import { type DispatchWork, prepareDispatch } from './dispatch.js'

@@ -1,7 +1,7 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { fireEvent, screen } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { expect, it, vi } from 'vitest'
 import { renderPage } from './characterTestUtils'
 

@@ -20,238 +20,238 @@
     "noImplicitOverride": true,
     "typeRoots": ["./node_modules/@types", "./node_modules", "./types"],
     "paths": {
-      "@genshin-optimizer/biome": ["./plugin/biome/src/index.ts"],
-      "@genshin-optimizer/typecheck": ["./plugin/typecheck/src/index.ts"],
-      "@genshin-optimizer/common/database": [
+      "@zenless-companion/biome": ["./plugin/biome/src/index.ts"],
+      "@zenless-companion/typecheck": ["./plugin/typecheck/src/index.ts"],
+      "@zenless-companion/common/database": [
         "./libs/common/database/src/index.ts"
       ],
-      "@genshin-optimizer/common/database-ui": [
+      "@zenless-companion/common/database-ui": [
         "./libs/common/database-ui/src/index.ts"
       ],
-      "@genshin-optimizer/common/img-util": [
+      "@zenless-companion/common/img-util": [
         "./libs/common/img-util/src/index.ts"
       ],
-      "@genshin-optimizer/common/pipeline": [
+      "@zenless-companion/common/pipeline": [
         "./libs/common/pipeline/src/index.ts"
       ],
-      "@genshin-optimizer/common/react-util": [
+      "@zenless-companion/common/react-util": [
         "./libs/common/react-util/src/index.ts"
       ],
-      "@genshin-optimizer/common/svgicons": [
+      "@zenless-companion/common/svgicons": [
         "./libs/common/svgicons/src/index.ts"
       ],
-      "@genshin-optimizer/common/ui": ["./libs/common/ui/src/index.ts"],
-      "@genshin-optimizer/common/util": ["./libs/common/util/src/index.ts"],
-      "@genshin-optimizer/game-opt/engine": [
+      "@zenless-companion/common/ui": ["./libs/common/ui/src/index.ts"],
+      "@zenless-companion/common/util": ["./libs/common/util/src/index.ts"],
+      "@zenless-companion/game-opt/engine": [
         "./libs/game-opt/engine/src/index.ts"
       ],
-      "@genshin-optimizer/game-opt/engine/conditional-value": [
+      "@zenless-companion/game-opt/engine/conditional-value": [
         "./libs/game-opt/engine/src/util.ts"
       ],
-      "@genshin-optimizer/game-opt/formula": [
+      "@zenless-companion/game-opt/formula": [
         "./libs/game-opt/formula/src/index.ts"
       ],
-      "@genshin-optimizer/game-opt/formula-ui": [
+      "@zenless-companion/game-opt/formula-ui": [
         "./libs/game-opt/formula-ui/src/index.ts"
       ],
-      "@genshin-optimizer/game-opt/sheet-ui": [
+      "@zenless-companion/game-opt/sheet-ui": [
         "./libs/game-opt/sheet-ui/src/index.ts"
       ],
-      "@genshin-optimizer/game-opt/solver": [
+      "@zenless-companion/game-opt/solver": [
         "./libs/game-opt/solver/src/index.ts"
       ],
-      "@genshin-optimizer/pando/engine": ["./libs/pando/engine/src/index.ts"],
-      "@genshin-optimizer/zzz/assets": ["./libs/zzz/assets/src/index.ts"],
-      "@genshin-optimizer/zzz/assets/bangboos": [
+      "@zenless-companion/pando/engine": ["./libs/pando/engine/src/index.ts"],
+      "@zenless-companion/zzz/assets": ["./libs/zzz/assets/src/index.ts"],
+      "@zenless-companion/zzz/assets/bangboos": [
         "./libs/zzz/assets/src/bangboos.ts"
       ],
-      "@genshin-optimizer/zzz/assets/characters": [
+      "@zenless-companion/zzz/assets/characters": [
         "./libs/zzz/assets/src/characters.ts"
       ],
-      "@genshin-optimizer/zzz/assets/common": [
+      "@zenless-companion/zzz/assets/common": [
         "./libs/zzz/assets/src/commonAssets.ts"
       ],
-      "@genshin-optimizer/zzz/assets/discs": ["./libs/zzz/assets/src/discs.ts"],
-      "@genshin-optimizer/zzz/assets/wengines": [
+      "@zenless-companion/zzz/assets/discs": ["./libs/zzz/assets/src/discs.ts"],
+      "@zenless-companion/zzz/assets/wengines": [
         "./libs/zzz/assets/src/wengines.ts"
       ],
-      "@genshin-optimizer/zzz/consts": ["./libs/zzz/consts/src/index.ts"],
-      "@genshin-optimizer/zzz/db": ["./libs/zzz/db/src/index.ts"],
-      "@genshin-optimizer/zzz/db/outdated": [
+      "@zenless-companion/zzz/consts": ["./libs/zzz/consts/src/index.ts"],
+      "@zenless-companion/zzz/db": ["./libs/zzz/db/src/index.ts"],
+      "@zenless-companion/zzz/db/outdated": [
         "./libs/zzz/db/src/Database/outdated.ts"
       ],
-      "@genshin-optimizer/zzz/db/liveImport/examples/*": [
+      "@zenless-companion/zzz/db/liveImport/examples/*": [
         "./libs/zzz/db/src/lib/liveImport/examples/*"
       ],
-      "@genshin-optimizer/zzz/db/devData": ["./libs/zzz/db/src/devData.ts"],
-      "@genshin-optimizer/zzz/db-ui": ["./libs/zzz/db-ui/src/index.ts"],
-      "@genshin-optimizer/zzz/db-ui/validated-teams": [
+      "@zenless-companion/zzz/db/devData": ["./libs/zzz/db/src/devData.ts"],
+      "@zenless-companion/zzz/db-ui": ["./libs/zzz/db-ui/src/index.ts"],
+      "@zenless-companion/zzz/db-ui/validated-teams": [
         "./libs/zzz/db-ui/src/ValidatedTeams.tsx"
       ],
-      "@genshin-optimizer/zzz/disc-scanner": [
+      "@zenless-companion/zzz/disc-scanner": [
         "./libs/zzz/disc-scanner/src/index.ts"
       ],
-      "@genshin-optimizer/zzz/dm": ["./libs/zzz/dm/src/index.ts"],
-      "@genshin-optimizer/zzz/dm-localization": [
+      "@zenless-companion/zzz/dm": ["./libs/zzz/dm/src/index.ts"],
+      "@zenless-companion/zzz/dm-localization": [
         "./libs/zzz/dm-localization/src/index.ts"
       ],
-      "@genshin-optimizer/zzz/formula": ["./libs/zzz/formula/src/index.ts"],
-      "@genshin-optimizer/zzz/formula/meta/*": [
+      "@zenless-companion/zzz/formula": ["./libs/zzz/formula/src/index.ts"],
+      "@zenless-companion/zzz/formula/meta/*": [
         "./libs/zzz/formula/src/meta/*.ts"
       ],
-      "@genshin-optimizer/zzz/formula/persistence": [
+      "@zenless-companion/zzz/formula/persistence": [
         "./libs/zzz/formula/src/persistence.ts"
       ],
-      "@genshin-optimizer/zzz/formula/validation": [
+      "@zenless-companion/zzz/formula/validation": [
         "./libs/zzz/formula/src/validation.ts"
       ],
-      "@genshin-optimizer/zzz/formula-ui": [
+      "@zenless-companion/zzz/formula-ui": [
         "./libs/zzz/formula-ui/src/index.ts"
       ],
-      "@genshin-optimizer/zzz/formula-ui/roster-editor": [
+      "@zenless-companion/zzz/formula-ui/roster-editor": [
         "./libs/zzz/formula-ui/src/char/RosterEditor.tsx"
       ],
-      "@genshin-optimizer/zzz/formula-ui/upgrades": [
+      "@zenless-companion/zzz/formula-ui/upgrades": [
         "./libs/zzz/formula-ui/src/upgrades/index.tsx"
       ],
-      "@genshin-optimizer/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
-      "@genshin-optimizer/zzz/i18n/inventory": [
+      "@zenless-companion/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
+      "@zenless-companion/zzz/i18n/inventory": [
         "./libs/zzz/i18n/src/inventory.ts"
       ],
-      "@genshin-optimizer/zzz/i18n/routes": ["./libs/zzz/i18n/src/routes.ts"],
-      "@genshin-optimizer/zzz/i18n/translate": [
+      "@zenless-companion/zzz/i18n/routes": ["./libs/zzz/i18n/src/routes.ts"],
+      "@zenless-companion/zzz/i18n/translate": [
         "./libs/zzz/i18n/src/Translate.tsx"
       ],
-      "@genshin-optimizer/zzz/page-characters": [
+      "@zenless-companion/zzz/page-characters": [
         "./libs/zzz/page-characters/src/index.tsx"
       ],
-      "@genshin-optimizer/zzz/page-discs": [
+      "@zenless-companion/zzz/page-discs": [
         "./libs/zzz/page-discs/src/index.tsx"
       ],
-      "@genshin-optimizer/zzz/page-home": [
+      "@zenless-companion/zzz/page-home": [
         "./libs/zzz/page-home/src/index.tsx"
       ],
-      "@genshin-optimizer/zzz/page-optimize": [
+      "@zenless-companion/zzz/page-optimize": [
         "./libs/zzz/page-optimize/src/index.tsx"
       ],
-      "@genshin-optimizer/zzz/page-settings": [
+      "@zenless-companion/zzz/page-settings": [
         "./libs/zzz/page-settings/src/index.tsx"
       ],
-      "@genshin-optimizer/zzz/page-wengines": [
+      "@zenless-companion/zzz/page-wengines": [
         "./libs/zzz/page-wengines/src/index.tsx"
       ],
-      "@genshin-optimizer/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
-      "@genshin-optimizer/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
-      "@genshin-optimizer/zzz/solver/backend": [
+      "@zenless-companion/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
+      "@zenless-companion/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
+      "@zenless-companion/zzz/solver/backend": [
         "./libs/zzz/solver/src/wasm/backend.mts"
       ],
-      "@genshin-optimizer/zzz/solver/wasm": [
+      "@zenless-companion/zzz/solver/wasm": [
         "./libs/zzz/solver/src/wasm/backend.mts"
       ],
-      "@genshin-optimizer/zzz/stats": ["./libs/zzz/stats/src/allStats.ts"],
-      "@genshin-optimizer/zzz/stats/shared": [
+      "@zenless-companion/zzz/stats": ["./libs/zzz/stats/src/allStats.ts"],
+      "@zenless-companion/zzz/stats/shared": [
         "./libs/zzz/stats/src/sharedParams_gen.json"
       ],
-      "@genshin-optimizer/zzz/stats/bangboo": [
+      "@zenless-companion/zzz/stats/bangboo": [
         "./libs/zzz/stats/src/bangboo.ts"
       ],
-      "@genshin-optimizer/zzz/stats/bangboo/*": [
+      "@zenless-companion/zzz/stats/bangboo/*": [
         "./libs/zzz/stats/src/mappedStats/bangboo/maps/*.ts"
       ],
-      "@genshin-optimizer/zzz/stats/character": [
+      "@zenless-companion/zzz/stats/character": [
         "./libs/zzz/stats/src/char.ts"
       ],
-      "@genshin-optimizer/zzz/stats/character-meta": [
+      "@zenless-companion/zzz/stats/character-meta": [
         "./libs/zzz/stats/src/characterMeta.ts"
       ],
-      "@genshin-optimizer/zzz/stats/enemies": [
+      "@zenless-companion/zzz/stats/enemies": [
         "./libs/zzz/stats/src/enemies.ts"
       ],
-      "@genshin-optimizer/zzz/stats/recommended-discs": [
+      "@zenless-companion/zzz/stats/recommended-discs": [
         "./libs/zzz/stats/src/recommendedDiscs.ts"
       ],
-      "@genshin-optimizer/zzz/stats/char/*": [
+      "@zenless-companion/zzz/stats/char/*": [
         "./libs/zzz/stats/src/mappedStats/char/maps/*.ts"
       ],
-      "@genshin-optimizer/zzz/stats/char/team/*": [
+      "@zenless-companion/zzz/stats/char/team/*": [
         "./libs/zzz/stats/src/mappedStats/char/team/*.ts"
       ],
-      "@genshin-optimizer/zzz/stats/wengine": [
+      "@zenless-companion/zzz/stats/wengine": [
         "./libs/zzz/stats/src/wengine.ts"
       ],
-      "@genshin-optimizer/zzz/stats/wengine/*": [
+      "@zenless-companion/zzz/stats/wengine/*": [
         "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
-      "@genshin-optimizer/zzz/svgicons/stat": [
+      "@zenless-companion/zzz/svgicons/stat": [
         "./libs/zzz/svgicons/src/components/StatIcon.tsx"
       ],
-      "@genshin-optimizer/zzz/svgicons/slot": [
+      "@zenless-companion/zzz/svgicons/slot": [
         "./libs/zzz/svgicons/src/components/SlotIcon.tsx"
       ],
-      "@genshin-optimizer/zzz/svgicons/element": [
+      "@zenless-companion/zzz/svgicons/element": [
         "./libs/zzz/svgicons/src/components/ElementIcon.tsx"
       ],
-      "@genshin-optimizer/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
-      "@genshin-optimizer/zzz/ui/potential": [
+      "@zenless-companion/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
+      "@zenless-companion/zzz/ui/potential": [
         "./libs/zzz/ui/src/PotentialSelect.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/level": ["./libs/zzz/ui/src/LevelSelect.tsx"],
-      "@genshin-optimizer/zzz/ui/highlight": [
+      "@zenless-companion/zzz/ui/level": ["./libs/zzz/ui/src/LevelSelect.tsx"],
+      "@zenless-companion/zzz/ui/highlight": [
         "./libs/zzz/ui/src/context/StatHighlight.ts"
       ],
-      "@genshin-optimizer/zzz/ui/components": [
+      "@zenless-companion/zzz/ui/components": [
         "./libs/zzz/ui/src/Components/index.ts"
       ],
-      "@genshin-optimizer/zzz/ui/bangboo": [
+      "@zenless-companion/zzz/ui/bangboo": [
         "./libs/zzz/ui/src/Bangboo/index.ts"
       ],
-      "@genshin-optimizer/zzz/ui/card": [
+      "@zenless-companion/zzz/ui/card": [
         "./libs/zzz/ui/src/Components/ZCard.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/character": [
+      "@zenless-companion/zzz/ui/character": [
         "./libs/zzz/ui/src/Character/index.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/character-loading": [
+      "@zenless-companion/zzz/ui/character-loading": [
         "./libs/zzz/ui/src/Character/CharacterLoading.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/command-bar": [
+      "@zenless-companion/zzz/ui/command-bar": [
         "./libs/zzz/ui/src/Components/CommandBar.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/disc": ["./libs/zzz/ui/src/Disc/index.tsx"],
-      "@genshin-optimizer/zzz/ui/disc-editor": [
+      "@zenless-companion/zzz/ui/disc": ["./libs/zzz/ui/src/Disc/index.tsx"],
+      "@zenless-companion/zzz/ui/disc-editor": [
         "./libs/zzz/ui/src/Disc/DiscEditor/index.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/disc-editor-body": [
+      "@zenless-companion/zzz/ui/disc-editor-body": [
         "./libs/zzz/ui/src/Disc/DiscEditor/DiscEditor.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/disc-swap": [
+      "@zenless-companion/zzz/ui/disc-swap": [
         "./libs/zzz/ui/src/Disc/DiscSwapModal.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/gear-move": [
+      "@zenless-companion/zzz/ui/gear-move": [
         "./libs/zzz/ui/src/GearMove/index.ts"
       ],
-      "@genshin-optimizer/zzz/ui/wengine-modals": [
+      "@zenless-companion/zzz/ui/wengine-modals": [
         "./libs/zzz/ui/src/Wengine/lazy.ts"
       ],
-      "@genshin-optimizer/zzz/ui/wengine-swap": [
+      "@zenless-companion/zzz/ui/wengine-swap": [
         "./libs/zzz/ui/src/Wengine/WengineSwapModal.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/inventory-grid": [
+      "@zenless-companion/zzz/ui/inventory-grid": [
         "./libs/zzz/ui/src/Components/InventoryGrid.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/not-found": [
+      "@zenless-companion/zzz/ui/not-found": [
         "./libs/zzz/ui/src/Components/NotFound.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/settings": [
+      "@zenless-companion/zzz/ui/settings": [
         "./libs/zzz/ui/src/Settings/index.tsx"
       ],
-      "@genshin-optimizer/zzz/ui/toggles": [
+      "@zenless-companion/zzz/ui/toggles": [
         "./libs/zzz/ui/src/toggles/index.ts"
       ],
-      "@genshin-optimizer/zzz/ui/wengine": [
+      "@zenless-companion/zzz/ui/wengine": [
         "./libs/zzz/ui/src/Wengine/index.ts"
       ],
-      "@genshin-optimizer/zzz/util": ["./libs/zzz/util/src/index.ts"]
+      "@zenless-companion/zzz/util": ["./libs/zzz/util/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]

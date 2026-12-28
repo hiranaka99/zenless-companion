@@ -1,5 +1,5 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import type { IDisc } from '@genshin-optimizer/zzz/schema'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { DiscIds } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip, undoBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'

@@ -2,21 +2,21 @@ import {
   assertUnreachable,
   objFilter,
   valueString,
-} from '@genshin-optimizer/common/util'
-import type { CalcMeta } from '@genshin-optimizer/game-opt/engine'
-import { isNamedMeta } from '@genshin-optimizer/game-opt/engine'
+} from '@zenless-companion/common/util'
+import type { CalcMeta } from '@zenless-companion/game-opt/engine'
+import { isNamedMeta } from '@zenless-companion/game-opt/engine'
 import type {
   FormulaStat,
   FormulaText,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CalcResult } from '@genshin-optimizer/pando/engine'
-import { statKeyTextMap } from '@genshin-optimizer/zzz/consts'
-import type { Tag } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CalcResult } from '@zenless-companion/pando/engine'
+import { statKeyTextMap } from '@zenless-companion/zzz/consts'
+import type { Tag } from '@zenless-companion/zzz/formula'
 import {
   hitPartIndex,
   isHitDmgQ,
   isMember,
-} from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'

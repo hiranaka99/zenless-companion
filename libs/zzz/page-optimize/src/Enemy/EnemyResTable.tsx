@@ -1,16 +1,16 @@
-import { CardThemed, ColorText } from '@genshin-optimizer/common/ui'
+import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
+import { Box, IconButton, InputAdornment, TextField } from '@mui/material'
+import { visuallyHidden } from '@mui/utils'
+import { CardThemed, ColorText } from '@zenless-companion/common/ui'
 import {
   type AttributeKey,
   allAttributeKeys,
   elementalData,
-} from '@genshin-optimizer/zzz/consts'
-import type { EnemyStatsTag, TeamEnemyStat } from '@genshin-optimizer/zzz/db'
-import { isResKey, resKeys } from '@genshin-optimizer/zzz/db-ui'
-import type { EnemyResKey } from '@genshin-optimizer/zzz/stats/enemies'
-import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import { Box, IconButton, InputAdornment, TextField } from '@mui/material'
-import { visuallyHidden } from '@mui/utils'
+} from '@zenless-companion/zzz/consts'
+import type { EnemyStatsTag, TeamEnemyStat } from '@zenless-companion/zzz/db'
+import { isResKey, resKeys } from '@zenless-companion/zzz/db-ui'
+import type { EnemyResKey } from '@zenless-companion/zzz/stats/enemies'
+import { AttributeName } from '@zenless-companion/zzz/ui/character'
 import { type ChangeEvent, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

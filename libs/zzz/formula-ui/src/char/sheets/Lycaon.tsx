@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Lycaon from '@genshin-optimizer/zzz/formula/meta/char/Lycaon'
-import dm from '@genshin-optimizer/zzz/stats/char/Lycaon'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Lycaon from '@zenless-companion/zzz/formula/meta/char/Lycaon'
+import dm from '@zenless-companion/zzz/stats/char/Lycaon'
 import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

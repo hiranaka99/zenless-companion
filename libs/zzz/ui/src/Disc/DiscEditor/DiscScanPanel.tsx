@@ -1,5 +1,3 @@
-import { CardThemed } from '@genshin-optimizer/common/ui'
-import { shouldShowDevComponents } from '@genshin-optimizer/common/util'
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera'
 import ScreenShareIcon from '@mui/icons-material/ScreenShare'
 import StopIcon from '@mui/icons-material/Stop'
@@ -16,6 +14,8 @@ import {
   Typography,
 } from '@mui/material'
 import { styled } from '@mui/system'
+import { CardThemed } from '@zenless-companion/common/ui'
+import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import type { ChangeEvent } from 'react'
 import { Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'

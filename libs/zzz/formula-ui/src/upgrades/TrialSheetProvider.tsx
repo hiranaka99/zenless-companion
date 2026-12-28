@@ -1,11 +1,11 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
   SetConditionalContext,
   type SetConditionalFunc,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
-import type { TeamConditional } from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
+import type { TeamConditional } from '@zenless-companion/zzz/db'
 import { type ReactNode, useCallback, useMemo } from 'react'
 import {
   type AgentSetup,

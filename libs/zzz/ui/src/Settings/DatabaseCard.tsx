@@ -1,25 +1,3 @@
-import {
-  useDataEntryBase,
-  useDataManagerSize,
-} from '@genshin-optimizer/common/database-ui'
-import {
-  CardThemed,
-  ModalWrapper,
-  TextFieldLazy,
-} from '@genshin-optimizer/common/ui'
-import { range, shouldShowDevComponents } from '@genshin-optimizer/common/util'
-import {
-  getSlotSummary,
-  isOutdated,
-  type SlotSummary,
-} from '@genshin-optimizer/zzz/db'
-import {
-  downloadDatabase,
-  downloadJSON,
-  useDatabaseContext,
-  useInventoryLocked,
-  useOutdated,
-} from '@genshin-optimizer/zzz/db-ui'
 import ContentPasteIcon from '@mui/icons-material/ContentPaste'
 import Delete from '@mui/icons-material/Delete'
 import Download from '@mui/icons-material/Download'
@@ -35,6 +13,28 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import {
+  useDataEntryBase,
+  useDataManagerSize,
+} from '@zenless-companion/common/database-ui'
+import {
+  CardThemed,
+  ModalWrapper,
+  TextFieldLazy,
+} from '@zenless-companion/common/ui'
+import { range, shouldShowDevComponents } from '@zenless-companion/common/util'
+import {
+  getSlotSummary,
+  isOutdated,
+  type SlotSummary,
+} from '@zenless-companion/zzz/db'
+import {
+  downloadDatabase,
+  downloadJSON,
+  useDatabaseContext,
+  useInventoryLocked,
+  useOutdated,
+} from '@zenless-companion/zzz/db-ui'
 import { lazy, type RefObject, Suspense, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { type PendingEdits, SlotCopyInfo, useSlotChanges } from './SlotCopy'
@@ -242,7 +242,7 @@ function DataCard({
       return
     if (!canOpen()) return
     const database = databases[index]
-    const { addDevData } = await import('@genshin-optimizer/zzz/db/devData')
+    const { addDevData } = await import('@zenless-companion/zzz/db/devData')
     if (!mainDB.canEditInventory(database)) return
     const { discsAdded, wenginesAdded } = addDevData(database)
     if (!current && !(await save())) return

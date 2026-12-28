@@ -1,5 +1,5 @@
-import type { NumNode } from '@genshin-optimizer/pando/engine'
-import { cmpEq } from '@genshin-optimizer/pando/engine'
+import type { NumNode } from '@zenless-companion/pando/engine'
+import { cmpEq } from '@zenless-companion/pando/engine'
 import { anyEtherVeilOn } from './etherVeil'
 
 /**

@@ -1,12 +1,12 @@
-import { useDataManagerBase } from '@genshin-optimizer/common/database-ui'
-import { useStableValue } from '@genshin-optimizer/common/react-util'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+import { useDataManagerBase } from '@zenless-companion/common/database-ui'
+import { useStableValue } from '@zenless-companion/common/react-util'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   defaultTeam,
   getTeamTarget,
   type TargetSettings,
   type Team,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
 import { useDatabaseContext } from '../context'
 

@@ -1,7 +1,7 @@
-import type { Tag } from '@genshin-optimizer/zzz/formula'
-import { formulaCatalog } from '@genshin-optimizer/zzz/formula'
-import { i18n } from '@genshin-optimizer/zzz/i18n'
 import { render } from '@testing-library/react'
+import type { Tag } from '@zenless-companion/zzz/formula'
+import { formulaCatalog } from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { describe, expect, it } from 'vitest'
 import { AbilityRowTitle } from './abilityFormulaLabels'
 

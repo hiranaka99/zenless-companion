@@ -1,5 +1,5 @@
-import * as IceJadeTeapot from '@genshin-optimizer/zzz/formula/meta/wengine/IceJadeTeapot'
-import dm from '@genshin-optimizer/zzz/stats/wengine/IceJadeTeapot'
+import * as IceJadeTeapot from '@zenless-companion/zzz/formula/meta/wengine/IceJadeTeapot'
+import dm from '@zenless-companion/zzz/stats/wengine/IceJadeTeapot'
 import { durationField, fieldForBuff, trans } from '../../util'
 import { wengineSheet } from '../components'
 

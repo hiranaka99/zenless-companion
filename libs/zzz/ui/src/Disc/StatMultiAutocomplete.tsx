@@ -1,11 +1,11 @@
-import { iconInlineProps } from '@genshin-optimizer/common/svgicons'
-import { GeneralAutocompleteMulti } from '@genshin-optimizer/common/ui'
-import { getUnitStr } from '@genshin-optimizer/common/util'
+import { iconInlineProps } from '@zenless-companion/common/svgicons'
+import { GeneralAutocompleteMulti } from '@zenless-companion/common/ui'
+import { getUnitStr } from '@zenless-companion/common/util'
 import type {
   DiscMainStatKey,
   DiscSubStatKey,
-} from '@genshin-optimizer/zzz/consts'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
+} from '@zenless-companion/zzz/consts'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 

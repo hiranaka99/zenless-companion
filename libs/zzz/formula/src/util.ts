@@ -1,5 +1,5 @@
-import type { Preset, Read } from '@genshin-optimizer/game-opt/engine'
-import { nonStackingTeamDataEntries } from '@genshin-optimizer/game-opt/engine'
+import type { Preset, Read } from '@zenless-companion/game-opt/engine'
+import { nonStackingTeamDataEntries } from '@zenless-companion/game-opt/engine'
 import {
   allDiscSetKeys,
   type BangbooKey,
@@ -11,9 +11,9 @@ import {
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICharacter, IDisc, IWengine } from '@genshin-optimizer/zzz/schema'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/consts'
+import type { ICharacter, IDisc, IWengine } from '@zenless-companion/zzz/schema'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
 import { abloomSourceTeamData } from './data/char/abloomSource'

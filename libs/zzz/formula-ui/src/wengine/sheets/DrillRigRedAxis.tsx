@@ -1,5 +1,5 @@
-import * as DrillRigRedAxis from '@genshin-optimizer/zzz/formula/meta/wengine/DrillRigRedAxis'
-import dm from '@genshin-optimizer/zzz/stats/wengine/DrillRigRedAxis'
+import * as DrillRigRedAxis from '@zenless-companion/zzz/formula/meta/wengine/DrillRigRedAxis'
+import dm from '@zenless-companion/zzz/stats/wengine/DrillRigRedAxis'
 import { cooldownField, durationField, trans } from '../../util'
 import { wengineSheet } from '../components'
 

@@ -1,5 +1,6 @@
-import { createTestSandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap, valueString } from '@genshin-optimizer/common/util'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap, valueString } from '@zenless-companion/common/util'
 import {
   allCharacterKeys,
   allDiscSlotKeys,
@@ -7,18 +8,17 @@ import {
   type DiscSetKey,
   type DiscSlotKey,
   discSlotToMainStatKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type FormulaRef,
   getTeamTarget,
   initialWengine,
   type TargetHit,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { calculateAgent } from '@genshin-optimizer/zzz/formula-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'

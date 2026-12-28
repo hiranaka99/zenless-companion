@@ -1,18 +1,3 @@
-import {
-  CardThemed,
-  ColorText,
-  DropdownButton,
-} from '@genshin-optimizer/common/ui'
-import { getUnitStr, range, valueString } from '@genshin-optimizer/common/util'
-import type { DiscRarityKey } from '@genshin-optimizer/zzz/consts'
-import {
-  allDiscSubStatKeys,
-  discSubstatRollData,
-  getDiscSubStatBaseVal,
-} from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
-import type { ISubstat } from '@genshin-optimizer/zzz/schema'
-import { StatIcon } from '@genshin-optimizer/zzz/svgicons/stat'
 import type { SliderProps } from '@mui/material'
 import {
   ListItemIcon,
@@ -22,6 +7,21 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import {
+  CardThemed,
+  ColorText,
+  DropdownButton,
+} from '@zenless-companion/common/ui'
+import { getUnitStr, range, valueString } from '@zenless-companion/common/util'
+import type { DiscRarityKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSubStatKeys,
+  discSubstatRollData,
+  getDiscSubStatBaseVal,
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import type { ISubstat } from '@zenless-companion/zzz/schema'
+import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../../Character'

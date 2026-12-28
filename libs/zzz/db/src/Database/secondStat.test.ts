@@ -1,4 +1,4 @@
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import type { DiscIds } from '../Interfaces'
 import { ZzzDatabase } from './Database'
 import {

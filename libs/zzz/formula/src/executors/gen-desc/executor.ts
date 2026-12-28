@@ -1,11 +1,11 @@
 import * as path from 'node:path'
-import { formatAndWriteFiles } from '@genshin-optimizer/common/pipeline'
-import { objMap } from '@genshin-optimizer/common/util'
+import { workspaceRoot } from '@nx/devkit'
+import { formatAndWriteFiles } from '@zenless-companion/common/pipeline'
+import { objMap } from '@zenless-companion/common/util'
 import {
   extractCondMetadata,
   extractFormulaMetadata,
-} from '@genshin-optimizer/game-opt/formula'
-import { workspaceRoot } from '@nx/devkit'
+} from '@zenless-companion/game-opt/formula'
 import { compactCatalog } from '../../compactCatalog'
 import { data } from '../../data'
 import type { Tag, TagMapNodeEntry } from '../../data/util'

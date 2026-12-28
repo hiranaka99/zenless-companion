@@ -1,11 +1,13 @@
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
-import type { CompareBuild } from '@genshin-optimizer/game-opt/sheet-ui'
+import { ThemeProvider } from '@mui/material'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import {
   CompareCalcContext,
   FieldsDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import type { CharacterKey, WengineKey } from '@genshin-optimizer/zzz/consts'
-import type { Tag, TagMapNodeEntries } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/game-opt/sheet-ui'
+import type { CharacterKey, WengineKey } from '@zenless-companion/zzz/consts'
+import type { Tag, TagMapNodeEntries } from '@zenless-companion/zzz/formula'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
@@ -16,10 +18,8 @@ import {
   teamData,
   withMember,
   zzzCalculatorWithEntries,
-} from '@genshin-optimizer/zzz/formula'
-import { theme } from '@genshin-optimizer/zzz/theme'
-import { ThemeProvider } from '@mui/material'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
+import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { listsFormula } from './catalogListing'
 import { ZzzSheetUiProviders } from './char/CharCalcProvider'

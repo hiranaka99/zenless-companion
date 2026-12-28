@@ -1,15 +1,15 @@
+import type { Theme } from '@mui/material'
 import {
   type AttributeKey,
   allAttributeKeys,
-} from '@genshin-optimizer/zzz/consts'
-import { presetRes, resKeys } from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/consts'
+import { presetRes, resKeys } from '@zenless-companion/zzz/db-ui'
 import type {
   EnemyChoice,
   EnemyResKey,
   EnemyValues,
-} from '@genshin-optimizer/zzz/stats/enemies'
-import { AttributeName } from '@genshin-optimizer/zzz/ui/character'
-import type { Theme } from '@mui/material'
+} from '@zenless-companion/zzz/stats/enemies'
+import { AttributeName } from '@zenless-companion/zzz/ui/character'
 import { Fragment, memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchableOption } from '../SearchableList'

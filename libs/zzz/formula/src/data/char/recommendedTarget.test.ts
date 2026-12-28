@@ -1,7 +1,7 @@
 import {
   allCharacterKeys,
   type CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   isGenericDmgInstName,
   listingJoinId,

@@ -1,6 +1,7 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { objKeyMap } from '@genshin-optimizer/common/util'
-import { TagContext } from '@genshin-optimizer/game-opt/formula-ui'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { objKeyMap } from '@zenless-companion/common/util'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -9,19 +10,19 @@ import {
   type DiscSlotKey,
   discSlotToMainStatKeys,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   initialWengine,
   type TargetHit,
   ZzzDatabase,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   CharacterContext,
   DatabaseContext,
   useCharacter,
   useTeam,
-} from '@genshin-optimizer/zzz/db-ui'
-import type { FormulaRef } from '@genshin-optimizer/zzz/formula'
+} from '@zenless-companion/zzz/db-ui'
+import type { FormulaRef } from '@zenless-companion/zzz/formula'
 import {
   enemy,
   nextMember,
@@ -30,10 +31,9 @@ import {
   Read,
   recommendedTarget,
   remielleFluxAttribute,
-} from '@genshin-optimizer/zzz/formula'
-import * as validation from '@genshin-optimizer/zzz/formula/validation'
-import { findUpgrades } from '@genshin-optimizer/zzz/solver'
-import { act, renderHook, waitFor } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { findUpgrades } from '@zenless-companion/zzz/solver'
 import { type ReactNode, Suspense } from 'react'
 import { describe, expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'

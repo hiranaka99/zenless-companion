@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as Rina from '@genshin-optimizer/zzz/formula/meta/char/Rina'
-import dm from '@genshin-optimizer/zzz/stats/char/Rina'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as Rina from '@zenless-companion/zzz/formula/meta/char/Rina'
+import dm from '@zenless-companion/zzz/stats/char/Rina'
 import { fieldForBuff, st, trans } from '../../util'
 import { createBaseSheet } from '../sheetUtil'
 

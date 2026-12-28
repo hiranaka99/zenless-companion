@@ -5,7 +5,7 @@
   "projectType": "library",
   "targets": {
     "gen-file": {
-      "executor": "@genshin-optimizer/zzz/dm-localization:gen-locale",
+      "executor": "@zenless-companion/zzz/dm-localization:gen-locale",
       "outputs": ["{projectRoot}/assets/locales"]
     }
   }

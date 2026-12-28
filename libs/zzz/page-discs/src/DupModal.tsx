@@ -1,24 +1,24 @@
+import DifferenceIcon from '@mui/icons-material/Difference'
+import { Alert, Box, Stack, Typography } from '@mui/material'
 import {
   useDatabaseContext,
   useDisc,
   useInventoryLocked,
-} from '@genshin-optimizer/zzz/db-ui'
+} from '@zenless-companion/zzz/db-ui'
 import {
   DISC_ROW_CARD_HEIGHT_PX,
   DiscRowCard,
   DiscRowTooltip,
   useDiscInventoryLabels,
   useDiscMove,
-} from '@genshin-optimizer/zzz/ui/disc'
+} from '@zenless-companion/zzz/ui/disc'
 import {
   inventoryGap as gap,
   InventorySurface,
   inventoryCells,
   inventoryColumns,
   inventoryGridStyle,
-} from '@genshin-optimizer/zzz/ui/inventory-grid'
-import DifferenceIcon from '@mui/icons-material/Difference'
-import { Alert, Box, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/ui/inventory-grid'
 import {
   type ComponentProps,
   useCallback,

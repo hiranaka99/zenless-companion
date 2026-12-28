@@ -1,12 +1,12 @@
-import { valueString } from '@genshin-optimizer/common/util'
-import type { SetConditionalFunc } from '@genshin-optimizer/game-opt/sheet-ui'
+import { fireEvent, render, within } from '@testing-library/react'
+import { valueString } from '@zenless-companion/common/util'
+import type { SetConditionalFunc } from '@zenless-companion/game-opt/sheet-ui'
 import {
   conditionalEntries,
   type FormulaRef,
   own,
   sameFormula,
-} from '@genshin-optimizer/zzz/formula'
-import { fireEvent, render, within } from '@testing-library/react'
+} from '@zenless-companion/zzz/formula'
 import { expect, it } from 'vitest'
 import { dimReadForDisplay, joinCatalogRows } from '../catalogListing'
 import { calc } from '../formulaTestUtils'

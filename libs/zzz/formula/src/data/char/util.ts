@@ -13,22 +13,22 @@ import {
   sum,
   sumfrac,
   tag,
-} from '@genshin-optimizer/pando/engine'
+} from '@zenless-companion/pando/engine'
 import type {
   AttributeAnomalyKey,
   CharacterKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   allAttributeAnomalyKeys,
   allSkillKeys,
   type SkillKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import type {
   CharacterDatum,
   SkillHit,
   SkillParam,
-} from '@genshin-optimizer/zzz/stats/character'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/stats/character'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   anomalyDmgAttribute,
   anomalyEffectMult,

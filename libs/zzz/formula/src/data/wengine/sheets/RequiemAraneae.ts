@@ -1,6 +1,6 @@
-import { cmpEq, cmpGE, prod, subscript } from '@genshin-optimizer/pando/engine'
-import type { WengineKey } from '@genshin-optimizer/zzz/consts'
-import dm from '@genshin-optimizer/zzz/stats/wengine/RequiemAraneae'
+import { cmpEq, cmpGE, prod, subscript } from '@zenless-companion/pando/engine'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
+import dm from '@zenless-companion/zzz/stats/wengine/RequiemAraneae'
 import { allNumConditionals, own, ownBuff, percent } from '../../util'
 import { registerWengine, wengineBuffs } from '../util'
 

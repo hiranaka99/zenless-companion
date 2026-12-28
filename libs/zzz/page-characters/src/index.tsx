@@ -1,47 +1,21 @@
 import {
   useDataEntryBase,
   useDataManagerKeys,
-} from '@genshin-optimizer/common/database-ui'
-import { useMediaQueryUp } from '@genshin-optimizer/common/react-util'
-import { SortByButton, useInfScroll } from '@genshin-optimizer/common/ui'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/common/database-ui'
+import { useMediaQueryUp } from '@zenless-companion/common/react-util'
+import { SortByButton, useInfScroll } from '@zenless-companion/common/ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   allAttributeKeys,
   allCharacterRarityKeys,
   allSpecialtyKeys,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   useDatabaseContext,
   useInventoryLocked,
-} from '@genshin-optimizer/zzz/db-ui'
-import { EmptyState } from '@genshin-optimizer/zzz/ui/components'
-import '@genshin-optimizer/zzz/i18n/routes'
-import type { CharacterSortKey } from '@genshin-optimizer/zzz/ui/character'
-import {
-  CharacterCard,
-  CharacterEditorDialog,
-  CharacterSingleSelectionModal,
-  characterSortMap,
-  useCharacterFilterChips,
-  useCharacterQuery,
-} from '@genshin-optimizer/zzz/ui/character'
-import { CharacterLoading } from '@genshin-optimizer/zzz/ui/character-loading'
-import {
-  ActiveFilterChips,
-  ClearAllButton,
-  CommandBar,
-  CommandBarCount,
-  CommandBarSearch,
-} from '@genshin-optimizer/zzz/ui/command-bar'
-import { NotFound } from '@genshin-optimizer/zzz/ui/not-found'
-import {
-  CharacterFilters,
-  CharacterRarityToggle,
-  CharSpecialtyToggle,
-  characterSortSx,
-  ElementToggle,
-} from '@genshin-optimizer/zzz/ui/toggles'
-import { agentInAddress } from '@genshin-optimizer/zzz/util'
+} from '@zenless-companion/zzz/db-ui'
+import { EmptyState } from '@zenless-companion/zzz/ui/components'
+import '@zenless-companion/zzz/i18n/routes'
 import AddIcon from '@mui/icons-material/Add'
 import {
   Alert,
@@ -51,19 +25,45 @@ import {
   useMediaQuery,
   useTheme,
 } from '@mui/material'
+import type { CharacterSortKey } from '@zenless-companion/zzz/ui/character'
+import {
+  CharacterCard,
+  CharacterEditorDialog,
+  CharacterSingleSelectionModal,
+  characterSortMap,
+  useCharacterFilterChips,
+  useCharacterQuery,
+} from '@zenless-companion/zzz/ui/character'
+import { CharacterLoading } from '@zenless-companion/zzz/ui/character-loading'
+import {
+  ActiveFilterChips,
+  ClearAllButton,
+  CommandBar,
+  CommandBarCount,
+  CommandBarSearch,
+} from '@zenless-companion/zzz/ui/command-bar'
+import { NotFound } from '@zenless-companion/zzz/ui/not-found'
+import {
+  CharacterFilters,
+  CharacterRarityToggle,
+  CharSpecialtyToggle,
+  characterSortSx,
+  ElementToggle,
+} from '@zenless-companion/zzz/ui/toggles'
+import { agentInAddress } from '@zenless-companion/zzz/util'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useMatch, useNavigate } from 'react-router-dom'
 
 const loadValidation = () =>
-  import('@genshin-optimizer/zzz/db-ui/validated-teams')
+  import('@zenless-companion/zzz/db-ui/validated-teams')
 const ValidatedTeams = lazy(() =>
   loadValidation().then(({ ValidatedTeams }) => ({ default: ValidatedTeams }))
 )
 const RosterEditor = lazy(async () => {
   const [{ ValidatedTeams }, { RosterEditor }] = await Promise.all([
     loadValidation(),
-    import('@genshin-optimizer/zzz/formula-ui/roster-editor'),
+    import('@zenless-companion/zzz/formula-ui/roster-editor'),
   ])
   return {
     default: (props: React.ComponentProps<typeof RosterEditor>) => (

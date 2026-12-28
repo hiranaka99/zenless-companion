@@ -1,25 +1,25 @@
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
+import { Box } from '@mui/material'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   useCharacterContext,
   useDiscs,
   useInventoryLocked,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/zzz/db-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   CompactDiscCard,
   DiscSetCardCompact,
   DiscSwapModal,
-} from '@genshin-optimizer/zzz/ui/disc'
+} from '@zenless-companion/zzz/ui/disc'
 import {
   gearSlotAttribute,
   useGearMoves,
-} from '@genshin-optimizer/zzz/ui/gear-move'
+} from '@zenless-companion/zzz/ui/gear-move'
 import {
   CompactWengineCard,
   WengineSwapModal,
-} from '@genshin-optimizer/zzz/ui/wengine'
-import { Box } from '@mui/material'
+} from '@zenless-companion/zzz/ui/wengine'
 import { Suspense, useState } from 'react'
 
 /**

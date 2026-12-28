@@ -1,4 +1,4 @@
-import type { TraceSource } from '@genshin-optimizer/game-opt/engine'
+import type { TraceSource } from '@zenless-companion/game-opt/engine'
 import type { ReactNode } from 'react'
 import { createContext } from 'react'
 

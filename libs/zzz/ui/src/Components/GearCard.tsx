@@ -1,10 +1,3 @@
-import { BootstrapTooltip, CardThemed } from '@genshin-optimizer/common/ui'
-import {
-  type LocationKey,
-  type Raritykey,
-  rarityColor,
-  type StatKey,
-} from '@genshin-optimizer/zzz/consts'
 import Edit from '@mui/icons-material/Edit'
 import {
   Box,
@@ -15,6 +8,13 @@ import {
   Stack,
   Typography,
 } from '@mui/material'
+import { BootstrapTooltip, CardThemed } from '@zenless-companion/common/ui'
+import {
+  type LocationKey,
+  type Raritykey,
+  rarityColor,
+  type StatKey,
+} from '@zenless-companion/zzz/consts'
 import { type ReactNode, Suspense } from 'react'
 import { CharacterName } from '../Character/CharacterTrans'
 import { StatDisplay } from '../Character/StatDisplay'

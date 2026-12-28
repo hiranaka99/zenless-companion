@@ -1,6 +1,6 @@
 import { levenshteinDistance } from './string'
 
-describe('test  @genshin_optimizer/util/string', () => {
+describe('test  @zenless-companion/util/string', () => {
   it('test levenshteinDistance', () => {
     expect(levenshteinDistance('Pyro DMG Bonus', 'Cryo DMG Bonus')).toEqual(3)
     expect(levenshteinDistance('Pyro DMG Bonus', 'Dendro DMG Bonus')).toEqual(4)

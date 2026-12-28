@@ -1,4 +1,4 @@
-import { range } from '@genshin-optimizer/common/util'
+import { range } from '@zenless-companion/common/util'
 import {
   type ComponentType,
   type ReactNode,

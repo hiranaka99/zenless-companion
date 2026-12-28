@@ -1,6 +1,6 @@
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import * as OrphieMagus from '@genshin-optimizer/zzz/formula/meta/char/OrphieMagus'
-import dm from '@genshin-optimizer/zzz/stats/char/OrphieMagus'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import * as OrphieMagus from '@zenless-companion/zzz/formula/meta/char/OrphieMagus'
+import dm from '@zenless-companion/zzz/stats/char/OrphieMagus'
 import { fieldForBuff, st, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 

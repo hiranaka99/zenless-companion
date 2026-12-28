@@ -1,7 +1,7 @@
-import { range } from '@genshin-optimizer/common/util'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { Button, MenuItem, Select } from '@mui/material'
+import { range } from '@zenless-companion/common/util'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 

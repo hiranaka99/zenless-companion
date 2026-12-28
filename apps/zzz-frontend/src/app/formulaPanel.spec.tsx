@@ -1,10 +1,3 @@
-import { Calculator, indexFormulas } from '@genshin-optimizer/game-opt/engine'
-import { CalcContext } from '@genshin-optimizer/game-opt/formula-ui'
-import {
-  FormulaTextContext,
-  TagFieldDisplay,
-} from '@genshin-optimizer/game-opt/sheet-ui'
-import { compileTagMapKeys, constant } from '@genshin-optimizer/pando/engine'
 import {
   act,
   fireEvent,
@@ -13,13 +6,20 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { Calculator, indexFormulas } from '@zenless-companion/game-opt/engine'
+import { CalcContext } from '@zenless-companion/game-opt/formula-ui'
+import {
+  FormulaTextContext,
+  TagFieldDisplay,
+} from '@zenless-companion/game-opt/sheet-ui'
+import { compileTagMapKeys, constant } from '@zenless-companion/pando/engine'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { renderOptimize, setupAnby, targetTurboVolt } from './optimizeTestUtils'
 
 const dev = vi.hoisted(() => ({ tools: false }))
-vi.mock('@genshin-optimizer/common/util', async (importOriginal) => ({
+vi.mock('@zenless-companion/common/util', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   get shouldShowDevComponents() {
     return dev.tools

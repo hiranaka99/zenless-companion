@@ -2,7 +2,7 @@ import type {
   CharacterKey,
   DiscMainStatKey,
   DiscSetKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import recommendations from './recommendedDiscs_gen.json'
 
 /**

@@ -4,9 +4,9 @@ import {
   cmpGT,
   type NumNode,
   prod,
-} from '@genshin-optimizer/pando/engine'
-import type { CharacterKey } from '@genshin-optimizer/zzz/consts'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
+} from '@zenless-companion/pando/engine'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { allStatics, own, type TagMapNodeEntries } from '../util'
 
 const { isVanguard } = allStatics('Seed')

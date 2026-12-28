@@ -1,16 +1,16 @@
-import { ImgIcon } from '@genshin-optimizer/common/ui'
-import { specialtyDefIcon } from '@genshin-optimizer/zzz/assets/common'
-import type { DiscSlotKey } from '@genshin-optimizer/zzz/consts'
-import type { ICachedDisc } from '@genshin-optimizer/zzz/db'
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
+import { Button, Grid, Stack, Tooltip } from '@mui/material'
+import { ImgIcon } from '@zenless-companion/common/ui'
+import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDisc,
   useDiscs,
   useWengine,
-} from '@genshin-optimizer/zzz/db-ui'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz'
-import { Button, Grid, Stack, Tooltip } from '@mui/material'
+} from '@zenless-companion/zzz/db-ui'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   type ComponentProps,
   memo,

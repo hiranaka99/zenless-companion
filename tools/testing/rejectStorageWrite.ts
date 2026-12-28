@@ -1,4 +1,4 @@
-import type { DBStorage } from '@genshin-optimizer/common/database'
+import type { DBStorage } from '@zenless-companion/common/database'
 import { vi } from 'vitest'
 
 /** Fails every write of one entry, as when the browser's storage is full. */

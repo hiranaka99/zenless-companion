@@ -1,6 +1,6 @@
-import { SandboxStorage } from '@genshin-optimizer/common/database'
-import { ZzzDatabase } from '@genshin-optimizer/zzz/db'
 import { act, fireEvent, screen } from '@testing-library/react'
+import { SandboxStorage } from '@zenless-companion/common/database'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
 import { i18n, renderPage } from './characterTestUtils'
 

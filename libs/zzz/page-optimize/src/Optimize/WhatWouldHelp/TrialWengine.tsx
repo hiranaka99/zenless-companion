@@ -1,35 +1,35 @@
+import { Box, Button, Stack, Typography } from '@mui/material'
 import {
   ambiguousLevel,
   getLevelString,
   type WengineKey,
-} from '@genshin-optimizer/zzz/consts'
+} from '@zenless-companion/zzz/consts'
 import {
   type ICachedWengine,
   initialWengine,
   type TeamConditional,
-} from '@genshin-optimizer/zzz/db'
+} from '@zenless-companion/zzz/db'
 import {
   type AgentSetup,
   type SquadMember,
   targetUnit,
   useResolvedOptTarget,
   WengineSheetDisplay,
-} from '@genshin-optimizer/zzz/formula-ui'
+} from '@zenless-companion/zzz/formula-ui'
 import {
   allEffectsOff,
   TrialSheetProvider,
   type WengineChange,
   wengineChange,
-} from '@genshin-optimizer/zzz/formula-ui/upgrades'
-import { getCharacterMeta } from '@genshin-optimizer/zzz/stats/character-meta'
-import { getWengineStat } from '@genshin-optimizer/zzz/stats/wengine'
-import { LevelSelect } from '@genshin-optimizer/zzz/ui/level'
+} from '@zenless-companion/zzz/formula-ui/upgrades'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
+import { LevelSelect } from '@zenless-companion/zzz/ui/level'
 import {
   PhaseDropdown,
   useWengineNames,
-} from '@genshin-optimizer/zzz/ui/wengine'
-import { WengineSelectionModal } from '@genshin-optimizer/zzz/ui/wengine-modals'
-import { Box, Button, Stack, Typography } from '@mui/material'
+} from '@zenless-companion/zzz/ui/wengine'
+import { WengineSelectionModal } from '@zenless-companion/zzz/ui/wengine-modals'
 import {
   type Dispatch,
   type SetStateAction,

@@ -3,15 +3,22 @@ import { styled, ToggleButton, ToggleButtonGroup } from '@mui/material'
 
 export type { ToggleButtonGroupProps as SolidToggleButtonGroupProps } from '@mui/material'
 
-// Selected looks like the current page in the header. Hovering it is dark
-// again, for the buttons that turn their text white then.
+// The selected fill suits dark text and white icons. It is dark on hover, for
+// the buttons that turn their text white then.
 function toggleStyles({ palette }: Theme) {
-  const { contentNormal, contentLight, brand500, neutral900, text } = palette
+  const {
+    contentNormal,
+    contentLight,
+    brand500,
+    neutral400,
+    neutral900,
+    text,
+  } = palette
   return {
     '&': { backgroundColor: contentNormal.main, color: text.secondary },
     '&:hover': { backgroundColor: contentLight.main },
     '&.Mui-selected': {
-      backgroundColor: text.primary,
+      backgroundColor: neutral400.main,
       color: neutral900.main,
     },
     '&.Mui-selected:hover': {

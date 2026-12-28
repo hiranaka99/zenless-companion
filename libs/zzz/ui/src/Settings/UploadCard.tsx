@@ -219,7 +219,7 @@ export function UploadDialog({
             />
           </div>
           {preview ? (
-            <ZOODUploadInfo {...preview} />
+            <ZOODUploadInfo {...preview} database={database} />
           ) : (
             errorMsg && (
               <p role="alert" className="text-destructive">
@@ -281,9 +281,11 @@ function UploadOption({
 function ZOODUploadInfo({
   importResult: { source, discs, characters, wengines, squads, accountData },
   importedDatabase,
+  database,
 }: {
   importResult: ImportResult
   importedDatabase: ZzzDatabase
+  database: ZzzDatabase
 }) {
   const { t } = useTranslation('page_settings')
   return (
@@ -313,7 +315,35 @@ function ZOODUploadInfo({
           numPulls={importedDatabase.pullHistory.get().pulls.length}
         />
       )}
+      <PlannedInfo
+        title={t('uploadCard.plannedSquads')}
+        before={database.namedSquads.size}
+        after={importedDatabase.namedSquads.size}
+      />
+      <PlannedInfo
+        title={t('uploadCard.plans')}
+        before={database.plans.get().plans.length}
+        after={importedDatabase.plans.get().plans.length}
+      />
     </div>
+  )
+}
+
+/** What the player planned in the app. Files from ZZZ-Fetcher have none. */
+function PlannedInfo({
+  title,
+  before,
+  after,
+}: {
+  title: string
+  before: number
+  after: number
+}) {
+  if (!before && !after) return null
+  return (
+    <PreviewSection title={title}>
+      <MergedTotal before={before} after={after} />
+    </PreviewSection>
   )
 }
 

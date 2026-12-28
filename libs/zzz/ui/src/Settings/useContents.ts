@@ -14,6 +14,8 @@ export function useContents() {
       ['bangboo', counts.numBangboo],
       ['items', counts.numItems],
       ['pulls', counts.numPulls],
+      ['squads', counts.numSquads],
+      ['plans', counts.numPlans],
     ] as const
     return new Intl.ListFormat(i18n.resolvedLanguage, { type: 'unit' }).format(
       parts

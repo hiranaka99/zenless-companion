@@ -7,6 +7,12 @@ const root = new URL('../../', import.meta.url)
 const read = (path) => JSON.parse(readFileSync(new URL(path, root), 'utf8'))
 const byKey = (map) =>
   Object.fromEntries(Object.entries(map).map(([id, key]) => [key, Number(id)]))
+const materialIds = [
+  ...readFileSync(
+    new URL('libs/zzz/stats/src/upgradeItems.ts', root),
+    'utf8'
+  ).matchAll(/^ {2}(\d{4,}):/gm),
+].map(([, id]) => Number(id))
 const agentIds = byKey(read('libs/zzz/dm/src/dm/character/characterIdMap.json'))
 
 const agents =
@@ -113,6 +119,21 @@ export function sampleAccount(now = Math.floor(Date.now() / 1000)) {
     }
   })
 
+  const skills = (level) => ({
+    basic: level,
+    dodge: level,
+    assist: level,
+    special: level,
+    chain: level,
+  })
+  entries.zzz_plans = {
+    plans: [
+      { agent: 'Yixuan', level: 60, promotion: 5, core: 6, ...skills(12) },
+      { agent: 'Soldier11', level: 60, promotion: 5, core: 6, ...skills(11) },
+    ],
+    unknown: [],
+  }
+
   const day = 86400
   const channel = (type, id, featured, pullsUntilS, pullsUntilA) => ({
     id,
@@ -136,6 +157,10 @@ export function sampleAccount(now = Math.floor(Date.now() / 1000)) {
       { id: 111, count: 9 },
       { id: 112, count: 21 },
       { id: 501, count: 168, recoveredAt: now - 90 },
+      ...materialIds.map((id) => ({
+        id,
+        count: random(id % 100 > 29 ? 12 : 60),
+      })),
     ],
     channels: [
       channel(1, 1001, [], 52, 6),

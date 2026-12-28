@@ -11,7 +11,12 @@ import {
   DBLocalStorage,
   SandboxStorage,
 } from '@zenless-companion/common/database'
-import { importZOOD, ZzzDatabase } from '@zenless-companion/zzz/db'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  importZOOD,
+  type UpgradePlan,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
 import { StorageUsage } from '@zenless-companion/zzz/page-settings'
 import { theme } from '@zenless-companion/zzz/theme'
 import { I18nextProvider } from 'react-i18next'
@@ -659,6 +664,32 @@ it('previews and stores the account data of ZZZ-Fetcher', async () => {
         .pulls
     ).toHaveLength(3)
   )
+})
+
+it('counts squads and plans, and previews those of a file', async () => {
+  const plan = (agent: CharacterKey): UpgradePlan => ({
+    agent,
+    level: 60,
+    promotion: 5,
+    core: 6,
+    basic: 11,
+    dodge: 11,
+    assist: 11,
+    special: 11,
+    chain: 11,
+  })
+  const db = new ZzzDatabase(1, new DBLocalStorage(localStorage))
+  db.namedSquads.create({ name: 'Mine', agents: ['Anby'] })
+  db.plans.put(plan('Anby'))
+  settings()
+  expect(slotRow(1).getByText('1 squad, 1 plan')).toBeTruthy()
+  await previewUpload({
+    namedSquads: [{ name: 'New', agents: ['Billy'] }],
+    plans: [plan('Anby'), plan('Billy')],
+  })
+  const total = 'Total after the upload: 1 → 2'
+  expect(previewSection('Saved squads')).toEqual(['Saved squads', total])
+  expect(previewSection('Upgrade plans')).toEqual(['Upgrade plans', total])
 })
 
 it('explains each combination of the options, and does that', async () => {

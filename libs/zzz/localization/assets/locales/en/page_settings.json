@@ -84,7 +84,11 @@
     "items_one": "{{count, number}} item type",
     "items_other": "{{count, number}} item types",
     "pulls_one": "{{count, number}} pull",
-    "pulls_other": "{{count, number}} pulls"
+    "pulls_other": "{{count, number}} pulls",
+    "squads_one": "{{count, number}} squad",
+    "squads_other": "{{count, number}} squads",
+    "plans_one": "{{count, number}} plan",
+    "plans_other": "{{count, number}} plans"
   },
   "DatabaseCard": {
     "title": "Databases",
@@ -200,6 +204,8 @@
       "title": "Account data",
       "otherAccount": "This is from another game account, so it replaces the account data and pulls in this database."
     },
+    "plannedSquads": "Saved squads",
+    "plans": "Upgrade plans",
     "dbSource": "Source:",
     "replaceDatabase": "Update database"
   }

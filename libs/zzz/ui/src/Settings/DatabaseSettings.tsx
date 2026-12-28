@@ -119,6 +119,8 @@ function useActiveSummary(): SlotSummary {
   const numWengines = useDataManagerSize(database.wengines)
   const { items, bangboo } = useDataEntryBase(database.accountData)
   const { pulls } = useDataEntryBase(database.pullHistory)
+  const numSquads = useDataManagerSize(database.namedSquads)
+  const { plans } = useDataEntryBase(database.plans)
   return {
     name,
     lastEdit,
@@ -128,6 +130,8 @@ function useActiveSummary(): SlotSummary {
     numItems: items?.length,
     numBangboo: bangboo?.length,
     numPulls: pulls.length,
+    numSquads,
+    numPlans: plans.length,
     accountId,
   }
 }

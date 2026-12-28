@@ -1,52 +1,16 @@
 import { useEnemies } from '@zenless-companion/zzz/db-ui'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   type EndgameMode,
   endgameModes,
   type FightBuff,
-  fetchCurrentPeriods,
-  isCurrent,
   type Period,
+  useCurrentPeriods,
 } from './currentPeriods'
 import type { EnemyOption, EnemySection, UnknownEnemy } from './EnemyOption'
 
 type Enemies = NonNullable<ReturnType<typeof useEnemies>['enemies']>
-/** Without an entry while it loads, and `null` if it failed. */
-type Periods = Partial<Record<EndgameMode, Period | null>>
-
-/** The current period of each mode, requested when the picker opens. */
-function useCurrentPeriods(open: boolean) {
-  const [periods, setPeriods] = useState<Periods>({})
-  const known = useRef(periods)
-  useEffect(() => {
-    if (!open) return undefined
-    const isKnown = (mode: EndgameMode) => {
-      const period = known.current[mode]
-      return !!period && isCurrent(period)
-    }
-    // Picking for another Agent needs no new request until a period ends.
-    if (endgameModes.every(isKnown)) return undefined
-    let ignore = false
-    const update = (periods: Periods) => {
-      if (ignore) return
-      known.current = periods
-      setPeriods(periods)
-    }
-    update({})
-    const { periods, cancel } = fetchCurrentPeriods()
-    for (const mode of endgameModes) {
-      const add = (period: Period | null) =>
-        update({ ...known.current, [mode]: period })
-      periods[mode].then(add, () => add(null))
-    }
-    return () => {
-      ignore = true
-      cancel()
-    }
-  }, [open])
-  return periods
-}
 
 /** One section per mode, its hardest fights first. */
 function toSection(

@@ -1,3 +1,116 @@
 {
-  "title": "Squads"
+  "title": "Squads",
+  "views": {
+    "label": "Squads and endgame",
+    "squads": "My squads",
+    "endgame": "Endgame"
+  },
+  "new": "New squad",
+  "empty": {
+    "title": "No squads yet",
+    "text": "Put up to three Agents and a Bangboo together, then plan them for Deadly Assault and Shiyu Defense."
+  },
+  "squad": {
+    "unnamed": "New squad",
+    "level": "Lv. {{level}}, M{{mindscape}}",
+    "optimize": "Optimize",
+    "optimizeAgent": "Optimize {{name}}",
+    "addAgent": "Add an Agent",
+    "addAgentTo": "Add an Agent to {{name}}",
+    "noBangboo": "No Bangboo",
+    "use": "Use in Optimize",
+    "useNamed": "Use {{name}} in Optimize",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}",
+    "more": "More for {{name}}",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "deleted": "{{name}} was deleted.",
+    "undo": "Undo"
+  },
+  "gaps": {
+    "notOwned": "Not in your Agents",
+    "wengine": "No W-Engine",
+    "discs_one": "{{count}} disc missing",
+    "discs_other": "{{count}} discs missing"
+  },
+  "editor": {
+    "create": "New squad",
+    "edit": "Edit squad",
+    "description": "Choose up to three Agents and a Bangboo.",
+    "name": "Name",
+    "namePlaceholder": "Optional",
+    "agents": "Agents",
+    "chosen": "{{count}} of {{max}} chosen",
+    "search": "Find an Agent",
+    "noMatch": "No Agent has that name.",
+    "owned": "Your Agents",
+    "others": "Not in your Agents",
+    "remove": "Remove {{name}}",
+    "emptyPlace": "Empty",
+    "bangboo": "Bangboo",
+    "bangbooHint": "Only Bangboo that raise an Agent’s DMG are listed.",
+    "cancel": "Cancel",
+    "save": "Save squad",
+    "failed": "This squad couldn’t be saved. Reload the page and try again."
+  },
+  "use": {
+    "title": "Use in Optimize",
+    "description": "This sets the squad of one Agent in Optimize. Their target and enemy stay.",
+    "agent": "Optimize for",
+    "teammates": "Teammates",
+    "bangboo": "Bangboo",
+    "none": "None",
+    "replaces": "{{after}} instead of {{before}}",
+    "adds": "{{after}}",
+    "stays": "Stays {{name}}",
+    "same": "Optimize already has this squad for {{name}}.",
+    "addsAgents": "Also adds {{names}} to your Agents.",
+    "confirm": "Use for {{name}}",
+    "open": "Open Optimize",
+    "failed": "Optimize couldn’t be changed. Reload the page and try again."
+  },
+  "endgame": {
+    "modes": {
+      "deadlyAssault": "Deadly Assault",
+      "shiyuDefense": "Shiyu Defense"
+    },
+    "ends": "Ends {{date}}, {{relative}}",
+    "loading": "Loading {{mode}}",
+    "missing": "{{mode}} couldn’t be loaded, so its enemies and end date are missing. Your squads and what you planned are still saved.",
+    "retry": "Try again",
+    "stages": {
+      "trial": "Trial",
+      "adversity": "Adversity",
+      "unknown": "Fights",
+      "frontier": "Frontier {{number}}",
+      "frontier_1": "First Frontier",
+      "frontier_2": "Second Frontier",
+      "frontier_3": "Third Frontier",
+      "frontier_4": "Fourth Frontier",
+      "frontier_5": "Fifth Frontier"
+    },
+    "earlier": "Earlier frontiers",
+    "rules": {
+      "agentsAndBangboo": "Each Agent and Bangboo can only be used once.",
+      "agents": "Each room needs different Agents."
+    },
+    "room": "Room {{number}}",
+    "level": "Lv. {{level}}",
+    "weak": "Weak to",
+    "resists": "Resists",
+    "nothing": "Nothing",
+    "matching": "Your matches",
+    "noneMatching": "None of your Agents",
+    "choose": "Choose squad",
+    "chooseFor": "Choose a squad for {{place}}",
+    "change": "Change",
+    "changeFor": "Change the squad for {{place}}",
+    "clear": "Remove from this fight",
+    "noSquads": "You have no squads yet.",
+    "matches": "{{name}} matches {{attribute}}",
+    "forbidden": "{{names}} can’t be used again, already in {{place}}",
+    "also": "{{names}} also in {{place}}"
+  }
 }

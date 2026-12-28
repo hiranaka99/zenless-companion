@@ -1,18 +1,21 @@
-import DeleteForeverIcon from '@mui/icons-material/DeleteForever'
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogContentText,
-  DialogTitle,
-} from '@mui/material'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   useDatabaseContext,
   useSavedBuilds,
 } from '@zenless-companion/zzz/db-ui'
-import { useId, useState } from 'react'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@zenless-companion/zzz/kit/alert-dialog'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
@@ -27,50 +30,43 @@ export function DeleteCharacterButton({
   const { database } = useDatabaseContext()
   const savedBuilds = useSavedBuilds(characterKey).length
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
-  const descriptionId = useId()
-  const cancel = () => setOpen(false)
 
   return (
-    <>
-      <Button
-        disabled={disabled}
-        variant="text"
-        color="error"
-        onClick={() => setOpen(true)}
-        startIcon={<DeleteForeverIcon sx={{ color: 'error.light' }} />}
-        sx={{ minHeight: 44, color: 'text.secondary' }}
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          disabled={disabled}
+          variant="ghost"
+          className="h-11 text-muted-foreground"
+        >
+          <Trash2Icon className="text-destructive" />
+          {t('characterEditor.delete')}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent
+        // Above what is left of the MUI dialogs, which would close as well.
+        className="z-[1500]"
+        onKeyDown={(event) => event.key === 'Escape' && event.stopPropagation()}
       >
-        {t('characterEditor.delete')}
-      </Button>
-      <Dialog
-        open={open}
-        onClose={cancel}
-        role="alertdialog"
-        aria-describedby={descriptionId}
-        maxWidth="xs"
-      >
-        <DialogTitle>
-          {t('characterEditor.deleteTitle', {
-            name: t(characterKey, { ns: 'charNames_gen' }),
-          })}
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText id={descriptionId}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t('characterEditor.deleteTitle', {
+              name: t(characterKey, { ns: 'charNames_gen' }),
+            })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
             {t('characterEditor.deleteDescription')}
             {!!savedBuilds &&
               ` ${t('characterEditor.deleteSavedBuilds', { count: savedBuilds })}`}
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button autoFocus onClick={cancel}>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="h-11 md:h-9">
             {t('characterEditor.cancel')}
-          </Button>
-          <Button
-            size="small"
-            color="error"
-            startIcon={<DeleteForeverIcon />}
-            sx={{ minHeight: { xs: 44, md: 32 } }}
+          </AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            className="h-11 md:h-9"
             onClick={() => {
               database.chars.remove(characterKey)
               navigate('/characters', {
@@ -79,10 +75,11 @@ export function DeleteCharacterButton({
               })
             }}
           >
+            <Trash2Icon />
             {t('characterEditor.confirmDelete')}
-          </Button>
-        </DialogActions>
-      </Dialog>
-    </>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   )
 }

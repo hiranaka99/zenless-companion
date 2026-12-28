@@ -1,4 +1,4 @@
-import { act, fireEvent, within } from '@testing-library/react'
+import { act, fireEvent, waitFor, within } from '@testing-library/react'
 import { Calculator } from '@zenless-companion/game-opt/engine'
 import type { NumNode } from '@zenless-companion/pando/engine'
 import { prod } from '@zenless-companion/pando/engine'
@@ -97,12 +97,13 @@ describe('comparing two builds in the formula panel', () => {
     ).toContain('DMG Bonus 0%')
   })
 
-  it('switches by keyboard', () => {
+  it('switches by keyboard', async () => {
     const { tab } = compare()
     act(() => tab('Build 1').focus())
     fireEvent.keyDown(tab('Build 1'), { key: 'ArrowRight' })
-    expect(document.activeElement).toBe(tab('Equipped build'))
-    fireEvent.click(document.activeElement!)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(tab('Equipped build'))
+    )
     expect(tab('Equipped build').getAttribute('aria-selected')).toBe('true')
   })
 

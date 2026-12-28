@@ -1,4 +1,3 @@
-import { Stack } from '@mui/material'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import { read } from '@zenless-companion/pando/engine'
 import { squadWindswept } from '@zenless-companion/zzz/formula'
@@ -27,7 +26,7 @@ function WindAbloomEvent() {
     read(Velina.buffs.ability_windswept_buff_.tag)
   ).val
   return (
-    <Stack spacing={1}>
+    <div className="flex flex-col gap-2">
       <VelinaSelect field="windAbloom" value={event}>
         {['off', ...list].map((key, i) => (
           <option
@@ -45,7 +44,7 @@ function WindAbloomEvent() {
       {!!event && !calc?.compute(squadWindswept).val && (
         <span>{t('windAbloomNeedsWindswept')}</span>
       )}
-    </Stack>
+    </div>
   )
 }
 

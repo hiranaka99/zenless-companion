@@ -1,14 +1,12 @@
-import { Box, Stack } from '@mui/material'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import {
-  DocumentContent,
+  DocumentDisplay,
   DocumentGroupProvider,
 } from '@zenless-companion/game-opt/sheet-ui'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { allSkillKeys } from '@zenless-companion/zzz/consts'
 import { own } from '@zenless-companion/zzz/formula'
-import { ZCard } from '@zenless-companion/zzz/ui/card'
 import { type ReactNode, useMemo } from 'react'
 import {
   useCharCatalogRows,
@@ -47,16 +45,16 @@ function groupDocumentsBySection(documents: Document[]): Document[][] {
 function TalentSheetDocuments({ documents }: { documents: Document[] }) {
   return (
     <DocumentGroupProvider heading="h4">
-      <ZCard sx={{ mb: 1, overflow: 'hidden' }}>
+      <section className="flex flex-col gap-1.5 py-3 last:pb-0">
         {documents.map((document, i) => (
-          <DocumentContent
+          <DocumentDisplay
             key={i}
             document={document}
             typoVariant="body2"
             collapse={document.type === 'text'}
           />
         ))}
-      </ZCard>
+      </section>
     </DocumentGroupProvider>
   )
 }
@@ -64,11 +62,11 @@ function TalentSheetDocuments({ documents }: { documents: Document[] }) {
 function GroupedTalentSheetDocuments({ documents }: { documents: Document[] }) {
   const groups = useMemo(() => groupDocumentsBySection(documents), [documents])
   return (
-    <Stack spacing={1.5}>
+    <div className="divide-y">
       {groups.map((group, i) => (
         <TalentSheetDocuments key={i} documents={group} />
       ))}
-    </Stack>
+    </div>
   )
 }
 
@@ -82,10 +80,10 @@ function CharMechanicsSectionCard({
   children: ReactNode
 }) {
   return (
-    <ZCard bgt="light" sx={{ overflow: 'hidden' }}>
+    <section className="rounded-lg bg-card px-4 py-3">
       <CharMechanicsSectionHeader iconSrc={iconSrc} title={title} />
-      <Box sx={{ px: 1.5, py: 1.5 }}>{children}</Box>
-    </ZCard>
+      {children}
+    </section>
   )
 }
 
@@ -171,7 +169,7 @@ export function CharMechanicsGroupedDisplay({
         weight: documentsWeight(mindscapeDocs),
         node: (
           <CharMechanicsSectionCard key="mindscapes" title={st('mindscapes')}>
-            <Stack spacing={1.5}>
+            <div className="divide-y">
               {mindscapes.flatMap(({ sheetKey, documents }) =>
                 groupDocumentsBySection(documents).map((group, i) => (
                   <TalentSheetDocuments
@@ -180,7 +178,7 @@ export function CharMechanicsGroupedDisplay({
                   />
                 ))
               )}
-            </Stack>
+            </div>
           </CharMechanicsSectionCard>
         ),
       })
@@ -194,7 +192,7 @@ type MechanicsCard = { key: string; weight: number; node: ReactNode }
 
 /** Narrowest a column of mechanics cards may get before dropping a column. */
 const MECHANICS_MIN_COLUMN_PX = 520
-/** Matches the columns' `gap: 2`. */
+/** The same between columns as between cards. */
 const MECHANICS_GAP_PX = 16
 
 /** Rough height of a run of documents: one line each, plus one per field. */
@@ -245,21 +243,23 @@ function MechanicsColumns({ cards }: { cards: MechanicsCard[] }) {
     return result
   }, [cards, count])
   return (
-    <Box
+    <div
       ref={ref}
-      sx={{
-        display: 'grid',
-        gap: `${MECHANICS_GAP_PX}px`,
-        alignItems: 'start',
+      className="grid items-start"
+      style={{
+        gap: MECHANICS_GAP_PX,
         gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
-        pb: 1,
       }}
     >
       {columns.map((column) => (
-        <Stack key={column[0]?.key ?? 'empty'} spacing={2}>
+        <div
+          key={column[0]?.key ?? 'empty'}
+          className="flex flex-col"
+          style={{ gap: MECHANICS_GAP_PX }}
+        >
           {column.map((card) => card.node)}
-        </Stack>
+        </div>
       ))}
-    </Box>
+    </div>
   )
 }

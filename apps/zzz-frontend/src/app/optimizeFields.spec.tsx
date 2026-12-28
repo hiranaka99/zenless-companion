@@ -26,6 +26,17 @@ import {
   targetTurboVolt,
   trackRenders,
 } from './optimizeTestUtils'
+import { targetRows } from './targetRows'
+import { watchElements } from './watchElements'
+
+vi.mock('react/jsx-dev-runtime', async (original) =>
+  (await import('./watchElements.js')).watchedRuntime(original)
+)
+
+const watchRows = (onRender: () => void) =>
+  watchElements((type, props) => {
+    if (type === 'li' && 'data-tag-row' in props) onRender()
+  })
 
 it('saves edited fields on Enter or blur and skips unchanged or clamped values', () => {
   const save = vi.fn()
@@ -119,18 +130,11 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   const { database } = setupAnby({})
   targetTurboVolt(database)
   const renderRow = vi.fn()
-  const view = await renderOptimize(
-    database,
-    false,
-    trackRenders('MuiListItem', renderRow)
-  )
+  watchRows(renderRow)
+  await renderOptimize(database, false)
   // jsdom has the layout of a phone, which starts with the sheet closed
   fireEvent.click(screen.getByRole('button', { name: 'Show stats' }))
-  const rings = () =>
-    Array.from(view.container.querySelectorAll('li')).filter((row) =>
-      getComputedStyle(row).boxShadow.includes('0, 200, 0')
-    )
-  const hits = rings()
+  const hits = targetRows()
   expect(hits).toHaveLength(2) // stat catalog and Character Mechanics
   expect(hits.some((row) => row.textContent.includes('1st-Hit'))).toBe(true)
   expect(renderRow.mock.calls.length).toBeGreaterThan(10)
@@ -142,7 +146,7 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
       dim: 'final',
     })
   })
-  expect(rings().map((row) => row.dataset['stat'])).toEqual(['pen'])
+  expect(targetRows().map((row) => row.dataset['stat'])).toEqual(['pen'])
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(2)
   act(() => {
     database.teams.setTargetHit('Anby', {
@@ -151,13 +155,13 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
       dim: 'standardDmg',
     })
   })
-  const damage = rings()
+  const damage = targetRows()
   expect(damage.length).toBeGreaterThan(0)
   renderRow.mockClear()
   fireEvent.click(
     screen.getByRole('button', { name: 'Aftershock', pressed: false })
   )
-  expect(rings()).toEqual(damage)
+  expect(targetRows()).toEqual(damage)
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(1)
 })
 
@@ -189,7 +193,8 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
   const { database } = setupAnby({})
   const renderRow = vi.fn()
   targetTurboVolt(database)
-  await renderOptimize(database, false, trackRenders('MuiListItem', renderRow))
+  watchRows(renderRow)
+  await renderOptimize(database, false)
   const hit = () =>
     screen
       .getAllByText(/1st-Hit/)
@@ -225,20 +230,18 @@ function Conditionals({
   value = 1,
   set,
   calculator = calc,
-  testTheme = theme,
   children,
 }: PropsWithChildren<{
   condKey: string
   value?: number
   set?: SetConditionalFunc
   calculator?: Calculator
-  testTheme?: typeof theme
 }>) {
   const values = value
     ? [{ sheet: 'Anby', condKey, src: 'Anby', dst: null, condValue: value }]
     : []
   return (
-    <ThemeProvider theme={testTheme}>
+    <ThemeProvider theme={theme}>
       <CalcContext.Provider value={calculator}>
         <ConditionalValuesContext.Provider value={values}>
           {set ? (
@@ -314,11 +317,9 @@ it('evaluates conditional options only when opened and returns focus on Escape',
 
 it('updates a conditional without repainting sibling controls when the calculator changes', () => {
   const renderSibling = vi.fn()
-  const testTheme = trackRenders(
-    'MuiButton',
-    renderSibling,
-    ({ children }) => Array.isArray(children) && children.includes('Sibling')
-  )
+  watchElements((_, { children }) => {
+    if (Array.isArray(children) && children.includes('Sibling')) renderSibling()
+  })
   const sibling = {
     metadata: { type: 'bool', sheet: 'Anby', name: 'other' } as const,
     label: 'Sibling',
@@ -327,7 +328,6 @@ it('updates a conditional without repainting sibling controls when the calculato
     <Conditionals
       condKey="one"
       value={enabled ? 1 : 0}
-      testTheme={testTheme}
       calculator={new Calculator(keys)}
     >
       <ConditionalsDisplay conditional={sibling} />

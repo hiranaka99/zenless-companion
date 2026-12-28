@@ -1,12 +1,3 @@
-import {
-  Box,
-  Button,
-  CardContent,
-  FormControlLabel,
-  Switch,
-  Typography,
-} from '@mui/material'
-import { CardThemed } from '@zenless-companion/common/ui'
 import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   CharacterContext,
@@ -16,6 +7,8 @@ import {
   useInventoryLocked,
   useKeepGear,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Switch } from '@zenless-companion/zzz/kit/switch'
 import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
 import {
   CharacterCard,
@@ -47,10 +40,7 @@ export function CharacterEditorContent({
   if (!character) return null
 
   return (
-    <CardContent
-      {...statHighlightScope}
-      sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
-    >
+    <div {...statHighlightScope} className="p-4">
       <CharacterContext.Provider value={character}>
         {/* Reset open menus and portaled edit dialogs when the link changes. */}
         <Content
@@ -59,40 +49,35 @@ export function CharacterEditorContent({
           optimizeLink={optimizeLink}
         />
       </CharacterContext.Provider>
-    </CardContent>
+    </div>
   )
 }
 
 function KeepGearSwitch({ characterKey }: { characterKey: CharacterKey }) {
   const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
+  const switchId = useId()
   const helpId = useId()
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        columnGap: 1,
-      }}
-    >
-      <FormControlLabel
-        sx={{ minHeight: 44 }}
-        control={
-          <Switch
-            checked={useKeepGear(characterKey)}
-            slotProps={{ input: { 'aria-describedby': helpId } }}
-            onChange={(_, keepGear) =>
-              database.charMeta.set(characterKey, { keepGear })
-            }
-          />
+    <div className="flex flex-wrap items-center gap-x-3 text-sm">
+      <Switch
+        id={switchId}
+        checked={useKeepGear(characterKey)}
+        aria-describedby={helpId}
+        onCheckedChange={(keepGear) =>
+          database.charMeta.set(characterKey, { keepGear })
         }
-        label={t('characterEditor.keepGear')}
       />
-      <Typography id={helpId} variant="body2" color="textSecondary">
+      <label
+        htmlFor={switchId}
+        className="flex min-h-11 cursor-pointer items-center font-medium text-heading"
+      >
+        {t('characterEditor.keepGear')}
+      </label>
+      <p id={helpId} className="text-muted-foreground">
         {t('characterEditor.keepGearHelp')}
-      </Typography>
-    </Box>
+      </p>
+    </div>
   )
 }
 
@@ -108,132 +93,72 @@ function Content({
   const hasPotential = potentials[characterKey].length > 0
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 1,
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 1,
-        }}
-      >
-        <Typography variant="body2" sx={{ flex: '1 1 16rem' }}>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="flex-[1_1_16rem] text-muted-foreground text-sm">
           {locked
             ? t('ui:liveImport.lockedInventory')
             : t('characterEditor.localSave')}
-        </Typography>
+        </p>
         <DeleteCharacterButton characterKey={characterKey} disabled={locked} />
-        {optimizeLink && (
-          <OptimizeLink characterKey={characterKey} sx={{ minHeight: 44 }} />
-        )}
-        <Button
-          onClick={onClose}
-          sx={{ minHeight: 44, ml: { xs: 'auto', sm: 1 }, px: 3 }}
-        >
+        {optimizeLink && <OptimizeLink characterKey={characterKey} />}
+        <Button onClick={onClose} className="ml-auto h-11 px-6 sm:ml-0">
           {t('characterEditor.done')}
         </Button>
-      </Box>
+      </div>
       {/* Apart from the fields below, which Live Import locks. */}
       <KeepGearSwitch characterKey={characterKey} />
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 1,
-          gridTemplateColumns: {
-            xs: 'minmax(0, 1fr)',
-            md: 'minmax(0, 1fr) minmax(0, 2fr)',
-          },
-          gridTemplateRows: { md: 'auto 1fr' },
-          alignItems: 'start',
-        }}
-      >
-        <Box
-          component="fieldset"
+      <div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:grid-rows-[auto_1fr]">
+        <fieldset
           disabled={locked}
-          sx={{
-            display: 'contents',
-            '&:disabled button:disabled': { opacity: 0.5 },
-          }}
+          className="contents [&:disabled_button:disabled]:opacity-50"
         >
-          <CardThemed
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 1,
-              pb: 1,
-            }}
-          >
+          <div className="flex flex-col gap-3">
             <CharacterCard characterKey={characterKey} imagePriority="high" />
-            <Box sx={{ px: 1 }}>
-              <LevelSelect
-                focusMenu
-                level={character.level}
-                milestone={character.promotion}
-                setBoth={({ level, milestone }) =>
-                  database.chars.set(characterKey, {
-                    level,
-                    promotion: milestone,
-                  })
+            <LevelSelect
+              focusMenu
+              level={character.level}
+              milestone={character.promotion}
+              setBoth={({ level, milestone }) =>
+                database.chars.set(characterKey, {
+                  level,
+                  promotion: milestone,
+                })
+              }
+            />
+            {hasPotential && (
+              <PotentialSelect
+                potential={character.potential}
+                setPotential={(potential) =>
+                  database.chars.set(characterKey, { potential })
                 }
               />
-            </Box>
-            <Box sx={{ px: 1 }}>
-              {hasPotential && (
-                <PotentialSelect
-                  potential={character.potential}
-                  setPotential={(potential) =>
-                    database.chars.set(characterKey, {
-                      potential,
-                    })
-                  }
-                />
-              )}
-            </Box>
+            )}
             <CharacterCompactMindscapeSelector
               characterKey={characterKey}
               mindscape={character.mindscape}
               setMindscape={(mindscape) =>
-                database.chars.set(characterKey, {
-                  mindscape,
-                })
+                database.chars.set(characterKey, { mindscape })
               }
             />
-          </CardThemed>
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 2,
-              gridColumn: { md: 2 },
-              gridRow: { md: '1 / span 2' },
-            }}
-          >
-            <Box
+          </div>
+          <div className="flex flex-col gap-4 md:col-start-2 md:row-span-2 md:row-start-1">
+            {/* biome-ignore lint/a11y/useSemanticElements: already in a fieldset */}
+            <div
               role="group"
               aria-label={t('characterEditor.skills')}
-              sx={{
-                display: 'grid',
-                gap: 1,
-                gridTemplateColumns:
-                  'repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr))',
-              }}
+              className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-2"
             >
               {allSkillKeys.map((sk) => (
                 <SkillDropdown key={sk} skillKey={sk} />
               ))}
               <SkillDropdown skillKey="core" />
-            </Box>
+            </div>
             <EquippedGrid />
-          </Box>
-        </Box>
+          </div>
+        </fieldset>
         <CharStatsDisplay />
-      </Box>
-    </Box>
+      </div>
+    </div>
   )
 }

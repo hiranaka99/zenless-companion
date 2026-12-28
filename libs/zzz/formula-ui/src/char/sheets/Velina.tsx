@@ -1,4 +1,4 @@
-import { NumberInputLazy } from '@zenless-companion/common/ui'
+import { NumberField } from '@zenless-companion/game-opt/sheet-ui'
 import {
   allAttributeAnomalyKeys,
   type CharacterKey,
@@ -34,17 +34,12 @@ function WindBuildupShare() {
   const { sheet, name } = cond.windBuildupAtk
   const { value, set } = useSheetSettings(sheet, { src: key, dst: null })
   return (
-    <NumberInputLazy
+    <NumberField
       float
-      size="small"
-      sx={{ width: '12ch' }}
-      slotProps={{
-        htmlInput: {
-          min: 0,
-          max: 100,
-          'aria-label': t(name),
-        },
-      }}
+      className="w-24"
+      min={0}
+      max={100}
+      aria-label={t(name)}
       value={Number((value(name) * 100).toFixed(8))}
       onChange={(percent) => set(name, percent / 100)}
     />

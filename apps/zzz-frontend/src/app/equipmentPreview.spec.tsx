@@ -8,7 +8,12 @@ import type {
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { renderOptimize, trackRenders } from './optimizeTestUtils'
+import { renderOptimize } from './optimizeTestUtils'
+import { watchGearCards } from './watchElements'
+
+vi.mock('react/jsx-dev-runtime', async (original) =>
+  (await import('./watchElements.js')).watchedRuntime(original)
+)
 
 function setup(main: CharacterKey, teammate: CharacterKey) {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
@@ -133,11 +138,8 @@ it.each([
     for (const key of ['StarlightEngine', 'SteamOven', 'JoyauDore'] as const)
       database.wengines.new(initialWengine(key))
     const renderCard = vi.fn()
-    await renderOptimize(
-      database,
-      true,
-      trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
-    )
+    watchGearCards(renderCard)
+    await renderOptimize(database, true)
     const { card, rows } = await openPreview(name, title, showAll)
     const before = rows().length
     renderCard.mockClear()

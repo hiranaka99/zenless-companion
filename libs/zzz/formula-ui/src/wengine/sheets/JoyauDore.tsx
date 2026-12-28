@@ -1,7 +1,8 @@
-import { InputAdornment, Stack } from '@mui/material'
-import { NumberInputLazy } from '@zenless-companion/common/ui'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
-import { ConditionalValuesContext } from '@zenless-companion/game-opt/sheet-ui'
+import {
+  ConditionalValuesContext,
+  NumberField,
+} from '@zenless-companion/game-opt/sheet-ui'
 import { read } from '@zenless-companion/pando/engine'
 import { defaultTeam } from '@zenless-companion/zzz/db'
 import { useTeam } from '@zenless-companion/zzz/db-ui'
@@ -53,7 +54,7 @@ function ContributorShares() {
   const set = useSetConditionals(main)
   const { sheet, name: condKey } = cond.buildupMissed
   return (
-    <Stack spacing={1}>
+    <div className="flex flex-col gap-2">
       {team.teammates.map(({ characterKey: member }) => {
         const setting = { sheet, condKey, src: member, dst: null }
         const missedShare =
@@ -68,38 +69,24 @@ function ContributorShares() {
           agent: t(`charNames_gen:${member}`, { defaultValue: member }),
         })
         return (
-          <Stack
-            key={member}
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: 'center', justifyContent: 'space-between' }}
-          >
+          <div key={member} className="flex items-center justify-between gap-3">
             <span>{label}</span>
-            <NumberInputLazy
+            <NumberField
               float
-              size="small"
-              sx={{ width: '12ch', flexShrink: 0 }}
-              slotProps={{
-                htmlInput: {
-                  min: 0,
-                  max: 100,
-                  'aria-label': label,
-                },
-                input: {
-                  endAdornment: (
-                    <InputAdornment position="end">%</InputAdornment>
-                  ),
-                },
-              }}
+              className="w-24 shrink-0"
+              min={0}
+              max={100}
+              aria-label={label}
+              end={<span className="pr-2.5 text-muted-foreground">%</span>}
               value={Number((100 - missedShare * 100).toFixed(8))}
               onChange={(percent) =>
                 set([{ ...setting, condValue: (100 - percent) / 100 }])
               }
             />
-          </Stack>
+          </div>
         )
       })}
-    </Stack>
+    </div>
   )
 }
 

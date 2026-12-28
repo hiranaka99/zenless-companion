@@ -1,4 +1,3 @@
-import { Box } from '@mui/material'
 import { anomalySources } from '@zenless-companion/zzz/formula'
 import * as Anton from '@zenless-companion/zzz/formula/meta/char/Anton'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
@@ -36,9 +35,9 @@ export function AntonShockSource() {
         {agentOptions(options, removed)}
       </SheetSelect>
       {removed && (
-        <Box component="span" sx={{ display: 'block', color: 'warning.main' }}>
+        <span className="block text-rank-s">
           {t('shockSourceRemoved', { agent: removed.label })}
-        </Box>
+        </span>
       )}
     </>
   )

@@ -1,5 +1,4 @@
-import { Box, Typography } from '@mui/material'
-import { CardThemed, ImgIcon } from '@zenless-companion/common/ui'
+import { ImgIcon } from '@zenless-companion/common/ui'
 import { statValueString, type Unit } from '@zenless-companion/common/util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
@@ -41,47 +40,32 @@ export const UpgradeRow = memo(function UpgradeRow({
   const { t } = useTranslation('upgrades')
   const { disc } = upgrade
   return (
-    <CardThemed
-      component="li"
-      bgt="light"
+    <li
       tabIndex={-1}
-      sx={{
-        listStyle: 'none',
-        borderRadius: '12px',
-        p: 1,
-        display: 'grid',
-        gap: 1,
-        columnGap: 2,
-        alignItems: 'start',
-        overflowWrap: 'anywhere',
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        '@container upgrades (min-width: 720px)': {
-          gridTemplateColumns: 'minmax(0, 1fr) minmax(20rem, 26rem)',
-        },
-      }}
+      className="grid items-start gap-x-6 gap-y-3 py-3 outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring @3xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]"
     >
-      <Box sx={{ display: 'flex', gap: 1, minWidth: 0 }}>
+      <div className="flex min-w-0 gap-3">
         <ImgIcon
           size={3}
           src={discDefIcon(disc.setKey)}
           style={{ marginTop: 0, marginBottom: 0, flexShrink: 0 }}
         />
-        <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 700 }}>
+        <div className="min-w-0 text-sm">
+          <p className="font-semibold text-[0.9375rem] text-heading">
             {agent && <>{agent}, </>}
             {t('row.slot', { slot: disc.slotKey })} ·{' '}
             <DiscSetName setKey={disc.setKey} />
-          </Typography>
+          </p>
           <DiscDetails disc={disc} />
           <ComparedWith upgrade={upgrade} />
-        </Box>
-      </Box>
-      <Box sx={{ minWidth: 0 }}>
+        </div>
+      </div>
+      <div className="min-w-0">
         {target}
         <Numbers upgrade={upgrade} unit={unit} />
         {action}
-      </Box>
-    </CardThemed>
+      </div>
+    </li>
   )
 })
 
@@ -91,7 +75,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
   const { rarity, level, mainStatKey, substats, location } = disc
   return (
     <>
-      <Typography variant="body2">
+      <p>
         <Trans
           t={t}
           i18nKey="row.level"
@@ -103,12 +87,8 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
           <StatDisplay statKey={mainStatKey} showPercent disableIcon />
         </strong>
         {location && ` · ${t('row.wornBy', { agent: names[location] })}`}
-      </Typography>
-      <Typography
-        variant="body2"
-        component="div"
-        sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5 }}
-      >
+      </p>
+      <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {substats.map(
           ({ key, upgrades }) =>
             key && (
@@ -122,7 +102,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
               </span>
             )
         )}
-      </Typography>
+      </div>
     </>
   )
 }
@@ -139,7 +119,7 @@ function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
   return (
     <>
       {key && (
-        <Typography variant="body2" sx={{ color: 'info.light' }}>
+        <p>
           <Trans
             t={t}
             i18nKey={`row.${key}`}
@@ -151,12 +131,10 @@ function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
             }
             components={{ strong: <strong /> }}
           />
-        </Typography>
+        </p>
       )}
       {kind === 'unknown' && (
-        <Typography variant="body2" color="textSecondary">
-          {t('row.unknownOdds')}
-        </Typography>
+        <p className="text-muted-foreground">{t('row.unknownOdds')}</p>
       )}
     </>
   )
@@ -182,27 +160,14 @@ function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
             [t('row.worst'), gain(upgrade.worst)],
           ]
   return (
-    <Box
-      component="dl"
-      sx={{
-        m: 0,
-        display: 'grid',
-        columnGap: 1,
-        gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-        fontVariantNumeric: 'tabular-nums',
-      }}
-    >
+    <dl className="grid grid-cols-3 gap-x-3">
       {numbers.map(([label, value]) => (
         <div key={label}>
-          <Typography component="dt" variant="body2" color="textSecondary">
-            {label}
-          </Typography>
-          <Typography component="dd" sx={{ m: 0, fontWeight: 700 }}>
-            {value}
-          </Typography>
+          <dt className="text-muted-foreground text-sm">{label}</dt>
+          <dd className="font-semibold text-heading">{value}</dd>
         </div>
       ))}
-    </Box>
+    </dl>
   )
 }
 

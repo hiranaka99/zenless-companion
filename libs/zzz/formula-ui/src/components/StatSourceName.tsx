@@ -1,4 +1,3 @@
-import { Box, Skeleton } from '@mui/material'
 import type { TraceSource } from '@zenless-companion/game-opt/engine'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import type { Conditional } from '@zenless-companion/game-opt/sheet-ui'
@@ -17,6 +16,7 @@ import {
   reader,
   registeredBuffName,
 } from '@zenless-companion/zzz/formula'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
 import { CharacterName } from '@zenless-companion/zzz/ui/character'
 import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
@@ -36,7 +36,7 @@ import { isTagTitleElement, TagTitle } from './TagTitle'
 export function StatSourceName({ source }: { source: TraceSource }) {
   return (
     // The sheet and its text can still be loading.
-    <Suspense fallback={<Skeleton width={160} />}>
+    <Suspense fallback={<Skeleton className="inline-block h-4 w-40" />}>
       <SourceName source={source} />
     </Suspense>
   )
@@ -108,10 +108,7 @@ function BuffLabel({ tag, name, buff, member }: BuffLabelProps) {
   return (
     <>
       {' '}
-      <Box
-        component="span"
-        sx={{ display: 'block', typography: 'caption', opacity: 0.7 }}
-      >
+      <span className="block text-[0.8125rem] text-muted-foreground">
         {labels.map((label, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: at most two, in order
           <Fragment key={i}>
@@ -119,7 +116,7 @@ function BuffLabel({ tag, name, buff, member }: BuffLabelProps) {
             {label}
           </Fragment>
         ))}
-      </Box>
+      </span>
     </>
   )
 }

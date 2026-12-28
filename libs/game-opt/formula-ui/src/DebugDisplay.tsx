@@ -1,26 +1,11 @@
-import CloseIcon from '@mui/icons-material/Close'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  CardContent,
-  CardHeader,
-  Divider,
-  IconButton,
-  Typography,
-} from '@mui/material'
-import { Box, Stack } from '@mui/system'
-import {
-  CardThemed,
-  CodeBlock,
-  ModalWrapper,
-} from '@zenless-companion/common/ui'
+import { CodeBlock } from '@zenless-companion/common/ui'
 import { prettify } from '@zenless-companion/common/util'
 import type { Calculator, Read } from '@zenless-companion/game-opt/engine'
-import { type ReactNode, useContext, useState } from 'react'
+import { ChevronDownIcon } from 'lucide-react'
+import { type ReactNode, useContext, useId, useState } from 'react'
 import type { DebugReadTarget } from './context'
 import { CalcContext, SetDebugTargetContext, TagContext } from './context'
+import { Modal } from './Modal'
 
 export function DebugListingsDisplay({
   formulasRead,
@@ -34,64 +19,83 @@ export function DebugListingsDisplay({
 
   const [expanded, setExpanded] = useState<string>()
   return (
-    <CardThemed bgt="dark">
-      <CardContent>
-        {[
-          { title: 'All target listings', listing: formulasRead },
-          { title: 'All target buffs', listing: buffsRead },
-        ].map(({ title, listing }) => (
-          <Accordion
-            key={title}
-            expanded={expanded === title}
-            onChange={(_, open) => setExpanded(open ? title : undefined)}
-            slotProps={{ transition: { unmountOnExit: true } }}
-          >
-            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              {title}
-            </AccordionSummary>
-            <AccordionDetails>
-              <Stack>
-                {calc &&
-                  expanded === title &&
-                  calc.listFormulas(listing).map((read, index) => {
-                    const name = read.tag.name || read.tag.q
-                    return (
-                      <Box key={`${name}${index}`}>
-                        <Typography>
-                          {name}: {calc.compute(read).val}
-                        </Typography>
-                        <DebugDetails calc={calc} read={read} />
-                      </Box>
-                    )
-                  })}
-              </Stack>
-            </AccordionDetails>
-          </Accordion>
-        ))}
-      </CardContent>
-    </CardThemed>
+    <div className="divide-y border-y">
+      {[
+        { title: 'All target listings', listing: formulasRead },
+        { title: 'All target buffs', listing: buffsRead },
+      ].map(({ title, listing }) => (
+        <Disclosure
+          key={title}
+          title={title}
+          open={expanded === title}
+          onToggle={(open) => setExpanded(open ? title : undefined)}
+        >
+          {calc?.listFormulas(listing).map((read, index) => {
+            const name = read.tag.name || read.tag.q
+            return (
+              <div key={`${name}${index}`}>
+                {name}: {calc.compute(read).val}
+                <DebugDetails calc={calc} read={read} />
+              </div>
+            )
+          })}
+        </Disclosure>
+      ))}
+    </div>
   )
 }
 
 function DebugDetails({ calc, read }: { calc: Calculator; read: Read }) {
   const [expanded, setExpanded] = useState(false)
-  const name = read.tag.name || read.tag.q
   return (
-    <Accordion expanded={expanded} onChange={(_, open) => setExpanded(open)}>
-      <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-        debug for {name}
-      </AccordionSummary>
-      {expanded && (
-        <AccordionDetails>
-          conds:
-          <CodeBlock text={prettify(calc.compute(read).meta.conds)} />
-          read:
-          <CodeBlock text={prettify(read)} />
-          formula:
-          <CodeBlock text={prettify(calc.toDebug().compute(read).meta)} />
-        </AccordionDetails>
+    <Disclosure
+      title={`debug for ${read.tag.name || read.tag.q}`}
+      open={expanded}
+      onToggle={setExpanded}
+    >
+      conds:
+      <CodeBlock text={prettify(calc.compute(read).meta.conds)} />
+      read:
+      <CodeBlock text={prettify(read)} />
+      formula:
+      <CodeBlock text={prettify(calc.toDebug().compute(read).meta)} />
+    </Disclosure>
+  )
+}
+
+/** Its children only render while it is open. */
+function Disclosure({
+  title,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string
+  open: boolean
+  onToggle: (open: boolean) => void
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <div className="text-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => onToggle(!open)}
+        className="flex min-h-9 w-full items-center gap-2 rounded-md text-left outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+      >
+        <ChevronDownIcon
+          className={open ? 'size-4 shrink-0' : 'size-4 shrink-0 -rotate-90'}
+        />
+        {title}
+      </button>
+      {open && (
+        <div id={id} className="pb-3 pl-6">
+          {children}
+        </div>
       )}
-    </Accordion>
+    </div>
   )
 }
 
@@ -119,52 +123,28 @@ function DebugReadModal({
   const calculator = useContext(CalcContext)?.withTag(tag)
   const computed = calculator?.compute(read)
   const formula = calculator?.toDebug().compute(read).meta
-  const title = `Debug formula for ${read.tag['name'] || read.tag['q']}`
-
+  const parts: [title: string, code: string][] = [
+    ['Read', prettify(read)],
+    ['Calculator Tag', JSON.stringify(calculator?.cache.tag) ?? ''],
+    ['Debug Tag', JSON.stringify(tag)],
+    ['Conditionals', prettify(computed?.meta.conds)],
+    ['Formula', formula ? prettify(formula) : ''],
+  ]
   return (
-    <ModalWrapper
-      open
+    <Modal
+      title={`Debug formula for ${read.tag['name'] || read.tag['q']}`}
       onClose={onClose}
-      containerProps={{ 'aria-label': title }}
+      className="max-w-5xl"
     >
-      <CardThemed bgt="dark">
-        <CardHeader
-          title={title}
-          action={
-            <IconButton aria-label="Close" onClick={onClose}>
-              <CloseIcon />
-            </IconButton>
-          }
-        />
-        <CardContent>
-          <CardThemed>
-            <CardContent>
-              <Stack
-                sx={{
-                  gap: 1,
-                }}
-              >
-                Computed value: {computed?.val}
-                <Divider />
-                <Typography variant="h6">Read</Typography>
-                <CodeBlock text={prettify(read)} />
-                <Divider />
-                <Typography variant="h6">Calculator Tag</Typography>
-                <CodeBlock text={JSON.stringify(calculator?.cache.tag)} />
-                <Divider />
-                <Typography variant="h6">Debug Tag</Typography>
-                <CodeBlock text={JSON.stringify(tag)} />
-                <Divider />
-                <Typography variant="h6">Conditionals</Typography>
-                <CodeBlock text={prettify(computed?.meta.conds)} />
-                <Divider />
-                <Typography variant="h6">Formula</Typography>
-                <CodeBlock text={formula ? prettify(formula) : ''} />
-              </Stack>
-            </CardContent>
-          </CardThemed>
-        </CardContent>
-      </CardThemed>
-    </ModalWrapper>
+      <div className="divide-y overflow-y-auto border-t px-4">
+        <p className="py-3">Computed value: {computed?.val}</p>
+        {parts.map(([title, code]) => (
+          <section key={title} className="py-3">
+            <h3 className="font-semibold text-heading">{title}</h3>
+            <CodeBlock text={code} />
+          </section>
+        ))}
+      </div>
+    </Modal>
   )
 }

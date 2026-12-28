@@ -18,8 +18,12 @@ import {
   renderOptimize,
   setupAnby,
   targetTurboVolt,
-  trackRenders,
 } from './optimizeTestUtils'
+import { watchGearCards } from './watchElements'
+
+vi.mock('react/jsx-dev-runtime', async (original) =>
+  (await import('./watchElements.js')).watchedRuntime(original)
+)
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -173,10 +177,8 @@ it('shows owned and conditional-active W-Engines until all sheets are requested'
 
 it('keeps W-Engine cards stable when eligibility is unchanged and updates counts for newly eligible copies', async () => {
   const renderCard = vi.fn()
-  const { database } = await openOptimize(
-    { optWengine: true },
-    trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
-  )
+  watchGearCards(renderCard)
+  const { database } = await openOptimize({ optWengine: true })
   renderCard.mockClear()
   fireEvent.click(
     screen.getByRole('button', { name: 'W-Engine filters and conditionals' })
@@ -248,10 +250,8 @@ it('counts distinct slots and keeps active sets visible when a slot is lost', as
 
 it('sets the disc conditionals apart from the filters, renders only the changed card and turns all off', async () => {
   const renderCard = vi.fn()
-  const { database } = await openOptimize(
-    { levelLow: 0, useEquipped: true },
-    trackRenders('MuiCardHeader', renderCard, ({ avatar }) => Boolean(avatar))
-  )
+  watchGearCards(renderCard)
+  const { database } = await openOptimize({ levelLow: 0, useEquipped: true })
   const opener = screen.getByRole('button', { name: 'Set conditionals' })
   const assumed = () =>
     screen.getByRole('button', { name: /disc conditionals? on$/ })

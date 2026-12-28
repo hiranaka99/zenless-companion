@@ -83,18 +83,18 @@ it('protects an Agent’s gear while Live Import locks the inventory', async () 
       .disabled
   ).toBe(true)
   const keepGear = () =>
-    screen.getByRole<HTMLInputElement>('switch', {
+    screen.getByRole<HTMLButtonElement>('switch', {
       name: 'Keep this Agent’s gear',
     })
-  expect(keepGear().checked).toBe(false)
+  expect(keepGear().ariaChecked).toBe('false')
   expect(keepGear().matches(':disabled')).toBe(false)
   fireEvent.click(keepGear())
-  expect(keepGear().checked).toBe(true)
+  expect(keepGear().ariaChecked).toBe('true')
   const saved = () =>
     new ZzzDatabase(1, storage).charMeta.get('Soldier0Anby').keepGear
   expect(saved()).toBe(true)
   fireEvent.click(keepGear())
-  expect(keepGear().checked).toBe(false)
+  expect(keepGear().ariaChecked).toBe('false')
   expect(saved()).toBe(false)
   view.unmount()
 })

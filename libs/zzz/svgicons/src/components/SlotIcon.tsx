@@ -1,4 +1,4 @@
-import type { SvgIconProps } from '@mui/material'
+import type { IconProps } from '@zenless-companion/common/svgicons'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
   Slot1Icon,
@@ -14,7 +14,7 @@ export function SlotIcon({
   iconProps = {},
 }: {
   slotKey: DiscSlotKey
-  iconProps?: SvgIconProps
+  iconProps?: IconProps
 }) {
   switch (slotKey) {
     case '1':

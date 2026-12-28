@@ -569,7 +569,7 @@ it('scrolls to the phone header and hides the button on Optimize', async () => {
   stubPhone()
   save(['Anby'], 'Anby')
   await open('/characters')
-  const scroll = () => screen.queryByLabelText('scroll back to top')
+  const scroll = () => screen.queryByLabelText('Back to top')
   const anchor = document.getElementById('back-to-top-anchor')!
   anchor.scrollIntoView = vi.fn()
   fireEvent.click(scroll()!)

@@ -1,4 +1,3 @@
-import { Skeleton, Typography } from '@mui/material'
 import { Fragment, type ReactElement, type ReactNode, Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
@@ -36,20 +35,12 @@ export function TranslateBase({
       )
       return list ? <li key={key}>{paragraph}</li> : paragraph
     })
-    return list ? (
-      <Typography component="div">
-        <ul>{paragraphs}</ul>
-      </Typography>
-    ) : (
-      paragraphs
-    )
+    return list ? <ul className="list-disc pl-6">{paragraphs}</ul> : paragraphs
   }
 
-  return (
-    <Suspense fallback={<Skeleton />}>{renderBlock(text, textKey)}</Suspense>
-  )
+  return <Suspense>{renderBlock(text, textKey)}</Suspense>
 }
 
 function Paragraph({ children }: { children?: ReactNode }) {
-  return <Typography gutterBottom>{children}</Typography>
+  return <p className="mb-1.5 last:mb-0">{children}</p>
 }

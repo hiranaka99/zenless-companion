@@ -1,6 +1,6 @@
-import SortIcon from '@mui/icons-material/Sort'
 import type { ButtonGroupProps } from '@mui/material'
-import { Box, Button, ButtonGroup, MenuItem } from '@mui/material'
+import { Button, ButtonGroup, MenuItem } from '@mui/material'
+import { ArrowDownWideNarrowIcon, ArrowUpNarrowWideIcon } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { DropdownButton } from './DropdownButton'
 
@@ -27,20 +27,17 @@ export function SortByButton<Key extends string>({
   const direction = ascending
     ? t('ascending', 'Ascending')
     : t('descending', 'Descending')
+  const DirectionIcon = ascending
+    ? ArrowUpNarrowWideIcon
+    : ArrowDownWideNarrowIcon
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 1,
-      }}
-    >
+    <div className="flex items-center gap-2">
       {!compact && (
         <Trans t={t} i18nKey="sortBy">
           Sort by:{' '}
         </Trans>
       )}
-      <ButtonGroup {...props}>
+      <ButtonGroup variant="outlined" color="inherit" {...props}>
         <DropdownButton
           focusMenu={focusMenu}
           title={
@@ -65,15 +62,11 @@ export function SortByButton<Key extends string>({
           aria-label={compact ? direction : undefined}
           title={compact ? direction : undefined}
           sx={compact ? { '& .MuiButton-startIcon': { m: 0 } } : undefined}
-          startIcon={
-            <SortIcon
-              sx={{ transform: ascending ? 'scale(1, -1)' : 'scale(1)' }}
-            />
-          }
+          startIcon={<DirectionIcon className="size-5" aria-hidden />}
         >
           {!compact && direction}
         </Button>
       </ButtonGroup>
-    </Box>
+    </div>
   )
 }

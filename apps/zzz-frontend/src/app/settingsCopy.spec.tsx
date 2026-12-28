@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import {
   DBLocalStorage,
   SandboxStorage,
@@ -23,6 +23,7 @@ import {
   rejectWrites,
   savedSlot,
   settings,
+  slotRow,
   stubLiveImport,
 } from './settingsTestUtils'
 
@@ -34,6 +35,11 @@ afterEach(() => {
 
 type Slot = 1 | 2
 const savedAt = new Date(2026, 9, 5, 12, 30)
+const savedAtText = savedAt.toLocaleString(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+})
+const shownDate = `Saved copy, ${savedAtText}`.replace(/\s+/g, ' ')
 
 /** A slot with every kind of data, saved as the app would. */
 async function fillSlot(slot: ZzzDatabase['dbIndex']) {
@@ -121,16 +127,10 @@ function addDiscs(db: ZzzDatabase, count: number) {
 const content = (slot: Slot) =>
   JSON.parse(JSON.stringify(savedSlot(slot).exportZOOD()))
 
-const card = (slot: Slot) =>
-  within(
-    screen
-      .getAllByText('Upload')
-      [slot - 1].closest<HTMLElement>('.MuiCard-root')!
-  )
 const button = (slot: Slot, label: string) =>
-  card(slot).getByText(label).closest('button')!
+  slotRow(slot).getByText(label).closest('button')!
 const copyText = (slot: Slot) =>
-  card(slot)
+  slotRow(slot)
     .queryByRole('group', { name: 'Saved copy' })
     ?.textContent?.replace(/\s+/g, ' ')
 
@@ -143,13 +143,13 @@ async function upload(slot: Slot, numDiscs?: number) {
     )
   )
   await waitFor(() => expect(savedSlot(slot).discs.size).toBe(numDiscs ?? 1))
-  await waitFor(() => expect(screen.queryByText('Update Database')).toBeNull())
+  await waitFor(() => expect(screen.queryByText('Update database')).toBeNull())
 }
 
 async function deleteSlot(slot: Slot) {
   fireEvent.click(button(slot, 'Delete'))
   await waitFor(() =>
-    expect(card(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
+    expect(slotRow(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
   )
 }
 
@@ -176,13 +176,11 @@ it.each([
     view.unmount()
 
     settings()
-    expect(copyText(slot)).toContain(savedAt.toLocaleString())
-    expect(copyText(slot)).toContain('Agents: 2')
-    expect(copyText(slot)).toContain('Discs: 3')
-    expect(copyText(slot)).toContain('W-Engines: 1')
+    expect(copyText(slot)).toContain(shownDate)
+    expect(copyText(slot)).toContain('2 Agents, 3 Drive Discs, 1 W-Engine')
     await restore(slot)
     expect(content(slot)).toEqual(before)
-    expect(card(slot).getByDisplayValue('Mine')).toBeTruthy()
+    expect(slotRow(slot).getByDisplayValue('Mine')).toBeTruthy()
   }
 )
 
@@ -209,10 +207,10 @@ it('asks before a restore, and a second restore returns to the start', async () 
   await restore(1)
   expect(content(1)).toEqual(before)
   // The upload kept the Agents and W-Engines that its file didn't have.
-  expect(copyText(1)).toContain('Agents: 2 · Discs: 1 · W-Engines: 1')
+  expect(copyText(1)).toContain('2 Agents, 1 Drive Disc, 1 W-Engine')
   await restore(1, 'Uploaded')
   expect(content(1)).toEqual(uploaded)
-  expect(copyText(1)).toContain('Agents: 2 · Discs: 3 · W-Engines: 1')
+  expect(copyText(1)).toContain('2 Agents, 3 Drive Discs, 1 W-Engine')
   await restore(1)
   expect(content(1)).toEqual(before)
   expect(localStorage.getItem(liveImportCopy)).toBe('"original"')
@@ -226,10 +224,10 @@ it('keeps the copy from before the last of two uploads', async () => {
   await upload(1)
   const first = content(1)
   // The upload would otherwise not change anything.
-  fireEvent.change(card(1).getByDisplayValue('Uploaded'), {
+  fireEvent.change(slotRow(1).getByDisplayValue('Uploaded'), {
     target: { value: 'First' },
   })
-  fireEvent.blur(card(1).getByDisplayValue('First'))
+  fireEvent.blur(slotRow(1).getByDisplayValue('First'))
   await upload(1)
   await restore(1, 'First')
   expect(content(1)).toMatchObject({
@@ -250,15 +248,15 @@ it('keeps each copy on the card of its own database when slots are swapped', asy
   const view = settings()
   await upload(1)
   await upload(2)
-  fireEvent.click(button(2, 'Swap'))
+  fireEvent.click(button(2, 'Switch'))
   view.unmount()
   settings()
-  expect(card(2).getByText('Current Database')).toBeTruthy()
+  expect(slotRow(2).getByText('In use')).toBeTruthy()
   // Only the second database has Nicole.
   expect(savedSlot(1).chars.keys).not.toContain('Nicole')
   expect(savedSlot(2).chars.keys).toEqual(['Nicole'])
-  expect(copyText(1)).toContain('Agents: 2 · Discs: 3 · W-Engines: 1')
-  expect(copyText(2)).toContain('Agents: 1 · Discs: 0 · W-Engines: 0')
+  expect(copyText(1)).toContain('2 Agents, 3 Drive Discs, 1 W-Engine')
+  expect(copyText(2)).toContain('1 Agent')
   await restore(1)
   await restore(2, 'Other')
   expect(savedSlot(1).discs.size).toBe(3)
@@ -350,7 +348,7 @@ it.each([
     settings()
     const reason =
       'Live Import manages this inventory. Turn it off to restore the copy.'
-    expect(card(slot).queryByText(reason)).toBeNull()
+    expect(slotRow(slot).queryByText(reason)).toBeNull()
     const before = content(slot)
     const copy = localStorage.getItem(`zzz_extraDatabaseCopy_${slot}`)
     fireEvent.click(button(slot, 'Restore'))
@@ -362,7 +360,7 @@ it.each([
 
     otherTabEvent('zzzLiveImportEnabled')
     expect(button(slot, 'Restore').disabled).toBe(true)
-    expect(card(slot).getByText(reason)).toBeTruthy()
+    expect(slotRow(slot).getByText(reason)).toBeTruthy()
     expect(button(slot, 'Delete copy').disabled).toBe(false)
     expect(confirm).toHaveBeenCalledOnce()
   }
@@ -411,7 +409,7 @@ it.each(otherTabChanges)(
     expect(alert.mock.calls).toEqual([[text.changed]])
     expect(savedSlot(1).dbMeta.get().name).toBe('Other tab')
     expect(savedSlot(1).discs.size).toBe(1)
-    expect(card(1).getByDisplayValue('Other tab')).toBeTruthy()
+    expect(slotRow(1).getByDisplayValue('Other tab')).toBeTruthy()
     await restore(1)
     expect(savedSlot(1).discs.size).toBe(3)
   }
@@ -434,7 +432,7 @@ it.each(['Restore', 'Delete copy'])(
     await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[text.changed]])
     expect({ ...localStorage }).toEqual(stored)
-    expect(copyText(1)).toContain('Discs: 42')
+    expect(copyText(1)).toContain('42 Drive Discs')
   }
 )
 
@@ -444,7 +442,7 @@ it('shows a copy that another tab saves or deletes', async () => {
   const summary = { date: 1000, numChar: 1, numDiscs: 2, numWengines: 3 }
   localStorage.setItem(key, `${JSON.stringify(summary)}\n`)
   otherTabEvent(key)
-  expect(copyText(2)).toContain('Agents: 1 · Discs: 2 · W-Engines: 3')
+  expect(copyText(2)).toContain('1 Agent, 2 Drive Discs, 3 W-Engines')
   localStorage.removeItem(key)
   otherTabEvent(key)
   expect(copyText(2)).toBeUndefined()
@@ -484,7 +482,7 @@ it.each([
     await fillSlot(slot)
     settings()
     await upload(slot)
-    const name = card(slot).getByDisplayValue('Uploaded')
+    const name = slotRow(slot).getByDisplayValue('Uploaded')
     fireEvent.change(name, { target: { value: 'Second' } })
     fireEvent.blur(name)
     await waitFor(() =>
@@ -647,7 +645,7 @@ it('keeps the copy of a deleted database when the player opens Optimize before d
   settings()
   await deleteSlot(1)
   expect(confirm).toHaveBeenLastCalledWith(
-    'Are you sure you want to delete "Database 1"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.'
+    'Are you sure you want to delete "Database 1"? It only has default entries, so no new copy is saved. A copy in this slot stays as it is.'
   )
   await waitFor(() => expect(savedSlot(1).chars.size).toBe(0))
   expect(localStorage.getItem('zzz_extraDatabaseCopy_1')).toBe(copy)
@@ -712,19 +710,20 @@ it.each([
     vi.spyOn(Date, 'now').mockReturnValue(savedAt.getTime())
     const view = settings()
     await deleteSlot(slot)
-    const shown = `Saved copy · ${savedAt.toLocaleString()}From before the last upload, restore or delete.Agents: 2 · Discs: 3 · W-Engines: 1`
-    expect(copyText(slot)).toContain(shown.replace(/\s+/g, ' '))
+    const shown = `${shownDate}2 Agents, 3 Drive Discs, 1 W-EngineFrom before the last upload, restore or delete.`
+    expect(copyText(slot)).toContain(shown)
     view.unmount()
 
     settings()
     expect(isUntouched(savedSlot(slot))).toBe(true)
     expect(localStorage.getItem('zzz_extraDatabase_4')).toBe(other)
-    expect(button(slot, 'Delete').disabled).toBe(true)
-    expect(copyText(slot)).toContain(shown.replace(/\s+/g, ' '))
+    // An empty slot has nothing to delete.
+    expect(slotRow(slot).queryByText('Delete')).toBeNull()
+    expect(copyText(slot)).toContain(shown)
     await restore(slot)
     expect(content(slot)).toEqual(before)
     expect(localStorage.getItem('zzz_extraDatabase_4')).toBe(other)
-    expect(card(slot).getByDisplayValue('Mine')).toBeTruthy()
+    expect(slotRow(slot).getByDisplayValue('Mine')).toBeTruthy()
   }
 )
 
@@ -752,14 +751,14 @@ it.each([
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     settings()
-    expect(card(slot).getByText('Linked to europe:1')).toBeTruthy()
+    expect(slotRow(slot).getByText('Linked to europe:1')).toBeTruthy()
     await deleteSlot(slot)
     expect(alert).not.toHaveBeenCalled()
-    expect(card(slot).queryByText('Linked to europe:1')).toBeNull()
+    expect(slotRow(slot).queryByText('Linked to europe:1')).toBeNull()
     expect(savedSlot(slot).liveImport.accountId).toBeUndefined()
     expect(localStorage.getItem(`zzzLiveImportBackup_${slot}`)).toBeNull()
     expect(localStorage.getItem(`zzzLiveImportBackup_${other}`)).toBe('"other"')
-    expect(copyText(slot)).toContain('Agents: 2 · Discs: 3 · W-Engines: 1')
+    expect(copyText(slot)).toContain('2 Agents, 3 Drive Discs, 1 W-Engine')
 
     fireEvent.click(button(slot, 'Delete copy'))
     // The card doesn't always change within the click.
@@ -795,7 +794,7 @@ it.each([
 )
 
 const deleteQuestion = (name: string) =>
-  `Are you sure you want to delete "${name}"? What it holds now becomes the saved copy on this card and replaces any older one. You can restore it until you remove it with "Delete copy".`
+  `Are you sure you want to delete "${name}"? What it holds now becomes the saved copy in this slot and replaces any older one. You can restore it until you remove it with "Delete copy".`
 
 it.each([
   ['active', 1],
@@ -816,7 +815,7 @@ it.each([
     confirm.mockReturnValue(true)
     await deleteSlot(slot)
     // Without the gear that the file didn't have.
-    expect(copyText(slot)).toContain('Agents: 2 · Discs: 1 · W-Engines: 1')
+    expect(copyText(slot)).toContain('2 Agents, 1 Drive Disc, 1 W-Engine')
     await restore(slot, 'Uploaded')
     expect(content(slot)).toEqual(uploaded)
   }
@@ -847,7 +846,7 @@ it.each([
     expect(confirm).toHaveBeenLastCalledWith(deleteWithoutCopy('Uploaded'))
     await waitFor(() => expect(button(slot, 'Delete').disabled).toBe(false))
     expect(storedInOrder(slot)).toEqual(stored)
-    expect(card(slot).getByDisplayValue('Uploaded')).toBeTruthy()
+    expect(slotRow(slot).getByDisplayValue('Uploaded')).toBeTruthy()
 
     confirm.mockReturnValue(true)
     await deleteSlot(slot)
@@ -910,8 +909,8 @@ it.each([
     expect(alert.mock.calls).toEqual([[text.notSaved]])
     expect(confirm).toHaveBeenCalledOnce()
     expect(storedInOrder(slot)).toEqual(stored)
-    expect(card(slot).getByDisplayValue('Uploaded')).toBeTruthy()
-    expect(card(slot).getByText('Linked to europe:1')).toBeTruthy()
+    expect(slotRow(slot).getByDisplayValue('Uploaded')).toBeTruthy()
+    expect(slotRow(slot).getByText('Linked to europe:1')).toBeTruthy()
 
     // The failure left nothing behind that a retry would trip over.
     writes.mockRestore()
@@ -938,7 +937,7 @@ it('replaces an inactive database with a copy although the browser storage is al
   expect(content(2)).toEqual(before)
   await restore(2, 'Uploaded')
   expect(content(2)).toEqual(uploaded)
-  expect(copyText(2)).toContain('Discs: 303')
+  expect(copyText(2)).toContain('303 Drive Discs')
   // Only the two restores asked anything.
   expect(confirm).toHaveBeenCalledTimes(2)
   expect(alert).not.toHaveBeenCalled()
@@ -967,7 +966,7 @@ it('deletes a database with a copy although the browser storage is full', async 
 })
 
 function rename(slot: Slot, from: string, to: string) {
-  const name = card(slot).getByDisplayValue(from)
+  const name = slotRow(slot).getByDisplayValue(from)
   fireEvent.change(name, { target: { value: to } })
   fireEvent.blur(name)
 }
@@ -1022,7 +1021,7 @@ it('deletes nothing if the edit before it could not be saved', async () => {
   expect(alert.mock.calls).toEqual([[text.notSaved]])
   expect(content(2)).toEqual(before)
   expect(copyText(2)).toBeUndefined()
-  expect(card(2).getByDisplayValue('Mine')).toBeTruthy()
+  expect(slotRow(2).getByDisplayValue('Mine')).toBeTruthy()
 
   writes.mockRestore()
   await deleteSlot(2)
@@ -1048,26 +1047,23 @@ it.each([
     fireEvent.click(deletes)
     fireEvent.click(deletes)
     for (const control of [
-      card(slot).getByDisplayValue<HTMLInputElement>('Mine'),
+      slotRow(slot).getByDisplayValue<HTMLInputElement>('Mine'),
       button(slot, 'Delete'),
       button(slot, 'Unlink'),
-      button(2, 'Swap'),
+      button(2, 'Switch'),
     ])
       expect(control.disabled).toBe(true)
-    for (const other of [1, 2] as const)
-      expect(
-        card(other)
-          .getByText('Upload')
-          .closest('[role=button]')!
-          .getAttribute('aria-disabled')
-      ).toBe('true')
+    for (const upload of screen.getAllByRole<HTMLButtonElement>('button', {
+      name: 'Upload',
+    }))
+      expect(upload.disabled).toBe(true)
     await waitFor(() =>
-      expect(card(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
+      expect(slotRow(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
     )
-    fireEvent.click(button(slot, 'Delete'))
+    expect(slotRow(slot).queryByText('Delete')).toBeNull()
     expect(confirm).toHaveBeenCalledOnce()
     expect(alert).not.toHaveBeenCalled()
-    const name = card(slot).getByDisplayValue<HTMLInputElement>(
+    const name = slotRow(slot).getByDisplayValue<HTMLInputElement>(
       `Database ${slot}`
     )
     expect(name.disabled).toBe(false)
@@ -1119,11 +1115,11 @@ it.each(
     await waitFor(() => expect(alert).toHaveBeenCalled())
     expect(alert.mock.calls).toEqual([[deleteChanged]])
     expect(savedSlot(slot).discs.size).toBe(4)
-    expect(card(slot).getByDisplayValue('Other tab')).toBeTruthy()
+    expect(slotRow(slot).getByDisplayValue('Other tab')).toBeTruthy()
     expect(copyText(slot)).toBeUndefined()
 
     await deleteSlot(slot)
-    expect(copyText(slot)).toContain('Discs: 4')
+    expect(copyText(slot)).toContain('4 Drive Discs')
     await restore(slot, 'Other tab')
     expect(savedSlot(slot).discs.size).toBe(4)
     expect(alert).toHaveBeenCalledOnce()
@@ -1141,5 +1137,5 @@ it('deletes nothing in a tab that has not heard of a change by another tab yet',
   await waitFor(() => expect(alert).toHaveBeenCalled())
   expect(alert.mock.calls).toEqual([[deleteChanged]])
   expect(savedSlot(1).discs.size).toBe(4)
-  expect(card(1).getByDisplayValue('Other tab')).toBeTruthy()
+  expect(slotRow(1).getByDisplayValue('Other tab')).toBeTruthy()
 })

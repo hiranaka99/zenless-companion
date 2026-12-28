@@ -89,6 +89,21 @@
   "selectlevel": "Select level",
   "levelCap": "Level cap {{cap}}",
   "changeLevelCap": "Change level cap, currently {{cap}}",
-  "rightsDisclaimer": "Zenless Companion is not affiliated with or endorsed by HoYoverse.",
-  "appVersion": "Zenless Companion Version: <1>{{version}}</1>"
+  "rightsDisclaimer": "Not affiliated with or endorsed by HoYoverse.",
+  "appVersion": "Version {{version}}",
+  "credit": "Built on <1>Genshin Optimizer</1> by frzyc and contributors",
+  "scrollTop": "Back to top",
+  "find": {
+    "label": "Find an Agent, set or W-Engine",
+    "about": "Opens the page of an Agent, your Drive Discs of a set, or your W-Engines.",
+    "failed": "The search could not be loaded. Zenless Companion may have been updated, or you may be offline. Reload to try again.",
+    "empty": "Nothing has this name.",
+    "agents": "Agents",
+    "sets": "Drive Disc sets",
+    "wengines": "W-Engines",
+    "pages": "Pages",
+    "level": "Lv. {{level}}",
+    "owned": "{{count, number}} in your account",
+    "notOwned": "Not in your account"
+  }
 }

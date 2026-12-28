@@ -1,6 +1,8 @@
 {
+  "title": "Settings",
   "liveImport": {
     "title": "Live Import",
+    "about": "ZZZ-Fetcher reads your inventory from the game on this PC and sends it here.",
     "verified": "Verified account {{account}}",
     "linked": "Linked to {{account}}",
     "unlink": "Unlink",
@@ -10,7 +12,7 @@
     "automatic": "The game has {{discs}} Drive Discs and {{engines}} W-Engines. This slot has {{localDiscs}} Drive Discs and {{localEngines}} W-Engines. Matching is automatic.",
     "linkAuto": "Link and sync",
     "mirror": "Mirror game gear",
-    "mirrorHint": "Before linking, save a backup in this browser. Each sync removes gear missing from the game and leaves those positions empty in saved builds. Download the backup from the database card below.",
+    "mirrorHint": "Before linking, save a backup in this browser. Each sync removes gear missing from the game and leaves those positions empty in saved builds. You can download the backup below, under \"Upload and download\".",
     "linkMirror": "Back up, link and mirror",
     "downloadBackup": "Download pre-sync backup",
     "changed": "The account, slot or inventory changed. Review the latest inventory before linking.",
@@ -21,6 +23,10 @@
     "resolve": "Choose a local item for each game copy. Matching keeps the local ID used by builds. Add a separate copy to leave a local item unmatched.",
     "separate": "Add a separate copy",
     "separateRemaining": "Add remaining items as separate copies",
+    "pages": "Pages of matches",
+    "page": "Page {{page}} of {{pages}}",
+    "previousPage": "Previous",
+    "nextPage": "Next",
     "disc": "{{name}} · {{rarity}} · Slot {{slot}} · Lv. {{level}} · {{main}} · {{stats}}",
     "engine": "{{name}} · Lv. {{level}} · Phase {{phase}} · Modification {{modification}}",
     "inventory": "Unequipped",
@@ -41,7 +47,7 @@
     "gear": "{{label}} · <strong>{{added}}</strong> new, <strong>{{matched}}</strong> matched, <strong>{{pending}}</strong> to review",
     "preserve": "Equipment will follow the game. Unmatched gear stays in this database. Future updates apply automatically while this slot is active.",
     "getFetcher": "Get ZZZ-Fetcher",
-    "off": "Connect to ZZZ-Fetcher on this PC to review your inventory. You can also upload a JSON file below.",
+    "off": "Off. Turn it on to connect to ZZZ-Fetcher on this PC and review your inventory. You can also upload a JSON file below.",
     "unsupported": "Live Import is not available on this page. Open Zenless Companion from its web address.",
     "connecting": "Connecting to ZZZ-Fetcher on this PC…",
     "waitingForLogin": "Connected. Log in to ZZZ to capture your inventory.",
@@ -61,24 +67,50 @@
     "manyUnknownItems": "Paused. This version of Zenless Companion doesn't know {{names}} and {{more}} more yet. Reload to check for an update.",
     "incompatible": "Paused. Update ZZZ-Fetcher and Zenless Companion to compatible versions, then turn Live Import off and on."
   },
+  "files": {
+    "title": "Upload and download",
+    "about": "A JSON file holds a whole database. Upload one from ZZZ-Fetcher or from a backup, or download this one to keep it safe.",
+    "current": "For <strong>{{name}}</strong>, the database in use"
+  },
+  "contents": {
+    "chars_one": "{{count, number}} Agent",
+    "chars_other": "{{count, number}} Agents",
+    "discs_one": "{{count, number}} Drive Disc",
+    "discs_other": "{{count, number}} Drive Discs",
+    "wengines_one": "{{count, number}} W-Engine",
+    "wengines_other": "{{count, number}} W-Engines",
+    "bangboo_one": "{{count, number}} Bangboo",
+    "bangboo_other": "{{count, number}} Bangboo",
+    "items_one": "{{count, number}} item type",
+    "items_other": "{{count, number}} item types",
+    "pulls_one": "{{count, number}} pull",
+    "pulls_other": "{{count, number}} pulls"
+  },
   "DatabaseCard": {
-    "title": "Database",
-    "confirmDelete": "Are you sure you want to delete \"{{name}}\"? What it holds now becomes the saved copy on this card and replaces any older one. You can restore it until you remove it with \"Delete copy\".",
-    "confirmDeleteEmpty": "Are you sure you want to delete \"{{name}}\"? It only has default entries, so no new copy is saved. A copy on this card stays as it is.",
+    "title": "Databases",
+    "about": "This browser keeps up to four databases, for example one for each game account.",
+    "slot": "Slot {{slot}}",
+    "name": "Name of slot {{slot}}",
+    "empty": "Empty",
+    "changed": "Changed {{date}}",
+    "confirmDelete": "Are you sure you want to delete \"{{name}}\"? What it holds now becomes the saved copy in this slot and replaces any older one. You can restore it until you remove it with \"Delete copy\".",
+    "confirmDeleteEmpty": "Are you sure you want to delete \"{{name}}\"? It only has default entries, so no new copy is saved. A copy in this slot stays as it is.",
     "confirmDeleteWithoutCopy": "Could not save a copy of \"{{name}}\" first, so nothing was deleted. Delete it without a copy? You can't undo that, and it also deletes any older copy of this database.",
     "deleteChanged": "Your saved databases changed in the meantime, so nothing was deleted. Check this database, then try again.",
     "confirmDevData": "Add {{count}} S-rank discs (Lv.15) and all S-rank W-Engines (max level) to \"{{name}}\"?",
     "addedDevData": "Added {{discsAdded}} discs and {{wenginesAdded}} W-Engines.",
     "button": {
-      "swap": "Swap",
-      "copy": "Clipboard",
+      "swap": "Switch",
+      "copy": "Copy JSON",
+      "copied": "Copied",
       "upload": "Upload",
       "download": "Download",
       "delete": "Delete"
     },
-    "currentDB": "Current Database",
+    "currentDB": "In use",
     "copy": {
       "title": "Saved copy",
+      "date": "Saved copy, {{date}}",
       "origin": "From before the last upload, restore or delete.",
       "restore": "Restore",
       "delete": "Delete copy",
@@ -95,7 +127,7 @@
   },
   "count": {
     "chars": "Agents:",
-    "discs": "Discs: ",
+    "discs": "Drive Discs:",
     "wengines": "W-Engines:",
     "teams": "Teams:",
     "squads": "Squads:",
@@ -110,40 +142,41 @@
     "updated": "Updated:",
     "replaced": "Replaced:",
     "removed": "Removed:",
-    "notInImport": "Not in Import:",
-    "notInImportKept": "Not in Import (kept):",
-    "differentKept": "Different in Import (kept):",
-    "dbTotal": "Merged Total:",
+    "notInImport": "Not in the file:",
+    "notInImportKept": "Not in the file (kept):",
+    "differentKept": "Different in the file (kept):",
+    "dbTotal": "Total after the upload:",
     "invalid": "Invalid:"
   },
   "uploadCard": {
     "error": {
-      "jsonParse": "Could not parse Database JSON.",
-      "unknown": "An unknown error occurred.",
-      "databaseChanged": "Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select Update Database again.",
+      "jsonParse": "This is not valid JSON. Check that the file or text is complete.",
+      "unknown": "Zenless Companion can’t read this file.",
+      "databaseChanged": "Your saved databases changed while the upload was saving, so nothing was uploaded. Check the preview, then select \"Update database\" again.",
       "liveImport": "Live Import now manages this inventory, so nothing was uploaded. Turn off Live Import in Settings to upload a file."
     },
-    "title": "Database Upload",
+    "title": "Upload a file",
+    "into": "Into <strong>{{name}}</strong> in slot {{slot}}. Nothing changes until you confirm.",
     "buttons": {
-      "open": "Open",
-      "detectDups": "Detect Updates/Dupes",
-      "delNotInImport": "Delete items not in import"
+      "open": "Choose a file",
+      "detectDups": "Match with your gear",
+      "delNotInImport": "Delete gear that is not in the file"
     },
-    "hint": "Load your JSON file here...",
+    "hint": "You can also drop a file here.",
     "tooltip": {
-      "ignoreDup": "Add imported discs and W-Engines to your inventory without checking for upgrades or duplicates. None of yours will be deleted.",
-      "detectDup": "Match imported discs and W-Engines to your inventory and merge upgrades and duplicates.",
-      "keepNotInImport": "Assume the import is a partial inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The import only adds squads and notes to Agents without them, and its saved builds.",
-      "delNotInImport": "Treat the import as your full inventory. If it contains any valid discs, delete discs missing from the import. The same applies to W-Engines. $t(uploadCard.tooltip.replaceSquads)",
-      "delNotInImportIgnoreDup": "No discs or W-Engines will be deleted while Detect Updates/Dupes is off. $t(uploadCard.tooltip.replaceSquads)",
-      "replaceSquads": "Squads, search settings, search results and notes in the import replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the import are added."
+      "ignoreDup": "Add the discs and W-Engines in the file without checking for upgrades or duplicates. None of yours will be deleted.",
+      "detectDup": "Match the discs and W-Engines in the file with yours, and merge upgrades and duplicates.",
+      "keepNotInImport": "Treat the file as part of your inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The file only adds squads and notes to Agents without them, and its saved builds.",
+      "delNotInImport": "Treat the file as your full inventory. If it contains any valid discs, discs missing from it are deleted. The same applies to W-Engines. $t(uploadCard.tooltip.replaceSquads)",
+      "delNotInImportIgnoreDup": "No discs or W-Engines will be deleted while \"Match with your gear\" is off. $t(uploadCard.tooltip.replaceSquads)",
+      "replaceSquads": "Squads, search settings, search results and notes in the file replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the file are added."
     },
-    "hintPaste": "...or paste your data below.",
+    "hintPaste": "Or paste its text",
     "rejected": {
       "reasons": "Reasons",
       "removed": {
-        "discs": "Invalid discs don't count as present in the import. A disc you still own can be removed if its entry was rejected.",
-        "wengines": "Invalid W-Engines don't count as present in the import. A W-Engine you still own can be removed if its entry was rejected."
+        "discs": "Invalid discs don't count as present in the file. A disc you still own can be removed if its entry was rejected.",
+        "wengines": "Invalid W-Engines don't count as present in the file. A W-Engine you still own can be removed if its entry was rejected."
       },
       "missing": "missing",
       "setKey": "Unknown set:",
@@ -158,16 +191,16 @@
       "wengineKey": "Unknown W-Engine:",
       "row": "Entry could not be read"
     },
-    "replacedSquads": "The import replaces the squad, search settings and search results of:",
-    "replacedNotes": "The import replaces the note of:",
-    "keepGearOn": "The import turns on \"Keep this Agent's gear\" for:",
-    "keepGearOff": "The import turns off \"Keep this Agent's gear\" for:",
-    "omittedTeammates": "The import leaves out unknown teammates from:",
+    "replacedSquads": "The file replaces the squad, search settings and search results of:",
+    "replacedNotes": "The file replaces the note of:",
+    "keepGearOn": "The file turns on \"Keep this Agent's gear\" for:",
+    "keepGearOff": "The file turns off \"Keep this Agent's gear\" for:",
+    "omittedTeammates": "The file leaves out unknown teammates from:",
     "accountData": {
       "title": "Account data",
       "otherAccount": "This is from another game account, so it replaces the account data and pulls in this database."
     },
-    "dbSource": "Data source:",
-    "replaceDatabase": "Update Database"
+    "dbSource": "Source:",
+    "replaceDatabase": "Update database"
   }
 }

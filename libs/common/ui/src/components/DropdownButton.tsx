@@ -22,8 +22,11 @@ export function DropdownButton({
   children,
   id,
   focusMenu = false,
-  ...props
+  variant = 'outlined',
+  color = 'inherit',
+  ...rest
 }: DropdownButtonProps) {
+  const props = { variant, color, ...rest }
   const instanceId = useId()
   const triggerId = id ?? instanceId
   const menuId = `${instanceId}-menu`
@@ -64,7 +67,7 @@ export function DropdownButton({
           placement="bottom-start"
           transition
           onClick={closeAndRestoreFocus}
-          sx={{ zIndex: 1500 }} // Appear above modals
+          sx={{ zIndex: 'tooltip' }} // Appear above modals
         >
           {({ TransitionProps, placement }) => (
             <Grow
@@ -74,16 +77,13 @@ export function DropdownButton({
                   placement === 'bottom-start' ? 'left top' : 'left bottom',
               }}
             >
-              {/* Replicating previous menu paper */}
               <Paper
                 sx={{
                   maxHeight: '50vh',
-                  backgroundImage:
-                    'linear-gradient(rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12))',
-                  boxShadow:
-                    'rgb(0 0 0 / 20%) 0px 5px 5px -3px, rgb(0 0 0 / 14%) 0px 8px 10px 1px, rgb(0 0 0 / 12%) 0px 3px 14px 2px',
-                  paddingTop: '1px',
-                  paddingBottom: '1px',
+                  my: 0.5,
+                  bgcolor: 'var(--popover)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius)',
                   overflow: 'auto',
                 }}
               >

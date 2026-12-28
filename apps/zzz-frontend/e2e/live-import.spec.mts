@@ -166,12 +166,12 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     expect(tabs).toHaveLength(2)
 
     const uploads = second.getByRole('button', { name: 'Upload', exact: true })
-    await button(second, 'Swap').click()
+    await button(second, 'Switch').click()
     await status(first, /Switch to slot 1/)
     await expect(uploads.first()).toBeDisabled()
     await expect(uploads.nth(1)).toBeEnabled()
     send(active, delta)
-    await button(second, 'Swap').click()
+    await button(second, 'Switch').click()
     await status(first, /^Live\./)
     const discId = original.discs.find((d) => d.location === 'Nekomata')!.id
     await expect
@@ -257,7 +257,7 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     await second
       .getByRole('textbox')
       .fill(JSON.stringify({ ...current, discs: current.discs.slice(1) }))
-    await button(second, 'Update Database').click()
+    await button(second, 'Update database').click()
     expect((await download(second)).discs).toHaveLength(
       current.discs.length - 1
     )

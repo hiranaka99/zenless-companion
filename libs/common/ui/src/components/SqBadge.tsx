@@ -10,6 +10,17 @@ export const SqBadge = styled('span', {
   name: 'SqBadge',
   slot: 'Root',
 })<ColorTextProps>(({ theme, color = 'primary' }) => ({
+  // Brass is for actions, so a plain badge is a quiet surface
+  ...(color === 'primary' || color === 'secondary'
+    ? {
+        backgroundColor: theme.palette.brand500?.main,
+        color: theme.palette.text.primary,
+      }
+    : {
+        backgroundColor: (theme.palette[color] as PaletteColor | undefined)
+          ?.main,
+        color: (theme.palette[color] as PaletteColor | undefined)?.contrastText,
+      }),
   display: 'inline-block',
   padding: '.25em .4em',
   lineHeight: 1,
@@ -17,6 +28,4 @@ export const SqBadge = styled('span', {
   whiteSpace: 'nowrap',
   verticalAlign: 'baseline',
   borderRadius: '.25em',
-  backgroundColor: (theme.palette[color] as PaletteColor | undefined)?.main,
-  color: (theme.palette[color] as PaletteColor | undefined)?.contrastText,
 }))

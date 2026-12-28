@@ -1,7 +1,13 @@
-import ExpandLessIcon from '@mui/icons-material/ExpandLess'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
-import { Button, MenuItem, Select } from '@mui/material'
 import { range } from '@zenless-companion/common/util'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
+import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -21,31 +27,33 @@ export function WorkerSelector({
   const { t } = useTranslation('page_optimize')
   const [expanded, setExpanded] = useState(false)
   const maxWorkers = navigator.hardwareConcurrency || 8
+  const Chevron = expanded ? ChevronUpIcon : ChevronDownIcon
   return (
     <>
       <Button
-        variant="text"
-        color="inherit"
+        variant="ghost"
         aria-expanded={expanded}
-        endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
         onClick={() => setExpanded(!expanded)}
-        sx={{ minHeight: 44 }}
+        className="max-md:min-h-11"
       >
         {t('advancedSettings')}
+        <Chevron aria-hidden />
       </Button>
       {expanded && (
         <Select
-          size="small"
-          inputProps={{ 'aria-label': t('workers') }}
-          MenuProps={{ slotProps: { list: { 'aria-label': t('workers') } } }}
-          value={numWorkers}
-          onChange={(event) => setNumWorkers(event.target.value)}
+          value={String(numWorkers)}
+          onValueChange={(value) => setNumWorkers(Number(value))}
         >
-          {range(1, maxWorkers).map((n) => (
-            <MenuItem key={n} value={n}>
-              {t('worker', { count: n })}
-            </MenuItem>
-          ))}
+          <SelectTrigger aria-label={t('workers')} className="max-md:min-h-11">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent position="popper" aria-label={t('workers')}>
+            {range(1, maxWorkers).map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {t('worker', { count: n })}
+              </SelectItem>
+            ))}
+          </SelectContent>
         </Select>
       )}
     </>

@@ -1,13 +1,3 @@
-import {
-  Button,
-  Divider,
-  FormControlLabel,
-  Pagination,
-  Radio,
-  RadioGroup,
-  Stack,
-  Typography,
-} from '@mui/material'
 import { getUnitStr } from '@zenless-companion/common/util'
 import type {
   ICachedDisc,
@@ -18,10 +8,19 @@ import type {
   LiveWengine,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { useMemo, useState } from 'react'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from '@zenless-companion/zzz/kit/radio-group'
+import { actionStyle } from '@zenless-companion/zzz/ui/settings'
+import { cn } from 'cn'
+import { type ReactNode, useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 const pageSize = 10
+// Radix has no option with an empty value. IDs of items start with "zzz_".
+const separate = 'separate'
 
 export function GearMatches({
   snapshot,
@@ -88,13 +87,15 @@ export function GearMatches({
     return parts.join(' · ')
   }
 
+  const pages = Math.ceil(rows.length / pageSize)
+
   return (
-    <Stack spacing={1} divider={<Divider />}>
-      <Typography>{t('liveImport.resolve')}</Typography>
+    <div className="flex flex-col gap-4">
+      <p>{t('liveImport.resolve')}</p>
       {!review.ready && rows.length > 1 && (
         <Button
-          color="secondary"
-          sx={{ alignSelf: 'start' }}
+          variant="outline"
+          className={cn('self-start', actionStyle)}
           onClick={() => {
             const remaining = rows.filter(
               ({ id }) => !Object.hasOwn(choices, id)
@@ -108,58 +109,107 @@ export function GearMatches({
           {t('liveImport.separateRemaining')}
         </Button>
       )}
-      {rows.length > pageSize && (
-        <Pagination
-          count={Math.ceil(rows.length / pageSize)}
-          page={page}
-          onChange={(_, value) => setPage(value)}
-        />
-      )}
-      {rows
-        .slice((page - 1) * pageSize, page * pageSize)
-        .map(({ id, candidates }) => {
-          const localId = choices[id]
-          const item = items.get(id)!
-          const manager = 'setKey' in item ? database.discs : database.wengines
-          return (
-            <div key={id}>
-              <Typography id={id} sx={{ fontWeight: 'bold' }}>
-                {describe(item)}
-              </Typography>
-              <RadioGroup
-                aria-labelledby={id}
-                value={localId === null ? '' : (localId ?? false)}
-                onChange={(_, value) =>
-                  onChange({ ...choices, [id]: value || null })
-                }
-              >
-                {candidates.map((candidate) => {
-                  const local = manager.get(candidate)
-                  return (
-                    local && (
-                      <FormControlLabel
-                        key={candidate}
-                        value={candidate}
-                        disabled={candidate !== localId && used.has(candidate)}
-                        control={<Radio size="small" />}
-                        label={
-                          <Typography variant="body2">
-                            {describe(local)}
-                          </Typography>
-                        }
-                      />
+      <div>
+        {rows
+          .slice((page - 1) * pageSize, page * pageSize)
+          .map(({ id, candidates }) => {
+            const localId = choices[id]
+            const item = items.get(id)!
+            const manager =
+              'setKey' in item ? database.discs : database.wengines
+            return (
+              <div key={id} className="flex flex-col gap-2 border-t py-4">
+                <p id={id} className="font-semibold">
+                  {describe(item)}
+                </p>
+                <RadioGroup
+                  aria-labelledby={id}
+                  className="gap-0"
+                  value={localId === null ? separate : (localId ?? '')}
+                  onValueChange={(value) =>
+                    onChange({
+                      ...choices,
+                      [id]: value === separate ? null : value,
+                    })
+                  }
+                >
+                  {candidates.map((candidate) => {
+                    const local = manager.get(candidate)
+                    return (
+                      local && (
+                        <Choice
+                          key={candidate}
+                          value={candidate}
+                          disabled={
+                            candidate !== localId && used.has(candidate)
+                          }
+                        >
+                          {describe(local)}
+                        </Choice>
+                      )
                     )
-                  )
-                })}
-                <FormControlLabel
-                  value=""
-                  control={<Radio size="small" />}
-                  label={t('liveImport.separate')}
-                />
-              </RadioGroup>
-            </div>
-          )
-        })}
-    </Stack>
+                  })}
+                  <Choice value={separate}>{t('liveImport.separate')}</Choice>
+                </RadioGroup>
+              </div>
+            )
+          })}
+      </div>
+      {pages > 1 && (
+        <nav
+          aria-label={t('liveImport.pages')}
+          className="flex items-center gap-3 border-t pt-4"
+        >
+          <Button
+            variant="outline"
+            className={actionStyle}
+            disabled={page === 1}
+            onClick={() => setPage(page - 1)}
+          >
+            {t('liveImport.previousPage')}
+          </Button>
+          <span aria-live="polite">
+            {t('liveImport.page', { page, pages })}
+          </span>
+          <Button
+            variant="outline"
+            className={actionStyle}
+            disabled={page === pages}
+            onClick={() => setPage(page + 1)}
+          >
+            {t('liveImport.nextPage')}
+          </Button>
+        </nav>
+      )}
+    </div>
+  )
+}
+
+function Choice({
+  value,
+  disabled = false,
+  children,
+}: {
+  value: string
+  disabled?: boolean
+  children: ReactNode
+}) {
+  const id = useId()
+  return (
+    <label
+      htmlFor={id}
+      className={cn(
+        'flex gap-3 py-1.5 max-md:min-h-11',
+        disabled ? 'opacity-50' : 'cursor-pointer'
+      )}
+    >
+      <RadioGroupItem
+        id={id}
+        value={value}
+        disabled={disabled}
+        className="mt-1"
+      />
+      <span className="wrap-anywhere min-w-0">{children}</span>
+    </label>
   )
 }

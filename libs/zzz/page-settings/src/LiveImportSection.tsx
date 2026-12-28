@@ -1,15 +1,4 @@
-import OpenInNewIcon from '@mui/icons-material/OpenInNew'
-import {
-  Button,
-  CardContent,
-  FormControlLabel,
-  Link,
-  Stack,
-  Switch,
-  Typography,
-} from '@mui/material'
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import { CardThemed } from '@zenless-companion/common/ui'
 import { shorten } from '@zenless-companion/common/util'
 import type {
   LiveImportChoices,
@@ -25,14 +14,23 @@ import {
   useDatabaseContext,
   useLiveImport,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { Notice } from '@zenless-companion/zzz/kit/notice'
+import { Switch } from '@zenless-companion/zzz/kit/switch'
+import {
+  actionStyle,
+  SettingsSection,
+} from '@zenless-companion/zzz/ui/settings'
 import type { TFunction } from 'i18next'
-import { useEffect, useState } from 'react'
+import { ExternalLinkIcon } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
 
 const FETCHER_REPO_URL = 'https://github.com/hiranaka99/ZZZ-Fetcher'
 
-export function LiveImportCard() {
+export function LiveImportSection() {
+  const switchId = useId()
   const { t } = useTranslation('page_settings')
   const {
     enabled,
@@ -49,61 +47,67 @@ export function LiveImportCard() {
   const { database } = useDatabaseContext()
   const { name } = useDataEntryBase(database.dbMeta)
   return (
-    <CardThemed bgt="light">
-      <CardContent>
-        <FormControlLabel
-          label={t('liveImport.title')}
-          control={
-            <Switch
-              checked={enabled}
-              disabled={status === 'unsupported' || status === 'outdatedTab'}
-              onChange={(event) => setEnabled(event.target.checked)}
+    <SettingsSection
+      title={
+        <span className="flex items-center justify-between gap-4 max-md:min-h-11">
+          <label htmlFor={switchId} className="flex-1 cursor-pointer">
+            {t('liveImport.title')}
+          </label>
+          <Switch
+            id={switchId}
+            checked={enabled}
+            disabled={status === 'unsupported' || status === 'outdatedTab'}
+            onCheckedChange={setEnabled}
+          />
+        </span>
+      }
+      about={
+        <>
+          {t('liveImport.about')}{' '}
+          <a
+            href={FETCHER_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
+          >
+            {t('liveImport.getFetcher')}
+            <ExternalLinkIcon
+              className="ml-1 inline size-3.5 align-[-0.1em]"
+              aria-hidden
             />
-          }
+          </a>
+        </>
+      }
+    >
+      <p role="status">
+        {linkedSlot
+          ? t('liveImport.switchSlot', { slot: linkedSlot })
+          : status === 'standby' && activeOrigin
+            ? t('liveImport.otherTab', { origin: activeOrigin })
+            : status === 'disconnected' &&
+                !isBuiltInLiveImportOrigin(window.origin)
+              ? // ZZZ-Fetcher refuses sites it was not told about.
+                t('liveImport.disconnectedSite', { origin: window.origin })
+              : unknownItems
+                ? unknownMessage(t, unknownItems)
+                : t(`liveImport.${problem ?? status}`)}
+      </p>
+      {accountId && (
+        <p className="wrap-anywhere font-semibold">
+          {t('liveImport.verified', { account: accountId })}{' '}
+          {status !== 'paused' && (
+            <>→ {t('liveImport.slot', { slot: database.dbIndex, name })}</>
+          )}
+        </p>
+      )}
+      {accountId && status === 'reviewRequired' && snapshot && (
+        <Review
+          key={`${database.dbIndex}:${snapshot.account.id}`}
+          snapshot={snapshot}
+          database={database}
         />
-        <Typography role="status" variant="body2" color="textSecondary">
-          {linkedSlot
-            ? t('liveImport.switchSlot', { slot: linkedSlot })
-            : status === 'standby' && activeOrigin
-              ? t('liveImport.otherTab', { origin: activeOrigin })
-              : status === 'disconnected' &&
-                  !isBuiltInLiveImportOrigin(window.origin)
-                ? // ZZZ-Fetcher refuses sites it was not told about.
-                  t('liveImport.disconnectedSite', { origin: window.origin })
-                : unknownItems
-                  ? unknownMessage(t, unknownItems)
-                  : t(`liveImport.${problem ?? status}`)}
-        </Typography>
-        {/* Outside the status line so it stays put and is not re-announced. */}
-        <Link
-          href={FETCHER_REPO_URL}
-          target="_blank"
-          rel="noreferrer"
-          variant="body2"
-          sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}
-        >
-          {t('liveImport.getFetcher')}
-          <OpenInNewIcon fontSize="inherit" />
-        </Link>
-        {accountId && (
-          <Stack spacing={1} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
-            <Typography variant="subtitle1">
-              {t('liveImport.verified', { account: accountId })}{' '}
-              {status !== 'paused' && (
-                <>→ {t('liveImport.slot', { slot: database.dbIndex, name })}</>
-              )}
-            </Typography>
-            {status === 'reviewRequired' && snapshot && (
-              <Review
-                key={`${database.dbIndex}:${snapshot.account.id}`}
-                snapshot={snapshot}
-                database={database}
-              />
-            )}
-          </Stack>
-        )}
-      </CardContent>
-    </CardThemed>
+      )}
+    </SettingsSection>
   )
 }
 
@@ -149,6 +153,8 @@ function Review({
     snapshot: LiveSnapshot
   }>()
   const [mirror, setMirror] = useState(true)
+  const mirrorId = useId()
+  const mirrorHintId = useId()
   const current =
     pending?.snapshot === snapshot && pending.database === database
   useEffect(() => () => database.liveImport.cancel(), [database, snapshot])
@@ -191,92 +197,91 @@ function Review({
     const message = errorMessage()
     return (
       <>
-        {message && (
-          <Typography role="alert" color="warning">
-            {message}
-          </Typography>
-        )}
-        <Typography variant="body2">
+        {message && <Notice tone="warning">{message}</Notice>}
+        <p>
           {t('liveImport.automatic', {
             localDiscs: database.discs.size,
             localEngines: database.wengines.size,
             discs: snapshot.discs.length,
             engines: snapshot.wengines.length,
           })}
-        </Typography>
-        <FormControlLabel
-          control={
-            <Switch
-              checked={mirror}
-              onChange={(event) => setMirror(event.target.checked)}
-            />
-          }
-          label={t('liveImport.mirror')}
-        />
-        <Typography
-          variant="body2"
-          color={mirror ? 'warning' : 'textSecondary'}
-        >
-          {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
-        </Typography>
-        <Stack direction="row" spacing={1}>
+        </p>
+        <div className="flex gap-3">
+          <Switch
+            id={mirrorId}
+            className="mt-0.5"
+            checked={mirror}
+            aria-describedby={mirrorHintId}
+            onCheckedChange={setMirror}
+          />
+          <div>
+            <label
+              htmlFor={mirrorId}
+              className="block cursor-pointer font-semibold"
+            >
+              {t('liveImport.mirror')}
+            </label>
+            <p id={mirrorHintId} className="text-muted-foreground">
+              {t(mirror ? 'liveImport.mirrorHint' : 'liveImport.preserve')}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Button
-            color="info"
+            className={actionStyle}
             onClick={() => start(mirror ? 'mirror' : 'auto')}
           >
             {t(mirror ? 'liveImport.linkMirror' : 'liveImport.linkAuto')}
           </Button>
-          <Button color="secondary" onClick={() => start()}>
+          <Button
+            variant="outline"
+            className={actionStyle}
+            onClick={() => start()}
+          >
             {t('liveImport.review')}
           </Button>
-        </Stack>
+        </div>
       </>
     )
   }
   const { review } = pending
   return (
-    <CardThemed bgt="dark">
-      <CardContent>
-        <Stack spacing={1} sx={{ fontVariantNumeric: 'tabular-nums' }}>
-          <AgentSummary agents={review.agents} />
-          <GearSummary label={t('liveImport.discs')} matches={review.discs} />
-          <GearSummary
-            label={t('liveImport.wengines')}
-            matches={review.wengines}
-          />
-          <Typography variant="body2" color="textSecondary">
-            {t('liveImport.preserve')}
-          </Typography>
-          {review.conflicts.length > 0 && (
-            <GearMatches
-              snapshot={snapshot}
-              review={review}
-              choices={pending.choices}
-              onChange={start}
-            />
-          )}
-          {review.ready ? (
-            <EquipmentChanges changes={review.equipment} />
-          ) : (
-            <Typography variant="body2">
-              {t('liveImport.pendingEquipment')}
-            </Typography>
-          )}
-          <Stack direction="row" spacing={1}>
-            <Button
-              color="info"
-              disabled={!review.ready}
-              onClick={() => link(review)}
-            >
-              {t('liveImport.approve')}
-            </Button>
-            <Button color="secondary" onClick={cancel}>
-              {t('liveImport.cancel')}
-            </Button>
-          </Stack>
-        </Stack>
-      </CardContent>
-    </CardThemed>
+    <div className="flex flex-col gap-4">
+      <div>
+        <AgentSummary agents={review.agents} />
+        <GearSummary label={t('liveImport.discs')} matches={review.discs} />
+        <GearSummary
+          label={t('liveImport.wengines')}
+          matches={review.wengines}
+        />
+      </div>
+      <p className="text-muted-foreground">{t('liveImport.preserve')}</p>
+      {review.conflicts.length > 0 && (
+        <GearMatches
+          snapshot={snapshot}
+          review={review}
+          choices={pending.choices}
+          onChange={start}
+        />
+      )}
+      {review.ready ? (
+        <EquipmentChanges changes={review.equipment} />
+      ) : (
+        <p>{t('liveImport.pendingEquipment')}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className={actionStyle}
+          disabled={!review.ready}
+          onClick={() => link(review)}
+        >
+          {t('liveImport.approve')}
+        </Button>
+        <Button variant="outline" className={actionStyle} onClick={cancel}>
+          {t('liveImport.cancel')}
+        </Button>
+      </div>
+    </div>
   )
 }
 
@@ -290,9 +295,9 @@ function AgentSummary({ agents }: { agents: LiveImportPreview['agents'] }) {
     unchanged: counts.unchanged,
   }
   return (
-    <Typography>
+    <p>
       <Trans t={t} i18nKey="liveImport.agents" values={values} />
-    </Typography>
+    </p>
   )
 }
 
@@ -313,9 +318,9 @@ function GearSummary({
     pending: counts.unresolved,
   }
   return (
-    <Typography>
+    <p>
       <Trans t={t} i18nKey="liveImport.gear" values={values} />
-    </Typography>
+    </p>
   )
 }
 
@@ -333,12 +338,10 @@ function EquipmentChanges({
   if (!changes.length) return null
   return (
     <div>
-      <Typography variant="subtitle2">{t('liveImport.equipment')}</Typography>
-      <Stack
-        component="ul"
+      <h3 className="mb-1 font-semibold">{t('liveImport.equipment')}</h3>
+      <ul
         aria-label={t('liveImport.equipment')}
-        spacing={0.5}
-        sx={{ m: 0, pl: 3, maxHeight: '16rem', overflowY: 'auto' }}
+        className="flex max-h-64 list-disc flex-col gap-1 overflow-y-auto pl-5"
       >
         {changes.map(({ agent, slot, before, after }) => {
           function label(item: typeof before) {
@@ -350,7 +353,7 @@ function EquipmentChanges({
             return `${name} (${item.id})`
           }
           return (
-            <Typography component="li" variant="body2" key={`${agent}:${slot}`}>
+            <li key={`${agent}:${slot}`}>
               {t('liveImport.move', {
                 agent: t(`charNames_gen:${agent}`),
                 position:
@@ -360,10 +363,10 @@ function EquipmentChanges({
                 before: label(before),
                 after: label(after),
               })}
-            </Typography>
+            </li>
           )
         })}
-      </Stack>
+      </ul>
     </div>
   )
 }

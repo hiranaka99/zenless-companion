@@ -1,4 +1,4 @@
-import type { SvgIconProps } from '@mui/material'
+import type { IconProps } from '@zenless-companion/common/svgicons'
 import type { AttributeKey } from '@zenless-companion/zzz/consts'
 import {
   ElectricIcon,
@@ -16,7 +16,7 @@ export function ElementIcon({
   iconProps,
 }: {
   ele: AttributeKey | 'frost'
-  iconProps?: SvgIconProps
+  iconProps?: IconProps
 }) {
   const Icon = getElementIcon(ele)
   return <Icon {...iconProps} />

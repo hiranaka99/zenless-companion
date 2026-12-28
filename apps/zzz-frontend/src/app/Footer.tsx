@@ -1,62 +1,41 @@
-import { AppBar, Box, Skeleton, Typography } from '@mui/material'
-import { Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 declare const __VERSION__: string
+
+const linkStyle =
+  'underline decoration-border underline-offset-4 hover:text-foreground'
+
+/** Its texts are part of the startup code, so it never waits for them. */
 export default function Footer() {
-  return (
-    <Suspense fallback={<Skeleton variant="rectangular" height={64} />}>
-      <FooterContent />
-    </Suspense>
-  )
-}
-function FooterContent() {
   const { t } = useTranslation('ui')
   return (
-    <AppBar
-      component="footer"
-      position="static"
-      sx={{ bgcolor: 'neutral800.main' }}
-      elevation={0}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          gap: 2,
-          px: 2,
-          py: 1,
-        }}
-      >
-        <Typography variant="caption" sx={{ color: 'neutral400.main' }}>
-          <Trans t={t} i18nKey="ui:rightsDisclaimer">
-            Zenless Companion is not affiliated with or endorsed by HoYoverse.
-          </Trans>
-        </Typography>
-        <Typography
-          variant="caption"
-          sx={{ color: 'neutral400.main', textAlign: 'right' }}
-        >
-          <Trans
-            t={t}
-            i18nKey="ui:appVersion"
-            values={{ version: __VERSION__ }}
+    <footer className="flex flex-wrap gap-x-6 gap-y-1 border-t bg-strip px-4 py-4 text-[0.8125rem] text-muted-foreground md:px-8">
+      <span>{t('rightsDisclaimer')}</span>
+      <span>
+        <Trans t={t} i18nKey="credit">
+          Built on
+          <a
+            href="https://github.com/frzyc/genshin-optimizer"
+            target="_blank"
+            rel="noreferrer"
+            className={linkStyle}
           >
-            Zenless Companion Version:
-            <a
-              href={
-                process.env.NX_URL_GITHUB_GO_CURRENT_VERSION ||
-                `${process.env.NX_URL_GITHUB_GO}/releases`
-              }
-              target="_blank"
-              rel="noreferrer"
-              style={{ color: 'inherit', marginLeft: 2 }}
-            >
-              {{ version: __VERSION__ } as any}
-            </a>
-          </Trans>
-        </Typography>
-      </Box>
-    </AppBar>
+            Genshin Optimizer
+          </a>
+          by frzyc and contributors
+        </Trans>
+      </span>
+      <a
+        href={
+          process.env.NX_URL_GITHUB_GO_CURRENT_VERSION ||
+          `${process.env.NX_URL_GITHUB_GO}/releases`
+        }
+        target="_blank"
+        rel="noreferrer"
+        className={`${linkStyle} sm:ml-auto`}
+      >
+        {t('appVersion', { version: __VERSION__ })}
+      </a>
+    </footer>
   )
 }

@@ -7,27 +7,22 @@ function toggleStyles(
   theme: Theme,
   selectedColor: 'primary' | 'success' = 'success'
 ) {
-  const base = theme.palette.secondary
-  const selected = theme.palette[selectedColor]
+  const { contentNormal, contentLight, brand500, text } = theme.palette
   return {
-    '&': { backgroundColor: base.main, color: base.contrastText },
-    '&:hover': { backgroundColor: base.dark },
-    '&.Mui-selected': {
-      backgroundColor: selected.main,
-      color: selected.contrastText,
+    '&': { backgroundColor: contentNormal.main, color: text.secondary },
+    '&:hover': { backgroundColor: contentLight.main },
+    '&.Mui-selected, &.Mui-selected:hover': {
+      backgroundColor: brand500.main,
+      boxShadow: `inset 0 0 0 1px ${theme.palette[selectedColor].main}`,
+      color: text.primary,
     },
-    '&.Mui-selected:hover': { backgroundColor: selected.dark },
-    '&.Mui-disabled': { backgroundColor: base.dark },
-    '&.Mui-selected.Mui-disabled': { backgroundColor: selected.dark },
+    '&.Mui-disabled': { opacity: 0.5 },
   }
 }
 
 export const SolidToggleButtonGroup = styled(ToggleButtonGroup)(
   ({ theme }) => ({
     '& .MuiToggleButtonGroup-grouped': toggleStyles(theme),
-    '& .MuiToggleButtonGroup-grouped:hover': {
-      transition: 'background-color 0.25s ease',
-    },
   })
 )
 

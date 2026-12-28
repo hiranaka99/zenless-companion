@@ -55,6 +55,16 @@ export const theme = createTheme({
       textTransform: 'none',
     },
   },
+  // In line with the layers of the kit, whose dialogs and menus are at 50
+  zIndex: {
+    fab: 30,
+    speedDial: 30,
+    appBar: 40,
+    drawer: 50,
+    modal: 50,
+    snackbar: 60,
+    tooltip: 70,
+  },
   components: {
     MuiAppBar: {
       defaultProps: {
@@ -69,11 +79,19 @@ export const theme = createTheme({
     MuiButton: {
       defaultProps: {
         variant: 'contained',
+        disableElevation: true,
       },
+      variants: [
+        {
+          props: { variant: 'outlined', color: 'inherit' },
+          style: { borderColor: 'var(--input)' },
+        },
+      ],
     },
     MuiButtonGroup: {
       defaultProps: {
         variant: 'contained',
+        disableElevation: true,
       },
     },
     MuiList: {

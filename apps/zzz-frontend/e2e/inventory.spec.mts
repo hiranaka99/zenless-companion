@@ -22,15 +22,16 @@ test('A downloaded backup restores equipment and search results in an empty slot
   expect(build.wengineId).toBe(original.wengines[0].id)
   expect(Object.keys(build.discIds)).toHaveLength(6)
 
-  await expect(downloads.nth(1)).toBeDisabled()
+  // An empty slot has nothing to download.
+  await expect(downloads).toHaveCount(1)
   await page.getByRole('button', { name: 'Upload', exact: true }).nth(1).click()
-  const dialog = page.getByRole('dialog', { name: 'Database Upload' })
+  const dialog = page.getByRole('dialog', { name: 'Upload a file' })
   await dialog.locator('input[type=file]').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',
     buffer: bytes,
   })
-  await dialog.getByRole('button', { name: 'Update Database' }).click()
+  await dialog.getByRole('button', { name: 'Update database' }).click()
   await expect(dialog).toBeHidden()
   await page.reload()
 

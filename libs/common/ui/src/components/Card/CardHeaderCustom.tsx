@@ -1,14 +1,12 @@
-import { Box, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
-/**
- * A Cardheader thta also has space for an avatar element
- */
+
+/** A card header with room for an icon and an action. */
 export function CardHeaderCustom({
   avatar,
   title,
   action,
   compact = false,
-  titleComponent = 'h6',
+  titleComponent: Title = 'h6',
 }: {
   avatar?: ReactNode
   title: ReactNode
@@ -17,23 +15,16 @@ export function CardHeaderCustom({
   titleComponent?: 'h3' | 'h4' | 'h5' | 'h6'
 }) {
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        gap: 1,
-        p: compact ? 1.5 : 2,
-        alignItems: 'center',
-      }}
-    >
+    <div className={`flex items-center gap-2 ${compact ? 'p-3' : 'p-4'}`}>
       {avatar}
-      <Typography
-        component={titleComponent}
-        variant={compact ? 'subtitle2' : 'subtitle1'}
-        sx={{ flexGrow: 1 }}
+      <Title
+        className={`grow font-semibold ${compact ? 'text-[0.9375rem]' : 'text-base'}`}
       >
         {title}
-      </Typography>
-      {action && <Typography variant="caption">{action}</Typography>}
-    </Box>
+      </Title>
+      {action && (
+        <span className="text-[0.8125rem] text-muted-foreground">{action}</span>
+      )}
+    </div>
   )
 }

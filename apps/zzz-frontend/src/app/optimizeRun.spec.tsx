@@ -568,9 +568,11 @@ it('keeps previous builds and search settings after an execution failure until R
   expect(advanced.getAttribute('aria-expanded')).toBe('true')
   const workers = screen.getByRole('combobox', { name: 'Workers' })
   expect(workers.textContent).toBe('3 workers')
-  fireEvent.mouseDown(workers)
+  fireEvent.keyDown(workers, { key: 'Enter' })
   fireEvent.click(screen.getByRole('option', { name: '1 worker' }))
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Build limit' }))
+  fireEvent.keyDown(screen.getByRole('combobox', { name: 'Build limit' }), {
+    key: 'Enter',
+  })
   fireEvent.click(screen.getByRole('option', { name: 'Up to 3 builds' }))
   act(() => {
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })

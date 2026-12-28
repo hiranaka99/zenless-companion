@@ -1,1 +1,2 @@
-export * from './DatabaseCard'
+export * from './DatabaseSettings'
+export * from './SettingsSection'

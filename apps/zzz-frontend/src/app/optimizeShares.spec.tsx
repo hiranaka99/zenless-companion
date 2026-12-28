@@ -12,7 +12,12 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
-import { equipName, renderOptimize, setupAnby } from './optimizeTestUtils'
+import {
+  equipName,
+  openSetupRow,
+  renderOptimize,
+  setupAnby,
+} from './optimizeTestUtils'
 import { targetRows } from './targetRows'
 
 afterEach(() => {
@@ -391,9 +396,12 @@ it('shows no share of a total of zero, nor of a hit that is unavailable', async 
 it('marks every hit of the target in the damage formulas', async () => {
   const { database } = setup(turboVolt, anomaly)
   await renderOptimize(database, false)
-  click('Show stats')
+  // The skills and all formulas open one at a time.
   const marked = () =>
-    targetRows().map((row) => row.getAttribute('data-tag-row'))
+    (['charSheet', 'eq'] as const).flatMap((row) => {
+      openSetupRow(row)
+      return targetRows().map((row) => row.getAttribute('data-tag-row'))
+    })
   expect(new Set(marked())).toEqual(
     new Set(['Anby:BasicAttackTurboVolt_0', 'Anby:anomalyDmgInst'])
   )

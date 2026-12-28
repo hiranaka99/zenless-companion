@@ -1,7 +1,8 @@
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useTranslation } from 'react-i18next'
-import { GearCard, GearOwner, StatHighlightRules } from '../Components/GearCard'
+import { GearCard, GearOwner } from '../Components/GearCard'
+import { StatHighlightRules } from '../context/StatHighlight'
 import { EmptyCompactCard } from '../util'
 import { DiscFace } from './DiscFace'
 

@@ -1043,17 +1043,17 @@ it('highlights matching stats across gear and the stat list without a React comm
   const percent = container.querySelector('[data-stat="atk_"]')!
   const hp = container.querySelector('[data-stat="hp"]')!
   const highlight = (el: Element) =>
-    getComputedStyle(el).getPropertyValue('--stat-highlight')
+    getComputedStyle(el).backgroundColor === 'rgba(200, 200, 200, 0.2)'
   onRender.mockClear()
   fireEvent.mouseOver(percent)
-  for (const row of Array.from(attack)) expect(highlight(row)).toBeTruthy()
-  expect(highlight(hp)).toBe('')
+  for (const row of Array.from(attack)) expect(highlight(row)).toBe(true)
+  expect(highlight(hp)).toBe(false)
   fireEvent.mouseOut(percent)
-  expect(highlight(attack[0])).toBe('')
+  expect(highlight(attack[0])).toBe(false)
   fireEvent.mouseOver(attack[2])
-  expect(highlight(percent)).toBeTruthy()
+  expect(highlight(percent)).toBe(true)
   fireEvent.mouseOut(attack[2])
-  expect(highlight(percent)).toBe('')
+  expect(highlight(percent)).toBe(false)
   expect(onRender).not.toHaveBeenCalled()
 })
 

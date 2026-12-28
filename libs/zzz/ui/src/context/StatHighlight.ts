@@ -1,4 +1,5 @@
-import type { MouseEvent } from 'react'
+import { allStatKeys } from '@zenless-companion/zzz/consts'
+import { createElement, type MouseEvent } from 'react'
 
 function highlightKey(stat: string) {
   return stat.endsWith('_dmg_') ? stat : stat.replace(/_$/, '')
@@ -21,40 +22,17 @@ export const statHighlightScope = {
     updateHighlight(event.currentTarget, event.relatedTarget),
 }
 
-export function statHighlightSx(stat: string) {
-  return {
-    [`[data-stat-highlight="${highlightKey(stat)}"] &`]: {
-      '--stat-highlight': 'rgba(200,200,200,0.2)',
-    },
-  }
-}
+const rules = allStatKeys
+  .map(
+    (stat) =>
+      `[data-stat-highlight="${highlightKey(stat)}"] [data-stat="${stat}"]{background-color:rgb(200 200 200/.2)}`
+  )
+  .join('')
 
-export const statOverlaySx = {
-  backgroundColor: 'var(--stat-highlight, rgba(200,200,200,0))',
-  transition: 'background-color 0.3s ease-in-out',
-  pointerEvents: 'none',
-} as const
-
-const overlays = {
-  main: { width: '100%', height: '100%', py: 0.5 },
-  substat: { left: '-5%', width: '105%', height: '130%' },
-  wengine: { left: '-5%', width: '110%', height: '150%' },
-} as const
-
-export function compactStatSx(stat: string, row: keyof typeof overlays) {
-  return {
-    ...statHighlightSx(stat),
-    display: 'flex',
-    alignItems: 'center',
-    fontWeight: 'bold',
-    gap: 1,
-    position: 'relative',
-    '::after': {
-      content: '""',
-      position: 'absolute',
-      borderRadius: 0.5,
-      ...overlays[row],
-      ...statOverlaySx,
-    },
-  }
-}
+/** Marks a stat everywhere in the scope while the pointer is over one of them. */
+export const StatHighlightRules = () =>
+  createElement(
+    'style',
+    { href: 'stat-highlight', precedence: 'medium' },
+    rules
+  )

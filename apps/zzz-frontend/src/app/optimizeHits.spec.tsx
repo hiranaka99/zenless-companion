@@ -11,6 +11,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc } from './gearTestUtils'
 import {
+  equipName,
   openBuildsTab,
   openSetupRow,
   renderOptimize,
@@ -100,6 +101,9 @@ const equippedTotal = () =>
   screen
     .getByRole('group', { name: 'Target with equipped gear', hidden: true })
     .querySelector('[data-slot="target-value"]')!.textContent
+
+const buildScore = () =>
+  screen.getByText(/^Build 1: Total DMG/).closest('p')!.textContent
 
 it('starts a list with the recommended target or a chosen hit, and keeps the shared settings', async () => {
   const { database } = setup()
@@ -260,8 +264,7 @@ it('has the same total in the tile, results and saved builds before and after eq
     /^Basic Attack: Turbo Volt.*× 12 \+ .*× 1\.5 \+ .*× 3$/
   )
   const score = (text: string) => text.match(/Total DMG\s*([\d,.]+)/)?.[1]
-  const [first] = screen.getAllByText(/^Build 1: Total DMG/)
-  const best = score(first.textContent)
+  const best = score(buildScore())
   expect(best).toBeTruthy()
 
   click('Save build 1')
@@ -269,7 +272,7 @@ it('has the same total in the tile, results and saved builds before and after eq
   const from = await screen.findByText(/From a search:.*Total DMG/)
   expect(from.textContent).toContain(list.targetLabel)
 
-  click('Equip build 1')
+  click(equipName(1))
   await screen.findByText(/Equipped build 1 on Anby/)
   // A hidden tab keeps its last values, so look at the tile on Setup itself.
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
@@ -600,7 +603,7 @@ describe('hits with a Stunned enemy and without', () => {
       /× 12 \(Stunned\) \+ .*× 12 \(not Stunned\) \+ .*× 1\.5 \(not Stunned\)$/
     )
     // The search and the page add up the same.
-    const build = screen.getByText(/^Build 1: Total DMG/).textContent
+    const build = buildScore()
     fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
     await waitFor(() => expect(build).toContain(equippedTotal()))
     fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))

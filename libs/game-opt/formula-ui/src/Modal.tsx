@@ -31,6 +31,7 @@ export function Modal({
           }}
         />
         <Dialog.Content
+          data-slot="modal"
           aria-describedby={undefined}
           className={cn(
             'fade-in-0 fixed top-1/2 left-1/2 z-[1500] flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 animate-in flex-col rounded-lg border bg-popover text-popover-foreground shadow-lg outline-none duration-150 sm:max-h-[calc(100dvh-4rem)]',

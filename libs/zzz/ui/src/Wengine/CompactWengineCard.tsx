@@ -1,6 +1,7 @@
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import { useTranslation } from 'react-i18next'
-import { GearCard, StatHighlightRules } from '../Components/GearCard'
+import { GearCard } from '../Components/GearCard'
+import { StatHighlightRules } from '../context/StatHighlight'
 import { EmptyCompactCard } from '../util'
 import { WengineFace } from './WengineFace'
 

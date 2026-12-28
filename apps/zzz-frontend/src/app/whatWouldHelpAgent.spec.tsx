@@ -145,7 +145,7 @@ it('has no rows for what is at its maximum', async () => {
   const [id] = wengines.keys
   await act(async () => void wengines.set(id, { phase: 5 }))
   expect(panel.queryByRole('list')).toBeNull()
-  expect(panel.queryByText(/calculated/)).toBeNull()
+  expect(panel.queryByText(/^\d+ changes? calculated/)).toBeNull()
   expect(panel.getByText(/wears no Drive Discs/)).toBeTruthy()
 })
 

@@ -16,6 +16,7 @@ import {
 import { Progress } from '@zenless-companion/zzz/kit/progress'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import { HelpDetails } from '../../HelpDetails'
 import type { OptTargetHandle } from '../../OptTargetRow'
 import { useTargetAgent } from '../../targetChoice'
 import {
@@ -42,10 +43,7 @@ type Props = {
 export function WhatWouldHelp(props: Props) {
   const { t } = useTranslation('whatWouldHelp')
   return (
-    <ExpandablePanel title={t('title')} summary={t('intro')}>
-      <p className="max-w-[75ch] text-muted-foreground">
-        {t('versusCandidates')}
-      </p>
+    <ExpandablePanel title={t('title')}>
       <Content {...props} />
     </ExpandablePanel>
   )
@@ -99,8 +97,12 @@ function Content({ targetRef, openSetup }: Props) {
         />
       </SetupOwnerTag>
       {missingGear}
-      <p>{t('relative')}</p>
-      {!!discs.length && <p>{t('discs.stay')}</p>}
+      <HelpDetails title={t('calculationDetails')}>
+        <p>{t('intro')}</p>
+        <p>{t('versusCandidates')}</p>
+        <p>{t('relative')}</p>
+        {!!discs.length && <p>{t('discs.stay')}</p>}
+      </HelpDetails>
       <Changes setup={setup} geared={geared} />
       <TrialWengine setup={setup} geared={geared} />
     </>

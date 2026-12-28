@@ -32,6 +32,7 @@ import { cn } from 'cn'
 import {
   BookmarkPlusIcon,
   ChevronDownIcon,
+  InfoIcon,
   PencilIcon,
   Trash2Icon,
 } from 'lucide-react'
@@ -86,6 +87,8 @@ export const SavedBuilds = memo(function SavedBuilds({
   const baseHits = useEquippedHitTotals()
   const section = useRef<HTMLElement>(null)
   const deleted = useRef(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const helpId = useId()
   // The focused button goes away with its build. Stay in the list.
   useEffect(() => {
     if (deleted.current) section.current?.focus({ preventScroll: true })
@@ -100,21 +103,34 @@ export const SavedBuilds = memo(function SavedBuilds({
       style={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <SectionHeading>{t('savedBuilds')}</SectionHeading>
+        <div className="flex items-center">
+          <SectionHeading>{t('savedBuilds')}</SectionHeading>
+          <IconButton
+            label={t('aboutSavedBuilds')}
+            aria-expanded={showHelp}
+            aria-controls={showHelp ? helpId : undefined}
+            onClick={() => setShowHelp(!showHelp)}
+            className="text-muted-foreground"
+          >
+            <InfoIcon />
+          </IconButton>
+        </div>
         <SaveEquippedGear />
       </div>
       <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
-      <p className="max-w-[75ch] text-muted-foreground">
-        {!builds.length
-          ? t('noSavedBuilds')
-          : targetAgent
-            ? t('savedBuildsHelpFor', {
-                agent: t(`charNames_gen:${targetAgent}`),
-              })
-            : t('savedBuildsHelp')}
-        {builds.some(({ automatic }) => automatic) &&
-          ` ${t('savedCopiesHelp', { number: maxBeforeCopies })}`}
-      </p>
+      {showHelp && (
+        <p id={helpId} className="max-w-[75ch] text-muted-foreground text-sm">
+          {!builds.length
+            ? t('noSavedBuilds')
+            : targetAgent
+              ? t('savedBuildsHelpFor', {
+                  agent: t(`charNames_gen:${targetAgent}`),
+                })
+              : t('savedBuildsHelp')}
+          {builds.some(({ automatic }) => automatic) &&
+            ` ${t('savedCopiesHelp', { number: maxBeforeCopies })}`}
+        </p>
+      )}
       {!!builds.length && (
         <div>
           {builds.map((build) => (

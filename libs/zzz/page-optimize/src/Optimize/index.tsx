@@ -282,9 +282,6 @@ function Results({
             setConditionals={setConditionals}
           />
         )}
-        {!running && several && (
-          <p className="text-muted-foreground">{t('severalHitsSlower')}</p>
-        )}
         {!running && (
           <LongSearchWarning
             wengines={filteredWengines}
@@ -332,7 +329,7 @@ function Results({
             ) : (
               !running &&
               !failure && (
-                <p aria-live="polite">
+                <p aria-live="polite" className="sr-only">
                   {t(missingInput ? 'beforeSearch' : 'readyToSearch')}
                 </p>
               )

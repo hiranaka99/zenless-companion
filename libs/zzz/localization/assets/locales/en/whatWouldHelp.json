@@ -1,5 +1,6 @@
 {
   "title": "What would help",
+  "calculationDetails": "How changes are calculated",
   "intro": "Shows what a single change to this build would do for the target. It’s only a calculation, so your agents and inventory stay as they are.",
   "versusCandidates": "“Upgrade candidates” compares the discs you own. This section doesn’t depend on what you own.",
   "missingTarget": "Select an optimization target to see what would raise it.",
@@ -35,8 +36,8 @@
   },
   "wengine": {
     "title": "Try another W-Engine",
-    "intro": "Pick any W-Engine, whether you own it or not. What you set here isn’t saved, and is gone once you close this section.",
-    "discsStay": "Your discs stay the same, so another W-Engine might do better with other discs.",
+    "intro": "Try any W-Engine. Closing this section resets the trial.",
+    "discsStay": "Your discs stay the same.",
     "pick": "Choose a W-Engine",
     "pickOther": "Choose a different W-Engine",
     "pickFailed": "Could not load the list of W-Engines. Reload the page to try again.",

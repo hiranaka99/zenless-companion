@@ -118,11 +118,13 @@ export function FilterToggle({
 export function FilterSwitch({
   label,
   help,
+  describedBy,
   checked,
   onChange,
 }: {
   label: ReactNode
   help?: ReactNode
+  describedBy?: string
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
@@ -134,7 +136,7 @@ export function FilterSwitch({
           id={id}
           checked={checked}
           onCheckedChange={onChange}
-          aria-describedby={help ? `${id}-help` : undefined}
+          aria-describedby={help ? `${id}-help` : describedBy}
         />
         <Label
           htmlFor={id}

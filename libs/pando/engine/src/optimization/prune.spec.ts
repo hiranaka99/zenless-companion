@@ -2,6 +2,7 @@ import type { NumTagFree } from '../node'
 import {
   cmpEq,
   cmpGE,
+  compile,
   constant,
   custom,
   lookup,
@@ -17,6 +18,7 @@ import { addCustomOperation, type Monotonicity, type Range } from '../util'
 import { prepareGroupedGraph } from './grouped'
 import {
   type Candidate,
+  foldBranches,
   prune,
   pruneBranches,
   pruneRange,
@@ -29,6 +31,22 @@ const r0 = read({ q: 'c0' })
 const r1 = read({ q: 'c1' })
 const r2 = read({ q: 'c2' })
 const r4 = read({ q: 'c4' })
+
+test('folds only settled branches and keeps the order of fractional sums', () => {
+  const variable = cmpGE(r1, 1, sum(1e16, r2, -1e16), r2)
+  const nodes = [cmpGE(r0, 2, variable, 99), sum(r0, 1)]
+  const folded = foldBranches(nodes, 'q', [
+    { c0: { min: 2, max: 2 } },
+    { c1: { min: 0, max: 1, integer: true }, c2: { min: 0, max: 3 } },
+  ])
+  expect(folded).toEqual([variable, constant(3)])
+  const full = compile(nodes, 'q', 2)
+  const reduced = compile(folded, 'q', 2)
+  for (const c1 of [0, 1]) {
+    const build: Record<string, number>[] = [{ c0: 2 }, { c1, c2: 1.25 }]
+    expect(reduced(build)).toStrictEqual(full(build))
+  }
+})
 
 test('a complete lookup only excludes its fallback for valid table indices', () => {
   const score = lookup(subscript(r0, ['a', 'b']), { a: 2, b: 3 })

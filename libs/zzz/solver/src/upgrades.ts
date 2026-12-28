@@ -1,8 +1,14 @@
-import { compile } from '@zenless-companion/pando/engine'
+import { objKeyMap, objMap } from '@zenless-companion/common/util'
+import {
+  compile,
+  foldBranches,
+  type Range,
+} from '@zenless-companion/pando/engine'
 import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSlotKey,
+  isDiscSetKey,
 } from '@zenless-companion/zzz/consts'
 import type {
   ICachedDisc,
@@ -101,23 +107,46 @@ export function createDiscScorer({
     true // The set rules only decide which discs are candidates.
   )
   const reads = readStats(nodes)
-  const evaluate = compile(nodes, 'q', allDiscSlotKeys.length)
   const stats = (disc: DiscStats | undefined) =>
     disc ? discStats(disc, reads) : {}
   const build = allDiscSlotKeys.map((slot) => stats(equipped[slot]))
-  const [current] = evaluate(build)
-  return (disc) => {
-    const swapped = [...build]
-    const index = allDiscSlotKeys.indexOf(disc.slotKey)
-    const result = scoreRolls(
-      disc,
-      remainingRolls(disc),
-      (finished) => {
-        swapped[index] = stats(finished)
-        return evaluate(swapped)[0]
-      },
-      current
+  const fixed = build.map((slot) =>
+    objMap(slot, (value) => ({ min: value, max: value }))
+  )
+  // Cover every rarity and roll distribution without infinite endpoints (0 * Infinity is NaN).
+  const varying: Record<string, Range> = {}
+  for (const key of reads)
+    varying[key] = isDiscSetKey(key)
+      ? { min: 0, max: 1, integer: true }
+      : { min: 0, max: Number.MAX_SAFE_INTEGER }
+
+  let equippedValue: number | undefined
+  function compileSlot(index: number) {
+    const ranges = [...fixed]
+    ranges[index] = varying
+    const folded = foldBranches(nodes, 'q', ranges)
+    const evaluate = compile(folded, 'q', build.length)
+    const slotReads = readStats(folded)
+    const keys = [...slotReads]
+    // Give the compiled formula the same keys in every slot, even for missing stats.
+    const swapped = build.map((slot) =>
+      objKeyMap(keys, (key) => slot[key] ?? 0)
     )
+    equippedValue ??= evaluate(swapped)[0]
+    const row = swapped[index]
+    const score = (finished: DiscStats) => {
+      for (const key of keys) row[key] = 0
+      discStats(finished, slotReads, row)
+      return evaluate(swapped)[0]
+    }
+    return { current: equippedValue, score }
+  }
+  // Checking one disc across many Agents only needs one slot per Agent.
+  const evaluators: ReturnType<typeof compileSlot>[] = []
+  return (disc) => {
+    const index = allDiscSlotKeys.indexOf(disc.slotKey)
+    const { current, score } = (evaluators[index] ??= compileSlot(index))
+    const result = scoreRolls(disc, remainingRolls(disc), score, current)
     return { ...result, disc, equipped: equipped[disc.slotKey], current }
   }
 }

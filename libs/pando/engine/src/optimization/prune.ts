@@ -211,6 +211,18 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
   }
 }
 
+/** Fold what the slot ranges settle without regrouping arithmetic. Missing keys count as zero. */
+export function foldBranches<I extends OP>(
+  nodes: NumNode<I>[],
+  cat: string,
+  ranges: CndRanges
+): NumNode<I>[] {
+  const state = new State(nodes, [], [], cat)
+  state.cndRanges = ranges
+  pruneBranches(state)
+  return state.nodes
+}
+
 /** Remove branches that are never chosen */
 export function pruneBranches<ID>(state: State<OP, ID>) {
   const { nodes, nodeRanges } = state

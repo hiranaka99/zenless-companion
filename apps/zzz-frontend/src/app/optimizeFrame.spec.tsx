@@ -128,7 +128,7 @@ it('saves a field that closing the editor takes away, and goes back to the row',
   fireEvent.change(defense(), { target: { value: '700' } })
   fireEvent.click(editor.getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(document.activeElement).toBe(row('enemyStats'))
+  await waitFor(() => expect(document.activeElement).toBe(row('enemyStats')))
   expect(database.teams.get('Anby')!.enemyDef).toBe(700)
   expect(row('enemyStats').textContent).toContain('DEF 700')
 })

@@ -50,7 +50,7 @@ it.each(['Sets', 'W-Engine'])(
       await waitFor(() =>
         expect(screen.queryByRole('dialog', { name })).toBeNull()
       )
-      expect(document.activeElement).toBe(row)
+      await waitFor(() => expect(document.activeElement).toBe(row))
     }
   }
 )

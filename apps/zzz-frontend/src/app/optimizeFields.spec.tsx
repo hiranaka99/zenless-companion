@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import {
   CustomNumberInput,
   NumberInputLazy,
@@ -309,7 +309,7 @@ it('evaluates conditional options only when opened and returns focus on Escape',
     fireEvent.keyDown(first, { key: 'Escape' })
   })
   expect(screen.queryByRole('menu')).toBeNull()
-  expect(document.activeElement).toBe(trigger)
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
   await act(async () => {
     fireEvent.click(trigger)
   })
@@ -317,9 +317,11 @@ it('evaluates conditional options only when opened and returns focus on Escape',
     fireEvent.click(screen.getByRole('menuitem', { name: 'One' }))
   })
   expect(set).toHaveBeenCalledWith('Anby', 'test', 'Anby', null, 2)
-  expect(
-    document.activeElement === screen.getByRole('button', { name: 'One' })
-  ).toBe(true)
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'One' })
+    )
+  )
   expect(screen.queryByRole('menu')).toBeNull()
 })
 

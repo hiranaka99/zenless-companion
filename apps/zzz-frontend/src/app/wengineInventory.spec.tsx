@@ -622,7 +622,7 @@ describe('W-Engine equipment filters', () => {
     const drawer = screen.getByRole('dialog', { name: 'W-Engine filters' })
     fireEvent.keyDown(drawer, { key: 'Escape' })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(opener)
+    await waitFor(() => expect(document.activeElement).toBe(opener))
 
     // A touch or pointer click may leave the opener unfocused.
     act(() => opener.blur())
@@ -630,7 +630,7 @@ describe('W-Engine equipment filters', () => {
     const reopened = within(screen.getByRole('dialog'))
     fireEvent.click(reopened.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(document.activeElement).toBe(opener)
+    await waitFor(() => expect(document.activeElement).toBe(opener))
   })
 
   it('narrows equipped copies directly by localized agent and keeps the spare', async () => {

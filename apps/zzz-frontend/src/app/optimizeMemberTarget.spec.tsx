@@ -27,6 +27,7 @@ import {
   clickWhatWouldHelp,
   confirmEquip,
   equipName,
+  focusReturned,
   groupedText,
   linkGame,
   openMenu,
@@ -294,7 +295,7 @@ it('lists the targets of the squad and uses the one that the player chooses', as
   // Closing without a choice goes back to what opened it.
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(document.activeElement).toBe(targetButton())
+  await waitFor(() => expect(document.activeElement).toBe(targetButton()))
 })
 
 it('says why a member of the squad can’t be chosen, with a link to where to fix it', async () => {
@@ -947,6 +948,7 @@ async function pick(opener: string, name: string) {
   const menu = within(await screen.findByRole('menu'))
   fireEvent.click(menu.getByRole('menuitemradio', { name }))
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+  await focusReturned()
 }
 const secondStatChoice = (name: string) =>
   screen.getByRole('combobox', { name: `Second stat: ${name}` })
@@ -956,6 +958,7 @@ async function pickSecondStat(current: string, name: string) {
   openMenu(secondStatChoice(current))
   fireEvent.click(screen.getByRole('option', { name }))
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+  await focusReturned()
 }
 const group = (name: string | RegExp) =>
   screen.getByRole('group', { name }).textContent

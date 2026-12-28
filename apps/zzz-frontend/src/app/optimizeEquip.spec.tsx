@@ -1047,7 +1047,7 @@ it('lists the swaps to make in the game while the inventory is locked, and write
   expect(buttons.map(({ textContent }) => textContent)).toEqual(['Close'])
   fireEvent.click(buttons[0])
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(document.activeElement).toBe(opener)
+  await waitFor(() => expect(document.activeElement).toBe(opener))
   expect(database.exportZOOD()).toEqual(before)
 })
 

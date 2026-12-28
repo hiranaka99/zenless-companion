@@ -299,11 +299,11 @@ it('works while Live Import locks the inventory, and shows in the Agent editor',
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Anby' }))
   expect(
     (
-      await screen.findByRole<HTMLInputElement>(
+      await screen.findByRole<HTMLButtonElement>(
         'switch',
         { name: 'Keep this Agent’s gear' },
         { timeout: 60000 }
       )
-    ).checked
-  ).toBe(true)
+    ).ariaChecked
+  ).toBe('true')
 }, 120000)

@@ -4,17 +4,25 @@ import '@zenless-companion/zzz/i18n/inventory'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { PageHeading, SectionHeading } from '@zenless-companion/zzz/kit/page'
-import { useMemo } from 'react'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@zenless-companion/zzz/kit/tabs'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import page_pulls from '../../localization/assets/locales/en/page_pulls.json'
-import { AllPulls } from './AllPulls'
+import { AllPulls, noFilters } from './AllPulls'
 import { OpenChannels } from './OpenChannels'
 import { channelHistories } from './pulls'
 import { SRankHistory } from './SRankHistory'
 import { useFormat } from './useFormat'
 
 registerEnglish({ page_pulls })
+
+const views = ['channels', 'history', 'all'] as const
 
 export default function PagePulls() {
   const { t } = useTranslation('page_pulls')
@@ -26,32 +34,71 @@ export default function PagePulls() {
     [history.pulls]
   )
   const { dateTime } = useFormat()
+  const [params, setParams] = useSearchParams()
+  const view = views.find((view) => view === params.get('view')) ?? views[0]
+  // Kept here, because a tab forgets its state when another one opens.
+  const [filters, setFilters] = useState(noFilters)
   const wasRead = !!history.channels.length
   const hasData = channels?.length || histories.length || wasRead
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-12">
-      <div>
+  if (!hasData)
+    return (
+      <div className="grid gap-12">
         <PageHeading>{t('title')}</PageHeading>
-        {hasData && updatedAt !== undefined && (
-          <p className="mt-2 text-muted-foreground">
+        <NoData />
+      </div>
+    )
+  const noPulls = !histories.length && (
+    <p className="max-w-prose text-muted-foreground">
+      {t(wasRead ? 'history.empty' : 'history.setting')}
+    </p>
+  )
+  return (
+    <Tabs
+      value={view}
+      onValueChange={(view) =>
+        setParams(view === views[0] ? {} : { view }, { replace: true })
+      }
+      className="gap-6"
+    >
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-b pb-4">
+        <PageHeading>{t('title')}</PageHeading>
+        <TabsList
+          variant="line"
+          aria-label={t('views.label')}
+          className="max-sm:w-full max-sm:gap-0 max-sm:px-0 group-data-[orientation=horizontal]/tabs:h-11 md:group-data-[orientation=horizontal]/tabs:h-9"
+        >
+          {views.map((view) => (
+            <TabsTrigger
+              key={view}
+              value={view}
+              className="px-1 sm:px-3 sm:text-[.9375rem]"
+            >
+              {t(`views.${view}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {updatedAt !== undefined && (
+          <p className="text-muted-foreground lg:ml-auto">
             {t('updated', { date: dateTime(updatedAt) })}
           </p>
         )}
       </div>
-      {hasData ? (
-        <>
-          <OpenChannels
-            channels={channels}
-            items={items}
+      <TabsContent value="channels">
+        <OpenChannels channels={channels} items={items} histories={histories} />
+      </TabsContent>
+      <TabsContent value="history">
+        {noPulls || <SRankHistory histories={histories} />}
+      </TabsContent>
+      <TabsContent value="all">
+        {noPulls || (
+          <AllPulls
             histories={histories}
+            filters={filters}
+            onFilter={setFilters}
           />
-          <SRankHistory histories={histories} wasRead={wasRead} />
-          {!!histories.length && <AllPulls histories={histories} />}
-        </>
-      ) : (
-        <NoData />
-      )}
-    </div>
+        )}
+      </TabsContent>
+    </Tabs>
   )
 }
 

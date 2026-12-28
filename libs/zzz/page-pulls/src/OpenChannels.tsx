@@ -1,6 +1,5 @@
 import { itemDefIcon } from '@zenless-companion/zzz/assets/common'
-import { SectionHeading } from '@zenless-companion/zzz/kit/page'
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
 import { ItemPortrait, Portrait, useItemName } from './PullItem'
@@ -34,7 +33,6 @@ export function OpenChannels({
   histories: ChannelHistory[]
 }) {
   const { t } = useTranslation('page_pulls')
-  const titleId = useId()
   const [now] = useState(() => Date.now() / 1000)
   const sorted =
     channels &&
@@ -45,10 +43,9 @@ export function OpenChannels({
     (channel) => affordablePulls(channel, items)?.polychromes
   )
   return (
-    <section aria-labelledby={titleId}>
-      <SectionHeading id={titleId}>{t('now.title')}</SectionHeading>
+    <>
       {sorted?.length ? (
-        <ul className="mt-3 border-b">
+        <ul className="border-b [&>li:first-child]:border-t-0 [&>li:first-child]:pt-0">
           {sorted.map((channel) => (
             <ChannelRow
               key={channel.id}
@@ -60,14 +57,14 @@ export function OpenChannels({
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-muted-foreground">{t('now.missing')}</p>
+        <p className="text-muted-foreground">{t('now.missing')}</p>
       )}
       {sharesPolychromes && (
         <p className="mt-3 text-muted-foreground text-sm">
           {t('now.shared', { cost: POLYCHROMES_PER_TAPE })}
         </p>
       )}
-    </section>
+    </>
   )
 }
 
@@ -105,9 +102,9 @@ function ChannelRow({
           ))
         )}
         <div className="min-w-0">
-          <h3 className="font-semibold text-heading text-lg">
+          <h2 className="font-semibold text-heading text-lg">
             {channelName(t, type)}
-          </h3>
+          </h2>
           {!!shown.length && (
             <p>
               {t(selectedBangboo ? 'now.selected' : 'now.featured', { names })}

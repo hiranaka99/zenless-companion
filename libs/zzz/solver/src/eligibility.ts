@@ -41,7 +41,7 @@ type WengineRangeFilters = Pick<
  * of the squad's gear in every score, so it can't take that gear away as well.
  * Protected Agents keep their gear because the player chose so.
  */
-const mayUseGearOf = (
+export const mayUseGearOf = (
   wearer: ICachedDisc['location'],
   characterKey: CharacterKey,
   keepsGear: readonly CharacterKey[],

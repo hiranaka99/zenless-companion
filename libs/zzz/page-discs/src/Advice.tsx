@@ -2,9 +2,17 @@ import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
-import { useDiscAdvice } from '@zenless-companion/zzz/ui/disc-advice'
+import {
+  useDiscAdvice,
+  useDiscComparisons,
+} from '@zenless-companion/zzz/ui/disc-advice'
+import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+
+const Outcome = lazy(() =>
+  import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
+)
 
 export function Advice({ disc }: { disc: ICachedDisc }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
@@ -42,7 +50,7 @@ export function Advice({ disc }: { disc: ICachedDisc }) {
         <strong>{t('advice.incomplete')}</strong>
       )}
       {checks
-        .filter((check) => !check.verdict && !check.complete)
+        .filter((check) => !check.verdict)
         .map((check) => (
           <div key={check.agent}>
             {t(`charNames_gen:${check.agent}`)}
@@ -55,7 +63,16 @@ export function Advice({ disc }: { disc: ICachedDisc }) {
 
 function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
-  const { agent, useful, fits, trial, lockReason, complete } = check
+  const {
+    agent,
+    useful,
+    fits,
+    trial,
+    lockReason,
+    profileComplete,
+    comparison,
+  } = check
+  const work = useDiscComparisons(agent)
   const name = t(`charNames_gen:${agent}`)
   return (
     <div className="text-muted-foreground">
@@ -73,6 +90,29 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
           })}
         </p>
       )}
+      {comparison.status === 'done' ? (
+        work?.target && (
+          <Suspense fallback={<p>{t('advice.working')}</p>}>
+            <Outcome target={work.target} upgrade={comparison.upgrade} />
+          </Suspense>
+        )
+      ) : !(
+          comparison.status === 'unavailable' &&
+          (trial.status === 'noDiscs' || trial.status === 'unavailable')
+        ) ? (
+        <p>
+          {t(`advice.${comparison.status}`)}{' '}
+          {comparison.status === 'failed' && work && (
+            <button
+              type="button"
+              className="text-primary underline pointer-coarse:min-h-11"
+              onClick={work.retry}
+            >
+              {t('advice.retry', { name })}
+            </button>
+          )}
+        </p>
+      ) : null}
       {trial.status === 'noDiscs' ? (
         <p>
           {t('farming.rolls.noDiscs')}{' '}
@@ -86,7 +126,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
       ) : trial.status !== 'done' ? (
         <p>{t(`farming.rolls.${trial.status}`)}</p>
       ) : (
-        !complete && (
+        !profileComplete && (
           <p>
             {trial.leftOut
               ? t('farming.rolls.skipped', {

@@ -1,9 +1,14 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import {
+  createOptConfig,
+  initialOptConfig,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import type { IDisc } from '@zenless-companion/zzz/schema'
+import { vi } from 'vitest'
 import { i18n, renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
 
@@ -121,8 +126,9 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
   db.teams.getOrCreate('Ellen')
   addDisc(db, '1', { location: 'Ellen' })
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  let copy = ''
   act(() => {
-    db.discs.new({ ...drop, mainStatKey: 'hp_' })
+    copy = db.discs.new({ ...drop, mainStatKey: 'hp_' })
   })
   const row = await screen.findByRole('article')
   expect(
@@ -135,6 +141,17 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
     db.discFarming.set({ manual: ['Ellen'] })
   })
   expect(row.textContent).toContain('Checking substats')
+  expect(
+    await within(row).findByText(/New substat odds are unknown/)
+  ).toBeTruthy()
+  expect(row.textContent).toContain('outside the Search filters')
+  expect(row.textContent).not.toContain('No match')
+  act(() => {
+    db.discs.set(copy, {
+      level: 15,
+      substats: [...drop.substats, { key: 'pen', upgrades: 5 }],
+    })
+  })
   expect(await within(row).findByText('No match')).toBeTruthy()
   expect(row.textContent).toContain('watched')
   // An unavailable saved Target, as in the Farming guide tests.
@@ -148,4 +165,116 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
   expect(row.textContent).not.toContain('No match')
   expect(await within(row).findByText(/Target is unavailable/)).toBeTruthy()
   expect(screen.getAllByRole('article')).toHaveLength(1)
+})
+
+it('separates today’s Swap from eligible rolls, then shows only the final result', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  const equipped = addDisc(db, '1', { location: 'Ellen' })
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource(
+    'en',
+    'disc',
+    'advice.swap',
+    'Today {{current}} → {{value}}'
+  )
+  renderPage(db, {
+    route: '/discs?view=review',
+    element: <PageDiscs />,
+    translations,
+  })
+  await screen.findByText(/Select discs in Inventory/)
+  let copy = ''
+  act(() => {
+    copy = addDisc(db, '1', {
+      level: 12,
+      substats: [
+        { key: 'atk', upgrades: 2 },
+        { key: 'atk_', upgrades: 2 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'crit_', upgrades: 3 },
+      ],
+    })
+  })
+  const row = screen.getByRole('article')
+  const keep = within(row).getByRole('button', { name: 'Keep' })
+  act(() => keep.focus())
+  expect(await within(row).findByText(/25% chance to beat/)).toBeTruthy()
+  expect(row.textContent).toMatch(
+    /PEN.*Today (\S+) → \1.*Maximum level.*Best eligible/
+  )
+  expect(row.textContent).toContain('Consider')
+  expect(screen.getByText(/Balanced.*at least 50%/)).toBeTruthy()
+  act(() => {
+    db.discs.set(copy, {
+      level: 15,
+      substats: db.discs
+        .get(copy)!
+        .substats.map((s) => (s.key === 'pen' ? { ...s, upgrades: 2 } : s)),
+    })
+  })
+  expect(row.textContent).not.toContain('25% chance')
+  expect(await within(row).findByText(/Lock.*Ellen/)).toBeTruthy()
+  expect(row.textContent).toContain('This Swap improves')
+  expect(row.textContent).not.toMatch(
+    /Maximum level|chance to beat|Best eligible/
+  )
+  expect(document.activeElement).toBe(keep)
+  expect(db.chars.get('Ellen')!.equippedDiscs['1']).toBe(equipped)
+  expect(db.generatedBuildList.values).toHaveLength(0)
+})
+
+it('ignores a late Swap after the Search filters change while keeping focus', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+  addDisc(db, '1', { location: 'Ellen' })
+  renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  await screen.findByText(/Select discs in Inventory/)
+  act(() => {
+    db.discs.new(drop)
+  })
+  const row = screen.getByRole('article')
+  await within(row).findByText(/This Swap improves/)
+  const keep = within(row).getByRole('button', { name: 'Keep' })
+  act(() => keep.focus())
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    act(() => {
+      db.optConfigs.set(id, { allowRainbow: false })
+    })
+    expect(row.textContent).not.toContain('This Swap improves')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(row.textContent).toContain('Checking this Swap')
+    // An in-flight check would issue a lock if this edit reached the screen late.
+    act(() => {
+      db.optConfigs.set(id, { allowRainbow: true })
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    act(() => {
+      db.optConfigs.set(id, { setFilter4: ['SwingJazz'] })
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(await within(row).findByText(/required set incomplete/)).toBeTruthy()
+  expect(row.textContent).not.toContain('This Swap improves')
+  expect(document.activeElement).toBe(keep)
+  expect(db.optConfigs.get(id)?.setFilter4).toEqual(['SwingJazz'])
 })

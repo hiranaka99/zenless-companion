@@ -32,7 +32,7 @@ export {
 } from './trialChanges'
 export { TargetMetric, UpgradeBasis } from './UpgradeBasis'
 export { UpgradeResults } from './UpgradeResults'
-export { UpgradeRow } from './UpgradeRow'
+export { chanceText, UpgradeRow } from './UpgradeRow'
 export { useAgentChecks } from './useAgentChecks'
 export { useAgentSetup } from './useAgentSetup'
 export { type AgentTargetState, useAgentTargets } from './useAgentTargets'

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Maintain Agent"
+  short_description: "Add, audit or fix Zenless Companion game Agents"
+  default_prompt: "Use $maintain-agent to audit an Agent in Zenless Companion and report verified gaps."

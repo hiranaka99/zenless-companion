@@ -1,28 +1,19 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { hitGoalSetup, type OptimizationGoal } from '@zenless-companion/zzz/db'
+import type { OptimizationGoal } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { Input } from '@zenless-companion/zzz/kit/input'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import {
-  PickerBody,
-  PickerDialog,
-} from '@zenless-companion/zzz/page-optimize/target-picker'
-import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
-import {
-  GoalAssumptions,
-  GoalFight,
-  GoalProgress,
-  type GoalSetup,
-} from './GoalProgress'
+import GoalEditor from './GoalEditor'
+import { GoalAssumptions, GoalFight, GoalProgress } from './GoalProgress'
 
 registerEnglish({ page_plan, page_optimize })
 
@@ -122,106 +113,5 @@ function GoalRow({
         </>
       )}
     </section>
-  )
-}
-
-function GoalEditor({
-  agent,
-  goal,
-  onClose,
-}: {
-  agent: CharacterKey
-  goal?: OptimizationGoal
-  onClose: () => void
-}) {
-  const { database } = useDatabaseContext()
-  const { t } = useTranslation(['page_plan', 'charNames_gen', 'ui'])
-  const [setup, setSetup] = useState<GoalSetup>(
-    () => goal ?? hitGoalSetup(database, agent)
-  )
-  const [input, setInput] = useState(goal ? String(goal.minimum) : '')
-  const minimum = Number(input)
-  const valid = Number.isFinite(minimum) && minimum > 0
-  const frame = setup.team.frames[0]
-  const [picking, setPicking] = useState(!goal)
-  const field = useId()
-  const inputRef = useRef<HTMLInputElement>(null)
-  useLayoutEffect(() => {
-    if (!picking) inputRef.current?.focus()
-  }, [picking])
-  return (
-    <PickerDialog
-      open
-      title={t('optimization.goal', { agent: t(`charNames_gen:${agent}`) })}
-      closeLabel={t('ui:close')}
-      onClose={onClose}
-      fullHeight={picking}
-    >
-      <PickerBody
-        className={picking ? 'flex flex-col gap-3 overflow-hidden' : ''}
-      >
-        <Suspense fallback={<Skeleton className="h-60" />}>
-          {picking ? (
-            <GoalFight
-              setup={setup}
-              onSelect={(ref) => {
-                setSetup({
-                  ...setup,
-                  team: { ...setup.team, frames: [{ ...frame, ref }] },
-                })
-                setPicking(false)
-              }}
-            />
-          ) : (
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (!valid) return
-                database.optimizationGoals.put({ ...setup, minimum })
-                onClose()
-              }}
-            >
-              <GoalFight setup={setup}>
-                <GoalProgress team={setup.team} />
-              </GoalFight>
-              {!goal && (
-                <Button
-                  type="button"
-                  className="max-md:h-11"
-                  variant="outline"
-                  onClick={() => setPicking(true)}
-                >
-                  {t('optimization.change')}
-                </Button>
-              )}
-              <label className="block font-medium" htmlFor={field}>
-                {t('optimization.minimum')}
-                <Input
-                  id={field}
-                  ref={inputRef}
-                  className="mt-1 h-11 tabular-nums"
-                  type="number"
-                  step="any"
-                  inputMode="decimal"
-                  value={input}
-                  required
-                  aria-invalid={!!input && !valid}
-                  onChange={(event) => setInput(event.target.value)}
-                />
-              </label>
-              {input && !valid && (
-                <p className="text-destructive">{t('optimization.invalid')}</p>
-              )}
-              {!goal && <p>{t('optimization.source')}</p>}
-              <GoalAssumptions setup={setup} />
-              <Button type="submit" className="h-11" disabled={!valid}>
-                {t('optimization.save')}
-              </Button>
-            </form>
-          )}
-        </Suspense>
-      </PickerBody>
-    </PickerDialog>
   )
 }

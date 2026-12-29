@@ -8,6 +8,7 @@ import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { OptConfig } from '../DataManagers/OptConfigDataManager'
 import {
+  getTeamEnemy,
   getTeamTarget,
   goalFrameSchema,
   maxTargetHits,
@@ -66,6 +67,29 @@ function sameData(a: unknown, b: unknown): boolean {
         sameData(value, (b as Record<string, unknown>)[key])
     )
   )
+}
+
+/** Compare only what the player would replace, ignoring live values and history. */
+export function changedGoalSettings(
+  before: Pick<OptimizationGoal, 'team' | 'filters'>,
+  after: Pick<OptimizationGoal, 'team' | 'filters'>
+) {
+  function settings({ team, filters }: typeof before) {
+    const { hits, name, settings } = getTeamTarget(team)
+    return {
+      target: { hits, name },
+      squad: team.teammates,
+      bangboo: team.bangboo,
+      mode: settings.critMode,
+      conditionals: settings.conditionals,
+      bonus: settings.bonusStats,
+      enemy: getTeamEnemy(team),
+      rules: filters,
+    }
+  }
+  const saved = settings(before)
+  const next = settings(after)
+  return Object.keys(saved).filter((key) => !sameData(saved[key], next[key]))
 }
 
 function mergeRows<T>(stored: T[], incoming: T[]) {

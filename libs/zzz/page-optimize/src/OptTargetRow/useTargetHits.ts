@@ -11,6 +11,13 @@ import {
   useResolvedOptTarget,
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
+import { createContext, useContext } from 'react'
+
+/** When editing a goal the whole list belongs to a local draft, including its name. */
+export const TargetDraftContext = createContext<{
+  team: Team
+  onChange: (team: Team) => void
+} | null>(null)
 
 /**
  * How many of several saved hits the page has to leave out: they no longer
@@ -20,6 +27,7 @@ function useMissingHits() {
   const key = useSetupOwner()!
   const { list, recommended } = useResolvedOptTarget()
   const saved = useTeamSlice(key, savedCount)
+  if (useContext(TargetDraftContext)) return 0
   if (saved.hits + saved.missing <= 1) return 0
   return saved.missing + saved.hits - (recommended ? 0 : list.length)
 }
@@ -35,7 +43,8 @@ export function useTargetName() {
   const key = useSetupOwner()!
   const { several } = useResolvedOptTarget()
   const name = useTeamSlice(key, savedName)
-  return several ? name : undefined
+  const draft = useContext(TargetDraftContext)
+  return several ? (draft ? savedName(draft.team) : name) : undefined
 }
 const savedName = (team: Team) => getTeamTarget(team).name
 
@@ -54,6 +63,15 @@ export function useEditHits() {
   const key = useSetupOwner()!
   const { list } = useResolvedOptTarget()
   const missing = useMissingHits()
+  const draft = useContext(TargetDraftContext)
+  if (draft)
+    return (edit: HitsEdit) => {
+      const hits = edit(list)
+      const frames = hits && database.teams.framesOfHits(draft.team, hits)
+      if (!frames) return false
+      draft.onChange({ ...draft.team, frames })
+      return true
+    }
   return (edit: HitsEdit) =>
     database.teams.setTargetHits(key, (saved) =>
       edit(saved.length && !missing ? saved : list)

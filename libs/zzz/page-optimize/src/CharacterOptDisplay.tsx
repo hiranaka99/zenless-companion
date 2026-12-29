@@ -24,6 +24,7 @@ import { UndoEquip } from './Optimize/EquipSession'
 import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
 import { SearchedGearProvider } from './Optimize/useSearchedGear'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
+import { TrackGoal } from './OptTargetRow/TrackGoal'
 import { type OptimizeTab, panelId, tabId } from './optimizeSections'
 import { EditorSheets } from './SettingRow'
 import { SetupProvider } from './SetupProvider'
@@ -82,6 +83,7 @@ export function CharacterOptDisplay({
             <AgentHead onEdit={editAgent} />
             <div className="border-t">
               <OptTargetRow targetRef={targetRef} />
+              <TrackGoal />
             </div>
             <TargetAgentNotice ownSetup={setupShown} targetRef={targetRef} />
             {tabs}

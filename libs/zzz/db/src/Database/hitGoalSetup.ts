@@ -12,9 +12,11 @@ import { defaultOptConfig } from './defaultOptConfig'
 export function goalSetup(
   database: ZzzDatabase,
   agent: CharacterKey,
-  owner: CharacterKey = agent
+  owner: CharacterKey = agent,
+  recommended?: FormulaRef
 ): Omit<OptimizationGoal, 'minimum'> {
   const own = database.teams.get(agent) ?? defaultTeam(agent)
+  const team = database.teams.get(owner) ?? defaultTeam(owner)
   const {
     teammates,
     bangboo,
@@ -22,7 +24,7 @@ export function goalSetup(
     enemyDef,
     enemyStunMultiplier,
     frames,
-  } = database.teams.get(owner) ?? defaultTeam(owner)
+  } = team
   const { generatedBuildListId, ...filters } =
     database.optConfigs.get(own.teammates[0].optConfigId) ??
     defaultOptConfig(agent)
@@ -35,7 +37,16 @@ export function goalSetup(
       enemyPreset,
       enemyDef,
       enemyStunMultiplier,
-      frames,
+      frames:
+        recommended && frames.length <= 1 && !frames[0]?.ref
+          ? [
+              {
+                ...getTeamTarget(team).settings,
+                multiplier: 1,
+                ref: recommended,
+              },
+            ]
+          : frames,
     },
   }
 }

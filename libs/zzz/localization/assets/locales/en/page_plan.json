@@ -155,6 +155,29 @@
     "name": "goal build",
     "pieces": "View all pieces"
   },
+  "discLocations": {
+    "unknown": "No verified farming location for {{set}}.",
+    "conflict": "Conflicting drop data for {{set}}. We’ve hidden the disputed location.",
+    "stale": "Your game version differs. Locations for {{set}} were only verified for ZZZ {{version}}.",
+    "verified": "Routine Cleanup · {{stage}} can drop {{set}} (ZZZ {{version}}).",
+    "stages": {
+      "12251001": "Monster and Weirdo",
+      "12251002": "Fist and Gun",
+      "12251003": "Hunter and Hound",
+      "12251004": "Tower and Cannon",
+      "12251005": "Madman and Follower",
+      "12251006": "Sharp Fang and Blunt Axe",
+      "12251007": "Hunter and Beast",
+      "12251008": "Monster Duet",
+      "12251009": "Gunslinger vs Guardian",
+      "12251010": "Words and Weapons",
+      "12251011": "Iron Law and Outlaws",
+      "12251012": "Deceits and Bulwarks",
+      "12251013": "Dragon Taming Chariot",
+      "12251014": "Pilot and the Rebel Mech",
+      "12251015": "Swiftspine and Splitclaw"
+    }
+  },
   "replacement": {
     "open": "Check replacement discs",
     "close": "Hide replacement discs",

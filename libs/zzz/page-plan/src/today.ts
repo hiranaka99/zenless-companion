@@ -8,6 +8,7 @@ import {
   weeklyFights,
 } from './farming'
 
+export { type DiscStage, DiscStages, useDiscLocations } from './discLocations'
 export { batteryPerDay, weeklyFights } from './farming'
 export { materialIcon } from './materialIcon'
 export { useMaterialName, useNumberFormat } from './names'

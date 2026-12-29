@@ -314,3 +314,92 @@ it('follows new data, and tells an empty history from none', () => {
   )
   expect(counts('Exclusive Channel')).toEqual(['At least 1 pull'])
 })
+
+it('uses one live balance and separate pity and guarantees for the combination', async () => {
+  openPage({
+    items: [
+      { id: 100, count: 160 },
+      { id: 111, count: 1 },
+      { id: 110, count: 500 },
+    ],
+    channels: [
+      exclusive({ pullsUntilS: 1 }),
+      channel(3, 111, { pullsUntilS: 1 }),
+    ],
+    pullHistory: history(pulls(2, { s: LYCAON }, 89)),
+  })
+  const odds = () => within(panel('Pull odds')).getByRole('status').textContent
+  expect(odds()).toContain('75% with 2 pulls')
+  const agent = screen.getByRole('checkbox', { name: /featured Agent/ })
+  expect(agent.getAttribute('aria-checked')).toBe('true')
+  expect(agent.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(screen.getByRole('checkbox', { name: /featured W-Engine/ }))
+  expect(odds()).toContain('100% with 2 pulls')
+  await choose('Agent Mindscape target', 'M1')
+  expect(odds()).toContain('0% with 2 pulls')
+  const details = screen.getByText('How the odds work').closest('details')!
+  expect(details.open).toBe(false)
+  expect(details.textContent).toContain('2 Agent copies and 1 W-Engine copy')
+  await choose('W-Engine copies target', 'W2')
+  await choose('Agent Mindscape owned', 'M0')
+  await choose('W-Engine copies owned', 'W1')
+  panel('All pulls')
+  expect(odds()).toContain('M1 + W2')
+  expect(odds()).toContain('100% with 2 pulls')
+  act(() => {
+    database.accountData.receive({
+      version: 1,
+      updatedAt: now + 1,
+      items: [{ id: 111, count: 1 }],
+    })
+  })
+  expect(odds()).toContain('0% with 1 pull')
+  expect(odds()).toContain('1 more pull for a guarantee')
+  act(() => {
+    database.accountData.receive({
+      version: 1,
+      updatedAt: now + 2,
+      pullHistory: history(pulls(3, { s: 14102 })),
+    })
+  })
+  expect(
+    screen
+      .getByRole('checkbox', { name: /featured W-Engine/ })
+      .getAttribute('aria-checked')
+  ).toBe('false')
+})
+
+it('allows a manual plan and never rounds an uncertain result to 100%', async () => {
+  openPage()
+  const odds = () => screen.getByRole('status').textContent
+  const set = (name: string, value: string) =>
+    fireEvent.change(screen.getByRole('spinbutton', { name }), {
+      target: { value },
+    })
+  expect(odds()).toContain('Enter your available pulls')
+  set('Available pulls', '339')
+  expect(odds()).toContain('>99.99%')
+  set('Available pulls', '2')
+  expect(odds()).toContain('<0.01%')
+  set('Agent Mindscape pity', '90')
+  expect(odds()).toContain('Check the pity')
+  set('Agent Mindscape pity', '89')
+  set('W-Engine copies pity', '79')
+  expect(odds()).toContain('37.5%')
+  await choose('W-Engine copies target', 'None')
+  set('Available pulls', '1')
+  expect(odds()).toContain('50%')
+  await choose('Agent Mindscape owned', 'M0')
+  expect(odds()).toContain('Target reached')
+  await choose('Agent Mindscape target', 'None')
+  expect(odds()).toBe('Choose a target')
+})
+
+it('uses the inventory even if current limited channel counters are unavailable', () => {
+  openPage(
+    { items, channels: [exclusive({ endsAt: now - 1 }), channel(103, 111)] },
+    '/pulls?view=odds'
+  )
+  expect(screen.getByRole('status').textContent).toContain('with 31 pulls')
+  expect(screen.getAllByText(/Manual pity/)).toHaveLength(2)
+})

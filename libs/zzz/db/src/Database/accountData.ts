@@ -129,10 +129,12 @@ export function decodePulls({
     }),
   }
 }
+const storedPullsSchema = z.object({
+  channels: z.array(readChannel),
+  pulls: z.array(z.string()),
+})
 export function parseStoredPulls(raw: unknown): StoredPullHistory | undefined {
-  const stored = z
-    .object({ channels: z.array(readChannel), pulls: z.array(z.string()) })
-    .safeParse(raw).data
+  const stored = storedPullsSchema.safeParse(raw).data
   return (
     stored && {
       channels: stored.channels,
@@ -147,8 +149,10 @@ export function parseStoredPulls(raw: unknown): StoredPullHistory | undefined {
  * Undefined if they have nothing to compare.
  */
 function isSameAccount(a: AccountDataBlock, b: AccountDataBlock) {
-  const pulls = new Set(a.pullHistory?.pulls.map(({ id }) => id))
-  if (b.pullHistory?.pulls.some(({ id }) => pulls.has(id))) return true
+  if (a.pullHistory?.pulls.length && b.pullHistory?.pulls.length) {
+    const pulls = new Set(a.pullHistory.pulls.map(({ id }) => id))
+    if (b.pullHistory.pulls.some(({ id }) => pulls.has(id))) return true
+  }
   if (!a.agents?.length || !b.agents?.length) return undefined
   const obtained = new Map(a.agents.map((a) => [a.id, a.obtainedAt]))
   const shared = b.agents.filter(({ id }) => obtained.has(id))

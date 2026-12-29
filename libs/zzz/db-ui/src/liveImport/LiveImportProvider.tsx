@@ -63,7 +63,7 @@ export type ReviewError = ReturnType<typeof reviewError>
 type LiveImportContextValue = ImportState & {
   enabled: boolean
   setEnabled: (enabled: boolean) => void
-  confirm: (review: LiveImportPreview) => 'applied' | ReviewError
+  confirm: (review: LiveImportPreview) => Promise<'applied' | ReviewError>
 }
 const LiveImportContext = createContext<LiveImportContextValue | null>(null)
 // Inventory rows only need to rerender when the lock changes, not for each
@@ -121,6 +121,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   const synced = useRef<typeof database | undefined>(undefined)
   useLayoutEffect(() => {
     database.liveImportEnabled = isLiveImportEnabled
+    return () => database.liveImport.cancel()
   }, [database])
 
   useEffect(() => {
@@ -176,24 +177,40 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       return true
     }
   )
-  // Kept for the whole login, as the account can still get another slot.
-  const accountData = useRef<ReceivedAccountData | undefined>(undefined)
-  function saveAccountData() {
-    const received = accountData.current
-    if (received?.accountId !== database.liveImport.accountId) return
-    if (!received || !isActive()) return
+  // A new slot or a failed write needs all parts received since login.
+  // Once caught up, only save what changed in this frame.
+  const accountData = useRef<() => ReceivedAccountData | undefined>(
+    () => undefined
+  )
+  const caughtUp = useRef<ZzzDatabase | undefined>(undefined)
+  function saveAccountData(delta?: ReceivedAccountData) {
+    if (!delta && caughtUp.current === database) return
+    const received =
+      caughtUp.current === database ? delta : accountData.current()
+    caughtUp.current = undefined
+    if (
+      !received ||
+      received.accountId !== database.liveImport.accountId ||
+      !isActive()
+    )
+      return
     try {
       database.accountData.receive(received.data)
+      caughtUp.current = database
     } catch {
-      // The storage is full, which the gear reports. The next update has all of
-      // this again.
+      // Retry the accumulated data on the next update.
     }
   }
-  const receiveAccountData = useEffectEvent((received: ReceivedAccountData) => {
-    accountData.current = received
-    saveAccountData()
-  })
-  const catchUpAccountData = useEffectEvent(saveAccountData)
+  const receiveAccountData = useEffectEvent(
+    (
+      received: ReceivedAccountData,
+      current: () => ReceivedAccountData | undefined
+    ) => {
+      accountData.current = current
+      saveAccountData(received)
+    }
+  )
+  const catchUpAccountData = useEffectEvent(() => saveAccountData())
   const receive = useEffectEvent((next: LiveImportState) => {
     synced.current = undefined
     latest.current = () => next
@@ -247,7 +264,8 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   }, [database, connected, liveAccountId])
   useEffect(() => {
     if (!connected) {
-      accountData.current = undefined
+      accountData.current = () => undefined
+      caughtUp.current = undefined
       receive({ status: 'connecting' })
       return
     }
@@ -279,20 +297,26 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       else localStorage.removeItem(preference)
       setEnabled(next)
     }
-    const confirm: LiveImportContextValue['confirm'] = (review) => {
+    const confirm: LiveImportContextValue['confirm'] = async (review) => {
       const { snapshot } = state
-      // A socket event may have retired this review before React renders the
-      // new state. The database also checks the preview and local inventory.
-      if (
-        !snapshot ||
-        latest.current().snapshot !== snapshot ||
-        !isActive() ||
-        database.dbIndex !== review.slot ||
-        linkedSlot(snapshot.account.id) !== undefined
+      if (!snapshot) return 'changed'
+      // A socket event may retire the review before React renders, including
+      // while the backup is compressing. Check the lease and slot again at commit.
+      const current = () =>
+        latest.current().snapshot === snapshot &&
+        isActive() &&
+        database.dbIndex === review.slot &&
+        linkedSlot(snapshot.account.id) === undefined
+      if (!current()) return 'changed'
+      const applying = database.liveImport.apply(
+        snapshot,
+        review,
+        undefined,
+        current
       )
-        return 'changed'
-      const result = database.liveImport.apply(snapshot, review)
+      const result = typeof applying === 'string' ? applying : await applying
       if (result !== 'applied') return reviewError(result)
+      if (latest.current().snapshot !== snapshot) return 'applied'
       synced.current = database
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'

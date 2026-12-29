@@ -42,8 +42,9 @@ const engines = new Set<string>(allWengineKeys)
 function unknownKeys({ agents: rows, discs, wengines }: Rows) {
   const unknown = new Set<string>()
   for (const { key } of rows) if (!agents.has(key)) unknown.add(key)
-  for (const { location } of [...wengines, ...discs])
-    if (!locations.has(location)) unknown.add(location)
+  for (const items of [wengines, discs])
+    for (const { location } of items)
+      if (!locations.has(location)) unknown.add(location)
   for (const { key } of wengines) if (!engines.has(key)) unknown.add(key)
   for (const { setKey } of discs) if (!sets.has(setKey)) unknown.add(setKey)
   return [...unknown]
@@ -92,11 +93,11 @@ function section<T extends z.ZodObject<{ id: z.ZodString }>>(item: T) {
       upsert: z.array(item).optional(),
       remove: z.array(item.shape.id).optional(),
     })
-    .refine(
-      ({ upsert = [], remove = [] }) =>
-        new Set([...upsert.map((i) => i.id), ...remove]).size ===
-        upsert.length + remove.length
-    )
+    .refine(({ upsert = [], remove = [] }) => {
+      const ids = new Set(remove)
+      for (const { id } of upsert) ids.add(id)
+      return ids.size === upsert.length + remove.length
+    })
     .optional()
 }
 const delta = z

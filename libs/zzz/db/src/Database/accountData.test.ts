@@ -236,6 +236,25 @@ test('an item update leaves the stored pulls alone', () => {
   expect(write.mock.calls.map(([key]) => key)).toEqual(['zzz_accountData'])
 })
 
+test('snapshots retain omitted pulls, replace changed pulls and clear them on an account switch', () => {
+  const db = newDatabase()
+  db.accountData.receive(account)
+  const restored = new ZzzDatabase(1, new SandboxStorage(db.snapshot()))
+  restored.accountData.receive({ version: 1, items: [] })
+  const before = restored.snapshot()
+  restored.accountData.receive({ version: 1, pullHistory: history(13) })
+  const after = restored.snapshot()
+  restored.accountData.receive({
+    version: 1,
+    agents: [{ id: 1011, obtainedAt: 5 }],
+  })
+  const load = (snapshot: Record<string, string>) =>
+    pullIds(new ZzzDatabase(1, new SandboxStorage(snapshot)))
+  expect(load(before)).toEqual([12, 11])
+  expect(load(after)).toEqual([13, 12, 11])
+  expect(load(restored.snapshot())).toEqual([])
+})
+
 test('full storage changes nothing in memory', () => {
   const db = newDatabase()
   db.accountData.receive(account)
@@ -247,6 +266,20 @@ test('full storage changes nothing in memory', () => {
     db.accountData.receive({ ...account, pullHistory: history(13) })
   ).toThrow('full')
   expect(file(db)).toEqual(before)
+})
+
+test('a failed replacement leaves the incoming history editable for retry', () => {
+  const db = newDatabase()
+  const incoming = history(13)
+  vi.spyOn(db.storage, 'setString').mockImplementationOnce(() => {
+    throw new DOMException('full', 'QuotaExceededError')
+  })
+  expect(() => db.pullHistory.replace(incoming)).toThrow('full')
+  incoming.pulls.push(pull(12))
+  expect(db.pullHistory.replace(incoming)).toBe(true)
+  expect(
+    pullIds(new ZzzDatabase(1, new SandboxStorage(db.snapshot())))
+  ).toEqual([13, 12])
 })
 
 test('a damaged row only costs that pull', () => {

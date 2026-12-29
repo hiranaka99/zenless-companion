@@ -11,11 +11,11 @@ export function discGroup({ setKey, slotKey, rarity, mainStatKey }: DiscGroup) {
   return `${setKey}:${slotKey}:${rarity}:${mainStatKey}`
 }
 
-const statBits = Object.fromEntries(
+export const statBits = Object.fromEntries(
   allDiscSubStatKeys.map((key, index) => [key, 1 << index])
 )
 
-export function statMask(disc: IDisc) {
+export function statMask(disc: Pick<IDisc, 'substats'>) {
   let mask = 0
   for (const stat of disc.substats) mask |= statBits[stat.key]
   return mask

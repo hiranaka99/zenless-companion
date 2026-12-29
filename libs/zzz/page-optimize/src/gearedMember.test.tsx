@@ -48,6 +48,7 @@ import page_optimize from '../../localization/assets/locales/en/page_optimize.js
 import { Optimize } from './Optimize'
 import { EquipSession } from './Optimize/EquipSession'
 import { SearchSettings } from './Optimize/SearchSettings'
+import { SearchedGearProvider } from './Optimize/useSearchedGear'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { SearchButton } from './SearchControls'
 import { SetupProvider } from './SetupProvider'
@@ -185,10 +186,17 @@ function Page({ database }: { database: ZzzDatabase }) {
       <EquipSession agent={geared}>
         <SetupProvider character={character} team={team}>
           <SearchContext.Provider value={search}>
-            <OptTargetRow targetRef={targetRef} />
-            <SearchSettings wide />
-            <SearchButton resultsShown onStart={search.start} />
-            <Optimize wide active targetRef={targetRef} openSetup={() => {}} />
+            <SearchedGearProvider active>
+              <OptTargetRow targetRef={targetRef} />
+              <SearchSettings wide />
+              <SearchButton resultsShown onStart={search.start} />
+              <Optimize
+                wide
+                active
+                targetRef={targetRef}
+                openSetup={() => {}}
+              />
+            </SearchedGearProvider>
           </SearchContext.Provider>
         </SetupProvider>
       </EquipSession>

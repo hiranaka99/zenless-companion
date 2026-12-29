@@ -270,3 +270,24 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   await waitFor(() => expect(text('Build 1')).toMatch(/6 discs change/))
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
 })
+
+it('keeps the saved calculation sheet open as its comparison changes', async () => {
+  const { database, good, best, save } = setup()
+  save('Good', good)
+  save('Best', best)
+  await renderOptimize(database)
+  click('Expand Best')
+  const name = 'Full calculation sheet for Best'
+  click(name)
+  const expanded = () =>
+    screen.getByRole('button', { name }).getAttribute('aria-expanded')
+  await waitFor(() => expect(expanded()).toBe('true'))
+
+  click('Use as baseline (Good)')
+  expect(
+    screen.getByRole('list', { name: 'Changed stats vs Good' })
+  ).toBeTruthy()
+  expect(expanded()).toBe('true')
+  click('Compare with equipped')
+  expect(expanded()).toBe('true')
+})

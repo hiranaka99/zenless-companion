@@ -13,7 +13,6 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  BuildCalcProvider,
   largestHit,
   targetMetricKey,
   useEquippedOptTargetValue,
@@ -31,6 +30,7 @@ import {
   memo,
   type ReactNode,
   Suspense,
+  useContext,
   useId,
   useMemo,
   useState,
@@ -54,9 +54,11 @@ import {
   MainStats,
   useBuildPieces,
 } from './BuildGear'
+import { BuildRow, DeferredStatsContext } from './BuildRow'
 import {
   Comparison,
   changeText,
+  DeferredKeyStats,
   KeyStats,
   keyStatsOf,
   type PinnedBuild,
@@ -412,13 +414,7 @@ function VsPinned({
   const { t } = useTranslation('page_optimize')
   if (pinned.value === undefined)
     // The scores of a search don't compare with a saved build's.
-    return (
-      <CurrentScore
-        build={build}
-        pinned={pinned}
-        show={previous ? 'now' : 'change'}
-      />
-    )
+    return <CurrentScore pinned={pinned} show={previous ? 'now' : 'change'} />
   return (
     <Comparison
       value={build.value}
@@ -442,7 +438,7 @@ const BestBuild = memo(function BestBuild(props: ResultProps) {
   const { change } = useChangeTexts(plan)
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
-  return (
+  const content = (
     <div
       data-slot="build"
       className="rounded-xl bg-card px-4 py-5 @3xl/builds:px-6"
@@ -513,7 +509,7 @@ const BestBuild = memo(function BestBuild(props: ResultProps) {
         </div>
         <GearArt {...pieces} plan={plan} />
         <div className="flex flex-col gap-1">
-          <BuildStats build={build} dim={dim} />
+          <BuildStats dim={dim} />
           {list.secondStat && build.secondValue !== undefined && (
             <SecondStatValue stat={list.secondStat} value={build.secondValue} />
           )}
@@ -543,6 +539,18 @@ const BestBuild = memo(function BestBuild(props: ResultProps) {
       )}
     </div>
   )
+  return (
+    <Suspense fallback={null}>
+      <BuildRow
+        build={build}
+        dim={dim}
+        collapsed={!expanded}
+        pinned={props.pinned}
+      >
+        {content}
+      </BuildRow>
+    </Suspense>
+  )
 })
 
 /** How much better a build is than what the Agent wears. */
@@ -571,25 +579,12 @@ function GainOverGear({ value, base }: { value: number; base: number }) {
 }
 
 /** The final stats that matter for its metric. */
-function BuildStats({
-  build,
-  dim,
-  columns = 0,
-}: Pick<ResultProps, 'build' | 'dim'> & {
-  /** How many columns of the table they fill. Without any, they are a line. */
-  columns?: number
-}) {
-  return (
-    // A new W-Engine loads its sheet first
-    <Suspense
-      fallback={Array.from({ length: columns }, (_, i) => (
-        <div key={i} className="hidden @3xl/builds:block" />
-      ))}
-    >
-      <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
-        <KeyStats dim={dim} cells={!!columns} />
-      </BuildCalcProvider>
-    </Suspense>
+function BuildStats({ dim, columns = 0 }: { dim?: string; columns?: number }) {
+  const inputs = useContext(DeferredStatsContext)
+  return inputs ? (
+    <DeferredKeyStats inputs={inputs} dim={dim} cells={!!columns} />
+  ) : (
+    <KeyStats dim={dim} cells={!!columns} />
   )
 }
 
@@ -679,7 +674,7 @@ const NextBuild = memo(function NextBuild(
   )
   // Its own values are for the target of now, so it needs more room.
   const otherIsSaved = !!other && other.value === undefined
-  return (
+  const content = (
     <div
       data-slot="build"
       className="border-t @3xl/builds:col-span-full @3xl/builds:grid @3xl/builds:grid-cols-subgrid"
@@ -717,7 +712,9 @@ const NextBuild = memo(function NextBuild(
                 <Comparison
                   value={build.value}
                   base={baseValue}
-                  label={t('vsEquipped', { score: groupedValue(baseValue) })}
+                  label={t('vsEquipped', {
+                    score: groupedValue(baseValue),
+                  })}
                   labelClass="sr-only"
                 />
               ) : (
@@ -762,7 +759,7 @@ const NextBuild = memo(function NextBuild(
               compareTo && '@max-3xl/builds:hidden'
             )}
           >
-            <BuildStats build={build} dim={dim} columns={columns} />
+            <BuildStats dim={dim} columns={columns} />
           </div>
         )}
         <p className="col-span-full @3xl/builds:col-span-1 @3xl/builds:text-right">
@@ -780,7 +777,7 @@ const NextBuild = memo(function NextBuild(
               )}
         </p>
         <div className="col-span-full flex flex-wrap gap-x-4 text-muted-foreground text-sm empty:hidden @3xl/builds:order-last">
-          {!columns && !compareTo && <BuildStats build={build} dim={dim} />}
+          {!columns && !compareTo && <BuildStats dim={dim} />}
           {list.secondStat && build.secondValue !== undefined && (
             <SecondStatValue stat={list.secondStat} value={build.secondValue} />
           )}
@@ -801,7 +798,9 @@ const NextBuild = memo(function NextBuild(
         </div>
         <button
           type="button"
-          aria-label={t(expanded ? 'collapseBuild' : 'expandBuild', { name })}
+          aria-label={t(expanded ? 'collapseBuild' : 'expandBuild', {
+            name,
+          })}
           aria-expanded={expanded}
           aria-controls={expanded ? detailsId : undefined}
           onClick={() => setExpanded(!expanded)}
@@ -827,5 +826,12 @@ const NextBuild = memo(function NextBuild(
         </div>
       )}
     </div>
+  )
+  return (
+    <Suspense fallback={null}>
+      <BuildRow build={build} dim={dim} collapsed={!expanded} pinned={pinned}>
+        {content}
+      </BuildRow>
+    </Suspense>
   )
 })

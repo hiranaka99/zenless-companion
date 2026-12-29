@@ -22,11 +22,13 @@ import { useTranslation } from 'react-i18next'
 import { AgentHead } from './AgentHead'
 import { UndoEquip } from './Optimize/EquipSession'
 import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
+import { SearchedGearProvider } from './Optimize/useSearchedGear'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { type OptimizeTab, panelId, tabId } from './optimizeSections'
+import { EditorSheets } from './SettingRow'
 import { SetupProvider } from './SetupProvider'
 import { AgentRows, SetupRows } from './SetupRows'
-import { TabContent } from './TabContent'
+import { TabContent, useSetupSnapshot } from './TabContent'
 import { TargetAgentNotice } from './TargetAgentNotice'
 import { TargetTile } from './TargetTile'
 import { useTargetAgent } from './targetChoice'
@@ -59,12 +61,11 @@ export function CharacterOptDisplay({
   openSetup: (section: string) => void
 }) {
   const { key } = useCharacterContext()!
-  const { t } = useTranslation('page_optimize')
   const [edited, setEdited] = useState<CharacterKey>()
   const editAgent = useCallback(() => setEdited(key), [key])
   const setupShown = wide || tab === 'setup'
   const resultsShown = wide || tab === 'optimize'
-  return (
+  const content = (
     <OptTargetTagRowSxProvider>
       <CharacterEditor
         characterKey={edited}
@@ -86,27 +87,7 @@ export function CharacterOptDisplay({
             {tabs}
             <VisitedPanel tab={wide ? undefined : 'setup'} active={setupShown}>
               <TabContent active={setupShown}>
-                <OwnSetup>
-                  <TargetTile />
-                  {wide && (
-                    <div className="flex items-center justify-between gap-3 pt-2 pb-1">
-                      <h2 className="font-display text-3xl text-heading">
-                        {t('setup')}
-                      </h2>
-                      <GearFiltersJump />
-                    </div>
-                  )}
-                  <SetupRows />
-                </OwnSetup>
-                {wide && <SearchSettings wide />}
-                <OwnSetup>
-                  {wide && (
-                    <h2 className="pt-6 pb-2 font-display text-3xl text-heading">
-                      {t('searchSettings.agent')}
-                    </h2>
-                  )}
-                  <AgentRows onEditAgent={editAgent} />
-                </OwnSetup>
+                <OwnSetup wide={wide} editAgent={editAgent} />
               </TabContent>
             </VisitedPanel>
           </div>
@@ -143,6 +124,13 @@ export function CharacterOptDisplay({
       )}
     </OptTargetTagRowSxProvider>
   )
+  return (
+    <EditorSheets wide={wide}>
+      <SearchedGearProvider active={resultsShown}>
+        {content}
+      </SearchedGearProvider>
+    </EditorSheets>
+  )
 }
 
 /** Keep visited panels mounted so switching tabs never cancels a search. */
@@ -173,7 +161,34 @@ function VisitedPanel({
 }
 
 /** The setup is always the Agent's own, also while the search uses another. */
-function OwnSetup({ children }: { children: ReactNode }) {
+function OwnSetup({
+  wide,
+  editAgent,
+}: {
+  wide: boolean
+  editAgent: () => void
+}) {
+  const { t } = useTranslation('page_optimize')
+  const searchSetup = useSetupSnapshot()
+  const children = (
+    <>
+      <TargetTile />
+      {wide && (
+        <div className="flex items-center justify-between gap-3 pt-2 pb-1">
+          <h2 className="font-display text-3xl text-heading">{t('setup')}</h2>
+          <GearFiltersJump />
+        </div>
+      )}
+      <SetupRows />
+      {wide && searchSetup(<SearchSettings wide />)}
+      {wide && (
+        <h2 className="pt-6 pb-2 font-display text-3xl text-heading">
+          {t('searchSettings.agent')}
+        </h2>
+      )}
+      <AgentRows onEditAgent={editAgent} />
+    </>
+  )
   const character = useCharacterContext()!
   const used = useTargetAgent()
   const team = useTeam(character.key)

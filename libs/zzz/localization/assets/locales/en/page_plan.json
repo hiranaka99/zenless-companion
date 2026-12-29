@@ -73,17 +73,17 @@
     "missing": "Still missing",
     "needed": "Total cost",
     "ready": "You have everything for these plans.",
-    "stockFrom": "Counted with your items from {{date}}. The first plan gets them first.",
-    "noStock": "Your items are not known yet, so this is the full cost.",
+    "stockFrom": "Inventory as of {{date}}",
+    "noStock": "Full cost without your items.",
     "import": "Import them",
-    "stock": "Counted with your items. The first plan gets them first."
+    "stock": "Using your inventory"
   },
   "farming": {
     "title": "To farm",
     "battery": "{{amount}} Battery Charge",
     "days_one": "{{days}} day of recovery",
     "days_other": "{{days}} days of recovery",
-    "range": "{{min}} to {{max}}",
+    "range": "{{min}}–{{max}}",
     "basic": "Basic Material",
     "promotion": "Agent Promotion",
     "skill": "Agent Skill",
@@ -94,7 +94,9 @@
     "fights_other": "{{count}} fights",
     "weeks_one": "{{count}} week",
     "weeks_other": "{{count}} weeks",
-    "note": "At the highest difficulty, at {{perDay}} Battery Charge a day. Includes turning three chips, seals or components into one of the next rank, or back. Dennies from other stages are not counted.",
+    "details": "How estimates work",
+    "priority": "Plans use shared items in order, from top to bottom.",
+    "note": "Estimates assume the highest difficulty and {{perDay}} Battery Charge per day. They include conversions between ranks for chips, seals and components, but exclude Dennies from other stages.",
     "noteHunt": "Three Notorious Hunt fights a week cost no Battery Charge.",
     "uncounted": "Not counted: {{items}}."
   }

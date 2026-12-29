@@ -5,6 +5,7 @@ import {
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { targetValue } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   BlockingLimits,
   EquipBuild,
@@ -151,7 +152,7 @@ function OwnedSearch({ goal, account }: Props) {
         </p>
       )}
       {account && !shared && !ready && state.status === 'done' && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Skeleton className="h-8 w-64 max-w-full" />}>
           <NextAction goal={goal} equipped={equipped!} />
         </Suspense>
       )}

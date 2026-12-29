@@ -8,6 +8,7 @@ import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
+import { measurePenDisc } from './goalTestUtils'
 import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
 
 afterEach(() => {
@@ -243,21 +244,7 @@ it('opens a replacement profile, withdraws farming for a new copy and reopens af
     6: 'Anby',
   })
   db.discs.remove(ids[4])
-  const copy = addDisc(db, '4', {
-    setKey: 'AstralVoice',
-    mainStatKey: 'atk_',
-    level: 15,
-    location: 'Anby',
-    substats: [
-      { key: 'pen', upgrades: 3 },
-      { key: 'hp', upgrades: 2 },
-      { key: 'def', upgrades: 2 },
-      { key: 'atk', upgrades: 2 },
-    ],
-  })
-  const minimum = (await calculateAgent(db, 'Anby'))!.value!
-  const original = db.discs.get(copy)!
-  db.discs.remove(copy)
+  const { minimum, original } = await measurePenDisc(db)
   db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
   const home = render(app(db, pages))
   const farm = /Farm discs.*Astral Voice.*Slot 4.*ATK%/

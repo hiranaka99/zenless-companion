@@ -19,6 +19,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { useDiscLocations } from './discLocations'
+import { analysisAction } from './goalAnalysis'
 import type { ReplacementExample } from './replacement'
 import { useGoalMetric } from './useGoalMetric'
 import { useReplacement } from './useReplacement'
@@ -61,9 +62,7 @@ function Comparison({ goal }: Props) {
   const { state, search, cancel } = useReplacement(goal)
   if (!state) return null
   const result = state.result
-  const busy = ['pending', 'stale', 'running', 'queued', 'paused'].includes(
-    state.status
-  )
+  const action = analysisAction[state.status]
   const [first, ...rest] = result?.examples ?? []
   const planned = result?.plannedBuild
   return (
@@ -83,15 +82,9 @@ function Comparison({ goal }: Props) {
         <Button
           variant="outline"
           className="max-md:h-11"
-          onClick={busy ? cancel : search}
+          onClick={action === 'cancel' ? cancel : search}
         >
-          {t(
-            busy
-              ? 'discBuilds.cancel'
-              : result
-                ? 'discBuilds.refresh'
-                : 'discBuilds.retry'
-          )}
+          {t(`discBuilds.${action}`)}
         </Button>
       </div>
       {result && (

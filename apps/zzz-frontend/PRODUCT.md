@@ -64,6 +64,6 @@ It is independent of frzyc/genshin-optimizer: changes from there are no longer m
 
 1. **Current patch first.** If an agent or W-Engine is in the game and not in the app, that is the most important gap. A new piece of content is finished when its numbers are modelled and tested, not when it simply appears.
 2. **Show the working.** A result earns trust when the player can follow it back through the sheets. Visible formulas beat a single total.
-3. **The player's own inventory is the input.** Recommendations come from discs the player owns, not from theoretical best-in-slot builds.
+3. **The player's own inventory is the input.** Only recommend equipping gear the player owns. For farming advice, show one hypothetical disc at a time in a clearly labeled, read-only example. Keep it out of inventory, exports and equip flows.
 4. **Nothing between the player and the tool.** No ads, no accounts, no upsell. The site is a free, private calculator.
 5. **Built for people who already know the game.** Use the game's vocabulary as players know it, and leave out beginner explanations.

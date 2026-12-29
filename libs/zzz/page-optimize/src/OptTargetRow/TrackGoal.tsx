@@ -6,6 +6,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { useResolvedOptTarget } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { lazy, Suspense, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TargetChoiceContext } from '../targetChoice'
@@ -46,7 +47,7 @@ export function TrackGoal() {
         {t('trackInPlan')}
       </Button>
       {setup && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Skeleton className="h-60 w-full max-w-xl" />}>
           <GoalEditor
             agent={key}
             goal={goals.find((goal) => goal.agent === key)}

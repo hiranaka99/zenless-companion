@@ -54,7 +54,7 @@ it('resolves Recommended and compares an Optimize experiment before replacing th
   const update = within(await screen.findByRole('dialog'))
   expect(await update.findByText('Minimum 125 Daze')).toBeTruthy()
   expect(
-    update.getByText('Changed settings · Target, Enemy, Search rules')
+    update.getByText('Changed settings · Target, Enemy, and Search rules')
   ).toBeTruthy()
   expect(update.getByText(/Lightning Bolt/)).toBeTruthy()
   expect(update.getByText(/Turbo Volt/)).toBeTruthy()
@@ -262,4 +262,37 @@ it('tracks a percentage from Plan and keeps its native minimum after editing and
     screen.getByRole('region', { name: 'Archived goal for Anby' })
   )
   expect(archive.getByText('Minimum 0.1%')).toBeTruthy()
+})
+
+it('compares the same member’s W-Engine stacks before replacing a goal', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  // Steam Oven's Stacks control, also exercised in optimizeFilters.spec.tsx.
+  const stacks = (value: number) =>
+    database.teams.setConditional(
+      'Anby',
+      'SteamOven',
+      'stacks',
+      'Anby',
+      null,
+      value
+    )
+  stacks(1)
+  await renderOptimize(database)
+  click('Track in Plan')
+  enter(await screen.findByRole('spinbutton', { name: 'Minimum DMG' }), '125')
+  click('Save goal')
+  act(() => {
+    stacks(2)
+  })
+  click('Track in Plan')
+  const preview = within(await screen.findByRole('dialog'))
+  expect(
+    (await preview.findAllByText('Stacks')).map(
+      (label) => label.parentElement?.textContent
+    )
+  ).toEqual([
+    'Anby · Steam Oven · Stacks · 1',
+    'Anby · Steam Oven · Stacks · 2',
+  ])
 })

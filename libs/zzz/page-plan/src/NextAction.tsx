@@ -1,5 +1,4 @@
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
-import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
@@ -12,9 +11,10 @@ import {
   useDiscPriority,
 } from './AccountActions'
 import { usePlanProjection } from './GoalProjection'
+import { analysisAction } from './goalAnalysis'
 import { planSteps } from './planSteps'
 import { useDiscBuilds } from './useDiscBuilds'
-import { useGoalMetric } from './useGoalMetric'
+import { formatOdds, useGoalMetric } from './useGoalMetric'
 import { useReplacement } from './useReplacement'
 
 export function NextAction({
@@ -147,20 +147,13 @@ function DiscAction({
         })}
       </Link>
     )
-  const percent = getNumberFormat(i18n.language, {
-    style: 'percent',
-    maximumSignificantDigits: 3,
-  }).format
   const discLabel = t('nextAction.level', {
     slot: disc.slotKey,
     set: t(`discNames_gen:${disc.setKey}`),
     id: disc.id,
   })
   const odds =
-    upgrade.kind === 'rolled' &&
-    (upgrade.goalChance > 0.999 && upgrade.goalChance < 1
-      ? `>${percent(0.999)}`
-      : percent(upgrade.goalChance))
+    upgrade.kind === 'rolled' && formatOdds(i18n.language, upgrade.goalChance)
   return (
     <div>
       <Link
@@ -195,9 +188,7 @@ function Checking({
   const { t } = useTranslation('page_plan')
   const status = job.state?.status
   if (!status || status === 'done') return null
-  const retry = ['interrupted', 'partial', 'failed', 'unavailable'].includes(
-    status
-  )
+  const action = analysisAction[status]
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span role="status">
@@ -210,9 +201,9 @@ function Checking({
       <Button
         className="max-md:h-11"
         variant="outline"
-        onClick={retry ? job.search : job.cancel}
+        onClick={action === 'retry' ? job.search : job.cancel}
       >
-        {t(retry ? 'discBuilds.retry' : 'discBuilds.cancel')}
+        {t(`discBuilds.${action}`)}
       </Button>
     </div>
   )

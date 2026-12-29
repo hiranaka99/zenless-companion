@@ -36,6 +36,22 @@ type State<T> =
       result?: never
     }
 
+export const analysisAction = {
+  pending: 'cancel',
+  stale: 'cancel',
+  queued: 'cancel',
+  paused: 'cancel',
+  running: 'cancel',
+  failed: 'retry',
+  interrupted: 'retry',
+  partial: 'retry',
+  unavailable: 'retry',
+  done: 'refresh',
+} as const satisfies Record<
+  State<unknown>['status'],
+  'retry' | 'cancel' | 'refresh'
+>
+
 // Compare changed inventory snapshots once across all goals. A sync may
 // replace identical rows. Owners matter for swaps, locks and notes do not.
 const inventories = new WeakMap<

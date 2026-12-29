@@ -10,7 +10,7 @@ import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import '@zenless-companion/zzz/i18n/inventory'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { PlusIcon, TargetIcon } from 'lucide-react'
+import { PlusIcon } from 'lucide-react'
 import {
   lazy,
   Suspense,
@@ -159,7 +159,6 @@ export default function PagePlan() {
             groups={groups(tracked)}
             onPick={setCreating}
           >
-            <TargetIcon aria-hidden />
             {t('optimization.track')}
           </Picker>
         )}

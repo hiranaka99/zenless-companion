@@ -3,6 +3,10 @@ import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   type CharacterKey,
   discSlotToMainStatKeys,
+  isBangbooKey,
+  isCharacterKey,
+  isDiscSetKey,
+  isWengineKey,
   statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
 import {
@@ -13,9 +17,12 @@ import {
   getTeamTarget,
   initialCharacterData,
   isEnemyStunned,
+  isStunnedConditional,
+  missingTargetHits,
   type OptimizationGoal,
   type StatFilterTag,
   type Team,
+  type TeamConditional,
 } from '@zenless-companion/zzz/db'
 import {
   CharacterContext,
@@ -30,6 +37,7 @@ import {
   HitStunned,
   OptTargetLabel,
   presetRows,
+  readSheetConditional,
   resolveOptTarget,
   SetupOwnerTag,
   TagDisplay,
@@ -37,7 +45,10 @@ import {
   targetValue,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
-import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
+import {
+  getListFormat,
+  getNumberFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
 import {
   shortStat,
   stunnedText,
@@ -66,7 +77,7 @@ export function GoalFight({
   const members = [first, second, third]
   const owned = members.find((member) => member?.key === agent)
   const missing = team.teammates.find((_, i) => !members[i])?.characterKey
-  const hit = team.frames[0]
+  const hit = getTeamTarget(team).hits[0]
   if (missing && !onSelect)
     return (
       <>
@@ -91,7 +102,7 @@ export function GoalFight({
               <TargetPicker
                 readOnlySetup
                 showValues={!missing}
-                currentRef={hit.ref}
+                currentRef={hit?.ref}
                 listClassName="min-h-0 flex-1"
                 onSelect={onSelect}
               />
@@ -109,6 +120,7 @@ export function GoalFight({
 export function SavedTargetLabel({ team }: { team: Team }) {
   const { t } = useTranslation('page_optimize')
   const { name, hits } = getTeamTarget(team)
+  if (missingTargetHits(team)) return name && <strong>{name}</strong>
   if (hits.length === 1) return <TargetHitLabel hit={hits[0]} inline />
   return (
     <>
@@ -264,7 +276,7 @@ export function GoalAssumptions({
 }: {
   setup: GoalSetup
 }) {
-  const { t } = useTranslation([
+  const { t, i18n } = useTranslation([
     'page_plan',
     'page_optimize',
     'charNames_gen',
@@ -272,6 +284,7 @@ export function GoalAssumptions({
     'discNames_gen',
     'page_wengine',
   ])
+  const list = getListFormat(i18n.language)
   const { t: opt } = useTranslation('page_optimize')
   const {
     hits,
@@ -314,6 +327,20 @@ export function GoalAssumptions({
         {t(`page_optimize:hitModes.${critMode}`)} ·{' '}
         {stunnedText(opt, hits, stunned)}
       </p>
+      {conditionals
+        .filter((row) => !isStunnedConditional(row))
+        .map((row) => (
+          <Effect
+            key={`${row.src}:${row.dst}:${row.sheet}:${row.condKey}`}
+            row={row}
+          />
+        ))}
+      {boo?.conditionals.map((row) => (
+        <Effect
+          key={`${row.src}:${row.condKey}`}
+          row={{ ...row, sheet: boo.key, dst: null }}
+        />
+      ))}
       {bonusStats
         .filter((s) => !s.disabled)
         .map(({ tag, value }, i) => (
@@ -362,7 +389,7 @@ export function GoalAssumptions({
         {([4, 2] as const).map((pieces) => {
           const sets = filters[`setFilter${pieces}`]
           return sets.length
-            ? ` · ${pieces}p ${sets.map((key) => t(`discNames_gen:${key}`)).join(', ')}`
+            ? ` · ${pieces}p ${list.format(sets.map((key) => t(`discNames_gen:${key}`)))}`
             : ''
         })}
       </p>
@@ -374,7 +401,8 @@ export function GoalAssumptions({
             {opt('restrictions.slot', {
               slot,
               stats:
-                allowed.map(shortStat).join(', ') || opt('searchSettings.none'),
+                list.format(allowed.map(shortStat)) ||
+                opt('searchSettings.none'),
             })}
           </p>
         )
@@ -405,14 +433,54 @@ export function GoalAssumptions({
         {filters.optWengine && (
           <>
             {' · '}
-            {filters.wEngineTypes
-              .map((key) => t(`page_wengine:specialty.${key}`))
-              .join(', ') || opt('searchSettings.none')}
+            {list.format(
+              filters.wEngineTypes.map((key) =>
+                t(`page_wengine:specialty.${key}`)
+              )
+            ) || opt('searchSettings.none')}
             {!filters.useEquippedWengine &&
               ` · ${opt('restrictions.wengineOwners')}`}
           </>
         )}
       </p>
+    </div>
+  )
+}
+
+function Effect({
+  row: { sheet, src, dst, condKey, condValue },
+}: {
+  row: TeamConditional
+}) {
+  const { t, i18n } = useTranslation([
+    'charNames_gen',
+    'discNames_gen',
+    'wengineNames_gen',
+    'bangbooNames_gen',
+    'ui',
+  ])
+  const calc = useZzzCalcContext()
+  const label = readSheetConditional(sheet, condKey)?.label
+  const source = isWengineKey(sheet)
+    ? t(`wengineNames_gen:${sheet}`)
+    : isDiscSetKey(sheet)
+      ? t(`discNames_gen:${sheet}`)
+      : isBangbooKey(sheet)
+        ? t(`bangbooNames_gen:${sheet}`)
+        : isCharacterKey(sheet)
+          ? t(`charNames_gen:${sheet}`)
+          : t('ui:statSources.enemySettings')
+  return (
+    <div>
+      {t(`charNames_gen:${src}`)}
+      {dst && ` → ${t(`charNames_gen:${dst}`)}`}
+      {src !== sheet && ` · ${source}`} ·{' '}
+      {typeof label === 'function'
+        ? calc
+          ? label(calc.withTag({ src }), condValue)
+          : condKey
+        : (label ?? condKey)}{' '}
+      · {getNumberFormat(i18n.language).format(condValue)}
     </div>
   )
 }

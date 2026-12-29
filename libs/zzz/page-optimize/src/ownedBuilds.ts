@@ -109,7 +109,6 @@ type DiscTrial = {
   slot: DiscSlotKey
   /** Eligible finished variants for this slot, each with a unique ID. */
   discs: ICachedDisc[]
-  numOfBuilds?: number
 }
 
 /** Reuse the worker across a series of searches, including trials that
@@ -129,7 +128,7 @@ export async function withGoalSolver<T>(
         ? {
             ...args,
             discsBySlot: { ...args.discsBySlot, [trial.slot]: trial.discs },
-            numOfBuilds: trial.numOfBuilds ?? 1,
+            numOfBuilds: 1,
           }
         : args
       const {

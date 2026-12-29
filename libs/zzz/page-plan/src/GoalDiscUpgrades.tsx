@@ -12,7 +12,6 @@ import {
   UpgradeResults,
   UpgradeRow,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
-import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import type { DiscBuild } from '@zenless-companion/zzz/page-optimize/goal-search'
 import {
@@ -22,8 +21,9 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { analysisAction } from './goalAnalysis'
 import { useDiscBuilds } from './useDiscBuilds'
-import { useGoalMetric } from './useGoalMetric'
+import { formatOdds, useGoalMetric } from './useGoalMetric'
 
 export function GoalDiscUpgrades({
   goal,
@@ -40,9 +40,7 @@ export function GoalDiscUpgrades({
   const { state, search, cancel } = useDiscBuilds(goal, true, projected)
   if (!state) return null
   if (state.status !== 'done') {
-    const retry = ['failed', 'interrupted', 'partial', 'unavailable'].includes(
-      state.status
-    )
+    const action = analysisAction[state.status]
     return (
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span role="status">
@@ -55,9 +53,9 @@ export function GoalDiscUpgrades({
         <Button
           variant="outline"
           className="max-md:h-11"
-          onClick={retry ? search : cancel}
+          onClick={action === 'retry' ? search : cancel}
         >
-          {t(retry ? 'discBuilds.retry' : 'discBuilds.cancel')}
+          {t(`discBuilds.${action}`)}
         </Button>
       </div>
     )
@@ -257,12 +255,7 @@ function Outcomes({
   const { t, i18n } = useTranslation('page_plan')
   const { blocked, meetsGoal, eligibleBest, current } = upgrade
   const { amount: value } = useGoalMetric(goal.team)
-  const percent = getNumberFormat(i18n.language, {
-    style: 'percent',
-    maximumSignificantDigits: 3,
-  }).format
-  const odds = (n: number) =>
-    n > 0.999 && n < 1 ? `>${percent(0.999)}` : percent(n)
+  const odds = (n: number) => formatOdds(i18n.language, n)
   const best = upgrade.kind === 'exact' ? upgrade.value : upgrade.best
   const worst = upgrade.kind === 'exact' ? upgrade.value : upgrade.worst
   return (

@@ -5,7 +5,8 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { addDisc, addSearchDiscs } from './gearTestUtils'
+import { addSearchDiscs } from './gearTestUtils'
+import { measurePenDisc } from './goalTestUtils'
 import { setupAnby, testApp } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -32,21 +33,7 @@ it('shows a read-only example in Plan and withdraws it when an unequipped copy m
     4: 'Anby',
     6: 'Anby',
   })
-  const copy = addDisc(db, '4', {
-    setKey: 'AstralVoice',
-    mainStatKey: 'atk_',
-    level: 15,
-    location: 'Anby',
-    substats: [
-      { key: 'pen', upgrades: 3 },
-      { key: 'hp', upgrades: 2 },
-      { key: 'def', upgrades: 2 },
-      { key: 'atk', upgrades: 2 },
-    ],
-  })
-  const minimum = (await calculateAgent(db, 'Anby'))!.value!
-  const original = db.discs.get(copy)!
-  db.discs.remove(copy)
+  const { minimum, original } = await measurePenDisc(db)
   db.discs.set(ids[4], { location: 'Anby' })
   db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
   const before = structuredClone(db.discs.values)

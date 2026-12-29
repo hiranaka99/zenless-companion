@@ -63,6 +63,7 @@ import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrad
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
+import wengine_SteamOven from '../../../../libs/zzz/localization/assets/locales/en/wengine_SteamOven.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -301,6 +302,7 @@ export async function testApp() {
         char_Sunbringer,
         char_Sunna,
         equipment: {
+          wengine_SteamOven,
           bangboo_Knightboo,
           bangboo_Snap,
           disc_WhiteWaterBallad,

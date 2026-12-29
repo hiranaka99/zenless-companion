@@ -44,13 +44,13 @@ export function AccountActions({
   )
 }
 
-function useSuggestion<T>(
-  publish: Dispatch<SetStateAction<Map<OptimizationGoal, T>>>,
+export function useSuggestion<T>(
+  publish: Dispatch<SetStateAction<Map<OptimizationGoal, T>>> | undefined,
   goal: OptimizationGoal,
   value?: T
 ) {
   useLayoutEffect(() => {
-    if (value === undefined) return
+    if (!publish || value === undefined) return
     publish((old) => new Map(old).set(goal, value))
     return () =>
       publish((old) => {

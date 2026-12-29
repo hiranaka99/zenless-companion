@@ -16,6 +16,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
 import {
@@ -340,7 +341,7 @@ function GoalInfo({
   before: ZzzDatabase['optimizationGoals']
   after: ZzzDatabase['optimizationGoals']
 }) {
-  const { t } = useTranslation(['page_settings', 'charNames_gen'])
+  const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
   if (!before.size && !after.size) return null
   const previous = before.get()
   const next = after.get()
@@ -356,7 +357,9 @@ function GoalInfo({
   const unsupported = (entry: typeof next) =>
     entry.unknown.length + entry.unknownArchived.length
   const names = (keys: CharacterKey[]) =>
-    keys.map((key) => t(`charNames_gen:${key}`)).join(', ')
+    getListFormat(i18n.language).format(
+      keys.map((key) => t(`charNames_gen:${key}`))
+    )
   return (
     <PreviewSection title={t('goalUpload.title')}>
       <MergedTotal before={before.size} after={after.size} />
@@ -623,7 +626,7 @@ function SquadResult({
   result: SquadImportResult
   dbTotal: number
 }) {
-  const { t } = useTranslation(['page_settings', 'charNames_gen'])
+  const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
   const omittedId = useId()
   const total = result.import
   function agents(label: string, keys: CharacterKey[], warn = true) {
@@ -632,7 +635,9 @@ function SquadResult({
       <p className={cn('basis-full', warn && warningStyle)}>
         {label}{' '}
         <strong>
-          {keys.map((key) => t(`charNames_gen:${key}`)).join(', ')}
+          {getListFormat(i18n.language).format(
+            keys.map((key) => t(`charNames_gen:${key}`))
+          )}
         </strong>
       </p>
     )

@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   changedGoalSettings,
+  getTeamTarget,
   goalSetup,
   hitGoalSetup,
   missingTargetHits,
@@ -15,6 +16,7 @@ import {
   SetupOwnerTag,
 } from '@zenless-companion/zzz/formula-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
@@ -52,7 +54,7 @@ export function GoalEditor({
   onClose: () => void
 }) {
   const { database } = useDatabaseContext()
-  const { t } = useTranslation([
+  const { t, i18n } = useTranslation([
     'page_plan',
     'charNames_gen',
     'ui',
@@ -62,6 +64,8 @@ export function GoalEditor({
     () => fromOptimize ?? goal ?? hitGoalSetup(database, agent)
   )
   const metric = useGoalMetric(setup.team)
+  const { hits } = getTeamTarget(setup.team)
+  const complete = hits.length > 0 && !missingTargetHits(setup.team)
   const replacing = fromOptimize && goal
   const changes = goal ? changedGoalSettings(goal, setup) : []
   const [input, setInput] = useState(() => {
@@ -70,7 +74,7 @@ export function GoalEditor({
   })
   const [failed, setFailed] = useState(false)
   const minimum = Number(input) / metric.scale
-  const valid = Number.isFinite(minimum) && minimum > 0
+  const valid = complete && Number.isFinite(minimum) && minimum > 0
   const [picking, setPicking] = useState(!goal && !fromOptimize)
   const [editingHits, setEditingHits] = useState(false)
   function choose(setup: GoalSetup) {
@@ -125,17 +129,19 @@ export function GoalEditor({
                   <p>
                     {changes.length
                       ? t('goalTarget.changed', {
-                          settings: changes
-                            .map((key) => t(`goalTarget.settings.${key}`))
-                            .join(', '),
+                          settings: getListFormat(i18n.language).format(
+                            changes.map((key) =>
+                              t(`goalTarget.settings.${key}`)
+                            )
+                          ),
                         })
                       : t('goalTarget.unchanged')}
                   </p>
                   <h3 className="font-semibold">{t('goalTarget.saved')}</h3>
                   <GoalFight setup={goal}>
                     <GoalProgress team={goal.team} minimum={goal.minimum} />
+                    <GoalAssumptions setup={goal} />
                   </GoalFight>
-                  <GoalAssumptions setup={goal} />
                   <h3 className="border-t pt-3 font-semibold">
                     {t('goalTarget.proposed')}
                   </h3>
@@ -143,7 +149,7 @@ export function GoalEditor({
               )}
               <GoalFight setup={setup}>
                 <GoalProgress team={setup.team} />
-                {!fromOptimize && (
+                {!fromOptimize && complete && (
                   <>
                     <Button
                       type="button"
@@ -152,9 +158,9 @@ export function GoalEditor({
                       onClick={() => setEditingHits(true)}
                     >
                       {t(
-                        setup.team.frames.length > 1
+                        hits.length > 1
                           ? 'page_optimize:hitList.edit'
-                          : isDamageRef(setup.team.frames[0].ref!)
+                          : hits[0] && isDamageRef(hits[0].ref)
                             ? 'page_optimize:hitList.add'
                             : 'goalTarget.metric'
                       )}
@@ -171,6 +177,7 @@ export function GoalEditor({
                     )}
                   </>
                 )}
+                <GoalAssumptions setup={setup} />
               </GoalFight>
               {!fromOptimize && (
                 <Button
@@ -201,7 +208,6 @@ export function GoalEditor({
                 <p className="text-destructive">{t('optimization.invalid')}</p>
               )}
               {!goal && <p>{t('optimization.source')}</p>}
-              <GoalAssumptions setup={setup} />
               {failed && <p role="alert">{t('goalTarget.failed')}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" className="h-11" disabled={!valid}>
@@ -236,7 +242,8 @@ function SquadTargets({
   const team = useTeam(agent)
   if (!team) return null
   const owners = team.teammates.filter(({ characterKey }) => {
-    if (characterKey === agent) return team.frames.length > 1
+    if (characterKey === agent)
+      return getTeamTarget(team).hits.length > 1 || !!missingTargetHits(team)
     return !targetAgentIssue(database, agent, characterKey)
   })
   if (!owners.length) return null

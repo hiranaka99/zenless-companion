@@ -1,5 +1,6 @@
 export * from './agentCalculator'
 export * from './bangboo'
+export { readSheetConditional } from './buffOnSheet'
 export * from './catalogListing'
 export * from './char'
 export * from './components'

@@ -6,6 +6,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
 import {
   createContext,
@@ -15,13 +16,13 @@ import {
   Suspense,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
+import { useSuggestion } from './AccountActions'
 import {
   combinedBuilds,
   type PickedBuild,
@@ -45,17 +46,7 @@ export function ShareBuilds({
   goal: OptimizationGoal
   builds: SolvedBuild[]
 }) {
-  const publish = useContext(Publish)
-  useLayoutEffect(() => {
-    if (!publish) return
-    publish((old) => new Map(old).set(goal, builds))
-    return () =>
-      publish((old) => {
-        const next = new Map(old)
-        next.delete(goal)
-        return next
-      })
-  }, [publish, goal, builds])
+  useSuggestion(useContext(Publish), goal, builds)
   return null
 }
 
@@ -78,7 +69,7 @@ export function GearComparison({
   return (
     <Publish.Provider value={goals.length > 1 ? publish : undefined}>
       {!account && comparison && (
-        <Suspense fallback={null}>
+        <Suspense fallback={<Skeleton className="my-3 h-32 w-full" />}>
           <ComparisonPanel comparison={comparison} />
         </Suspense>
       )}

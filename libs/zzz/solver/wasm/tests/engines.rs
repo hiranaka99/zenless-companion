@@ -1,6 +1,6 @@
 mod common;
 
-use zzz_search::{Build, CoordinatorState, Graph, Node, Search, WorkerState};
+use zzz_search::{Build, CoordinatorState, Graph, Node, Search};
 
 fn search(engines: Vec<Vec<f64>>, discs: Vec<Vec<f64>>, nodes: Vec<Node>) -> Search {
     let mut candidates = vec![engines, discs];
@@ -332,7 +332,7 @@ fn randomized_multi_engine_products_match_exhaustive_maxima_and_top_n() {
         let mut state =
             CoordinatorState::prepare_engines(input, rules, vec![vec![0, 2], vec![1], vec![3]])
                 .unwrap();
-        let mut workers = [0, 1].map(|_| WorkerState::init(state.init_payload().clone()));
+        let mut workers = [0, 1].map(|_| common::worker(&state));
         let mut id = 0;
         while let Some(work) = state.next_assignment(id) {
             let worker = &mut workers[id];
@@ -435,8 +435,8 @@ fn a_new_worker_inherits_the_cutoff_from_all_ranked_copies() {
     input.top_n = 2;
     let mut state =
         CoordinatorState::prepare_engines(input, None, vec![vec![0, 2], vec![1]]).unwrap();
-    let mut first = WorkerState::init(state.init_payload().clone());
-    let mut second = WorkerState::init(state.init_payload().clone());
+    let mut first = common::worker(&state);
+    let mut second = common::worker(&state);
     first.add_work(state.next_assignment(0).unwrap());
     state.on_worker_progress(0, first.step_slice(10));
     assert_eq!(state.cutoff(), 6.);

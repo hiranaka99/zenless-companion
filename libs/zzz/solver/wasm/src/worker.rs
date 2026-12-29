@@ -31,7 +31,7 @@ const PRIORITIZE: u64 = 4_096;
 impl WorkerState {
     pub fn init(input: impl Into<WorkerInit>) -> Self {
         let init = input.into();
-        let (search, groups) = if init.tables.lists.is_empty() {
+        let (search, groups) = if !init.tables.grouped() {
             (init.search, None)
         } else {
             let search = Search {
@@ -336,6 +336,11 @@ impl WorkerState {
         self.advance(budget, &mut update);
         self.report(&mut update);
         update
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn best_score_bits(&self) -> Option<u64> {
+        self.best.first().map(|build| build.value.to_bits())
     }
 
     pub(crate) fn report(&mut self, update: &mut Update) {

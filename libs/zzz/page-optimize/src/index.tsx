@@ -13,7 +13,10 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import '@zenless-companion/zzz/i18n/routes'
 import { ThemeProvider } from '@mui/material'
 import { Tabs, TabsList, TabsTrigger } from '@zenless-companion/zzz/kit/tabs'
-import { createBuildSolver } from '@zenless-companion/zzz/solver'
+import {
+  type BuildSolver,
+  createBuildSolver,
+} from '@zenless-companion/zzz/solver'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { NotFound } from '@zenless-companion/zzz/ui/not-found'
 import {
@@ -58,20 +61,22 @@ import { useShownAgent } from './useShownAgent'
 registerEnglish({ page_optimize })
 
 type OpenAgent = {
+  solver: BuildSolver
   characterKey: CharacterKey
   tab: OptimizeTab
   setTab: (tab: OptimizeTab) => void
 }
 
 const OptimizePageContent = memo(function OptimizePageContent({
+  solver,
   characterKey,
   tab,
   setTab,
 }: OpenAgent) {
   const { database } = useDatabaseContext()
   const search = useMemo(
-    () => createSearch({ database, characterKey, solver: createBuildSolver() }),
-    [database, characterKey]
+    () => createSearch({ database, characterKey, solver }),
+    [database, characterKey, solver]
   )
   // A search ends when the player switches agent or leaves the page. A layout
   // effect would also end it while a newly equipped piece loads its sheet.
@@ -184,6 +189,10 @@ export default function PageOptimize() {
 }
 
 function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
+  // A database session owns the idle pool. Each Agent owns only the
+  // Search or limit check it currently has in flight.
+  const [solver] = useState(() => createBuildSolver())
+  useEffect(() => solver.cancel, [solver])
   const [tab, setTab] = useState<OptimizeTab>('setup')
   return (
     <GearMoveProvider agent={agent ?? undefined} onFocusLost={focusSelectedTab}>
@@ -195,7 +204,12 @@ function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
           <AgentChoice />
         ) : owned ? (
           <ValidatedTeams>
-            <OptimizeWorkspace characterKey={agent} tab={tab} setTab={setTab} />
+            <OptimizeWorkspace
+              solver={solver}
+              characterKey={agent}
+              tab={tab}
+              setTab={setTab}
+            />
           </ValidatedTeams>
         ) : (
           <AddAgent characterKey={agent} />
@@ -205,7 +219,7 @@ function OptimizeSession({ agent, owned }: ReturnType<typeof useShownAgent>) {
   )
 }
 
-function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
+function OptimizeWorkspace({ solver, characterKey, tab, setTab }: OpenAgent) {
   const character = useCharacter(characterKey)
   const savedTeam = useTeam(characterKey)
   const ownTeam = savedTeam ?? defaultTeam(characterKey)
@@ -216,6 +230,7 @@ function OptimizeWorkspace({ characterKey, tab, setTab }: OpenAgent) {
   }, [characterKey, savedTeam, setTab])
   const content = (
     <OptimizePageContent
+      solver={solver}
       characterKey={characterKey}
       tab={tab}
       setTab={setTab}

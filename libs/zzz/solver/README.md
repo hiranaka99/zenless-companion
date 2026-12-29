@@ -147,8 +147,10 @@ inventory ranks before updating the cutoff, counting the saved evaluations
 as skipped. Each assignment carries that cutoff and any new graphs or lists
 the worker needs.
 
-The coordinator divides unrestricted products after normalization and queues
-groups in descending bound order. Idle workers take queued work first, then
+The coordinator splits normalized unrestricted products into up to four
+partitions per worker. In parallel grouped Searches each worker first takes
+one of the highest-bound groups. Later batches follow the same order and
+target a budget of combinations. Idle workers take queued work first, then
 request a donation from the busiest worker. A worker can give up pending
 groups, split branches or an unvisited suffix of a live traversal. A stolen
 subtree retains its original group so the receiving worker reconstructs the
@@ -158,17 +160,21 @@ the score bounds for each W-Engine configuration and the reachable cells of
 integer-indexed tables. If NaN is still possible, one traversal preserves
 JavaScript insertion order.
 
-Children check a six-millisecond deadline between bounded chunks and yield
-to control messages. The coordinator reports progress at 50 ms intervals
-and sends a final snapshot on completion or Stop. During compilation, Stop
+Children check a six-millisecond deadline between 2,048-step chunks and
+yield to control messages. They send progress when idle, on a new best
+score, after about 30 ms or when draining Stop. The coordinator reports
+progress at 50 ms intervals and sends a final snapshot on completion or
+Stop. During compilation, Stop
 reports zero progress and returns immediately. The next Search shares the
 pending compilation or retries if it failed. After preparation, Stop freezes
 assignments and collects each started child's last scores. Children still loading
 rejoin the pool only after acknowledging Stop. Cancel and replacement
 terminate the coordinator and its children.
-The coordinator caches the compiled module, tags child messages by Search
-and starts fresh Rust state on reuse. Both the coordinator and surplus
-children expire after 30 seconds idle.
+The coordinator reuses its compiled module and instance, tags child messages
+by Search and starts fresh Rust state on reuse. It starts cold child scripts
+during preparation. Switching Geared Agents keeps idle workers available in
+the same Optimize session. The coordinator and surplus children expire after
+30 seconds idle.
 
 For ordinary 4+2 groups, the coordinator rounds the tighter of the interval
 and product bounds outward before using it to skip work. The allowance uses
@@ -182,11 +188,15 @@ for comparison.
 
 The coordinator converts gear with the same stat helpers as TypeScript. It
 keeps string IDs in inventory order and sends numeric columns and a detached
-graph to the Rust coordinator. The Postcard encoding in `src/wasm/codec.ts`
-follows the Rust field and variant order and preserves f64 bits. Keep both
-ends in sync when changing `Search`, `SetRules`, `Node`, `Progress` or `Build`.
-The coordinator transfers assignment and update buffers between workers.
-It uses structured cloning to share the compiled module and copy the same
+graph to the Rust coordinator. For grouped Searches Rust restores one-hot
+set columns from the disc set IDs before normalization. The Postcard
+encoding in `src/wasm/codec.ts` follows the Rust field and variant order
+and preserves f64 bits. Keep both ends in sync when changing `Search`,
+`SetRules`, `Node`, `Progress` or `Build`.
+The coordinator sends each worker only the graphs and lists it references,
+once per Search. Only rainbow workers need disc set IDs. Assignment and
+update buffers transfer between workers. The coordinator uses structured
+cloning to share the compiled module and copy the same
 initialization buffer to each child. No shared memory or special hosting
 headers are required.
 

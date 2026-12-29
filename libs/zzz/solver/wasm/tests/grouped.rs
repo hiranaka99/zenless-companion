@@ -1,6 +1,6 @@
 mod common;
 
-use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules, WorkerState};
+use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules};
 
 fn run(search: Search, rules: SetRules, total: u64) -> (Vec<Build>, u64) {
     let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
@@ -287,7 +287,7 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         rainbow: true,
     };
     let mut c = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
-    let mut w = WorkerState::init(c.init_payload().clone());
+    let mut w = common::worker(&c);
     while let Some(work) = c.next_assignment(0) {
         w.add_work(work);
         c.on_worker_progress(0, w.step_slice(1));
@@ -354,7 +354,7 @@ fn a_live_cutoff_retires_weaker_four_plus_two_groups_before_dispatch() {
     };
     let mut c = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
     c.set_workers(2);
-    let mut worker = WorkerState::init(c.init_payload().clone());
+    let mut worker = common::worker(&c);
     worker.add_work(c.next_assignment(0).unwrap());
     c.on_worker_progress(0, worker.step_slice(10));
     assert_eq!(

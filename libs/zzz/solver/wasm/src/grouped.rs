@@ -5,7 +5,10 @@ pub(crate) use prepare::Prepared;
 
 use crate::{Graph, Node, Search, Work};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 #[derive(Serialize, Deserialize)]
 pub struct SetRules {
@@ -35,11 +38,21 @@ pub(crate) struct Group {
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(crate) struct Tables {
+    // Assignments carry these on first use, including original buckets
+    // needed to reproduce the projection of a filtered list.
+    #[serde(skip)]
     pub lists: Vec<Vec<usize>>,
     sets: Vec<Vec<usize>>,
     pub shared: bool,
-    graphs: Vec<Graph>,
+    #[serde(skip)]
+    graphs: Vec<Arc<Graph>>,
     original: Vec<ListId>,
+}
+
+impl Tables {
+    pub fn grouped(&self) -> bool {
+        !self.original.is_empty()
+    }
 }
 
 impl std::ops::Index<ListId> for Tables {
@@ -79,7 +92,42 @@ pub struct Assignment {
     pub(crate) work: Option<Work>,
     pub(crate) groups: Vec<Group>,
     pub(crate) lists: Vec<(ListId, Vec<usize>)>,
-    pub(crate) graphs: Vec<(GraphId, Graph)>,
+    pub(crate) graphs: Vec<(GraphId, Arc<Graph>)>,
+}
+
+/// Graph and list IDs are append-only for the lifetime of a Search.
+/// A stolen group may land on a worker that has never seen its engine.
+#[derive(Default)]
+pub(crate) struct Delivered {
+    lists: Vec<bool>,
+    graphs: Vec<bool>,
+}
+
+impl Delivered {
+    pub fn attach(&mut self, assignment: &mut Assignment, tables: &Tables) {
+        self.lists.resize(tables.lists.len(), false);
+        self.graphs.resize(tables.graphs.len(), false);
+        for group in &assignment.groups {
+            let graph = group.graph;
+            if !std::mem::replace(&mut self.graphs[graph.0], true) {
+                assignment
+                    .graphs
+                    .push((graph, tables.graphs[graph.0].clone()));
+            }
+            for list in group.lists {
+                if std::mem::replace(&mut self.lists[list.0], true) {
+                    continue;
+                }
+                assignment.lists.push((list, tables[list].clone()));
+                if !tables.shared {
+                    let original = tables.original[list.0];
+                    if !std::mem::replace(&mut self.lists[original.0], true) {
+                        assignment.lists.push((original, tables[original].clone()));
+                    }
+                }
+            }
+        }
+    }
 }
 
 impl From<Work> for Assignment {
@@ -127,6 +175,9 @@ impl SetRules {
         let mut total = 0u64;
         for &four in &all {
             if !self.fours.is_empty() && !self.fours.contains(&four) {
+                continue;
+            }
+            if slots.iter().filter(|s| s.contains_key(&four)).count() < 4 {
                 continue;
             }
             let free = self.rainbow && (self.pairs.is_empty() || self.pairs.contains(&four));
@@ -198,7 +249,7 @@ impl SetRules {
         }
         let mut tables = Tables {
             lists,
-            sets: self.sets,
+            sets: if self.rainbow { self.sets } else { vec![] },
             shared: shared || self.rainbow,
             ..Default::default()
         };
@@ -337,10 +388,8 @@ impl GroupWorker {
         }
         for (GraphId(id), graph) in assignment.graphs {
             if id >= tables.graphs.len() {
-                tables.graphs.resize_with(id + 1, || Graph {
-                    nodes: vec![],
-                    roots: vec![],
-                });
+                // Unsent indices are never referenced before being filled.
+                tables.graphs.resize(id + 1, graph.clone());
             }
             tables.graphs[id] = graph;
         }

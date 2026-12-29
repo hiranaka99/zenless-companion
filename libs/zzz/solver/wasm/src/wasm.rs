@@ -76,14 +76,17 @@ fn restore_sets(search: &mut crate::Search, rules: &crate::SetRules, ids: &[usiz
     }
 }
 
+// Postcard layout written by the Search codec before set restoration.
+type SearchInput = (
+    crate::Search,
+    Vec<Vec<usize>>,
+    Option<(crate::SetRules, Vec<usize>)>,
+);
+
 #[unsafe(no_mangle)]
 pub fn prepare(count: usize) -> isize {
     COORDINATOR.set(None);
-    let (mut search, groups, rules): (
-        crate::Search,
-        Vec<Vec<usize>>,
-        Option<(crate::SetRules, Vec<usize>)>,
-    ) = receive();
+    let (mut search, groups, rules): SearchInput = receive();
     let rules = rules.map(|(rules, ids)| {
         restore_sets(&mut search, &rules, &ids);
         rules

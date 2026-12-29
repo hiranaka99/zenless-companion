@@ -146,9 +146,24 @@ Preparation folds branches, projects affine expressions into candidate
 columns, and filters infeasible and dominated choices. Multiple W-Engine
 configurations share a basis chosen before filtering. The worker splits
 large products and bounds prefixes of smaller ones, including one-hot set
-bonuses. It evaluates four builds at a time with two WebAssembly f64x2
-vectors. Traversal can change, while addition and tie-breaking keep the
-original slot order.
+bonuses. The cursor packs nonzero stat columns in candidate order. Each
+batch contains up to four adjacent legal choices for the innermost slot.
+A change of prefix or a forbidden rainbow partner ends the batch. The
+worker keeps the same cutoff for pruning until the original four builds
+or slice budget are exhausted.
+
+The scorer compiles a flat instruction list on first use and evaluates
+each batch with two WebAssembly f64x2 vectors. Numeric comparisons select
+lanes directly. Graphs with strings or tables also track each lane's JS
+type for comparisons and lookups. Native tests use scalar f64 lanes.
+
+Traversal can change, while addition and tie-breaking keep the original
+slot order. Each read caches the longest prefix fixed in that order. If
+the inner slot comes before a fixed contribution, the worker adds that
+contribution after loading the inner lanes. A remaining range can be
+added in one step for a single term or an exact sum of small integers.
+Otherwise bounds replay the remaining terms in order to preserve rounding
+at the cutoff.
 
 For grouped Searches the coordinator constructs legal products from numeric
 set IDs. Each assignment references shared slot lists and graphs specialized

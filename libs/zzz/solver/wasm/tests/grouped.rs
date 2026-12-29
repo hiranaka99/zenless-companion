@@ -250,7 +250,7 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         vec![0],
         vec![0],
         vec![0],
-        vec![1, 1, 1, 2, 2, 2, 2, 2, 2, 2],
+        vec![1, 2, 1, 2, 2, 2, 1, 2, 2, 2],
     ];
     let mut search = inventory(&sets, 500);
     search.graph = Graph {
@@ -280,6 +280,12 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         }
     }
     expected.sort_by(|a, b| b.value.total_cmp(&a.value).then(a.ids.cmp(&b.ids)));
+    // Set identifiers need not be dense. Interleaving the forbidden
+    // partners also forces partial batches in the inner slot.
+    let sets = sets
+        .into_iter()
+        .map(|slot| slot.into_iter().map(|id| [0, 7, usize::MAX][id]).collect())
+        .collect();
     let rules = SetRules {
         sets,
         fours: vec![0],
@@ -627,5 +633,69 @@ fn a_gain_lost_when_the_worker_combines_multipliers_keeps_the_earlier_rank() {
             value: 0.,
             ids: vec![0; 7]
         }]
+    );
+}
+
+#[test]
+fn successive_groups_keep_their_own_branch_constants_and_table_values() {
+    // The pair chooses either a numeric score or a lookup on a varying
+    // disc stat. Both groups run on the same worker, across slice boundaries.
+    use zzz_search::Literal::Text;
+    let sets = vec![
+        vec![0; 5],
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![1, 2],
+        vec![1, 2],
+    ];
+    let mut search = inventory(&sets, 10);
+    for (id, row) in search.candidates[1].iter_mut().enumerate() {
+        row[3] = id as f64;
+    }
+    for slot in &mut search.candidates[2..] {
+        for row in slot {
+            row[3] = 0.;
+        }
+    }
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(1),
+            Node::Const(2.),
+            Node::Read(3),
+            Node::Subscript([2], vec![Text(1), Text(2)]),
+            Node::Const(10.),
+            Node::Const(20.),
+            Node::Const(30.),
+            Node::Lookup(vec![3, 4, 5, 6], vec![1, 2]),
+            Node::Threshold([0, 1, 7, 2]),
+        ],
+        roots: vec![8],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![],
+        rainbow: false,
+    };
+    let (builds, _) = run(search, rules, 10);
+    let results: Vec<_> = builds
+        .iter()
+        .map(|b| (b.ids[1], b.ids[5], b.value))
+        .collect();
+    assert_eq!(
+        results,
+        [
+            (1, 0, 30.),
+            (0, 0, 20.),
+            (2, 0, 10.),
+            (3, 0, 10.),
+            (4, 0, 10.),
+            (4, 1, 4.),
+            (3, 1, 3.),
+            (2, 1, 2.),
+            (1, 1, 1.),
+            (0, 1, 0.),
+        ]
     );
 }

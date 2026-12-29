@@ -935,3 +935,93 @@ fn a_capped_teammate_score_can_rule_out_the_last_two_choices() {
     assert_same(0, &update.builds.unwrap(), &expected);
     assert_eq!(update.skipped, 4);
 }
+
+#[test]
+fn numeric_branches_keep_nan_comparisons_and_signed_zero_ties_across_slices() {
+    let search = Search {
+        candidates: vec![vec![
+            vec![f64::NAN],
+            vec![0.],
+            vec![1.],
+            vec![-1.],
+            vec![2.],
+        ]],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Const(-0.),
+                Node::Const(0.),
+                Node::Const(7.),
+                Node::Const(-1.),
+                Node::Match([0, 1, 1, 2]),
+                Node::Match([0, 0, 4, 3]),
+                Node::Threshold([0, 2, 5, 6]),
+            ],
+            roots: vec![7],
+        },
+        minimum: vec![0.],
+        top_n: 4,
+        set_keys: vec![],
+    };
+    let expected = [(0, 7.), (1, -0.), (2, 0.), (4, 0.)].map(|(id, value)| Build {
+        ids: vec![id],
+        value,
+    });
+    for budget in [1, 3, 4, 8] {
+        let mut state = CoordinatorState::prepare(search.clone()).unwrap();
+        common::finish(&mut state, 5, budget);
+        assert_same(budget, state.builds(), &expected);
+    }
+}
+
+#[test]
+fn reordered_slots_preserve_cancellation_cutoffs_and_tails_across_slices() {
+    // The singleton last slot is visited first. Its contribution must
+    // still follow the large cancelling terms, even in a short last batch.
+    let search = Search {
+        candidates: vec![
+            vec![vec![1e16, 0.], vec![1e16, -0.], vec![0., 0.]],
+            vec![vec![-1e16, 0.], vec![0., 1.], vec![-1e16, 1.]],
+            (0..7).map(|id| vec![0., id as f64]).collect(),
+            vec![vec![0.25, 0.]],
+        ],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Const(0.25),
+                Node::Match([0, 2, 1, 0]),
+            ],
+            roots: vec![3, 0],
+        },
+        top_n: 35,
+        minimum: vec![1., 0.25],
+        set_keys: vec![],
+    };
+    let expected = exhaustive(&search, |r| (if r[0] == 0.25 { r[1] } else { r[0] }, r[0]));
+    for budget in [1, 3, 4, 5, 17, 100] {
+        let mut worker = WorkerState::init(search.clone());
+        worker.add_work(zzz_search::Work {
+            slots: vec![
+                vec![0, 1, 2],
+                vec![0, 1, 2],
+                vec![0, 1, 2, 3, 4, 5, 6],
+                vec![0],
+            ],
+        });
+        let mut count = 0;
+        let mut builds = vec![];
+        loop {
+            let update = worker.step_slice(budget);
+            if let Some(best) = update.builds {
+                builds = best;
+            }
+            count += update.computed + update.skipped;
+            if update.idle {
+                break;
+            }
+        }
+        assert_eq!(count, 63);
+        assert_same(budget, &builds, &expected);
+    }
+}

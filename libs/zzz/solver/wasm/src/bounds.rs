@@ -26,7 +26,7 @@ impl Range {
             hi: js_max(self.hi, b.hi),
         }
     }
-    fn add(self, b: Self) -> Self {
+    pub(crate) fn add(self, b: Self) -> Self {
         let lo = self.lo + b.lo;
         let hi = self.hi + b.hi;
         if lo.is_finite() && hi.is_finite() {
@@ -70,7 +70,7 @@ pub(crate) type SlotRanges = Vec<Vec<Range>>;
 impl Search {
     /// Scheduling only: tighter table bounds must not change which
     /// branches fold before Pando chooses the arithmetic basis.
-    pub(crate) fn may_score_nan(&self) -> bool {
+    pub(crate) fn may_score_nan(&self, budgets: &crate::budget::Budgets) -> bool {
         let slots = self
             .candidates
             .iter()
@@ -78,7 +78,6 @@ impl Search {
             .map(|(slot, rows)| self.slot_ranges(slot, &(0..rows.len()).collect::<Vec<_>>()))
             .collect();
         let mut values = vec![Range::UNKNOWN; self.graph.nodes.len()];
-        let budgets = crate::budget::Budgets::new(self);
         let mut start = 0;
         for (i, node) in self.graph.nodes.iter().enumerate() {
             let Node::Subscript([x], table) = node else {
@@ -88,7 +87,7 @@ impl Search {
                 continue;
             };
             self.graph
-                .evaluate_bounds(&slots, &mut values, &budgets, start..i);
+                .evaluate_bounds(&slots, &mut values, budgets, start..i);
             start = i;
             let index = values[*x];
             // Fractional indices yield undefined, even between two integers.
@@ -109,7 +108,7 @@ impl Search {
             }
         }
         self.graph
-            .evaluate_bounds(&slots, &mut values, &budgets, start..self.graph.nodes.len());
+            .evaluate_bounds(&slots, &mut values, budgets, start..self.graph.nodes.len());
         values[self.graph.roots[0]].hi.is_nan()
     }
 
@@ -121,14 +120,20 @@ impl Search {
             .collect()
     }
     pub(crate) fn slot_ranges(&self, slot: usize, ids: &[usize]) -> Vec<Range> {
+        let mut ranges = Vec::new();
+        self.fill_ranges(slot, ids, &mut ranges);
+        ranges
+    }
+
+    pub(crate) fn fill_ranges(&self, slot: usize, ids: &[usize], r: &mut Vec<Range>) {
         let rows = &self.candidates[slot];
-        let mut r: Vec<_> = rows[ids[0]].iter().copied().map(Range::point).collect();
+        r.clear();
+        r.extend(rows[ids[0]].iter().copied().map(Range::point));
         for &id in &ids[1..] {
             for (bound, &value) in r.iter_mut().zip(&rows[id]) {
                 *bound = bound.union(Range::point(value));
             }
         }
-        r
     }
 }
 
@@ -149,6 +154,28 @@ impl Graph {
         budgets: &crate::budget::Budgets,
         steps: impl Iterator<Item = usize>,
     ) {
+        self.evaluate_with(values, budgets, steps, |k| {
+            let mut lo = 0.;
+            let mut hi = 0.;
+            for s in slots {
+                lo += s[k].lo;
+                hi += s[k].hi
+            }
+            if lo.is_finite() && hi.is_finite() {
+                Range { lo, hi }
+            } else {
+                slots.iter().fold(Range::point(0.), |a, s| a.add(s[k]))
+            }
+        })
+    }
+
+    pub(crate) fn evaluate_with(
+        &self,
+        values: &mut [Range],
+        budgets: &crate::budget::Budgets,
+        steps: impl Iterator<Item = usize>,
+        read: impl Fn(usize) -> Range,
+    ) {
         for i in steps {
             let node = &self.nodes[i];
             values[i] = match node {
@@ -166,19 +193,7 @@ impl Graph {
                     .map(|&j| values[j])
                     .reduce(Range::union)
                     .unwrap(),
-                Node::Read(k) => {
-                    let mut lo = 0.;
-                    let mut hi = 0.;
-                    for s in slots {
-                        lo += s[*k].lo;
-                        hi += s[*k].hi
-                    }
-                    if lo.is_finite() && hi.is_finite() {
-                        Range { lo, hi }
-                    } else {
-                        slots.iter().fold(Range::point(0.), |a, s| a.add(s[*k]))
-                    }
-                }
+                Node::Read(k) => read(*k),
                 Node::Const(x) => Range::point(*x),
                 Node::Sum(args) => {
                     let mut r = args

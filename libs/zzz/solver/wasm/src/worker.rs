@@ -2,7 +2,7 @@ use crate::{
     Assignment, Build, Node, Search, Update, Work, WorkerInit,
     bounds::{Range, SlotRanges},
     budget::Budgets,
-    cursor::{Cursor, PREFIX_THRESHOLD},
+    cursor::{Batch, Columns, Cursor, PREFIX_THRESHOLD},
     grouped::{Different, GroupWorker},
     product::Products,
     score::Scorer,
@@ -14,7 +14,8 @@ pub struct WorkerState {
     pending: Vec<Work>,
     different: Option<Different>,
     current: Option<Cursor>,
-    ids: [Vec<usize>; 4],
+    columns: Columns,
+    ids: Vec<usize>,
     scorer: Scorer,
     bounds: Vec<Range>,
     budgets: Budgets,
@@ -52,8 +53,9 @@ impl WorkerState {
             )
         };
         Self {
-            ids: std::array::from_fn(|_| vec![0; search.candidates.len()]),
-            scorer: Scorer::new(&search.graph),
+            ids: vec![0; search.candidates.len()],
+            scorer: Scorer::default(),
+            columns: Columns::default(),
             bounds: vec![Range::UNKNOWN; search.graph.nodes.len()],
             budgets: Budgets::new(&search),
             cutoff: search.minimum[0],
@@ -120,16 +122,39 @@ impl WorkerState {
         }
     }
 
-    fn start_cursor(&mut self, work: Work, ranges: SlotRanges, order: Vec<usize>) {
+    fn start_cursor(
+        &mut self,
+        work: Work,
+        ranges: SlotRanges,
+        order: Vec<usize>,
+        count: u64,
+        prepared: Option<Products>,
+    ) {
+        self.columns.pack(&self.search, &work, &ranges, &order);
+        // Reuse the subtree projection only while its ranges still apply.
+        let products = (count > PREFIX_THRESHOLD).then(|| {
+            prepared
+                .unwrap_or_else(|| self.products(&ranges))
+                .prefixes(&self.search, &work, &order)
+        });
         self.current = Some(Cursor::new(
             self.different.clone(),
             work,
-            ranges,
             order,
             &self.search,
-            &mut self.bounds,
-            &self.budgets,
+            &self.bounds,
+            products,
+            std::mem::take(&mut self.columns),
         ));
+    }
+
+    fn products(&self, ranges: &SlotRanges) -> Products {
+        Products::new(
+            &self.search.graph,
+            ranges,
+            &self.bounds,
+            &self.search.minimum,
+        )
     }
 
     /// Probe a candidate while keeping the other slots wide. Split where
@@ -173,7 +198,7 @@ impl WorkerState {
                 update.skipped += old;
                 return probes;
             }
-            ranges[i] = search.slot_ranges(i, ids);
+            search.fill_ranges(i, ids, &mut ranges[i]);
             scratch.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
             for (id, &(rank, _)) in ids.iter_mut().zip(&scratch) {
                 *id = rank
@@ -201,7 +226,19 @@ impl WorkerState {
         });
         if count <= LEAF {
             order.sort_by_key(|&(i, _)| work.slots[i].len() > 1);
-            self.start_cursor(work, ranges, order.into_iter().map(|(i, _)| i).collect());
+            // The final probe may have left a single candidate's bounds.
+            if count > PREFIX_THRESHOLD {
+                self.search
+                    .graph
+                    .bounds(&ranges, &mut self.bounds, &self.budgets);
+            }
+            self.start_cursor(
+                work,
+                ranges,
+                order.into_iter().map(|(i, _)| i).collect(),
+                count,
+                None,
+            );
         } else {
             let slot = order[0].0;
             let size = work.slots[slot].len().div_ceil(4);
@@ -219,20 +256,16 @@ impl WorkerState {
         self.search
             .graph
             .bounds(&ranges, &mut self.bounds, &self.budgets);
-        let count = work.legal_count(self.different.as_ref());
+        let mut count = work.legal_count(self.different.as_ref());
         if count == 0 || !self.search.feasible(&self.bounds, self.cutoff) {
             update.skipped += count;
             return 1;
         }
         // All subtrees now use their final scoring basis, including
         // ordinary groups that were projected after assignment.
+        let mut prepared = None;
         if self.cutoff.is_finite() || self.search.minimum[1..].iter().any(|m| m.is_finite()) {
-            let mut products = Products::new(
-                &self.search.graph,
-                &ranges,
-                &self.bounds,
-                &self.search.minimum,
-            );
+            let mut products = self.products(&ranges);
             if !products.is_empty() {
                 let slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
                 if products
@@ -243,11 +276,18 @@ impl WorkerState {
                     return 1;
                 }
             }
+            prepared = Some(products);
         }
         // JS insertion with NaN depends on traversal order, not a total
         // sort. Keep lexicographic enumeration when the score may be NaN.
         if self.bounds[self.search.graph.roots[0]].hi.is_nan() {
-            self.start_cursor(work, ranges, (0..self.search.candidates.len()).collect());
+            self.start_cursor(
+                work,
+                ranges,
+                (0..self.search.candidates.len()).collect(),
+                count,
+                prepared,
+            );
             return 1;
         }
         if count >= PRIORITIZE
@@ -258,10 +298,17 @@ impl WorkerState {
                 self.different.as_ref(),
             )
         {
-            update.skipped += count - work.legal_count(self.different.as_ref());
+            let remaining = work.legal_count(self.different.as_ref());
+            update.skipped += count - remaining;
+            count = remaining;
             ranges = self.search.ranges(&work);
+            prepared = None;
+            if count < PRIORITIZE {
+                self.search
+                    .graph
+                    .bounds(&ranges, &mut self.bounds, &self.budgets);
+            }
         }
-        let count = work.legal_count(self.different.as_ref());
         if count >= PRIORITIZE {
             return self.split(work, ranges, update);
         }
@@ -288,31 +335,35 @@ impl WorkerState {
         } else {
             order.sort_by_key(|&i| work.slots[i].len() > 1);
         }
-        self.start_cursor(work, ranges, order);
+        self.start_cursor(work, ranges, order, count, prepared);
         1
     }
 
-    fn record(&mut self, lane: usize, value: f64) -> bool {
+    fn record(&mut self, position: usize, value: f64) -> bool {
         let n = self.search.top_n;
         // Unordered scores pass this check too. Compare ties using the
         // original inventory ranks only after the cheap rejection.
         if value < self.cutoff {
             return false;
         }
+        self.current
+            .as_ref()
+            .unwrap()
+            .restore(position, &mut self.ids);
         if let Some(groups) = &self.groups {
-            groups.restore(&mut self.ids[lane]);
+            groups.restore(&mut self.ids);
         }
         let mut rank = self.best.len();
         if rank == n {
             let last = &self.best[n - 1];
-            if last.value == value && last.ids <= self.ids[lane] {
+            if last.value == value && last.ids <= self.ids {
                 return false;
             }
             rank -= 1;
         }
         while rank > 0 {
             let b = &self.best[rank - 1];
-            if b.value < value || (b.value == value && b.ids > self.ids[lane]) {
+            if b.value < value || (b.value == value && b.ids > self.ids) {
                 rank -= 1
             } else {
                 break;
@@ -322,7 +373,7 @@ impl WorkerState {
             rank,
             Build {
                 value,
-                ids: self.ids[lane].clone(),
+                ids: self.ids.clone(),
             },
         );
         self.best.truncate(n);
@@ -374,7 +425,7 @@ impl WorkerState {
                     }
                     self.bounds
                         .resize(self.search.graph.nodes.len(), Range::UNKNOWN);
-                    self.scorer = Scorer::new(&self.search.graph);
+                    self.scorer.invalidate();
                     work
                 } else {
                     break;
@@ -385,46 +436,42 @@ impl WorkerState {
                     continue;
                 }
             }
-            let mut size = 0;
-            while size < 4 && budget > 0 {
+            // Keep the original four-build cutoff window even when a
+            // prefix ends early. Skips cost one step but consume no lanes.
+            let cutoff = self.cutoff;
+            let mut lanes = 4;
+            while lanes > 0 && budget > 0 {
                 let Some(cursor) = &mut self.current else {
                     break;
                 };
-                let skipped = cursor.next(
+                match cursor.next(
                     &self.search,
-                    self.cutoff,
+                    cutoff,
                     &self.budgets,
                     &mut self.bounds,
-                    &mut self.ids[size],
-                );
-                if skipped == 0 {
-                    size += 1
-                } else {
-                    update.skipped += skipped
+                    lanes.min(budget),
+                ) {
+                    Batch::Skip(count) => {
+                        update.skipped += count;
+                        budget -= 1;
+                    }
+                    Batch::Score { first, size } => {
+                        let results = self.scorer.evaluate(&self.search, cursor, first);
+                        update.computed += size as u64;
+                        lanes -= size;
+                        budget -= size;
+                        for (lane, result) in results.into_iter().take(size).enumerate() {
+                            if let Some(value) = result {
+                                self.best_changed |= self.record(first + lane, value)
+                            } else {
+                                update.failed += 1
+                            }
+                        }
+                    }
                 }
-                budget -= 1;
-                if cursor.remaining == 0 {
-                    self.current = None;
-                }
-            }
-            if size == 0 {
-                continue;
-            }
-            // Group-local rows can change between batches. The unused lanes
-            // must also refer to valid rows of the current group.
-            if self.groups.is_some() {
-                for lane in &mut self.ids[size..] {
-                    lane.fill(0)
-                }
-            }
-            let results = self.scorer.evaluate(&self.search, &self.ids);
-
-            update.computed += size as u64;
-            for (lane, result) in results.into_iter().take(size).enumerate() {
-                if let Some(value) = result {
-                    self.best_changed |= self.record(lane, value)
-                } else {
-                    update.failed += 1
+                if self.current.as_ref().unwrap().remaining == 0 {
+                    self.columns = self.current.take().unwrap().columns;
+                    break;
                 }
             }
         }

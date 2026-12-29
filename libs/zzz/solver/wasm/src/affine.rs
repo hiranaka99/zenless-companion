@@ -149,7 +149,49 @@ pub(crate) fn project(search: &mut Search) -> bool {
         graph.nodes.push(node);
     }
     graph.remap_roots(&ids);
+    compact_columns(search);
     true
+}
+
+/// Keep the relative order of surviving columns. Copy down in place only
+/// after all projections have read the original candidate rows.
+fn compact_columns(search: &mut Search) {
+    let width = search.candidates[0][0].len();
+    let mut remap = vec![None; width];
+    for node in &search.graph.nodes {
+        if let Node::Read(key) = node {
+            remap[*key] = Some(0);
+        }
+    }
+    let mut live = Vec::new();
+    for (old, key) in remap.iter_mut().enumerate() {
+        if key.is_some() {
+            *key = Some(live.len());
+            live.push(old);
+        }
+    }
+    if live.len() == width {
+        return;
+    }
+    for node in &mut search.graph.nodes {
+        if let Node::Read(key) = node {
+            *key = remap[*key].unwrap();
+        }
+    }
+    search.set_keys.retain_mut(|key| {
+        if let Some(&Some(new)) = remap.get(*key) {
+            *key = new;
+            true
+        } else {
+            false
+        }
+    });
+    for row in search.candidates.iter_mut().flatten() {
+        for (new, &old) in live.iter().enumerate() {
+            row[new] = row[old];
+        }
+        row.truncate(live.len());
+    }
 }
 
 /// Bound the change in score when a worker distributes multipliers over

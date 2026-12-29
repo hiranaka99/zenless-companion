@@ -60,7 +60,7 @@ impl Search {
             if slot.is_empty() {
                 return true;
             }
-            ranges[i] = self.slot_ranges(i, slot);
+            self.fill_ranges(i, slot, &mut ranges[i]);
             changed |= original != slot.len();
         }
         changed
@@ -86,15 +86,22 @@ impl Search {
         loop {
             let mut ranges = self.ranges(work);
             let folded = self.graph.fold(&ranges);
-            let filtered = self.filter(work, &mut ranges, f64::NEG_INFINITY);
+            let filtered =
+                self.minimum.len() > 1 && self.filter(work, &mut ranges, f64::NEG_INFINITY);
             if work.count() == 0 {
                 return;
             }
             let projected = crate::affine::project(self);
-            let mut values = vec![Range::UNKNOWN; self.graph.nodes.len()];
-            let ranges = self.ranges(work);
-            self.graph.bounds(&ranges, &mut values, &Default::default());
-            let dominated = self.prune_dominated(work, &values, &ranges, None);
+            let dominated = work.slots.iter().any(|slot| slot.len() > self.top_n) && {
+                if projected {
+                    for (i, slot) in work.slots.iter().enumerate() {
+                        self.fill_ranges(i, slot, &mut ranges[i]);
+                    }
+                }
+                let mut values = vec![Range::UNKNOWN; self.graph.nodes.len()];
+                self.graph.bounds(&ranges, &mut values, &Default::default());
+                self.prune_dominated(work, &values, &ranges, None)
+            };
             if !folded && !filtered && !projected && !dominated {
                 break;
             }

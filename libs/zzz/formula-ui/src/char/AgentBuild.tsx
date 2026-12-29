@@ -44,13 +44,15 @@ export function AgentBuild({
           </section>
           <AgentSkills />
         </fieldset>
-        <section className="max-w-3xl [&_svg]:inline-block">
+        <section className="@container/stats [&_svg]:inline-block">
           <SectionHeading className="mb-3">
             {t('characterEditor.stats')}
           </SectionHeading>
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-            {stats}
-          </Suspense>
+          <div className="@max-[56rem]/stats:max-w-3xl">
+            <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+              {stats}
+            </Suspense>
+          </div>
         </section>
       </div>
     </CharacterContext.Provider>

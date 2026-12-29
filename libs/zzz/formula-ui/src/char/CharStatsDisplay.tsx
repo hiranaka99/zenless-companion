@@ -2,7 +2,6 @@ import { useStableValue } from '@zenless-companion/common/react-util'
 import { shallowCompareObj } from '@zenless-companion/common/util'
 import type { Read, Tag } from '@zenless-companion/game-opt/engine'
 import {
-  FieldDisplayList,
   MultiTagFieldDisplay,
   TagFieldDisplay,
 } from '@zenless-companion/game-opt/sheet-ui'
@@ -89,15 +88,13 @@ export function CharStatsDisplay({
   return (
     <div>
       <StatHighlightRules />
-      <FieldDisplayList>
-        <OptFormulaSections
-          statRows={statRows}
-          otherRows={otherRows}
-          categorySections={catalog.categorySections}
-          collapse={collapse}
-          renderRow={renderRow}
-        />
-      </FieldDisplayList>
+      <OptFormulaSections
+        statRows={statRows}
+        otherRows={otherRows}
+        categorySections={catalog.categorySections}
+        collapse={collapse}
+        renderRow={renderRow}
+      />
     </div>
   )
 }

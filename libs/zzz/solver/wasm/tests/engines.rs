@@ -1,6 +1,6 @@
 mod common;
 
-use zzz_search::{Build, CoordinatorState, Graph, Node, Search};
+use zzz_search::{Build, CoordinatorState, Graph, Node, Search, WorkerState};
 
 fn search(engines: Vec<Vec<f64>>, discs: Vec<Vec<f64>>, nodes: Vec<Node>) -> Search {
     let mut candidates = vec![engines, discs];

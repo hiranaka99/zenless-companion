@@ -246,7 +246,13 @@ fn unordered_scores_retain_inventory_insertion_order_across_worker_counts() {
 fn raised_cutoff_also_discards_an_undispatched_unrestricted_partition() {
     let mut input = peak(8);
     input.candidates.truncate(1);
-    input.graph.roots = vec![0];
+    // A cap keeps preparation from proving a strict gain, leaving
+    // the queued choices for the live cutoff to reject.
+    input
+        .graph
+        .nodes
+        .extend([Node::Const(7.), Node::Min(vec![0, 6])]);
+    input.graph.roots = vec![7];
     input.top_n = 1;
     let mut state = CoordinatorState::prepare(input).unwrap();
     state.set_workers(2);

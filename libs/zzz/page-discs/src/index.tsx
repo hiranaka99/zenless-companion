@@ -147,7 +147,7 @@ function DiscViews() {
               <Button
                 variant="ghost"
                 onClick={onShowDup}
-                className="pointer-coarse:h-11"
+                className="max-md:h-11 pointer-coarse:h-11"
               >
                 {t('duplicates')}
               </Button>
@@ -158,14 +158,14 @@ function DiscViews() {
                   setSelecting(!selecting)
                   setSelected(noDiscs)
                 }}
-                className="pointer-coarse:h-11"
+                className="max-md:h-11 pointer-coarse:h-11"
               >
                 {t('selection.start')}
               </Button>
               <Button
                 disabled={locked}
                 onClick={onAddNew}
-                className="pointer-coarse:h-11"
+                className="max-md:h-11 pointer-coarse:h-11"
               >
                 {t('addDisc')}
               </Button>
@@ -184,7 +184,7 @@ function DiscViews() {
               key={to}
               asChild
               variant={active ? 'secondary' : 'ghost'}
-              className="pointer-coarse:h-11"
+              className="max-md:h-11 pointer-coarse:h-11"
             >
               <Link
                 to={to}

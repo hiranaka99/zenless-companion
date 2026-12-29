@@ -12,7 +12,7 @@ import {
 } from '../index'
 import { deleteData, replaceWith } from '../slotCopy'
 import { previewZOOD } from '../upload'
-import { stopClock } from '../uploadTestUtils'
+import { stopClock, upload } from '../uploadTestUtils'
 
 import { loadLiveImport } from './storage'
 
@@ -1810,6 +1810,72 @@ it('keeps verified locks separate from file defaults until copy identity is lost
   ])
   expect(current.liveImport.gameId(id)).toBeUndefined()
   expect(current.discReviews.liveFlags(id)).toBeUndefined()
+  const reconnect = { ...snapshot, runId: 'run-2', discs: [snapshot.discs[1]] }
+  expect(current.liveImport.apply(reconnect)).toBe('applied')
+  expect(current.discs.keys).toEqual([id])
+  expect(current.liveImport.gameId(id)).toBe(snapshot.discs[1].id)
+  expect(current.discReviews.liveFlags(id)).toBeUndefined()
+  expect(current.discReviews.get().rows).toMatchObject([
+    { id, source: 'ambiguous' },
+  ])
+  expect(current.liveImport.apply(reconnect)).toBe('duplicate')
+})
+
+it('reconciles an older ownerless upload in a mirror without inferring the wearer or a drop', async () => {
+  const { db } = setup()
+  await approveMirror(db, {
+    ...snapshot,
+    discs: [{ ...disc, location: 'Anby', lock: true }, snapshot.discs[1]],
+  })
+  const { id: _, ...ownerless } = disc
+  const { importedDatabase } = previewZOOD(
+    db,
+    upload({ discs: [ownerless] }, 'Scanner'),
+    false,
+    false
+  )
+  expect(await replaceWith(db, importedDatabase)).toBe(true)
+  const current = new ZzzDatabase(1, importedDatabase.storage)
+  const [id] = current.discs.keys
+  expect(current.discs.get(id)?.location).toBe('')
+  expect(current.chars.get('Anby')?.equippedDiscs[6]).toBeFalsy()
+  expect(current.liveImport.apply({ ...snapshot, seq: 2, discs: [disc] })).toBe(
+    'applied'
+  )
+  expect(current.discs.keys).toEqual([id])
+  expect(current.discReviews.get().rows).toMatchObject([
+    { id, source: 'ambiguous' },
+  ])
+  expect(current.discReviews.liveFlags(id)).toBeUndefined()
+})
+
+it('repairs just the lost game link on a same-sequence reconnect without replaying its lock', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const known = { ...snapshot, discs: [{ ...disc, lock: true }] }
+  approve(db, 'auto', known)
+  const copy = db.discs.values[0]
+  db.discs.new(db.discs.deCache(copy))
+  const { importedDatabase } = previewZOOD(
+    db,
+    upload(
+      {
+        discs: [{ ...db.discs.deCache(copy), lock: false }],
+      },
+      'ZZZ-Fetcher'
+    ),
+    false,
+    false
+  )
+  expect(await replaceWith(db, importedDatabase)).toBe(true)
+  const current = new ZzzDatabase(1, importedDatabase.storage)
+  const [id] = current.discs.keys
+  expect(current.liveImport.gameId(id)).toBeUndefined()
+  expect(current.liveImport.apply(known)).toBe('applied')
+  const reloaded = new ZzzDatabase(1, current.storage)
+  expect(reloaded.liveImport.gameId(id)).toBe(disc.id)
+  expect(reloaded.discReviews.liveFlags(id)).toBeUndefined()
+  expect(reloaded.discs.get(id)?.lock).toBe(false)
+  expect(reloaded.liveImport.apply(known)).toBe('duplicate')
 })
 
 it('reopens only the enhanced live copy and preserves its lock across review and reload', () => {

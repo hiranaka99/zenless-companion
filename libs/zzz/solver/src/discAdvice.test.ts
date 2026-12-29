@@ -80,7 +80,7 @@ test('only sufficient evidence can request a lock, and confirmation leaves the e
 test('counts one pending lock across wearers and keeps only unfinished leveling after confirmation', () => {
   const eligible = watches.map((watch) => ({
     ...watch,
-    lockReason: 'rule' as const,
+    rules: [{ ...futureRule, starting: 0, agent: watch.agent }],
   }))
   const actions = (level: number, lock?: boolean) =>
     pendingDiscActions(
@@ -252,7 +252,12 @@ test('Custom explains near misses without assigning a probability to unknown odd
   expect(possible.primary.belowCutoff).toBeUndefined()
   expect(possible.primary.comparison.upgrade).not.toHaveProperty('chance')
   expect(
-    getDiscAdvice(piece, [{ ...unknown, lockReason: 'rule' }], false, 'strict')
+    getDiscAdvice(
+      piece,
+      [{ ...unknown, rules: [{ ...futureRule, starting: 0 }] }],
+      false,
+      'strict'
+    )
   ).toMatchObject({
     pendingLock: true,
     primary: { lockReason: 'rule' },

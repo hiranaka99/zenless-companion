@@ -705,7 +705,7 @@ it('pauses capture for matching copies and upgrades only the chosen one without 
   await nextCapture()
   expect(database.discReviews.get()).toEqual(before)
   expect(screen.queryByRole('button', { name: 'Update disc' })).toBeNull()
-  fireEvent.click(button('Choose a saved copy'))
+  fireEvent.click(button('Choose a disc from Inventory'))
   fireEvent.click(screen.getByRole('menuitem', { name: /Anby/ }))
   const preview = screen.getByRole('heading', { name: 'Disc preview' })
   expect(preview.closest('section')?.textContent).toContain('Anby')

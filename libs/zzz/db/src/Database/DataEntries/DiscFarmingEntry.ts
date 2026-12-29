@@ -55,6 +55,17 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       initial
     )
   }
+  get isEmpty() {
+    const { combinationLimit, manual, rules, ignoredGoals, strictness } =
+      this.data
+    return (
+      combinationLimit === defaultCombinationLimit &&
+      !manual.length &&
+      !rules.length &&
+      !ignoredGoals.length &&
+      strictness === 'balanced'
+    )
+  }
   /** Manual priority first. A matching Plan goal supplies the comparison
    * until it is archived or the player opts out of watching it. */
   get watches() {

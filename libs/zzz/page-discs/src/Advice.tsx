@@ -5,6 +5,7 @@ import type {
   LockStrictness,
 } from '@zenless-companion/zzz/db'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import {
@@ -33,6 +34,17 @@ const Combination = lazy(() =>
 const Leveling = lazy(() =>
   import('./Leveling.js').then(({ Leveling }) => ({ default: Leveling }))
 )
+
+function AdviceLoading() {
+  const { t } = useTranslation('disc')
+  return (
+    <div role="status" className="space-y-2 py-1">
+      <span className="sr-only">{t('advice.working')}</span>
+      <Skeleton className="h-4 w-2/3" />
+      <Skeleton className="h-4 w-1/2" />
+    </div>
+  )
+}
 
 export function Advice({
   disc,
@@ -96,7 +108,7 @@ export function Advice({
           ({ agent, comparison }) =>
             (comparison.status === 'done' ||
               comparison.status === 'reserved') && (
-              <Suspense key={agent} fallback={null}>
+              <Suspense key={agent} fallback={<AdviceLoading />}>
                 <Combination
                   references={references}
                   row={row}
@@ -165,13 +177,13 @@ function CompareLevels({
       <button
         type="button"
         aria-expanded={open}
-        className="text-primary underline pointer-coarse:min-h-11"
+        className="text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
         onClick={() => setOpen(!open)}
       >
         {t('leveling.compare', { name: t(`charNames_gen:${agent}`) })}
       </button>
       {open && (
-        <Suspense fallback={<p>{t('advice.working')}</p>}>
+        <Suspense fallback={<AdviceLoading />}>
           <Leveling row={row} work={work} note={seen?.note} />
         </Suspense>
       )}
@@ -212,7 +224,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
         ))}
       {check.rules.some((result) => !result.matched) && (
         <details>
-          <summary className="cursor-pointer text-foreground pointer-coarse:py-3">
+          <summary className="cursor-pointer text-foreground max-md:py-3 pointer-coarse:py-3">
             {t('rules.unmetTitle')}
           </summary>
           {check.rules
@@ -236,7 +248,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
       )}
       {comparison.status === 'done' ? (
         work?.target && (
-          <Suspense fallback={<p>{t('advice.working')}</p>}>
+          <Suspense fallback={<AdviceLoading />}>
             <Outcome
               target={work.target}
               upgrade={comparison.upgrade}
@@ -253,7 +265,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
           {comparison.status === 'failed' && work && (
             <button
               type="button"
-              className="text-primary underline pointer-coarse:min-h-11"
+              className="text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
               onClick={work.retry}
             >
               {t('advice.retry', { name })}
@@ -265,7 +277,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
         <p>
           {t('farming.rolls.noDiscs')}{' '}
           <Link
-            className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+            className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
             to={`/characters/${agent}`}
           >
             {t('advice.setup', { name })}

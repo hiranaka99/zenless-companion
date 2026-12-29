@@ -12,6 +12,7 @@ import {
   lockPresets,
 } from '@zenless-companion/zzz/solver/disc-advice'
 import { useDiscAdvice } from '@zenless-companion/zzz/ui/disc-advice'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { type ReactNode, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -37,7 +38,7 @@ export function LockPreferences() {
           ref={button}
           variant="outline"
           aria-expanded={editing}
-          className="pointer-coarse:h-11"
+          className="max-md:h-11 pointer-coarse:h-11"
           onClick={() => setEditing(!editing)}
         >
           {t('strictness.edit')}
@@ -134,7 +135,7 @@ function Editor({
                 min={1}
                 max={100}
                 required
-                className="pointer-coarse:h-11"
+                className="max-md:h-11 pointer-coarse:h-11"
                 value={chance}
                 onChange={(event) => setChance(event.target.value)}
               />
@@ -147,7 +148,7 @@ function Editor({
                 min={0}
                 max={4}
                 required
-                className="pointer-coarse:h-11"
+                className="max-md:h-11 pointer-coarse:h-11"
                 value={useful}
                 onChange={(event) => setUseful(event.target.value)}
               />
@@ -173,8 +174,9 @@ function Editor({
         <p className="text-muted-foreground">{t('strictness.odds')}</p>
         <div className="flex flex-wrap gap-2">
           <Button
+            variant="outline"
             disabled={!draft}
-            className="pointer-coarse:h-11"
+            className="max-md:h-11 pointer-coarse:h-11"
             onClick={() => {
               database.discFarming.set({ strictness: draft })
               close()
@@ -184,7 +186,7 @@ function Editor({
           </Button>
           <Button
             variant="ghost"
-            className="pointer-coarse:h-11"
+            className="max-md:h-11 pointer-coarse:h-11"
             onClick={close}
           >
             {t('strictness.cancel')}
@@ -242,7 +244,7 @@ export function CopyPreview({
                 {t('slotName', { slotKey: copy.slotKey })} ·{' '}
                 {t('review.stats', { rank: copy.rarity, level: copy.level })} ·{' '}
                 {t('duplicateCopy', {
-                  number: item.id.replace(/^zzz_disc_/, ''),
+                  number: gearCopyNumber(item.id),
                 })}
               </option>
             )

@@ -10,6 +10,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@zenless-companion/zzz/kit/dialog'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   type DiscAdviceSetup,
   useDiscComparisons,
@@ -73,7 +74,16 @@ export function PinProvider({
             <DialogDescription>
               {t(pin.maximum ? 'combinations.hint' : 'pin.hint')}
             </DialogDescription>
-            <Suspense fallback={<p role="status">{t('pin.running')}</p>}>
+            <Suspense
+              fallback={
+                <div role="status" className="space-y-3">
+                  <span className="sr-only">{t('pin.running')}</span>
+                  <Skeleton className="h-5 w-2/3" />
+                  <Skeleton className="h-5 w-1/2" />
+                  <Skeleton className="h-24 w-full" />
+                </div>
+              }
+            >
               <CurrentPin {...pin} />
             </Suspense>
             <DialogClose asChild>
@@ -107,7 +117,7 @@ export function TryInOptimize({
   return (
     <button
       type="button"
-      className="text-primary underline pointer-coarse:min-h-11"
+      className="text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
       onClick={(event) =>
         open({ row, maximum, setup: work.setup, trigger: event.currentTarget })
       }

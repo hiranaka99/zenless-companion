@@ -6,7 +6,6 @@ export {
 } from './buildSolver'
 export type { TargetFrame } from './config'
 export {
-  balancedChance,
   type DiscAdvice,
   getDiscAdvice,
   type SubstatAdvice,

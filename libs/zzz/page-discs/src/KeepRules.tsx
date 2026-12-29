@@ -54,7 +54,7 @@ export function KeepRules({
           ref={add}
           variant="outline"
           aria-disabled={!!editing}
-          className="pointer-coarse:h-11 aria-disabled:opacity-50"
+          className="max-md:h-11 pointer-coarse:h-11 aria-disabled:opacity-50"
           aria-expanded={!!editing && !editing.name}
           onClick={() =>
             !editing &&
@@ -78,7 +78,7 @@ export function KeepRules({
       {rules.map((rule) => (
         <div key={rule.name} className="flex flex-wrap items-start gap-2">
           <div className="min-w-0 flex-1 basis-52 wrap-anywhere">
-            <label className="flex min-h-9 items-center gap-2 font-semibold pointer-coarse:min-h-11">
+            <label className="flex min-h-9 items-center gap-2 font-semibold max-md:min-h-11 pointer-coarse:min-h-11">
               <input
                 type="checkbox"
                 className="size-4 shrink-0 accent-primary"
@@ -100,7 +100,7 @@ export function KeepRules({
           </div>
           <Button
             variant="ghost"
-            className="pointer-coarse:h-11"
+            className="max-md:h-11 pointer-coarse:h-11"
             disabled={!!editing}
             aria-label={t('rules.editNamed', { name: rule.name })}
             onClick={() => edit(rule)}
@@ -165,7 +165,7 @@ function RuleEditor({
             ref={nameInput}
             value={draft.name}
             required
-            className="pointer-coarse:h-11"
+            className="max-md:h-11 pointer-coarse:h-11"
             onChange={(event) => patch({ name: event.target.value })}
           />
         </label>
@@ -207,7 +207,7 @@ function RuleEditor({
               <Button
                 key={key}
                 variant="outline"
-                className="pointer-coarse:h-11"
+                className="max-md:h-11 pointer-coarse:h-11"
                 aria-label={t('rules.removeSet', { set })}
                 onClick={() => patch({ sets: toggle(draft.sets, key) })}
               >
@@ -278,7 +278,7 @@ function RuleEditor({
               type="number"
               min={0}
               max={maxStartingLines}
-              className="pointer-coarse:h-11"
+              className="max-md:h-11 pointer-coarse:h-11"
               value={Number.isNaN(draft.starting) ? '' : draft.starting}
               onChange={(event) =>
                 patch({ starting: event.target.valueAsNumber })
@@ -292,7 +292,7 @@ function RuleEditor({
               type="number"
               min={1}
               max={100}
-              className="pointer-coarse:h-11"
+              className="max-md:h-11 pointer-coarse:h-11"
               value={draft.chance ?? ''}
               onChange={(event) =>
                 patch({
@@ -313,7 +313,8 @@ function RuleEditor({
         )}
         <div className="flex flex-wrap gap-2">
           <Button
-            className="pointer-coarse:h-11"
+            variant="outline"
+            className="max-md:h-11 pointer-coarse:h-11"
             disabled={!!issue}
             onClick={() => {
               change(original, draft)
@@ -323,7 +324,7 @@ function RuleEditor({
             {t('rules.save')}
           </Button>
           <Button
-            className="pointer-coarse:h-11"
+            className="max-md:h-11 pointer-coarse:h-11"
             variant="ghost"
             onClick={close}
           >
@@ -331,7 +332,7 @@ function RuleEditor({
           </Button>
           {original.name && (
             <Button
-              className="text-destructive pointer-coarse:h-11"
+              className="text-destructive max-md:h-11 pointer-coarse:h-11"
               variant="ghost"
               onClick={() => {
                 change(original)
@@ -389,7 +390,7 @@ function Choices<T extends string>({
         {options.map((key) => (
           <label
             key={key}
-            className="flex min-h-9 cursor-pointer items-center gap-2 pointer-coarse:min-h-11"
+            className="flex min-h-9 cursor-pointer items-center gap-2 max-md:min-h-11 pointer-coarse:min-h-11"
           >
             <input
               className="size-4 accent-primary"

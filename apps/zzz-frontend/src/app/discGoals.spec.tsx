@@ -133,6 +133,16 @@ it('separates a reached minimum from improvement and drops a late result when th
     /25% chance to beat equipped gear.*Goal odds 100%/
   )
   expect(row.textContent).not.toContain('Lock')
+  expect(row.textContent).toContain('current level falls outside')
+  act(() => {
+    db.optimizationGoals.put({
+      ...saved,
+      filters: { ...saved.filters, levelLow: 0, levelHigh: 12 },
+    })
+  })
+  await within(row).findByText(/maximum level falls outside/)
+  expect(row.textContent).toContain('Goal odds 0%')
+  expect(row.textContent).not.toContain('current level falls outside')
   const keep = within(row).getByRole('button', { name: 'Keep' })
   act(() => keep.focus())
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -202,7 +212,12 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   })
   db.optimizationGoals.put({
     ...goalSetup(db, 'Soukaku', 'Ellen'),
-    filters: { ...initialOptConfig(), allowRainbow: true, useEquipped: true },
+    filters: {
+      ...initialOptConfig(),
+      allowRainbow: true,
+      useEquipped: true,
+      levelLow: 0,
+    },
     minimum: 1,
   })
   db.teams.setTargetHits('Ellen', [])
@@ -272,6 +287,7 @@ it('opens a localized hunt directly and checks a different set and slot against 
   db.optimizationGoals.put(saved)
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'farming.goal', 'Tracked goal')
+  translations.addResource('en', 'disc', 'farming.filters', 'Filter the guide')
   translations.addResource(
     'en',
     'disc',
@@ -286,10 +302,14 @@ it('opens a localized hunt directly and checks a different set and slot against 
     translations,
     width: 320,
   })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Filter the guide' })
+  )
   const filter = await screen.findByRole<HTMLSelectElement>('combobox', {
     name: 'Tracked goal',
   })
   expect(filter.selectedOptions[0].textContent).toBe('Anby')
+  fireEvent.click(screen.getByRole('button', { name: 'Show guide' }))
   expect(screen.getByText('Plan example for Anby · Astral Voice')).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Anby' })).toBeTruthy()
   act(() => {

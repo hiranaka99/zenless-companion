@@ -9,6 +9,8 @@ import {
 } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
+import PageHome from '@zenless-companion/zzz/page-home'
+import { Route, Routes } from 'react-router-dom'
 import { vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { i18n, renderPage } from './characterTestUtils'
@@ -250,4 +252,71 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   await dialog.findByText(/Best eligible roll with this gear/)
   expect(dialog.getByText('From Billy')).toBeTruthy()
   expect(db.discs.get(pin)?.level).toBe(12)
+})
+
+it('keeps both manual checks across Review, Account and Farming only for the same equipment and setup', async () => {
+  const { db, pin, config } = inventory()
+  db.discFarming.set({ combinationLimit: 0 })
+  const { router } = renderPage(db, {
+    route: '/discs?view=review',
+    element: (
+      <Routes>
+        <Route path="/discs" element={<PageDiscs />} />
+        <Route path="/" element={<PageHome />} />
+      </Routes>
+    ),
+  })
+  for (const article of await screen.findAllByRole('article')) {
+    const row = within(article)
+    fireEvent.click(
+      await row.findByRole('button', { name: 'Check combinations for Anby' })
+    )
+    await row.findByText(/With other gear now/)
+  }
+  expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
+  await act(() => router.navigate('/'))
+  await screen.findByRole('link', { name: '2 to lock' })
+  fireEvent.click(screen.getByRole('link', { name: 'Open Farming' }))
+  await waitFor(() =>
+    expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
+  )
+  act(() => db.optConfigs.set(config, { useEquipped: false }))
+  expect(screen.queryByText(/With other gear now/)).toBeNull()
+  act(() => db.optConfigs.set(config, { useEquipped: true }))
+  const copy = db.discs.get(pin)!
+  act(() => {
+    db.discs.remove(pin)
+    db.discs.set(pin, copy)
+    db.discReviews.select([pin])
+  })
+  await screen.findAllByRole('button', { name: 'Check combinations for Anby' })
+  expect(screen.queryByText(/With other gear now/)).toBeNull()
+})
+
+it('keeps focus in the assessment queue when a check turns a copy into a Lock', async () => {
+  const { db } = inventory()
+  db.discFarming.set({ combinationLimit: 0 })
+  renderPage(db, {
+    route: '/discs?view=review&filter=assess',
+    element: <PageDiscs />,
+  })
+  const [check] = await screen.findAllByRole('button', {
+    name: 'Check combinations for Anby',
+  })
+  act(() => check.focus())
+  fireEvent.click(check)
+  await screen.findByText(/With other gear now/)
+  expect(document.activeElement).toBe(check)
+  act(() => screen.getByRole('combobox', { name: 'Show discs' }).focus())
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  // Manual work ends at completion. A changed eligibility rule invalidates
+  // its evidence and cannot quietly restart a Search at a work limit of zero.
+  act(() => db.charMeta.set('Billy', { keepGear: true }))
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('button', {
+        name: 'Check combinations for Anby',
+      })
+    ).toHaveLength(2)
+  )
 })

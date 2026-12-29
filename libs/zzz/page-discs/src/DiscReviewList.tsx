@@ -15,6 +15,7 @@ import {
   useDisc,
   useLiveImportStatus,
 } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Select,
@@ -34,7 +35,8 @@ import {
   useDiscAdvice,
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
-import { type ReactNode, useMemo } from 'react'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
+import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
@@ -115,6 +117,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
       ? undefined
       : rows.find((row) => database.discReviews.copyKey(row) === copy)
   const filter = filters.find((key) => key === params.get('filter')) ?? 'all'
+  const [focused, setFocused] = useState<string>()
   const action = discActions.find((key) => key === filter)
   function setFilter(value: string) {
     const next = new URLSearchParams(params)
@@ -163,6 +166,9 @@ function DiscReviewList({ farming }: { farming: boolean }) {
     ? [selected]
     : rows.filter((row) => {
         if (filter === 'all' || filter === row.decision) return true
+        // A late result can change this action while the player is still
+        // using the row. Keep its controls mounted until focus leaves.
+        if (action && focused === database.discReviews.copyKey(row)) return true
         if (row.decision) return false
         if (!action) return filter === 'pending' || filter === row.source
         const disc = database.discs.get(row.id)
@@ -179,7 +185,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
             !farming && (
               <Link
                 to="/discs?view=farming"
-                className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+                className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
               >
                 {t('advice.choose')}
               </Link>
@@ -189,7 +195,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
         </div>
         {selected ? (
           <Link
-            className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+            className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
             to="/discs?view=review"
           >
             {t('queue.back')}
@@ -198,13 +204,17 @@ function DiscReviewList({ farming }: { farming: boolean }) {
           <Select value={filter} onValueChange={setFilter}>
             <SelectTrigger
               aria-label={t('review.filter')}
-              className="pointer-coarse:h-11"
+              className="max-md:min-h-11 pointer-coarse:min-h-11"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {filters.map((key) => (
-                <SelectItem key={key} value={key}>
+                <SelectItem
+                  key={key}
+                  value={key}
+                  className="max-md:min-h-11 pointer-coarse:min-h-11"
+                >
                   {t(`review.${key}`)}
                 </SelectItem>
               ))}
@@ -218,6 +228,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
             key={database.discReviews.copyKey(row)}
             row={row}
             references={references}
+            setFocused={setFocused}
           />
         ))
       ) : (
@@ -230,13 +241,15 @@ function DiscReviewList({ farming }: { farming: boolean }) {
 function ReviewRow({
   row,
   references,
+  setFocused,
 }: {
+  setFocused: (key?: string) => void
   row: DiscReview
   references: ReadonlyMap<string, string[]>
 }) {
   const saved = references.get(row.id)
   const { database } = useDatabaseContext()
-  const { t } = useTranslation([
+  const { t, i18n } = useTranslation([
     'disc',
     'discNames_gen',
     'charNames_gen',
@@ -248,9 +261,13 @@ function ReviewRow({
   const { setKey, slotKey, rarity, level, location, mainStatKey } = disc
   const set = t(`discNames_gen:${setKey}`)
   const slot = t('slotName', { slotKey })
-  const copy = t('duplicateCopy', { number: id.replace(/^zzz_disc_/, '') })
+  const copy = t('duplicateCopy', { number: gearCopyNumber(id) })
   return (
     <article
+      onFocus={() => setFocused(database.discReviews.copyKey(row))}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused()
+      }}
       aria-label={`${set} · ${slot} · ${copy}`}
       className="grid gap-3 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
     >
@@ -288,7 +305,8 @@ function ReviewRow({
           <Advice disc={disc} row={row} references={references} />
           {saved && (
             <p>
-              {t('review.saved')} · {saved.join(', ')}
+              {t('review.saved')} ·{' '}
+              {getListFormat(i18n.language, { type: 'unit' }).format(saved)}
             </p>
           )}
         </div>

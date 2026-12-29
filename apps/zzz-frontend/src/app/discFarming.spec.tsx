@@ -154,15 +154,22 @@ it('filters both sets of a stage on a phone without an import and resets the gui
     element: <PageDiscs />,
     width: 320,
   })
-  await screen.findByRole('combobox', { name: 'Stage' })
+  const open = await screen.findByRole('button', { name: 'Guide filters' })
+  expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull()
+  function showFilters() {
+    fireEvent.click(open)
+    return within(screen.getByRole('dialog', { name: 'Guide filters' }))
+  }
   const choose = (name: string, option: string) => {
-    const field = screen.getByRole('combobox', { name })
+    const sheet = showFilters()
+    const field = sheet.getByRole('combobox', { name })
     const { value } = within(field).getByRole<HTMLOptionElement>('option', {
       name: option,
     })
     act(() => field.focus())
     fireEvent.change(field, { target: { value } })
     expect(document.activeElement).toBe(field)
+    fireEvent.click(sheet.getByRole('button', { name: 'Show guide' }))
   }
   const profile = (name: string) => screen.queryByRole('region', { name })
   choose('Stage', 'Sharp Fang and Blunt Axe')
@@ -184,7 +191,8 @@ it('filters both sets of a stage on a phone without an import and resets the gui
   expect(
     screen.getByText('No recommendations match these filters.')
   ).toBeTruthy()
-  fireEvent.click(button('Reset filters'))
+  fireEvent.click(showFilters().getByRole('button', { name: 'Reset filters' }))
+  fireEvent.click(button('Show guide'))
   expect(router.state.location.search).toBe('?view=farming')
   expect(profile('Ellen')?.textContent).toContain('Slot 4')
   expect(profile('Grace')).toBeTruthy()

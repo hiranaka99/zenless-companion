@@ -84,7 +84,7 @@
     "scanFailed": "Could not scan the screenshot. Try again.",
     "scan": {
       "title": "Scan a screenshot",
-      "chooseCopy": "Choose a saved copy",
+      "chooseCopy": "Choose a disc from Inventory",
       "ambiguous": "Several copies match this scan. Choose one to update or add the disc as a new copy.",
       "start": "Capture screen",
       "stop": "Stop capture",
@@ -228,6 +228,8 @@
     "swap": "Equipped {{current}} → Swap now {{value}}",
     "lostSet": "This Swap loses the {{set}} {{bonus}} bonus.",
     "sets": "The Swap leaves a required set incomplete.",
+    "level": "The disc’s current level falls outside the goal’s level range.",
+    "maximumLevel": "The disc’s maximum level falls outside the goal’s level range.",
     "main": "A main stat falls outside the Search filters.",
     "limits": "The Swap misses a stat limit.",
     "engine": "The equipped W-Engine doesn’t meet the Search requirements.",
@@ -381,6 +383,8 @@
     "removeManual": "Remove manual watch for {{name}}"
   },
   "farming": {
+    "filters": "Guide filters",
+    "showGuide": "Show guide",
     "views": "Drive Disc views",
     "inventory": "Inventory",
     "title": "Farming",

@@ -95,6 +95,7 @@ export function Outcome({
           ) : (
             upgrade.blocked === 'limits' && <p>{t('advice.noEligible')}</p>
           )}
+          {upgrade.blocked === 'level' && <p>{t('advice.maximumLevel')}</p>}
           {upgrade.goalChance !== undefined && (
             <p>
               {t('goalWatch.chance', {

@@ -1,11 +1,13 @@
-import {
-  type CharacterKey,
-  type DiscSubStatKey,
-  discSlotToMainStatKeys,
+import type {
+  CharacterKey,
+  DiscSubStatKey,
 } from '@zenless-companion/zzz/consts'
 import type { DiscRule, LockStrictness } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
-import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
+import {
+  getRecommendedDiscs,
+  recommendedMainStats,
+} from '@zenless-companion/zzz/stats/recommended-discs'
 
 import { isBetter } from './discRolls'
 import type { DiscComparison, DiscUpgrade } from './goalUpgrades'
@@ -16,8 +18,6 @@ export const lockPresets = {
   balanced: { chance: 50, useful: 1, otherSets: false },
   strict: { chance: 75, useful: 2, otherSets: false },
 } as const
-
-export const balancedChance = lockPresets.balanced.chance / 100
 
 export type { DiscComparison } from './goalUpgrades'
 
@@ -46,8 +46,6 @@ export type WatchEvidence = {
   comparison?: DiscComparison
   /** Current score only when eligible now. A projected roll is never a current score. */
   combination?: 'incomplete' | { value?: number; projection?: DiscUpgrade }
-  /** A manual keep rule is independent of the measured Swap. */
-  lockReason?: 'rule'
   rules?: readonly DiscRule[]
 }
 
@@ -127,7 +125,6 @@ export function getDiscAdvice(
       agent,
       trial,
       comparison = { status: 'unavailable' },
-      lockReason: reason,
       combination,
       rules: savedRules = [],
     }) => {
@@ -150,14 +147,10 @@ export function getDiscAdvice(
         return undefined
       }
       const lockReason =
-        reason ??
         measuredGain() ??
         (rules.some((result) => result.matched) ? 'rule' : undefined)
       const picks = getRecommendedDiscs(agent)
-      const mains =
-        slotKey === '1' || slotKey === '2' || slotKey === '3'
-          ? discSlotToMainStatKeys[slotKey]
-          : picks[`slot${slotKey}`]
+      const { stats: mains } = recommendedMainStats(picks, slotKey)
       const fits = picks.sets.includes(setKey) && mains.includes(mainStatKey)
       const useful =
         trial.status === 'done' || trial.status === 'partial'

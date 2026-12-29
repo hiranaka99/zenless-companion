@@ -8,9 +8,11 @@ import {
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { targetUnit } from '@zenless-companion/zzz/formula-ui'
 import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useCombination } from '@zenless-companion/zzz/page-optimize/combinations'
 import type { DiscUpgrade } from '@zenless-companion/zzz/solver'
 import { useDiscComparisons } from '@zenless-companion/zzz/ui/disc-advice'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { useTranslation } from 'react-i18next'
 import { TryInOptimize } from './DiscPin'
 
@@ -27,7 +29,7 @@ export function Combination({
   agent: CharacterKey
   lostSet?: DiscUpgrade['swap']['lostSet']
 }) {
-  const { t } = useTranslation([
+  const { t, i18n } = useTranslation([
     'disc',
     'charNames_gen',
     'discNames_gen',
@@ -60,7 +62,7 @@ export function Combination({
       <div className="flex flex-wrap items-center gap-x-3">
         <button
           type="button"
-          className="text-primary underline pointer-coarse:min-h-11"
+          className="text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
           onClick={toggle}
         >
           {t(
@@ -125,13 +127,13 @@ export function Combination({
                       t('slotName', { slotKey: incoming.slotKey }),
                       t(`discNames_gen:${incoming.setKey}`),
                       t('duplicateCopy', {
-                        number: incoming.id.replace(/^zzz_disc_/, ''),
+                        number: gearCopyNumber(incoming.id),
                       }),
                     ].join(' · ')
                   : [
                       t(`wengineNames_gen:${incoming.key}`),
                       t('duplicateCopy', {
-                        number: incoming.id.replace(/^zzz_wengine_/, ''),
+                        number: gearCopyNumber(incoming.id),
                       }),
                     ].join(' · ')}
                 {' · '}
@@ -143,7 +145,10 @@ export function Combination({
                 {!!refs.length && (
                   <>
                     {' '}
-                    · {t('review.saved')} · {refs.join(', ')}
+                    · {t('review.saved')} ·{' '}
+                    {getListFormat(i18n.language, { type: 'unit' }).format(
+                      refs
+                    )}
                   </>
                 )}
               </p>

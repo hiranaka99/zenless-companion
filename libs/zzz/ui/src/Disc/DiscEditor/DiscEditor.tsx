@@ -16,6 +16,7 @@ import {
   validateDiscWithErrors,
 } from '@zenless-companion/zzz/schema'
 import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
 import {
   LockIcon,
@@ -198,7 +199,7 @@ export function DiscEditorBody({
       ? t('editor.equippedBy', { owner: t(`charNames_gen:${copy.location}`) })
       : t('editor.inInventory')
   const copyLabel = (copy: ICachedDisc) =>
-    t('duplicateCopy', { number: copy.id.replace(/^zzz_disc_/, '') })
+    t('duplicateCopy', { number: gearCopyNumber(copy.id) })
 
   const { rarity = 'S', level = 0, slotKey } = disc
   const allowUpload = !!onShowForUpload

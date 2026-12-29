@@ -218,8 +218,12 @@ export function useDiscAdvice() {
   )
 }
 
+export function useAllDiscComparisons() {
+  return useAdviceContext().comparisons
+}
+
 export function useDiscComparisons(agent: CharacterKey) {
-  return useAdviceContext().comparisons[agent]
+  return useAllDiscComparisons()[agent]
 }
 
 export function useDiscWatches() {

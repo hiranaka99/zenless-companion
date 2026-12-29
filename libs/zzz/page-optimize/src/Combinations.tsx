@@ -11,11 +11,13 @@ import {
   combinationLimits,
   type DiscReview,
   type ICachedDisc,
+  type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   CombinationEvidence,
   type DiscAdviceSetup,
+  useAllDiscComparisons,
   useDiscAdvice,
   useDiscComparisons,
   useDiscWatches,
@@ -69,6 +71,39 @@ export function useCombination(
   )
 }
 
+// Keep completed manual checks across routes, without keeping any workers
+// or callbacks alive. Inventory snapshots change even on identical ID reuse.
+type Completed = { setup: string; result: PinnedResult }
+type History = Map<string, Completed>
+const histories = new WeakMap<
+  ZzzDatabase,
+  {
+    discs: ZzzDatabase['discs']['values']
+    engines: ZzzDatabase['wengines']['values']
+    checks: History
+  }
+>()
+
+function manualChecks(database: ZzzDatabase) {
+  const discs = database.discs.values
+  const engines = database.wengines.values
+  const saved = histories.get(database)
+  if (saved?.discs === discs && saved.engines === engines) return saved.checks
+  const checks: History = new Map()
+  histories.set(database, { discs, engines, checks })
+  return checks
+}
+
+// The provider rebuilds equivalent immutable setups when routes change.
+const signatures = new WeakMap<DiscAdviceSetup, string>()
+function signature(setup: DiscAdviceSetup) {
+  const saved = signatures.get(setup)
+  if (saved) return saved
+  const key = JSON.stringify(setup)
+  signatures.set(setup, key)
+  return key
+}
+
 const seconds = 10
 
 /** Share the shortlist between the Review filters, rows, preview and Account.
@@ -90,7 +125,19 @@ export function CombinationProvider({
   const cache = useMemo<Cache>(() => new WeakMap(), [database, discs, engines])
   const { combinationLimit: limit } = useDataEntryBase(database.discFarming)
   const [selected, request] = useState<string>()
-  const [results, setResults] = useState(new Map<string, Check>())
+  const history = useMemo(
+    () => manualChecks(database),
+    [database, discs, engines]
+  )
+  const comparisons = useAllDiscComparisons()
+  const finish = useCallback(
+    (copy: string, completed: Completed) => {
+      history.set(copy, completed)
+      request(undefined)
+    },
+    [history]
+  )
+  const [running, setResults] = useState(new Map<string, Check>())
   const report = useCallback((key: string, check?: Check) => {
     setResults((old) => {
       const next = new Map(old)
@@ -101,7 +148,8 @@ export function CombinationProvider({
   }, [])
   // New drops precede manual selections. Within each group, check broken
   // sets first and keep watch order for ties. Never rank different Targets by score.
-  const { candidates, active } = useMemo(() => {
+  const { candidates, active, results } = useMemo(() => {
+    const results = new Map(running)
     const slots = new Set(discs.map((d) => d.slotKey))
     const possible = engines.length && slots.size === allDiscSlotKeys.length
     const candidates = new Map<string, Candidate>()
@@ -109,13 +157,29 @@ export function CombinationProvider({
     const manual = { broken: [] as string[], others: [] as string[] }
     let explicit: string | undefined
     for (const row of rows) {
-      if ((!possible || row.decision) && !selected) continue
+      if ((!possible || row.decision) && !selected && !history.size) continue
       const disc = database.discs.get(row.id)
       if (!disc) continue
       const group = row.source === 'selected' ? manual : fresh
       for (const { agent, comparison, verdict } of advise(disc).checks) {
         const copy = `${agent}/${database.discReviews.copyKey(row)}`
         const key = keyOf(disc, agent)
+        const saved = history.get(copy)
+        const work = comparisons[agent]
+        if (
+          saved &&
+          work?.calculation &&
+          saved.setup === signature(work.setup)
+        ) {
+          results.set(key, {
+            result: saved.result,
+            toggle: () => {
+              history.delete(copy)
+              request(copy)
+            },
+          })
+          continue
+        }
         const swap = comparison.upgrade?.swap
         if (copy === selected) explicit = key
         else if (!possible || row.decision || !swap || swap.blocked === 'main')
@@ -133,8 +197,19 @@ export function CombinationProvider({
       ...manual.others,
     ].slice(0, limit)
     if (explicit) active.unshift(explicit)
-    return { candidates, active }
-  }, [database, discs, engines, rows, selected, limit, advise])
+    return { candidates, active, results }
+  }, [
+    database,
+    discs,
+    engines,
+    rows,
+    selected,
+    limit,
+    advise,
+    history,
+    comparisons,
+    running,
+  ])
   return (
     <Checks.Provider value={{ results, request }}>
       {active.map((key) => {
@@ -144,6 +219,7 @@ export function CombinationProvider({
             key={candidate.copy}
             {...candidate}
             cache={cache}
+            finish={candidate.copy === selected ? finish : undefined}
             report={report}
           />
         )
@@ -192,10 +268,13 @@ export function CombinationProvider({
 function Search({
   agent,
   disc,
+  copy,
+  finish,
   cache,
   report,
 }: Candidate & {
   cache: Cache
+  finish?: (copy: string, completed: Completed) => void
   report: (key: string, check?: Check) => void
 }) {
   const { database } = useDatabaseContext()
@@ -253,6 +332,8 @@ function Search({
             project ? { minimum: setup.minimum } : undefined
           )
           bounded.throwIfAborted()
+          if (finish && (result.status === 'done' || result.status === 'empty'))
+            return finish(copy, { setup: signature(setup), result })
           publish(result)
         } catch {
           if (!signal.aborted)
@@ -264,6 +345,17 @@ function Search({
       remove()
       report(key)
     }
-  }, [database, agent, setup, calculation, disc, cache, report, attempt])
+  }, [
+    database,
+    agent,
+    setup,
+    calculation,
+    disc,
+    cache,
+    report,
+    attempt,
+    copy,
+    finish,
+  ])
   return null
 }

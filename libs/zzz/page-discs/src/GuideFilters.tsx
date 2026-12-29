@@ -1,3 +1,4 @@
+import { useMedia } from '@zenless-companion/common/react-util'
 import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSetKeys,
@@ -16,6 +17,13 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@zenless-companion/zzz/kit/sheet'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
@@ -213,7 +221,8 @@ export function GuideFilters({
     else next.delete(key)
     setParams(next, { preventScrollReset: true })
   }
-  return (
+  const phone = useMedia('(max-width: 639.95px)')
+  const controls = (
     <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto_auto]">
       {filters.map(({ key, label, options }) => (
         <label
@@ -244,6 +253,27 @@ export function GuideFilters({
         {t('resetFilters')}
       </Button>
     </div>
+  )
+  if (!phone) return controls
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button className="h-11" variant="outline">
+          {t('farming.filters')}
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        aria-describedby={undefined}
+        showCloseButton={false}
+        className="w-full overflow-y-auto p-4 data-[state=closed]:duration-150 data-[state=open]:duration-200 motion-reduce:animate-none"
+      >
+        <SheetTitle>{t('farming.filters')}</SheetTitle>
+        {controls}
+        <SheetClose asChild>
+          <Button className="min-h-11">{t('farming.showGuide')}</Button>
+        </SheetClose>
+      </SheetContent>
+    </Sheet>
   )
 }
 

@@ -2,6 +2,7 @@ import {
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSetKey,
+  discMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import type {
   ICachedDisc,
@@ -43,7 +44,7 @@ export type DiscUpgrade = Upgrade & {
   eligibleBest?: number
   meetsGoal?: boolean
   goalChance?: number
-  blocked?: 'sets' | 'main' | 'limits' | 'engine'
+  blocked?: 'level' | 'sets' | 'main' | 'limits' | 'engine'
 }
 
 export type GoalUpgrade = DiscUpgrade & {
@@ -96,9 +97,20 @@ export function createGoalDiscScorer(
 ): (disc: ICachedDisc) => DiscUpgrade
 export function createGoalDiscScorer(
   setup: UpgradeSetup,
-  { filters, minimum }: { filters: DiscGoal['filters']; minimum?: number },
+  rules: { filters: DiscGoal['filters']; minimum?: number },
   baseline?: number
 ): (disc: ICachedDisc) => DiscUpgrade {
+  return createScorer(setup, rules, false, baseline)
+}
+
+function createScorer(
+  setup: UpgradeSetup,
+  { filters, minimum }: { filters: DiscGoal['filters']; minimum?: number },
+  checkLevel: boolean,
+  baseline?: number
+): (disc: ICachedDisc) => DiscUpgrade {
+  const outside = (level: number) =>
+    checkLevel && (level < filters.levelLow || level > filters.levelHigh)
   const limits = filters.statFilters.filter(({ disabled }) => !disabled)
   const slot = createSlotEvaluator(setup, limits)
   const engineBlocked =
@@ -118,8 +130,12 @@ export function createGoalDiscScorer(
       ? 'engine'
       : fixedRestriction(setup, filters, disc)
     const current = baseline ?? evaluator.current
-    const eligible = (values: number[]) =>
-      !restriction && values.every((stat, i) => stat >= evaluator.minimum[i])
+    const now = outside(disc.level) ? ('level' as const) : restriction
+    const maximum = outside(discMaxLevel[disc.rarity])
+      ? ('level' as const)
+      : restriction
+    const meetsLimits = (values: number[]) =>
+      values.every((stat, i) => stat >= evaluator.minimum[i])
     const today = evaluator.score(disc)
     const equipped = setup.equipped[disc.slotKey]
     // Even when rainbow permits this Swap, identify an active set it loses.
@@ -137,11 +153,10 @@ export function createGoalDiscScorer(
         (_, i) => !(today[i + 1] >= evaluator.minimum[i + 1])
       ),
       lostSet: key && (count === 2 || count === 4) ? { key, count } : undefined,
-      blocked:
-        restriction ?? (eligible(today) ? undefined : ('limits' as const)),
+      blocked: now ?? (meetsLimits(today) ? undefined : ('limits' as const)),
       meetsGoal:
         threshold !== undefined
-          ? eligible(today) && today[0] >= threshold
+          ? !now && meetsLimits(today) && today[0] >= threshold
           : undefined,
     }
     let best = Number.NEGATIVE_INFINITY
@@ -160,7 +175,7 @@ export function createGoalDiscScorer(
         const value = values[0]
         best = Math.max(best, value)
         worst = Math.min(worst, value)
-        const allowed = eligible(values)
+        const allowed = !maximum && meetsLimits(values)
         if (allowed)
           eligibleBest = Math.max(
             eligibleBest ?? Number.NEGATIVE_INFINITY,
@@ -182,7 +197,7 @@ export function createGoalDiscScorer(
       swap,
       eligibleBest,
       blocked:
-        restriction ??
+        maximum ??
         (eligibleBest === undefined ? ('limits' as const) : undefined),
       meetsGoal:
         threshold !== undefined
@@ -236,7 +251,9 @@ export function createDiscComparison(
       )
     )
       return { disc, status: 'reserved' }
-    score ??= createGoalDiscScorer(setup, rules)
+    // Tracked goals use Search eligibility at each measured level. Manual
+    // watches and Plan's Upgrade candidates still include unfinished gear.
+    score ??= createScorer(setup, rules, rules.minimum !== undefined)
     const upgrade = score(disc)
     if (
       ![

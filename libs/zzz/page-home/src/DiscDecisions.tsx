@@ -2,6 +2,7 @@ import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import '@zenless-companion/zzz/i18n/routes'
 import {
   type DiscAdvice,
@@ -133,7 +134,7 @@ function Copy({
       <span className="font-semibold text-primary underline underline-offset-4">
         {t(`discNames_gen:${setKey}`)} · {t('slotName', { slotKey })} ·{' '}
         {t('review.stats', { rank: rarity, level })} ·{' '}
-        {t('duplicateCopy', { number: id.replace(/^zzz_disc_/, '') })}
+        {t('duplicateCopy', { number: gearCopyNumber(id) })}
       </span>
       <span className="block">
         {t(`charNames_gen:${check.agent}`)} ·{' '}

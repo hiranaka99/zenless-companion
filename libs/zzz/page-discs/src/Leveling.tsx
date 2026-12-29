@@ -14,6 +14,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { discStatName, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import type { AgentComparisons } from '@zenless-companion/zzz/ui/disc-advice'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -105,7 +106,9 @@ function Estimate({
         t(
           upgrade.blocked === 'limits'
             ? 'advice.noEligible'
-            : `advice.${upgrade.blocked}`
+            : upgrade.blocked === 'level'
+              ? 'advice.maximumLevel'
+              : `advice.${upgrade.blocked}`
         )
       )
     if (upgrade.kind === 'rolled') {
@@ -181,7 +184,7 @@ function Alternative({
     t(`discNames_gen:${setKey}`),
     t('slotName', { slotKey }),
     t('review.stats', { rank: rarity, level }),
-    t('duplicateCopy', { number: id.replace(/^zzz_disc_/, '') }),
+    t('duplicateCopy', { number: gearCopyNumber(id) }),
     discStatName(mainStatKey),
     ...discSubstats(result.disc).map(
       ({ key, value }) => `${discStatName(key)} ${value}`

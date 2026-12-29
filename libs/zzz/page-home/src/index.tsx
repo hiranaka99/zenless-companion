@@ -7,6 +7,7 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import {
   lazy,
@@ -60,6 +61,7 @@ const DiscDecisions = lazy(() =>
 )
 
 function PendingDiscs() {
+  const { t } = useTranslation('page_home')
   const { database } = useDatabaseContext()
   useEffect(() => database.discReviews.watch(), [database])
   const pending = useDataEntryBase(database.discReviews, ({ rows }) =>
@@ -68,7 +70,16 @@ function PendingDiscs() {
   useDataEntryBase(database.discFarming)
   useDataEntryBase(database.optimizationGoals)
   return pending && database.discFarming.watches.agents.length > 0 ? (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={
+        <div role="status" className="mt-6 space-y-3 border-t py-3">
+          <span className="sr-only">{t('loadingDecisions')}</span>
+          <Skeleton className="h-5 w-1/2" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      }
+    >
       <DiscDecisions key={database.dbIndex} />
     </Suspense>
   ) : null

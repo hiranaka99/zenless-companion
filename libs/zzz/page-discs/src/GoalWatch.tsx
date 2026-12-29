@@ -66,7 +66,7 @@ export function GoalWatch({
     <div className="text-sm text-muted-foreground">
       <Link
         to={`/plan?goal=${agent}`}
-        className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+        className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
       >
         {t('goalWatch.roles', names)}
       </Link>

@@ -34,8 +34,9 @@ export function SelectionBar({
       </span>
       <Button
         disabled={!ids.length}
+        variant="outline"
         onClick={onReview}
-        className="pointer-coarse:h-11"
+        className="max-md:h-11 pointer-coarse:h-11"
       >
         {t('review.send')}
       </Button>
@@ -43,7 +44,7 @@ export function SelectionBar({
         variant="outline"
         disabled={!ids.length}
         onClick={onShow}
-        className="pointer-coarse:h-11"
+        className="max-md:h-11 pointer-coarse:h-11"
       >
         {t('selection.check')}
       </Button>
@@ -52,7 +53,7 @@ export function SelectionBar({
         disabled={!ids.length}
         aria-label={t('selection.clearLabel')}
         onClick={onClear}
-        className="pointer-coarse:h-11"
+        className="max-md:h-11 pointer-coarse:h-11"
       >
         {t('selection.clear')}
       </Button>

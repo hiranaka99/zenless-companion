@@ -431,15 +431,12 @@ function ambiguousCopies(
     const survivors = copies.filter(
       ({ id }) => byId.has(id) || result.keepNotInImport
     )
-    const multipleWearers = copies.filter((copy) => copy.location).length > 1
-    for (const { id, level } of survivors) {
+    for (const { id } of survivors) {
       ids.add(id)
+      // A file without equipment cannot identify even a single wearer
+      // once an identical spare disappears or either copy changes.
       const row = byId.get(id)
-      if (
-        row &&
-        (multipleWearers || (survivors.length > 1 && row.gear.level !== level))
-      )
-        rows.add(row)
+      if (row) rows.add(row)
     }
   }
 

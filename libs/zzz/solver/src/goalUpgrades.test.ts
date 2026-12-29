@@ -447,3 +447,51 @@ test('a reached teammate Target cannot promote a tie, and a missed limit identif
   })
   expect(blocked.pendingLock).toBe(false)
 })
+
+test('a watched goal applies its level range separately to the Swap and projected rolls', async () => {
+  const better = {
+    ...candidate,
+    substats: candidate.substats.map((s) =>
+      s.key === 'pen' ? { ...s, upgrades: 2 } : s
+    ),
+  }
+  async function check(levelLow: number, levelHigh: number, minimum?: number) {
+    const compare = createDiscComparison(setup(), {
+      minimum,
+      filters: { ...filters, levelLow, levelHigh },
+      keepsGear: [],
+    })
+    const { value: batch } = await compare(
+      [better],
+      new AbortController().signal
+    ).next()
+    if (!batch) throw new Error('Expected a comparison')
+    return getDiscAdvice(better, [
+      {
+        agent: support,
+        trial: { status: 'done', useful: [] },
+        comparison: batch[0],
+      },
+    ])
+  }
+  const future = await check(15, 15, 1)
+  expect(future.checks[0].comparison.upgrade).toMatchObject({
+    swap: { blocked: 'level', meetsGoal: false },
+    kind: 'rolled',
+    chance: 1,
+    goalChance: 1,
+  })
+  expect(future.primary.lockReason).toBe('threshold')
+  const now = await check(0, 12, 1)
+  expect(now.checks[0].comparison.upgrade).toMatchObject({
+    swap: { meetsGoal: true },
+    blocked: 'level',
+    chance: 0,
+    goalChance: 0,
+  })
+  expect(now.primary.lockReason).toBe('immediate')
+  const excluded = await check(10, 12, 1)
+  expect(excluded.pendingLock).toBe(false)
+  expect(excluded.checks[0].comparison.upgrade?.eligibleBest).toBeUndefined()
+  expect((await check(10, 12)).primary.lockReason).toBe('immediate')
+})

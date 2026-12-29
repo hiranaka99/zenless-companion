@@ -10,7 +10,9 @@ export type PinnedResult =
         | 'changed'
         | 'protected'
         | 'squad'
-        | 'filters'
+        | 'level'
+        | 'equipped'
+        | 'main'
         | 'empty'
         | 'partial'
     }
@@ -45,7 +47,12 @@ export async function findPinnedBuild(
       return {
         status: setup.squad.members.includes(location) ? 'squad' : 'protected',
       }
-    return { status: 'filters' }
+    const { levelLow, levelHigh, useEquipped } = prepared.filters
+    if (location && location !== args.characterKey && !useEquipped)
+      return { status: 'equipped' }
+    if (disc.level < levelLow || disc.level > levelHigh)
+      return { status: 'level' }
+    return { status: 'main' }
   }
   const result = await withGoalSolver(prepared, signal, (search) =>
     search({ slot, discs: [disc] })

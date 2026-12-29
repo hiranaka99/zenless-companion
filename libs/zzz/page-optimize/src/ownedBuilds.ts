@@ -125,7 +125,7 @@ export function prepareDiscSearch(
     numWorkers: 1,
     numOfBuilds: filters.maxBuildsToShow,
   }
-  return { setup, target, value, keepsGear, args }
+  return { setup, target, value, keepsGear, filters, args }
 }
 
 export type GoalSearch = NonNullable<

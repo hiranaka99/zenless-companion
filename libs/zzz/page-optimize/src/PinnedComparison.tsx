@@ -85,10 +85,17 @@ export function PinnedComparison({ disc, setup, calculation }: Props) {
       </strong>
       <div>
         {t(
-          target.recommended ? 'advice.recommendedTarget' : 'advice.savedTarget'
+          setup.minimum !== undefined
+            ? 'goalWatch.target'
+            : target.recommended
+              ? 'advice.recommendedTarget'
+              : 'advice.savedTarget'
         )}{' '}
         · {t(`charNames_gen:${target.agent}`)} ·{' '}
         <OptTargetLabel target={target} inline />
+        {setup.minimum !== undefined && (
+          <> · {t('goalWatch.minimum', { value: format(setup.minimum) })}</>
+        )}
       </div>
       {state.status === 'done' ? (
         <>
@@ -103,6 +110,8 @@ export function PinnedComparison({ disc, setup, calculation }: Props) {
       ) : (
         <p role="status">
           {t(`pin.${state.status}`, {
+            low: setup.filters.levelLow,
+            high: setup.filters.levelHigh,
             wearer: disc.location && t(`charNames_gen:${disc.location}`),
           })}
         </p>

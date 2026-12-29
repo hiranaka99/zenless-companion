@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   createOptConfig,
+  goalSetup,
   initialOptConfig,
   initialWengine,
   ZzzDatabase,
@@ -144,4 +145,28 @@ it('explains why a protected copy cannot be pinned, then refuses an identical re
   expect(db.discs.get(pin)).toEqual(copy)
   expect(dialog.getByText(/removed or replaced/)).toBeTruthy()
   expect(dialog.queryByText(/With this copy/)).toBeNull()
+})
+
+it('uses a teammate’s Plan Target and minimum, and withdraws a result if the goal changes', async () => {
+  const { db } = inventory()
+  db.chars.getOrCreate('Ellen')
+  db.teams.getOrCreate('Ellen')
+  db.teams.setTeammate('Ellen', 'Anby', 0)
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+  const goal = { ...goalSetup(db, 'Anby', 'Ellen'), minimum: 123 }
+  db.optimizationGoals.put(goal)
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'def', dim: 'final' })
+  renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  const [open] = await screen.findAllByRole('button', {
+    name: 'Try in Optimize for Anby',
+  })
+  fireEvent.click(open)
+  const dialog = await screen.findByRole('dialog')
+  await within(dialog).findByText(/With this copy/)
+  expect(dialog.textContent).toMatch(/Plan Target.*Ellen.*ATK.*Minimum 123/)
+  act(() => {
+    db.optimizationGoals.put({ ...goal, minimum: 456 })
+  })
+  expect(within(dialog).getByText(/watched setup changed/)).toBeTruthy()
+  expect(within(dialog).queryByText(/With this copy/)).toBeNull()
 })

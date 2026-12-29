@@ -23,7 +23,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-async function inventory(wearer: '' | 'Billy' | 'Ellen' = '') {
+async function inventory(wearer: '' | 'Billy' | 'Ellen' = '', level = 15) {
   vi.stubGlobal('Worker', SolverWorker)
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.chars.getOrCreate('Anby')
@@ -47,7 +47,7 @@ async function inventory(wearer: '' | 'Billy' | 'Ellen' = '') {
   const worn = db.chars.get('Anby')!.equippedDiscs
   const extra = { ...db.discs.get(worn[1])!, location: '' as const }
   db.discs.new(extra)
-  const id = db.discs.new(extra)
+  const id = db.discs.new({ ...extra, level })
   if (wearer) {
     db.chars.getOrCreate(wearer)
     db.discs.set(id, { location: wearer })
@@ -131,4 +131,9 @@ it('will not score a saved squad with a missing teammate as a solo Target', asyn
       db.wengines.values
     )
   ).toBeUndefined()
+})
+
+it('explains why Search cannot use the current level even if a finished twin fits', async () => {
+  const { run } = await inventory('', 12)
+  expect(await run()).toMatchObject({ status: 'level' })
 })

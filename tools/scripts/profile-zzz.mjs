@@ -244,7 +244,7 @@ async function createPage(browser, data) {
           .closest('button')
           ?.textContent.trim()
           .toLowerCase()
-        if (label === 'optimize') timings.start = now()
+        if (label === 'optimize' || label === 'run again') timings.start = now()
         if (label === 'cancel') timings.cancel = now()
       },
       true
@@ -260,10 +260,10 @@ async function open(browser, url = '', data = seed) {
 }
 
 const destinations = [
-  ['/characters', 'Add Character'],
+  ['/characters', 'Add Agent'],
   ['/wengines', 'Add W-Engine'],
   ['/discs', 'Add disc'],
-  ['/settings', 'Current Database'],
+  ['/settings', 'In use'],
   ['/optimize', 'Basic Attack: Turbo Volt'],
 ]
 
@@ -377,8 +377,8 @@ async function measureFilters(browser) {
     for (let i = 0; i < repeats; i++) {
       const row = {}
       for (const [key, button, title] of [
-        ['drawer', 'More filters', 'Disc Filter'],
-        ['editor', 'Add disc', 'Upload Screenshot'],
+        ['drawer', 'More filters', 'Disc filters'],
+        ['editor', 'Add disc', 'Upload screenshot'],
       ]) {
         const start = await clickAt(page, button)
         const end = await ready(page, title)
@@ -411,9 +411,8 @@ async function measureRoute(browser, route) {
       const [text] = await p.locator('body').allInnerTexts()
       assert(
         text.includes(`Seed ${seed.zzz_dbIndex}`) &&
-          text.includes(`Discs\n${count}\n`) &&
-          text.includes('W-Engines\n1') &&
-          text.includes('Quick Links'),
+          text.includes('1 Agent needs gear') &&
+          text.includes('Quick links'),
         text.slice(0, 150)
       )
       out.block = await p.evaluate(() =>
@@ -435,7 +434,20 @@ async function measureRoute(browser, route) {
         JSON.parse(seed.zzz_team_Anby).frames[0]
       )
     } else if (route === 'settings') {
-      out.settings = (await ready(p, 'Current Database')) - start
+      // Inactive slot summaries arrive independently after the active one.
+      await p.waitForFunction(
+        () =>
+          [...document.querySelectorAll('input')].filter((e) =>
+            e.value.startsWith('Seed')
+          ).length === 4
+      )
+      out.settings = (await ready(p, 'In use')) - start
+      assert(
+        (await p.locator('body').textContent()).includes(
+          `1 Agent, ${count.toLocaleString('en-US')} Drive Discs, 1 W-Engine`
+        ),
+        'Active inventory counts changed'
+      )
       assert.deepEqual(
         await p.locator('input').evaluateAll((a) =>
           a
@@ -448,13 +460,13 @@ async function measureRoute(browser, route) {
     } else {
       out.discs = (await ready(p, 'Add disc')) - start
       let at = await clickAt(p, 'More filters')
-      out.drawer = (await ready(p, 'Disc Filter')) - at
+      out.drawer = (await ready(p, 'Disc filters')) - at
       await closePanel(p)
       at = await clickAt(p, 'Duplicates')
       out.duplicates = (await ready(p, 'Duplicate discs')) - at
       await closePanel(p)
       at = await clickAt(p, 'Add disc')
-      out.editor = (await ready(p, 'Upload Screenshot')) - at
+      out.editor = (await ready(p, 'Upload screenshot')) - at
     }
     return out
   } finally {
@@ -496,39 +508,43 @@ async function measureSearch(browser, wasm = false) {
   const p = await open(browser, '#/optimize', data)
   try {
     const button = (name) => p.getByRole('button', { name })
-    await p.getByRole('tab', { name: /Optimize & Builds/i }).click()
+    const controls = p.getByRole('region', { name: 'Search controls' })
+    await controls.waitFor()
     await button(/^optimize$/i).waitFor()
     if (workers) {
       assert(Number.isInteger(Number(workers)) && Number(workers) > 0)
-      await button('Advanced settings').click()
+      await controls.getByRole('button', { name: /^Results/ }).click()
       await p.getByRole('combobox', { name: 'Workers' }).click()
       await p
         .getByRole('option', {
           name: new RegExp(`^${workers} Workers?$`, 'i'),
         })
         .click()
+      await p.keyboard.press('Escape')
     }
-    await button('Disc filters').click()
-    const edit = await button(/Use equipped Discs/i).evaluate(async (btn) => {
-      const frame = () => new Promise(requestAnimationFrame)
-      await frame()
-      const start = performance.now()
-      for (let i = 0; i < 10; i++) {
-        btn.click()
+    await controls.getByRole('button', { name: /^Keep gear of/ }).click()
+    const edit = await p
+      .getByRole('switch', { name: 'Use equipped discs' })
+      .evaluate(async (btn) => {
+        const frame = () => new Promise(requestAnimationFrame)
         await frame()
-        await frame()
-      }
-      const end = performance.now()
-      return {
-        edit: Math.round(end - start),
-        editBlock: timings.long
-          .filter(([t]) => t >= start && t <= end)
-          .reduce((s, [, d]) => s + d - 50, 0),
-      }
-    })
+        const start = performance.now()
+        for (let i = 0; i < 10; i++) {
+          btn.click()
+          await frame()
+          await frame()
+        }
+        const end = performance.now()
+        return {
+          edit: Math.round(end - start),
+          editBlock: timings.long
+            .filter(([t]) => t >= start && t <= end)
+            .reduce((s, [, d]) => s + d - 50, 0),
+        }
+      })
     await p.keyboard.press('Escape')
     assert.equal(wasmRequests, 0, 'WASM loaded before Optimize')
-    const go = button(/^optimize$/i)
+    const go = button(/^(optimize|run again)$/i)
     if (mode === 'grouped') {
       // Cancel at the first opportunity, including the paint before dispatch.
       await go.evaluate((b) => b.click())

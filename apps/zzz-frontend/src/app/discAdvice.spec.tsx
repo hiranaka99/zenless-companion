@@ -50,9 +50,17 @@ it('matches arriving copies across watches, keeps focus and follows priority in 
   expect(row.textContent).toMatch(
     /For a future build.*Billy.*set and main stat.*Also fits Ellen/
   )
+  const details = within(row).getByRole('button', {
+    name: 'Details & Optimize',
+    expanded: false,
+  })
+  expect(within(row).queryByRole('link', { name: 'Set up Billy' })).toBeNull()
+  fireEvent.click(details)
   expect(
     within(row).getByRole('link', { name: 'Set up Billy' }).getAttribute('href')
   ).toBe('/characters/Billy')
+  fireEvent.click(details)
+  expect(within(row).queryByRole('link', { name: 'Set up Billy' })).toBeNull()
   const keep = within(row).getByRole('button', { name: 'Keep' })
   act(() => keep.focus())
   fireEvent.click(keep)

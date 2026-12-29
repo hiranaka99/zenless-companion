@@ -16,6 +16,14 @@ import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { i18n, renderPage } from './characterTestUtils'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 
+async function expandDiscs() {
+  const toggles = await screen.findAllByRole('button', {
+    name: 'Details & Optimize',
+    expanded: false,
+  })
+  for (const toggle of toggles) fireEvent.click(toggle)
+}
+
 function inventory() {
   vi.stubGlobal('Worker', SolverWorker)
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
@@ -78,6 +86,7 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
   const row = await screen.findByRole('article', {
     name: new RegExp(`Copy ${number}$`),
   })
+  await expandDiscs()
   const open = await within(row).findByRole('button', {
     name: 'Try in Optimize for Anby',
   })
@@ -104,6 +113,7 @@ it('cancels the comparison in Farming and allows a fresh Search without losing t
     element: <PageDiscs />,
   })
   const results = db.generatedBuildList.values
+  await expandDiscs()
   const [open] = await screen.findAllByRole('button', {
     name: 'Try in Optimize for Anby',
   })
@@ -132,6 +142,7 @@ it('explains why a protected copy cannot be pinned, then refuses an identical re
     route: `/discs?view=review&copy=${key}`,
     element: <PageDiscs />,
   })
+  await expandDiscs()
   fireEvent.click(
     await screen.findByRole('button', { name: 'Try in Optimize for Anby' })
   )
@@ -159,6 +170,7 @@ it('uses a teammate’s Plan Target and minimum, and withdraws a result if the g
   db.optimizationGoals.put(goal)
   db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'def', dim: 'final' })
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  await expandDiscs()
   const [open] = await screen.findAllByRole('button', {
     name: 'Try in Optimize for Anby',
   })
@@ -197,10 +209,15 @@ it('limits automatic checks, explains the recovered set and lets a skipped twin 
     element: <PageDiscs />,
     translations,
   })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Review settings' })
+  )
   const limit = await screen.findByRole('combobox', {
     name: 'Automatic combination checks',
   })
   fireEvent.change(limit, { target: { value: '1' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save preference' }))
+  await expandDiscs()
   await screen.findByText(/With other gear/)
   const [first, second] = screen.getAllByRole('article')
   expect(first.textContent).toMatch(/Lock.*Anby.*restores.*Astral Voice/i)
@@ -239,6 +256,7 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
     route: `/discs?view=review&copy=${copy}`,
     element: <PageDiscs />,
   })
+  await expandDiscs()
   const row = within(await screen.findByRole('article'))
   await row.findByText(/Hypothetical maximum level/)
   expect(row.queryByText(/held them fixed/)).toBeNull()
@@ -266,6 +284,7 @@ it('keeps both manual checks across Review, Account and Farming only for the sam
       </Routes>
     ),
   })
+  await expandDiscs()
   for (const article of await screen.findAllByRole('article')) {
     const row = within(article)
     fireEvent.click(
@@ -289,6 +308,7 @@ it('keeps both manual checks across Review, Account and Farming only for the sam
     db.discs.set(pin, copy)
     db.discReviews.select([pin])
   })
+  await expandDiscs()
   await screen.findAllByRole('button', { name: 'Check combinations for Anby' })
   expect(screen.queryByText(/With other gear now/)).toBeNull()
 })
@@ -300,6 +320,7 @@ it('keeps focus in the assessment queue when a check turns a copy into a Lock', 
     route: '/discs?view=review&filter=assess',
     element: <PageDiscs />,
   })
+  await expandDiscs()
   const [check] = await screen.findAllByRole('button', {
     name: 'Check combinations for Anby',
   })
@@ -312,6 +333,7 @@ it('keeps focus in the assessment queue when a check turns a copy into a Lock', 
   // Manual work ends at completion. A changed eligibility rule invalidates
   // its evidence and cannot quietly restart a Search at a work limit of zero.
   act(() => db.charMeta.set('Billy', { keepGear: true }))
+  await expandDiscs()
   await waitFor(() =>
     expect(
       screen.getAllByRole('button', {

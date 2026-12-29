@@ -186,7 +186,7 @@
     "oddsFail": "The {{value}} chance to improve is below your {{chance}}% cutoff."
   },
   "strictness": {
-    "edit": "Lock preferences",
+    "edit": "Review settings",
     "summary": "{{name}} · Lock at {{chance}}%",
     "title": "Lock threshold",
     "generous": "Generous",
@@ -209,6 +209,11 @@
     "cancel": "Cancel"
   },
   "advice": {
+    "details": "Details & Optimize",
+    "guideMatch": "Recommended set and main stat",
+    "matches": "Agent comparisons",
+    "options": "Build options",
+    "potential": "Could improve a build at maximum level.",
     "choose": "Choose Agents in Farming",
     "working": "Checking this Swap…",
     "failed": "Couldn’t calculate this Swap.",

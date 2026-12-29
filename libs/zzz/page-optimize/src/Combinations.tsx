@@ -7,11 +7,10 @@ import {
   type CharacterKey,
   discMaxLevel,
 } from '@zenless-companion/zzz/consts'
-import {
-  combinationLimits,
-  type DiscReview,
-  type ICachedDisc,
-  type ZzzDatabase,
+import type {
+  DiscReview,
+  ICachedDisc,
+  ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
@@ -20,7 +19,6 @@ import {
   useAllDiscComparisons,
   useDiscAdvice,
   useDiscComparisons,
-  useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import {
   createContext,
@@ -31,7 +29,6 @@ import {
   useMemo,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
 import { queueGoalWork } from './goalQueue'
 import type { GoalSearch } from './ownedBuilds'
 import type { PinnedResult } from './pinnedBuild'
@@ -104,20 +101,12 @@ function signature(setup: DiscAdviceSetup) {
   return key
 }
 
-const seconds = 10
+export const combinationSeconds = 10
 
 /** Share the shortlist between the Review filters, rows, preview and Account.
  * Only the bounded set mounts workers, regardless of inventory size. */
-export function CombinationProvider({
-  children,
-  controls,
-}: {
-  children: ReactNode
-  controls?: boolean
-}) {
+export function CombinationProvider({ children }: { children: ReactNode }) {
   const { database } = useDatabaseContext()
-  const { t } = useTranslation('disc')
-  const { agents } = useDiscWatches()
   const advise = useDiscAdvice()
   const { rows } = useDataEntryBase(database.discReviews)
   const discs = useDataManagerValues(database.discs)
@@ -234,31 +223,6 @@ export function CombinationProvider({
           return { value: result.eligibleNow, projection: result.projection }
         }}
       >
-        {controls && !!rows.length && !!agents.length && (
-          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <label className="flex items-center gap-2">
-              {t('combinations.limit')}
-              <select
-                className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
-                value={limit}
-                onChange={(event) =>
-                  database.discFarming.set({
-                    combinationLimit: Number(event.target.value),
-                  })
-                }
-              >
-                {combinationLimits.map((n) => (
-                  <option value={n} key={n}>
-                    {n || t('combinations.manual')}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="text-muted-foreground">
-              {t('combinations.timeLimit', { seconds })}
-            </p>
-          </div>
-        )}
         {children}
       </CombinationEvidence.Provider>
     </Checks.Provider>
@@ -300,7 +264,7 @@ function Search({
       wait: (status) => publish({ status }),
       async run(signal) {
         publish({ status: 'running' })
-        const timer = AbortSignal.timeout(seconds * 1000)
+        const timer = AbortSignal.timeout(combinationSeconds * 1000)
         const bounded = AbortSignal.any([signal, timer])
         try {
           const [{ prepareDiscSearch }, { findPinnedBuild }] =

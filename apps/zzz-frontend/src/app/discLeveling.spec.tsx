@@ -89,6 +89,9 @@ it('compares consecutive estimates after reload, and recalculates both if the Ta
   )
   renderPage(reloaded, { route, element: <PageDiscs />, translations })
   expect(await screen.findByText(/25% chance to beat/)).toBeTruthy()
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Details & Optimize' })
+  )
   const compare = screen.getByRole('button', {
     name: /Compare leveling options for Ellen/,
   })
@@ -119,6 +122,9 @@ it('compares another owned candidate outside Review and refreshes when it leaves
   db.discs.set(id, observation(12))
   renderPage(db, { route, element: <PageDiscs /> })
   fireEvent.click(
+    await screen.findByRole('button', { name: 'Details & Optimize' })
+  )
+  fireEvent.click(
     await screen.findByRole('button', {
       name: /Compare leveling options for Ellen/,
     })
@@ -148,6 +154,9 @@ it('keeps new-line odds unknown and replaces that observation on the next enhanc
   act(() => {
     db.discs.set(id, { level: 3, substats })
   })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Details & Optimize' })
+  )
   fireEvent.click(
     await screen.findByRole('button', {
       name: /Compare leveling options for Ellen/,
@@ -180,6 +189,9 @@ it('uses an automatic Plan watch and separates its reached goal from improvement
   })
   db.discs.set(id, observation(12))
   renderPage(db, { route, element: <PageDiscs /> })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Details & Optimize' })
+  )
   fireEvent.click(
     await screen.findByRole('button', {
       name: /Compare leveling options for Ellen/,

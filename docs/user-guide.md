@@ -44,13 +44,13 @@ New and upgraded discs appear in **Review**. To add other copies, select them in
 
 **Decisions stay in the current database.** Lock or discard the disc in the game yourself. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
 
-- **Lock preferences** set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
+- In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
 - For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
 - **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present. Required and preferred substats both count toward the minimum useful starting lines. Unknown odds or starting lines cannot satisfy a minimum. Mark a **Future build** to record why you kept a disc.
 
 ### Check combinations and leveling
 
-A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. Choose **Manual only** to start each check yourself. A timed-out search can miss better builds.
+Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. Choose **Review settings → Automatic combination checks → Manual only** and save to start each check yourself. A timed-out search can miss better builds.
 
 For unfinished discs, the search can test maximum level when filters allow it. It selects the other discs and W-Engine for the best eligible roll, then holds that gear fixed across the estimates. The roll assumptions under **Compare owned discs** also apply here. A best case alone cannot establish the chance of an improvement.
 

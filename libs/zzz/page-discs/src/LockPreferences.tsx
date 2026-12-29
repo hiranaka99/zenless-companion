@@ -1,5 +1,6 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import {
+  combinationLimits,
   type ICachedDisc,
   type LockStrictness,
   readLockStrictness,
@@ -7,6 +8,7 @@ import {
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
+import { combinationSeconds } from '@zenless-companion/zzz/page-optimize/combinations'
 import {
   type DiscAdvice,
   lockPresets,
@@ -21,7 +23,9 @@ import { Advice } from './Advice'
 export function LockPreferences() {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
-  const { strictness } = useDataEntryBase(database.discFarming)
+  const { strictness, combinationLimit } = useDataEntryBase(
+    database.discFarming
+  )
   const [editing, setEditing] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const preset = typeof strictness === 'string' ? strictness : 'custom'
@@ -32,7 +36,7 @@ export function LockPreferences() {
     button.current?.focus()
   }
   return (
-    <div className="mb-3 space-y-3 text-sm">
+    <div className={editing ? 'w-full space-y-3 text-sm' : 'text-sm'}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button
           ref={button}
@@ -50,20 +54,29 @@ export function LockPreferences() {
           })}
         </p>
       </div>
-      {editing && <Editor saved={strictness} close={close} />}
+      {editing && (
+        <Editor
+          saved={strictness}
+          savedLimit={combinationLimit}
+          close={close}
+        />
+      )}
     </div>
   )
 }
 
 function Editor({
   saved,
+  savedLimit,
   close,
 }: {
+  savedLimit: number
   saved: LockStrictness
   close: () => void
 }) {
   const { database } = useDatabaseContext()
   const { t } = useTranslation('disc')
+  const [limit, setLimit] = useState(savedLimit)
   const chanceId = useId()
   const usefulId = useId()
   const [mode, setMode] = useState<keyof typeof lockPresets | 'custom'>(
@@ -169,13 +182,35 @@ function Editor({
             )}
           </div>
         )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <label className="flex flex-wrap items-center gap-2">
+            {t('combinations.limit')}
+            <select
+              className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
+              value={limit}
+              onChange={(event) => setLimit(Number(event.target.value))}
+            >
+              {combinationLimits.map((n) => (
+                <option value={n} key={n}>
+                  {n || t('combinations.manual')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-muted-foreground">
+            {t('combinations.timeLimit', { seconds: combinationSeconds })}
+          </p>
+        </div>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"
             disabled={!draft}
             className="max-md:h-11 pointer-coarse:h-11"
             onClick={() => {
-              database.discFarming.set({ strictness: draft })
+              database.discFarming.set({
+                strictness: draft,
+                combinationLimit: limit,
+              })
               close()
             }}
           >

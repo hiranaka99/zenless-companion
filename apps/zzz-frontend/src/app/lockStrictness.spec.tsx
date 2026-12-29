@@ -65,7 +65,13 @@ it('previews a different verdict on the same drop and saves only the preference'
   )
   expect(preview.textContent).toContain('25% chance to beat')
   expect(row.textContent).toContain('Consider')
+  const savedLimit = db.discFarming.get().combinationLimit
+  fireEvent.change(
+    screen.getByRole('combobox', { name: 'Automatic combination checks' }),
+    { target: { value: '0' } }
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(db.discFarming.get().combinationLimit).toBe(savedLimit)
   expect(document.activeElement).toBe(edit)
   expect(row.textContent).toContain('Consider')
   fireEvent.click(edit)
@@ -82,7 +88,7 @@ it('previews a different verdict on the same drop and saves only the preference'
   expect(
     screen.getByRole('button', { name: 'Keep', pressed: true })
   ).toBeTruthy()
-  expect(screen.getByText(/More inclusive.*at least 25%/)).toBeTruthy()
+  expect(screen.getByText(/More inclusive.*Lock at 25%/)).toBeTruthy()
 })
 
 it('validates Custom cutoffs and explains an exact match and a near miss', async () => {
@@ -107,7 +113,7 @@ it('validates Custom cutoffs and explains an exact match and a near miss', async
   fireEvent.change(useful, { target: { value: '0' } })
   fireEvent.click(screen.getByRole('checkbox', { name: /other sets/ }))
   const preview = screen.getByRole('region', { name: 'Preview' })
-  expect(preview.textContent).toMatch(/Consider.*below your 26% cutoff/)
+  expect(preview.textContent).toMatch(/Consider.*Below 26% chance to improve/)
   fireEvent.change(chance, { target: { value: '25' } })
   expect(preview.textContent).toMatch(/Lock.*meets your cutoff/)
   fireEvent.click(save)

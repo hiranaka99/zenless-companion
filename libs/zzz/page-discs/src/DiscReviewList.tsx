@@ -75,7 +75,7 @@ function ConnectionStatus() {
     }
   }
   return (
-    <p role="status" className="mb-2 text-sm text-muted-foreground">
+    <p role="status" className="text-sm text-muted-foreground">
       {message()}
     </p>
   )
@@ -92,14 +92,18 @@ export function Review({
     <DiscAdviceProvider
       preview={children && isCharacterKey(preview) ? preview : undefined}
     >
-      <ConnectionStatus />
-      <CombinationProvider controls>
-        <LockPreferences />
-        <PinProvider farming={!!children}>
-          <DiscReviewList farming={!!children} />
-        </PinProvider>
-      </CombinationProvider>
-      {children}
+      <div className="@container max-w-7xl space-y-5">
+        <CombinationProvider>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <ConnectionStatus />
+            <LockPreferences />
+          </div>
+          <PinProvider farming={!!children}>
+            <DiscReviewList farming={!!children} />
+          </PinProvider>
+        </CombinationProvider>
+        {children}
+      </div>
     </DiscAdviceProvider>
   )
 }
@@ -178,7 +182,10 @@ function DiscReviewList({ farming }: { farming: boolean }) {
     <div>
       {stale}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <div className="text-muted-foreground text-sm">
+        <div className="flex flex-wrap items-baseline gap-x-3 text-muted-foreground text-sm">
+          <h2 className="font-display text-3xl text-heading">
+            {t('review.title')} · {visible.length}
+          </h2>
           {!agents.length && !farming && (
             <Link
               to="/discs?view=farming"
@@ -265,16 +272,25 @@ function ReviewRow({
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused()
       }}
       aria-label={`${set} · ${slot} · ${copy}`}
-      className="grid gap-3 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+      className="grid grid-cols-1 gap-x-6 gap-y-2 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] @2xl:grid-cols-[1.2fr_1fr] @5xl:grid-cols-[1.15fr_1fr_22rem]"
     >
       <div className="flex items-start gap-3">
-        <img src={discDefIcon(setKey)} alt="" className="size-11 shrink-0" />
+        <img src={discDefIcon(setKey)} alt="" className="size-12 shrink-0" />
         <div className="min-w-0 space-y-1">
-          <h3 className="font-semibold text-heading text-base">
+          <h3 className="font-semibold text-heading text-base leading-tight">
             {set} · {slot}
           </h3>
-          <p>
+          <p className="text-muted-foreground">
             {t('review.stats', { rank: rarity, level })} · {copy}
+            {location && (
+              <>
+                {' '}
+                ·{' '}
+                {t('editor.equippedBy', {
+                  owner: t(`charNames_gen:${location}`),
+                })}
+              </>
+            )}
           </p>
           <div className="flex flex-wrap gap-x-3">
             <strong>
@@ -287,18 +303,10 @@ function ReviewRow({
               </span>
             ))}
           </div>
-          <p className="text-muted-foreground">
-            {location
-              ? t('editor.equippedBy', {
-                  owner: t(`charNames_gen:${location}`),
-                })
-              : t('review.unequipped')}
-          </p>
           {source === 'ambiguous' && !decision && (
             <p>{t('review.ambiguousWarning')}</p>
           )}
           <GameMarks disc={disc} />
-          <Advice disc={disc} row={row} references={references} />
           {saved && (
             <p>
               {t('review.saved')} ·{' '}
@@ -307,11 +315,12 @@ function ReviewRow({
           )}
         </div>
       </div>
-      <div className="space-y-2 lg:text-right">
-        <p className="font-medium text-primary">
+      <Advice disc={disc} row={row} references={references} />
+      <div className="space-y-2 @2xl:col-span-full @5xl:col-span-1 @5xl:col-start-3">
+        <p className="text-muted-foreground">
           {t(`review.${decision ?? source}`)}
         </p>
-        <div className="flex flex-wrap gap-1">
+        <div className="grid grid-cols-2 gap-1.5 @sm:flex @sm:flex-wrap">
           {reviewDecisions
             .filter(
               (value) => value !== 'level' || level < discMaxLevel[rarity]
@@ -319,9 +328,9 @@ function ReviewRow({
             .map((value) => (
               <Button
                 key={value}
-                variant={value === decision ? 'secondary' : 'outline'}
+                variant={value === decision ? 'default' : 'outline'}
                 size="sm"
-                className="max-md:h-11"
+                className="px-2 max-md:h-11 pointer-coarse:h-11"
                 aria-pressed={decision === value}
                 onClick={() => database.discReviews.decide(id, value)}
               >
@@ -332,7 +341,7 @@ function ReviewRow({
             <Button
               variant="ghost"
               size="sm"
-              className="max-md:h-11"
+              className="max-md:h-11 pointer-coarse:h-11"
               onClick={() => database.discReviews.undo(id)}
             >
               {t('review.undo')}

@@ -1,3 +1,4 @@
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { type CharacterKey, discMaxLevel } from '@zenless-companion/zzz/consts'
 import type {
   DiscReview,
@@ -14,7 +15,8 @@ import {
   useDiscComparisons,
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
-import { lazy, Suspense, useState } from 'react'
+import { ChevronDownIcon } from 'lucide-react'
+import { lazy, Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { TryInOptimize } from './DiscPin'
@@ -58,6 +60,8 @@ export function Advice({
   preference?: LockStrictness
 }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
+  const [expanded, setExpanded] = useState(false)
+  const details = useId()
   const advise = useDiscAdvice()
   const { primary, alternatives, checks, verdict, pendingLock } = advise(
     disc,
@@ -65,73 +69,125 @@ export function Advice({
   )
   if (!checks.length) return null
   return (
-    <div className="space-y-1">
-      {primary && verdict ? (
-        <>
-          <strong className="text-heading">
-            {t(
-              verdict === 'lock' && !pendingLock
-                ? 'advice.confirmed'
-                : `advice.${verdict}`
-            )}{' '}
-            · {t(`charNames_gen:${primary.agent}`)}
-          </strong>
-          <Reason check={primary} />
-          {alternatives.map((check) => (
-            <div key={check.agent}>
-              <span className="font-medium">
-                {t('advice.also', { name: t(`charNames_gen:${check.agent}`) })}
-              </span>
-              <Reason check={check} />
-            </div>
-          ))}
-        </>
-      ) : verdict === 'noMatch' ? (
-        <>
-          <strong>{t('advice.noMatch')}</strong>
-          <p>{t('advice.scope')}</p>
-        </>
-      ) : (
-        <strong>{t('advice.incomplete')}</strong>
-      )}
-      {checks
-        .filter((check) => !check.verdict)
-        .map((check) => (
-          <div key={check.agent}>
-            {t(`charNames_gen:${check.agent}`)}
-            <Reason check={check} />
-          </div>
-        ))}
-      {row &&
-        references &&
-        checks.map(
-          ({ agent, comparison }) =>
-            (comparison.status === 'done' ||
-              comparison.status === 'reserved') && (
-              <Suspense key={agent} fallback={<AdviceLoading />}>
-                <Combination
-                  references={references}
-                  row={row}
-                  disc={disc}
-                  agent={agent}
-                  lostSet={comparison.upgrade?.swap.lostSet}
-                />
-              </Suspense>
-            )
+    <>
+      <div className="flex items-start gap-3">
+        {primary && (
+          <img
+            className="size-12 shrink-0"
+            alt=""
+            src={characterSelections[primary.agent]}
+          />
         )}
-      {row && (
-        <div className="flex flex-wrap gap-x-4">
-          {checks.map(({ agent }) => (
-            <TryInOptimize key={agent} agent={agent} row={row} />
-          ))}
+        <div className="min-w-0 space-y-1">
+          {primary && verdict ? (
+            <>
+              <strong className="block text-lg leading-tight text-primary">
+                {t(
+                  verdict === 'lock' && !pendingLock
+                    ? 'advice.confirmed'
+                    : `advice.${verdict}`
+                )}{' '}
+                · {t(`charNames_gen:${primary.agent}`)}
+              </strong>
+              <MatchReason check={primary} />
+            </>
+          ) : verdict === 'noMatch' ? (
+            <>
+              <strong>{t('advice.noMatch')}</strong>
+              <p>{t('advice.scope')}</p>
+            </>
+          ) : (
+            <strong>{t('advice.incomplete')}</strong>
+          )}
+          {row && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 py-1 text-primary hover:underline max-md:min-h-11 pointer-coarse:min-h-11"
+              aria-controls={details}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {t('advice.details')}
+              <ChevronDownIcon
+                aria-hidden
+                className={expanded ? 'size-4 rotate-180' : 'size-4'}
+              />
+            </button>
+          )}
         </div>
-      )}
-      {row &&
-        disc.level < discMaxLevel[disc.rarity] &&
-        checks.map(({ agent }) => (
-          <CompareLevels key={agent} row={row} agent={agent} />
-        ))}
-    </div>
+      </div>
+      {/* Keep measurement history and ongoing checks mounted while folded. */}
+      <div
+        id={details}
+        hidden={!!row && !expanded}
+        className="order-last col-span-full"
+      >
+        <div
+          className={
+            row
+              ? 'grid gap-4 rounded-lg bg-muted/40 p-4 @2xl:grid-cols-2'
+              : 'mt-3'
+          }
+        >
+          <div className="min-w-0 space-y-3">
+            <h4 className="font-semibold text-heading">
+              {t('advice.matches')}
+            </h4>
+            {primary && <Reason check={primary} primary />}
+            {alternatives.map((check) => (
+              <div key={check.agent}>
+                <span className="font-medium">
+                  {t('advice.also', {
+                    name: t(`charNames_gen:${check.agent}`),
+                  })}
+                </span>
+                <Reason check={check} />
+              </div>
+            ))}
+            {checks
+              .filter((check) => !check.verdict)
+              .map((check) => (
+                <div key={check.agent}>
+                  {t(`charNames_gen:${check.agent}`)}
+                  <Reason check={check} />
+                </div>
+              ))}
+          </div>
+          {row && (
+            <div className="min-w-0 space-y-3 [&:not(:has(button))]:hidden">
+              <h4 className="font-semibold text-heading">
+                {t('advice.options')}
+              </h4>
+              {references &&
+                checks.map(
+                  ({ agent, comparison }) =>
+                    (comparison.status === 'done' ||
+                      comparison.status === 'reserved') && (
+                      <Suspense key={agent} fallback={<AdviceLoading />}>
+                        <Combination
+                          references={references}
+                          row={row}
+                          disc={disc}
+                          agent={agent}
+                          lostSet={comparison.upgrade?.swap.lostSet}
+                        />
+                      </Suspense>
+                    )
+                )}
+              <div className="flex flex-wrap gap-x-4">
+                {checks.map(({ agent }) => (
+                  <TryInOptimize key={agent} agent={agent} row={row} />
+                ))}
+              </div>
+              {disc.level < discMaxLevel[disc.rarity] &&
+                checks.map(({ agent }) => (
+                  <CompareLevels key={agent} row={row} agent={agent} />
+                ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -191,32 +247,28 @@ function CompareLevels({
   )
 }
 
-function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
+type Check = DiscAdvice['checks'][number]
+
+function MatchReason({ check }: { check: Check }) {
+  const { t } = useTranslation('disc')
+  if (check.lockReason) return <p>{t(`advice.${check.lockReason}`)}</p>
+  if (check.otherSet) return <p>{t('strictness.otherMatch')}</p>
+  if (check.fits) return <p>{t('advice.guideMatch')}</p>
+  return <p>{t('advice.potential')}</p>
+}
+
+function Reason({ check, primary }: { check: Check; primary?: boolean }) {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
-  const {
-    agent,
-    useful,
-    fits,
-    otherSet,
-    trial,
-    lockReason,
-    profileComplete,
-    comparison,
-  } = check
+  const { agent, useful, fits, otherSet, trial, profileComplete, comparison } =
+    check
   const work = useDiscComparisons(agent)
   const { goals, missing } = useDiscWatches()
   const goal = goals.get(agent)
   const name = t(`charNames_gen:${agent}`)
   return (
-    <div className="text-muted-foreground">
+    <div className="space-y-1 text-muted-foreground">
       {goal && <GoalWatch goal={goal} />}
-      {lockReason ? (
-        <p>{t(`advice.${lockReason}`)}</p>
-      ) : otherSet ? (
-        <p>{t('strictness.otherMatch')}</p>
-      ) : (
-        fits && <p>{t('advice.match')}</p>
-      )}
+      {!primary && check.verdict && <MatchReason check={check} />}
       {check.rules
         .filter((result) => result.matched)
         .map((result) => (

@@ -70,19 +70,14 @@ it('shows the settings next to the results on wide windows, without tabs', async
   expect(row('enemyStats')).toBeTruthy()
 })
 
-it('keeps explanations out of the way until requested', async () => {
+it('keeps saved builds visible without the help toggle', async () => {
   await renderWide(setup())
   expect(screen.queryByText(/Compares each disc with/)).toBeNull()
   expect(screen.queryByText(/Shows what a single change/)).toBeNull()
-  const help = screen.getByRole('button', { name: 'About saved builds' })
-  expect(help.getAttribute('aria-expanded')).toBe('false')
-  expect(screen.queryByText(/Save a build from/)).toBeNull()
-  fireEvent.click(help)
-  expect(help.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByText(/Save a build from/).id).toBe(
-    help.getAttribute('aria-controls')
-  )
-  fireEvent.click(help)
+  expect(
+    screen.queryByRole('button', { name: 'About saved builds' })
+  ).toBeNull()
+  expect(screen.getByRole('region', { name: 'Saved builds' })).toBeTruthy()
   expect(screen.queryByText(/Save a build from/)).toBeNull()
 })
 

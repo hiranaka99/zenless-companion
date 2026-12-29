@@ -178,7 +178,7 @@ it('introduces the import without Agents', () => {
   ).toBe('/settings')
   expect(
     screen
-      .getAllByRole('link', { name: 'ZZZ-Fetcher' })
+      .getAllByRole('link', { name: /^ZZZ-Fetcher/ })
       .map((link) => link.getAttribute('href'))
   ).toEqual(Array(2).fill('https://github.com/hiranaka99/ZZZ-Fetcher'))
   expect(screen.queryByRole('radio')).toBeNull()
@@ -342,10 +342,12 @@ it('shares a one-time choice between Home and Plan without changing charge or in
 it('keeps the daily recovery assumption separate when only reserves are known', async () => {
   const database = planAnby([denny, batteries(6)])
   const facts = await farmFact(database)
-  expect(facts.textContent).toContain('Based on 240 Battery Charge per day.')
+  expect(facts.textContent).toContain(
+    'Battery Charge unknown · Estimate 240 per day'
+  )
   fireEvent.change(include(), { target: { value: '2' } })
   expect(facts.textContent).toContain(
-    'Up to 360 Battery Charge today, assuming 240 from recovery.'
+    'Estimated 360 Battery Charge today · 240 from recovery'
   )
   expect(facts.textContent).not.toContain('Battery full')
 })
@@ -470,7 +472,7 @@ it('tracks the Notorious Hunts of the week by hand', async () => {
 
 it('counts a whole day while the Battery and the items are unknown', async () => {
   const facts = await farmFact(planAnby())
-  expect(facts.textContent).toContain('Based on 240 Battery Charge per day.')
+  expect(facts.textContent).toContain('Estimate 240 per day')
   expect(facts.textContent).toContain('Inventory unknown')
 })
 

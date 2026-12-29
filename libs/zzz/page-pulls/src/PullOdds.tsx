@@ -13,7 +13,7 @@ import {
 } from '@zenless-companion/zzz/kit/select'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type Goal, importedPity, modelSource, targetOdds } from './odds'
+import { type Goal, importedPity, targetOdds } from './odds'
 import { affordablePulls, type ChannelHistory, hardPity } from './pulls'
 
 type Selection = {
@@ -146,43 +146,25 @@ export function PullOdds({
           )}
         </div>
       </div>
-      <details className="max-w-prose border-t text-sm">
-        <summary className="cursor-pointer py-3 font-medium text-primary">
-          {t('odds.how')}
-        </summary>
-        <div className="space-y-2 text-muted-foreground">
-          {!!needed.length && (
-            <p>
-              {t('odds.need', {
-                copies: new Intl.ListFormat(i18n.language).format(needed),
-              })}
-            </p>
-          )}
-          {budget && (
-            <p>
-              {t('odds.pool', {
-                tapes: t('now.tape.111', { count: budget.tapes }),
-                polychromes: t('now.polychromes', {
-                  count: budget.polychromes,
-                }),
-              })}
-            </p>
-          )}
-          <p>{t('odds.rules')}</p>
-          <p>{t('odds.guaranteeHelp')}</p>
+      <div className="space-y-2 text-muted-foreground">
+        {!!needed.length && (
           <p>
-            {t('odds.model')}{' '}
-            <a
-              className="text-primary underline"
-              href={modelSource}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t('odds.source')}
-            </a>
+            {t('odds.need', {
+              copies: new Intl.ListFormat(i18n.language).format(needed),
+            })}
           </p>
-        </div>
-      </details>
+        )}
+        {budget && (
+          <p>
+            {t('odds.pool', {
+              tapes: t('now.tape.111', { count: budget.tapes }),
+              polychromes: t('now.polychromes', {
+                count: budget.polychromes,
+              }),
+            })}
+          </p>
+        )}
+      </div>
     </div>
   )
 }

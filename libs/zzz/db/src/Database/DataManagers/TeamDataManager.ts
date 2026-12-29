@@ -8,6 +8,7 @@ import {
 import {
   deepFreeze,
   notEmpty,
+  shallowCompareObj,
   validateValue,
 } from '@zenless-companion/common/util'
 import { correctConditionalValue } from '@zenless-companion/game-opt/engine/conditional-value'
@@ -35,6 +36,7 @@ import {
   isMember,
   isSharedConditional,
   parseCombinedAbloomTarget,
+  parseFormulaRef,
   remielleSpecialSources,
 } from '@zenless-companion/zzz/formula/persistence'
 import { z } from 'zod'
@@ -227,6 +229,26 @@ export const maxTargetHits = 10
 
 export const maxTargetNameLength = 60
 
+// Goals must keep every reference, even if a sheet no longer lists it. The
+// normal squad reader can discard entries and move another hit into first place.
+export const goalFrameSchema = z.strictObject({
+  ref: z.record(z.string(), z.unknown()).transform((raw, ctx) => {
+    const ref = parseFormulaRef(raw)
+    if (ref && shallowCompareObj(raw, ref)) return ref
+    ctx.addIssue({ code: 'custom', message: 'Invalid goal reference' })
+    return z.NEVER
+  }),
+  multiplier: z.number().positive(),
+  critMode: z.enum(critModeKeys),
+  conditionals: z.array(conditionalSchema),
+  bonusStats: z.array(
+    bonusStatSchema.extend({ value: z.number(), disabled: z.boolean() })
+  ),
+  enemyStats: z.array(enemyStatSchema.extend({ value: z.number() })),
+  description: z.string().max(maxTargetNameLength).optional(),
+  stunned: z.boolean().optional(),
+})
+
 /** The name as it is saved. Without any text, there is none. */
 export const correctTargetName = (name: string | undefined) =>
   name?.trim().slice(0, maxTargetNameLength).trim() || undefined
@@ -394,6 +416,11 @@ export class TeamDataManager extends DataManager<
     return this.read(obj, key, (id) => !!this.database.optConfigs.get(id))?.team
   }
 
+  /** Validate all settings without dropping hits missing from today's catalog. */
+  validateGoal(obj: unknown, key: CharacterKey) {
+    return this.read(obj, key, () => false, parseFormulaRef)?.team
+  }
+
   /** Reads a squad from a file. Its settings are those of the file. */
   readUpload(
     row: unknown,
@@ -406,7 +433,10 @@ export class TeamDataManager extends DataManager<
   private read(
     obj: unknown,
     key: CharacterKey,
-    hasConfig: (id: string) => boolean
+    hasConfig: (id: string) => boolean,
+    resolveRef: (ref: unknown) => FormulaRef | undefined = (ref) =>
+      this.database.validateFormulaRef(ref) ??
+      parseCombinedAbloomTarget(ref, key)
   ): TeamUpload | undefined {
     const result = teamSchema.safeParse(obj)
     if (!result.success) return undefined
@@ -424,7 +454,9 @@ export class TeamDataManager extends DataManager<
     const parsed = this.validateTeammates(rawTeammates, key, hasConfig)
     if (!parsed) return undefined
 
-    const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
+    const valid = rawFrames.map((frame) =>
+      this.validateOptFrame(frame, key, resolveRef)
+    )
     // The first entry isn't always the first hit, which brings its own state.
     const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
     const extra = unknownTeamFields(obj)
@@ -474,13 +506,12 @@ export class TeamDataManager extends DataManager<
 
   private validateOptFrame(
     raw: ParsedOptFrame,
-    teamKey: CharacterKey
+    teamKey: CharacterKey,
+    resolveRef: (ref: unknown) => FormulaRef | undefined
   ): OptFrame {
     const { ref, stunned } = raw
     return {
-      ref:
-        this.database.validateFormulaRef(ref) ??
-        parseCombinedAbloomTarget(ref, teamKey),
+      ref: resolveRef(ref),
       multiplier: raw.multiplier,
       critMode: raw.critMode,
       bonusStats: raw.bonusStats,
@@ -810,10 +841,8 @@ export class TeamDataManager extends DataManager<
     })
   }
 
-  private framesOfHits(
-    team: Team,
-    hits: readonly TargetHit[]
-  ): OptFrame[] | false {
+  /** Validate and assemble a draft target without changing the saved squad. */
+  framesOfHits(team: Team, hits: readonly TargetHit[]): OptFrame[] | false {
     if (!canCombine(hits)) return false
     const frames: OptFrame[] = []
     for (const { ref: raw, count } of hits) {

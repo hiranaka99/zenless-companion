@@ -1,13 +1,5 @@
 {
   "editor": {
-    "scanInfo": {
-      "title": "How to scan screenshots",
-      "language": "The scanner only supports screenshots in English.",
-      "full": "Open your inventory and take a screenshot of the whole game window. On Windows, press <strong>Alt + Print Screen</strong>.",
-      "fullAlt": "Full game inventory screenshot",
-      "crop": "If the scanner can't read the screenshot, crop it to the Drive Disc details. On Windows, press <strong>Windows + Shift + S</strong> to select the area.",
-      "cropAlt": "Cropped Drive Disc details"
-    },
     "title": "Disc editor",
     "close": "Close disc editor",
     "cancel": "Cancel",
@@ -42,7 +34,7 @@
     "discAdded": "Disc added",
     "discUpdated": "Disc updated",
     "discRemoved": "Disc deleted",
-    "captureActiveHint": "Screen capture is active. It takes a screenshot every 5 seconds and saves each valid disc at the next capture.",
+    "captureActiveHint": "Screen capture active · Automatic saving on",
     "capturePausedInvalid": "Paused. Fix the errors of this disc or clear it to continue.",
     "scanLoadFailed": "Drive Disc scanning could not be loaded. Zenless Companion may have been updated, or you may be offline. Reload to try again.",
     "scanFailed": "Could not scan the screenshot. Try again.",
@@ -95,7 +87,6 @@
   "selection": {
     "start": "Select discs",
     "select": "Select",
-    "hint": "Select discs to check them against all your agents.",
     "count_one": "<strong>{{count}}</strong> disc selected.",
     "count_other": "<strong>{{count}}</strong> discs selected.",
     "clear": "Clear",
@@ -126,7 +117,6 @@
     "discs_one": "disc",
     "discs_other": "discs",
     "empty": "No Drive Discs yet",
-    "getStarted": "Enter a disc manually, scan a screenshot or import your inventory to start optimizing.",
     "addOrScan": "Add or scan a disc",
     "import": "Import from Settings",
     "noMatches": "No discs match these filters",
@@ -134,7 +124,6 @@
     "level": "Disc level",
     "minimum": "Minimum disc level",
     "maximum": "Maximum disc level",
-    "chooseOwners": "Choose agents to include only their equipped discs. Unequipped discs are controlled separately.",
     "unequipped": "Unequipped only",
     "equipped": "Equipped only",
     "neither": "All discs hidden",

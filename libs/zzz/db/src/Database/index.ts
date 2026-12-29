@@ -15,6 +15,8 @@ export type {
   OmittedSquadTeammates,
   SquadImportResult,
 } from './exim'
+export { goalHistoryLimit } from './goalHistory'
+export { goalSetup, hitGoalSetup } from './hitGoalSetup'
 export { slotAccount } from './liveImport/link'
 export type {
   LiveImportChoices,

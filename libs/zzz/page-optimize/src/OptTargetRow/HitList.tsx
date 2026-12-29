@@ -1,4 +1,5 @@
 import {
+  correctTargetName,
   type FormulaRef,
   maxTargetHits,
   maxTargetNameLength,
@@ -14,14 +15,25 @@ import { Input } from '@zenless-companion/zzz/kit/input'
 import { Label } from '@zenless-companion/zzz/kit/label'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { PlusIcon } from 'lucide-react'
-import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Suspense,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
-import { HelpDetails } from '../HelpDetails'
 import { PickerBody, PickerDialog } from '../PickerDialog'
 import { useDraft } from '../useDraft'
 import { HitRow, type RowControl } from './HitRow'
 import { TargetPicker } from './TargetPicker'
-import { useEditHits, useHitIssues, useTargetName } from './useTargetHits'
+import {
+  TargetDraftContext,
+  useEditHits,
+  useHitIssues,
+  useTargetName,
+} from './useTargetHits'
 
 /** What gets the focus once the edit shows. The first one that it can go to. */
 type NextFocus = { index: number; controls: RowControl[] } | 'add'
@@ -80,6 +92,7 @@ function HitEditor({
   const { hits, several } = useResolvedOptTarget()
   const { issues } = useHitIssues()
   const edit = useEditHits()
+  const draft = useContext(TargetDraftContext)
   const reasonId = useId()
   const [message, setMessage] = useState('')
   const list = useRef<HTMLOListElement>(null)
@@ -140,10 +153,6 @@ function HitEditor({
   return (
     <>
       <PickerBody className="space-y-4">
-        <HelpDetails title={t('hitList.howItWorks')}>
-          <p>{t('hitList.help')}</p>
-          <p>{t('severalHitsSlower')}</p>
-        </HelpDetails>
         {several && <NameField />}
         <ol ref={list} aria-label={t('hitList.hits')}>
           {hits.map((hit, i) => (
@@ -165,12 +174,10 @@ function HitEditor({
             aria-label={t('hitList.addHit')}
             className="space-y-3"
           >
-            <p className="text-muted-foreground text-sm">
-              {t('hitList.damageOnly')}
-            </p>
             <Suspense fallback={<Skeleton className="h-16" />}>
               <TargetPicker
                 damageOnly
+                readOnlySetup={!!draft}
                 listClassName="max-h-[40dvh]"
                 onSelect={add}
               />
@@ -217,10 +224,21 @@ function NameField() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const key = useSetupOwner()!
+  const target = useContext(TargetDraftContext)
   const draft = useDraft(
     useTargetName() ?? '',
     (text) => text.trim(),
-    (name) => database.teams.setTargetName(key, name)
+    (name) => {
+      if (!target) {
+        database.teams.setTargetName(key, name)
+        return
+      }
+      const [first, ...others] = target.team.frames
+      target.onChange({
+        ...target.team,
+        frames: [{ ...first, description: correctTargetName(name) }, ...others],
+      })
+    }
   )
   const id = useId()
   return (

@@ -64,10 +64,7 @@ export function DiscSetFilter({
   )
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <p className="max-w-[75ch]">{t('discSetHelp')}</p>
-        <RecommendedNote />
-      </div>
+      <RecommendedNote />
       <div>
         {rules.map(({ key, pieces }) => (
           <div key={key} className="flex items-center gap-3 border-b py-1">
@@ -101,7 +98,6 @@ export function DiscSetFilter({
       </div>
       <FilterSwitch
         label={t('allowRainbow')}
-        help={t('allowRainbowDesc')}
         checked={optConfig.allowRainbow}
         onChange={(allowRainbow) =>
           database.optConfigs.set(optConfigId, { allowRainbow })

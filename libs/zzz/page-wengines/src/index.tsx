@@ -506,9 +506,7 @@ export default function PageWengine() {
             <Button variant="outline" size="lg" onClick={clearAll}>
               {t('ui:clearAll')}
             </Button>
-          ) : (
-            <p className="text-muted-foreground">{t('inventory.getStarted')}</p>
-          )}
+          ) : null}
         </EmptyState>
       ) : view === 'table' ? (
         <InventoryGrid

@@ -36,12 +36,18 @@ const targetListStyle =
 export function TargetPicker({
   currentRef,
   damageOnly = false,
+  readOnlySetup = false,
+  showValues = true,
   listClassName,
   onSelect,
 }: {
   currentRef?: FormulaRef
   /** Lists only what several hits can add up. */
   damageOnly?: boolean
+  /** A saved comparison must never change Optimize conditionals. */
+  readOnlySetup?: boolean
+  /** An incomplete roster has no equipped comparison. */
+  showValues?: boolean
   listClassName?: string
   onSelect: (ref: FormulaRef) => void
 }) {
@@ -95,8 +101,9 @@ export function TargetPicker({
           category,
           label: labelFor(ref, read.tag.attribute),
           // Most values are DMG, so name the others
-          value:
-            ref.dim === 'dazeBuildup' || ref.dim === 'anomBuildup'
+          value: !showValues
+            ? ''
+            : ref.dim === 'dazeBuildup' || ref.dim === 'anomBuildup'
               ? `${value} ${t(`metric.${ref.dim}`)}`
               : value,
           reason,
@@ -133,7 +140,17 @@ export function TargetPicker({
         })
       ),
     ]
-  }, [catalog, key, group, groups, currentRef, labelFor, equippedValue, t])
+  }, [
+    catalog,
+    key,
+    group,
+    groups,
+    currentRef,
+    labelFor,
+    equippedValue,
+    showValues,
+    t,
+  ])
 
   const categoryLabel = useCallback(
     (category: string) => {
@@ -247,7 +264,7 @@ export function TargetPicker({
               {t('noMatchingTargets')}
             </p>
           )}
-          {(key === 'Remielle' || key === 'Aria') && (
+          {!readOnlySetup && (key === 'Remielle' || key === 'Aria') && (
             <div className="shrink-0 text-sm">
               {key === 'Aria' ? (
                 <AriaAbloomStatus />

@@ -88,13 +88,7 @@ it('waits for a screenshot to open the editor and queues each pasted image once'
   expect(queue.textContent).toContain('queue: 2')
   fireEvent.paste(window, { clipboardData: { files } })
   expect(queue.textContent).toContain('queue: 3')
-  fireEvent.click(
-    screen.getByRole('button', { name: 'How to scan screenshots' })
-  )
-  expect(
-    await screen.findByAltText('Full game inventory screenshot')
-  ).toBeTruthy()
-  expect(screen.getByAltText('Cropped Drive Disc details')).toBeTruthy()
+  expect(screen.queryByText('How to scan screenshots')).toBeNull()
 })
 
 async function openDiscEditor(mode: 'empty' | 'spare' | 'equipped') {

@@ -1,4 +1,6 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { OptimizationGoal } from '@zenless-companion/zzz/db'
+import type { FarmActions } from './AccountActions'
 import { dennyId, type Material } from './costs'
 import {
   type Drop,
@@ -7,12 +9,72 @@ import {
   sourceOf,
   weeklyFights,
 } from './farming'
+import type { PlanView } from './usePlans'
 
+export { AccountActions, ActionContext } from './AccountActions'
+export { type DiscStage, DiscStages, useDiscLocations } from './discLocations'
 export { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
-export { batteryPerDay, sourceOf, weeklyFights } from './farming'
+export {
+  batteryPerDay,
+  remainingClaims,
+  sourceOf,
+  weeklyFights,
+} from './farming'
 export { materialIcon } from './materialIcon'
 export { useMaterialName, useNumberFormat } from './names'
 export { usePlans } from './usePlans'
+
+export function unpricedMaterials(materials: readonly Material[]) {
+  return materials.filter(
+    ({ id, missing }) => missing && !isBossMaterial(id) && !sourceOf(id)
+  )
+}
+
+/** Promote the recommended steps, then the rest of those goals' plans.
+ * The step already owns part of the plan's allocation. Only move its deficit. */
+export function dailyNeeds(
+  views: PlanView[],
+  goals: OptimizationGoal[],
+  actions: FarmActions
+) {
+  const plans = new Map(
+    views.map(({ plan, materials }) => [plan.agent, materials])
+  )
+  const steps = []
+  const remaining = []
+  for (const goal of goals) {
+    const { agent } = goal
+    const action = actions.get(goal)
+    const materials = plans.get(agent)
+    if (!materials || !action || !('missing' in action)) continue
+    // Stock can update before the goal row replaces its previous suggestion.
+    // Never move more than the plan still lacks.
+    if (
+      action.missing.some(
+        ({ id, missing }) =>
+          !materials.some((item) => item.id === id && item.missing >= missing)
+      )
+    )
+      continue
+    plans.delete(agent)
+    steps.push({ agent, materials: action.missing })
+    const first = new Map(
+      action.missing.map(({ id, missing }) => [id, missing])
+    )
+    remaining.push({
+      agent,
+      materials: materials.map((item) => ({
+        ...item,
+        missing: item.missing - (first.get(item.id) ?? 0),
+      })),
+    })
+  }
+  return [
+    ...steps,
+    ...remaining,
+    ...Array.from(plans, ([agent, materials]) => ({ agent, materials })),
+  ]
+}
 
 export type Needed = { id: string; count: number }
 export type FarmTask = {
@@ -45,7 +107,7 @@ function priority(id: string) {
 const isHigher = (a: string, b: string) => (a > b ? -1 : 1)
 
 function addNeeded(task: FarmTask, agent: CharacterKey, needed: Needed[]) {
-  task.agents.push(agent)
+  if (!task.agents.includes(agent)) task.agents.push(agent)
   for (const { id, count } of needed) {
     const same = task.needed.find((other) => other.id === id)
     if (same) same.count += count
@@ -104,7 +166,9 @@ export function farmToday(
       const wanted = batteryNeeded - allocated
       const spend = Math.min(wanted, Math.floor(batteryLeft / cost) * cost)
       // What the Agents before leave over can be enough.
-      if (wanted && !spend) continue
+      // Include the rest of this Agent's need in the displayed total even
+      // when the budget only pays for the recommended step.
+      if (wanted && !spend && !before?.task.agents.includes(agent)) continue
       batteryLeft -= spend
       const task = {
         agents: before?.task.agents ?? [],

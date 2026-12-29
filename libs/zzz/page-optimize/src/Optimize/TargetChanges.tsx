@@ -2,6 +2,7 @@ import { groupedValue, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipPlan,
+  type Team,
   takenPieces,
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
@@ -38,11 +39,16 @@ type AgentChange = { key: CharacterKey; setup: SideOf<AgentSetup> }
 function readChanges(
   database: ZzzDatabase,
   plan: BuildEquipPlan,
-  used: CharacterKey
+  used: CharacterKey,
+  savedTeam?: Team
 ): AgentChange[] {
   const keys = new Set([used, ...takenPieces(plan).keys()])
   return [...keys].flatMap((key) => {
-    const before = readAgentSetup(database, key)
+    const before = readAgentSetup(
+      database,
+      key,
+      key === used ? savedTeam : undefined
+    )
     return before
       ? [{ key, setup: { before, after: setupAfterEquip(before, plan) } }]
       : []
@@ -75,8 +81,10 @@ async function* calculateChange(
 export function TargetChanges({
   plan,
   targetAgent,
+  savedTeam,
 }: {
   plan: BuildEquipPlan
+  savedTeam?: Team
   /** Whose target the page uses, if not that of the plan's Agent. */
   targetAgent?: CharacterKey
 }) {
@@ -85,7 +93,7 @@ export function TargetChanges({
   const titleId = useId()
   const [{ changes, work, used }] = useState(() => {
     const used = targetAgent ?? plan.agent
-    const changes = readChanges(database, plan, used)
+    const changes = readChanges(database, plan, used, savedTeam)
     // The player is looking at this target, also if it is a recommended one.
     // Nobody has asked for the one of another Agent.
     const work = changes.filter(
@@ -101,7 +109,6 @@ export function TargetChanges({
       <h3 id={titleId} className="font-semibold">
         {t('targetChanges.title')}
       </h3>
-      <p className="text-muted-foreground">{t('targetChanges.help')}</p>
       {changes.map((change) => {
         const result = results.get(change)
         return (

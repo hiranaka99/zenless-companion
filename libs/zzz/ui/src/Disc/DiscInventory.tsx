@@ -333,9 +333,6 @@ export const DiscInventory = memo(function DiscInventory({
           </EmptyState>
         ) : (
           <EmptyState title={t('inventory.empty')}>
-            <p className="max-w-[46ch] text-muted-foreground">
-              {t('inventory.getStarted')}
-            </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <Button size="lg" disabled={locked} onClick={onAdd}>
                 {t('inventory.addOrScan')}

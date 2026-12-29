@@ -151,8 +151,7 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
       .getAllByText(/1st-Hit/)
       .map((text) => text.closest('li')?.textContent)
   const initial = hit()
-  const notes = () =>
-    screen.getByPlaceholderText<HTMLTextAreaElement>(/Write some notes/)
+  const notes = () => screen.getByLabelText<HTMLTextAreaElement>('Notes')
   fireEvent.change(notes(), { target: { value: 'draft' } })
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   renderRow.mockClear()

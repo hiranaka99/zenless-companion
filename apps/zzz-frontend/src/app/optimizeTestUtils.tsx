@@ -53,7 +53,9 @@ import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import disc_WhiteWaterBallad from '../../../../libs/zzz/localization/assets/locales/en/disc_WhiteWaterBallad.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
+import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
@@ -61,6 +63,7 @@ import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrad
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
+import wengine_SteamOven from '../../../../libs/zzz/localization/assets/locales/en/wengine_SteamOven.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -276,6 +279,8 @@ export async function testApp() {
       en: {
         header,
         page_characters,
+        page_home,
+        page_plan,
         page_wengine,
         ui,
         upgrades,
@@ -297,6 +302,7 @@ export async function testApp() {
         char_Sunbringer,
         char_Sunna,
         equipment: {
+          wengine_SteamOven,
           bangboo_Knightboo,
           bangboo_Snap,
           disc_WhiteWaterBallad,

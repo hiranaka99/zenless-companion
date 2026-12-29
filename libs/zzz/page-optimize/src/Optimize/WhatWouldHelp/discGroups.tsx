@@ -20,7 +20,7 @@ export function discGroups(member: SquadMember): ChangeGroup[] {
     {
       id: 'roll',
       title: changeText('discs.roll'),
-      notes: <RollNotes leftOut={leftOutRoll} />,
+      notes: leftOutRoll && <RollNotes leftOut={leftOutRoll} />,
       rows: rolls.map(statRow),
     },
     ...mainStats.map(({ disc, changes, leftOut }) => ({
@@ -39,17 +39,12 @@ function statRow({
   return { id: stat, label: <StatDisplay statKey={stat} showPercent />, change }
 }
 
-function RollNotes({ leftOut }: { leftOut?: DiscSubStatKey }) {
+function RollNotes({ leftOut }: { leftOut: DiscSubStatKey }) {
   const { t } = useTranslation('whatWouldHelp')
   return (
     <>
-      <div>{t('discs.rollValue')}</div>
-      {leftOut && (
-        <div>
-          {t('discs.rollLeftOut')}{' '}
-          <StatDisplay statKey={leftOut} showPercent disableIcon />
-        </div>
-      )}
+      {t('discs.rollLeftOut')}{' '}
+      <StatDisplay statKey={leftOut} showPercent disableIcon />
     </>
   )
 }

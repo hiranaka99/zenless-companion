@@ -1,7 +1,7 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { AccountData } from '@zenless-companion/zzz/db'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
 import {
   getDateTimeFormat,
   getListFormat,
@@ -28,11 +28,15 @@ import {
 } from './facts'
 import { GearPicker, type GearSelection } from './GearPicker'
 import { textLink } from './styles'
-import { useNow } from './useNow'
 
 // The cost of every upgrade is too large for the first load.
 const Farm = lazy(() =>
   import('./Farm.js').then(({ Farm }) => ({ default: Farm }))
+)
+const OptimizationGoals = lazy(() =>
+  import('@zenless-companion/zzz/page-plan/goals').then(
+    ({ OptimizationGoals }) => ({ default: OptimizationGoals })
+  )
 )
 
 export function Facts({
@@ -46,6 +50,7 @@ export function Facts({
   const formatDuration = useDuration()
   const now = useNow()
   const { database } = useDatabaseContext()
+  const { goals } = useDataEntryBase(database.optimizationGoals)
   const hasPlans = useDataEntryBase(
     database.plans,
     ({ plans }) => plans.length > 0
@@ -68,14 +73,20 @@ export function Facts({
     <section
       aria-label={t('facts.title')}
       className={
-        hasPlans
+        hasPlans || goals.length
           ? 'grid gap-6 lg:[&_h2]:text-[clamp(2.75rem,4vw,3.5rem)]'
           : 'grid gap-8 lg:gap-10'
       }
     >
-      {hasPlans && (
+      {(hasPlans || goals.length > 0) && (
         <Suspense fallback={<Skeleton className="h-56 max-w-md" />}>
-          <Farm account={account} now={now} />
+          <Farm account={account} now={now} goals={goals} hasPlans={hasPlans}>
+            {goals.length > 0 && (
+              <Suspense fallback={<Skeleton className="h-32 max-w-md" />}>
+                <OptimizationGoals goals={goals} account />
+              </Suspense>
+            )}
+          </Farm>
         </Suspense>
       )}
       {gear && <Gear {...gear} />}

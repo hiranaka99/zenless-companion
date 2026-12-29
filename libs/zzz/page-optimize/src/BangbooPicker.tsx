@@ -29,7 +29,6 @@ export function BangbooPicker({
       open={open}
       onClose={onClose}
       title={t('bangboo.choose')}
-      description={t('bangboo.listed')}
       closeLabel={t('ui:close')}
     >
       <PickerBody className="flex flex-col gap-3 overflow-hidden">

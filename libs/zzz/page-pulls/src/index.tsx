@@ -122,7 +122,6 @@ function NoData() {
   return (
     <section>
       <SectionHeading>{t('noData.title')}</SectionHeading>
-      <p className="mt-2 max-w-prose">{t('noData.text')}</p>
       <div className="mt-5 flex flex-wrap gap-3">
         <Button asChild className="max-md:h-11">
           <Link to="/settings">{t('noData.settings')}</Link>

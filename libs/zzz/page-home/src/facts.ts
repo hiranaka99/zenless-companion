@@ -9,7 +9,6 @@ import type {
   ICachedCharacter,
   ICachedDisc,
   ServerKey,
-  WeeklyHunts,
 } from '@zenless-companion/zzz/db'
 
 export type RosterAgent = Pick<
@@ -197,16 +196,7 @@ export function likelyServer(offset: number): ServerKey {
   return offset < 300 ? 'europe' : 'asia'
 }
 
-/**
- * The fights done this week. Undefined for a player who never ticked one, as
- * nothing is known then.
- */
-export function huntsDone(
-  hunts: WeeklyHunts | undefined,
-  now: number
-): number | undefined {
-  return hunts && (hunts.resetsAt > now ? hunts.done : 0)
-}
+export { huntsDone } from '@zenless-companion/zzz/db'
 
 export type Duration = { unit: 'day' | 'hour' | 'minute'; count: number }
 

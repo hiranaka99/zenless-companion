@@ -1,8 +1,54 @@
 import type { CandidateGroup } from '@zenless-companion/game-opt/solver'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { allDiscSetKeys, allDiscSlotKeys } from '@zenless-companion/zzz/consts'
-import type { OptConfig } from '@zenless-companion/zzz/db'
+import type { ICachedDisc, OptConfig } from '@zenless-companion/zzz/db'
 import type { OptimizeRequestArgs } from './config'
+
+/** Before shortlisting, check each slot against the other five at their
+ * current levels. Two unfinished upgrades cannot complete each other's set. */
+export function combinableDiscs(
+  args: Pick<
+    OptimizeRequestArgs,
+    'discsBySlot' | 'wengines' | 'setFilter2' | 'setFilter4' | 'allowRainbow'
+  >,
+  candidates: ICachedDisc[]
+) {
+  const ids = new Set<string>()
+  if (!args.wengines.length) return ids
+  for (const [i, slot] of allDiscSlotKeys.entries()) {
+    const choices = candidates.filter((d) => d.slotKey === slot)
+    if (
+      !choices.length ||
+      allDiscSlotKeys.some((s) => s !== slot && !args.discsBySlot[s].length)
+    )
+      continue
+    const discsBySlot = { ...args.discsBySlot, [slot]: choices }
+    if (args.allowRainbow && !args.setFilter4.length) {
+      // With no four-piece requirement, only a required pair can rule out a slot.
+      const others = allDiscSlotKeys.filter((s) => s !== slot)
+      const pairs = args.setFilter2.map((key) => ({
+        key,
+        slots: others.filter((s) =>
+          discsBySlot[s].some((d) => d.setKey === key)
+        ).length,
+      }))
+      for (const disc of choices)
+        if (
+          !pairs.length ||
+          pairs.some(
+            ({ key, slots }) =>
+              slots >= 2 || (slots === 1 && disc.setKey === key)
+          )
+        )
+          ids.add(disc.id)
+    } else {
+      const groups = rainbowFilter({ ...args, discsBySlot })
+      for (const list of new Set(groups.map((group) => group[i + 1])))
+        for (const id of list) ids.add(id)
+    }
+  }
+  return ids
+}
 
 export function rainbowFilter({
   setFilter2,

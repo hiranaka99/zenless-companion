@@ -23,16 +23,12 @@ export function SelectionBar({
   return (
     <div className="flex flex-wrap items-center gap-2 border-t pt-2">
       <span role="status" className="text-sm tabular-nums">
-        {ids.length ? (
-          <Trans
-            t={t}
-            i18nKey="selection.count"
-            count={ids.length}
-            components={{ strong: <strong /> }}
-          />
-        ) : (
-          t('selection.hint')
-        )}
+        <Trans
+          t={t}
+          i18nKey="selection.count"
+          count={ids.length}
+          components={{ strong: <strong /> }}
+        />
       </span>
       <Button
         variant="outline"

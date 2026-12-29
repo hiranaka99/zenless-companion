@@ -1,5 +1,17 @@
 # ZZZ database
 
+## Optimization goal history
+
+Each goal retains its latest 50 equipped readings in observation order. The
+first available value starts the history. A change to the value, minimum,
+target, fight or formula version adds a reading. Only the latest comparison
+settings are kept with the readings. They contain no gear or inventory.
+Removing a goal removes its history.
+
+When a formula or game data revision makes equipped scores incomparable,
+increment `formulaVersion` in [GoalHistory](../page-plan/src/GoalHistory.tsx).
+Unrelated app releases do not start a new comparison.
+
 ## When a disc was added
 
 `addedDate` is set once, when a disc is added by hand, by a scan, by a file from another tool or by Live Import. All new discs of one file or one update share it. `DiscDataManager` ignores it in edits, so a disc keeps its date, or stays without one. Discs from before it was stored have none and count as the oldest.
@@ -43,6 +55,12 @@ Collection subscribers use `followStore` to read one final snapshot per manager 
 
 Live Import and build equips compare stored strings before committing. A saved Drive Disc needs repair when its validated JSON differs from the stored text. Clean records retain the original string for later backups. Hydration attaches gear to each Agent before freezing the completed record.
 
+### Optimization goals
+
+The `optimizationGoals` section holds active `goals` in priority order and a separate `archived` list. A file without this section leaves goals alone. An explicit empty section with both lists empty clears them on replacement. When keeping missing records, the preview updates active goals in place by Geared Agent and appends new ones in file order. Archived rows can share an Agent, so merging skips copies already stored.
+
+If validation would change the saved comparison, the database keeps the original row out of calculations and includes it in the next export. Settings counts these rows and shows how many are unsupported. No inventory records are created from a saved comparison.
+
 ## Database startup and first Settings visit
 
 Run the [provider benchmark](../../../apps/zzz-frontend/src/databases.bench.ts) from the repository root. Compare the fixture on each revision using the same dependencies and machine.
@@ -62,6 +80,6 @@ Active records persist immediately. The first manager or metadata edit marks the
 
 Slot backups normally use gzip over JSON Lines. The first line holds an ordered array of storage keys. Each subsequent line holds one already serialized record, preserving its exact JSON without escaping it again. The reader also accepts the original JSON object of strings, either plain or gzipped. Downloaded ZOOD files and pre-sync backups keep their existing formats. Upload confirmation waits for compression before committing changed rows, the slot backup and the saved copy together. Entries that get smaller are written first, so that the others fit in a nearly full storage.
 
-The saved copy of a slot is in `zzz_extraDatabaseCopy_<slot>`. Its first line is JSON with the date and the numbers of Agents, discs and W-Engines, which is all that Settings reads to show it. The rest is the exported ZOOD, gzipped and base64 encoded like the pre-sync backup in `zzzLiveImportBackup_<slot>`. A slot that `isEmpty` is not copied. That includes one that only has the Agent, squad and search settings that the app creates when a page opens.
+The saved copy of a slot is in `zzz_extraDatabaseCopy_<slot>`. Its first line is JSON with the date and the numbers of Agents, discs, W-Engines and goals, which is all that Settings reads to show it. The rest is the exported ZOOD, gzipped and base64 encoded like the pre-sync backup in `zzzLiveImportBackup_<slot>`. A slot that `isEmpty` is not copied. That includes one that only has the Agent, squad and search settings that the app creates when a page opens.
 
 Display preferences persist in the active store independently. A slot switch saves those preferences separately so a reload can restore them even when the inventory backup predates a filter change. The next inventory backup includes the preferences and removes the separate copy.

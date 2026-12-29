@@ -56,18 +56,10 @@ export function NoMatchingBuilds({
       (slot) => optConfig[slot].length < anyRules[slot].length
     )
   const limitedStats = statFilters.some(({ disabled }) => !disabled)
-  const blocking = Array.isArray(limits) && limits.some(({ blocks }) => blocks)
   if (Array.isArray(limits))
     return (
       <div role="status" className="flex flex-col items-start gap-2">
-        <p>{t(blocking ? 'limitsBlock' : 'limitsConflict')}</p>
-        <ul className="flex flex-col gap-2">
-          {limits
-            .filter(({ blocks }) => blocks || !blocking)
-            .map((check) => (
-              <BlockingLimit key={check.index} check={check} />
-            ))}
-        </ul>
+        <BlockingLimits limits={limits} editable />
         {restrictedDiscs && <AllowAnyDiscs />}
       </div>
     )
@@ -97,7 +89,40 @@ export function NoMatchingBuilds({
   )
 }
 
-function BlockingLimit({ check }: { check: LimitCheck }) {
+export function BlockingLimits({
+  limits,
+  editable = false,
+}: {
+  limits: LimitCheck[]
+  editable?: boolean
+}) {
+  const { t } = useTranslation('page_optimize')
+  const blocking = limits.some(({ blocks }) => blocks)
+  return (
+    <>
+      <p>{t(blocking ? 'limitsBlock' : 'limitsConflict')}</p>
+      <ul className="flex flex-col gap-2">
+        {limits
+          .filter(({ blocks }) => blocks || !blocking)
+          .map((check) => (
+            <BlockingLimit
+              key={check.index}
+              check={check}
+              editable={editable}
+            />
+          ))}
+      </ul>
+    </>
+  )
+}
+
+function BlockingLimit({
+  check,
+  editable,
+}: {
+  check: LimitCheck
+  editable: boolean
+}) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
@@ -117,24 +142,26 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
           }}
         />
       </p>
-      <Button
-        variant="outline"
-        className={actionStyle}
-        aria-label={t('disableNamedLimit', { stat })}
-        onClick={() =>
-          database.optConfigs.set(optConfigId, ({ statFilters }) => ({
-            // Its position can have changed: deleting a limit that is switched
-            // off doesn't outdate the check.
-            statFilters: statFilters.map((limit) =>
-              JSON.stringify(limit) === JSON.stringify(filter)
-                ? { ...limit, disabled: true }
-                : limit
-            ),
-          }))
-        }
-      >
-        {t('disableLimit')}
-      </Button>
+      {editable && (
+        <Button
+          variant="outline"
+          className={actionStyle}
+          aria-label={t('disableNamedLimit', { stat })}
+          onClick={() =>
+            database.optConfigs.set(optConfigId, ({ statFilters }) => ({
+              // Its position can have changed: deleting a limit that is switched
+              // off doesn't outdate the check.
+              statFilters: statFilters.map((limit) =>
+                JSON.stringify(limit) === JSON.stringify(filter)
+                  ? { ...limit, disabled: true }
+                  : limit
+              ),
+            }))
+          }
+        >
+          {t('disableLimit')}
+        </Button>
+      )}
     </Requirement>
   )
 }

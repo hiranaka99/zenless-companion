@@ -2,12 +2,6 @@ import {
   getDateTimeFormat,
   getListFormat,
 } from '@zenless-companion/zzz/i18n/formatters'
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@zenless-companion/zzz/kit/accordion'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +10,6 @@ import type { Material } from './costs'
 import { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
 import {
   allStageKeys,
-  batteryPerDay,
   type Farming,
   farming,
   recoveryDays,
@@ -80,7 +73,7 @@ export const Total = memo(function Total({
       </p>
       {farm ? (
         <>
-          <FarmingSection hasStock={!!stock} farm={farm} />
+          <FarmingSection farm={farm} />
           <section>
             <SectionHeading className="mt-10 mb-2">
               {t(stock ? 'total.missing' : 'total.needed')}
@@ -102,13 +95,7 @@ export const Total = memo(function Total({
   )
 })
 
-function FarmingSection({
-  farm,
-  hasStock,
-}: {
-  farm: Farming
-  hasStock: boolean
-}) {
+function FarmingSection({ farm }: { farm: Farming }) {
   const { t, i18n } = useTranslation('page_plan')
   const range = useRange()
   const name = useMaterialName()
@@ -158,22 +145,6 @@ function FarmingSection({
             items: getListFormat(i18n.language).format(uncounted.map(name)),
           })}
         </p>
-      )}
-      {(battery.max > 0 || fights > 0) && (
-        <Accordion type="single" collapsible className="text-muted-foreground">
-          <AccordionItem value="estimate">
-            <AccordionTrigger className="py-3">
-              {t('farming.details')}
-            </AccordionTrigger>
-            <AccordionContent className="space-y-2 pb-0">
-              {hasStock && <p>{t('farming.priority')}</p>}
-              {battery.max > 0 && (
-                <p>{t('farming.note', { perDay: batteryPerDay })}</p>
-              )}
-              {fights > 0 && <p>{t('farming.noteHunt')}</p>}
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
       )}
     </section>
   )

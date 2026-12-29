@@ -121,7 +121,7 @@ it('shows the gain of a W-Engine that isn’t owned, with its effects off and on
   await open(database)
   const before = JSON.stringify(database.storage.entries)
   const now = targetNow()
-  expect(trial().getByText(/discs stay the same/i)).toBeTruthy()
+  expect(trial().queryByText(/discs stay the same/i)).toBeNull()
   await pick('Spectral Gaze')
   const off = await gain()
   expect(await trial().findByText(allOff)).toBeTruthy()
@@ -251,7 +251,7 @@ it('says that the effect of a W-Engine of another specialty doesn’t work', asy
   await open(database)
   await pick('Hailstorm Shrine', true)
   const off = await gain()
-  expect(await trial().findByText(/only works for Anomaly agents/)).toBeTruthy()
+  expect(await trial().findByText(/Effect requires Anomaly/)).toBeTruthy()
   expect(trial().queryByText(allOff)).toBeNull()
   const stacks = trial().getByRole('slider')
   await act(async () => {

@@ -62,21 +62,18 @@ export function LiveImportSection() {
         </span>
       }
       about={
-        <>
-          {t('liveImport.about')}{' '}
-          <a
-            href={FETCHER_REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
-          >
-            {t('liveImport.getFetcher')}
-            <ExternalLinkIcon
-              className="ml-1 inline size-3.5 align-[-0.1em]"
-              aria-hidden
-            />
-          </a>
-        </>
+        <a
+          href={FETCHER_REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
+        >
+          {t('liveImport.getFetcher')}
+          <ExternalLinkIcon
+            className="ml-1 inline size-3.5 align-[-0.1em]"
+            aria-hidden
+          />
+        </a>
       }
     >
       <p role="status">

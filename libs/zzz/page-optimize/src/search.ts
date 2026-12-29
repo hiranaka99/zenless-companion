@@ -26,6 +26,7 @@ import type {
   TargetFrame,
 } from '@zenless-companion/zzz/solver'
 import { assetMissing, reloadTimeout } from '@zenless-companion/zzz/util'
+import { setInteractiveSearch } from './goalQueue'
 
 /**
  * What a running Search can be stopped by, other than Cancel. When one edit
@@ -227,11 +228,15 @@ export function createSearch({
   let reloadTimer: ReturnType<typeof setTimeout> | undefined
   let savedList: ReturnType<typeof getSavedList>
   let stopping = false
+  const id = Symbol()
+  const busy = (state: SearchSnapshot) =>
+    state.status === 'running' || state.limits === 'checking'
 
   function update(change: Partial<SearchSnapshot>) {
     const next = { ...snapshot, ...change }
     const keys = Object.keys(next) as (keyof SearchSnapshot)[]
     if (keys.every((key) => next[key] === snapshot[key])) return
+    if (busy(snapshot) !== busy(next)) setInteractiveSearch(id, busy(next))
     snapshot = next
     for (const listener of listeners) listener()
   }

@@ -74,7 +74,7 @@ export function DatabaseSettings() {
           <UploadDialog index={uploadIndex} onClose={closeUpload} />
         </Suspense>
       )}
-      <SettingsSection title={t('files.title')} about={t('files.about')}>
+      <SettingsSection title={t('files.title')}>
         <p className="wrap-anywhere">
           <Trans
             t={t}
@@ -90,10 +90,7 @@ export function DatabaseSettings() {
           onUpload={() => setUploadIndex(activeIndex)}
         />
       </SettingsSection>
-      <SettingsSection
-        title={t('DatabaseCard.title')}
-        about={t('DatabaseCard.about')}
-      >
+      <SettingsSection title={t('DatabaseCard.title')}>
         <div>
           {range(0, 3).map((i) => (
             <DatabaseRow
@@ -128,6 +125,10 @@ function useActiveSummary(): SlotSummary {
   const { pulls } = useDataEntryBase(database.pullHistory)
   const numSquads = useDataManagerSize(database.namedSquads)
   const { plans } = useDataEntryBase(database.plans)
+  const numGoals = useDataEntryBase(
+    database.optimizationGoals,
+    () => database.optimizationGoals.size
+  )
   return {
     name,
     lastEdit,
@@ -139,6 +140,7 @@ function useActiveSummary(): SlotSummary {
     numPulls: pulls.length,
     numSquads,
     numPlans: plans.length,
+    numGoals,
     accountId,
   }
 }

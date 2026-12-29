@@ -75,7 +75,6 @@ export function EnemyPicker({
       open={open}
       onClose={onClose}
       title={t('enemyPicker.choose')}
-      description={t('enemyPicker.help')}
       closeLabel={t('enemyPicker.close')}
       fullHeight
     >

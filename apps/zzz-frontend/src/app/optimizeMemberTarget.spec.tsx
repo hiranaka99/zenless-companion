@@ -363,9 +363,7 @@ it.each([
     const equipped = await dealt(database)
     expect(tile.textContent).toContain(groupedText(equipped))
     expect(
-      screen.getByText(
-        /^Only Soukaku’s gear changes\. .* are those on Ellen’s own page\.$/
-      )
+      screen.getByText('Target and setup · Ellen · Gear · Soukaku')
     ).toBeTruthy()
 
     await search()
@@ -658,7 +656,7 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
   await renderOptimize(database, false)
   const notice = screen.getByRole('note')
   expect(notice.textContent).toContain(
-    'The search uses Ellen’s target and setup'
+    'Active setup · Ellen · Gear and level · Soukaku'
   )
   expect(
     // Not only "Optimize", which the search button says.
@@ -716,10 +714,6 @@ it('says whose hit a saved or pinned build was found for', async () => {
   click('Save')
   const from = await screen.findByText(/From a search: Ellen · .*DMG/)
   expect(from).toBeTruthy()
-  click('About saved builds')
-  expect(
-    screen.getByText(/^Values are for Ellen’s target, with Ellen’s/)
-  ).toBeTruthy()
   const saved = screen.getByRole('group', { name: 'For Ellen' })
   const [{ builds }] = database.generatedBuildList.values
   expect(saved.textContent).toContain(
@@ -1151,7 +1145,7 @@ it('warns when no gear can change Ellen’s hit, until a conditional makes it ma
   const { teams, optConfigs } = database
   const flag = (value: number) => change(() => setFlag(teams, value))
   const warning = () =>
-    screen.queryByText(/^No gear that this search can use changes Ellen’s/)
+    screen.queryByText(/^All eligible builds tie on Ellen’s/)
   await flag(0)
   await renderOptimize(database)
   await waitFor(() => expect(warning()).toBeTruthy())
@@ -1187,7 +1181,7 @@ it('forgets that no gear matters once another target is used', async () => {
   setFlag(teams, 0)
   addThirdTarget(database)
   await renderOptimize(database)
-  const warning = () => screen.queryByText(/^No gear that this search/)
+  const warning = () => screen.queryByText(/^All eligible builds tie/)
   await waitFor(() => expect(warning()).toBeTruthy())
   // The answer for this hit isn't known yet, even if it is the same again.
   await change(() => teams.setTargetHit(dealer, hit('0')))
@@ -1225,7 +1219,7 @@ it('warns when no gear can raise a stat of Ellen from 0', async () => {
   expect(group('Ellen’s target with Soukaku’s equipped gear')).toMatch(
     /PEN Ratio0(\.0)?%/
   )
-  await screen.findByText(/^No gear that this search/)
+  await screen.findByText(/^All eligible builds tie/)
 })
 
 it('opens the set conditionals from the warning', async () => {
@@ -1234,7 +1228,7 @@ it('opens the set conditionals from the warning', async () => {
   for (const slot of ['1', '2', '3', '5'] as const)
     addDisc(database, slot, { setKey: 'AstralVoice', level: 15 })
   await renderOptimize(database)
-  const text = await screen.findByText(/^No gear that this/)
+  const text = await screen.findByText(/^All eligible builds tie/)
   const alert = text.closest<HTMLElement>('[role="alert"]')!
   fireEvent.click(
     within(alert).getByRole('button', { name: 'Set conditionals' })
@@ -1250,7 +1244,9 @@ it('opens the set conditionals from the warning', async () => {
       3
     )
   )
-  await waitFor(() => expect(screen.queryByText(/^No gear that/)).toBeNull())
+  await waitFor(() =>
+    expect(screen.queryByText(/^All eligible builds tie/)).toBeNull()
+  )
 })
 
 it.each([
@@ -1269,6 +1265,6 @@ it.each([
     await screen.findByText(text)
     // Longer than the check waits
     await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
-    expect(screen.queryByText(/^No gear that this/)).toBeNull()
+    expect(screen.queryByText(/^All eligible builds tie/)).toBeNull()
   }
 )

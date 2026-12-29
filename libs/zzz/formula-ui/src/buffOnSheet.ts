@@ -56,6 +56,16 @@ function readDocuments(sheet: Sheet) {
   if (pending) throw pending
 }
 
+/** Use the authored setting label in read-only setup comparisons. */
+export function readSheetConditional(sheet: Sheet, key: string) {
+  readDocuments(sheet)
+  for (const { documents } of Object.values(sectionsOf(sheet)))
+    for (const doc of documents)
+      if (doc.type === 'conditional' && doc.conditional.metadata.name === key)
+        return doc.conditional
+  return undefined
+}
+
 /** Where a sheet shows a buff, if it does. */
 export function readBuffOnSheet(
   sheet: Sheet,

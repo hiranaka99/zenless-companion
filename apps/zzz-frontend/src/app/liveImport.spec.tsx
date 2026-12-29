@@ -980,7 +980,7 @@ it('withdraws approval for an unverifiable login and points to manual upload aft
     'turn off Live Import'
   )
   fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
-  expect(screen.getByRole('status').textContent).toContain('upload a JSON file')
+  expect(screen.getByRole('status').textContent).toBe('Off')
   expect(screen.getAllByText('Upload')).toHaveLength(4)
   expect(activeDatabase().liveImport.accountId).toBeUndefined()
   expect(activeDatabase().discs.size).toBe(0)

@@ -131,11 +131,6 @@ export function AgentPage({
             />
           </div>
           <KeepGearSwitch characterKey={characterKey} />
-          {!locked && (
-            <p className="text-muted-foreground text-sm">
-              {t('characterEditor.localSave')}
-            </p>
-          )}
         </div>
         <GearMoveProvider agent={characterKey}>
           <Suspense fallback={<BuildLoading />}>

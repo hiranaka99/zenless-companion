@@ -196,7 +196,6 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         <p role="status" className="text-muted-foreground">
           {t('previousSearch', { search: previous })}
           {!running && ` ${t('updatePrevious')}`}
-          {builds.length > 1 && ` ${t('results.liveComparison')}`}
         </p>
       )}
       {partial && <p>{t('partialSearch')}</p>}

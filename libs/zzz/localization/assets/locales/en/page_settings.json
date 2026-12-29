@@ -2,17 +2,16 @@
   "title": "Settings",
   "liveImport": {
     "title": "Live Import",
-    "about": "ZZZ-Fetcher reads your inventory from the game on this PC and sends it here.",
     "verified": "Verified account {{account}}",
     "linked": "Linked to {{account}}",
     "unlink": "Unlink",
     "slot": "Slot {{slot}} · {{name}}",
     "switchSlot": "Paused. Switch to slot {{slot}} to resume, or unlink that slot before linking another.",
     "review": "Review inventory",
-    "automatic": "The game has {{discs}} Drive Discs and {{engines}} W-Engines. This slot has {{localDiscs}} Drive Discs and {{localEngines}} W-Engines. Matching is automatic.",
+    "automatic": "Game · {{discs}} discs, {{engines}} W-Engines. This slot · {{localDiscs}} discs, {{localEngines}} W-Engines.",
     "linkAuto": "Link and sync",
     "mirror": "Mirror game gear",
-    "mirrorHint": "Before linking, save a backup in this browser. Each sync removes gear missing from the game and leaves those positions empty in saved builds. You can download the backup below, under \"Upload and download\".",
+    "mirrorHint": "Each sync removes gear missing from the game and leaves those slots empty in saved builds.",
     "linkMirror": "Back up, link and mirror",
     "downloadBackup": "Download pre-sync backup",
     "changed": "The account, slot or inventory changed. Review the latest inventory before linking.",
@@ -20,7 +19,7 @@
     "outdatedTab": "Paused. Zenless Companion was updated in another tab. Reload this tab to continue.",
     "stale": "Paused. The inventory is out of date. Reload the page and log in to ZZZ again.",
     "approve": "Link and import",
-    "resolve": "Choose a local item for each game copy. Matching keeps the local ID used by builds. Add a separate copy to leave a local item unmatched.",
+    "resolve": "Match each copy or add it separately.",
     "separate": "Add a separate copy",
     "separateRemaining": "Add remaining items as separate copies",
     "pages": "Pages of matches",
@@ -45,9 +44,9 @@
     "discs": "Drive Discs",
     "wengines": "W-Engines",
     "gear": "{{label}} · <strong>{{added}}</strong> new, <strong>{{matched}}</strong> matched, <strong>{{pending}}</strong> to review",
-    "preserve": "Equipment will follow the game. Unmatched gear stays in this database. Future updates apply automatically while this slot is active.",
+    "preserve": "Automatic sync · Game equipment replaces local equipment. Unmatched gear stays.",
     "getFetcher": "Get ZZZ-Fetcher",
-    "off": "Off. Turn it on to connect to ZZZ-Fetcher on this PC and review your inventory. You can also upload a JSON file below.",
+    "off": "Off",
     "unsupported": "Live Import is not available on this page. Open Zenless Companion from its web address.",
     "connecting": "Connecting to ZZZ-Fetcher on this PC…",
     "waitingForLogin": "Connected. Log in to ZZZ to capture your inventory.",
@@ -69,7 +68,6 @@
   },
   "files": {
     "title": "Upload and download",
-    "about": "A JSON file holds a whole database. Upload one from ZZZ-Fetcher or from a backup, or download this one to keep it safe.",
     "current": "For <strong>{{name}}</strong>, the database in use"
   },
   "contents": {
@@ -88,11 +86,20 @@
     "squads_one": "{{count, number}} squad",
     "squads_other": "{{count, number}} squads",
     "plans_one": "{{count, number}} plan",
-    "plans_other": "{{count, number}} plans"
+    "plans_other": "{{count, number}} plans",
+    "goals_one": "{{count, number}} goal",
+    "goals_other": "{{count, number}} goals"
+  },
+  "goalUpload": {
+    "title": "Optimization goals",
+    "active": "Active goals in priority order",
+    "replaced": "Replaced goals",
+    "removed": "Removed goals",
+    "archived": "Archived goals",
+    "unsupported": "Saved goals this version can’t use"
   },
   "DatabaseCard": {
     "title": "Databases",
-    "about": "This browser keeps up to four databases, for example one for each game account.",
     "slot": "Slot {{slot}}",
     "name": "Name of slot {{slot}}",
     "empty": "Empty",
@@ -168,12 +175,12 @@
     },
     "hint": "You can also drop a file here.",
     "tooltip": {
-      "ignoreDup": "Add the discs and W-Engines in the file without checking for upgrades or duplicates. None of yours will be deleted.",
-      "detectDup": "Match the discs and W-Engines in the file with yours, and merge upgrades and duplicates.",
-      "keepNotInImport": "Treat the file as part of your inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The file only adds squads and notes to Agents without them, and its saved builds.",
-      "delNotInImport": "Treat the file as your full inventory. If it contains any valid discs, discs missing from it are deleted. The same applies to W-Engines. $t(uploadCard.tooltip.replaceSquads)",
-      "delNotInImportIgnoreDup": "No discs or W-Engines will be deleted while \"Match with your gear\" is off. $t(uploadCard.tooltip.replaceSquads)",
-      "replaceSquads": "Squads, search settings, search results and notes in the file replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the file are added."
+      "ignoreDup": "Possible duplicates · No gear deleted",
+      "detectDup": "Merge upgrades and duplicates",
+      "keepNotInImport": "No deletions or overwrites of existing squads, settings, results or notes.",
+      "delNotInImport": "Deletes missing discs or W-Engines if the file includes valid gear of that type. $t(uploadCard.tooltip.replaceSquads)",
+      "delNotInImportIgnoreDup": "No gear deleted. $t(uploadCard.tooltip.replaceSquads)",
+      "replaceSquads": "Replaces imported Agents’ squads, search settings, results and notes. Keeps saved builds."
     },
     "hintPaste": "Or paste its text",
     "rejected": {

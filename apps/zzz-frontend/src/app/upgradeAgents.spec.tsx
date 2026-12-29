@@ -111,8 +111,7 @@ const row = (name: string) => {
 }
 const note = () =>
   screen.getByRole('group', { name: 'Agents left out' }).textContent
-const nothingToCompare =
-  'No disc to compare, as each one is left out by the disc filters, worn by another agent, or already worn by this agent at its maximum level: '
+const nothingToCompare = 'No eligible discs · '
 /** The numbers of a row, without who and what they are for */
 const numbers = (text: string) =>
   text.match(/(Gain|Average gain|Best case)\+.*%/)![0]
@@ -250,7 +249,7 @@ it('follows the disc filters of each Agent, and the default ones without a searc
   // Swing Jazz and DEF aren't recommended for Ellen.
   expect(note()).toContain(`${nothingToCompare}Ellen`)
   expect(screen.getByRole('dialog').textContent).toMatch(
-    /2 more comparisons aren’t listed.*full search may/
+    /2 comparisons with no improvement/
   )
   expect(saved(database)).toBe(before)
 })

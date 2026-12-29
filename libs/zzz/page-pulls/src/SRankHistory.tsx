@@ -1,11 +1,5 @@
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@zenless-companion/zzz/kit/popover'
 import { cn } from 'cn'
-import { InfoIcon } from 'lucide-react'
 import { memo, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
@@ -67,7 +61,6 @@ function Channel({
           <h2 id={titleId} className="font-semibold text-heading text-lg">
             {channelName(t, channelType)}
           </h2>
-          {!!sRanks.length && <CountInfo history={history} />}
         </div>
         {average && (
           <p className="my-2 font-display text-4xl text-muted-foreground leading-none">
@@ -143,46 +136,6 @@ function Channel({
 }
 
 /** What the numbers and marks of a channel mean, as far as it has them. */
-function CountInfo({
-  history: { channelType, sRanks, average },
-}: {
-  history: ChannelHistory
-}) {
-  const { t } = useTranslation('page_pulls')
-  const label = t('history.info.label', {
-    channel: channelName(t, channelType),
-  })
-  const hasTook = (type: Took['type']) =>
-    sRanks.some(({ took }) => took.type === type)
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={label}
-          className="-my-2 text-muted-foreground pointer-coarse:size-11"
-        >
-          <InfoIcon />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        collisionPadding={16}
-        aria-label={label}
-        className="grid w-80 max-w-[calc(100vw-2rem)] gap-2 text-sm"
-      >
-        <p>{t('history.info.intro')}</p>
-        {average && (
-          <p>{t('history.info.average', { count: average.sRanks })}</p>
-        )}
-        {hasTook('atLeast') && <p>{t('history.info.atLeast')}</p>}
-        {hasTook('unknown') && <p>{t('history.info.gap')}</p>}
-        {channelType > 100 && <p>{t('history.info.rerun')}</p>}
-      </PopoverContent>
-    </Popover>
-  )
-}
 
 const BAR_HEIGHT = 64
 

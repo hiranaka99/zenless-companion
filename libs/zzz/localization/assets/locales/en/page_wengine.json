@@ -39,7 +39,6 @@
     "wengines_one": "W-Engine",
     "wengines_other": "W-Engines",
     "empty": "No W-Engines yet",
-    "getStarted": "Select Add W-Engine to add your first copy.",
     "noMatches": "No W-Engines match your search or filters"
   },
   "move": {
@@ -69,8 +68,7 @@
   },
   "equippedWengine": "All equipped W-Engines",
   "wengineInInv": "Unequipped W-Engines",
-  "chooseOwners": "Choose agents to narrow the equipped results. This leaves unequipped W-Engines unchanged.",
-  "restoreScope": "All W-Engines are hidden. Turn on either option above or choose an agent below.",
+  "restoreScope": "All W-Engines hidden",
   "subheadings": {
     "rank": "Rank",
     "agents": "Agents"

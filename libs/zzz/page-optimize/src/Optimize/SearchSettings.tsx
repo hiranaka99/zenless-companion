@@ -49,7 +49,7 @@ import {
   useSecondStatLabel,
 } from './SecondStat'
 import { SetConditionals } from './SetConditionals'
-import { StatLimits } from './StatLimits'
+import { StatLimits } from './StatLimitControls'
 import {
   type SearchSetting,
   settingId,
@@ -474,7 +474,6 @@ function CountRow() {
       <div className="flex flex-col gap-4">
         <NumberSelect
           label={t('buildLimit')}
-          help={t('buildDropdownDesc')}
           value={optConfig.maxBuildsToShow}
           options={maxBuildsToShowList}
           text={(count) => t('build', { count })}
@@ -496,14 +495,12 @@ function CountRow() {
 
 function NumberSelect<Option extends number>({
   label,
-  help,
   value,
   options,
   text,
   onChange,
 }: {
   label: string
-  help?: string
   value: Option
   options: readonly Option[]
   text: (option: Option) => string
@@ -535,7 +532,6 @@ function NumberSelect<Option extends number>({
           ))}
         </SelectContent>
       </Select>
-      {help && <p className="text-muted-foreground text-sm">{help}</p>}
     </div>
   )
 }

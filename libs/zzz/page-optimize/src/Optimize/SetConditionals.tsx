@@ -33,19 +33,17 @@ export function SetConditionals({
   const setConditionals = useSetConditionals(owner)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
   const [showAll, setShowAll] = useState(false)
-  const help = useRef<HTMLParagraphElement>(null)
+  const toggleSets = useRef<HTMLButtonElement>(null)
   const activeSets = new Set(active.map(({ sheet }) => sheet))
   const sets = showAll
     ? allDiscSetKeys
     : allDiscSetKeys.filter((set) => eligible.has(set) || activeSets.has(set))
   return (
     <div className="flex flex-col gap-3">
-      <p ref={help} tabIndex={-1} className="max-w-[75ch] outline-none">
-        {t('setConditionalsHelp')}
-      </p>
       <ChangesSetupOf />
       <div className="flex flex-wrap gap-2">
         <Button
+          ref={toggleSets}
           variant="outline"
           className="h-11 md:h-9"
           onClick={() => setShowAll(!showAll)}
@@ -58,7 +56,7 @@ export function SetConditionals({
           disabled={!active.length}
           onClick={() => {
             setConditionals(active.map((row) => ({ ...row, condValue: 0 })))
-            help.current?.focus() // the button disables itself
+            toggleSets.current?.focus() // the button disables itself
           }}
         >
           {t('turnAllOff')}

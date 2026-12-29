@@ -120,9 +120,9 @@ async function choose(filter: string, option: string) {
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 }
 
-it('explains where the data comes from while there is none', () => {
+it('links to Settings and Fetcher when there is no pull data', () => {
   openPage()
-  expect(screen.getByText(/Save pull history/)).toBeTruthy()
+  expect(screen.getByText('No pull data yet')).toBeTruthy()
   expect(
     screen.getByRole('link', { name: 'Open Settings' }).getAttribute('href')
   ).toBe('/settings')
@@ -173,9 +173,11 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   const stable = openRow('Stable Channel')
   expect(within(stable).getByText('Always open')).toBeTruthy()
   expect(stable.querySelector('img')?.src).toContain('MasterTape')
-  // Without a history the page says how to get one.
-  expect(panel('S-Rank history').textContent).toContain('Save pull history')
-  expect(panel('All pulls').textContent).toContain('Save pull history')
+  // Missing history is distinct from an empty import.
+  expect(panel('S-Rank history').textContent).toContain(
+    'No pull history imported'
+  )
+  expect(panel('All pulls').textContent).toContain('No pull history imported')
   expect(screen.queryByRole('table')).toBeNull()
 })
 
@@ -197,7 +199,7 @@ it.each([
       pullHistory: history(pulls(2, 5, { s: last }, 19)),
     })
     const claim = within(openRow('Exclusive Channel')).queryByText(
-      /sure to be the featured one/
+      /Featured S-Rank guaranteed/
     )
     expect(!!claim).toBe(proven)
     if (proven) expect(claim?.textContent).toContain('Lycaon')
@@ -211,7 +213,7 @@ it('lists the pulls that each S-Rank took, with averages', () => {
       ...pulls(3, 90, { s: 14102 }, 95, { s: 14102 }),
     ]),
   })
-  expect(panel('Open channels').textContent).toContain('has no open channels')
+  expect(panel('Open channels').textContent).toContain('No open channels')
   expect(counts('Exclusive Channel')).toEqual([
     '80 pulls',
     '70 pulls',
@@ -226,21 +228,7 @@ it('lists the pulls that each S-Rank took, with averages', () => {
   // Both have more pulls than an S-Rank can take.
   expect(counts('W-Engine Channel')).toEqual(['Count unknown', 'Count unknown'])
   expect(region('W-Engine Channel').textContent).not.toContain('per S-Rank')
-  // What the numbers and marks mean only shows on request.
-  const info = (channel: string) => {
-    const name = `What the counts of the ${channel} mean`
-    fireEvent.click(screen.getByRole('button', { name }))
-    return screen.getByRole('dialog', { name }).textContent
-  }
-  expect(screen.queryByText(/history starts part-way/)).toBeNull()
-  const agentInfo = info('Exclusive Channel')
-  expect(agentInfo).toContain('from the 2 S-Ranks whose full count is known')
-  expect(agentInfo).toContain('history starts part-way')
-  expect(agentInfo).not.toContain('pulls are missing')
-  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-  const engineInfo = info('W-Engine Channel')
-  expect(engineInfo).toContain('pulls are missing')
-  expect(engineInfo).not.toContain('average')
+  expect(screen.queryByRole('button', { name: /What the counts/ })).toBeNull()
 })
 
 it('shows the latest S-Ranks of a channel first, and all on request', () => {
@@ -320,7 +308,7 @@ it('opens the channels for an address with an unknown tab', () => {
 
 it('follows new data, and tells an empty history from none', () => {
   openPage({ channels: [exclusive()], pullHistory: history([]) })
-  expect(panel('S-Rank history').textContent).toContain('listed no pulls')
+  expect(panel('S-Rank history').textContent).toContain('Empty pull history')
   act(() => {
     database.accountData.receive({
       version: 1,
@@ -357,9 +345,8 @@ it('uses one live balance and separate pity and guarantees for the combination',
   expect(odds()).toContain('100% with 2 pulls')
   await choose('Agent Mindscape target', 'M1')
   expect(odds()).toContain('0% with 2 pulls')
-  const details = screen.getByText('How the odds work').closest('details')!
-  expect(details.open).toBe(false)
-  expect(details.textContent).toContain('2 Agent copies and 1 W-Engine copy')
+  expect(screen.queryByText('How the odds work')).toBeNull()
+  expect(screen.getByText(/2 Agent copies and 1 W-Engine copy/)).toBeTruthy()
   await choose('W-Engine copies target', 'W2')
   await choose('Agent Mindscape owned', 'M0')
   await choose('W-Engine copies owned', 'W1')

@@ -409,7 +409,7 @@ it('shows the extra buffs as plain text and says that they aren’t calculated',
   fireEvent.click(button)
   expect(button.getAttribute('aria-expanded')).toBe('true')
   const buffs = within(screen.getByRole('region', { name: 'Extra buffs' }))
-  expect(buffs.getByText(/aren’t calculated/)).toBeTruthy()
+  expect(buffs.getByText('Excluded buffs')).toBeTruthy()
   expect(buffs.getByRole('heading', { name: 'Deadly Assault' })).toBeTruthy()
   // Both fights have it.
   expect(buffs.getAllByText('Pierce')).toHaveLength(1)

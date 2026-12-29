@@ -751,7 +751,7 @@ describe('W-Engine equipment filters', () => {
     expect(screen.queryByDisplayValue('Inventory')).toBeNull()
   })
 
-  it('explains how to restore a scope when both are off and clears specific agents on All', async () => {
+  it('flags the empty scope when both are off and clears specific agents on All', async () => {
     const { container } = renderWengines()
     const bar = within(container)
     fireEvent.click(screen.getByText('More filters'))
@@ -773,13 +773,13 @@ describe('W-Engine equipment filters', () => {
     expect(container.textContent).toContain('0 of 3')
     expect(bar.getByText('Equipped hidden')).toBeTruthy()
     expect(bar.getByText('Unequipped hidden')).toBeTruthy()
-    expect(drawer.getByText(/Turn on.*or choose an agent/)).toBeTruthy()
+    expect(drawer.getByText(/All W-Engines hidden/)).toBeTruthy()
 
     const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0/1' }))
     fireEvent.keyDown(owners, { key: 'Escape' })
-    expect(drawer.queryByText(/Turn on.*or choose an agent/)).toBeNull()
+    expect(drawer.queryByText(/All W-Engines hidden/)).toBeNull()
     expect(bar.queryByText('Equipped hidden')).toBeNull()
     expect(bar.getByText('Equipped by Zhu Yuan')).toBeTruthy()
     expect(container.textContent).toContain('1 of 3')
@@ -942,7 +942,7 @@ describe('W-Engine inventory results and recovery', () => {
     expect(
       screen.getByRole('heading', { name: 'No W-Engines yet' })
     ).toBeTruthy()
-    expect(screen.getByText(/Select Add W-Engine/)).toBeTruthy()
+    expect(screen.queryByText(/Select Add W-Engine/)).toBeNull()
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Add W-Engine' })
         .disabled

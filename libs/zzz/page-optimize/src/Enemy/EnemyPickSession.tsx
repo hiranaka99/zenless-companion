@@ -24,6 +24,7 @@ import {
   enemyPickerId,
   focusSelectedTab,
   settingButton,
+  tabId,
 } from '../optimizeSections'
 import type { EnemyOption } from './EnemyOption'
 import { addRecentEnemy } from './recentEnemies'
@@ -101,11 +102,15 @@ export function EnemyPickSession({
   // Undo takes its own button away.
   useEffect(() => {
     if (!restored) return
-    // The first is gone while the editor is closed, the row behind another tab.
+    // The editor is in a portal and can still hold focus after Setup hides.
+    const builds = document.getElementById(tabId('optimize'))
+    if (builds?.ariaSelected === 'true') {
+      builds.focus({ preventScroll: true })
+      return
+    }
     const button =
       document.getElementById(enemyPickerId) ?? settingButton('enemyStats')
-    if (button && !button.closest('[hidden]'))
-      button.focus({ preventScroll: true })
+    button?.focus({ preventScroll: true })
     focusSelectedTab()
   }, [restored])
 

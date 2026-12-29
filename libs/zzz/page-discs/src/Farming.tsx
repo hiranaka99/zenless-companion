@@ -27,12 +27,13 @@ import {
   HuntExample,
   useGuide,
 } from './GuideFilters'
+import { KeepRules } from './KeepRules'
 import { TrialSubstats } from './TrialSubstats'
 
 export function Farming() {
   const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
   const { database } = useDatabaseContext()
-  const { manual, ignoredGoals } = useDataEntryBase(database.discFarming)
+  const { manual, ignoredGoals, rules } = useDataEntryBase(database.discFarming)
   const { goals } = useDataEntryBase(database.optimizationGoals)
   const { agents: watched, goals: active } = useDiscWatches()
   const {
@@ -45,7 +46,7 @@ export function Farming() {
     matches,
     unavailable,
     warning,
-  } = useGuide()
+  } = useGuide(rules)
   const selected = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (
@@ -163,7 +164,13 @@ export function Farming() {
               .join(' · ')}
           </p>
         )}
-        <Recommendations {...profile} slot={slot} />
+        {(profile.sets.length > 0 ||
+          profile.planSets.length > 0 ||
+          profile.issues.length > 0 ||
+          !profile.rules.length) && (
+          <Recommendations {...profile} slot={slot} />
+        )}
+        {agent !== preview && <KeepRules agent={agent} rules={profile.rules} />}
       </section>
     )
   }

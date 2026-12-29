@@ -78,6 +78,10 @@ export function DiscAdviceProvider({
   const { strictness } = preferences
   // An explicit game mark can change without altering a copy's stats.
   const { rows } = useDataEntryBase(database.discReviews)
+  const startingKeys = useMemo(
+    () => new Map(rows.map((row) => [row.id, row.startingKeys])),
+    [rows]
+  )
   const [comparisons, setComparisons] = useState<Results>({})
   const reportComparison = useCallback(
     (agent: CharacterKey, result?: AgentComparisons) => {
@@ -142,11 +146,13 @@ export function DiscAdviceProvider({
       disc,
       watched.map((agent) => ({
         comparison: comparison(agent, disc.id),
+        rules: preferences.rules,
         agent,
         trial: trials[agent] ?? noDiscs,
       })),
       database.discReviews.liveFlags(disc.id)?.lock,
-      preference
+      preference,
+      startingKeys.get(disc.id)
     )
   return (
     <AdviceContext.Provider

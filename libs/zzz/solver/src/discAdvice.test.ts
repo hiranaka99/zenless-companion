@@ -258,3 +258,114 @@ test('Custom explains near misses without assigning a probability to unknown odd
     primary: { lockReason: 'rule' },
   })
 })
+
+const futureRule = {
+  agent: 'Billy',
+  name: 'Future',
+  enabled: true,
+  future: true,
+  sets: ['SwingJazz', 'WoodpeckerElectro'],
+  slots: ['4', '5'],
+  mains: { 4: ['crit_dmg_'], 5: ['pen_'] },
+  required: ['atk_'],
+  preferred: ['pen'],
+  starting: 1,
+} satisfies import('@zenless-companion/zzz/db').DiscRule
+
+test('one copy can satisfy overlapping keep rules without a build or measured gain', () => {
+  const watch: WatchEvidence = {
+    agent: 'Billy',
+    trial: { status: 'noDiscs', useful: [] },
+    rules: [
+      futureRule,
+      { ...futureRule, name: 'Now', future: false },
+      { ...futureRule, name: 'Missing', required: ['hp_'] },
+      { ...futureRule, name: 'Off', enabled: false },
+      { ...futureRule, name: 'Other', agent: 'Ellen' },
+    ],
+  }
+  const advice = getDiscAdvice({ ...piece, level: 0 }, [watch], false, 'strict')
+  expect(advice).toMatchObject({
+    verdict: 'lock',
+    pendingLock: true,
+    primary: {
+      lockReason: 'rule',
+      comparison: { status: 'unavailable' },
+      complete: false,
+      rules: [
+        { rule: { name: 'Future' }, matched: true, starting: 1 },
+        { rule: { name: 'Now' }, matched: true },
+        { rule: { name: 'Missing' }, matched: false, missing: ['hp_'] },
+      ],
+    },
+  })
+  expect(advice.primary.comparison.upgrade).toBeUndefined()
+  for (const change of [
+    { slotKey: '5' },
+    { mainStatKey: 'atk_' },
+    { setKey: 'PolarMetal' },
+  ] as const)
+    expect(
+      getDiscAdvice({ ...piece, level: 0, ...change }, [watch]).pendingLock
+    ).toBe(false)
+})
+
+test('rule cutoffs include equality, use improvement odds and leave missing evidence unresolved', () => {
+  const rolled = {
+    ...tied.upgrade,
+    kind: 'rolled',
+    chance: 0.25,
+    goalChance: 1,
+    worst: 1,
+    best: 2,
+    eligibleBest: 2,
+    average: 1.25,
+  } as const
+  const evaluate = (
+    chance: number,
+    comparison: WatchEvidence['comparison'],
+    level = 0,
+    starting = 0
+  ) =>
+    getDiscAdvice(
+      { ...piece, level },
+      [
+        {
+          ...watches[0],
+          comparison,
+          rules: [{ ...futureRule, chance, starting }],
+        },
+      ],
+      false,
+      'strict'
+    )
+  const known = { status: 'done', upgrade: rolled } as const
+  expect(evaluate(25, known)).toMatchObject({
+    pendingLock: true,
+    primary: { lockReason: 'rule', rules: [{ matched: true, chance: 0.25 }] },
+  })
+  expect(evaluate(26, known).pendingLock).toBe(false)
+  for (const comparison of [
+    undefined,
+    tied,
+    { status: 'done', upgrade: { ...rolled, kind: 'unknown' } },
+  ] as const)
+    expect(evaluate(1, comparison)).toMatchObject({
+      pendingLock: false,
+      primary: { rules: [{ matched: false, chance: undefined }] },
+    })
+  expect(evaluate(25, known, 3, 1)).toMatchObject({
+    pendingLock: false,
+    primary: {
+      complete: false,
+      rules: [{ matched: false, starting: undefined }],
+    },
+  })
+  const improved = {
+    status: 'done',
+    upgrade: { ...rolled, swap: { value: 2 } },
+  } as const
+  expect(evaluate(25, improved)).toMatchObject({
+    primary: { lockReason: 'immediate', rules: [{ matched: true }] },
+  })
+})

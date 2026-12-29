@@ -124,3 +124,81 @@ test('older or invalid preferences leave local cutoffs intact and default to Bal
   importFile(db, upload({}, 'ZZZ-Fetcher'))
   expect(db.discFarming.get().strictness).toEqual(custom)
 })
+
+test('named rules survive reload, restore and older uploads independently of watches and strictness', async () => {
+  const db = newDatabase()
+  const rule = {
+    agent: 'Billy',
+    name: 'Next build',
+    enabled: true,
+    future: true,
+    sets: ['SwingJazz', 'WoodpeckerElectro'],
+    slots: ['4'],
+    mains: { '4': ['atk_'] },
+    required: ['pen'],
+    preferred: ['crit_'],
+    starting: 2,
+    chance: 35,
+  } satisfies import('./DataEntries').DiscRule
+  const rules = [rule, { ...rule, name: 'Later', enabled: false }]
+  db.discFarming.set({ rules, ignoredGoals: ['Billy'] })
+  db.discFarming.set({ strictness: 'strict' })
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.discFarming.get().rules).toEqual(rules)
+  expect(reloaded.discFarming.set({ rules: [rule, rule] })).toBe(false)
+  expect(reloaded.discFarming.get().rules).toEqual(rules)
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  expect(other.discFarming.get().rules).toEqual([])
+  importFile(other, file(reloaded))
+  importFile(other, upload({ discFarming: { manual: ['Ellen'] } }))
+  expect(other.discFarming.get()).toMatchObject({
+    rules,
+    ignoredGoals: ['Billy'],
+    strictness: 'strict',
+    manual: ['Ellen'],
+  })
+  const empty = other.createStaging()
+  expect(await replaceWith(other, empty)).toBe(true)
+  expect(
+    (await openCopy(empty, slotCopyHeader(2)!))?.discFarming.get().rules
+  ).toEqual(rules)
+  expect(empty.discFarming.get().rules).toEqual([])
+})
+
+test('merging keeps local edits by Agent and name and never broadens invalid rules', () => {
+  const db = newDatabase()
+  const rule = {
+    agent: 'Billy',
+    name: 'Plan',
+    enabled: true,
+    future: false,
+    sets: [],
+    slots: ['4'],
+    mains: { '4': ['atk_'] },
+    required: ['crit_'],
+    preferred: ['atk'],
+    starting: 1,
+  }
+  const receive = (rules: object[], keep = false) =>
+    importFile(db, upload({ discFarming: { manual: ['Billy'], rules } }), {
+      keep,
+    })
+  receive([rule])
+  const another = { ...rule, agent: 'Ellen' }
+  receive([{ ...rule, enabled: false }, another], true)
+  receive([another], true)
+  for (const invalid of [
+    { name: '  ' },
+    { slots: [] },
+    { slots: ['3'] },
+    { mains: { 4: ['pen_'] } },
+    { required: ['atk_'] },
+    { required: ['atk'] },
+    { starting: 3 },
+    { chance: 0 },
+    { preferred: [], required: ['atk', 'crit_', 'crit_dmg_', 'hp', 'pen'] },
+    { sets: ['Unknown'] },
+  ])
+    receive([{ ...rule, ...invalid }])
+  expect(db.discFarming.get().rules).toEqual([rule, another])
+})

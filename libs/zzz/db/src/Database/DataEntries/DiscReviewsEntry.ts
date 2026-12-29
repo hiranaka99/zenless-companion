@@ -1,3 +1,4 @@
+import { allDiscSubStatKeys } from '@zenless-companion/zzz/consts'
 import { substatSchema } from '@zenless-companion/zzz/schema'
 import { z } from 'zod'
 import type { ICachedDisc, IZZZDatabase } from '../../Interfaces'
@@ -45,6 +46,8 @@ const reviewSchema = z.object({
   previous: choice.optional(),
   // One observation per copy, independent of the last local decision.
   preceding: reviewed.optional().catch(undefined),
+  // Only the keys seen at level zero survive beyond the preceding observation.
+  startingKeys: z.array(z.enum(allDiscSubStatKeys)).optional().catch(undefined),
 })
 const section = z.object({ rows: z.array(reviewSchema), lastCopy: copyId })
 export type DiscReview = z.infer<typeof reviewSchema>
@@ -89,13 +92,22 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       const disc = this.database.discs.get(id)
       if (!disc || signature(disc) !== row.signature) return []
       seen.add(id)
+      const restored = { ...row, id }
       const { preceding } = row
+      if (
+        row.startingKeys &&
+        (row.source !== 'upgraded' ||
+          !row.startingKeys.every((key) =>
+            disc.substats.some((stat) => stat.key === key && stat.upgrades > 0)
+          ))
+      )
+        restored.startingKeys = undefined
       if (
         preceding &&
         (row.source !== 'upgraded' || !isEnhancement(preceding, disc))
       )
-        return [{ ...row, id, preceding: undefined }]
-      return [{ ...row, id }]
+        restored.preceding = undefined
+      return [restored]
     })
   }
   // Native backups reference file IDs. Only restore after the inventory has
@@ -226,8 +238,8 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       ...this.data,
       rows: this.data.rows.map((row) => {
         if (row.id !== id || !row.decision) return row
-        const { copyId, source, signature, previous, preceding } = row
-        return { id, copyId, signature, source, preceding, ...previous }
+        const { decision, lastReviewed, previous, ...copy } = row
+        return { ...copy, ...previous }
       }),
     })
   }
@@ -279,6 +291,13 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
         signature: key,
         source: before === null ? 'ambiguous' : upgraded ? 'upgraded' : 'new',
         lastReviewed: upgraded ? old?.lastReviewed : undefined,
+        startingKeys: upgraded
+          ? before.level === 0
+            ? before.substats.flatMap(({ key, upgrades }) =>
+                key && upgrades > 0 ? [key] : []
+              )
+            : old?.startingKeys
+          : undefined,
         preceding: upgraded
           ? { level: before.level, substats: before.substats }
           : undefined,

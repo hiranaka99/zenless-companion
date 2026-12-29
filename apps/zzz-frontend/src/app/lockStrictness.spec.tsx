@@ -145,3 +145,29 @@ it('keeps the selected copy while editing a cutoff and receiving another drop', 
     /Lock.*Ellen.*25% chance/
   )
 })
+
+it('previews a named rule against measured odds without inferring the starting lines of a leveled copy', async () => {
+  const { row } = await renderDrop()
+  fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Rule name' }), {
+    target: { value: 'My cutoff' },
+  })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Slot 1' }))
+  const preview = screen.getByRole('region', { name: 'Preview' })
+  const chance = screen.getByRole('spinbutton', {
+    name: /Minimum chance to improve/,
+  })
+  fireEvent.change(chance, { target: { value: '26' } })
+  expect(preview.textContent).toMatch(/Rule unmet.*25%.*below.*26%/)
+  fireEvent.change(chance, { target: { value: '25' } })
+  expect(preview.textContent).toMatch(/Keep rule matched.*25%.*meets.*25%/)
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Require PEN' }))
+  const starting = screen.getByRole('spinbutton', {
+    name: 'Minimum useful starting lines',
+  })
+  fireEvent.change(starting, { target: { value: '1' } })
+  expect(preview.textContent).toMatch(/Rule unmet.*Starting lines unknown/)
+  fireEvent.change(starting, { target: { value: '0' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save rule' }))
+  expect(row.textContent).toMatch(/Lock.*My cutoff.*25% chance to beat/)
+})

@@ -8,7 +8,7 @@ import {
   isCharacterKey,
   isDiscSetKey,
 } from '@zenless-companion/zzz/consts'
-import type { OptimizationGoal } from '@zenless-companion/zzz/db'
+import type { DiscRule, OptimizationGoal } from '@zenless-companion/zzz/db'
 import {
   type DiscStage,
   discLocationVersion,
@@ -30,11 +30,12 @@ export type GuideProfile = {
   agent: CharacterKey
   sets: DiscSetKey[]
   planSets: DiscSetKey[]
+  rules: DiscRule[]
   issues: string[]
   stageName?: string
 }
 
-export function useGuide() {
+export function useGuide(saved: DiscRule[]) {
   const { agents: watched, goals } = useDiscWatches()
   const { t } = useTranslation(['disc', 'discNames_gen', 'page_plan'])
   const [params] = useSearchParams()
@@ -93,7 +94,21 @@ export function useGuide() {
         if (picks.sets.includes(key)) sets.push(key)
       }
     }
-    const profile = { agent, sets, planSets, issues }
+    const rules = saved.filter(
+      (rule) =>
+        rule.agent === agent &&
+        agent !== preview &&
+        (!slot || rule.slots.includes(slot)) &&
+        (rule.sets.length ? rule.sets : allDiscSetKeys).some(
+          (key) =>
+            (!isDiscSetKey(set) || set === key) &&
+            (!stage ||
+              destinations[key].locations.some(
+                (location) => location.id === stage.id
+              ))
+        )
+    )
+    const profile = { agent, sets, planSets, issues, rules }
     // A replacement may use a set outside both the game's suggestions and
     // the goal's named set bonuses. Keep its Agent in the stage guide.
     const linked =
@@ -102,7 +117,12 @@ export function useGuide() {
       isDiscSetKey(exampleSet) &&
       (!set || set === exampleSet) &&
       stage?.sets.includes(exampleSet)
-    if (sets.length || planSets.length || linked)
+    if (
+      sets.length ||
+      planSets.length ||
+      linked ||
+      rules.some((rule) => rule.enabled)
+    )
       matches.push({ ...profile, stageName })
     else if (issues.length || !picks.sets.length) unavailable.push(profile)
   }

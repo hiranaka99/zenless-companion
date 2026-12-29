@@ -14,16 +14,43 @@ import {
   XIcon,
 } from 'lucide-react'
 import {
+  createContext,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { SearchContext } from './useSearch'
+
+export const ResultsCoveredContext = createContext(false)
+const SheetCountContext = createContext<Dispatch<
+  SetStateAction<number>
+> | null>(null)
+
+/** A desktop editor covers the results until it closes or its row goes away. */
+export function EditorSheets({
+  wide,
+  children,
+}: {
+  wide: boolean
+  children: ReactNode
+}) {
+  const [count, setCount] = useState(0)
+  return (
+    <SheetCountContext.Provider value={wide ? setCount : null}>
+      <ResultsCoveredContext.Provider value={wide && count > 0}>
+        {children}
+      </ResultsCoveredContext.Provider>
+    </SheetCountContext.Provider>
+  )
+}
 
 type SettingRowProps = {
   label: ReactNode
@@ -160,6 +187,12 @@ function SheetRow({
   const [open, setOpen] = useState(false)
   const content = useRef<HTMLDivElement>(null)
   const escaped = useRef(false)
+  const setCount = useContext(SheetCountContext)
+  useLayoutEffect(() => {
+    if (!open || !setCount) return
+    setCount((n) => n + 1)
+    return () => setCount((n) => n - 1)
+  }, [open, setCount])
 
   function change(next: boolean) {
     const focused = document.activeElement

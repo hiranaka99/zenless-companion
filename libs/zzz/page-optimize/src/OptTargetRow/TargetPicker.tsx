@@ -68,6 +68,17 @@ export function TargetPicker({
   const group = groups.find((group) => group.category === category)
   const options = useMemo(() => {
     const recommended = recommendedTarget(key)
+    // The chosen metric also supplies its displayed value. The recommended
+    // option is listed twice, once at the top and once in its category.
+    type Read = Parameters<typeof equippedValue>[0]
+    const values = new Map<Read, number>()
+    function readValue(read: Read) {
+      const known = values.get(read)
+      if (known !== undefined) return known
+      const value = equippedValue(read) ?? 0
+      values.set(read, value)
+      return value
+    }
     function toOption(
       row: (typeof catalog.rows)[number],
       dim: string | undefined,
@@ -77,10 +88,7 @@ export function TargetPicker({
       const ref = refFromJoinedRow(row, dim)
       const read = ref && row.reads.get(ref.dim)
       if (!read) return []
-      const value = groupedValue(
-        equippedValue(read) ?? 0,
-        getUnitStr(read.tag.q ?? '')
-      )
+      const value = groupedValue(readValue(read), getUnitStr(read.tag.q ?? ''))
       return [
         {
           ref,
@@ -118,8 +126,10 @@ export function TargetPicker({
           const known = [currentRef, recommended].find(
             (ref) => sameFormula(row.entry, ref) && row.reads.has(ref!.dim)
           )
-          const live = [...row.reads].find(([, read]) => equippedValue(read))
-          return toOption(row, known?.dim ?? live?.[0], category)
+          if (known) return toOption(row, known.dim, category)
+          for (const [dim, read] of row.reads)
+            if (readValue(read)) return toOption(row, dim, category)
+          return toOption(row, undefined, category)
         })
       ),
     ]

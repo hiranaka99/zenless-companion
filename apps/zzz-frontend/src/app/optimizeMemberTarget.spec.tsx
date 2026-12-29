@@ -1,4 +1,11 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { objKeyMap, valueString } from '@zenless-companion/common/util'
 import {
@@ -18,6 +25,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -36,10 +44,11 @@ import {
   renderOptimize,
   settingText,
   shownAgent,
+  testApp,
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
-import { stubPhone } from './stubPhone'
+import { stubPhone, stubWide } from './stubPhone'
 
 // Soukaku's gear changes. Her core passive adds to the ATK of Ellen, who has
 // Soukaku in her own squad. Astra Yao is in both squads, without one of her own.
@@ -670,6 +679,27 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
   fireEvent.blur(defense)
   expect(database.teams.get(geared)!.enemyDef).toBe(700)
   expect(database.teams.get(dealer)!.enemyDef).toBe(953)
+})
+
+it('protects the search squad while the desktop settings show the own setup', async () => {
+  stubWide()
+  const { database } = setup({ chosen: true })
+  database.teams.setTeammate(dealer, null, 1)
+  const app = await testApp()
+  render(app(database, <PageOptimize />))
+  await screen.findByRole('region', { name: 'Search controls' })
+  expect(
+    screen.getByRole('group', {
+      name: 'Soukaku’s own target with equipped gear',
+    }).textContent
+  ).toContain('HP')
+  // Only Soukaku's own squad includes Astra Yao.
+  expect(settingText('Keep gear of')).not.toContain('Astra Yao')
+  const editor = await openSetting('Keep gear of')
+  fireEvent.click(editor.getByRole('button', { name: 'Protect this squad' }))
+  expect(database.charMeta.get(geared).keepGear).toBeTruthy()
+  expect(database.charMeta.get(dealer).keepGear).toBeTruthy()
+  expect(database.charMeta.get(third).keepGear).toBeFalsy()
 })
 
 it('says whose hit a saved or pinned build was found for', async () => {

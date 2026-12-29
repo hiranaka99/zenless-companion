@@ -11,7 +11,6 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  BuildCalcProvider,
   targetMetricKey,
   useEquippedHitTotals,
   useEquippedOptTargetValue,
@@ -54,6 +53,7 @@ import {
   MainStats,
   useBuildPieces,
 } from './BuildGear'
+import { BuildRow } from './BuildRow'
 import { CurrentKeyStats, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
@@ -214,7 +214,7 @@ function SavedBuildRow({
   ]
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
-  return (
+  const content = (
     <div data-slot="build" className="border-t">
       <fieldset
         aria-label={name}
@@ -227,21 +227,10 @@ function SavedBuildRow({
         </div>
         <div className="min-w-0 [overflow-wrap:anywhere]">
           <CurrentScore
-            build={gear}
             pinned={other}
             equippedValue={pinned ? undefined : baseValue}
           />
-          {!targetAgent && (
-            // A new W-Engine loads its sheet first
-            <Suspense fallback={null}>
-              <BuildCalcProvider
-                discIds={gear.discIds}
-                wengineId={gear.wengineId}
-              >
-                <CurrentKeyStats />
-              </BuildCalcProvider>
-            </Suspense>
-          )}
+          {!targetAgent && <CurrentKeyStats />}
           <div className="text-muted-foreground text-sm">
             <TakenGear plan={plan} />
             {other && <ChangedVsPinned build={gear} pinned={other} />}
@@ -288,13 +277,19 @@ function SavedBuildRow({
           pinned={pinned}
         >
           <CurrentHits
-            build={gear}
             pinned={other}
             equipped={pinned ? undefined : baseHits}
           />
         </BuildDetails>
       )}
     </div>
+  )
+  return (
+    <Suspense fallback={null}>
+      <BuildRow build={gear} pinned={pinned}>
+        {content}
+      </BuildRow>
+    </Suspense>
   )
 }
 

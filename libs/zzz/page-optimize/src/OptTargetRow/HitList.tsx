@@ -35,15 +35,55 @@ export function HitList({
   onClose: () => void
 }) {
   const { t } = useTranslation('page_optimize')
+  const [adding, setAdding] = useState(false)
+  const nextFocus = useRef<NextFocus>(undefined)
+  function stopAdding() {
+    setAdding(false)
+    nextFocus.current = 'add'
+  }
+  return (
+    <PickerDialog
+      open={open}
+      onClose={onClose}
+      title={t('hitList.title')}
+      closeLabel={t('hitList.close')}
+      onEscape={adding ? stopAdding : onClose}
+      onExited={() => setAdding(false)}
+    >
+      {open && (
+        <HitEditor
+          adding={adding}
+          setAdding={setAdding}
+          nextFocus={nextFocus}
+          stopAdding={stopAdding}
+          onClose={onClose}
+        />
+      )}
+    </PickerDialog>
+  )
+}
+
+function HitEditor({
+  adding,
+  setAdding,
+  nextFocus,
+  stopAdding,
+  onClose,
+}: {
+  adding: boolean
+  setAdding: (adding: boolean) => void
+  nextFocus: React.RefObject<NextFocus | undefined>
+  stopAdding: () => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation('page_optimize')
   const { hits, several } = useResolvedOptTarget()
   const { issues } = useHitIssues()
   const edit = useEditHits()
   const reasonId = useId()
-  const [adding, setAdding] = useState(false)
   const [message, setMessage] = useState('')
   const list = useRef<HTMLOListElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
-  const nextFocus = useRef<NextFocus>(undefined)
   useLayoutEffect(() => {
     const next = nextFocus.current
     if (!next) return
@@ -67,10 +107,6 @@ export function HitList({
         ? t('hitList.full', { max: maxTargetHits })
         : undefined
 
-  function stopAdding() {
-    setAdding(false)
-    nextFocus.current = 'add'
-  }
   function add(ref: FormulaRef) {
     setAdding(false)
     if (!edit((hits) => [...hits, { ref, count: 1 }])) {
@@ -102,17 +138,7 @@ export function HitList({
   }
 
   return (
-    <PickerDialog
-      open={open}
-      onClose={onClose}
-      title={t('hitList.title')}
-      closeLabel={t('hitList.close')}
-      onEscape={adding ? stopAdding : onClose}
-      onExited={() => {
-        setAdding(false)
-        setMessage('')
-      }}
-    >
+    <>
       <PickerBody className="space-y-4">
         <HelpDetails title={t('hitList.howItWorks')}>
           <p>{t('hitList.help')}</p>
@@ -182,7 +208,7 @@ export function HitList({
           {t('hitList.done')}
         </Button>
       </div>
-    </PickerDialog>
+    </>
   )
 }
 

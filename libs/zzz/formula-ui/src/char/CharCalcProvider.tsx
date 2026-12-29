@@ -20,7 +20,12 @@ import {
   type DiscSetKey,
   type WengineKey,
 } from '@zenless-companion/zzz/consts'
-import type { DiscIds, ICachedCharacter, Team } from '@zenless-companion/zzz/db'
+import type {
+  BuildGear,
+  DiscIds,
+  ICachedCharacter,
+  Team,
+} from '@zenless-companion/zzz/db'
 import {
   discStatsChanged,
   getTeamTarget,
@@ -126,23 +131,11 @@ export function BuildCalcProvider({
   readSheets?: typeof readTeamSheets
   children: ReactNode
 }) {
-  const shared = useContext(TeamEntriesContext)!
-  const gear = useGear(wengineId, discIds)
-  const agent = useMemo(
-    () => ({ character: shared.character, ...gear }),
-    [shared.character, gear]
+  const { inputs, shared, agent } = useBuildInputs(
+    { discIds, wengineId },
+    readSheets
   )
-  readSheets(
-    shared.members,
-    equippedEngines([agent, ...shared.teammates]),
-    squadBangboos(shared.squad),
-    equippedDiscSets([agent, ...shared.teammates])
-  )
-  const calc = useMemo(
-    () =>
-      agentCalculator(squadInputs([agent, ...shared.teammates], shared.squad)),
-    [agent, shared]
-  )
+  const calc = useMemo(() => agentCalculator(inputs!), [inputs])
   // ZZZ conditional labels depend on their selected value or Mindscape.
   // Buff discovery also needs the squad and gear, but never live field values.
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
@@ -156,6 +149,36 @@ export function BuildCalcProvider({
       {children}
     </ZzzSheetUiProviders>
   )
+}
+
+/** Subscribe to the pieces and load their sheets independently of when the
+ * caller needs the calculation. An absent build needs neither. */
+export function useBuildInputs(
+  build: BuildGear | undefined,
+  readSheets = readTeamSheets
+) {
+  const shared = useContext(TeamEntriesContext)!
+  const gear = useGear(build?.wengineId, build?.discIds ?? EMPTY_DISC_IDS)
+  const enabled = !!build
+  const agent = useMemo(
+    () => ({ character: shared.character, ...gear }),
+    [shared.character, gear]
+  )
+  if (enabled)
+    readSheets(
+      shared.members,
+      equippedEngines([agent, ...shared.teammates]),
+      squadBangboos(shared.squad),
+      equippedDiscSets([agent, ...shared.teammates])
+    )
+  const inputs = useMemo(
+    () =>
+      enabled
+        ? squadInputs([agent, ...shared.teammates], shared.squad)
+        : undefined,
+    [enabled, agent, shared]
+  )
+  return { inputs, shared, agent }
 }
 
 /** The squad members other than `agent`, who can have any of the three slots. */

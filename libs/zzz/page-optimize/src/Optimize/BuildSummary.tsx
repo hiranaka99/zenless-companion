@@ -7,20 +7,28 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { BuildGear } from '@zenless-companion/zzz/db'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
-import { own } from '@zenless-companion/zzz/formula'
+import { type Calculator, own } from '@zenless-companion/zzz/formula'
 import {
-  BuildOptTargetProvider,
+  agentCalculator,
+  agentValue,
+  type CalculatorInputs,
   largestHit,
   useEquippedHitTotals,
   useEquippedValue,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
 import { cn } from 'cn'
+import { useDeferredValue, useMemo } from 'react'
 import { useTargetAgent } from '../targetChoice'
 import { statValue } from './format'
 
 /** The build that the other rows are compared with, instead of equipped gear. */
 export type PinnedBuild = {
+  calc: Calculator
+  target: ReturnType<typeof useResolvedOptTarget>
+  /** Its score and shares for today's target, even for an older result. */
+  currentValue: number | undefined
+  currentHits: number[] | undefined
   build: BuildGear
   title: string
   /** The title as it reads within a sentence. */
@@ -63,6 +71,53 @@ export function KeyStats({
 }) {
   const equippedValue = useEquippedValue(useCharacterContext()!.key)
   const stats = keyStatsOf(dim)
+  return (
+    <KeyStatValues
+      stats={stats}
+      values={stats.map((stat) => equippedValue(own.final[stat]) ?? 0)}
+      cells={cells}
+    />
+  )
+}
+
+/** Defer the work of a collapsed result. Keep only the few displayed numbers,
+ * so dozens of full calculators don't live as long as the results. */
+export function DeferredKeyStats({
+  inputs,
+  dim,
+  cells,
+}: {
+  inputs: CalculatorInputs
+  dim?: string
+  cells: boolean
+}) {
+  const key = useCharacterContext()!.key
+  const stats = keyStatsOf(dim)
+  const deferred = useDeferredValue<CalculatorInputs | null>(inputs, null)
+  const values = useMemo(() => {
+    if (!deferred || !stats.length) return undefined
+    const calc = agentCalculator(deferred)
+    return stats.map((stat) => agentValue(calc, key, own.final[stat]))
+  }, [deferred, stats, key])
+  if (!values)
+    return (
+      cells &&
+      stats.map((stat) => (
+        <div key={stat} className="hidden @2xl/builds:block" />
+      ))
+    )
+  return <KeyStatValues stats={stats} values={values} cells={cells} />
+}
+
+function KeyStatValues({
+  stats,
+  values,
+  cells,
+}: {
+  stats: readonly KeyStat[]
+  values: number[]
+  cells: boolean
+}) {
   if (!stats.length) return null
   return (
     <dl
@@ -72,7 +127,7 @@ export function KeyStats({
         cells && 'hidden @2xl/builds:contents'
       )}
     >
-      {stats.map((stat) => (
+      {stats.map((stat, i) => (
         <div
           key={stat}
           className={cn('flex gap-1.5', cells && 'block text-center')}
@@ -80,9 +135,7 @@ export function KeyStats({
           <dt className={cn('text-muted-foreground', cells && 'sr-only')}>
             {statKeyTextMap[stat]}
           </dt>
-          <dd>
-            {statValue(equippedValue(own.final[stat]) ?? 0, getUnitStr(stat))}
-          </dd>
+          <dd>{statValue(values[i], getUnitStr(stat))}</dd>
         </div>
       ))}
     </dl>
@@ -106,14 +159,7 @@ export function useTargetDependsOnGear() {
 /** The key stats for the target of now. */
 export function CurrentKeyStats() {
   const { several } = useResolvedOptTarget()
-  const dependsOnGear = useTargetDependsOnGear()
-  if (!several && !dependsOnGear) return <SingleHitKeyStats />
-  // The build's gear can enable or disable a hit of the target.
-  return (
-    <BuildOptTargetProvider>
-      {several ? <LargestHitKeyStats /> : <SingleHitKeyStats />}
-    </BuildOptTargetProvider>
-  )
+  return several ? <LargestHitKeyStats /> : <SingleHitKeyStats />
 }
 
 function SingleHitKeyStats() {

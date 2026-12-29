@@ -172,10 +172,15 @@ The coordinator caches the compiled module, tags child messages by Search
 and starts fresh Rust state on reuse. Both the coordinator and surplus
 children expire after 30 seconds idle.
 
-The product projection above applies to the shared basis. For ordinary 4+2
-groups it orders work, and the worker checks the bound again after choosing
-its local affine columns. This protects ties when projection changes the
-last bit of a score.
+For ordinary 4+2 groups, the coordinator rounds the tighter of the interval
+and product bounds outward before using it to skip work. The allowance uses
+absolute contributions before cancellation to cover the worker's local
+affine projection. If the projection error cannot be bounded, the estimate
+only orders work. The worker checks surviving groups against its actual
+scoring graph. Below the candidate probing threshold, groups large enough
+for prefix checks visit the slots with the widest relative stat ranges
+first. Only feasible scores that pass the cutoff need original gear ranks
+for comparison.
 
 The coordinator converts gear with the same stat helpers as TypeScript. It
 keeps string IDs in inventory order and sends numeric columns and a detached

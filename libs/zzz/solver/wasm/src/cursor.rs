@@ -5,6 +5,8 @@ use crate::{
     grouped::Different,
 };
 
+pub(crate) const PREFIX_THRESHOLD: u64 = 64;
+
 /// Resumable depth-first traversal of one product. Traversal order is
 /// independent of the order in which the graph sums its stat columns.
 pub(crate) struct Cursor {
@@ -62,7 +64,7 @@ impl Cursor {
         }
         // The worker keeps one cursor live. Invariant values remain in its
         // scratch buffer until this cursor finishes, even across slices.
-        let check_bounds = remaining > 64;
+        let check_bounds = remaining > PREFIX_THRESHOLD;
         let mut steps = Vec::new();
         if check_bounds {
             search.graph.bounds(&ranges, values, budgets);

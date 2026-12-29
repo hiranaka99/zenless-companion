@@ -2,6 +2,7 @@ import { indexFormulas } from '@zenless-companion/game-opt/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
+  allDiscSetKeys,
   allWengineKeys,
   isDiscSetKey,
   isWengineKey,
@@ -72,7 +73,9 @@ it('turns on White Water Ballad with only the sheets of the squad loaded', async
       .withTag({ src: 'Piper', dst: 'Piper' })
       .compute(own.combat.crit_).val
 
-  await loadFormulaSheets(['Piper'], [])
+  expect(loadedSheetEntries('WhiteWaterBallad')).toBeUndefined()
+  await loadFormulaSheets(['Piper'], [], [], ['WhiteWaterBallad'])
+  expect(loadedSheetEntries('SwingJazz')).toBeUndefined()
   expect(loadedSheetEntries('Zhao')).toBeUndefined()
   expect(crit(['Piper'], 'WhiteWaterBallad', 'inEtherVeil', 0)).toBe(0)
   expect(crit(['Piper'], 'WhiteWaterBallad', 'inEtherVeil', 1)).toBeCloseTo(0.1)
@@ -150,7 +153,12 @@ it('matches a single catalog after interleaved reverse-order sheet loads', async
     await loadFormulaSheets([], [key])
     zzzCalculatorWithEntries([])
   }
-  await loadFormulaSheets([...allCharacterKeys].reverse(), [], allBangbooKeys)
+  await loadFormulaSheets(
+    [...allCharacterKeys].reverse(),
+    [],
+    allBangbooKeys,
+    allDiscSetKeys
+  )
   zzzCalculatorWithEntries([])
   await loadFormulaSheets([], allWengineKeys)
   const entries = [
@@ -191,7 +199,12 @@ it('matches a single catalog after interleaved reverse-order sheet loads', async
 
 it('gathers only equipped sheets for each member after loading search candidates', async () => {
   const squad = ['Anby', ...members] as const
-  await loadFormulaSheets(squad, allWengineKeys)
+  await loadFormulaSheets(
+    squad,
+    allWengineKeys,
+    [],
+    ['SwingJazz', 'BranchBladeSong']
+  )
   const calc = zzzCalculatorWithEntries([
     ...teamData(squad),
     ...squad.flatMap((key) =>

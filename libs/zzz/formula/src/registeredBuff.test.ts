@@ -2,6 +2,7 @@ import type { AnyNode } from '@zenless-companion/pando/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
+  allDiscSetKeys,
   allWengineKeys,
   isDiscSetKey,
   isWengineKey,
@@ -12,7 +13,12 @@ import { coreSkillStats, isMember } from './data/util'
 import { registeredBuffEntryType, registeredBuffName } from './registeredBuff'
 
 it('tells every listed buff from the others on its sheet', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys, allBangbooKeys)
+  await loadFormulaSheets(
+    allCharacterKeys,
+    allWengineKeys,
+    allBangbooKeys,
+    allDiscSetKeys
+  )
   const buffs = data.filter(
     ({ tag }) =>
       tag.et === 'display' &&
@@ -36,7 +42,7 @@ const unnamed = [
 ]
 
 it('names every buff an Agent’s sheet applies, also one listed another way', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys, [], allDiscSetKeys)
   const applied = data.filter(
     ({ tag }) =>
       (tag.sheet === 'anomaly' || isMember(tag.sheet!)) &&
@@ -58,7 +64,7 @@ it('names every buff an Agent’s sheet applies, also one listed another way', a
 
 // Gear adds its sheet to every value, so the entries differ from the named ones
 it('names every bonus that gear applies per hit type', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys, [], allDiscSetKeys)
   const applied = data.filter(
     ({ tag }) =>
       (isWengineKey(tag.sheet) || isDiscSetKey(tag.sheet)) &&
@@ -90,7 +96,7 @@ it('does not name what a sheet does not list', async () => {
 })
 
 it('reports the applied entry type for every listed gear buff', async () => {
-  await loadFormulaSheets([], allWengineKeys)
+  await loadFormulaSheets([], allWengineKeys, [], allDiscSetKeys)
   const gearBuffs = data.filter(
     ({ tag }) =>
       tag.et === 'display' &&

@@ -12,8 +12,7 @@
     ]
   },
   "include": [
-    "gameImages.mts",
-    "vite.config.mts",
+    "*.mts",
     "src/test-setup.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",

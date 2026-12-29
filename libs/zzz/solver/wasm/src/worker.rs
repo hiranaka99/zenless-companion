@@ -4,6 +4,7 @@ use crate::{
     budget::Budgets,
     cursor::{Cursor, PREFIX_THRESHOLD},
     grouped::{Different, GroupWorker},
+    product::Products,
     score::Scorer,
 };
 
@@ -22,16 +23,15 @@ pub struct WorkerState {
     cutoff: f64,
 }
 
-const LEAF: u64 = 131_072;
-// Match Game-opt's split threshold after grouping. Specialized graphs and
-// compact reads make prefix checks cheaper than repeated subdivision.
-const GROUP_LEAF: u64 = 2_000_000;
+// Smaller subtrees refresh the anchors and per-slot maxima without
+// compiling a new evaluator. Keep small products on the cheaper cursor.
+const LEAF: u64 = 65_536;
 const PRIORITIZE: u64 = 4_096;
 
 impl WorkerState {
     pub fn init(input: impl Into<WorkerInit>) -> Self {
         let init = input.into();
-        let (search, groups) = if init.tables.lists.is_empty() {
+        let (search, groups) = if !init.tables.grouped() {
             (init.search, None)
         } else {
             let search = Search {
@@ -199,12 +199,7 @@ impl WorkerState {
             y.total_cmp(&x)
                 .then(work.slots[b].len().cmp(&work.slots[a].len()))
         });
-        let leaf = if self.groups.is_some() {
-            GROUP_LEAF
-        } else {
-            LEAF
-        };
-        if count <= leaf {
+        if count <= LEAF {
             order.sort_by_key(|&(i, _)| work.slots[i].len() > 1);
             self.start_cursor(work, ranges, order.into_iter().map(|(i, _)| i).collect());
         } else {
@@ -229,17 +224,24 @@ impl WorkerState {
             update.skipped += count;
             return 1;
         }
-        // Ordinary set groups choose an affine basis after assignment.
-        // Confirm product pruning here against that exact scoring graph.
-        if self.cutoff.is_finite()
-            && self.groups.as_ref().is_some_and(|g| !g.init.tables.shared)
-            && let Some(mut product) =
-                crate::product::Product::new(&self.search.graph, &ranges, &self.bounds)
-        {
-            let slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
-            if product.upper(&self.search, &slots, None) < self.cutoff {
-                update.skipped += count;
-                return 1;
+        // All subtrees now use their final scoring basis, including
+        // ordinary groups that were projected after assignment.
+        if self.cutoff.is_finite() || self.search.minimum[1..].iter().any(|m| m.is_finite()) {
+            let mut products = Products::new(
+                &self.search.graph,
+                &ranges,
+                &self.bounds,
+                &self.search.minimum,
+            );
+            if !products.is_empty() {
+                let slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
+                if products
+                    .upper(&self.search, &slots, None)
+                    .is_none_or(|bound| bound < self.cutoff)
+                {
+                    update.skipped += count;
+                    return 1;
+                }
             }
         }
         // JS insertion with NaN depends on traversal order, not a total
@@ -252,7 +254,8 @@ impl WorkerState {
             && self.search.prune_dominated(
                 &mut work,
                 &self.bounds,
-                self.different.as_ref().map(|p| p.slots),
+                &ranges,
+                self.different.as_ref(),
             )
         {
             update.skipped += count - work.legal_count(self.different.as_ref());
@@ -336,6 +339,11 @@ impl WorkerState {
         self.advance(budget, &mut update);
         self.report(&mut update);
         update
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn best_score_bits(&self) -> Option<u64> {
+        self.best.first().map(|build| build.value.to_bits())
     }
 
     pub(crate) fn report(&mut self, update: &mut Update) {

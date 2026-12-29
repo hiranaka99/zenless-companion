@@ -7,10 +7,10 @@ import {
 import { objMap } from '@zenless-companion/common/util'
 import {
   DM2D_PATH,
-  getBangbooDetailedJSONData,
-  getCharactersDetailedJSONData,
-  getDiscsDetailedJSONData,
-  getWengineDetailedJSONData,
+  getBangbooIcons,
+  getCharacterIds,
+  getDiscIds,
+  getWengineIds,
 } from '@zenless-companion/zzz/dm'
 import type { GenAssetsExecutorSchema } from './schema'
 
@@ -26,7 +26,7 @@ const interknotOverrides: Record<string, string> = {
 
 /** The game's file name for every image, by its path in `gen` */
 const imageFiles = (): Record<string, ImageGroup> => ({
-  discs: objMap(getDiscsDetailedJSONData(), ({ icon }) => {
+  discs: objMap(getDiscIds().icons, (icon) => {
     const strKey = icon.match(/Suit([^/]+)\.png/)?.[1]
     if (!strKey) throw Error(`Failed to parse disc icon name: ${icon}`)
     return {
@@ -36,7 +36,7 @@ const imageFiles = (): Record<string, ImageGroup> => ({
       cd_b: `ItemSuit${strKey}_B.png`,
     }
   }),
-  chars: objMap(getCharactersDetailedJSONData(), ({ icon }) => {
+  chars: objMap(getCharacterIds().icons, (icon) => {
     const strKey = icon.match(/\d+$/)?.[0]
     if (!strKey) throw Error(`Failed to parse character icon name: ${icon}`)
     const interknot =
@@ -49,15 +49,19 @@ const imageFiles = (): Record<string, ImageGroup> => ({
       interknot: `IconInterKnotRole${interknot}.png`,
     }
   }),
-  wengines: objMap(getWengineDetailedJSONData(), ({ icon }) => {
-    const strKey = icon.match(/([^/]+)\.png/)?.[1]
+  wengines: objMap(getWengineIds().icons, (icon) => {
+    // weapon.json carries the stem, while individual records carry a full path.
+    const strKey = icon
+      .split('/')
+      .at(-1)
+      ?.replace(/\.png$/, '')
     if (!strKey) throw Error(`Failed to parse wengine icon name: ${icon}`)
     return {
       icon: `${strKey}.png`,
       big: `${strKey}Big.png`,
     }
   }),
-  bangboos: objMap(getBangbooDetailedJSONData(), ({ icon }) => {
+  bangboos: objMap(getBangbooIcons(), (icon) => {
     const file = icon.match(/[^/]+\.png$/)?.[0]
     if (!file) throw Error(`Failed to parse Bangboo icon name: ${icon}`)
     return { icon: file }

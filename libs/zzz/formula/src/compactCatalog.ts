@@ -17,6 +17,12 @@ export type CompactCatalog = {
   sheets: Partial<Record<FormulaSheet, Record<string, number>>>
 }
 
+// Tags are flat. Compare their fields by name, but keep dimension order
+// because it determines the default dimension of a saved target.
+function tagKey(tag: Tag) {
+  return JSON.stringify(tag, Object.keys(tag).sort())
+}
+
 // Hits normally differ only in q across damage, daze and buildup.
 // Leave exceptions in full so future tag differences are never lost.
 function shareHitTag(template: Template): Template | HitTemplate {
@@ -24,8 +30,7 @@ function shareHitTag(template: Template): Template | HitTemplate {
   let common: Tag | undefined
   for (const [dim, { et, qt, q, ...rest }] of Object.entries(template.dims)) {
     if (et !== 'own' || qt !== 'formula' || q !== dim) return template
-    if (common && JSON.stringify(common) !== JSON.stringify(rest))
-      return template
+    if (common && tagKey(common) !== tagKey(rest)) return template
     common = rest
   }
   return common
@@ -59,7 +64,11 @@ export function compactCatalog(catalog: FormulaCatalog): CompactCatalog {
           template.dims[dim] = rest
         }
       }
-      const key = JSON.stringify(template)
+      const key = JSON.stringify([
+        skill,
+        overlays && JSON.stringify(overlays, Object.keys(overlays).sort()),
+        Object.entries(template.dims).map(([dim, tag]) => [dim, tagKey(tag)]),
+      ])
       let id = ids.get(key)
       if (id === undefined) {
         id = templates.push(shareHitTag(template)) - 1

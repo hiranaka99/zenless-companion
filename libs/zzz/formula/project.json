@@ -8,7 +8,17 @@
       "executor": "@zenless-companion/zzz/formula:gen-desc",
       "options": {
         "outputPath": "libs/zzz/formula/src/meta"
-      }
+      },
+      "outputs": [
+        "{projectRoot}/src/meta/*/*.ts",
+        "!{projectRoot}/src/meta/*/index.ts",
+        "{projectRoot}/src/meta/conditionalCatalog.ts",
+        "{projectRoot}/src/meta/formulaCatalog.ts",
+        "{projectRoot}/src/meta/targetIndex.ts"
+      ]
     }
+  },
+  "namedInputs": {
+    "generatorSources": ["production", "!{projectRoot}/src/meta/**/*"]
   }
 }

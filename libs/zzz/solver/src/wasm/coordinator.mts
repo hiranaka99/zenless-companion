@@ -21,6 +21,8 @@ async function compile() {
 }
 
 let compiled: Promise<WebAssembly.Module> | undefined
+let instance: ReturnType<typeof instantiate> | undefined
+const cold = new WeakSet<Worker>()
 // The runner disposes the whole coordinator after 30 seconds. Expire
 // surplus children too when later Searches use fewer workers.
 const idle = new Map<Worker, ReturnType<typeof setTimeout>>()
@@ -40,6 +42,7 @@ function release(worker: Worker, pendingStop?: number) {
       if (data.run !== pendingStop) return
       if (data.ty === 'err') dispose()
       if (data.ty === 'stopped') {
+        cold.delete(worker)
         clearTimeout(timeout)
         release(worker)
       }
@@ -59,7 +62,7 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
   }
   const run = ++serial
   const children: Worker[] = []
-  const cold = new Set<Worker>()
+  const started = new Set<Worker>()
   let done = false
   function finish(response: OptimizeResponse) {
     if (done) return
@@ -67,7 +70,8 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
     stop = undefined
     for (const child of children) {
       if (response.ty === 'err') child.terminate()
-      else release(child, cold.has(child) ? run : undefined)
+      else
+        release(child, started.has(child) && cold.has(child) ? run : undefined)
     }
     postMessage(response)
   }
@@ -91,13 +95,23 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
       throw error
     }))
     if (done) return
-    const { wasm, read, write } = instantiate(module)
+    const { wasm, read, write } = (instance ??= instantiate(module))
     loading = false
     const { names, bytes } = encode(data)
+    // Load cold scripts while Rust normalizes and specializes the Search.
+    // The exact worker count (including NaN fallback) is known only after
+    // preparation. Cap speculative starts at available cores and raw builds.
+    const prewarm = Math.min(
+      data.numWorkers,
+      globalThis.navigator?.hardwareConcurrency || 8,
+      names.reduce((count, slot) => count * slot.length, 1)
+    )
+    for (let id = 0; id < prewarm; id++) acquire(id)
     write(bytes)
     const count = wasm.prepare(data.numWorkers)
     if (count < 0) throw new Error(new TextDecoder().decode(read()))
     const init = read()
+    const available = new Set(Array.from({ length: count }, (_, id) => id))
     let cutoff = wasm.cutoff()
     let nextReport = 0
     function report(final: boolean) {
@@ -115,7 +129,7 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
       stop = undefined
       try {
         wasm.stop()
-        for (const worker of children) {
+        for (const worker of started) {
           if (!cold.has(worker)) stopping.add(worker)
           worker.postMessage({ run, ty: 'stop' } satisfies Command)
         }
@@ -161,7 +175,7 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
           }
           write(data.update)
           if (data.ty === 'stolen') wasm.on_stolen_work(id)
-          else wasm.on_worker_progress(id)
+          else if (wasm.on_worker_progress(id)) available.add(id)
           if (!stopping.size) dispatch()
         } catch (error) {
           finish({
@@ -177,21 +191,24 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
       const value = wasm.cutoff()
       if (value > cutoff) {
         cutoff = value
-        for (const worker of children)
+        for (const worker of started)
           worker.postMessage({ run, ty: 'cutoff', value } satisfies Command)
       }
-      for (let id = 0; id < count; id++) {
+      for (const id of available) {
         if (!wasm.next_assignment(id)) continue
+        available.delete(id)
         const work = read()
-        const start = children[id] ? undefined : { module, init }
         const worker = children[id] ?? acquire(id)
+        const start = started.has(worker) ? undefined : { module, init }
+        started.add(worker)
         worker.postMessage({ run, ty: 'work', work, start } satisfies Command, [
           work.buffer,
         ])
       }
       if (wasm.finished()) return report(true)
-      for (let id = wasm.request_steal(); id >= 0; id = wasm.request_steal())
-        children[id].postMessage({ run, ty: 'steal' } satisfies Command)
+      if (available.size)
+        for (let id = wasm.request_steal(); id >= 0; id = wasm.request_steal())
+          children[id].postMessage({ run, ty: 'steal' } satisfies Command)
       report(false)
     }
     dispatch()

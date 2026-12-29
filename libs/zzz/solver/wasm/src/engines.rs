@@ -1,6 +1,6 @@
 //! A configuration owns one representative inventory rank. Reinsert its
 //! other copies before comparing the global Nth score with deferred bounds.
-use crate::{Build, Node, Search, Work, bounds::Range, budget::Budgets, product::Product};
+use crate::{Build, Node, Search, Work, bounds::Range, budget::Budgets, product::Products};
 
 pub(crate) struct Engines {
     copies: Vec<Vec<usize>>,
@@ -67,25 +67,31 @@ impl Engines {
             let mut upper = if hi.is_nan() { f64::INFINITY } else { hi };
             // The chosen engine can expose a product under a selector.
             // Specialize only the projection. Scoring keeps the shared basis.
-            let product = match &search.graph.nodes[search.graph.roots[0]] {
-                Node::Prod(_) => Product::new(&search.graph, &ranges, &bounds),
-                Node::Threshold(_)
-                | Node::Match(_)
-                | Node::Lookup(..)
-                | Node::Min(_)
-                | Node::Max(_) => {
-                    let mut graph = search.graph.clone();
-                    graph.specialize(&ranges);
-                    graph.bounds(&ranges, &mut bounds, &Default::default());
-                    Product::new(&graph, &ranges, &bounds)
-                }
-                _ => None,
+            let mut graph;
+            let source = if search.graph.roots.iter().any(|&root| {
+                matches!(
+                    search.graph.nodes[root],
+                    Node::Threshold(_)
+                        | Node::Match(_)
+                        | Node::Lookup(..)
+                        | Node::Min(_)
+                        | Node::Max(_)
+                )
+            }) {
+                graph = search.graph.clone();
+                graph.specialize(&ranges);
+                graph.bounds(&ranges, &mut bounds, &Default::default());
+                &graph
+            } else {
+                &search.graph
             };
-            if let Some(mut product) = product {
-                let mut slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
-                slots[0] = std::slice::from_ref(&id);
-                upper = upper.min(product.upper(search, &slots, None));
-            }
+            let mut products = Products::new(source, &ranges, &bounds, &search.minimum);
+            let mut slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
+            slots[0] = std::slice::from_ref(&id);
+            let Some(bound) = products.upper(search, &slots, None) else {
+                continue;
+            };
+            upper = upper.min(bound);
             if upper < search.minimum[0] {
                 continue;
             }

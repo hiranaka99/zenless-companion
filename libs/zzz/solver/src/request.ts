@@ -110,7 +110,7 @@ export function readStats(nodes: OptimizeRequest['nodes']) {
   return reads
 }
 
-function slotCandidates(
+export function slotCandidates(
   { wengines, discsBySlot }: OptimizeRequest,
   reads: Set<string>,
   filter?: CandidateGroup<string>[]

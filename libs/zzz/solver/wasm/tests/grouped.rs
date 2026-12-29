@@ -1,6 +1,6 @@
 mod common;
 
-use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules, WorkerState};
+use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules};
 
 fn run(search: Search, rules: SetRules, total: u64) -> (Vec<Build>, u64) {
     let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
@@ -287,7 +287,7 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         rainbow: true,
     };
     let mut c = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
-    let mut w = WorkerState::init(c.init_payload().clone());
+    let mut w = common::worker(&c);
     while let Some(work) = c.next_assignment(0) {
         w.add_work(work);
         c.on_worker_progress(0, w.step_slice(1));
@@ -354,7 +354,7 @@ fn a_live_cutoff_retires_weaker_four_plus_two_groups_before_dispatch() {
     };
     let mut c = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
     c.set_workers(2);
-    let mut worker = WorkerState::init(c.init_payload().clone());
+    let mut worker = common::worker(&c);
     worker.add_work(c.next_assignment(0).unwrap());
     c.on_worker_progress(0, worker.step_slice(10));
     assert_eq!(
@@ -491,4 +491,141 @@ fn grouped_cutoff_keeps_original_ranks_for_ties_and_unordered_scores() {
     assert_eq!(builds[0].value, 1.);
     assert!(builds[1].value.is_nan());
     assert_eq!(builds[2].value, 1.);
+}
+
+#[test]
+fn flat_and_weighted_stats_trade_before_dispatch_without_breaking_rounded_ties() {
+    for base in [0., 2f64.powi(55)] {
+        let sets = vec![vec![0; 8], vec![0], vec![0], vec![0], vec![1], vec![1]];
+        let mut search = inventory(&sets, 2);
+        search.set_keys.clear();
+        for row in search.candidates.iter_mut().flatten() {
+            row.fill(0.);
+        }
+        let mut expected = Vec::new();
+        for (i, row) in search.candidates[1].iter_mut().enumerate() {
+            row[0] = 8. - i as f64;
+            row[1] = i as f64;
+            expected.push(Build {
+                value: base + (row[0] + 2. * row[1]),
+                ids: vec![0, i, 0, 0, 0, 0, 0],
+            });
+        }
+        expected.sort_by(|a, b| b.value.total_cmp(&a.value));
+        search.graph = Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Const(2.),
+                Node::Prod(vec![1, 2]),
+                Node::Const(base),
+                Node::Sum(vec![0, 3, 4]),
+            ],
+            roots: vec![5],
+        };
+        let rules = SetRules {
+            sets,
+            fours: vec![0],
+            pairs: vec![1],
+            rainbow: false,
+        };
+        let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
+        if base == 0. {
+            assert_eq!(coordinator.progress().skipped, 6);
+        }
+        common::finish(&mut coordinator, 8, 1);
+        assert_eq!(coordinator.builds(), &expected[..2]);
+    }
+}
+
+#[test]
+fn rainbow_prunes_within_each_set_and_keeps_the_best_legal_partners() {
+    // A fifth match can use either set. A distinct pair cannot use the
+    // stronger set 1 discs with the high-scoring set 1 partner.
+    let sets = vec![
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![0, 1, 2],
+        vec![1, 2, 1, 2, 1, 2, 1, 2],
+    ];
+    let mut search = inventory(&sets, 2);
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(1),
+            Node::Read(2),
+            Node::Max(vec![0, 1]),
+            Node::Const(2.),
+            Node::Const(-1.),
+            Node::Read(3),
+            Node::Threshold([2, 3, 4, 5]),
+        ],
+        roots: vec![6],
+    };
+    let left = [0., 100., 1.];
+    let right = [12., 1., 13., 3., 14., 3., 15., 4.];
+    for (row, value) in search.candidates[5].iter_mut().zip(left) {
+        row[3] = value;
+    }
+    for (row, value) in search.candidates[6].iter_mut().zip(right) {
+        row[3] = value;
+    }
+    let mut expected = Vec::new();
+    for (i, a) in left.into_iter().enumerate() {
+        for (j, b) in right.into_iter().enumerate() {
+            expected.push(Build {
+                value: if sets[4][i] == sets[5][j] {
+                    -1.
+                } else {
+                    40. + a + b
+                },
+                ids: vec![0, 0, 0, 0, 0, i, j],
+            });
+        }
+    }
+    expected.sort_by(|a, b| b.value.total_cmp(&a.value));
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![],
+        rainbow: true,
+    };
+    let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
+    // At most two per ordinary group and two per distinct partner.
+    assert!(coordinator.progress().remaining <= 10);
+    common::finish(&mut coordinator, 24, 1);
+    assert_eq!(coordinator.builds(), &expected[..2]);
+}
+
+#[test]
+fn a_gain_lost_when_the_worker_combines_multipliers_keeps_the_earlier_rank() {
+    let sets = vec![vec![0, 0], vec![0], vec![0], vec![0], vec![1], vec![1]];
+    let mut search = inventory(&sets, 1);
+    search.candidates[1][0][3] = 1e200;
+    search.candidates[1][1][3] = 2e200;
+    // In the worker's scoring basis the coefficient is 1e-200 * 1e-200.
+    // The coordinator sees two different nonzero scores before projection.
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(3),
+            Node::Const(1e-200),
+            Node::Prod(vec![0, 1, 1]),
+        ],
+        roots: vec![2],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: false,
+    };
+    let (builds, _) = run(search, rules, 2);
+    assert_eq!(
+        builds,
+        [Build {
+            value: 0.,
+            ids: vec![0; 7]
+        }]
+    );
 }

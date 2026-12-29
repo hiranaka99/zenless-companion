@@ -164,16 +164,13 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
         screen.getByRole('button', { name: 'Upgrade candidates' })
       )
     })
-    await upgradesChecked(/^\d+ discs? checked/)
-    for (const text of upgradeRows()) {
+    const { textContent } = await upgradesChecked(/^\d+ discs? checked/)
+    // Neither page lists a disc that can't beat what the Agent wears.
+    const rows = textContent!.includes('None can beat') ? [] : upgradeRows()
+    for (const text of rows) {
       if (text.includes('Worn by')) continue
       const slot = text.match(/Slot \d/)![0]
       const mine = here.filter((other) => other.includes(`${key}, ${slot}`))
-      if (!mine.length) {
-        // Even its best case doesn't beat what the Agent wears.
-        expect(text).not.toMatch(/(Gain|Best case)\+/)
-        continue
-      }
       expect(mine).toHaveLength(1)
       expect(numbers(mine[0])).toBe(numbers(text))
       there.push(mine[0])

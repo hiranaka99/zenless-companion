@@ -758,7 +758,9 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
   const { database, squads } = setup({ chosen: true })
   await renderOptimize(database)
   click('Upgrade candidates')
-  await upgradesChecked(/discs? checked/)
+  // Without those that Ellen wears. Soukaku's own aren't at their maximum level.
+  const count = database.discs.keys.length - squads.length
+  await upgradesChecked(new RegExp(`^${count} discs checked`))
   const now = await dealt(database)
   const basis = screen.getByLabelText('What the numbers use').textContent
   expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
@@ -776,12 +778,16 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
     gains.push((await dealt(copy)) / now - 1)
   }
   gains.sort((a, b) => b - a)
-  expect(gains[0]).toBeGreaterThan(0)
+  expect(gains.at(-1)).toBeGreaterThan(0)
   const rows = upgradeRows()
-  // Without those that Ellen wears. Soukaku's own aren't at their maximum level.
-  expect(rows).toHaveLength(database.discs.keys.length - squads.length)
-  const shown = rows.map((row) => row.match(/Gain([+-]?[\d.]+)%/)?.[1])
-  expect(shown[0]).toBe(`+${valueString(gains[0], '%', 1).replace('%', '')}`)
+  // Some of Soukaku's own can't raise the hit even once finished.
+  expect(rows.length).toBeLessThan(count)
+  const shown = rows.flatMap(
+    (row) => row.match(/Gain([+-]?[\d.]+)%/)?.[1] ?? []
+  )
+  expect(shown).toEqual(
+    gains.map((gain) => `+${valueString(gain, '%', 1).replace('%', '')}`)
+  )
 })
 
 it('says what changes to Soukaku’s build would do for Ellen’s hit', async () => {

@@ -156,13 +156,13 @@ function Results({ setup, discs, unit }: Work & { unit: Unit }) {
   const work = useMemo(() => ({ setup, discs }), [setup, discs])
   const inputs = useMemo(() => [work], [work])
   const result = useUpgradeWork(inputs, findCandidates).get(work)
-  const found = useMemo(
-    () => [...(result?.found ?? [])].sort(compareUpgrades),
+  const checked = result?.found.length ?? 0
+  const upgrades = useMemo(
+    () => (result?.found ?? []).filter(canBeat).sort(compareUpgrades),
     [result]
   )
   const failed = result?.state === 'failed'
-  const done = found.length === discs.length
-  const better = found.filter(canBeat).length
+  const done = checked === discs.length
   return (
     <UpgradeResults
       status={
@@ -171,11 +171,11 @@ function Results({ setup, discs, unit }: Work & { unit: Unit }) {
           : !discs.length
             ? t('noDiscs')
             : done
-              ? `${t('checked', { count: discs.length })} ${t('better', { count: better })}`
+              ? `${t('checked', { count: discs.length })} ${t('better', { count: upgrades.length })}`
               : t('checking')
       }
-      progress={done || failed ? undefined : found.length / discs.length}
-      items={found}
+      progress={done || failed ? undefined : checked / discs.length}
+      items={upgrades}
     >
       {(upgrade) => (
         <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} unit={unit} />

@@ -4,15 +4,15 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import { PauseIcon, PlayIcon } from 'lucide-react'
 import { ToggleGroup } from 'radix-ui'
+import { createContext, memo, type ReactNode, useContext } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { gearOf, isReady, type RosterAgent } from './facts'
 import { preloadAgent } from './Stage'
 
 /** Every owned Agent, to choose the one on the page. */
-export function Roster({
+export const Roster = memo(function Roster({
   roster,
   skipped,
-  shown,
   onChoose,
   canPlay,
   playing,
@@ -20,7 +20,6 @@ export function Roster({
 }: {
   roster: readonly RosterAgent[]
   skipped: ReadonlySet<CharacterKey>
-  shown: CharacterKey
   onChoose: (agent: CharacterKey) => void
   canPlay: boolean
   playing: boolean
@@ -57,12 +56,7 @@ export function Roster({
           </Button>
         )}
       </div>
-      <ToggleGroup.Root
-        type="single"
-        value={shown}
-        aria-label={t('roster.title')}
-        className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-[5px] lg:grid-cols-[repeat(auto-fill,minmax(2.375rem,1fr))]"
-      >
+      <Selection label={t('roster.title')}>
         {roster.map((agent) => {
           const { key } = agent
           const name = t(`charNames_gen:${key}`)
@@ -99,7 +93,30 @@ export function Roster({
             </ToggleGroup.Item>
           )
         })}
-      </ToggleGroup.Root>
+      </Selection>
     </section>
+  )
+})
+
+// Only the radio group's checked value follows the automatic cycle.
+export const ShownAgent = createContext<CharacterKey | undefined>(undefined)
+
+function Selection({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  const shown = useContext(ShownAgent)
+  return (
+    <ToggleGroup.Root
+      type="single"
+      value={shown}
+      aria-label={label}
+      className="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-[5px] lg:grid-cols-[repeat(auto-fill,minmax(2.375rem,1fr))]"
+    >
+      {children}
+    </ToggleGroup.Root>
   )
 }

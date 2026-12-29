@@ -1,10 +1,13 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { type EndgameMode, endgameModes } from '@zenless-companion/zzz/db'
 import {
+  type EndgameStage,
   type Period,
   useCurrentPeriods,
-  useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
+import {
+  getDateTimeFormat,
+  getRelativeTimeFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Collapsible,
@@ -14,15 +17,9 @@ import {
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { ChevronDownIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  daysUntil,
-  type RoomPlace,
-  roomOf,
-  roomsOf,
-  sortStages,
-} from './endgame'
+import { daysUntil, type RoomPlace, roomsOf, sortStages } from './endgame'
 import { FightRow } from './FightRow'
 
 /** The current Deadly Assault and Shiyu Defense, with a squad for each fight. */
@@ -94,8 +91,8 @@ function usePeriodEnd(
 
 function PeriodEnd({ end }: { end: Date }) {
   const { t, i18n } = useTranslation('page_squads')
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' })
-  const relative = new Intl.RelativeTimeFormat(i18n.language, {
+  const date = getDateTimeFormat(i18n.language, { dateStyle: 'long' })
+  const relative = getRelativeTimeFormat(i18n.language, {
     numeric: 'auto',
   })
   return (
@@ -110,10 +107,8 @@ function PeriodEnd({ end }: { end: Date }) {
 
 function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
   const { t } = useTranslation('page_squads')
-  const { namedSquads } = useDatabaseContext().database
-  useDataManagerValues(namedSquads)
-  const stages = sortStages(period.stages)
-  const places = roomsOf(stages)
+  const stages = useMemo(() => sortStages(period.stages), [period.stages])
+  const places = useMemo(() => roomsOf(period.stages), [period.stages])
   // Closed at first. Eight more fights would hide the ones that give a score.
   const earlier = stages.filter(({ kind }) => kind === 'frontier')
   const main = stages.filter(({ kind }) => kind !== 'frontier')
@@ -121,9 +116,10 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
     stages.map((stage) => (
       <Stage
         key={stage.id}
-        places={places.filter((place) => place.stage === stage)}
+        stage={stage}
+        places={places}
         mode={mode}
-        period={period}
+        period={period.id}
       />
     ))
   return (
@@ -148,16 +144,17 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
 }
 
 function Stage({
+  stage,
   places,
   mode,
   period,
 }: {
+  stage: EndgameStage
   places: RoomPlace[]
   mode: EndgameMode
-  period: Period
+  period: string
 }) {
   const { t } = useTranslation('page_squads')
-  const [{ stage }] = places
   return (
     <section className="mt-6">
       <h3 className="pb-2 font-semibold text-heading text-lg">
@@ -169,16 +166,18 @@ function Stage({
           : t(`endgame.stages.${stage.kind}`)}
       </h3>
       <ul>
-        {places.map((place) => (
-          <li key={place.fight.id} className="border-t">
-            <FightRow
-              mode={mode}
-              place={place}
-              stages={period.stages}
-              room={roomOf(mode, period.id, place.fight)}
-            />
-          </li>
-        ))}
+        {places
+          .filter((place) => place.stage === stage)
+          .map((place) => (
+            <li key={place.fight.id} className="border-t">
+              <FightRow
+                mode={mode}
+                place={place}
+                places={places}
+                period={period}
+              />
+            </li>
+          ))}
       </ul>
     </section>
   )

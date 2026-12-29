@@ -1,4 +1,7 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import {
+  useDataManagerKeys,
+  useDataManagerValues,
+} from '@zenless-companion/common/database-ui'
 import { type AttributeKey, elementalData } from '@zenless-companion/zzz/consts'
 import type {
   EndgameMode,
@@ -7,7 +10,6 @@ import type {
 } from '@zenless-companion/zzz/db'
 import {
   type EndgameFight,
-  type EndgameStage,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -19,10 +21,10 @@ import {
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { cn } from 'cn'
 import { CircleAlertIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
-import { agentsMatching, overlapsOf, type RoomPlace } from './endgame'
+import { agentsMatching, overlapsOf, type RoomPlace, roomOf } from './endgame'
 import { SquadEditor } from './LazySquadEditor'
 import { useNames } from './useNames'
 
@@ -42,8 +44,13 @@ const attributeText: Record<AttributeKey, string> = {
 type FightProps = {
   mode: EndgameMode
   place: RoomPlace
-  stages: readonly EndgameStage[]
+  places: readonly RoomPlace[]
+  period: string
+}
+
+type PlanProps = FightProps & {
   room: EndgameRoom
+  assignments: ReadonlyMap<string, ICachedNamedSquad>
 }
 
 function usePlaceName(mode: EndgameMode) {
@@ -53,17 +60,15 @@ function usePlaceName(mode: EndgameMode) {
     t('endgame.room', { number: index })
 }
 
-export function FightRow(props: FightProps) {
-  const { mode, place, room } = props
+export const FightRow = memo(function FightRow(props: FightProps) {
+  const { mode, place } = props
   const { fight } = place
   const { t } = useTranslation('page_squads')
   const names = useNames()
-  const { namedSquads, chars } = useDatabaseContext().database
-  useDataManagerValues(chars)
+  const keys = useDataManagerKeys(useDatabaseContext().database.chars)
   const title = usePlaceName(mode)(place)
-  const squad = namedSquads.inRoom(room)
   const enemies = [...new Set(fight.enemies.map(({ name }) => name))]
-  const matching = agentsMatching(chars.keys, fight, attributeOf)
+  const matching = agentsMatching(keys, fight, attributeOf)
   return (
     <div className="grid gap-x-8 gap-y-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
       <div>
@@ -103,15 +108,38 @@ export function FightRow(props: FightProps) {
           </>
         )}
       </dl>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        {squad && (
-          <div className="min-w-0 flex-1 basis-48">
-            <SquadSummary squad={squad} />
-            <SquadFacts squad={squad} {...props} />
-          </div>
-        )}
-        <SquadChooser squad={squad} title={title} {...props} />
-      </div>
+      <SquadPlan {...props} title={title} />
+    </div>
+  )
+})
+
+function SquadPlan({ title, ...props }: FightProps & { title: string }) {
+  const { namedSquads } = useDatabaseContext().database
+  useDataManagerValues(namedSquads)
+  const { mode, period, place } = props
+  const room = roomOf(mode, period, place.fight)
+  const assignments = namedSquads.inPeriod(mode, period)
+  const squad = assignments.get(room.room)
+  return (
+    <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+      {squad && (
+        <div className="min-w-0 flex-1 basis-48">
+          <SquadSummary squad={squad} />
+          <SquadFacts
+            squad={squad}
+            assignments={assignments}
+            room={room}
+            {...props}
+          />
+        </div>
+      )}
+      <SquadChooser
+        squad={squad}
+        title={title}
+        assignments={assignments}
+        room={room}
+        {...props}
+      />
     </div>
   )
 }
@@ -171,17 +199,14 @@ function SquadFacts({
   squad,
   mode,
   place,
-  stages,
-  room,
-}: FightProps & { squad: ICachedNamedSquad }) {
+  places,
+  assignments,
+}: PlanProps & { squad: ICachedNamedSquad }) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const nameOf = usePlaceName(mode)
-  const { namedSquads } = useDatabaseContext().database
   const matching = agentsMatching(squad.agents, place.fight, attributeOf)
-  const overlaps = overlapsOf(mode, stages, place, squad, ({ id }) =>
-    namedSquads.inRoom({ ...room, room: id })
-  )
+  const overlaps = overlapsOf(mode, places, place, squad, assignments)
   if (!matching.length && !overlaps.length) return null
   return (
     <span className="mt-1.5 block space-y-0.5 text-sm">
@@ -224,13 +249,12 @@ function SquadChooser({
   squad,
   title,
   ...props
-}: FightProps & { squad?: ICachedNamedSquad; title: string }) {
+}: PlanProps & { squad?: ICachedNamedSquad; title: string }) {
   const { t } = useTranslation('page_squads')
   const { namedSquads } = useDatabaseContext().database
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
-  const squads = namedSquads.list
   const choose = (id: string | undefined) => {
     namedSquads.assign(props.room, id)
     setOpen(false)
@@ -256,28 +280,7 @@ function SquadChooser({
           aria-label={t('endgame.chooseFor', { place: title })}
           className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-[min(26rem,calc(100vw-2rem))] flex-col p-2"
         >
-          {squads.length ? (
-            <ul className="min-h-0 overflow-y-auto">
-              {squads.map((option) => (
-                <li key={option.id}>
-                  <button
-                    type="button"
-                    aria-pressed={option.id === squad?.id}
-                    onClick={() => choose(option.id)}
-                    className={cn(
-                      'w-full rounded-sm p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
-                      option.id === squad?.id && 'bg-accent'
-                    )}
-                  >
-                    <SquadSummary squad={option} />
-                    <SquadFacts squad={option} {...props} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="p-2">{t('endgame.noSquads')}</p>
-          )}
+          <SquadOptions squad={squad} choose={choose} {...props} />
           <div className="mt-1 flex flex-wrap gap-1 border-t pt-2">
             <Button
               variant="ghost"
@@ -309,5 +312,40 @@ function SquadChooser({
         />
       )}
     </>
+  )
+}
+
+// Radix mounts this list only while the popover is present.
+function SquadOptions({
+  squad,
+  choose,
+  ...props
+}: PlanProps & {
+  squad?: ICachedNamedSquad
+  choose: (id: string) => void
+}) {
+  const { t } = useTranslation('page_squads')
+  const squads = useDatabaseContext().database.namedSquads.list
+  return squads.length ? (
+    <ul className="min-h-0 overflow-y-auto">
+      {squads.map((option) => (
+        <li key={option.id}>
+          <button
+            type="button"
+            aria-pressed={option.id === squad?.id}
+            onClick={() => choose(option.id)}
+            className={cn(
+              'w-full rounded-sm p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
+              option.id === squad?.id && 'bg-accent'
+            )}
+          >
+            <SquadSummary squad={option} />
+            <SquadFacts squad={option} {...props} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p className="p-2">{t('endgame.noSquads')}</p>
   )
 }

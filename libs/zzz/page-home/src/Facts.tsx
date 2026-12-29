@@ -2,6 +2,10 @@ import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { AccountData } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  getDateTimeFormat,
+  getListFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { lazy, type ReactNode, Suspense } from 'react'
@@ -132,7 +136,7 @@ function GearDetail({ fact }: { fact: GearFact }) {
   const list = shown.map(name)
   const others = agents.length - shown.length
   if (others) list.push(t('facts.others', { count: others }))
-  const names = new Intl.ListFormat(i18n.resolvedLanguage).format(list)
+  const names = getListFormat(i18n.resolvedLanguage).format(list)
   const [first] = agents
   const needsGear = kind === 'needGear'
   return (
@@ -215,7 +219,7 @@ function formatTime(time: number, now: number, language: string) {
   const date = new Date(time * 1000)
   const isPastDay =
     time < now && date.toDateString() !== new Date(now * 1000).toDateString()
-  return new Intl.DateTimeFormat(language, {
+  return getDateTimeFormat(language, {
     ...(isPastDay && { month: 'short', day: 'numeric' }),
     hour: 'numeric',
     minute: '2-digit',

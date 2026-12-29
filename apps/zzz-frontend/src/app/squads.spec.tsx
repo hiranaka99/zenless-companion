@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -188,6 +189,28 @@ it('creates a squad and shows what its Agents lack', async () => {
   squad.getByText('No W-Engine')
   squad.getByText('6 discs missing')
   squad.getByText('Not in your Agents')
+})
+
+it('keeps the typed squad name and selection as the roster changes', async () => {
+  const { database, open } = setup()
+  open()
+  fireEvent.click(button('New squad'))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
+  enter(dialog.getByLabelText('Name'), 'New team')
+  enter(dialog.getByRole('searchbox'), 'Billy')
+  fireEvent.click(dialog.getByRole('button', { name: 'Billy' }))
+  act(() => {
+    database.chars.remove('Billy')
+  })
+  const others = dialog.getByRole('region', { name: 'Not in your Agents' })
+  expect(
+    within(others).getByRole('button', { name: 'Billy', pressed: true })
+  ).toBeTruthy()
+  fireEvent.click(dialog.getByRole('button', { name: 'Save squad' }))
+  expect(squadNames()).toEqual(['New team'])
+  screen.getByText('Not in your Agents')
 })
 
 it('renames and changes a squad', async () => {

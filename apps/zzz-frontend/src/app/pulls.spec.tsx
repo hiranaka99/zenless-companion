@@ -251,6 +251,26 @@ it('shows the latest S-Ranks of a channel first, and all on request', () => {
   expect(counts('Exclusive Channel')).toHaveLength(15)
 })
 
+it('reveals older S-Ranks in batches and collapses back to the latest', () => {
+  const many = Array.from({ length: 26 }, () => ({ s: ELLEN }))
+  openPage({ pullHistory: history(pulls(2, ...many)) })
+  const shown = () => counts('Exclusive Channel')
+  expect(shown()).toHaveLength(12)
+  fireEvent.click(screen.getByRole('button', { name: 'Show next 12 S-Ranks' }))
+  expect(shown()).toHaveLength(24)
+  const showAll = screen.getByRole('button', { name: 'Show all 26 S-Ranks' })
+  showAll.focus()
+  fireEvent.click(showAll)
+  expect(shown().at(-1)).toBe('At least 1 pull')
+  const collapse = screen.getByRole('button', { name: 'Show fewer' })
+  expect(document.activeElement).toBe(collapse)
+  fireEvent.click(collapse)
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Show next 12 S-Ranks' })
+  )
+  expect(shown()).toHaveLength(12)
+})
+
 it('filters thousands of pulls by channel and rank, a page at a time', async () => {
   openPage({
     pullHistory: history([

@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 
 export const cycleTime = 10_000
 
@@ -42,15 +42,17 @@ export function useCycle(agents: readonly CharacterKey[], held: boolean) {
     return () => clearTimeout(timer)
   }, [running, next])
 
+  const choose = useCallback((key: CharacterKey) => {
+    setShown(key)
+    setWanted(false)
+  }, [])
+
   return {
     agent,
     next: playing ? next : undefined,
     canPlay,
     playing,
     setPlaying: setWanted,
-    choose(key: CharacterKey) {
-      setShown(key)
-      setWanted(false)
-    },
+    choose,
   }
 }

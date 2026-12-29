@@ -2,6 +2,7 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -15,7 +16,7 @@ import page_home from '../../localization/assets/locales/en/page_home.json'
 import { About, ExternalLink, fetcherUrl } from './About'
 import { Facts, factHeading, strong } from './Facts'
 import { gearFact, gearOf, orderRoster, type RosterAgent } from './facts'
-import { Roster } from './Roster'
+import { Roster, ShownAgent } from './Roster'
 import { preloadAgent, Stage } from './Stage'
 import { textLink } from './styles'
 import { useCycle } from './useCycle'
@@ -77,10 +78,30 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
     }
   }, [agents, discs, skipped])
 
+  return (
+    <Showcase roster={roster} skipped={skipped} lastUsed={lastUsed}>
+      <Facts gear={gear} account={account} />
+    </Showcase>
+  )
+}
+
+// Keep the dashboard element stable while the showcase cycles or pauses.
+function Showcase({
+  roster,
+  skipped,
+  lastUsed,
+  children,
+}: {
+  roster: readonly RosterAgent[]
+  skipped: ReadonlySet<CharacterKey>
+  lastUsed?: CharacterKey
+  children: ReactNode
+}) {
+  const keys = useMemo(() => roster.map(({ key }) => key), [roster])
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const { agent, next, canPlay, playing, setPlaying, choose } = useCycle(
-    roster.map(({ key }) => key),
+    keys,
     hovered || focused
   )
   useEffect(() => {
@@ -89,7 +110,7 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
   const shown = roster.find(({ key }) => key === agent)!
   return (
     <FirstScreen>
-      <Hero text={<Facts gear={gear} account={account} />}>
+      <Hero text={children}>
         <Stage
           agent={agent}
           onPointerEnter={() => setHovered(true)}
@@ -102,15 +123,16 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
           <AgentCaption agent={shown} isLastUsed={agent === lastUsed} />
         </Stage>
       </Hero>
-      <Roster
-        roster={roster}
-        skipped={skipped}
-        shown={agent}
-        onChoose={choose}
-        canPlay={canPlay}
-        playing={playing}
-        onPlayingChange={setPlaying}
-      />
+      <ShownAgent.Provider value={agent}>
+        <Roster
+          roster={roster}
+          skipped={skipped}
+          onChoose={choose}
+          canPlay={canPlay}
+          playing={playing}
+          onPlayingChange={setPlaying}
+        />
+      </ShownAgent.Provider>
     </FirstScreen>
   )
 }

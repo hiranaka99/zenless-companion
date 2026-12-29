@@ -2,6 +2,7 @@ import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { AccountData } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import {
   batteryPerDay,
   type FarmTask,
@@ -13,7 +14,7 @@ import {
   weeklyFights,
 } from '@zenless-companion/zzz/page-plan/today'
 import { cn } from 'cn'
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
@@ -58,12 +59,21 @@ function Today({
   const materialName = useMaterialName()
   const number = useNumberFormat()
   const { views, stock } = usePlans()
-  const plans = views.map(({ plan, materials }) => ({
-    agent: plan.agent,
-    materials,
-  }))
+  const known = batteryToday(account, now)
+  const battery = known ?? batteryPerDay
+  const { plans, tasks, next } = useMemo(() => {
+    const plans = views.map(({ plan, materials }) => ({
+      agent: plan.agent,
+      materials,
+    }))
+    const tasks = farmToday(plans, battery, fights)
+    const next = tasks.length
+      ? undefined
+      : farmToday(plans, Number.POSITIVE_INFINITY, fights)[0]
+    return { plans, tasks, next }
+  }, [views, battery, fights])
   const names = (agents: FarmTask['agents']) =>
-    new Intl.ListFormat(i18n.resolvedLanguage).format(
+    getListFormat(i18n.resolvedLanguage).format(
       agents.map((agent) => t(`charNames_gen:${agent}`))
     )
   const planLink = (count = 0) => (
@@ -72,11 +82,7 @@ function Today({
     </Link>
   )
 
-  const known = batteryToday(account, now)
-  const battery = known ?? batteryPerDay
-  const tasks = farmToday(plans, battery, fights)
   if (!tasks.length) {
-    const [next] = farmToday(plans, Number.POSITIVE_INFINITY, fights)
     if (next && next.stage !== 'hunt')
       return (
         <Fact

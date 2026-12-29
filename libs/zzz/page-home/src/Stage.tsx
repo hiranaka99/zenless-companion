@@ -43,6 +43,12 @@ export function Stage({
   )
 }
 
+const preloaded = new Set<CharacterKey>()
+
 export function preloadAgent(agent: CharacterKey) {
-  new Image().src = characterPortraits[agent]
+  if (preloaded.has(agent)) return
+  preloaded.add(agent)
+  const image = new Image()
+  image.onerror = () => preloaded.delete(agent)
+  image.src = characterPortraits[agent]
 }

@@ -81,8 +81,10 @@ the original scoring graph and reject only bounds strictly below the cutoff.
 
 ## Rust WASM Search
 
-Install [rustup](https://rustup.rs/). The Vite plugin runs Cargo at the start
-of the development server, production build and relevant Vitest projects.
+Install [rustup](https://rustup.rs/). The development server, production build
+and Search tests share the cached `zzz-solver:build-wasm` Nx target.
+Standalone Vitest runs also request this target. Before running Vite directly,
+run `yarn nx run zzz-solver:build-wasm` from the repository root.
 The first run installs the pinned toolchain and WASM target. Cargo uses the
 crate's lockfile and SIMD flags. Restart the server after changing Rust.
 The generated release module stays in the ignored crate target directory.

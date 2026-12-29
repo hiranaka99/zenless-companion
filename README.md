@@ -36,7 +36,7 @@ Install `yarn` ([link](https://yarnpkg.com/getting-started/install)).
 Run `yarn` to install dependencies.
 
 Install [rustup](https://rustup.rs/) for the default Rust WebAssembly search.
-The frontend and search tests build the pinned release module automatically.
+Nx builds and caches the pinned release module for the frontend and Search tests.
 For a TypeScript-only build without Rust, set `ZZZ_WASM=0`.
 See [Search setup](libs/zzz/solver/README.md#rust-wasm-search).
 
@@ -73,7 +73,7 @@ Two versions of TypeScript are installed side by side:
 `nx.json` passes these options to every `typecheck` target.
 
 - `--incremental` saves what was checked in `dist/out-tsc`, one file per tsconfig. Delete that folder to check from scratch. Don't declare it as an Nx output, because worktrees share the Nx cache.
-- `--checkers 4` is TypeScript 7's default. TypeScript 6 rejects it, so the check fails if `tsc` ever points to the wrong version.
+- `--checkers 1` runs one checker per compiler. Nx runs three projects in parallel by default. Each project checks its library and tests in sequence so they don't both load the same dependencies at once. TypeScript 6 rejects this flag, so the check fails if `tsc` points to the wrong version.
 
 ## Releasing
 

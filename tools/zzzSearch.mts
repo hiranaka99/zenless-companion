@@ -1,22 +1,12 @@
-import { execFileSync } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
-export const crate = resolve(import.meta.dirname, '../libs/zzz/solver/wasm')
-const target = 'wasm32-unknown-unknown'
+// Only standalone Vitest needs to request the Nx dependency itself.
+export const searchTestSetup =
+  process.env['ZZZ_WASM'] !== '0' && !process.env['NX_TASK_TARGET_PROJECT']
+    ? resolve(import.meta.dirname, 'scripts/prepare-zzz-wasm.mjs')
+    : undefined
 
-export function buildSearch(dir = join(crate, 'target')) {
-  // Running in the crate selects both the pinned toolchain and SIMD flags.
-  execFileSync(
-    'cargo',
-    ['build', '--locked', '--release', '--target', target, '--target-dir', dir],
-    { cwd: crate, stdio: 'inherit' }
-  )
-  return join(dir, target, 'release/zzz_search.wasm')
-}
-
-// Keep Cargo out of config discovery, including Nx project graph creation.
-// Vite and Vitest need the binary before they resolve the coordinator's URL.
 export function zzzSearch(compare = false): Plugin {
   const typescript = process.env['ZZZ_WASM'] === '0'
   return {
@@ -28,15 +18,12 @@ export function zzzSearch(compare = false): Plugin {
         resolve: {
           alias: {
             '@zenless-companion/zzz/solver/backend': resolve(
-              crate,
-              '../src/typescript.mts'
+              import.meta.dirname,
+              '../libs/zzz/solver/src/typescript.mts'
             ),
           },
         },
       }
-    },
-    buildStart() {
-      if (!typescript) buildSearch()
     },
   }
 }

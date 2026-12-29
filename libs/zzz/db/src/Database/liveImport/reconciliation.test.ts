@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'

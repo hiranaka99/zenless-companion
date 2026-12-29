@@ -114,16 +114,14 @@ const textComponents = {
   IconSpecialReadyRp: (
     <ImgIcon src={commonDefIcon('specialRpReadyFlat')} size={1.5} />
   ),
-  // The Armorer and Sunbringer versions of the lit buttons differ only in art.
-  // No image source has them, so show the standard buttons.
   IconSpecialReadyEp: (
-    <ImgIcon src={commonDefIcon('specialReadyFlat')} size={1.5} />
+    <ImgIcon src={commonDefIcon('specialEpReadyFlat')} size={1.5} />
   ),
   IconSpecialReadySunbringer: (
-    <ImgIcon src={commonDefIcon('specialReadyFlat')} size={1.5} />
+    <ImgIcon src={commonDefIcon('specialReadySunbringerFlat')} size={1.5} />
   ),
   IconUltSunbringer: (
-    <ImgIcon src={commonDefIcon('chainReadyFlat')} size={1.5} />
+    <ImgIcon src={commonDefIcon('ultimateReadySunbringerFlat')} size={1.5} />
   ),
   IconUltimateReady: (
     <ImgIcon src={commonDefIcon('chainReadyFlat')} size={1.5} />

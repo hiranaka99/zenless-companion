@@ -46,7 +46,7 @@ it('shows a single finished value when every remaining roll gives the same hit, 
   })
   expect(await screen.findByText('Reached')).toBeTruthy()
   expect(screen.queryByText(/Finished value/)).toBeNull()
-  expect(screen.getByText(/No unfinished discs/)).toBeTruthy()
+  expect(await screen.findByText(/No unfinished discs/)).toBeTruthy()
 })
 
 it('checks unfinished copies outside the level range, follows real rolls and protection, and leaves gear untouched', async () => {

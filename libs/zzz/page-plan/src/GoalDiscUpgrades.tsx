@@ -1,160 +1,177 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import type { Unit } from '@zenless-companion/common/util'
 import {
-  getMainCharacterKey,
-  getTeamTarget,
-  type ICachedDisc,
-  isEnemyStunned,
+  isDisc,
   type OptimizationGoal,
-  teamCharacterKeys,
+  planBuildEquip,
 } from '@zenless-companion/zzz/db'
-import {
-  useCharacter,
-  useDatabaseContext,
-  useDiscs,
-  useProtectedAgents,
-  useWengine,
-} from '@zenless-companion/zzz/db-ui'
-import {
-  presetRows,
-  resolveOptTarget,
-  targetFrames,
-  targetUnit,
-  targetValue,
-  useZzzCalcContext,
-} from '@zenless-companion/zzz/formula-ui'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { targetUnit } from '@zenless-companion/zzz/formula-ui'
 import {
   TargetMetric,
   UpgradeResults,
   UpgradeRow,
-  useUpgradeWork,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import type { DiscBuild } from '@zenless-companion/zzz/page-optimize/goal-search'
 import {
   compareUpgrades,
-  findGoalUpgrades,
   type GoalUpgrade,
-  getUpgradeDiscs,
   isBetter,
-  isMaxLevel,
-  type UpgradeSetup,
 } from '@zenless-companion/zzz/solver'
-import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-
-type Work = {
-  setup: UpgradeSetup
-  discs: ICachedDisc[]
-  goal: OptimizationGoal
-}
-const check = ({ setup, discs, goal }: Work, signal: AbortSignal) =>
-  findGoalUpgrades(setup, discs, goal, signal)
+import { useDiscBuilds } from './useDiscBuilds'
 
 export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
   const { t } = useTranslation(['page_plan', 'upgrades'])
-  const { agent, filters, team } = goal
-  const { database } = useDatabaseContext()
-  const inventory = useDataManagerValues(database.discs)
-  const protectedAgents = useProtectedAgents()
-  const character = useCharacter(agent)
-  const equipped = useDiscs(character?.equippedDiscs)
-  const wengine = useWengine(character?.equippedWengine)
-  const calc = useZzzCalcContext()!
-  const resolved = useMemo(() => {
-    const owner = getMainCharacterKey(team)
-    const { hits, settings } = getTeamTarget(team)
-    if (!hits.length || hits.length !== team.frames.length) return
-    const target = resolveOptTarget(
-      owner,
-      hits,
-      isEnemyStunned(settings.conditionals, owner),
-      presetRows(owner, calc)
+  const { state, search, cancel } = useDiscBuilds(goal)
+  if (!state) return null
+  if (state.status !== 'done') {
+    const retry = ['failed', 'interrupted', 'partial', 'unavailable'].includes(
+      state.status
     )
-    if (
-      !target.hits.every((hit) => hit.available) ||
-      !Number.isFinite(targetValue(calc, owner, target))
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span role="status">
+          {state.status === 'unavailable'
+            ? t('goalDiscs.unavailable')
+            : state.status === 'running' || state.status === 'pending'
+              ? t('upgrades:checking')
+              : t(`ownedGear.${state.status}`)}
+        </span>
+        <Button
+          variant="outline"
+          className="max-md:h-11"
+          onClick={retry ? search : cancel}
+        >
+          {t(retry ? 'discBuilds.retry' : 'discBuilds.cancel')}
+        </Button>
+      </div>
     )
-      return
-    const frames = targetFrames(target, undefined, agent)
-    if (frames?.length === hits.length) return { target, frames }
-    return undefined
-  }, [team, calc, agent])
-  const discs = useMemo(
-    () =>
-      getUpgradeDiscs(
-        agent,
-        [...teamCharacterKeys(team), ...protectedAgents],
-        filters,
-        inventory
-      ).filter((disc) => !isMaxLevel(disc)),
-    [agent, team, protectedAgents, filters, inventory]
-  )
-  const inputs = useMemo<Work[]>(
-    () =>
-      resolved && character
-        ? [
-            {
-              setup: {
-                characterKey: agent,
-                equipped,
-                wengine,
-                calc,
-                target: resolved.frames,
-              },
-              discs,
-              goal,
-            },
-          ]
-        : [],
-    [resolved, character, agent, equipped, wengine, calc, discs, goal]
-  )
-  const result = useUpgradeWork(inputs, check).get(inputs[0])
-  const found = useMemo(
-    () =>
-      [...(result?.found ?? [])].sort(
-        (a, b) =>
-          Number(b.meetsGoal) - Number(a.meetsGoal) ||
-          Number(!!a.blocked) - Number(!!b.blocked) ||
-          compareUpgrades(a, b)
+  }
+  const { fixed, tested, companions, target } = state.result
+  if (!fixed.length) return <p role="status">{t('goalDiscs.empty')}</p>
+  const unit = targetUnit(target)
+  const found = fixed
+    .map((single) => ({
+      single,
+      example: companions.find(
+        (entry) => entry.upgrade.disc.id === single.disc.id
       ),
-    [result]
-  )
-  if (!resolved || !character)
-    return <p role="status">{t('goalDiscs.unavailable')}</p>
-  if (!discs.length) return <p role="status">{t('goalDiscs.empty')}</p>
-  const unit = targetUnit(resolved.target)
-  const done = result?.state === 'done'
-  const failed = result?.state === 'failed'
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.example?.upgrade.meetsGoal || b.single.meetsGoal) -
+          Number(a.example?.upgrade.meetsGoal || a.single.meetsGoal) ||
+        Number(!!b.example) - Number(!!a.example) ||
+        Number(!!a.single.blocked) - Number(!!b.single.blocked) ||
+        compareUpgrades(
+          a.example?.upgrade ?? a.single,
+          b.example?.upgrade ?? b.single
+        )
+    )
   return (
     <div className="space-y-2 text-sm">
       <p>{t('goalDiscs.basis')}</p>
+      <p>
+        {t('discBuilds.scope', { tested: tested.length, total: fixed.length })}
+      </p>
+      <p>{t(companions.length ? 'discBuilds.model' : 'discBuilds.none')}</p>
       <p className="text-muted-foreground">
         {t('goalDiscs.scope')} {t('goalDiscs.odds')}
       </p>
+      <Button variant="outline" className="max-md:h-11" onClick={search}>
+        {t('discBuilds.refresh')}
+      </Button>
       <UpgradeResults
         label={t('goalDiscs.list')}
         items={found}
-        status={
-          failed
-            ? t('upgrades:failed')
-            : done
-              ? t('upgrades:checked', { count: found.length })
-              : t('upgrades:checking')
-        }
-        progress={done || failed ? undefined : found.length / discs.length}
+        status={t('upgrades:checked', { count: found.length })}
+        progress={undefined}
       >
-        {(upgrade) => (
+        {({ single, example }) => (
           <UpgradeRow
-            key={upgrade.disc.id}
-            upgrade={upgrade}
+            key={single.disc.id}
+            upgrade={single}
             unit={unit}
-            details={<Copies upgrade={upgrade} />}
-            target={<TargetMetric target={resolved.target} />}
-            numbers={<Outcomes upgrade={upgrade} unit={unit} />}
+            details={<Copies upgrade={single} />}
+            target={<TargetMetric target={target} />}
+            numbers={
+              <>
+                <p className="font-semibold">{t('discBuilds.single')}</p>
+                <Outcomes upgrade={single} unit={unit} />
+                {example ? (
+                  <Companions example={example} goal={goal} unit={unit} />
+                ) : (
+                  tested.includes(single.disc.id) && (
+                    <p>{t('discBuilds.failed')}</p>
+                  )
+                )}
+              </>
+            }
           />
         )}
       </UpgradeResults>
     </div>
+  )
+}
+
+function Companions({
+  example: { build, upgrade },
+  goal,
+  unit,
+}: {
+  example: DiscBuild
+  goal: OptimizationGoal
+  unit: Unit
+}) {
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation([
+    'page_plan',
+    'charNames_gen',
+    'discNames_gen',
+    'wengineNames_gen',
+  ])
+  const plan = planBuildEquip(database, goal.agent, build)
+  if (!plan) return null
+  const changes = plan.slots.filter(
+    ({ incoming }) => !isDisc(incoming) || incoming.id !== upgrade.disc.id
+  )
+  if (!changes.length) return <p>{t('discBuilds.same')}</p>
+  return (
+    <section
+      aria-label={t('discBuilds.other')}
+      className="mt-3 space-y-1 border-t pt-2"
+    >
+      <p className="font-semibold">{t('discBuilds.other')}</p>
+      {changes.map(({ incoming, displaced }) => {
+        const slot = isDisc(incoming)
+          ? t('discBuilds.slot', {
+              slot: incoming.slotKey,
+              name: t(`discNames_gen:${incoming.setKey}`),
+            })
+          : t('discBuilds.engine', {
+              name: t(`wengineNames_gen:${incoming.key}`),
+            })
+        return (
+          <p key={incoming.id} className="text-muted-foreground">
+            {[
+              slot,
+              incoming.id,
+              incoming.location
+                ? t('discBuilds.wearer', {
+                    agent: t(`charNames_gen:${incoming.location}`),
+                  })
+                : t('discBuilds.free'),
+              displaced && t('discBuilds.replace', { id: displaced.id }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )
+      })}
+      <Outcomes upgrade={upgrade} unit={unit} />
+    </section>
   )
 }
 

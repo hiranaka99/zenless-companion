@@ -6,5 +6,6 @@ import type { PlanView, Stock } from './usePlans'
 export const ProjectionContext = createContext<{
   views: PlanView[]
   stock?: Stock
+  claims?: number
   openStep: (agent: CharacterKey, step: StepKey | 'wengine') => void
 } | null>(null)

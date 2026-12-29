@@ -46,16 +46,14 @@ export function Farm({
   const done = useDataEntryBase(database.dbMeta, ({ hunts }) =>
     huntsDone(hunts, now)
   )
+  const claims =
+    done === undefined ? undefined : Math.max(weeklyFights - done, 0)
   return (
-    <AccountActions goals={goals}>
+    <AccountActions goals={goals} claims={claims}>
       {children}
       {hasPlans && (
         <div className="min-w-0">
-          <Today
-            account={account}
-            now={now}
-            fights={Math.max(weeklyFights - (done ?? 0), 0)}
-          />
+          <Today account={account} now={now} fights={claims ?? weeklyFights} />
           <Unpriced />
           <Hunts done={done} now={now} />
         </div>

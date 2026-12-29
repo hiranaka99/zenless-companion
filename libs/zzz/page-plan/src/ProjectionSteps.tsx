@@ -16,7 +16,7 @@ export function ProjectionSteps({
   view: PlanView
   blocked: boolean
 }) {
-  const { stock, openStep } = useContext(ProjectionContext)!
+  const { stock, openStep, claims } = useContext(ProjectionContext)!
   const { t, i18n } = useTranslation('page_plan')
   const number = useNumberFormat()
   const name = useMaterialName()
@@ -101,11 +101,25 @@ export function ProjectionSteps({
             <span>
               {t('projection.weekly', {
                 fights: t('farming.fights', { count: fights }),
-              })}
+              })}{' '}
+              · <WeeklyClaims claims={claims} fights={fights} />
             </span>
           )}
         </div>
       )}
     </div>
   )
+}
+
+export function WeeklyClaims({
+  claims,
+  fights,
+}: {
+  claims?: number
+  fights: number
+}) {
+  const { t } = useTranslation('page_plan')
+  return claims === undefined
+    ? t('projection.untracked')
+    : t('projection.claims', { available: Math.min(claims, fights), fights })
 }

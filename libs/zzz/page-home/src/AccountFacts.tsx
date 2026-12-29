@@ -1,7 +1,7 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { AccountData } from '@zenless-companion/zzz/db'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
 import {
   getDateTimeFormat,
   getListFormat,
@@ -23,7 +23,6 @@ import {
 } from './facts'
 import { GearPicker, type GearSelection } from './GearPicker'
 import { textLink } from './styles'
-import { useNow } from './useNow'
 
 // The cost of every upgrade is too large for the first load.
 const Farm = lazy(() =>

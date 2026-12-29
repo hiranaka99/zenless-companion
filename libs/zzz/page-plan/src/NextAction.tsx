@@ -12,6 +12,7 @@ import {
 } from './AccountActions'
 import { usePlanProjection } from './GoalProjection'
 import { analysisAction } from './goalAnalysis'
+import { WeeklyClaims } from './ProjectionSteps'
 import { planSteps } from './planSteps'
 import { useDiscBuilds } from './useDiscBuilds'
 import { formatOdds, useGoalMetric } from './useGoalMetric'
@@ -77,10 +78,42 @@ export function NextAction({
         className={linkStyle}
         to={`/plan?goal=${goal.agent}&step=${step.key}`}
       >
-        {t(`nextAction.${step.status}`, { step: t(`goals.${step.key}`) })}
+        <StepLabel goal={goal} step={step} />
       </Link>
       <p>{t('projection.meets')}</p>
     </div>
+  )
+}
+
+function StepLabel({ goal, step }: { goal: OptimizationGoal; step: Step }) {
+  const { t } = useTranslation('page_plan')
+  const { claims, goals, actions } = useContext(ActionContext)!
+  // dailyNeeds puts suggested steps before all other material needs.
+  let left = claims
+  if (left !== undefined)
+    for (const earlier of goals) {
+      if (earlier === goal) break
+      const action = actions.get(earlier)
+      if (action && 'fights' in action) left = Math.max(0, left - action.fights)
+    }
+  const status =
+    step.status === 'missing' && step.weeklyOnly
+      ? left === undefined
+        ? 'checkClaims'
+        : left === 0
+          ? 'wait'
+          : 'hunt'
+      : step.status
+  return (
+    <>
+      {t(`nextAction.${status}`, { step: t(`goals.${step.key}`) })}
+      {step.status === 'missing' && step.fights > 0 && (
+        <>
+          {' '}
+          · <WeeklyClaims claims={left} fights={step.fights} />
+        </>
+      )}
+    </>
   )
 }
 
@@ -233,9 +266,7 @@ function ReplacementAction({
           <ShareFarmAction goal={goal} action={step} />
         )}
         <Link className={linkStyle} to={to + (step ? `&step=${step.key}` : '')}>
-          {step
-            ? t(`nextAction.${step.status}`, { step: t(`goals.${step.key}`) })
-            : t('nextAction.gear')}
+          {step ? <StepLabel goal={goal} step={step} /> : t('nextAction.gear')}
         </Link>
         <p>
           {t('replacement.planned')}{' '}

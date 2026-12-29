@@ -16,6 +16,7 @@ type Copies = Map<OptimizationGoal, string>
 type FarmAction = ReplacementExample | ReturnType<typeof planSteps>[number]
 export type FarmActions = Map<OptimizationGoal, FarmAction>
 export const ActionContext = createContext<{
+  claims?: number
   plans: ReturnType<typeof usePlans>
   goals: OptimizationGoal[]
   copies: Copies
@@ -26,9 +27,11 @@ export const ActionContext = createContext<{
 
 /** Allocate stock once and share physical copies in goal priority order. */
 export function AccountActions({
+  claims,
   goals,
   children,
 }: {
+  claims?: number
   goals: OptimizationGoal[]
   children: ReactNode
 }) {
@@ -37,7 +40,7 @@ export function AccountActions({
   const [actions, suggest] = useState<FarmActions>(() => new Map())
   return (
     <ActionContext.Provider
-      value={{ plans, goals, copies, publish, actions, suggest }}
+      value={{ claims, plans, goals, copies, publish, actions, suggest }}
     >
       {children}
     </ActionContext.Provider>

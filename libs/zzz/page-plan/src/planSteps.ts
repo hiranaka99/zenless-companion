@@ -11,7 +11,7 @@ import {
   newWengine,
   wengineCost,
 } from './costs'
-import { farming } from './farming'
+import { farming, isBossMaterial } from './farming'
 import type { PlanView } from './usePlans'
 
 export type StepKey = 'level' | 'wengineLevel' | SkillKey | 'core'
@@ -71,7 +71,13 @@ export function planSteps(
         : needsLevel
           ? 'needsLevel'
           : 'ready'
-    return { key, status, missing, needsLevel } as const
+    const fights = missing.reduce(
+      (total, row) => total + (isBossMaterial(row.id) ? row.missing : 0),
+      0
+    )
+    const weeklyOnly =
+      !!fights && missing.every((row) => isBossMaterial(row.id))
+    return { key, status, missing, needsLevel, fights, weeklyOnly } as const
   })
 }
 

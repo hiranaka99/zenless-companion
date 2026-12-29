@@ -289,3 +289,40 @@ it('shows the spend for each material and links both plans sharing the last two 
     await screen.findByRole('table', { name: 'Materials for Ellen' })
   ).toBeTruthy()
 })
+
+it('distinguishes untracked, partial and exhausted weekly claims for a planned Core Skill', async () => {
+  const app = await testApp()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database: db } = setupAnby({})
+  db.enableFormulaValidation(validation)
+  const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+  db.teams.setTargetHit('Anby', ref)
+  db.chars.set('Anby', { level: 60, promotion: 5, core: 6 })
+  const minimum = (await calculateAgent(db, 'Anby'))!.value!
+  db.plans.put({ ...db.chars.get('Anby')!, agent: 'Anby' })
+  db.chars.set('Anby', { core: 5 })
+  expect((await calculateAgent(db, 'Anby'))!.value).toBeLessThan(minimum)
+  db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
+  // Same Core Skill requirements as the shared claims case above.
+  db.accountData.set({
+    items: [
+      { id: 10, count: 1_000_000 },
+      { id: 110501, count: 60 },
+    ],
+  })
+  render(app(db, pages))
+  const goal = within(
+    await screen.findByRole('region', { name: 'Optimization goal for Anby' })
+  )
+  expect(await goal.findByText(/Weekly claims untracked/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Fight 2' }))
+  expect(goal.getByText(/1 of 4 claims available this week/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Fight 3' }))
+  expect(goal.queryByText(/Farm materials/)).toBeNull()
+  fireEvent.click(
+    goal.getByRole('link', { name: /Wait for weekly reset.*Core Skill/ })
+  )
+  expect(
+    await screen.findByText(/0 of 4 claims available this week/)
+  ).toBeTruthy()
+})

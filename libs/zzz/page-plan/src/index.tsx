@@ -4,9 +4,11 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { huntsDone } from '@zenless-companion/zzz/db'
+import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
+import { weeklyFights } from './farming'
 import '@zenless-companion/zzz/i18n/inventory'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
@@ -43,6 +45,12 @@ export default function PagePlan() {
   const { t, i18n } = useTranslation('page_plan')
   const { t: tName } = useTranslation('charNames_gen')
   const { database } = useDatabaseContext()
+  const now = useNow()
+  const done = useDataEntryBase(database.dbMeta, ({ hunts }) =>
+    huntsDone(hunts, now)
+  )
+  const claims =
+    done === undefined ? undefined : Math.max(weeklyFights - done, 0)
   const { goals, archived } = useDataEntryBase(database.optimizationGoals)
   const [creating, setCreating] = useState<CharacterKey>()
   const { views, total, stock, characters, roster } = usePlans()
@@ -178,7 +186,9 @@ export default function PagePlan() {
       </div>
       {(creating || goals.length > 0 || archived.length > 0) && (
         <Suspense fallback={<Skeleton className="mt-6 h-32" />}>
-          <ProjectionContext.Provider value={{ views, stock, openStep }}>
+          <ProjectionContext.Provider
+            value={{ views, stock, openStep, claims }}
+          >
             <OptimizationGoals
               goals={goals}
               archived={archived}

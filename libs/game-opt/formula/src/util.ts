@@ -18,12 +18,14 @@ export function registerEquipment<Tag_ extends Tag>(
    * reduce `Read` traffic due to the sheer numbers of `et:agg` calculations and `sheet:<key>`
    * it would require for each `sheet:art` read.
    */
+  const sheetTag = Object.freeze({ sheet: specificSheet })
   function internal({
     tag: oldTag,
     value,
   }: TagMapNodeEntry<Tag_>): TagMapNodeEntries<Tag_> {
     // Sheet-specific `enemy` stats adds to `enemyDeBuff` instead
-    if (oldTag.et === 'enemy') oldTag = { ...oldTag, et: 'enemyDeBuff' }
+    if (oldTag.et === 'enemy')
+      oldTag = Object.freeze({ ...oldTag, et: 'enemyDeBuff' })
     // Keep addOnce / stackToken stackIn on the non-stack group sheet.
     if (
       oldTag.qt === 'stackIn' ||
@@ -42,11 +44,11 @@ export function registerEquipment<Tag_ extends Tag>(
         !oldTag.et?.endsWith('Buff'))
     )
       // Reuses `value` since it is already changing tags
-      value = { ...value, tag: { ...value.tag, sheet: specificSheet } }
-    else value = tag(value, { sheet: specificSheet })
+      value = { ...value, tag: Object.freeze({ ...value.tag, ...sheetTag }) }
+    else value = tag(value, sheetTag)
     return [
-      { tag: { ...oldTag, sheet: equipmentSheet }, value },
-      { tag: { ...oldTag, sheet: specificSheet }, value },
+      { tag: Object.freeze({ ...oldTag, sheet: equipmentSheet }), value },
+      { tag: Object.freeze({ ...oldTag, ...sheetTag }), value },
     ]
   }
   return data.flatMap((data) =>

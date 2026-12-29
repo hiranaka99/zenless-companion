@@ -54,7 +54,7 @@ export function register(
   const internal = ({ tag, value }: TagMapNodeEntry) => {
     // Sheet-specific `enemy` stats adds to `enemyDeBuff` instead
     if (tag.et === 'enemy') tag = { ...tag, et: 'enemyDeBuff' }
-    return { tag: { ...tag, sheet }, value }
+    return { tag: Object.freeze({ ...tag, sheet }), value }
   }
   return data.flatMap((data) =>
     Array.isArray(data) ? data.map(internal) : internal(data)
@@ -168,7 +168,10 @@ export function listingItem(t: Read, cond?: string | StrNode) {
 
 /** Apply these buffs only to the named hit. */
 export function hitBuffs(name: string, extra: TagMapNodeEntries) {
-  return extra.map(({ tag, value }) => ({ tag: { ...tag, name }, value }))
+  return extra.map(({ tag, value }) => ({
+    tag: Object.freeze({ ...tag, name }),
+    value,
+  }))
 }
 
 /**

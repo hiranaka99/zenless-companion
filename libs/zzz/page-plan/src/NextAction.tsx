@@ -1,4 +1,5 @@
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
@@ -12,6 +13,7 @@ import {
 } from './AccountActions'
 import { usePlanProjection } from './GoalProjection'
 import { analysisAction } from './goalAnalysis'
+import { useMaterialName, useNumberFormat } from './names'
 import { WeeklyClaims } from './ProjectionSteps'
 import { planSteps } from './planSteps'
 import { useDiscBuilds } from './useDiscBuilds'
@@ -26,15 +28,19 @@ export function NextAction({
   equipped: number
 }) {
   const { t } = useTranslation('page_plan')
-  const { views, stock } = useContext(ActionContext)!.plans
+  const {
+    plans: { views, stock },
+    claims,
+  } = useContext(ActionContext)!
   const view = views.find(({ plan }) => plan.agent === goal.agent)
   const { result, swapOnly, scoreStep } = usePlanProjection(goal, view)
   const step = useMemo(() => {
     if (!view || !scoreStep) return
     const steps = planSteps(view, !!stock)
     if (steps.length < 2) return steps[0]
-    // Keep Plan's allocation. Among useful steps prefer those already
-    // paid for, then the one that closes more of this goal's gap.
+    // Compare costs only in like units. Prefer funded and actionable steps,
+    // then smaller gaps and lower known costs. Unknown costs are not free.
+    const blocked = (s: Step) => s.weeklyOnly && !claims
     const ranked = steps
       .flatMap((step) => {
         if (step.needsLevel) return []
@@ -46,11 +52,17 @@ export function NextAction({
       .sort(
         (a, b) =>
           Number(b.step.status === 'ready') -
-            Number(a.step.status === 'ready') || a.gap - b.gap
+            Number(a.step.status === 'ready') ||
+          Number(blocked(a.step)) - Number(blocked(b.step)) ||
+          a.gap - b.gap ||
+          a.step.fights - b.step.fights ||
+          (a.step.battery ?? Number.POSITIVE_INFINITY) -
+            (b.step.battery ?? Number.POSITIVE_INFINITY) ||
+          a.step.denny - b.step.denny
       )
     // A combination may need its first prerequisite before it has an effect.
     return ranked[0]?.step ?? steps[0]
-  }, [view, stock, scoreStep, equipped])
+  }, [view, stock, scoreStep, equipped, claims])
   const planned =
     !!result &&
     (!!step || (!!view?.plan.wengine && view.wengine?.location !== goal.agent))
@@ -65,6 +77,10 @@ export function NextAction({
       <DiscAction
         goal={goal}
         planned={planned}
+        funded={
+          !!stock && !!view && view.materials.every((row) => !row.missing)
+        }
+        gap={result?.gap}
         step={step}
         improves={
           !!result && !result.violations.length && result.value > equipped
@@ -121,15 +137,17 @@ type DiscResult = NonNullable<
   NonNullable<ReturnType<typeof useDiscBuilds>['state']>['result']
 >
 
+function chance(u: GoalUpgrade) {
+  return u.kind === 'exact' ? 1 : u.kind === 'rolled' ? u.goalChance : undefined
+}
+
 function bestRoll(result: DiscResult) {
-  const chance = (u: GoalUpgrade) =>
-    u.kind === 'exact' ? 1 : u.kind === 'rolled' ? u.goalChance : 0
   return [
     ...result.fixed.map((upgrade) => ({ upgrade, changes: false })),
     ...result.companions.map(({ upgrade }) => ({ upgrade, changes: true })),
   ]
     .filter(({ upgrade }) => upgrade.meetsGoal)
-    .sort((a, b) => chance(b.upgrade) - chance(a.upgrade))[0]
+    .sort((a, b) => (chance(b.upgrade) ?? -1) - (chance(a.upgrade) ?? -1))[0]
 }
 
 type Step = ReturnType<typeof planSteps>[number]
@@ -139,10 +157,14 @@ const linkStyle =
 function DiscAction({
   goal,
   planned,
+  funded,
+  gap,
   step,
   improves,
 }: {
   goal: OptimizationGoal
+  funded: boolean
+  gap?: number
   planned: boolean
   step?: Step
   improves: boolean
@@ -152,11 +174,23 @@ function DiscAction({
     'discNames_gen',
     'charNames_gen',
   ])
+  const number = useNumberFormat()
+  const name = useMaterialName()
+  const { amount } = useGoalMetric(goal.team)
   const current = useDiscBuilds(goal)
   const projected = useDiscBuilds(goal, planned, true)
   const now = current.state?.result && bestRoll(current.state.result)
-  const pick =
-    now ?? (projected.state?.result && bestRoll(projected.state.result))
+  const later = projected.state?.result && bestRoll(projected.state.result)
+  const currentChance = now && chance(now.upgrade)
+  const plannedChance = later && chance(later.upgrade)
+  // Only spend extra stock for better odds when the whole projection is
+  // affordable. Equal chances favor the roll without the extra cost.
+  const preferPlan =
+    !now ||
+    (funded &&
+      plannedChance !== undefined &&
+      (currentChance === undefined || plannedChance > currentChance))
+  const pick = preferPlan ? later : now
   const plannedBuild = projected.state?.result?.plannedOwned?.builds[0]
   const meetsWithSwap = plannedBuild && plannedBuild.value >= goal.minimum
   const previous = useDiscPriority(
@@ -165,12 +199,13 @@ function DiscAction({
   )
   if (!current.state?.result) return <Checking job={current} />
   if (planned && !projected.state?.result) return <Checking job={projected} />
-  const ready = !now && improves && step?.status === 'ready' ? step : undefined
+  const ready =
+    preferPlan && improves && step?.status === 'ready' ? step : undefined
   if (!pick || meetsWithSwap)
     return <ReplacementAction goal={goal} step={step} ready={ready} />
   const { upgrade, changes } = pick
   const { disc } = upgrade
-  const link = `/plan?goal=${goal.agent}&gear=disc&copy=${encodeURIComponent(disc.id)}${now ? '' : '&planned=1'}`
+  const link = `/plan?goal=${goal.agent}&gear=disc&copy=${encodeURIComponent(disc.id)}${preferPlan ? '&planned=1' : ''}`
   if (previous)
     return (
       <Link className={linkStyle} to={link}>
@@ -199,7 +234,7 @@ function DiscAction({
       </Link>
       <p>
         {ready && `${discLabel} · `}
-        {t(now ? 'nextAction.current' : 'nextAction.planned')} ·{' '}
+        {t(preferPlan ? 'nextAction.planned' : 'nextAction.current')} ·{' '}
         {odds
           ? t('nextAction.odds', { chance: odds })
           : t(
@@ -209,6 +244,24 @@ function DiscAction({
             )}{' '}
         {changes && t('nextAction.changes')}
       </p>
+      {ready && (
+        <p>
+          {currentChance !== undefined &&
+            t('nextAction.nowOdds', {
+              chance: formatOdds(i18n.language, currentChance),
+            })}{' '}
+          {t('nextAction.cost', {
+            items: getListFormat(i18n.language).format(
+              ready.materials.map(
+                ({ id, needed }) => `${number(needed)} × ${name(id)}`
+              )
+            ),
+          })}
+          {gap !== undefined && gap > 0 && (
+            <> · {t('projection.gap', { value: amount(gap) })}</>
+          )}
+        </p>
+      )}
     </div>
   )
 }

@@ -308,3 +308,43 @@ it('requires leveling a proposed W-Engine that only meets the saved level floor 
   expect(await screen.findByText('The plan would meet your goal.')).toBeTruthy()
   expect(screen.queryByText(/Swap alone/)).toBeNull()
 })
+
+it('weighs a higher goal chance from an affordable skill against rolling now', async () => {
+  const app = await testApp()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database: db } = setupAnby({ allowRainbow: true })
+  db.enableFormulaValidation(validation)
+  targetTurboVolt(db)
+  const substats = (atk: number) => [
+    { key: 'atk_' as const, upgrades: atk },
+    { key: 'hp' as const, upgrades: 2 },
+    { key: 'def' as const, upgrades: 2 },
+    { key: 'def_' as const, upgrades: 2 },
+  ]
+  const id = addDisc(db, '2', {
+    level: 15,
+    location: 'Anby',
+    substats: substats(3),
+  })
+  const { value, target } = (await calculateAgent(db, 'Anby'))!
+  db.discs.set(id, { location: '', level: 12, substats: substats(2) })
+  db.plans.put({ ...db.chars.get('Anby')!, agent: 'Anby', basic: 2 })
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Anby', target.ref),
+    minimum: value!,
+  })
+  render(app(db, pages))
+  await action(/Level an owned disc/)
+  expect(screen.getByText(/At current levels.*25%/)).toBeTruthy()
+  act(() => {
+    db.accountData.set({
+      items: [
+        { id: 10, count: 10000000 },
+        { id: 100113, count: 2 },
+      ],
+    })
+  })
+  await action(/Ready to upgrade.*Basic Attack/)
+  expect(screen.getByText(/With planned upgrades.*100%/)).toBeTruthy()
+  expect(screen.getByText(/25% now.*Denny/)).toBeTruthy()
+})

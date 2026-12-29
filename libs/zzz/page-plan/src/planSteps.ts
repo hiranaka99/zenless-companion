@@ -8,6 +8,7 @@ import {
   agentCost,
   allocate,
   type Costs,
+  dennyId,
   newWengine,
   wengineCost,
 } from './costs'
@@ -71,17 +72,25 @@ export function planSteps(
         : needsLevel
           ? 'needsLevel'
           : 'ready'
-    const fights = missing.reduce(
-      (total, row) => total + (isBossMaterial(row.id) ? row.missing : 0),
-      0
-    )
+    const { fights, battery, uncounted } = planFarming({ materials: missing })
+    const denny = steps[i].costs[dennyId] ?? 0
     const weeklyOnly =
       !!fights && missing.every((row) => isBossMaterial(row.id))
-    return { key, status, missing, needsLevel, fights, weeklyOnly } as const
+    return {
+      key,
+      status,
+      missing,
+      needsLevel,
+      fights,
+      weeklyOnly,
+      denny,
+      battery: hasStock && !uncounted.length ? battery.max : undefined,
+      materials: allocated[i],
+    } as const
   })
 }
 
-export function planFarming({ materials }: PlanView) {
+export function planFarming({ materials }: Pick<PlanView, 'materials'>) {
   return farming(
     Object.fromEntries(materials.map(({ id, missing }) => [id, missing]))
   )

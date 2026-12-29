@@ -28,6 +28,8 @@
     "level": "Level an owned disc · Slot {{slot}} · {{set}} · {{id}}",
     "planned": "With planned upgrades",
     "current": "At current levels",
+    "nowOdds": "{{chance}} now.",
+    "cost": "Step cost · {{items}}. Disc leveling cost unknown.",
     "odds": "Estimated goal chance {{chance}}",
     "unknownOdds": "Could meet the goal. Odds unknown.",
     "exact": "Meets the goal at maximum level.",

@@ -19,6 +19,7 @@ import {
   useEquippedOptTargetValue,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import {
   BookmarkPlusIcon,
@@ -30,7 +31,6 @@ import {
   type CSSProperties,
   memo,
   type ReactNode,
-  Suspense,
   useContext,
   useId,
   useMemo,
@@ -54,13 +54,14 @@ import {
   GearNames,
   useBuildPieces,
 } from './BuildGear'
-import { BuildRow, DeferredStatsContext } from './BuildRow'
+import { BuildCalculation, BuildRow, DeferredStatsContext } from './BuildRow'
 import {
   Comparison,
   changeText,
   DeferredKeyStats,
   KeyStats,
   keyStatsOf,
+  LoadingStats,
   type PinnedBuild,
 } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
@@ -418,7 +419,13 @@ function VsPinned({
   const { t } = useTranslation('page_optimize')
   if (pinned.value === undefined)
     // The scores of a search don't compare with a saved build's.
-    return <CurrentScore pinned={pinned} show={previous ? 'now' : 'change'} />
+    return (
+      <BuildCalculation
+        fallback={<Skeleton aria-busy="true" className="h-5 w-36" />}
+      >
+        <CurrentScore pinned={pinned} show={previous ? 'now' : 'change'} />
+      </BuildCalculation>
+    )
   return (
     <Comparison
       value={build.value}
@@ -541,7 +548,13 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
           {other && <ChangedVsPinned build={build} pinned={other} />}
         </div>
       </div>
-      <Hits {...props} />
+      <BuildCalculation
+        fallback={
+          props.hits && <Skeleton aria-busy="true" className="h-12 w-full" />
+        }
+      >
+        <Hits {...props} />
+      </BuildCalculation>
       {expanded && (
         <div
           ref={revealComparison}
@@ -591,10 +604,14 @@ function GainOverGear({ value, base }: { value: number; base: number }) {
 /** The final stats that matter for its metric. */
 function BuildStats({ dim, columns = 0 }: { dim?: string; columns?: number }) {
   const inputs = useContext(DeferredStatsContext)
-  return inputs ? (
-    <DeferredKeyStats inputs={inputs} dim={dim} cells={!!columns} />
-  ) : (
-    <KeyStats dim={dim} cells={!!columns} />
+  return (
+    <BuildCalculation fallback={<LoadingStats dim={dim} cells={!!columns} />}>
+      {inputs ? (
+        <DeferredKeyStats inputs={inputs} dim={dim} cells={!!columns} />
+      ) : (
+        <KeyStats dim={dim} cells={!!columns} />
+      )}
+    </BuildCalculation>
   )
 }
 
@@ -871,10 +888,8 @@ function ResultRow({
     </div>
   )
   return (
-    <Suspense fallback={null}>
-      <BuildRow build={build} dim={dim} collapsed={!selected} pinned={pinned}>
-        {content}
-      </BuildRow>
-    </Suspense>
+    <BuildRow build={build} dim={dim} collapsed={!selected} pinned={pinned}>
+      {content}
+    </BuildRow>
   )
 }

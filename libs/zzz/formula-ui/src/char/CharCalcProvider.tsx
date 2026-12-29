@@ -68,7 +68,7 @@ import { FullTagDisplay, StatSourceName } from '../components'
 import { formulaText } from '../formulaText'
 import { type TeamEntries, TeamEntriesContext } from '../hooks/useSetupOwner'
 import { nestedStats } from '../nestedStats'
-import { readTeamSheets } from '../teamSheets'
+import { loadTeamSheets, readTeamSheets } from '../teamSheets'
 
 const EMPTY_SETS: readonly DiscSetKey[] = []
 const EMPTY_WENGINES: readonly WengineKey[] = []
@@ -155,7 +155,7 @@ export function BuildCalcProvider({
  * caller needs the calculation. An absent build needs neither. */
 export function useBuildInputs(
   build: BuildGear | undefined,
-  readSheets = readTeamSheets
+  readSheets: typeof readTeamSheets | typeof loadTeamSheets = loadTeamSheets
 ) {
   const shared = useContext(TeamEntriesContext)!
   const gear = useGear(build?.wengineId, build?.discIds ?? EMPTY_DISC_IDS)
@@ -164,7 +164,8 @@ export function useBuildInputs(
     () => ({ character: shared.character, ...gear }),
     [shared.character, gear]
   )
-  if (enabled)
+  const pending =
+    enabled &&
     readSheets(
       shared.members,
       equippedEngines([agent, ...shared.teammates]),
@@ -178,7 +179,7 @@ export function useBuildInputs(
         : undefined,
     [enabled, agent, shared]
   )
-  return { inputs, shared, agent }
+  return { inputs, shared, agent, pending }
 }
 
 /** The squad members other than `agent`, who can have any of the three slots. */

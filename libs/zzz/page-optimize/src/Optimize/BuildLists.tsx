@@ -112,7 +112,8 @@ function usePinnedBuild(
       }
     )
   }, [pin, result, kept, t])
-  const { calc: tagged } = useRowCalculator(selected?.build)
+  const { calc: tagged, pending } = useRowCalculator(selected?.build)
+  if (pending) throw pending
   const target = useBuildOptTarget(
     useTargetDependsOnGear() ? tagged : undefined
   )

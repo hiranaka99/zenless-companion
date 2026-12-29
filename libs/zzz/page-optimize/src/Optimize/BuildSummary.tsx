@@ -17,6 +17,7 @@ import {
   useEquippedValue,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import { useDeferredValue, useMemo } from 'react'
 import { useTargetAgent } from '../targetChoice'
@@ -99,14 +100,26 @@ export function DeferredKeyStats({
     const calc = agentCalculator(deferred)
     return stats.map((stat) => agentValue(calc, key, own.final[stat]))
   }, [deferred, stats, key])
-  if (!values)
-    return (
-      cells &&
-      stats.map((stat) => (
-        <div key={stat} className="hidden @2xl/builds:block" />
-      ))
-    )
+  if (!values) return <LoadingStats dim={dim} cells={cells} />
   return <KeyStatValues stats={stats} values={values} cells={cells} />
+}
+
+export function LoadingStats({ dim, cells }: { dim?: string; cells: boolean }) {
+  const stats = keyStatsOf(dim)
+  if (!stats.length) return null
+  return (
+    <div
+      aria-busy="true"
+      className={cells ? 'hidden @2xl/builds:contents' : 'flex gap-4'}
+    >
+      {stats.map((stat) => (
+        <Skeleton
+          key={stat}
+          className={cells ? 'mx-auto h-4 w-12 max-w-full' : 'h-5 w-20'}
+        />
+      ))}
+    </div>
+  )
 }
 
 function KeyStatValues({

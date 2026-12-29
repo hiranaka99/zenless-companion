@@ -11,7 +11,15 @@ import {
   type useResolvedOptTarget,
   ZzzSheetUiProviders,
 } from '@zenless-companion/zzz/formula-ui'
-import { createContext, type ReactNode, useContext, useMemo } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+} from 'react'
 import {
   keyStatsOf,
   type PinnedBuild,
@@ -32,15 +40,15 @@ export function useRowCalculator(
   deferred = false
 ) {
   const agent = useCharacterContext()!.key
-  const { inputs } = useBuildInputs(build)
+  const { inputs, pending } = useBuildInputs(build)
   const calc = useMemo(
     () =>
-      inputs && !deferred
+      inputs && !pending && !deferred
         ? agentCalculator(inputs).withTag(agentTag(agent))
         : undefined,
-    [inputs, agent, deferred]
+    [inputs, pending, agent, deferred]
   )
-  return { calc, inputs }
+  return { calc, inputs, pending }
 }
 
 /** A row shares one calculation across its score, hit shares, stats and sheet. */
@@ -62,18 +70,52 @@ export function BuildRow({
   // A saved baseline needs live scores even for collapsed results.
   const deferred = !!collapsed && (!pinned || pinned.value !== undefined)
   const needsGear = !reuse && (!deferred || keyStatsOf(dim).length > 0)
-  const { calc, inputs } = useRowCalculator(
+  const { calc, inputs, pending } = useRowCalculator(
     needsGear ? build : undefined,
     deferred
   )
+  // Keep the controls mounted while the gear loads. The loader records
+  // both successes and errors, so read it again when the request settles.
+  const [, retry] = useReducer((version: number) => version + 1, 0)
+  useEffect(() => {
+    if (!pending) return
+    let active = true
+    const refresh = () => {
+      if (active) retry()
+    }
+    pending.then(refresh, refresh)
+    return () => {
+      active = false
+    }
+  }, [pending])
   const target = useBuildOptTarget(useTargetDependsOnGear() ? calc : undefined)
   return (
     <ZzzSheetUiProviders calc={reuse?.calc ?? calc ?? equipped}>
       <ResolvedOptTargetContext.Provider value={reuse?.target ?? target}>
         <DeferredStatsContext.Provider value={deferred ? inputs : undefined}>
-          {children}
+          <LoadingContext.Provider value={!!pending}>
+            {children}
+          </LoadingContext.Provider>
         </DeferredStatsContext.Provider>
       </ResolvedOptTargetContext.Provider>
     </ZzzSheetUiProviders>
+  )
+}
+
+const LoadingContext = createContext(false)
+
+/** Only the parts of a row that read its calculator have to wait. */
+export function BuildCalculation({
+  children,
+  fallback,
+}: {
+  children: ReactNode
+  fallback: ReactNode
+}) {
+  const loading = useContext(LoadingContext)
+  return loading ? (
+    fallback
+  ) : (
+    <Suspense fallback={fallback}>{children}</Suspense>
   )
 }

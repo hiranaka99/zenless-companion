@@ -99,7 +99,10 @@ export function GearArt({
         const from = swap?.incoming.location
         const src =
           slot === 'wengine'
-            ? wengine && wengineIcons[wengine.key]
+            ? wengine &&
+              (detailed
+                ? wengineThumbnail(wengine.key)
+                : wengineIcons[wengine.key])
             : discs[slot] && discCase(discs[slot].setKey, discs[slot].rarity)
         return (
           <li

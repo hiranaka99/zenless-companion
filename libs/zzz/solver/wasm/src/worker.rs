@@ -1,8 +1,8 @@
 use crate::{
-    Assignment, Build, Search, Update, Work, WorkerInit,
+    Assignment, Build, Node, Search, Update, Work, WorkerInit,
     bounds::{Range, SlotRanges},
     budget::Budgets,
-    cursor::Cursor,
+    cursor::{Cursor, PREFIX_THRESHOLD},
     grouped::{Different, GroupWorker},
     score::Scorer,
 };
@@ -258,19 +258,46 @@ impl WorkerState {
             update.skipped += count - work.legal_count(self.different.as_ref());
             ranges = self.search.ranges(&work);
         }
-        if work.legal_count(self.different.as_ref()) >= PRIORITIZE {
+        let count = work.legal_count(self.different.as_ref());
+        if count >= PRIORITIZE {
             return self.split(work, ranges, update);
         }
         let mut order: Vec<_> = (0..work.slots.len()).collect();
-        order.sort_by_key(|&i| work.slots[i].len() > 1);
+        if self.groups.is_some() && count > PREFIX_THRESHOLD {
+            // Estimate how much fixing each slot narrows the active reads.
+            // Normalize per column so large flat stats don't drown out ratios.
+            let mut spread = [0.; 7];
+            for node in &self.search.graph.nodes {
+                let Node::Read(key) = node else { continue };
+                let width = |slot: &[Range]| slot[*key].hi - slot[*key].lo;
+                let total: f64 = ranges.iter().map(|slot| width(slot)).sum();
+                if total > 0. && total.is_finite() {
+                    for (score, slot) in spread.iter_mut().zip(&ranges) {
+                        *score += width(slot) / total;
+                    }
+                }
+            }
+            order.sort_by(|&a, &b| {
+                (work.slots[a].len() > 1)
+                    .cmp(&(work.slots[b].len() > 1))
+                    .then_with(|| spread[b].total_cmp(&spread[a]))
+            });
+        } else {
+            order.sort_by_key(|&i| work.slots[i].len() > 1);
+        }
         self.start_cursor(work, ranges, order);
         1
     }
 
     fn record(&mut self, lane: usize, value: f64) -> bool {
         let n = self.search.top_n;
+        // Unordered scores pass this check too. Compare ties using the
+        // original inventory ranks only after the cheap rejection.
         if value < self.cutoff {
             return false;
+        }
+        if let Some(groups) = &self.groups {
+            groups.restore(&mut self.ids[lane]);
         }
         let mut rank = self.best.len();
         if rank == n {
@@ -387,9 +414,6 @@ impl WorkerState {
             update.computed += size as u64;
             for (lane, result) in results.into_iter().take(size).enumerate() {
                 if let Some(value) = result {
-                    if let Some(groups) = &self.groups {
-                        groups.restore(&mut self.ids[lane]);
-                    }
                     self.best_changed |= self.record(lane, value)
                 } else {
                     update.failed += 1

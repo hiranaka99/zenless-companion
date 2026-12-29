@@ -1,6 +1,9 @@
 //! As in Pando's reaffine, multiply each candidate before summing the
 //! slots. Applying the same factor to a completed build can round differently.
-use crate::{Node, Search};
+use crate::{
+    Graph, Node, Search,
+    bounds::{Range, SlotRanges},
+};
 
 #[derive(Clone, Default)]
 struct Weight {
@@ -147,4 +150,73 @@ pub(crate) fn project(search: &mut Search) -> bool {
     }
     graph.remap_roots(&ids);
     true
+}
+
+/// Bound the change in score when a worker distributes multipliers over
+/// slots, merges columns and regroups constants. Like Game-opt's productBound,
+/// charge rounding against absolute contributions *before* cancellation.
+/// 1e-9 allows over four million binary64 epsilons for at most 512 expanded
+/// nodes and seven slots, including the arithmetic computing the scale.
+pub(crate) fn projection_slack(graph: &Graph, slots: &SlotRanges, values: &[Range]) -> f64 {
+    let mut scales = Vec::<f64>::with_capacity(graph.nodes.len());
+    let mut sizes = Vec::<usize>::with_capacity(graph.nodes.len());
+    let mut growth = Vec::<f64>::with_capacity(graph.nodes.len());
+    for (i, node) in graph.nodes.iter().enumerate() {
+        let size = node
+            .inputs()
+            .iter()
+            .fold(1usize, |n, &j| n.saturating_add(sizes[j]));
+        sizes.push(size);
+        let scale = match node {
+            Node::Read(key) => slots
+                .iter()
+                .map(|s| s[*key].lo.abs().max(s[*key].hi.abs()))
+                .sum(),
+            Node::Const(x) => x.abs(),
+            Node::Sum(args) => args.iter().map(|&j| scales[j]).sum(),
+            Node::Prod(args) => args.iter().map(|&j| scales[j]).product(),
+            Node::Min(args) | Node::Max(args) => args.iter().map(|&j| scales[j]).fold(0., f64::max),
+            Node::SumFrac([x, y]) if values[*x].lo >= 0. && values[*y].lo >= 0. => {
+                let low = values[*x].lo + values[*y].lo;
+                let inputs = scales[*x] + scales[*y];
+                // For f=x/(x+y), df=((1-f)dx-f dy)/(x+y+dx+dy).
+                // Require the perturbed denominator to stay above low/2.
+                if low >= 1e-10 && inputs <= 1e4 * low {
+                    1. + 2. * inputs / low
+                } else {
+                    f64::INFINITY
+                }
+            }
+            // A worker folds every proven branch over the original group
+            // before projecting. For unresolved tests the interval already
+            // covers both arms, even if a rounded comparison changes sides.
+            Node::Threshold([_, _, a, b]) | Node::Match([_, _, a, b]) => scales[*a].max(scales[*b]),
+            _ => f64::INFINITY,
+        };
+        // Even when the result is small, a reordered subproduct must
+        // neither overflow nor magnify subnormal errors into the allowance.
+        let magnitude = match node {
+            Node::Prod(args) => args.iter().map(|&j| growth[j]).product(),
+            Node::Sum(args) => args.iter().map(|&j| growth[j]).sum(),
+            _ => node
+                .inputs()
+                .iter()
+                .map(|&j| growth[j])
+                .fold(scale.max(1.), f64::max),
+        };
+        growth.push(magnitude);
+        scales.push(
+            if size <= 512
+                && magnitude <= 1e200
+                && scale <= 1e20
+                && values[i].hi.is_finite()
+                && values[i].lo.is_finite()
+            {
+                scale.max(1e-10)
+            } else {
+                f64::INFINITY
+            },
+        );
+    }
+    scales[graph.roots[0]] * 1e-9
 }

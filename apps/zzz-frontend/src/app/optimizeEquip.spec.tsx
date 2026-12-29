@@ -139,7 +139,9 @@ it('blocks a pending equip when another tab enables Live Import but keeps search
   localStorage.removeItem('zzzLiveImportEnabled')
   await renderOptimize(database)
   const optimize = () =>
-    fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /^(optimize|run again)$/i })
+    )
   optimize()
   await screen.findByText(/Build 1:/)
   equip()
@@ -324,7 +326,7 @@ it('equips inventory gear directly and tracks the equipped build when the baseli
   for (const id of Object.values(discIds))
     expect(database.discs.getStorage(id).location).toBe('Anby')
   expect(database.wengines.getStorage(wengineId).location).toBe('Anby')
-  fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  fireEvent.click(screen.getByRole('button', { name: 'Run again' }))
   await screen.findByText('Same as your gear')
   expect(screen.queryByText(/Equipped build 1 on Anby/)).toBeNull()
   expect(screen.getByText('Equipped')).toBeTruthy()
@@ -348,7 +350,7 @@ it('shows piece by piece what the best build changes, and says so on its button'
       .map((piece) => piece.textContent)
   expect(pieces()).toEqual([
     'W-EngineNew, from Jane',
-    'HPNew, from Billy',
+    '1 · HPNew, from Billy',
     expect.stringMatching(/New, unequipped$/),
     expect.stringMatching(/New, unequipped$/),
     expect.stringMatching(/New, unequipped$/),
@@ -361,6 +363,8 @@ it('shows piece by piece what the best build changes, and says so on its button'
       database.discs.set(discIds[slot], { location: 'Anby' })
     database.wengines.set(wengineId, { location: 'Anby' })
   })
+  // When run in isolation the equipped W-Engine sheet is still cold.
+  await act(() => vi.dynamicImportSettled())
   expect(pieces().filter((text) => text.endsWith('Same'))).toHaveLength(5)
   expect(best().getByText('2 discs change')).toBeTruthy()
   review()
@@ -1724,7 +1728,7 @@ it.each<[string, () => unknown, () => unknown]>([
     'saving search results',
     () => {},
     async () => {
-      fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+      fireEvent.click(screen.getByRole('button', { name: 'Run again' }))
       await screen.findByRole('button', { name: 'Retry' })
     },
   ],

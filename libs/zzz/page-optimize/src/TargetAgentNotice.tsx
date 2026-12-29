@@ -10,7 +10,7 @@ import { type RefObject, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MemberLink } from './MemberLink'
 import type { OptTargetHandle } from './OptTargetRow'
-import { focusTargetButton } from './optimizeSections'
+import { focusTargetButton, searchRequirementsId } from './optimizeSections'
 import { TargetChoiceContext, useTargetAgent } from './targetChoice'
 
 /**
@@ -66,7 +66,12 @@ function TargetIssue({
   const geared = t(`charNames_gen:${key}`)
   const names = { geared, member: t(`charNames_gen:${agent}`) }
   return (
-    <div role="alert" className="flex gap-3 border-t py-3">
+    <div
+      id={searchRequirementsId}
+      tabIndex={-1}
+      role="alert"
+      className="flex scroll-my-32 gap-3 border-t py-3"
+    >
       <TriangleAlertIcon
         aria-hidden
         className="mt-0.5 size-5 shrink-0 text-destructive"

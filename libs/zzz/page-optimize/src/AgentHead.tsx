@@ -1,6 +1,7 @@
 import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { PencilIcon } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useChooseAgent } from './AgentChoice'
@@ -55,10 +56,11 @@ export function AgentHead({ onEdit }: { onEdit: () => void }) {
           aria-haspopup="dialog"
           aria-label={t('page_characters:characterCard.edit', { name })}
           onClick={onEdit}
-          className="h-11 px-2 font-normal text-muted-foreground tabular-nums [text-shadow:0_0_.5rem_var(--background)] lg:h-9"
+          className="h-11 gap-1.5 font-normal text-muted-foreground tabular-nums [text-shadow:0_0_.5rem_var(--background)] has-[>svg]:px-2 lg:h-9"
         >
           {t('page_characters:charLevel', { level })} ·{' '}
           {t('page_characters:mindscape', { level: mindscape })}
+          <PencilIcon aria-hidden className="size-3.5 text-primary" />
         </Button>
       </div>
       <AgentPicker

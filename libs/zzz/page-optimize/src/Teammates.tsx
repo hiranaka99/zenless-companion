@@ -63,9 +63,8 @@ export function TeammatesSection() {
           if (ck && database.isCurrent()) database.chars.getOrCreate(ck)
           database.teams.setTeammate(mainCharacterKey, ck, pickingSlot - 1)
         }}
-        none
         current={pickingSlot && teammates[pickingSlot]}
-        without={mainCharacterKey}
+        teammateOf={mainCharacterKey}
       />
       {EXTRA_TEAMMATE_SLOTS.map((slot) => (
         <TeammateSlotColumn

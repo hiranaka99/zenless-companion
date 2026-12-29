@@ -34,10 +34,10 @@ import {
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Progress } from '@zenless-companion/zzz/kit/progress'
-import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import { cn } from 'cn'
 import { ChevronDownIcon, RotateCcwIcon } from 'lucide-react'
 import {
+  memo,
   type RefObject,
   useContext,
   useEffect,
@@ -50,7 +50,12 @@ import { Trans, useTranslation } from 'react-i18next'
 import { activeConditionals, countDiscSets } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
-import { focusSearchControls } from '../optimizeSections'
+import {
+  focusSearchControls,
+  revealSearchFeedback,
+  searchButtonId,
+  searchFeedbackClass,
+} from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
 import { TabContent } from '../TabContent'
 import { TargetTile } from '../TargetTile'
@@ -70,6 +75,7 @@ import { HitWarnings } from './HitWarnings'
 import { Notice } from './Notice'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
+import { SettingRows } from './SearchSettings'
 import { compactCount, LongSearchWarning } from './SearchSize'
 import { useSecondStat } from './SecondStat'
 import { useWorkers } from './settings'
@@ -80,9 +86,13 @@ import { WhatWouldHelp } from './WhatWouldHelp'
 
 type OptimizeProps = {
   active: boolean
+  wide: boolean
   targetRef: RefObject<OptTargetHandle | null>
   openSetup: (section: string) => void
 }
+
+// Changing the target rerenders Results, but the filters follow their own inputs.
+const MobileSearchSettings = memo(SettingRows)
 
 export function Optimize(props: OptimizeProps) {
   const running = useSearchState((state) => state.status === 'running')
@@ -92,19 +102,17 @@ export function Optimize(props: OptimizeProps) {
 
   if (!optConfigId || issue) return null
   return (
-    <OptConfigProvider optConfigId={optConfigId}>
-      {/* A running search has to hear about edits, also from the Setup tab. */}
-      <TabContent active={props.active || running}>
-        <Results targetRef={props.targetRef} openSetup={props.openSetup} />
-      </TabContent>
-    </OptConfigProvider>
+    // Keep the subscription while running, even on Setup. Otherwise edits on
+    // Setup can wait for the results and filters to become visible again.
+    <TabContent active={props.active || running}>
+      <OptConfigProvider optConfigId={optConfigId}>
+        <Results {...props} />
+      </OptConfigProvider>
+    </TabContent>
   )
 }
 
-function Results({
-  targetRef,
-  openSetup,
-}: Pick<OptimizeProps, 'targetRef' | 'openSetup'>) {
+function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen', 'ui'])
   const { database } = useDatabaseContext()
   const calc = useZzzCalcContext()
@@ -194,23 +202,29 @@ function Results({
   useLayoutEffect(() => () => search.setInputs(undefined), [search])
 
   const showResults = (!ref || available) && !!generatedBuildList?.builds.length
+  const heading = t(
+    !showResults
+      ? 'results.yourGear'
+      : !current
+        ? 'results.previous'
+        : generatedBuildList?.partial
+          ? 'results.partial'
+          : 'results.best'
+  )
 
   // Phones put the results below the filters, out of sight.
   const summary = useRef<HTMLDivElement>(null)
   const shown = useRef(results)
   useEffect(() => {
-    if (!results || shown.current === results) return
-    const box = summary.current?.getBoundingClientRect()
-    if (!box?.height) return // hidden behind the Setup tab
+    if (!active || !results || shown.current === results || !summary.current)
+      return
     shown.current = results
-    if (box.top >= 0 && box.bottom + 80 <= window.innerHeight) return
-    summary.current?.scrollIntoView({
-      block: 'start',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'auto'
-        : 'smooth',
-    })
-  }, [results])
+    // Continue from the summary to Search details on Tab. Leave players who
+    // moved on to another control while the solver worked where they are.
+    const fromButton = document.activeElement?.id === searchButtonId
+    if (fromButton || document.activeElement === document.body)
+      revealSearchFeedback(summary.current, fromButton)
+  }, [active, results])
 
   const running = status === 'running'
   const targetMessage =
@@ -232,26 +246,41 @@ function Results({
       )
     ) : null
 
+  const requirements = missingInput && (
+    <SearchRequirements
+      targetRef={targetRef}
+      targetMessage={targetMessage}
+      squad={team.members}
+      gear={gear}
+    />
+  )
+
   return (
-    <div className="flex min-w-0 flex-col gap-10">
-      <section
-        aria-label={t(showResults ? 'results.best' : 'results.yourGear')}
-        className="flex flex-col gap-4"
-      >
+    <div className="flex min-w-0 flex-col gap-3">
+      {/* On a phone the remedy belongs before the long list of filters. */}
+      {!wide && requirements}
+      {!wide && (
+        <TabContent active={active}>
+          <MobileSearchSettings wide={false} />
+        </TabContent>
+      )}
+      <section aria-label={heading} className="flex flex-col gap-4">
         {/* The Setup tab has the one for the Agent's own target. */}
         {targetAgent && <TargetTile />}
         <div
           ref={summary}
-          className="flex flex-wrap items-baseline gap-x-4"
-          style={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+          tabIndex={-1}
+          className={cn(
+            'flex flex-wrap items-baseline gap-x-4',
+            searchFeedbackClass
+          )}
         >
           <h2 className="font-display text-[2.75rem] text-heading leading-none">
-            {t(showResults ? 'results.best' : 'results.yourGear')}
+            {heading}
           </h2>
           {current && results && <SearchSummary {...results} />}
         </div>
-        {/* `HitWarnings` has the source of an unavailable one of several
-            hits, and the requirements below that of a whole target. */}
+        {/* HitWarnings covers individual hits, requirements the whole target. */}
         {!!perfectPitch.length &&
           perfectPitch.every(({ available }) => available) && (
             <SetupOwnerTag>
@@ -259,14 +288,7 @@ function Results({
             </SetupOwnerTag>
           )}
         {luminizeNotices.showEstimate && <OrdinaryLuminizeEstimate />}
-        {missingInput && (
-          <SearchRequirements
-            targetRef={targetRef}
-            targetMessage={targetMessage}
-            squad={team.members}
-            gear={gear}
-          />
-        )}
+        {wide && requirements}
         {zeroTarget && (
           <Notice>{t('zeroTarget', { metric: t(`metric.${ref.dim}`) })}</Notice>
         )}
@@ -337,7 +359,7 @@ function Results({
           <WornGear />
         </BuildLists>
       </section>
-      <div>
+      <div className="mt-7">
         <UpgradeCandidates targetRef={targetRef} openSetup={openSetup} />
         <WhatWouldHelp targetRef={targetRef} openSetup={openSetup} />
       </div>

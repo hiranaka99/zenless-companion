@@ -1,3 +1,4 @@
+import { useDataManagerBase } from '@zenless-companion/common/database-ui'
 import { getUnitStr, range } from '@zenless-companion/common/util'
 import {
   allSpecialtyKeys,
@@ -6,15 +7,21 @@ import {
   discSlotToMainStatKeys,
   wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
-import { maxBuildsToShowList } from '@zenless-companion/zzz/db'
+import {
+  maxBuildsToShowList,
+  teamCharacterKeys,
+} from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
+  useProtectedAgents,
   useTargetSetting,
+  useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
 import { useSetupOwner } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { Label } from '@zenless-companion/zzz/kit/label'
 import {
   Select,
@@ -25,6 +32,7 @@ import {
 } from '@zenless-companion/zzz/kit/select'
 import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import type { TFunction } from 'i18next'
+import { ArrowDownIcon } from 'lucide-react'
 import {
   type ComponentProps,
   type ReactNode,
@@ -65,20 +73,82 @@ import {
 } from './useSearchedGear'
 import { WengineFilter } from './WengineFilter'
 
+/** Count restricted rows, not each slot, set or individual stat limit. */
+export function GearFiltersJump() {
+  const { t } = useTranslation('page_optimize')
+  const { database } = useDatabaseContext()
+  const filters = useDataManagerBase(database.optConfigs, useOptConfigId())
+  const { issue, agent } = useContext(TargetChoiceContext)
+  const { key } = useCharacterContext()!
+  const squad = useTeamSlice(agent ?? key, teamCharacterKeys)
+  const protectedAgents = useProtectedAgents()
+  if (!filters || issue) return null
+  const active = [
+    (!filters.allowRainbow ||
+      filters.setFilter2.length ||
+      filters.setFilter4.length) &&
+      t('searchSettings.sets'),
+    (['4', '5', '6'] as const).some(
+      (slot) =>
+        filters[`slot${slot}`].length < discSlotToMainStatKeys[slot].length
+    ) && t('searchSettings.mainStats'),
+    filters.statFilters.some(({ disabled }) => !disabled) &&
+      t('searchSettings.limits'),
+    (!filters.useEquipped ||
+      (filters.optWengine && !filters.useEquippedWengine) ||
+      squad.some((other) => other !== key) ||
+      protectedAgents.some((other) => other !== key)) &&
+      t('searchSettings.protectedGear'),
+    (!filters.optWengine ||
+      filters.wlevelLow > 0 ||
+      filters.wlevelHigh < wengineMaxLevel ||
+      filters.wEngineTypes.length < allSpecialtyKeys.length) &&
+      t('searchSettings.wengine'),
+    (filters.levelLow > 0 || filters.levelHigh < discMaxLevel.S) &&
+      t('searchSettings.levels'),
+  ].filter(Boolean)
+  return (
+    <Button
+      variant="link"
+      className="-mr-2 px-2"
+      aria-controls={searchControlsId}
+      title={active.length ? active.join(' · ') : undefined}
+      onClick={() => {
+        const controls = document.getElementById(searchControlsId)
+        const column = controls?.closest('[data-opt-settings]')
+        if (!controls || !column) return
+        // scrollIntoView would also move the results on the right.
+        controls.focus({ preventScroll: true })
+        column.scrollTop +=
+          controls.getBoundingClientRect().top -
+          column.getBoundingClientRect().top
+      }}
+    >
+      {t('searchSettings.gearFilters')}
+      {!!active.length && (
+        <span className="font-normal text-muted-foreground">
+          {t('searchSettings.active', { count: active.length })}
+        </span>
+      )}
+      <ArrowDownIcon aria-hidden />
+    </Button>
+  )
+}
+
 /** What a search can use and has to reach, as one row for each setting. */
-export function SearchSettings() {
+export function SearchSettings({ wide = false }: { wide?: boolean }) {
   const optConfigId = useOptConfigId()
   // The page says why, and nothing here would be about the chosen target.
   const { issue } = useContext(TargetChoiceContext)
   if (!optConfigId || issue) return null
   return (
     <OptConfigProvider optConfigId={optConfigId}>
-      <SettingRows />
+      <SettingRows wide={wide} />
     </OptConfigProvider>
   )
 }
 
-function SettingRows() {
+export function SettingRows({ wide }: { wide: boolean }) {
   const { t } = useTranslation('page_optimize')
   const targetAgent = useTargetAgent()
   const { key } = useCharacterContext()!
@@ -111,8 +181,15 @@ function SettingRows() {
       tabIndex={-1}
       aria-label={t('searchControls')}
       className="outline-none"
-      style={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
+      style={{
+        scrollMarginTop: wide ? undefined : `calc(${COMMAND_BAR_BOTTOM} + 8px)`,
+      }}
     >
+      {wide && (
+        <h2 className="pt-6 pb-2 font-display text-3xl text-heading">
+          {t('searchSettings.gearFilters')}
+        </h2>
+      )}
       <SetsRow>
         <DiscSetFilter counts={counts} />
       </SetsRow>
@@ -138,7 +215,7 @@ function SettingRows() {
       <LevelsRow problem={problem('levels')} />
       <CountRow />
       <div className="border-t pt-2 empty:hidden">
-        <RestoreDefaults>{t('searchSettings.restoreAll')}</RestoreDefaults>
+        <RestoreDefaults />
       </div>
     </section>
   )

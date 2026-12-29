@@ -172,7 +172,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   })
 
   // The same gear has the same shares, whether found, compared or worn.
-  click('Compare the other builds with build 1')
+  click('Use as baseline (build 1)')
   const vsBest = shares('Build 2').map(({ change }) => change)
   expect(shares('Build 1').every(({ change }) => !change)).toBe(true)
   click('Compare with equipped')
@@ -229,7 +229,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   check('Build 1')
   check('Crit')
   click('Expand build 3')
-  click('Compare the other builds with build 3')
+  click('Use as baseline (build 3)')
   check('Build 1')
   check('Crit')
   click('Compare with equipped')
@@ -285,7 +285,7 @@ it('compares each hit of results with a pinned one, without impossible numbers',
     ['0%', undefined],
     ['25.0%', undefined],
   ])
-  click('Compare the other builds with build 1')
+  click('Use as baseline (build 1)')
   expect(shareLists('Build 1')[0].getAttribute('aria-labelledby')).toBeTruthy()
   // From nothing, a hit has no change in percent.
   expect(text('Build 2')).toEqual([
@@ -335,7 +335,7 @@ it('scores the hits of saved builds for the target of now, against the equipped 
   expect(critHit).toBeGreaterThan(profHit)
   expect(profAnomaly).toBeGreaterThan(critAnomaly)
 
-  click('Compare the other builds with Crit')
+  click('Use as baseline (Crit)')
   expect(shares('Crit').every(({ share, change }) => share && !change)).toBe(
     true
   )
@@ -356,7 +356,7 @@ it('scores the hits of saved builds for the target of now, against the equipped 
   )
 
   // One that is pinned counts for the target of now too.
-  click('Compare the other builds with build 1')
+  click('Use as baseline (build 1)')
   expect(changes(shares('Prof'))).toEqual([hit, anomalyHit])
 
   // Key stats follow each build, and so do the shares.

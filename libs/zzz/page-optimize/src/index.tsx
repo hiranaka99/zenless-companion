@@ -1,3 +1,4 @@
+import { publishHeight } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { DebugReadProvider } from '@zenless-companion/game-opt/formula-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
@@ -134,6 +135,8 @@ const OptimizePageContent = memo(function OptimizePageContent({
 })
 
 const allTabs = ['setup', 'optimize'] as const
+// The tabs occupy the command bar's place below the header on narrow windows.
+const tabsRef = publishHeight('--zo-commandbar-h')
 
 function OptimizeTabs({
   tab,
@@ -148,6 +151,7 @@ function OptimizeTabs({
   const { t } = useTranslation('page_optimize')
   return (
     <Tabs
+      ref={tabsRef}
       value={tab}
       // Showing a tab can take a moment, so the arrow keys only move to it.
       activationMode="manual"

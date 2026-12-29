@@ -74,7 +74,7 @@ const click = (name: string | RegExp) =>
 function compareWith(name: string) {
   const expand = screen.queryByRole('button', { name: `Expand ${name}` })
   if (expand) fireEvent.click(expand)
-  click(`Compare the other builds with ${name}`)
+  click(`Use as baseline (${name})`)
 }
 /** What the row scores now, and its change from the baseline's score. */
 function comparison(name: string, baseline: string) {
@@ -89,6 +89,30 @@ function comparison(name: string, baseline: string) {
   return { value: number(value), change: Number(change), base: number(base) }
 }
 const percent = (value: number, base: number) => (value / base - 1) * 100
+
+it('distinguishes changing the baseline from expanding the stat comparison', async () => {
+  const { database, best, good, setResults } = setup()
+  setResults(best, good)
+  await renderOptimize(database)
+  const first = within(row('Build 1'))
+  const pin = first.getByRole('button', {
+    name: 'Use as baseline (build 1)',
+  })
+  const compare = first.getByRole('button', {
+    name: 'Compare stats for build 1',
+  })
+  expect(pin.textContent).toBe('Use as baseline')
+  expect(compare.textContent).toBe('Compare stats')
+  fireEvent.click(pin)
+  expect(pin.textContent).toBe('Clear baseline')
+  expect(compare.getAttribute('aria-expanded')).toBe('false')
+  expect(
+    first.getByRole('button', { name: 'Review build 1' }).dataset.variant
+  ).toBe('outline')
+  fireEvent.click(compare)
+  expect(pin.getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('region', { name: 'Build 1 details' })).toBeTruthy()
+})
 
 it('compares older results and saved builds both ways, with the target of now', async () => {
   const { database, good, best, setResults, save } = setup()
@@ -143,7 +167,7 @@ it('keeps a saved build as the baseline through a search, and a result only unti
   const results = database.optConfigs.get(configId)!.generatedBuildListId!
   const search = async () => {
     const run = database.generatedBuildList.get(results)
-    click(/^optimize$/i)
+    click(/^(optimize|run again)$/i)
     await waitFor(() =>
       expect(database.generatedBuildList.get(results)).not.toBe(run)
     )
@@ -179,7 +203,7 @@ it('returns to the equipped gear once the baseline is deleted, or by keyboard', 
   fireEvent.click(back)
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Compare the other builds with Mine' })
+    screen.getByRole('button', { name: 'Use as baseline (Mine)' })
   )
   compareWith('Mine')
   click('Delete Mine')
@@ -205,7 +229,7 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   save('Twin', best)
   await renderOptimize(database)
   compareWith('Mine')
-  click('Compare build 1')
+  click('Compare stats for build 1')
   const details = within(
     await screen.findByRole('region', { name: 'Build 1 details' })
   )

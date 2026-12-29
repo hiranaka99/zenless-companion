@@ -21,8 +21,14 @@ import { Label } from '@zenless-companion/zzz/kit/label'
 import { Switch } from '@zenless-companion/zzz/kit/switch'
 import { Toggle } from '@zenless-companion/zzz/kit/toggle'
 import { cn } from 'cn'
-import { CheckIcon, RotateCcwIcon } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useContext, useId } from 'react'
+import { CheckIcon, RotateCcwIcon, Undo2Icon } from 'lucide-react'
+import {
+  type ComponentProps,
+  type ReactNode,
+  useContext,
+  useId,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTargetAgent } from '../targetChoice'
 
@@ -36,35 +42,46 @@ const allFields = [...filterFields('disc'), ...filterFields('wengine')].filter(
   (field) => field !== 'optWengine'
 )
 
-/** Puts filters back to what a new Agent starts with. Hidden if they are. */
+/** Keep Undo in the same keyboard position until one of these filters changes. */
 export function RestoreDefaults({
   fields = allFields,
-  children,
 }: {
   fields?: readonly FilterField[]
-  children?: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const defaults = defaultOptConfig(useCharacterContext()!.key)
-  if (fields.every((field) => sameFilter(optConfig[field], defaults[field])))
-    return null
+  const [undo, setUndo] = useState<{ id: string; values: Partial<OptConfig> }>()
+  const atDefaults = fields.every((field) =>
+    sameFilter(optConfig[field], defaults[field])
+  )
+  if (undo && (undo.id !== optConfigId || !atDefaults)) setUndo(undefined)
+  if (atDefaults && !undo) return null
+  const pick = (config: OptConfig) =>
+    objKeyMap(fields, (field) => config[field]) as Partial<OptConfig>
+  const global = fields === allFields
   return (
     <Button
-      variant="ghost"
-      className="h-11 self-start text-muted-foreground md:h-9"
-      onClick={({ currentTarget }) => {
-        // It goes away once there is nothing to restore.
-        currentTarget.closest<HTMLElement>('[tabindex="-1"]')?.focus()
-        database.optConfigs.set(
-          optConfigId,
-          objKeyMap(fields, (field) => defaults[field]) as Partial<OptConfig>
+      variant={undo ? 'outline' : 'ghost'}
+      className={cn('h-11 self-start md:h-9', !undo && 'text-muted-foreground')}
+      onClick={() => {
+        if (
+          database.optConfigs.set(optConfigId, undo?.values ?? pick(defaults))
         )
+          setUndo(
+            undo ? undefined : { id: optConfigId, values: pick(optConfig) }
+          )
       }}
     >
-      <RotateCcwIcon />
-      {children ?? t('restoreDefaults')}
+      {undo ? <Undo2Icon /> : <RotateCcwIcon />}
+      {undo
+        ? t(
+            global
+              ? 'searchSettings.undoReset'
+              : 'searchSettings.undoLocalReset'
+          )
+        : t(global ? 'searchSettings.reset' : 'restoreDefaults')}
     </Button>
   )
 }

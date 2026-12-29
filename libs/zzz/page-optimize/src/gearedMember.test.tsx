@@ -186,9 +186,9 @@ function Page({ database }: { database: ZzzDatabase }) {
         <SetupProvider character={character} team={team}>
           <SearchContext.Provider value={search}>
             <OptTargetRow targetRef={targetRef} />
-            <SearchSettings />
+            <SearchSettings wide />
             <SearchButton resultsShown onStart={search.start} />
-            <Optimize active targetRef={targetRef} openSetup={() => {}} />
+            <Optimize wide active targetRef={targetRef} openSetup={() => {}} />
           </SearchContext.Provider>
         </SetupProvider>
       </EquipSession>
@@ -283,7 +283,7 @@ describe.each([
     await waitFor(() =>
       expect(row('Mine').textContent).toContain(groupedValue(scores[2]))
     )
-    click('Compare the other builds with Mine')
+    click('Use as baseline (Mine)')
     await waitFor(() =>
       expect(row('Build 1').textContent).toContain(
         `vs Mine (${groupedValue(scores[2])})`
@@ -292,7 +292,7 @@ describe.each([
 
     // The details have the stats of the Agent whose gear changes.
     click('Compare with equipped')
-    click('Compare build 1')
+    click('Compare stats for build 1')
     const details = await screen.findByRole('region', {
       name: /^Build 1/,
     })

@@ -1,3 +1,4 @@
+import { publishHeight } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { DebugListingsDisplay } from '@zenless-companion/game-opt/formula-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
@@ -17,9 +18,10 @@ import {
   useCallback,
   useState,
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AgentHead } from './AgentHead'
 import { UndoEquip } from './Optimize/EquipSession'
-import { SearchSettings } from './Optimize/SearchSettings'
+import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { type OptimizeTab, panelId, tabId } from './optimizeSections'
 import { SetupProvider } from './SetupProvider'
@@ -32,6 +34,7 @@ import { useTargetAgent } from './targetChoice'
 const Optimize = lazy(() =>
   import('./Optimize/index.js').then(({ Optimize }) => ({ default: Optimize }))
 )
+const searchBarRef = publishHeight('--zo-searchbar-h')
 
 /**
  * The settings in a column next to the results. Narrow windows show one of them
@@ -56,6 +59,7 @@ export function CharacterOptDisplay({
   openSetup: (section: string) => void
 }) {
   const { key } = useCharacterContext()!
+  const { t } = useTranslation('page_optimize')
   const [edited, setEdited] = useState<CharacterKey>()
   const editAgent = useCallback(() => setEdited(key), [key])
   const setupShown = wide || tab === 'setup'
@@ -70,7 +74,10 @@ export function CharacterOptDisplay({
           stay in view below the results too. */}
       <div className="flex flex-col lg:grid lg:grid-cols-[25rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
         <div className="contents lg:sticky lg:top-(--zo-header-h) lg:-mt-6 lg:flex lg:h-[calc(100dvh-var(--zo-header-h,0px))] lg:flex-col">
-          <div className="contents lg:-mr-[1.125rem] lg:-ml-2 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:pl-2 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]">
+          <div
+            data-opt-settings=""
+            className="contents lg:-mr-[1.125rem] lg:-ml-2 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:pl-2 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]"
+          >
             <AgentHead onEdit={editAgent} />
             <div className="border-t">
               <OptTargetRow targetRef={targetRef} />
@@ -81,16 +88,32 @@ export function CharacterOptDisplay({
               <TabContent active={setupShown}>
                 <OwnSetup>
                   <TargetTile />
+                  {wide && (
+                    <div className="flex items-center justify-between gap-3 pt-2 pb-1">
+                      <h2 className="font-display text-3xl text-heading">
+                        {t('setup')}
+                      </h2>
+                      <GearFiltersJump />
+                    </div>
+                  )}
                   <SetupRows />
                 </OwnSetup>
-                {wide && <SearchSettings />}
+                {wide && <SearchSettings wide />}
                 <OwnSetup>
+                  {wide && (
+                    <h2 className="pt-6 pb-2 font-display text-3xl text-heading">
+                      {t('searchSettings.agent')}
+                    </h2>
+                  )}
                   <AgentRows onEditAgent={editAgent} />
                 </OwnSetup>
               </TabContent>
             </VisitedPanel>
           </div>
-          <div className="sticky bottom-0 z-20 order-last -mx-4 space-y-2 border-t bg-background px-4 py-3 empty:hidden md:-mx-8 md:px-8 lg:mx-0 lg:px-0">
+          <div
+            ref={searchBarRef}
+            className="sticky bottom-0 z-20 order-last -mx-4 space-y-2 border-t bg-background px-4 py-3 empty:hidden md:-mx-8 md:px-8 lg:mx-0 lg:px-0"
+          >
             <UndoEquip />
             {search}
           </div>
@@ -101,13 +124,8 @@ export function CharacterOptDisplay({
             active={resultsShown}
             className="min-w-0 space-y-3 pt-4 pb-8 lg:pt-0"
           >
-            {/* Its messages lead to these settings, so they share a tab. */}
-            {!wide && (
-              <TabContent active={resultsShown}>
-                <SearchSettings />
-              </TabContent>
-            )}
             <Optimize
+              wide={wide}
               active={resultsShown}
               targetRef={targetRef}
               openSetup={openSetup}

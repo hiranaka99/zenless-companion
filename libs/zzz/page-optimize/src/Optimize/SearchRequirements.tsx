@@ -26,6 +26,7 @@ import {
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { searchFeedbackClass, searchRequirementsId } from '../optimizeSections'
 import { AllowAnyDiscs } from './RecommendedDiscs'
 import { openSetting } from './settings'
 import { reachableText, statLimitLabel } from './statLimits'
@@ -198,7 +199,12 @@ export function SearchRequirements({
       .length
   }, [key, optConfig, wengines])
   return (
-    <div role="status">
+    <div
+      role="status"
+      id={searchRequirementsId}
+      tabIndex={-1}
+      className={searchFeedbackClass}
+    >
       <ul className="flex flex-col gap-3">
         {targetMessage && (
           <Requirement>

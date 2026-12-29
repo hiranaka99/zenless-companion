@@ -170,12 +170,13 @@ Children check a six-millisecond deadline between 2,048-step chunks and
 yield to control messages. They send progress when idle, on a new best
 score, after about 30 ms or when draining Stop. The coordinator reports
 progress at 50 ms intervals and sends a final snapshot on completion or
-Stop. During compilation, Stop
-reports zero progress and returns immediately. The next Search shares the
-pending compilation or retries if it failed. After preparation, Stop freezes
-assignments and collects each started child's last scores. Children still loading
-rejoin the pool only after acknowledging Stop. Cancel and replacement
-terminate the coordinator and its children.
+Stop. During compilation, Stop reports zero progress and returns immediately.
+The next Search shares the pending compilation or retries if it failed.
+After preparation, Stop freezes assignments and collects each started
+child's last scores. Children still loading rejoin the pool only after
+acknowledging Stop. Cancel and replacement terminate the coordinator and
+its children.
+
 The coordinator reuses its compiled module and instance, tags child messages
 by Search and starts fresh Rust state on reuse. It starts cold child scripts
 during preparation. Switching Geared Agents keeps idle workers available in
@@ -202,9 +203,9 @@ and preserves f64 bits. Keep both ends in sync when changing `Search`,
 The coordinator sends each worker only the graphs and lists it references,
 once per Search. Only rainbow workers need disc set IDs. Assignment and
 update buffers transfer between workers. The coordinator uses structured
-cloning to share the compiled module and copy the same
-initialization buffer to each child. No shared memory or special hosting
-headers are required.
+cloning to share the compiled module and copy the same initialization
+buffer to each child. No shared memory or special hosting headers are
+required.
 
 ## Benchmarking whole searches (#756)
 

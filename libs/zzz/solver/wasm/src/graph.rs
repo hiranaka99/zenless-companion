@@ -38,6 +38,7 @@ impl Node {
             Self::Const(x) => x.to_bits(),
             Self::Read(key) => *key as u64,
             Self::Text(id) => *id as u64,
+            Self::Subscript(_, cells) => cells.len() as u64,
             _ => 0,
         };
         let keys = match self {

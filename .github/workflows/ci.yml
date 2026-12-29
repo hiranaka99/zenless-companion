@@ -53,13 +53,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-workspace
+      - name: Cache encoded game art
+        uses: actions/cache@v5
+        with: &game-images
+          path: tmp/game-images
+          key: game-images-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/zzz-frontend/gameImages.mts', 'yarn.lock', 'libs/zzz/assets/src/**/*.png', 'libs/zzz/page-home/src/teamIcons/**', 'libs/zzz/ui/src/Disc/DiscEditor/**/*.png') }}
+          restore-keys: |
+            game-images-${{ runner.os }}-${{ runner.arch }}-
       - name: Build site
         run: |
           yarn run nx run zzz-frontend:build:production
         env:
           NX_DAEMON: false
+          ZZZ_BUILD_TEST: zzz-unrelated-environment-value
       - name: Check startup bundle budget
-        run: node tools/scripts/measure-startup.mjs --check
+        run: node tools/scripts/measure-startup.mjs --check --from-dist
       - name: Test the built site
         uses: ./.github/actions/test-built-site
 
@@ -69,6 +77,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-workspace
+      - uses: actions/cache/restore@v5
+        with: *game-images
       - name: Reproduce the pinned release WASM in a clean target directory
         run: node tools/scripts/check-zzz-wasm.mjs
       - name: Check native Search oracles
@@ -124,6 +134,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/setup-workspace
+      - uses: actions/cache/restore@v5
+        with: *game-images
       - name: Run zzz-frontend tests (${{ matrix.shard }})
         working-directory: apps/zzz-frontend
         run: ../../node_modules/.bin/vitest run --shard=${{ matrix.shard }}

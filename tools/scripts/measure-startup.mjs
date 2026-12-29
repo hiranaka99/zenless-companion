@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
 
-// The app's Vite config resolves its static copy targets from this directory.
+// Resolve the Vite config and the checked build relative to the app.
 process.chdir('apps/zzz-frontend')
 // A synthetic value catches wholesale environment substitution without
 // inspecting or printing any real build-host settings.
@@ -17,7 +17,27 @@ const production = () =>
     logLevel: 'error',
     build: { write: false, sourcemap: false },
   })
-const { output } = await production()
+function readProduction() {
+  const dir = '../../dist/apps/zzz-frontend'
+  const output = JSON.parse(readFileSync(`${dir}.startup.json`, 'utf8'))
+  for (const file of output) {
+    const path = `${dir}/${file.fileName}`
+    if (file.type === 'chunk')
+      file.code = readFileSync(path, 'utf8').replace(
+        /^\/\/# sourceMappingURL=.*\n?$/m,
+        ''
+      )
+    else if (file.fileName === 'index.html')
+      file.source = readFileSync(path, 'utf8')
+    else if (file.fileName.endsWith('.wasm') || file.fileName.endsWith('.js'))
+      file.source = readFileSync(path)
+  }
+  return { output }
+}
+
+const { output } = process.argv.includes('--from-dist')
+  ? readProduction()
+  : await production()
 const jsChunks = (output) =>
   new Map(
     output

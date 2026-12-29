@@ -5,7 +5,44 @@
   "sourceRoot": "apps/zzz-frontend/src",
   "targets": {
     "build": {
-      "cache": false
+      "cache": true,
+      "inputs": [
+        "production",
+        "^production",
+        "{workspaceRoot}/yarn.lock",
+        "{workspaceRoot}/tools/zzzSearch.mts",
+        "{workspaceRoot}/libs/zzz/dm-localization/assets/locales/en/*_gen.json",
+        {
+          "fileset": "{projectRoot}/.env*",
+          "includeIgnored": true
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.wasm",
+          "transitive": true
+        },
+        {
+          "env": "ZZZ_WASM"
+        },
+        {
+          "env": "NODE_ENV"
+        },
+        {
+          "env": "NX_SHOW_DEV_COMPONENTS"
+        },
+        {
+          "env": "NX_URL_GITHUB_API_GO_RELEASES"
+        },
+        {
+          "env": "NX_URL_GITHUB_GO"
+        },
+        {
+          "env": "NX_URL_GITHUB_GO_CURRENT_VERSION"
+        }
+      ],
+      "outputs": [
+        "{workspaceRoot}/dist/apps/zzz-frontend",
+        "{workspaceRoot}/dist/apps/zzz-frontend.startup.json"
+      ]
     },
     "e2e": {
       "dependsOn": ["build"],

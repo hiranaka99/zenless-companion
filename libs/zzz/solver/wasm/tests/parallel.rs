@@ -406,3 +406,67 @@ fn first_wave_scores_the_two_best_groups_before_lower_bounds() {
     assert_eq!(state.progress().skipped, 28);
     assert_eq!(state.progress().remaining, 0);
 }
+
+#[test]
+fn projected_stats_and_set_gates_keep_their_meaning_when_partitions_are_pruned() {
+    // The projected term precedes four one-hot columns. At most three
+    // pair gates can be active, even in a partition containing every set.
+    let mut nodes = vec![
+        Node::Read(0),
+        Node::Const(0.5),
+        Node::Prod(vec![0, 1]),
+        Node::Const(2.),
+        Node::Const(10.),
+        Node::Const(0.),
+    ];
+    let mut terms = vec![2];
+    for key in 1..=4 {
+        let i = nodes.len();
+        nodes.push(Node::Read(key));
+        nodes.push(Node::Threshold([i, 3, 4, 5]));
+        terms.push(i + 1);
+    }
+    let root = nodes.len();
+    nodes.push(Node::Sum(terms));
+    let search = Search {
+        candidates: vec![
+            (0..4)
+                .map(|id| {
+                    let mut row = vec![id as f64, 0., 0., 0., 0.];
+                    row[id + 1] = 1.;
+                    row
+                })
+                .collect();
+            6
+        ],
+        graph: Graph {
+            nodes,
+            roots: vec![root],
+        },
+        minimum: vec![40.],
+        top_n: 1,
+        set_keys: vec![1, 2, 3, 4],
+    };
+    let mut impossible = CoordinatorState::prepare(search.clone()).unwrap();
+    assert_eq!(impossible.set_workers(4), 0);
+    assert_eq!(impossible.progress().skipped, 4096);
+    let mut state = CoordinatorState::prepare(Search {
+        minimum: vec![36.],
+        ..search
+    })
+    .unwrap();
+    state.set_workers(2);
+    let mut worker = WorkerState::init(state.init_payload().clone());
+    while let Some(work) = state.next_assignment(0) {
+        worker.add_work(work);
+        state.on_worker_progress(0, worker.step_slice(4096));
+    }
+    assert_eq!(state.progress().remaining, 0);
+    assert_eq!(
+        state.builds(),
+        [Build {
+            value: 36.,
+            ids: vec![1, 1, 2, 2, 3, 3]
+        }]
+    );
+}

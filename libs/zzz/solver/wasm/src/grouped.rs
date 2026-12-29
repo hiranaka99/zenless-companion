@@ -3,7 +3,7 @@
 mod prepare;
 pub(crate) use prepare::Prepared;
 
-use crate::{Graph, Node, Search, Work};
+use crate::{Graph, Node, Search, Work, budget::Budgets, coordinator::PreparedSearch};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -145,7 +145,7 @@ impl SetRules {
         mut search: Search,
         shared: bool,
         engines: Option<&mut crate::engines::Engines>,
-    ) -> Result<(WorkerInit, Assignment, u64), &'static str> {
+    ) -> Result<PreparedSearch, &'static str> {
         if self.sets.len() != 6
             || search.candidates.len() != 7
             || self
@@ -171,9 +171,18 @@ impl SetRules {
             }
             slots.push(slot);
         }
+        // Preserve the original IDs for rule matching and group order.
+        // Partner counts only need equality, including for sparse native IDs.
+        let all: Vec<_> = all.into_iter().collect();
+        let mut sets = self.sets;
+        if self.rainbow {
+            for set in sets.iter_mut().flatten() {
+                *set = all.binary_search(set).unwrap();
+            }
+        }
         let mut groups = Vec::new();
         let mut total = 0u64;
-        for &four in &all {
+        for (index, &four) in all.iter().enumerate() {
             if !self.fours.is_empty() && !self.fours.contains(&four) {
                 continue;
             }
@@ -188,10 +197,10 @@ impl SetRules {
                 if free {
                     other[i] = lists.len();
                     lists.push(
-                        self.sets[i - 1]
+                        sets[i - 1]
                             .iter()
                             .enumerate()
-                            .filter_map(|(id, &set)| (set != four).then_some(id))
+                            .filter_map(|(id, &set)| (set != index).then_some(id))
                             .collect(),
                     );
                 }
@@ -206,8 +215,7 @@ impl SetRules {
                             return Ok(());
                         }
                         let different = distinct.then_some([a, b]);
-                        let count =
-                            eligible(&ids.map(|i| lists[i].as_slice()), different, &self.sets)?;
+                        let count = eligible(&ids.map(|i| lists[i].as_slice()), different, &sets)?;
                         total = total.checked_add(count).ok_or("Too many combinations")?;
                         if count > 0 {
                             groups.push(Group {
@@ -249,14 +257,16 @@ impl SetRules {
         }
         let mut tables = Tables {
             lists,
-            sets: if self.rainbow { self.sets } else { vec![] },
+            sets: if self.rainbow { sets } else { vec![] },
             shared: shared || self.rainbow,
             ..Default::default()
         };
+        let mut budgets = Budgets::default();
         let assignment = if total == 0 {
             Assignment::default()
         } else {
             let (plan, candidates) = Prepared::new(&mut search, &mut tables, &groups);
+            budgets = Budgets::new(&search);
             if let Some(engines) = engines {
                 if candidates.slots.iter().all(|slot| !slot.is_empty()) {
                     let count = if search.minimum.len() > 1 {
@@ -265,7 +275,7 @@ impl SetRules {
                         total / search.candidates[0].len() as u64
                     };
                     if count > 0 {
-                        engines.bound(&search, &candidates, count);
+                        engines.bound(&search, &candidates, count, &budgets);
                     }
                 }
                 engines.prepared = Some(plan);
@@ -278,7 +288,12 @@ impl SetRules {
                 plan.expand(&search, &mut tables, groups, None, search.minimum[0])
             }
         };
-        Ok((WorkerInit { search, tables }, assignment, total))
+        Ok(PreparedSearch {
+            init: WorkerInit { search, tables },
+            pending: assignment,
+            total,
+            budgets,
+        })
     }
 }
 
@@ -334,13 +349,28 @@ fn partners<'a>(
     a: &'a [usize],
     b: &[usize],
 ) -> impl Iterator<Item = u64> + 'a {
-    let mut counts = BTreeMap::new();
+    // Keep the common case on the stack. Larger inventories of sets
+    // use the same dense indices in a dynamically sized overflow array.
+    let mut counts = [0usize; 64];
+    let mut extra = Vec::new();
     for &id in right {
-        *counts.entry(b[id]).or_insert(0u64) += 1
+        let set = b[id];
+        if let Some(count) = counts.get_mut(set) {
+            *count += 1;
+        } else {
+            let index = set - counts.len();
+            if index >= extra.len() {
+                extra.resize(index + 1, 0usize);
+            }
+            extra[index] += 1;
+        }
     }
-    let n = right.len() as u64;
-    left.iter()
-        .map(move |&id| n - counts.get(&a[id]).copied().unwrap_or(0))
+    let n = right.len();
+    left.iter().map(move |&id| {
+        let set = a[id];
+        let same = counts.get(set).or_else(|| extra.get(set - counts.len()));
+        (n - same.copied().unwrap_or(0)) as u64
+    })
 }
 
 #[derive(Clone)]

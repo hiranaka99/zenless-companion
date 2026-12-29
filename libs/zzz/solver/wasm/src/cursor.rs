@@ -1,12 +1,20 @@
+mod columns;
+pub(crate) use columns::Columns;
+
 use crate::{
     Search, Work,
-    bounds::{Range, SlotRanges},
+    bounds::Range,
     budget::Budgets,
     grouped::Different,
     product::{Prefix, Products},
 };
 
 pub(crate) const PREFIX_THRESHOLD: u64 = 4;
+
+pub(crate) enum Batch {
+    Skip(u64),
+    Score { first: usize, size: usize },
+}
 
 /// Resumable depth-first traversal of one product. Traversal order is
 /// independent of the order in which the graph sums its stat columns.
@@ -19,9 +27,7 @@ pub(crate) struct Cursor {
     pair_depths: [usize; 2],
     steps: Vec<usize>,
     products: Option<Products<Prefix>>,
-    check_bounds: bool,
-    ranges: SlotRanges,
-    original: SlotRanges,
+    pub columns: Columns,
     depth: usize,
     positions: Vec<usize>,
     ids: Vec<usize>,
@@ -32,11 +38,11 @@ impl Cursor {
     pub fn new(
         mut different: Option<Different>,
         work: Work,
-        ranges: SlotRanges,
         order: Vec<usize>,
         search: &Search,
-        values: &mut [Range],
-        budgets: &Budgets,
+        values: &[Range],
+        products: Option<Products<Prefix>>,
+        columns: Columns,
     ) -> Self {
         // A prefix before either off-slot contains every legal pair. In
         // between them, multiply only by the partners of the chosen item.
@@ -66,10 +72,9 @@ impl Cursor {
         }
         // The worker keeps one cursor live. Invariant values remain in its
         // scratch buffer until this cursor finishes, even across slices.
-        let check_bounds = remaining > PREFIX_THRESHOLD;
+        debug_assert_eq!(products.is_some(), remaining > PREFIX_THRESHOLD);
         let mut steps = Vec::new();
-        if check_bounds {
-            search.graph.bounds(&ranges, values, budgets);
+        if products.is_some() {
             let mut active = vec![false; values.len()];
             for &root in &search.graph.roots {
                 active[root] = true
@@ -84,10 +89,6 @@ impl Cursor {
             }
             steps.reverse();
         }
-        let products = check_bounds.then(|| {
-            Products::new(&search.graph, &ranges, values, &search.minimum)
-                .prefixes(search, &work, &order)
-        });
         let positions = vec![0; order.len()];
         let ids = positions.clone();
         Self {
@@ -99,9 +100,7 @@ impl Cursor {
             different,
             steps,
             products,
-            check_bounds,
-            original: ranges.clone(),
-            ranges,
+            columns,
             depth: 0,
             positions,
             ids,
@@ -137,22 +136,32 @@ impl Cursor {
         None
     }
 
-    /// Return zero for one legal build, or the number of skipped builds.
+    pub fn read(&self, key: usize, first: usize) -> crate::score::Quad {
+        self.columns.score(key, &self.positions, first)
+    }
+
+    pub fn restore(&self, position: usize, ids: &mut [usize]) {
+        ids.copy_from_slice(&self.ids);
+        let slot = self.order[self.depth];
+        ids[slot] = self.work.slots[slot][position];
+    }
+
+    /// Stop at a change of prefix or a gap in the legal partners. The
+    /// scorer can always load consecutive lanes from each inner column.
     pub fn next(
         &mut self,
         search: &Search,
         cutoff: f64,
         budgets: &Budgets,
         values: &mut [Range],
-        ids: &mut [usize],
-    ) -> u64 {
+        limit: usize,
+    ) -> Batch {
         loop {
             let d = self.depth;
             let i = self.order[d];
             let slot = &self.work.slots[i];
             if self.positions[d] == slot.len() {
                 self.positions[d] = 0;
-                self.ranges[i].copy_from_slice(&self.original[i]);
                 self.depth -= 1;
                 continue;
             }
@@ -174,30 +183,41 @@ impl Cursor {
                 }
             }
             if d + 1 == self.order.len() {
-                ids.copy_from_slice(&self.ids);
-                self.remaining -= 1;
-                return 0;
+                let first = self.positions[d] - 1;
+                let mut end = slot.len().min(first + limit);
+                if let Some(pair) = &self.different
+                    && i == pair.slots[1]
+                {
+                    let forbidden = pair.sets[0][self.ids[pair.slots[0]]];
+                    if let Some(gap) = slot[first..end]
+                        .iter()
+                        .position(|&id| pair.sets[1][id] == forbidden)
+                    {
+                        end = first + gap;
+                    }
+                }
+                self.positions[d] = end;
+                let size = end - first;
+                self.remaining -= size as u64;
+                return Batch::Score { first, size };
             }
             if count > 1
                 && let Some(products) = &mut self.products
                 && products.rejects(d, self.positions[d] - 1, cutoff, &search.minimum)
             {
                 self.remaining -= count;
-                return count;
+                return Batch::Skip(count);
             }
-            if count > 1 && slot.len() > 1 && self.check_bounds {
-                for (value, &stat) in self.ranges[i].iter_mut().zip(&search.candidates[i][id]) {
-                    *value = Range::point(stat)
-                }
-                search.graph.evaluate_bounds(
-                    &self.ranges,
-                    values,
-                    budgets,
-                    self.steps.iter().copied(),
-                );
+            self.columns.descend(d, &self.positions);
+            if count > 1 && slot.len() > 1 && self.products.is_some() {
+                search
+                    .graph
+                    .evaluate_with(values, budgets, self.steps.iter().copied(), |key| {
+                        self.columns.bound(key, d + 1, &self.positions)
+                    });
                 if !search.feasible(values, cutoff) {
                     self.remaining -= count;
-                    return count;
+                    return Batch::Skip(count);
                 }
             }
             self.depth += 1;

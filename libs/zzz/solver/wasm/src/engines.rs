@@ -50,16 +50,15 @@ impl Engines {
         })
     }
 
-    pub fn bound(&mut self, search: &Search, work: &Work, count: u64) {
+    pub fn bound(&mut self, search: &Search, work: &Work, count: u64, budgets: &Budgets) {
         let mut ranges = search.ranges(work);
         let mut bounds = vec![Range::UNKNOWN; search.graph.nodes.len()];
-        let budgets = Budgets::new(search);
         for &id in &work.slots[0] {
             if self.copies[id].is_empty() {
                 continue;
             }
-            ranges[0] = search.slot_ranges(0, &[id]);
-            search.graph.bounds(&ranges, &mut bounds, &budgets);
+            search.fill_ranges(0, &[id], &mut ranges[0]);
+            search.graph.bounds(&ranges, &mut bounds, budgets);
             if !search.feasible(&bounds, search.minimum[0]) {
                 continue;
             }

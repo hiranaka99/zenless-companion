@@ -237,7 +237,10 @@ function NameField() {
     useTargetName() ?? '',
     (text) => text.trim(),
     (name) => {
-      if (!target) return database.teams.setTargetName(key, name)
+      if (!target) {
+        database.teams.setTargetName(key, name)
+        return
+      }
       const [first, ...others] = target.team.frames
       target.onChange({
         ...target.team,

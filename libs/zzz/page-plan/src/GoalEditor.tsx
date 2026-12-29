@@ -40,7 +40,7 @@ import { useGoalMetric } from './useGoalMetric'
 
 registerEnglish({ page_plan, page_optimize })
 
-export default function GoalEditor({
+export function GoalEditor({
   agent,
   goal,
   fromOptimize,

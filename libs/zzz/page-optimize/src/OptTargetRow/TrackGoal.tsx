@@ -11,8 +11,10 @@ import { useTranslation } from 'react-i18next'
 import { TargetChoiceContext } from '../targetChoice'
 import { useHitIssues } from './useTargetHits'
 
-const GoalEditor = lazy(
-  () => import('@zenless-companion/zzz/page-plan/goal-editor')
+const GoalEditor = lazy(() =>
+  import('@zenless-companion/zzz/page-plan/goal-editor').then(
+    ({ GoalEditor }) => ({ default: GoalEditor })
+  )
 )
 
 export function TrackGoal() {

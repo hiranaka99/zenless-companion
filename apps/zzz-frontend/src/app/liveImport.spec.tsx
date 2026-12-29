@@ -1458,35 +1458,41 @@ describe('account data', () => {
     expect(activeDatabase().accountData.get().bangboo).toHaveLength(1)
   })
 
+  const frame = accountSteps.steps[4].message
+  const { version, gameVersion, updatedAt, agents, pullHistory } = frame.data!
+  const metadata = { version, gameVersion, updatedAt }
+
   it('keeps the verified pulls when later Agent dates identify a replacement account', () => {
-    const { agents, pullHistory, items, version, updatedAt } =
-      accountSteps.steps[4].message.data!
+    const { items } = frame.data!
     activeDatabase().accountData.receive({
-      version,
+      ...metadata,
       agents: agents!.map((agent) => ({ ...agent, obtainedAt: 1 })),
       bangboo: [],
-      pullHistory: { pulls: [{ ...pullHistory!.pulls[0], id: '1' }] },
+      pullHistory: {
+        channels: [],
+        pulls: [{ ...pullHistory!.pulls[0], id: '1' }],
+      },
     })
     linkInventory()
-    receive({
-      ...(full as object),
-      data: { version, updatedAt, pullHistory, items },
-    })
-    receive({ ...(full as object), data: { version, updatedAt, agents } })
+    receive({ ...frame, data: { ...metadata, pullHistory, items } })
+    receive({ ...frame, data: { ...metadata, agents } })
 
     const reloaded = activeDatabase()
     expect(reloaded.pullHistory.get()).toEqual(pullHistory)
-    expect(reloaded.accountData.get()).toEqual({ updatedAt, agents, items })
+    expect(reloaded.accountData.get()).toEqual({
+      gameVersion,
+      updatedAt,
+      agents,
+      items,
+    })
   })
 
   it('keeps older pulls when a verified Agent date is corrected without resending history', () => {
-    const { agents, pullHistory, version, updatedAt } =
-      accountSteps.steps[4].message.data!
     const older = { ...pullHistory!.pulls[0], id: '1' }
     activeDatabase().accountData.receive({
-      version,
+      ...metadata,
       agents,
-      pullHistory: { pulls: [older] },
+      pullHistory: { channels: [], pulls: [older] },
     })
     linkInventory()
     receive(full)
@@ -1495,8 +1501,8 @@ describe('account data', () => {
       obtainedAt: agent.obtainedAt + 1,
     }))
     receive({
-      ...(full as object),
-      data: { version, updatedAt: updatedAt + 1, agents: corrected },
+      ...frame,
+      data: { ...metadata, updatedAt: updatedAt + 1, agents: corrected },
     })
 
     const reloaded = activeDatabase()

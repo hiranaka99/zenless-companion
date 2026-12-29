@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { Route, Routes } from 'react-router-dom'
@@ -138,4 +139,147 @@ it('opens an owned Agent’s watched profile directly from their page without re
   fireEvent.click(button('Move Ellen up'))
   expect(db.discFarming.get().manual).toEqual(['Ellen', 'Billy'])
   expect(db.chars.keys).toEqual(['Ellen'])
+})
+
+// ZZZ 3.4 · FairyRecommend in character/{1081,1181,1191,1601}.json
+// https://github.com/genshin-optimizer/zzz-hakushin-data/tree/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character
+// Routine Cleanup stage IDs and drops are cited in discLocations.ts.
+it('filters both sets of a stage on a phone without an import and resets the guide', () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.discFarming.set({ manual: ['Ellen', 'Grace', 'Billy'] })
+  const { router } = renderPage(db, {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+    width: 320,
+  })
+  const choose = (name: string, option: string) => {
+    const field = screen.getByRole('combobox', { name })
+    const { value } = within(field).getByRole<HTMLOptionElement>('option', {
+      name: option,
+    })
+    act(() => field.focus())
+    fireEvent.change(field, { target: { value } })
+    expect(document.activeElement).toBe(field)
+  }
+  const profile = (name: string) => screen.queryByRole('region', { name })
+  choose('Stage', 'Sharp Fang and Blunt Axe')
+  expect(profile('Ellen')?.textContent).toContain('Sharp Fang and Blunt Axe')
+  expect(profile('Ellen')?.textContent).toContain('Polar Metal')
+  expect(profile('Ellen')?.textContent).not.toContain('Woodpecker Electro')
+  expect(profile('Grace')?.textContent).toContain('Freedom Blues')
+  expect(profile('Billy')).toBeNull()
+  choose('Slot', 'Slot 5')
+  choose('Disc set', 'Polar Metal')
+  expect(profile('Grace')).toBeNull()
+  choose('Agent', 'Ellen')
+  expect(profile('Ellen')?.textContent).toMatch(
+    /In-game recommendations · Unranked.*ZZZ 3\.4.*Slot 5.*Ice DMG/
+  )
+  expect(profile('Ellen')?.textContent).not.toContain('Slot 4')
+  expect(router.state.location.search).toContain('stage=12251006')
+  choose('Agent', 'Grace')
+  expect(
+    screen.getByText('No recommendations match these filters.')
+  ).toBeTruthy()
+  fireEvent.click(button('Reset filters'))
+  expect(router.state.location.search).toBe('?view=farming')
+  expect(profile('Ellen')?.textContent).toContain('Slot 4')
+  expect(profile('Grace')).toBeTruthy()
+  expect(profile('Billy')).toBeTruthy()
+  expect(db.chars.size).toBe(0)
+})
+
+it('separates unverified sets from stage matches and keeps the guide when the version changes', () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.discFarming.set({ manual: ['Sunbringer', 'Ellen'] })
+  renderPage(db, {
+    route: '/discs?view=farming&stage=12251006&slot=4',
+    element: <PageDiscs />,
+  })
+  const unknown = () =>
+    within(screen.getByRole('region', { name: 'Stage unavailable' }))
+  expect(
+    unknown().getByRole('region', { name: 'Sunbringer' }).textContent
+  ).toMatch(/No verified farming location for Monument of the Star.*Slot 4/)
+  expect(unknown().queryByRole('region', { name: 'Ellen' })).toBeNull()
+  expect(
+    unknown().getByRole('region', { name: 'Sunbringer' }).textContent
+  ).not.toContain('Sharp Fang and Blunt Axe')
+  expect(screen.getByRole('region', { name: 'Ellen' }).textContent).toContain(
+    'Polar Metal'
+  )
+  expect(
+    screen.queryByText(/Woodpecker Electro/, { selector: 'dd' })
+  ).toBeNull()
+
+  act(() => {
+    db.accountData.receive({ version: 1, gameVersion: '3.5' })
+  })
+  expect(
+    screen.queryByRole('option', { name: 'Sharp Fang and Blunt Axe' })
+  ).toBeNull()
+  expect(unknown().getByRole('region', { name: 'Ellen' }).textContent).toMatch(
+    /Polar Metal.*Slot 4.*CRIT DMG/
+  )
+  expect(screen.getByText(/only verified for ZZZ 3\.4/)).toBeTruthy()
+})
+
+it('shows only rolls that help the equipped build and updates when the Target or gear changes', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen', 'Billy'] })
+  db.chars.getOrCreate('Ellen')
+  db.teams.getOrCreate('Ellen')
+  const target = (name: 'pen' | 'atk') => {
+    db.teams.setTargetHit('Ellen', { sheet: 'stat', name, dim: 'final' })
+  }
+  target('pen')
+  const id = addDisc(db, '2', { location: 'Ellen' })
+  renderPage(db, {
+    route: '/discs?view=farming&slot=4',
+    element: <PageDiscs />,
+  })
+  const ellen = within(screen.getByRole('region', { name: 'Ellen' }))
+  expect(screen.getByRole('region', { name: 'Billy' }).textContent).toContain(
+    'Equip a disc to compare substats.'
+  )
+  expect(await ellen.findByText('PEN')).toBeTruthy()
+  expect(ellen.getByText(/One extra S-Rank roll.*saved Target/)).toBeTruthy()
+  act(() => target('atk'))
+  expect(ellen.queryByText('PEN')).toBeNull()
+  // The only worn disc has flat ATK as its main stat, so the trial skips it.
+  expect(await ellen.findByText('ATK%')).toBeTruthy()
+  expect(ellen.queryByText('ATK')).toBeNull()
+  act(() => {
+    db.discs.remove(id)
+  })
+  expect(ellen.queryByText('ATK%')).toBeNull()
+  expect(ellen.getByText('Equip a disc to compare substats.')).toBeTruthy()
+  expect(ellen.getByText(/Polar Metal/)).toBeTruthy()
+})
+
+it('distinguishes a recommended Target from an unavailable saved one', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  db.teams.getOrCreate('Ellen')
+  addDisc(db, '1', { location: 'Ellen' })
+  renderPage(db, {
+    route: '/discs?view=farming&stage=12251006',
+    element: <PageDiscs />,
+  })
+  const guide = within(screen.getByRole('region', { name: 'Ellen' }))
+  expect(
+    await guide.findByText(/One extra S-Rank roll.*recommended Target/)
+  ).toBeTruthy()
+  // As in whatWouldHelp.spec.tsx, choose a hit outside the squad.
+  act(() => {
+    db.teams.setTargetHit('Ellen', {
+      sheet: 'Nicole',
+      name: 'standardDmgInst',
+      dim: 'standardDmg',
+    })
+  })
+  expect(await guide.findByText(/Target is unavailable/)).toBeTruthy()
+  expect(guide.queryByText(/No gain/)).toBeNull()
+  expect(guide.getByText('Polar Metal')).toBeTruthy()
 })

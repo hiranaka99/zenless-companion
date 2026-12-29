@@ -1,8 +1,8 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { createContext, useCallback, useContext } from 'react'
 import type pagePlan from '../../localization/assets/locales/en/page_plan.json'
+import { useDatabaseContext } from './context'
 
 // CNPRODWin3.4.0_R21487683_S21467143_D21467143. Routine Cleanup quest IDs
 // and drops, checked against the handbook and dm/src/dm/disc/discIdMap.json.
@@ -15,6 +15,8 @@ import type pagePlan from '../../localization/assets/locales/en/page_plan.json'
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/QuestConfigTemplateTb.json#L176900-L177231
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/TeleportConfigTemplateTb.json#L3491-L3761
 const version = '3.4'
+
+export { version as discLocationVersion }
 export type DiscStage = {
   id: keyof typeof pagePlan.discLocations.stages
   sets: readonly DiscSetKey[]

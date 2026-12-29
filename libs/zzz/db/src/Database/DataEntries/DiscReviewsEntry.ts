@@ -78,7 +78,9 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     const rows = this.restoreRows(parsed.data.rows, result)
     const restored = new Set(rows.map((row) => row.id))
     for (const id of restored) this.changes.delete(id)
+    // Keep only this slot's verified marks. Files contain local decisions.
     this.replace({
+      ...this.data,
       started: true,
       rows: [...rows, ...this.data.rows.filter((row) => !restored.has(row.id))],
     })

@@ -69,6 +69,9 @@ describe('gear', () => {
       kind: 'geared',
       count: 3,
     })
+    expect(
+      gearFact([agent('Anby')], [disc('Billy', 0, 'S'), disc('Anby', 12, 'S')])
+    ).toEqual({ kind: 'lowDiscs', count: 1, agents: ['Anby'] })
   })
   it('says nothing without Agents', () => {
     expect(gearFact([], [])).toBeUndefined()
@@ -91,6 +94,9 @@ describe('gear', () => {
     expect(keys('Rina')).toEqual(['Rina', 'Billy', 'Nicole', 'Anby'])
     expect(keys('Ellen')).toEqual(['Billy', 'Nicole', 'Anby', 'Rina'])
     expect(keys()).toEqual(['Billy', 'Nicole', 'Anby', 'Rina'])
+    expect(
+      orderRoster(roster, undefined, new Set(['Billy'])).map(({ key }) => key)
+    ).toEqual(['Nicole', 'Anby', 'Billy', 'Rina'])
   })
 })
 

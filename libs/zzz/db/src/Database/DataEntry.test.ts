@@ -1,5 +1,6 @@
 import { DBLocalStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from './Database'
+import { file, importFile, newDatabase, upload } from './uploadTestUtils'
 
 const dbStorage = new DBLocalStorage(localStorage)
 const dbIndex = 1
@@ -12,6 +13,26 @@ describe('Database', () => {
   })
   test('initialValue', () => {
     expect(database.dbMeta.get().lastEdit).toEqual(0)
+  })
+  test('keeps gear reminder choices through inventory imports and backups', () => {
+    const db = newDatabase()
+    db.chars.getOrCreate('Anby')
+    db.dbMeta.setGearReminders(['Anby'], false)
+    const inventory = upload({ characters: file(db).characters }, 'zzz-fetcher')
+    importFile(db, inventory)
+    expect(db.dbMeta.get().skippedGearAgents).toEqual(['Anby'])
+    const restored = newDatabase()
+    importFile(restored, file(db))
+    expect(restored.dbMeta.get().skippedGearAgents).toEqual(['Anby'])
+    restored.dbMeta.setGearReminders(['Anby'], true)
+    expect(restored.dbMeta.get().skippedGearAgents).toEqual([])
+  })
+  test('ignores unknown and duplicate Agents in gear reminders', () => {
+    expect(
+      database.dbMeta.validate({
+        skippedGearAgents: ['Billy', 'Billy', 'Unknown', null],
+      })?.skippedGearAgents
+    ).toEqual(['Billy'])
   })
   test('keeps only valid metadata and defaults malformed fields independently', () => {
     const meta = database.dbMeta

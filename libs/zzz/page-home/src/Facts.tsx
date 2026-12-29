@@ -17,6 +17,7 @@ import {
   type PullFact,
   pullFact,
 } from './facts'
+import { GearPicker, type GearSelection } from './GearPicker'
 import { textLink } from './styles'
 import { useNow } from './useNow'
 
@@ -29,7 +30,7 @@ export function Facts({
   gear,
   account,
 }: {
-  gear: GearFact | undefined
+  gear?: GearSelection & { fact: GearFact | undefined }
   account: AccountData
 }) {
   const { t } = useTranslation('page_home')
@@ -59,7 +60,7 @@ export function Facts({
           <Farm account={account} now={now} />
         </Suspense>
       )}
-      {gear && <Gear fact={gear} />}
+      {gear && <Gear {...gear} />}
       {pulls && <Pulls fact={pulls} now={now} />}
       {battery && <Battery fact={battery} now={now} />}
       {isOld && (pulls || battery) && (
@@ -92,23 +93,38 @@ export function Fact({
   )
 }
 
-function Gear({ fact }: { fact: GearFact }) {
-  const { t, i18n } = useTranslation(['page_home', 'charNames_gen'])
-  if (fact.kind === 'geared')
-    return (
-      <Fact
-        line={
+function Gear({
+  fact,
+  ...selection
+}: GearSelection & { fact: GearFact | undefined }) {
+  const { t } = useTranslation('page_home')
+  const filtered = selection.tracked < selection.agents.length
+  const heading =
+    fact?.kind === 'geared' && filtered ? 'trackedGeared' : fact?.kind
+  return (
+    <Fact
+      line={
+        fact ? (
           <Trans
             t={t}
-            i18nKey="facts.geared"
-            count={fact.count}
+            i18nKey={`facts.${heading}`}
+            count={fact.kind === 'needGear' ? fact.agents.length : fact.count}
             components={{ b: strong }}
           />
-        }
-      >
-        {t('facts.gearedDetail')}
-      </Fact>
-    )
+        ) : (
+          t('facts.remindersOff')
+        )
+      }
+    >
+      {fact && <GearDetail fact={fact} />}
+      <GearPicker {...selection} />
+    </Fact>
+  )
+}
+
+function GearDetail({ fact }: { fact: GearFact }) {
+  const { t, i18n } = useTranslation(['page_home', 'charNames_gen'])
+  if (fact.kind === 'geared') return t('facts.gearedDetail')
 
   const { kind, agents } = fact
   const name = (key: CharacterKey) => t(`charNames_gen:${key}`)
@@ -120,16 +136,7 @@ function Gear({ fact }: { fact: GearFact }) {
   const [first] = agents
   const needsGear = kind === 'needGear'
   return (
-    <Fact
-      line={
-        <Trans
-          t={t}
-          i18nKey={`facts.${kind}`}
-          count={needsGear ? agents.length : fact.count}
-          components={{ b: strong }}
-        />
-      }
-    >
+    <>
       {t(needsGear ? 'facts.names' : 'facts.equippedBy', { names })}{' '}
       <Link
         to={needsGear ? optimizeAddress(first) : `/characters/${first}`}
@@ -139,7 +146,7 @@ function Gear({ fact }: { fact: GearFact }) {
           name: name(first),
         })}
       </Link>
-    </Fact>
+    </>
   )
 }
 

@@ -59,12 +59,23 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
   const { database } = useDatabaseContext()
   const discs = useDataManagerValues(database.discs)
   const account = useDataEntryBase(database.accountData)
-  const lastUsed = useDataEntryBase(database.dbMeta, (meta) => meta.optCharKey)
-  const roster = useMemo(
-    () => orderRoster(agents, lastUsed),
-    [agents, lastUsed]
+  const { optCharKey: lastUsed, skippedGearAgents } = useDataEntryBase(
+    database.dbMeta
   )
-  const gear = useMemo(() => gearFact(agents, discs), [agents, discs])
+  const skipped = useMemo(() => new Set(skippedGearAgents), [skippedGearAgents])
+  const roster = useMemo(
+    () => orderRoster(agents, lastUsed, skipped),
+    [agents, lastUsed, skipped]
+  )
+  const gear = useMemo(() => {
+    const tracked = agents.filter(({ key }) => !skipped.has(key))
+    return {
+      fact: gearFact(tracked, discs),
+      agents,
+      skipped,
+      tracked: tracked.length,
+    }
+  }, [agents, discs, skipped])
 
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -93,6 +104,7 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
       </Hero>
       <Roster
         roster={roster}
+        skipped={skipped}
         shown={agent}
         onChoose={choose}
         canPlay={canPlay}
@@ -174,7 +186,7 @@ function Intro() {
           <section>
             {hasPlans && (
               <div className="mb-8">
-                <Facts account={account} gear={undefined} />
+                <Facts account={account} />
               </div>
             )}
             <h2 className={factHeading}>

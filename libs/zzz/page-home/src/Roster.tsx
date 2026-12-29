@@ -11,6 +11,7 @@ import { preloadAgent } from './Stage'
 /** Every owned Agent, to choose the one on the page. */
 export function Roster({
   roster,
+  skipped,
   shown,
   onChoose,
   canPlay,
@@ -18,6 +19,7 @@ export function Roster({
   onPlayingChange,
 }: {
   roster: readonly RosterAgent[]
+  skipped: ReadonlySet<CharacterKey>
   shown: CharacterKey
   onChoose: (agent: CharacterKey) => void
   canPlay: boolean
@@ -64,20 +66,20 @@ export function Roster({
         {roster.map((agent) => {
           const { key } = agent
           const name = t(`charNames_gen:${key}`)
-          const { complete } = gearOf(agent)
+          const needsGear = !skipped.has(key) && !gearOf(agent).complete
           return (
             <ToggleGroup.Item
               key={key}
               value={key}
               title={name}
-              aria-label={complete ? name : t('roster.needsGear', { name })}
+              aria-label={needsGear ? t('roster.needsGear', { name }) : name}
               onClick={() => onChoose(key)}
               onPointerEnter={() => preloadAgent(key)}
               onFocus={() => preloadAgent(key)}
               className={cn(
                 'group relative h-[3.25rem] overflow-hidden rounded-sm bg-card outline-none',
                 'after:absolute after:inset-0 after:rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-strip',
-                !complete &&
+                needsGear &&
                   'after:border-2 after:border-primary after:border-dashed',
                 'data-[state=on]:after:border-[3px] data-[state=on]:after:border-foreground data-[state=on]:after:border-solid'
               )}
@@ -89,9 +91,9 @@ export function Roster({
                 decoding="async"
                 className={cn(
                   'h-full w-full object-cover transition-[filter]',
-                  complete
-                    ? 'brightness-90 saturate-[.85] group-hover:brightness-110 group-data-[state=on]:brightness-100'
-                    : 'brightness-[.62] grayscale group-hover:brightness-90'
+                  needsGear
+                    ? 'brightness-[.62] grayscale group-hover:brightness-90'
+                    : 'brightness-90 saturate-[.85] group-hover:brightness-110 group-data-[state=on]:brightness-100'
                 )}
               />
             </ToggleGroup.Item>

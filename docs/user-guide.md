@@ -51,7 +51,7 @@ Choose the Agent whose gear you want to change, then choose the value to maximiz
 
 **Upgrade candidates** checks discs in your inventory. **What would help** simulates one change at a time, including equipment you might not own. Percentages measure the change relative to the starting target value. Each Mindscape row includes the earlier ones. Closing the trial resets the trial W-Engine.
 
-Saved builds use the current target, squad, enemy and gear levels. Use a baseline to compare builds under the same conditions. Equipping a build saves the replaced gear as **Before**. The app keeps the [five most recent automatic copies per Agent](../libs/zzz/db/src/Database/DataManagers/GeneratedBuildListDataManager.ts). Rename a copy to keep it. With Live Import active, make the swaps in the game and check progress in the swap list.
+The **vs equipped** column compares each result with your equipped gear using the current target and setup, even for an older search. Saved builds use the current target, squad, enemy and gear levels. Use a baseline to compare builds under the same conditions. Equipping a build saves the replaced gear as **Before**. The app keeps the [five most recent automatic copies per Agent](../libs/zzz/db/src/Database/DataManagers/GeneratedBuildListDataManager.ts). Rename a copy to keep it. With Live Import active, make the swaps in the game and check progress in the swap list.
 
 ## Plan
 
@@ -77,6 +77,8 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 ### Level-up goals and farming
 
 Set the desired levels and skills. Plans consume shared items from top to bottom. Move the most important plan up if two Agents need the same material.
+
+Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Account and Plan share the choice for the current session. Changing it leaves your inventory untouched.
 
 The [farming calculator](../libs/zzz/page-plan/src/farming.ts) uses the highest difficulty and natural daily Battery recovery. It includes rank conversions for chips, seals and components and excludes incidental Dennies from other stages. Weekly hunts are tracked separately. Disc hunting reserves no Battery Charge. Routine Cleanup prioritizes the highest unmet goal and breaks ties by the number of goals a stage helps.
 

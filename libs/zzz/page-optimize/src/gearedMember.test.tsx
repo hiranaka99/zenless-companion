@@ -272,7 +272,7 @@ describe.each([
     expect(scores[0]).toBeGreaterThan(equipped.value)
 
     // The page says the same, for the equipped gear and between two builds.
-    expect(row('Build 1').textContent).toContain(
+    expect(row('Best Result').textContent).toContain(
       `Your gear: ${groupedValue(equipped.value)}`
     )
     expect(isPrevious()).toBe(false)
@@ -289,16 +289,16 @@ describe.each([
     )
     click('Use as baseline (Mine)')
     await waitFor(() =>
-      expect(row('Build 1').textContent).toContain(
+      expect(row('Best Result').textContent).toContain(
         `vs Mine (${groupedValue(scores[2])})`
       )
     )
 
     // The details have the stats of the Agent whose gear changes.
     click('Compare with equipped')
-    click('Compare stats for build 1')
+    click('Compare stats for the best result')
     const details = await screen.findByRole('region', {
-      name: /^Build 1/,
+      name: /^Best Result/,
     })
     const [before, after] = [
       equipped.atk,

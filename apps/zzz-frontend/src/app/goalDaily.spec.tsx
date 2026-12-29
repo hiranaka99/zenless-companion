@@ -153,7 +153,8 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   // Only the first plan can pay for its skill and Core Skill. ZZZ 3.4
   // upgradeCosts_gen.json, skill 9 → 10 and core 5 → 6.
   const denny = { id: 10, count: 290_000 }
-  db.accountData.set({ updatedAt: now, items: [battery, denny] })
+  const reserve = { id: 502, count: 1 }
+  db.accountData.set({ updatedAt: now, items: [battery, denny, reserve] })
   render(app(db, pages))
   await waitFor(
     () =>
@@ -177,6 +178,21 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   expect(daily().textContent).toContain('Agent Skill · Ellen')
   expect(daily().textContent).toContain('Notorious Hunt · Ellen')
   expect(daily().textContent).not.toContain('Anby')
+  // Anby's plan already reserved the Dennies. The extra charge goes to
+  // Ellen's remaining cost before the next goal, with no new hunt claims.
+  const include = screen.getByRole('spinbutton', {
+    name: 'Ether Batteries to include',
+  })
+  fireEvent.change(include, { target: { value: '1' } })
+  expect(screen.getByText(/140 of 150 Battery Charge/)).toBeTruthy()
+  expect(daily().textContent).toContain(
+    'Basic Material · Ellen20 Battery today'
+  )
+  expect(daily().textContent).not.toContain('Anby')
+  expect(daily().textContent).toContain('1 fight')
+  fireEvent.change(include, { target: { value: '0' } })
+  expect(screen.getByText(/80 of 90 Battery Charge/)).toBeTruthy()
+  expect(daily().textContent).not.toContain('Basic Material · Ellen')
   fireEvent.click(
     within(daily()).getByRole('link', { name: /Agent Skill.*Ellen/ })
   )

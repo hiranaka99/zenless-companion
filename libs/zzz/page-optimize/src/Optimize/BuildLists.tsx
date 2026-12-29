@@ -19,7 +19,7 @@ import { type PinnedBuild, useTargetDependsOnGear } from './BuildSummary'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { type Pin, pinnedButtonId } from './PinButton'
 import { SavedBuilds } from './SavedBuilds'
-import { savedBuildName } from './savedBuildName'
+import { resultName, savedBuildName } from './savedBuildName'
 
 /**
  * The search results and the saved builds. One build of either list can be
@@ -100,14 +100,12 @@ function usePinnedBuild(
     }
     if (!pin || pin.buildDate !== result?.buildDate) return undefined
     const build = result.builds[pin.index]
-    const number = pin.index + 1
     return (
       build && {
         build,
         value: build.value,
         hitValues: build.hitValues,
-        name: t('buildNumberInText', { number }),
-        title: t('buildNumber', { number }),
+        ...resultName(t, pin.index),
         targetAgent: result.targetAgent,
       }
     )

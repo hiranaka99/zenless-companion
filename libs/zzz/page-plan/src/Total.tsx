@@ -7,11 +7,12 @@ import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { Material } from './costs'
+import { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
 import {
   allStageKeys,
-  batteryPerDay,
   type Farming,
   farming,
+  recoveryDays,
   weeklyFights,
 } from './farming'
 import { Materials } from './Materials'
@@ -99,23 +100,22 @@ function FarmingSection({ farm }: { farm: Farming }) {
   const range = useRange()
   const name = useMaterialName()
   const { battery, stages, fights, uncounted } = farm
-  const days = {
-    min: Math.ceil(battery.min / batteryPerDay),
-    max: Math.ceil(battery.max / batteryPerDay),
-  }
+  const batteries = useEtherBatteries()
+  const days = recoveryDays(battery, batteries.charge)
   const weeks = Math.ceil(fights / weeklyFights)
   return (
     <section className="mt-6">
       <SectionHeading>{t('farming.title')}</SectionHeading>
       {battery.max > 0 && (
-        <p className="mt-2 mb-4">
+        <div className="mt-2 mb-4">
           <span className="block font-display text-5xl text-heading leading-none">
             {t('farming.days', { count: days.max, days: range(days) })}
           </span>
           <span className="mt-2 block text-muted-foreground">
             {t('farming.battery', { amount: range(battery) })}
           </span>
-        </p>
+          <EtherBatteryInput {...batteries} />
+        </div>
       )}
       <dl className="border-b">
         {allStageKeys.map((key) => {

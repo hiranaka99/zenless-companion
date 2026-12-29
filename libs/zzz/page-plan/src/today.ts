@@ -13,7 +13,13 @@ import type { PlanView } from './usePlans'
 
 export { AccountActions, ActionContext } from './AccountActions'
 export { type DiscStage, DiscStages, useDiscLocations } from './discLocations'
-export { batteryPerDay, remainingClaims, weeklyFights } from './farming'
+export { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
+export {
+  batteryPerDay,
+  remainingClaims,
+  sourceOf,
+  weeklyFights,
+} from './farming'
 export { materialIcon } from './materialIcon'
 export { useMaterialName, useNumberFormat } from './names'
 export { usePlans } from './usePlans'

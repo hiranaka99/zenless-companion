@@ -157,6 +157,9 @@
       "@zenless-companion/zzz/page-plan": [
         "./libs/zzz/page-plan/src/index.tsx"
       ],
+      "@zenless-companion/zzz/page-plan/batteries": [
+        "./libs/zzz/page-plan/src/batteries.ts"
+      ],
       "@zenless-companion/zzz/page-plan/today": [
         "./libs/zzz/page-plan/src/today.ts"
       ],

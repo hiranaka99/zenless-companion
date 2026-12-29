@@ -654,7 +654,7 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
     screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
   )
   search()
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
 })
 
 it('removes only the requested set rule from the message about no builds', async () => {
@@ -676,7 +676,7 @@ it('removes only the requested set rule from the message about no builds', async
   expect(settingRow('Sets').textContent).not.toContain('Chaotic Metal')
   expect(settingRow('Sets').textContent).toContain('2p Bloodwing Nocturne')
   fireEvent.click(optimizeButton())
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
 })
 
 it('reopens saved disc filters with only the chosen restrictions cleared', async () => {

@@ -106,7 +106,7 @@ const equippedTotal = () =>
     .querySelector('[data-slot="target-value"]')!.textContent
 
 const buildScore = () =>
-  screen.getByText(/^Build 1: Total DMG/).closest('p')!.textContent
+  screen.getByText(/^Best Result: Total DMG/).closest('p')!.textContent
 
 it('starts a list with the recommended target or a chosen hit, and keeps the shared settings', async () => {
   const { database } = setup()
@@ -272,13 +272,13 @@ it('has the same total in the tile, results and saved builds before and after eq
   const best = score(buildScore())
   expect(best).toBeTruthy()
 
-  click('Save build 1')
+  click('Save the best result')
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
   const from = await screen.findByText(/From a search:.*Total DMG/)
   expect(from.textContent).toContain(list.targetLabel)
 
   click(equipName(1))
-  await screen.findByText(/Equipped build 1 on Anby/)
+  await screen.findByText(/Equipped the best result on Anby/)
   // A hidden tab keeps its last values, so look at the tile on Setup itself.
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   await waitFor(() => expect(equippedTotal()).toBe(best))

@@ -8,11 +8,14 @@ import {
   ActionContext,
   batteryPerDay,
   dailyNeeds,
+  EtherBatteryInput,
   type FarmTask,
   farmToday,
   materialIcon,
   remainingClaims,
+  sourceOf,
   unpricedMaterials,
+  useEtherBatteries,
   useMaterialName,
   useNumberFormat,
   weeklyFights,
@@ -53,7 +56,7 @@ export function Farm({
       {children}
       {hasPlans && (
         <div className="min-w-0">
-          <Today account={account} now={now} fights={claims ?? weeklyFights} />
+          <Today account={account} now={now} />
           <Unpriced />
           <Hunts done={done} now={now} />
         </div>
@@ -88,14 +91,37 @@ function Unpriced() {
 }
 
 /** What to spend the Battery on today. */
-function Today({
+function Today({ account, now }: { account: AccountData; now: number }) {
+  const {
+    plans: { total },
+    claims,
+  } = useContext(ActionContext)!
+  const batteries = useEtherBatteries()
+  return (
+    <>
+      <Tasks
+        account={account}
+        now={now}
+        fights={claims ?? weeklyFights}
+        extraCharge={batteries.charge}
+      />
+      {total.some(({ id, missing }) => missing && sourceOf(id)) && (
+        <EtherBatteryInput {...batteries} />
+      )}
+    </>
+  )
+}
+
+function Tasks({
   account,
   now,
   fights,
+  extraCharge,
 }: {
   account: AccountData
   now: number
   fights: number
+  extraCharge: number
 }) {
   const { t, i18n } = useTranslation([
     'page_home',
@@ -110,7 +136,7 @@ function Today({
     actions,
   } = useContext(ActionContext)!
   const known = batteryToday(account, now)
-  const battery = known ?? batteryPerDay
+  const battery = (known ?? batteryPerDay) + extraCharge
   const { plans, tasks, next } = useMemo(() => {
     const plans = dailyNeeds(views, goals, actions)
     const tasks = farmToday(plans, battery, fights)
@@ -175,6 +201,15 @@ function Today({
 
   const usesBattery = tasks.some(({ stage }) => stage !== 'hunt')
   const estimate = usesBattery && known === undefined
+  const budget =
+    known !== undefined
+      ? t('facts.farmBattery', { battery: number(battery) })
+      : extraCharge
+        ? t('facts.farmDayWithBatteries', {
+            battery: number(battery),
+            perDay: batteryPerDay,
+          })
+        : t('facts.farmDay', { battery: batteryPerDay })
   const spend = tasks.reduce(
     (sum, task) => sum + (task.stage === 'hunt' ? 0 : task.batteryToday),
     0
@@ -199,8 +234,7 @@ function Today({
           />
         }
       >
-        {usesBattery &&
-          `${t(known === undefined ? 'facts.farmDay' : 'facts.farmBattery', { battery })} `}
+        {usesBattery && `${budget} `}
         {usesBattery &&
           known !== undefined &&
           `${t('daily.budget', { spend, battery })} `}

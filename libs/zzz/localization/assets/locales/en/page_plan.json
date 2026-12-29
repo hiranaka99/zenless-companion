@@ -364,6 +364,8 @@
   "farming": {
     "title": "To farm",
     "battery": "{{amount}} Battery Charge",
+    "include": "Ether Batteries to include",
+    "included": "{{owned}} owned · {{charge}} Battery Charge included",
     "days_one": "{{days}} day of recovery",
     "days_other": "{{days}} days of recovery",
     "range": "{{min}}–{{max}}",

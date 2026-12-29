@@ -207,7 +207,7 @@ function Intro() {
       <Hero
         text={
           <section>
-            {(hasPlans || goals.length > 0) && (
+            {(hasPlans || goals.length > 0 || account.items) && (
               <div className="mb-8">
                 <Facts account={account} />
               </div>

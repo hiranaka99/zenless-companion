@@ -86,7 +86,7 @@ it('falls back to the recommended target when several sources are active', async
 
   // The old list keeps its scores, but its target no longer exists
   expect(list().target).toBeUndefined()
-  const row = screen.getByRole('group', { name: 'Build 1' })
+  const row = screen.getByRole('group', { name: 'Best Result' })
   expect(row.textContent).toContain('Unknown metric 42')
   expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
   expect(row.textContent).not.toContain('Abloom')

@@ -89,7 +89,7 @@ it('leaves squad members’ gear out of the counts and outdates the results when
   const { setTeammate } = await openWithBillysGear()
   const start = optimizeButton()
   fireEvent.click(start)
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   expect(screen.queryByText(/previous search/i)).toBeNull()
 
   await setTeammate('Billy')
@@ -176,7 +176,7 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
     })
   const kept = () => settingText('Keep gear of')
   fireEvent.click(start)
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   act(() => {
     database.chars.getOrCreate('Nicole')
   })
@@ -568,12 +568,12 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
   expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
   fireEvent.click(optimizeButton())
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText(/previous search/i)).toBeNull()
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /\+[\d.]+% over your gear/
-  )
+  expect(
+    screen.getByRole('group', { name: 'Best Result' }).textContent
+  ).toMatch(/\+[\d.]+% over your gear/)
   act(() => {
     database.optConfigs.set(configId, { slot6: ['atk_'] })
   })

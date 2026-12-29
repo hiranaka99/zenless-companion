@@ -48,16 +48,16 @@ function setupComparison() {
 it('opens the formulas of both the generated and the equipped build', async () => {
   await renderOptimize(setupComparison())
   fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for build 1' })
+    screen.getByRole('button', { name: 'Compare stats for the best result' })
   )
   // The build's W-Engine isn't equipped, so its sheet is only imported now.
   fireEvent.click(
     await screen.findByRole('button', {
-      name: 'Full calculation sheet for build 1',
+      name: 'Full calculation sheet for the best result',
     })
   )
   const details = within(
-    screen.getByRole('region', { name: 'Build 1 details' })
+    screen.getByRole('region', { name: 'Best Result details' })
   )
   const open = (row: string) => {
     const help = details
@@ -98,6 +98,6 @@ it('opens the formulas of both the generated and the equipped build', async () =
   expect(hit.shown().textContent).toContain('Base DMG')
   hit.switchTo('Equipped build')
   expect(hit.shown().textContent).toBe('This build doesn’t have this value.')
-  hit.switchTo('Build 1')
+  hit.switchTo('Best Result')
   expect(hit.shown().textContent).toContain('Base DMG')
 })

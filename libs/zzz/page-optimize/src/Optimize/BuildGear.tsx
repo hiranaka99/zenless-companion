@@ -21,6 +21,7 @@ import {
 } from '@zenless-companion/zzz/ui/disc'
 import { wengineStatValues } from '@zenless-companion/zzz/ui/wengine'
 import { cn } from 'cn'
+import { ArrowLeftRightIcon, PlusIcon } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
 import { shortStat } from './format'
@@ -111,6 +112,9 @@ export function GearArt({
               'min-w-0 text-[0.8125rem] [overflow-wrap:anywhere] @3xl/builds:text-sm',
               detailed && 'relative rounded-lg border bg-card p-2.5',
               detailed &&
+                swap &&
+                'border-primary bg-primary/10 ring-1 ring-primary',
+              detailed &&
                 slot === 'wengine' &&
                 'col-span-full @5xl/builds:col-span-1 @max-5xl/builds:flex @max-5xl/builds:items-center @max-5xl/builds:gap-3'
             )}
@@ -138,13 +142,25 @@ export function GearArt({
               />
             )}
             {detailed && plan && item && (
-              <span className="absolute top-3 right-2 text-muted-foreground">
-                {t('searchSettings.level', { range: item.level })}
-              </span>
+              <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1">
+                {swap && (
+                  <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground text-xs">
+                    {swap.displaced ? (
+                      <ArrowLeftRightIcon aria-hidden className="size-3.5" />
+                    ) : (
+                      <PlusIcon aria-hidden className="size-3.5" />
+                    )}
+                    {t(swap.displaced ? 'results.swap' : 'results.new')}
+                  </span>
+                )}
+                <span className="text-muted-foreground">
+                  {t('searchSettings.level', { range: item.level })}
+                </span>
+              </div>
             )}
             <div
               className={cn(
-                detailed && slot === 'wengine' && '@max-5xl/builds:pr-12'
+                detailed && slot === 'wengine' && '@max-5xl/builds:pr-16'
               )}
             >
               <p className={cn('font-semibold', swap && 'text-primary')}>

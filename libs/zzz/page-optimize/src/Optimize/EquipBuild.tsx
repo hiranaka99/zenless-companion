@@ -1,4 +1,7 @@
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+} from '@zenless-companion/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
@@ -73,16 +76,21 @@ export function EquipConfirmation({
 export function useChangeTexts(plan: BuildEquipPlan | undefined) {
   const { t } = useTranslation('page_optimize')
   if (!plan) return { change: undefined, action: t('eq') }
-  const count = plan.slots.filter(({ incoming }) => isDisc(incoming)).length
+  const slots = plan.slots.flatMap(({ incoming }) =>
+    isDisc(incoming) ? [incoming.slotKey] : []
+  )
+  const count = slots.length
   const wengine = count < plan.slots.length
+  const allDiscs = count === allDiscSlotKeys.length
   return {
-    change: !plan.slots.length
-      ? t('results.noChanges')
-      : !wengine
-        ? t('results.discsChange', { count })
-        : count
-          ? t('results.wengineAndDiscsChange', { count })
-          : t('results.wengineChanges'),
+    change: !count
+      ? t(wengine ? 'results.wengineChanges' : 'results.noChanges')
+      : allDiscs
+        ? t(wengine ? 'results.allGearChanges' : 'results.allDiscsChange')
+        : t(wengine ? 'results.wengineAndDiscsChange' : 'results.discsChange', {
+            count,
+            slots,
+          }),
     action: !wengine
       ? t('results.equipDiscs', { count })
       : count

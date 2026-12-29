@@ -80,10 +80,6 @@ export function commitInventory({
   expected.set(db.dbMeta.toStorageKey(), JSON.stringify(db.dbMeta.get()))
   const old = typeof previous === 'object' ? previous : undefined
   const reviews = db.discReviews
-  if (!old)
-    staged.discReviews.baseline(
-      previous === 'unlinked' ? [] : reviews.get().rows
-    )
   const history = staged.discReviews.get()
   if (history !== reviews.get()) {
     const key = reviews.toStorageKey()

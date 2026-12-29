@@ -149,6 +149,8 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   expect(row.textContent).toContain('Upgraded')
   expect(row.textContent).toContain('Anby')
   expect(row.textContent).toContain('PEN')
+  expect(row.textContent).toContain('Locked in Inventory')
+  expect(row.textContent).not.toContain('Last reported in game')
   expect(
     screen.getByRole('button', { name: 'Try leveling', pressed: false })
   ).toBeTruthy()

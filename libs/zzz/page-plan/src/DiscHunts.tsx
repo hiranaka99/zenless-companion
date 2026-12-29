@@ -1,9 +1,10 @@
+import { type DiscStage, useDiscLocations } from '@zenless-companion/zzz/db-ui'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ActionContext } from './AccountActions'
-import { type DiscStage, useDiscLocations } from './discLocations'
+import { FarmingLink } from './FarmingLink'
 
 /** Only verified stages compete. A missing location still leaves a useful profile. */
 export function DiscHunts() {
@@ -20,7 +21,7 @@ export function DiscHunts() {
       {
         agent: goal.agent,
         priority: index + 1,
-        slot: disc.slotKey,
+        disc,
         locations,
         version,
         issue: issue && t(`discLocations.${issue}`, { set, version }),
@@ -44,14 +45,19 @@ export function DiscHunts() {
   const ranked = [...stages].sort(
     ([, a], [, b]) => a[0].priority - b[0].priority || b.length - a.length
   )
-  const profile = ({ agent, label, slot }: (typeof needs)[number]) => (
-    <Link
-      key={agent}
-      className="flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7"
-      to={`/plan?goal=${agent}&gear=replacement&slot=${slot}`}
-    >
-      {label}
-    </Link>
+  const profile = (
+    { agent, label, disc }: (typeof needs)[number],
+    stage?: DiscStage['id']
+  ) => (
+    <div key={agent} className="flex flex-wrap items-baseline gap-x-4">
+      <Link
+        className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7 pointer-coarse:min-h-11"
+        to={`/plan?goal=${agent}&gear=replacement&slot=${disc.slotKey}`}
+      >
+        {label}
+      </Link>
+      <FarmingLink agent={agent} disc={disc} stage={stage} />
+    </div>
   )
   return (
     <section
@@ -79,7 +85,7 @@ export function DiscHunts() {
               })}
             </span>
           </div>
-          {group.map(profile)}
+          {group.map((need) => profile(need, id))}
         </div>
       ))}
       {needs.map(

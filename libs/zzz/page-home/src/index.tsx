@@ -7,8 +7,17 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { memo, type ReactNode, useEffect, useMemo, useState } from 'react'
+import {
+  lazy,
+  memo,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import charNames_gen from '../../dm-localization/assets/locales/en/charNames_gen.json'
@@ -45,11 +54,43 @@ function FirstScreen({ children }: { children: ReactNode }) {
   )
 }
 
+const DiscDecisions = lazy(() =>
+  import('./DiscDecisions.js').then(({ DiscDecisions }) => ({
+    default: DiscDecisions,
+  }))
+)
+
+function PendingDiscs() {
+  const { t } = useTranslation('page_home')
+  const { database } = useDatabaseContext()
+  useEffect(() => database.discReviews.watch(), [database])
+  const pending = useDataEntryBase(database.discReviews, ({ rows }) =>
+    rows.some((row) => !row.decision)
+  )
+  useDataEntryBase(database.discFarming)
+  useDataEntryBase(database.optimizationGoals)
+  return pending && database.discFarming.watches.agents.length > 0 ? (
+    <Suspense
+      fallback={
+        <div role="status" className="mt-6 space-y-3 border-t py-3">
+          <span className="sr-only">{t('loadingDecisions')}</span>
+          <Skeleton className="h-5 w-1/2" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-12 w-full" />
+        </div>
+      }
+    >
+      <DiscDecisions key={database.dbIndex} />
+    </Suspense>
+  ) : null
+}
+
 function Hero({ text, children }: { text: ReactNode; children: ReactNode }) {
   return (
     <div className="relative isolate flex-1 overflow-hidden lg:min-h-[36rem]">
       <div className="relative z-10 px-4 pt-8 pb-10 md:px-8 lg:w-[42%] lg:pt-16">
         {text}
+        <PendingDiscs />
       </div>
       {children}
     </div>

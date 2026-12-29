@@ -87,6 +87,8 @@
     "squads_other": "{{count, number}} squads",
     "plans_one": "{{count, number}} plan",
     "plans_other": "{{count, number}} plans",
+    "watchedAgents_one": "{{count, number}} watched Agent",
+    "watchedAgents_other": "{{count, number}} watched Agents",
     "goals_one": "{{count, number}} goal",
     "goals_other": "{{count, number}} goals"
   },
@@ -213,6 +215,7 @@
     },
     "plannedSquads": "Saved squads",
     "plans": "Upgrade plans",
+    "watchedAgents": "Watched Agents",
     "dbSource": "Source:",
     "replaceDatabase": "Update database"
   }

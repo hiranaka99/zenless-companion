@@ -30,6 +30,32 @@ Use **Select discs** to compare candidates across Agents. Each Agent uses their 
 
 For discs with all substats known, the average and chance to improve include every remaining roll outcome. The calculation assumes equal chances for the existing substats. When a substat is missing, the app shows a range and assumes that missing substats appear before upgrades. **Both assumptions are unverified.** Unknown odds do not mean zero chance.
 
+### Farm for an Agent
+
+In **Gear → Discs → Farming**, choose **Watch an Agent** or select an active **Plan goal**. You can watch Agents you don’t own. Manual watches come first, followed by goals in Plan order. If both include the same Agent, the goal supplies the Target and Search filters.
+
+- **Guide filters** narrow the sets, slots and main stats you see. An example from Plan is one possible drop. Review still checks other drops against all watched Agents.
+- **Useful substats** compares one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
+- **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
+
+### Review drops and upgrades
+
+New and upgraded discs appear in **Review**. To add other copies, select them in **Inventory** and choose **Send to Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
+
+**Decisions stay in the current database.** Lock or discard the disc in the game yourself. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
+
+- In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
+- For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
+- **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present. Required and preferred substats both count toward the minimum useful starting lines. Unknown odds or starting lines cannot satisfy a minimum. Mark a **Future build** to record why you kept a disc.
+
+### Check combinations and leveling
+
+Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. Choose **Review settings → Automatic combination checks → Manual only** and save to start each check yourself. A timed-out search can miss better builds.
+
+For unfinished discs, the search can test maximum level when filters allow it. It selects the other discs and W-Engine for the best eligible roll, then holds that gear fixed across the estimates. The roll assumptions under **Compare owned discs** also apply here. A best case alone cannot establish the chance of an improvement.
+
+**Try in Optimize** previews the selected copy at its current level or, for a maximum-level preview, its best eligible roll. The gear list shows current inventory stats. The preview leaves equipment, saved setup and Search results unchanged. When comparing levels, check for changes to the Target, gear or filters before attributing a score change to a roll.
+
 ## Squads and Endgame
 
 Save a named squad with its Agents and optional Bangboo. Sending a squad to Optimize replaces the selected Agent’s squad and keeps their target and enemy. The Bangboo picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.

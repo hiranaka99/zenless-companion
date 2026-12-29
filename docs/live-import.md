@@ -35,3 +35,25 @@ The test opens the build on two loopback origins with separate browser storage. 
 The test checks shared account links, local flags and disabled controls across two tabs. It switches slots from standby, closes the active tab and delivers an update before the new snapshot. Downloads must still show the previous inventory. It also checks handover after a reload, independent approval on the second site, rejection of an invalid update and manual upload after turning off Live Import.
 
 For the pending-dialog and backup races, run `node ../../node_modules/vitest/vitest.mjs run liveImport.spec.tsx databases.spec.ts optimizeEquip.spec.tsx` from `apps/zzz-frontend`. These checks include confirmations before the browser delivers a storage event and idle and page-exit backup writes.
+
+# Checking a real farming session
+
+**[Issue #99](https://github.com/hiranaka99/zenless-companion/issues/99) remains open.** No Windows game session was available. The versions used together, connection state and every observation below are unverified.
+
+The [Fetcher v1 contract](https://github.com/hiranaka99/ZZZ-Fetcher/blob/3c3fb79d30716e7f4408cf49a3220b0399fd3240/docs/live-import-contract.md#4-item-schemas-stable-ids-unknown-flags-and-zod-compatibility) identifies individual copies and treats an omitted lock as unknown. It gives no reward-screen deadline. **Live Import connected** means Zenless Companion has accepted inventory for this database. Use the Farming guide if a drop hasn't arrived.
+
+From `apps/zzz-frontend`, run `node ../../node_modules/vitest/vitest.mjs run --maxWorkers=1 discReviewLive.spec.tsx discDecisions.spec.tsx discFarming.spec.tsx`. Synthetic updates check the baseline, copy tracking, last reported marks, reopening after an upgrade and replay on reconnect. These tests can't establish when the game sends changes or when Fetcher captures them.
+
+## Windows checklist
+
+Use a Zenless Companion build that includes Farming and Review. To test an unreleased change, follow the [development setup](../README.md#development-server) on the Windows PC using the branch under test. Open [the local site](http://localhost:4200/#/settings) in the same browser profile throughout the session.
+
+Record only the game version, Fetcher version, Zenless Companion version or commit, connection states and observations below. Use relative times and anonymous labels such as **disc A**. Omit identifiers, account details, screenshots, logs and exports.
+
+1. **Baseline.** Use one tab and an empty database in a separate browser profile. Start [Fetcher Live Import](https://github.com/hiranaka99/ZZZ-Fetcher/blob/3c3fb79d30716e7f4408cf49a3220b0399fd3240/README.md#live-import-optional) before login. Link the verified inventory in Settings. Check that the tab is live, Inventory has gear and Review has no new drops.
+2. **Drop.** In **Drive Discs → Farming**, watch one Agent. Add a keep rule for the chosen stage's sets, all slots and no stat or chance requirements. Keep the guide visible during a run. Record when a matching drop first appears (on the reward screen, after leaving, on a later refresh or never observed) and when advice settles. Compare set, slot, rank, level and stats locally. Check for **Lock**, the watched Agent and the matched rule on that copy. If copies are indistinguishable, leave identity unverified.
+3. **Lock and unlock.** Choose **Try leveling** locally on an unfinished, unlocked drop. Check that this leaves its game mark alone. Lock it in the game, then unlock it, checking each report separately before continuing. Record the delay or missing update for each. Look for **Locked** then **Unlocked** on that copy alone. Its local decision should remain selected.
+4. **Enhance.** When ready to spend materials, enhance that copy in the game. Record when its level and stats update. Check that the same review reopens as **Upgraded** with fresh advice.
+5. **Reconnect.** Mark it **Reviewed**, then reload the tab with capture running. Record time to reconnect and whether the same decision and marks return. A browser reconnect cannot recover missing game data. Record any fresh game login separately.
+
+For each step note any false confirmation, duplicate, wrong copy or unexpected reopening. Keep sign-off open for missing observations.

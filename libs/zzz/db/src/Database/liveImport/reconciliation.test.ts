@@ -12,7 +12,7 @@ import {
 } from '../index'
 import { deleteData, replaceWith } from '../slotCopy'
 import { previewZOOD } from '../upload'
-import { stopClock } from '../uploadTestUtils'
+import { stopClock, upload } from '../uploadTestUtils'
 
 import { loadLiveImport } from './storage'
 
@@ -1539,7 +1539,12 @@ it('does not remove a different W-Engine installed with the same local ID by a m
 
 it('retires the old equipment identity when a later live addition reuses a removed local ID', () => {
   const { db, choices, second } = setup()
-  approve(db, choices)
+  approve(db, choices, {
+    ...snapshot,
+    discs: [{ ...disc, lock: true, trash: false }, snapshot.discs[1]],
+  })
+  db.discReviews.select([second.discId])
+  db.discReviews.decide(second.discId, 'reviewed')
   const oldDisc = db.discs.identity(second.discId)
   const oldEngine = db.wengines.identity(second.wengineId)
   expect(
@@ -1560,6 +1565,11 @@ it('retires the old equipment identity when a later live addition reuses a remov
   ).toBe('applied')
   expect(db.discs.get(second.discId)).toBeDefined()
   expect(db.wengines.get(second.wengineId)).toBeDefined()
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+  expect(db.discReviews.get().rows).toMatchObject([
+    { id: second.discId, source: 'new' },
+  ])
+  expect(db.discReviews.get().rows[0].decision).toBeUndefined()
   expect(db.discs.identity(second.discId)).not.toBe(oldDisc)
   expect(db.wengines.identity(second.wengineId)).not.toBe(oldEngine)
 })
@@ -1641,4 +1651,269 @@ it('does not repurpose missing linked positions after a partial slot restore', (
   const before = restored.exportZOOD()
   expect(restored.liveImport.apply(next)).toBe('stale')
   expect(restored.exportZOOD()).toEqual(before)
+})
+
+it('keeps reviews in the Pre-sync backup and starts a fresh baseline when switching accounts', async () => {
+  const { db, first } = setup()
+  db.discReviews.select([first.discId])
+  db.discReviews.decide(first.discId, 'keep')
+  const baseline = {
+    ...snapshot,
+    discs: [...snapshot.discs, { ...disc, id: 'disc:105' }],
+  }
+  await approveMirror(db, baseline)
+  const backup = JSON.parse(db.liveImport.backupJSON()!)
+  const restored = previewZOOD(
+    new ZzzDatabase(2, new SandboxStorage()),
+    backup,
+    false,
+    false
+  ).importedDatabase
+  expect(restored.discReviews.get().rows).toMatchObject([
+    { id: first.discId, decision: 'keep' },
+  ])
+  expect(db.discReviews.get().rows.some((row) => row.source === 'new')).toBe(
+    false
+  )
+  const addition = {
+    ...baseline,
+    seq: 2,
+    discs: [...baseline.discs, { ...disc, id: 'disc:106' }],
+  }
+  expect(db.liveImport.apply(addition)).toBe('applied')
+  const reloaded = new ZzzDatabase(1, db.storage)
+  const added = reloaded.discReviews
+    .get()
+    .rows.filter((row) => row.source === 'new')
+  expect(added).toHaveLength(1)
+  expect(reloaded.liveImport.gameId(added[0].id)).toBe('disc:106')
+  reloaded.discReviews.decide(added[0].id, 'later')
+  reloaded.liveImport.unlink()
+  await approveMirror(reloaded, {
+    ...addition,
+    account: { ...snapshot.account, id: 'America:10000002', uid: 10000002 },
+  })
+  expect(reloaded.discReviews.get().rows).toEqual([])
+})
+
+it('records only accepted game marks even when every flag matches local inventory', () => {
+  const { db, choices, first, second } = setup()
+  const baseline = {
+    ...snapshot,
+    discs: [disc, { ...snapshot.discs[1], lock: true }],
+  }
+  approve(db, choices, baseline)
+  expect(db.discReviews.get().rows).toEqual([])
+  expect(db.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+  db.discReviews.select([first.discId, second.discId])
+  db.discReviews.decide(second.discId, 'keep')
+  const rows = db.discReviews.get().rows
+  const change = validatedDelta.parse({
+    ...delta,
+    discs: { upsert: [{ ...disc, lock: false, trash: true }] },
+  })
+  const write = db.storage.set.bind(db.storage)
+  const writes = vi
+    .spyOn(db.storage, 'set')
+    .mockImplementation((key, value) => {
+      if (key === 'zzz_liveImport') throw Error('full')
+      write(key, value)
+    })
+  expect(db.liveImport.applyDelta(change)).toBe('failed')
+  for (const current of [db, new ZzzDatabase(1, db.storage)])
+    expect(current.discReviews.liveFlags(second.discId)).toBeUndefined()
+  writes.mockRestore()
+  expect(db.liveImport.applyDelta(change)).toBe('applied')
+  const current = new ZzzDatabase(1, db.storage)
+  expect(current.liveImport.apply({ ...snapshot, seq: 3 })).toBe('applied')
+  expect(current.discReviews.liveFlags(second.discId)).toEqual({
+    lock: false,
+    trash: true,
+  })
+  expect(current.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  expect(current.discReviews.get().rows).toEqual(rows)
+})
+
+it('ignores inactive slots, foreign accounts and consumed marks when catching up', () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices)
+  const incoming = {
+    ...snapshot,
+    seq: 2,
+    discs: snapshot.discs.map((item) => ({ ...item, lock: true })),
+  }
+  db.storage.setDBIndex(2)
+  expect(db.liveImport.apply(incoming)).toBe('stale')
+  db.storage.setDBIndex(1)
+  expect(
+    db.liveImport.apply({
+      ...incoming,
+      account: { ...snapshot.account, region: 'Asia', id: 'Asia:10000001' },
+    })
+  ).toBe('mismatch')
+  expect(db.liveImport.apply({ ...incoming, seq: 1 })).toBe('duplicate')
+  expect(db.discReviews.liveFlags(first.discId)).toBeUndefined()
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+
+  const received = new Map([
+    ['disc:103', 1],
+    ['disc:104', 2],
+  ])
+  expect(db.liveImport.apply(incoming, undefined, received)).toBe('applied')
+  expect(db.discReviews.liveFlags(first.discId)?.lock).toBe(true)
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+  expect(db.discReviews.get().rows).toEqual([])
+  db.liveImport.unlink()
+  expect(db.discReviews.liveFlags(first.discId)).toBeUndefined()
+})
+
+it('keeps verified locks separate from file defaults until copy identity is lost', async () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices, {
+    ...snapshot,
+    discs: [disc, { ...snapshot.discs[1], lock: true }],
+  })
+  const file = {
+    ...db.exportZOOD(),
+    source: 'ZZZ-Fetcher',
+    discs: db.discs.values.map((copy) => ({
+      ...db.discs.deCache(copy),
+      lock: false,
+      trash: false,
+    })),
+  }
+  const { importedDatabase: uploaded } = previewZOOD(db, file, false, false)
+  expect(await replaceWith(db, uploaded)).toBe(true)
+  expect(uploaded.discs.get(first.discId)?.lock).toBe(false)
+  expect(uploaded.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  expect(uploaded.discReviews.liveFlags(second.discId)).toBeUndefined()
+  const backup = uploaded.exportZOOD()
+  const { importedDatabase: restored } = previewZOOD(
+    uploaded,
+    backup,
+    false,
+    false
+  )
+  expect(restored.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  const { importedDatabase: reduced } = previewZOOD(
+    uploaded,
+    { ...file, discs: [file.discs[0]] },
+    false,
+    false
+  )
+  expect(await replaceWith(uploaded, reduced)).toBe(true)
+  const current = new ZzzDatabase(1, reduced.storage)
+  const [id] = current.discs.keys
+  expect(current.discReviews.get().rows).toMatchObject([
+    { id, source: 'ambiguous' },
+  ])
+  expect(current.liveImport.gameId(id)).toBeUndefined()
+  expect(current.discReviews.liveFlags(id)).toBeUndefined()
+  const reconnect = { ...snapshot, runId: 'run-2', discs: [snapshot.discs[1]] }
+  expect(current.liveImport.apply(reconnect)).toBe('applied')
+  expect(current.discs.keys).toEqual([id])
+  expect(current.liveImport.gameId(id)).toBe(snapshot.discs[1].id)
+  expect(current.discReviews.liveFlags(id)).toBeUndefined()
+  expect(current.discReviews.get().rows).toMatchObject([
+    { id, source: 'ambiguous' },
+  ])
+  expect(current.liveImport.apply(reconnect)).toBe('duplicate')
+})
+
+it('reconciles an older ownerless upload in a mirror without inferring the wearer or a drop', async () => {
+  const { db } = setup()
+  await approveMirror(db, {
+    ...snapshot,
+    discs: [{ ...disc, location: 'Anby', lock: true }, snapshot.discs[1]],
+  })
+  const { id: _, ...ownerless } = disc
+  const { importedDatabase } = previewZOOD(
+    db,
+    upload({ discs: [ownerless] }, 'Scanner'),
+    false,
+    false
+  )
+  expect(await replaceWith(db, importedDatabase)).toBe(true)
+  const current = new ZzzDatabase(1, importedDatabase.storage)
+  const [id] = current.discs.keys
+  expect(current.discs.get(id)?.location).toBe('')
+  expect(current.chars.get('Anby')?.equippedDiscs[6]).toBeFalsy()
+  expect(current.liveImport.apply({ ...snapshot, seq: 2, discs: [disc] })).toBe(
+    'applied'
+  )
+  expect(current.discs.keys).toEqual([id])
+  expect(current.discReviews.get().rows).toMatchObject([
+    { id, source: 'ambiguous' },
+  ])
+  expect(current.discReviews.liveFlags(id)).toBeUndefined()
+})
+
+it('repairs just the lost game link on a same-sequence reconnect without replaying its lock', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  const known = { ...snapshot, discs: [{ ...disc, lock: true }] }
+  approve(db, 'auto', known)
+  const copy = db.discs.values[0]
+  db.discs.new(db.discs.deCache(copy))
+  const { importedDatabase } = previewZOOD(
+    db,
+    upload(
+      {
+        discs: [{ ...db.discs.deCache(copy), lock: false }],
+      },
+      'ZZZ-Fetcher'
+    ),
+    false,
+    false
+  )
+  expect(await replaceWith(db, importedDatabase)).toBe(true)
+  const current = new ZzzDatabase(1, importedDatabase.storage)
+  const [id] = current.discs.keys
+  expect(current.liveImport.gameId(id)).toBeUndefined()
+  expect(current.liveImport.apply(known)).toBe('applied')
+  const reloaded = new ZzzDatabase(1, current.storage)
+  expect(reloaded.liveImport.gameId(id)).toBe(disc.id)
+  expect(reloaded.discReviews.liveFlags(id)).toBeUndefined()
+  expect(reloaded.discs.get(id)?.lock).toBe(false)
+  expect(reloaded.liveImport.apply(known)).toBe('duplicate')
+})
+
+it('reopens only the enhanced live copy and preserves its lock across review and reload', () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices, {
+    ...snapshot,
+    discs: [{ ...disc, lock: true }, snapshot.discs[1]],
+  })
+  db.discReviews.select([first.discId, second.discId])
+  for (const id of [first.discId, second.discId])
+    db.discReviews.decide(id, 'reviewed')
+  const link = db.discReviews.copyKey(db.discReviews.get().rows[1])
+  function enhancement(seq: number, level: number) {
+    return {
+      ...snapshot,
+      seq,
+      discs: [
+        {
+          ...disc,
+          level,
+          substats: [...disc.substats, { key: 'pen', upgrades: level / 3 }],
+        },
+        snapshot.discs[1],
+      ],
+    }
+  }
+  expect(db.liveImport.apply(enhancement(2, 3))).toBe('applied')
+  db.discReviews.decide(second.discId, 'keep')
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.liveImport.apply(enhancement(3, 6))).toBe('applied')
+  const [changed, untouched] = reloaded.discReviews.get().rows
+  expect(changed).toMatchObject({
+    id: second.discId,
+    source: 'upgraded',
+    preceding: { level: 3 },
+  })
+  expect(changed.decision).toBeUndefined()
+  expect(reloaded.discReviews.copyKey(changed)).toBe(link)
+  expect(reloaded.discReviews.liveFlags(second.discId)?.lock).toBe(true)
+  expect(untouched).toMatchObject({ id: first.discId, decision: 'reviewed' })
 })

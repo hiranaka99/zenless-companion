@@ -6,6 +6,7 @@
     "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget."
   },
   "title": "Account",
+  "loadingDecisions": "Loading Drive Disc decisions…",
   "facts": {
     "title": "What to do next",
     "farm": "Farm for <b>{{name}}</b> today",

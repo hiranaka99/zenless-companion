@@ -7,13 +7,14 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
+  useDiscLocations,
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { DiscComparison, substatName } from './DiscComparison'
-import { useDiscLocations } from './discLocations'
+import { FarmingLink } from './FarmingLink'
 import { analysisAction } from './goalAnalysis'
 import type { ReplacementExample } from './replacement'
 import { useGoalMetric } from './useGoalMetric'
@@ -142,10 +143,12 @@ function Profile({
                 stage: t(`discLocations.stages.${id}`),
                 set,
                 version,
-              })}
+              })}{' '}
+              <FarmingLink agent={goal.agent} disc={disc} stage={id} />
             </p>
           ))}
           {issue && <p>{t(`discLocations.${issue}`, { set, version })}</p>}
+          {!locations.length && <FarmingLink agent={goal.agent} disc={disc} />}
         </div>
       </div>
       <Pieces discs={companions} wengine={wengine}>

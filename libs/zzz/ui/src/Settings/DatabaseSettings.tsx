@@ -125,10 +125,9 @@ function useActiveSummary(): SlotSummary {
   const { pulls } = useDataEntryBase(database.pullHistory)
   const numSquads = useDataManagerSize(database.namedSquads)
   const { plans } = useDataEntryBase(database.plans)
-  const numGoals = useDataEntryBase(
-    database.optimizationGoals,
-    () => database.optimizationGoals.size
-  )
+  useDataEntryBase(database.discFarming)
+  useDataEntryBase(database.optimizationGoals)
+  const numGoals = database.optimizationGoals.size
   return {
     name,
     lastEdit,
@@ -140,6 +139,7 @@ function useActiveSummary(): SlotSummary {
     numPulls: pulls.length,
     numSquads,
     numPlans: plans.length,
+    numWatchedAgents: database.discFarming.watches.agents.length,
     numGoals,
     accountId,
   }

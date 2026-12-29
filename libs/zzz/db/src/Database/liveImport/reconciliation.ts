@@ -171,7 +171,8 @@ function prepareMatches(
   db: ZzzDatabase,
   snapshot: Inventory,
   reassignment: boolean,
-  automatic: boolean
+  automatic: boolean,
+  localDiscs = db.discs.values
 ) {
   const exact = new Set<string>()
   const protectedIds = new Set<string>()
@@ -187,7 +188,7 @@ function prepareMatches(
     engines.get(engine.key)!.push(engine.id)
   }
   const groups = new Map<string, { local: ICachedDisc; mask: number }[]>()
-  for (const local of db.discs.values) {
+  for (const local of localDiscs) {
     if (local.lock || local.trash) protectedIds.add(local.id)
     const key = `${discGroup(local)}:${initial(local)}`
     if (!groups.has(key)) groups.set(key, [])
@@ -305,6 +306,39 @@ function matchedIds(plan: Pick<LiveImportPreview, 'discs' | 'wengines'>) {
   for (const { id, decision } of [...plan.discs, ...plan.wengines])
     if (decision.kind === 'match') ids[id] = decision.localId
   return ids
+}
+
+// A file can lose the game IDs of an entire group. Reuse first-link
+// matching only for those storage slots. If copies still compete, no
+// local decision can follow the arbitrarily allocated storage ID.
+function relinkDiscs(
+  db: ZzzDatabase,
+  data: Inventory,
+  prior: Record<string, string>,
+  uncertain: Set<string>
+) {
+  const locals = db.discReviews.get().rows.flatMap(({ id, source }) => {
+    const disc = db.discs.get(id)
+    return source === 'ambiguous' && disc && !db.liveImport.gameId(id)
+      ? [disc]
+      : []
+  })
+  if (!locals.length) return false
+  const remaining = {
+    ...data,
+    discs: data.discs.filter(({ id }) => !prior[id]),
+    wengines: [],
+  }
+  const plan = prepareMatches(db, remaining, false, true, locals)({})!
+  const claimed = new Set<string>()
+  for (const { candidates } of plan.discs) {
+    for (const id of candidates) {
+      if (candidates.length > 1 || claimed.has(id)) uncertain.add(id)
+      claimed.add(id)
+    }
+  }
+  Object.assign(prior, matchedIds(plan))
+  return claimed.size > 0
 }
 
 // Use the same positions for review and for detaching displaced equipment.
@@ -602,6 +636,7 @@ export class Reconciliation {
       return ids
     })
     if (!ids) return 'invalid'
+    staged.discReviews.recordLiveFlags(rows.discs, ids)
     const next = { ...link, seq: changes.seq }
     return commitInventory({
       db,
@@ -702,6 +737,9 @@ export class Reconciliation {
       if (!pending.current(input, data)) return 'stale'
       prior = matchedIds(review)
     }
+    const uncertain = new Set<string>()
+    const relinked =
+      link && removals.length && relinkDiscs(db, data, prior, uncertain)
     const replaced = takeReplaced(db, data, prior)
     // The same sequence can't bring new gear.
     if (replay && replaced.length) return 'stale'
@@ -713,6 +751,10 @@ export class Reconciliation {
     if (!ids) return 'invalid'
     if (replay && link && Object.keys(prior).some((id) => !ids[id]))
       return 'stale'
+    if (!link)
+      staged.discReviews.baseline(unlinked ? [] : db.discReviews.get().rows)
+    staged.discReviews.reviewAmbiguous(uncertain)
+    staged.discReviews.recordLiveFlags(data.discs, ids, consumed)
     const { runId, captureSession, seq } = data
     const next = {
       slot: db.dbIndex,
@@ -730,7 +772,8 @@ export class Reconciliation {
       previous: link ?? unlinked,
       removals,
       link: next,
-      replay,
+      // Even if all gear is unchanged, a repaired mapping needs a commit.
+      replay: replay && !relinked,
       backup,
       publish: () => publish(next),
     })

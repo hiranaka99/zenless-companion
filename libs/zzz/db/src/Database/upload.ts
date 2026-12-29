@@ -26,6 +26,7 @@ import {
 import {
   discGroup,
   discKey,
+  discProgression,
   matches,
   statMask,
 } from './DataManagers/discMatching'
@@ -324,7 +325,10 @@ function prepareDiscImport(
       result.discs.invalidReasons = invalidReasons
       for (const id of rejectedIds) result.rejectedIds.discs.add(id)
     }
+    if (target.size) target.database.discReviews.completeLoad()
     mergeDiscs(target, valid, hasEquipment, native, result)
+    if (valid.length || (Array.isArray(rows) && !rows.length))
+      target.database.discReviews.completeLoad()
   }
 }
 
@@ -340,15 +344,18 @@ function mergeDiscs(
     counts.beforeMerge = counts.notInImport = discs.size
     return
   }
-  const matches = result.ignoreDups
-    ? new Map<UploadedDisc, ICachedDisc>()
-    : matchDiscUpload(discs, valid, hasEquipment, result.keepNotInImport)
+  const matches =
+    result.ignoreDups || result.accountData?.otherAccount
+      ? new Map<UploadedDisc, ICachedDisc>()
+      : matchDiscUpload(discs, valid, hasEquipment, result.keepNotInImport)
+  const uncertain = ambiguousCopies(discs, valid, matches, result)
   const importId = prepareGearIds(discs, valid, matches.values(), result)
   const now = Date.now()
   for (const row of valid) {
     const { gear: disc, hasLock, hasTrash } = row
     const match = matches.get(row)
     const id = importId(row, match)
+    if (uncertain.rows.has(row)) uncertain.ids.add(id)
     if (!match) {
       discs.saveImported(id, native ? disc : { ...disc, addedDate: now })
       continue
@@ -359,7 +366,10 @@ function mergeDiscs(
     const merged = {
       ...disc,
       substats: mergedSubstats(disc, match),
-      location: hasEquipment ? disc.location : match.location,
+      location:
+        hasEquipment || uncertain.rows.has(row)
+          ? disc.location
+          : match.location,
       lock: hasLock ? disc.lock : match.lock,
       trash: hasTrash ? disc.trash : match.trash,
       addedDate: match.addedDate ?? disc.addedDate,
@@ -383,6 +393,84 @@ function mergeDiscs(
       discs.set(id, { location: '' })
     discs.saveImported(id, merged)
   }
+  for (const id of uncertain.ids) discs.database.liveImport.forget(id)
+  discs.database.discReviews.reviewAmbiguous(uncertain.ids)
+}
+
+// Inventory matching can choose an ID for storage even when the file can't
+// say which identical copy changed. Keep decisions if the whole group remains,
+// including when more identical copies arrive. Reserve native IDs first.
+function ambiguousCopies(
+  discs: DiscDataManager,
+  valid: UploadedDisc[],
+  matches: Map<UploadedDisc, ICachedDisc>,
+  result: ImportResult
+) {
+  const ids = new Set<string>()
+  const rows = new Set<UploadedDisc>()
+  if (!matches.size) return { ids, rows }
+  const byId = new Map(Array.from(matches, ([row, copy]) => [copy.id, row]))
+  const groups = new Map<string, ICachedDisc[]>()
+  const available = new Set<string>()
+  for (const copy of discs.values) {
+    const row = byId.get(copy.id)
+    if (row?.id === copy.id) continue
+    if (row?.gear.level !== copy.level) available.add(copy.id)
+    const key = discProgression(copy)
+    const group = groups.get(key)
+    if (group) group.push(copy)
+    else groups.set(key, [copy])
+  }
+  for (const copies of groups.values()) {
+    if (copies.length < 2) continue
+    const changed = copies.some(({ id, level }) => {
+      const row = byId.get(id)
+      return row ? row.gear.level !== level : !result.keepNotInImport
+    })
+    if (!changed) continue
+    const survivors = copies.filter(
+      ({ id }) => byId.has(id) || result.keepNotInImport
+    )
+    for (const { id } of survivors) {
+      ids.add(id)
+      // A file without equipment cannot identify even a single wearer
+      // once an identical spare disappears or either copy changes.
+      const row = byId.get(id)
+      if (row) rows.add(row)
+    }
+  }
+
+  // After reserving unchanged copies, an upgrade can still match different
+  // originals, or several rows can compete for the same original. In either
+  // case the file order must not decide who wears an upgraded disc.
+  const claims = new Map<string, UploadedDisc>()
+  for (const row of valid) {
+    const copy = matches.get(row)
+    if (copy && !available.has(copy.id)) continue
+    const bucket = discs.buckets.get(discGroup(row.gear))
+    if (!bucket) continue
+    const { upgraded } = discs.groupMatches(
+      row.gear,
+      bucket,
+      available,
+      'upgraded'
+    )
+    if (
+      upgraded.length > 1 &&
+      upgraded.some((disc) => discStatsChanged(disc, upgraded[0]))
+    ) {
+      rows.add(row)
+      if (result.keepNotInImport) for (const disc of upgraded) ids.add(disc.id)
+    }
+    for (const disc of upgraded) {
+      const prior = claims.get(disc.id)
+      if (prior) {
+        rows.add(prior)
+        rows.add(row)
+      } else claims.set(disc.id, row)
+    }
+  }
+  return { ids, rows }
 }
 
 /** The stored copy that each disc updates. Each copy is used once. */
@@ -409,7 +497,10 @@ function matchDiscUpload(
     const mask = bucketOf(row)?.ids.get(id)?.mask
     if (mask === undefined) return undefined
     const copy = discs.get(id)!
-    return matches(row.gear, copy, statMask(row.gear), mask) ? copy : undefined
+    return matches(row.gear, copy, statMask(row.gear), mask) ||
+      discProgression(row.gear) === discProgression(copy)
+      ? copy
+      : undefined
   }
   /** What the Agent of the row wears, if the row can still be the same disc. */
   const worn = (row: UploadedDisc) =>
@@ -424,7 +515,7 @@ function matchDiscUpload(
       pending,
       discs.values.filter(({ id }) => unmatched.has(id)),
       ranks,
-      discKey,
+      discProgression,
       take
     )
 
@@ -536,6 +627,11 @@ function applyImport(
     db.dbMeta.batchEdits(() => {
       // Each manager needs its place in this sequence, also a new one:
       // Agents, then gear, then the squads that refer to both.
+      result.accountData = prepared
+        ? prepared.account(db)
+        : db.accountData.receive(zood['accountData'])
+      if (result.accountData?.changed) db.dbMeta.markEdited()
+      if (result.accountData?.otherAccount) db.liveImport.unlink()
       importCharacters(db.chars, zood, result)
       if (prepared) prepared.merge(db.discs, result)
       else
@@ -544,14 +640,14 @@ function applyImport(
           zood.discs,
           zood.source === zzzSource
         )(db.discs, result)
+      if (result.accountData?.otherAccount) db.discReviews.baseline([])
+      if (source === zzzSource)
+        db.discReviews.receive(zood['discReviews'], result)
       importWengines(db.wengines, zood, result)
       importSquads(db, zood, result)
       importNamedSquads(db, zood)
-      result.accountData = prepared
-        ? prepared.account(db)
-        : db.accountData.receive(zood['accountData'])
-      if (result.accountData?.changed) db.dbMeta.markEdited()
       db.plans.receive(zood['plans'], keepNotInImport)
+      db.discFarming.receive(zood['discFarming'], keepNotInImport)
       db.optimizationGoals.receive(zood['optimizationGoals'], keepNotInImport)
       db.dataEntries.forEach((de) => de.importZOOD(zood))
     })

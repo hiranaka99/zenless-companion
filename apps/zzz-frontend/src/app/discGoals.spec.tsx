@@ -1,0 +1,329 @@
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import {
+  goalSetup,
+  hitGoalSetup,
+  initialOptConfig,
+  type OptimizationGoal,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { vi } from 'vitest'
+import { i18n, renderPage } from './characterTestUtils'
+import { addDisc } from './gearTestUtils'
+
+function goal(
+  db: ZzzDatabase,
+  agent: OptimizationGoal['agent']
+): OptimizationGoal {
+  return {
+    ...hitGoalSetup(db, agent, { sheet: 'stat', name: 'pen', dim: 'final' }),
+    filters: { ...initialOptConfig(), allowRainbow: true },
+    minimum: 1,
+  }
+}
+
+it('follows Plan priority once per Agent and restores automatic watches independently of manual watches', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.optimizationGoals.put(goal(db, 'Billy'))
+  db.optimizationGoals.put(goal(db, 'Ellen'))
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource(
+    'en',
+    'disc',
+    'goalWatch.toggle',
+    'Include {{name}} from Plan'
+  )
+  renderPage(db, {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+    translations,
+  })
+  const toggle = () =>
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Include Ellen from Plan',
+    })
+  await screen.findByRole('region', { name: 'Billy' })
+  expect(toggle().checked).toBe(true)
+  act(() => {
+    // Shared in-game recommendations, see discAdvice.spec.tsx.
+    addDisc(db, '4', {
+      setKey: 'WoodpeckerElectro',
+      mainStatKey: 'crit_dmg_',
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+      ],
+    })
+  })
+  const row = screen.getByRole('article')
+  expect(row.textContent).toMatch(/Future potential.*Billy.*Also fits Ellen/)
+  act(() => {
+    db.optimizationGoals.move('Ellen', 0)
+  })
+  expect(row.textContent).toMatch(/Future potential.*Ellen.*Also fits Billy/)
+  fireEvent.click(toggle())
+  expect(row.textContent).not.toContain('Ellen')
+  expect(screen.queryByRole('region', { name: 'Ellen' })).toBeNull()
+  act(() => {
+    db.optimizationGoals.archive('Ellen')
+  })
+  act(() => {
+    db.optimizationGoals.restore(db.optimizationGoals.get().archived[0])
+  })
+  expect(toggle().checked).toBe(false)
+  fireEvent.click(toggle())
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Also watch Ellen manually' })
+  )
+  expect(screen.getAllByRole('region', { name: 'Ellen' })).toHaveLength(1)
+  expect(row.textContent).not.toContain('Also fits Ellen')
+  act(() => {
+    db.optimizationGoals.archive('Ellen')
+  })
+  expect(row.textContent).toMatch(/Future potential.*Ellen.*Also fits Billy/)
+  act(() => {
+    db.optimizationGoals.restore(db.optimizationGoals.get().archived[0])
+  })
+  fireEvent.click(toggle())
+  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+  expect(screen.getByRole('article').textContent).toMatch(
+    /Future potential.*Ellen.*Also fits Billy/
+  )
+  expect(db.discFarming.get().manual).toEqual(['Ellen'])
+})
+
+it('separates a reached minimum from improvement and drops a late result when the goal changes', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.chars.getOrCreate('Ellen')
+  const equipped = addDisc(db, '1', { location: 'Ellen' })
+  const saved = goal(db, 'Ellen')
+  db.optimizationGoals.put(saved)
+  db.discFarming.set({ manual: ['Ellen'] })
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource(
+    'en',
+    'disc',
+    'goalWatch.chance',
+    'Goal odds {{chance}}'
+  )
+  renderPage(db, {
+    route: '/discs?view=review',
+    element: <PageDiscs />,
+    translations,
+  })
+  await screen.findByText(/No discs to review/)
+  act(() => {
+    // Same one-roll fixture as discAdvice.spec.tsx, with a threshold below today's PEN.
+    addDisc(db, '1', {
+      level: 12,
+      substats: [
+        { key: 'atk', upgrades: 2 },
+        { key: 'atk_', upgrades: 2 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'crit_', upgrades: 3 },
+      ],
+    })
+  })
+  const row = screen.getByRole('article')
+  await within(row).findByText(/Equipped .*Swap now/)
+  expect(row.textContent).toMatch(
+    /25% chance to beat equipped gear.*Goal odds 100%/
+  )
+  expect(row.textContent).not.toContain('Lock')
+  expect(row.textContent).toContain('current level falls outside')
+  act(() => {
+    db.optimizationGoals.put({
+      ...saved,
+      filters: { ...saved.filters, levelLow: 0, levelHigh: 12 },
+    })
+  })
+  await within(row).findByText(/maximum level falls outside/)
+  expect(row.textContent).toContain('Goal odds 0%')
+  expect(row.textContent).not.toContain('current level falls outside')
+  const keep = within(row).getByRole('button', { name: 'Keep' })
+  act(() => keep.focus())
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    act(() => {
+      db.optimizationGoals.put({ ...saved, minimum: 1e6 })
+    })
+    expect(row.textContent).not.toContain('Goal odds 100%')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+    expect(row.textContent).toContain('Checking this Swap')
+    act(() => {
+      db.optimizationGoals.put({
+        ...saved,
+        filters: {
+          ...saved.filters,
+          statFilters: [
+            {
+              tag: { q: 'pen', qt: 'final' },
+              value: 0,
+              isMax: true,
+              disabled: false,
+            },
+          ],
+        },
+      })
+    })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(row.textContent).toMatch(
+    /Final PEN at most 0.*No maximum-level outcome.*Goal odds 0%/
+  )
+  expect(document.activeElement).toBe(keep)
+  act(() => {
+    db.optimizationGoals.put(saved)
+  })
+  await within(row).findByText(/Goal odds 100%/)
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(db.chars.get('Ellen')!.equippedDiscs['1']).toBe(equipped)
+  expect(db.optimizationGoals.get().goals[0].history).toBeUndefined()
+})
+
+it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds and planned levels separate', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  // Same saved support condition and Target as goalProjection.spec.tsx and
+  // solver/src/supportForDealerTestUtils.ts. Keep the equipped build below the cap.
+  db.chars.getOrCreate('Ellen')
+  db.chars.getOrCreate('Soukaku')
+  db.chars.set('Soukaku', { level: 20, core: 0, promotion: 1 })
+  db.teams.getOrCreate('Ellen')
+  db.teams.setTeammate('Ellen', 'Soukaku', 0)
+  db.teams.setConditional('Ellen', 'Soukaku', 'flyTheFlag', 'Soukaku', null, 1)
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+  db.teams.getOrCreate('Soukaku')
+  db.teams.setTargetHit('Soukaku', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', { location: 'Soukaku' })
+  db.plans.put({
+    ...db.chars.get('Soukaku')!,
+    agent: 'Soukaku',
+    level: 40,
+    promotion: 3,
+  })
+  db.optimizationGoals.put({
+    ...goalSetup(db, 'Soukaku', 'Ellen'),
+    filters: {
+      ...initialOptConfig(),
+      allowRainbow: true,
+      useEquipped: true,
+      levelLow: 0,
+    },
+    minimum: 1,
+  })
+  db.teams.setTargetHits('Ellen', [])
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource(
+    'en',
+    'disc',
+    'goalWatch.roles',
+    'Gear {{agent}} for {{owner}}'
+  )
+  renderPage(db, {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+    translations,
+  })
+  const profile = await screen.findByRole('region', { name: 'Soukaku' })
+  let copy = ''
+  act(() => {
+    copy = addDisc(db, '2', {
+      substats: [
+        { key: 'atk_', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+        { key: 'pen', upgrades: 1 },
+      ],
+    })
+  })
+  const row = screen.getByRole('article')
+  await within(row).findByText(/New substat odds are unknown/)
+  expect(row.textContent).toMatch(/Lock.*Soukaku/)
+  expect(row.textContent).toContain('Gear Soukaku for Ellen')
+  expect(row.textContent).toContain('Level 20 → 40')
+  expect(row.textContent).toContain('Chance to reach the minimum is unknown')
+  expect(row.textContent).not.toContain('% chance')
+  expect(profile.textContent).toContain('Gear Soukaku for Ellen')
+  await within(profile).findByText(/ATK, ATK%/)
+  expect(profile.textContent).not.toContain('PEN')
+  act(() => {
+    db.discs.set(copy, { location: 'Ellen' })
+  })
+  await within(row).findByText(/Search excludes this wearer/)
+  expect(row.textContent).not.toContain('This Swap improves')
+  act(() => {
+    db.chars.getOrCreate('Billy')
+    db.discs.set(copy, { location: 'Billy' })
+  })
+  await within(row).findByText(/This Swap improves/)
+  act(() => {
+    db.charMeta.set('Billy', { keepGear: true })
+  })
+  await within(row).findByText(/Search excludes this wearer/)
+  act(() => {
+    db.discs.set(copy, { location: '' })
+    db.chars.remove('Ellen')
+  })
+  await within(row).findByText(/Missing squad member/)
+  expect(row.textContent).not.toContain('Checking this Swap')
+  expect(profile.textContent).not.toContain('Equip a disc')
+  expect(db.chars.get('Soukaku')!.level).toBe(20)
+  expect(db.discFarming.get().manual).toEqual([])
+})
+
+it('opens a localized hunt directly and checks a different set and slot against the current goal', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.chars.getOrCreate('Anby')
+  addDisc(db, '1', { location: 'Anby' })
+  const saved = goal(db, 'Anby')
+  db.optimizationGoals.put(saved)
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource('en', 'disc', 'farming.goal', 'Tracked goal')
+  translations.addResource('en', 'disc', 'farming.filters', 'Filter the guide')
+  translations.addResource(
+    'en',
+    'disc',
+    'farming.example',
+    'Plan example for {{name}} · {{set}}'
+  )
+  // Monster Duet and its sets are verified in db-ui/src/discLocations.ts.
+  renderPage(db, {
+    route:
+      '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&stage=12251008&goal=Anby',
+    element: <PageDiscs />,
+    translations,
+    width: 320,
+  })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Filter the guide' })
+  )
+  const filter = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Tracked goal',
+  })
+  expect(filter.selectedOptions[0].textContent).toBe('Anby')
+  fireEvent.click(screen.getByRole('button', { name: 'Show guide' }))
+  expect(screen.getByText('Plan example for Anby · Astral Voice')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Anby' })).toBeTruthy()
+  act(() => {
+    addDisc(db, '1', { setKey: 'BranchBladeSong', level: 15 })
+  })
+  const drop = within(await screen.findByRole('article'))
+  await drop.findByText(/Minimum 1 ·/)
+  act(() => {
+    db.optimizationGoals.put({ ...saved, minimum: 500 })
+  })
+  await drop.findByText(/Minimum 500 ·/)
+  act(() => {
+    db.optimizationGoals.stop('Anby')
+  })
+  expect(screen.getByText(/This Plan goal is no longer active/)).toBeTruthy()
+  expect(screen.queryByText(/Plan example for/)).toBeNull()
+})

@@ -15,6 +15,7 @@ import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locale
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
@@ -34,6 +35,7 @@ beforeAll(async () => {
         disc,
         page_characters,
         page_optimize,
+        page_plan,
         page_wengine,
         sheet,
         ui,

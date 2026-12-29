@@ -29,6 +29,7 @@ export function isUntouched(db: ZzzDatabase) {
   if (
     !db.accountData.isEmpty ||
     !db.plans.isEmpty ||
+    !db.discFarming.isEmpty ||
     !db.optimizationGoals.isEmpty
   )
     return false

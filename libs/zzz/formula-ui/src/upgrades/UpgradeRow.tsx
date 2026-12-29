@@ -171,7 +171,7 @@ function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
 }
 
 /** Never rounds a chance to certain or impossible. */
-function chanceText(chance: number) {
+export function chanceText(chance: number) {
   const percent = Math.round(chance * 100)
   if (percent === 0 && chance > 0) return '<1%'
   if (percent === 100 && chance < 1) return '>99%'

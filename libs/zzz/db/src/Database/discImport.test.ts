@@ -136,27 +136,17 @@ describe('a file without owners', () => {
     substats: [...disc.substats, { key: 'def_', upgrades: 1 }],
   }
 
-  it.each<[string, IDisc[], object, IDisc]>([
-    ['an identical spare', [disc, worn], disc, worn],
-    ['an older identical spare', [worn, disc], disc, worn],
-    [
-      'an identical spare with the lock of the file',
-      [locked, worn],
-      locked,
-      { ...worn, lock: true },
-    ],
-    [
-      'a spare that the disc may be an upgrade of',
-      [disc, worn],
-      levelled,
-      { ...levelled, location: 'Anby' },
-    ],
-  ])('keeps the disc of an Agent rather than %s', (_, stored, row, kept) => {
+  it.each<[string, IDisc[], object]>([
+    ['an identical spare', [disc, worn], disc],
+    ['an older identical spare', [worn, disc], disc],
+    ['an identical spare with the lock of the file', [locked, worn], locked],
+    ['a spare that the disc may be an upgrade of', [disc, worn], levelled],
+  ])('cannot identify the wearer after losing %s', (_, stored, row) => {
     const db = withDiscs(...stored)
     const { discs } = importFile(db, scan(row))
-    expect(db.discs.values).toMatchObject([kept])
+    expect(db.discs.values).toMatchObject([row])
     expect(db.discs.size).toBe(1)
-    expect(db.chars.get('Anby')?.equippedDiscs[4]).toBe(db.discs.keys[0])
+    expect(db.chars.get('Anby')?.equippedDiscs[4]).toBeFalsy()
     expect(discs.unchanged.length + discs.upgraded.length).toBe(1)
     expect(discs.remove).toMatchObject([{ location: '' }])
   })

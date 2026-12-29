@@ -1,0 +1,182 @@
+import {
+  useDataEntryBase,
+  useDataManagerValues,
+} from '@zenless-companion/common/database-ui'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import {
+  type DiscReview,
+  isSavedBuild,
+  reviewDecisions,
+} from '@zenless-companion/zzz/db'
+import { useDatabaseContext, useDisc } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
+import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+const filters = [
+  'all',
+  'pending',
+  'selected',
+  'new',
+  'upgraded',
+  ...reviewDecisions,
+] as const
+
+export function DiscReviewList() {
+  const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
+  const { database } = useDatabaseContext()
+  const { rows } = useDataEntryBase(database.discReviews)
+  const [filter, setFilter] = useState('all')
+  const builds = useDataManagerValues(database.generatedBuildList)
+  const references = useMemo(() => {
+    const byDisc = new Map<string, string[]>()
+    for (const build of builds) {
+      if (!isSavedBuild(build)) continue
+      const name = build.automatic
+        ? t('review.before', {
+            date: new Date(build.savedDate).toLocaleString(i18n.language),
+          })
+        : build.name || t('review.unnamed')
+      const label = `${t(`charNames_gen:${build.agent}`)} · ${name}`
+      for (const id of Object.values(build.builds[0].discIds)) {
+        if (!id) continue
+        const names = byDisc.get(id) ?? []
+        names.push(label)
+        byDisc.set(id, names)
+      }
+    }
+    return byDisc
+  }, [builds, i18n.language, t])
+  if (!rows.length)
+    return <p className="py-6 text-muted-foreground">{t('review.empty')}</p>
+  const visible = rows.filter(
+    (row) =>
+      filter === 'all' ||
+      filter === row.decision ||
+      (!row.decision && (filter === 'pending' || filter === row.source))
+  )
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+        <p className="text-muted-foreground text-sm">{t('review.hint')}</p>
+        <Select value={filter} onValueChange={setFilter}>
+          <SelectTrigger
+            aria-label={t('review.filter')}
+            className="pointer-coarse:h-11"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {filters.map((key) => (
+              <SelectItem key={key} value={key}>
+                {t(`review.${key}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {visible.length ? (
+        visible.map((row) => (
+          <ReviewRow key={row.id} row={row} saved={references.get(row.id)} />
+        ))
+      ) : (
+        <p role="status">{t('inventory.noMatches')}</p>
+      )}
+    </div>
+  )
+}
+
+function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation([
+    'disc',
+    'discNames_gen',
+    'charNames_gen',
+    'statKey_gen',
+  ])
+  const { id, decision, source } = row
+  const disc = useDisc(id)
+  if (!disc) return null
+  const { setKey, slotKey, rarity, level, location, mainStatKey } = disc
+  const set = t(`discNames_gen:${setKey}`)
+  const slot = t('slotName', { slotKey })
+  const copy = t('duplicateCopy', { number: id.replace(/^zzz_disc_/, '') })
+  return (
+    <article
+      aria-label={`${set} · ${slot} · ${copy}`}
+      className="grid gap-3 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center"
+    >
+      <div className="flex items-start gap-3">
+        <img src={discDefIcon(setKey)} alt="" className="size-11 shrink-0" />
+        <div className="min-w-0 space-y-1">
+          <h3 className="font-semibold text-heading text-base">
+            {set} · {slot}
+          </h3>
+          <p>
+            {t('review.stats', { rank: rarity, level })} · {copy}
+          </p>
+          <div className="flex flex-wrap gap-x-3">
+            <strong>
+              {t(`statKey_gen:${mainStatKey}`)} {discMainValue(disc)}
+            </strong>
+            {discSubstats(disc).map(({ key, value, upgrades }) => (
+              <span key={key}>
+                {t(`statKey_gen:${key}`)} {value}
+                {upgrades > 0 && ` (+${upgrades})`}
+              </span>
+            ))}
+          </div>
+          <p className="text-muted-foreground">
+            {location
+              ? t('editor.equippedBy', {
+                  owner: t(`charNames_gen:${location}`),
+                })
+              : t('review.unequipped')}
+          </p>
+          {saved && (
+            <p>
+              {t('review.saved')} · {saved.join(', ')}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="space-y-2 lg:text-right">
+        <p className="font-medium text-primary">
+          {t(`review.${decision ?? source}`)}
+        </p>
+        <div className="flex flex-wrap gap-1">
+          {reviewDecisions.map((value) => (
+            <Button
+              key={value}
+              variant={value === decision ? 'secondary' : 'outline'}
+              size="sm"
+              className="max-md:h-11"
+              aria-pressed={decision === value}
+              onClick={() => database.discReviews.decide(id, value)}
+            >
+              {t(`review.${value}`)}
+            </Button>
+          ))}
+          {decision && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="max-md:h-11"
+              onClick={() => database.discReviews.undo(id)}
+            >
+              {t('review.undo')}
+            </Button>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}

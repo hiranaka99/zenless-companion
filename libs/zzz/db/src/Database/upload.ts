@@ -324,7 +324,10 @@ function prepareDiscImport(
       result.discs.invalidReasons = invalidReasons
       for (const id of rejectedIds) result.rejectedIds.discs.add(id)
     }
+    if (target.size) target.database.discReviews.completeLoad()
     mergeDiscs(target, valid, hasEquipment, native, result)
+    if (valid.length || (Array.isArray(rows) && !rows.length))
+      target.database.discReviews.completeLoad()
   }
 }
 
@@ -544,6 +547,8 @@ function applyImport(
           zood.discs,
           zood.source === zzzSource
         )(db.discs, result)
+      if (source === zzzSource)
+        db.discReviews.receive(zood['discReviews'], result)
       importWengines(db.wengines, zood, result)
       importSquads(db, zood, result)
       importNamedSquads(db, zood)

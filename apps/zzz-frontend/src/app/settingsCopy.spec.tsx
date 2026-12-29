@@ -772,6 +772,7 @@ it.each([
       'zzz_dbMeta',
       'zzz_db_ver',
       'zzz_discFarming',
+      'zzz_discReviews',
       'zzz_display_character',
       'zzz_display_disc',
       'zzz_display_wengine',

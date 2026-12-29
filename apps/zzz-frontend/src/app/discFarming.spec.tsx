@@ -43,7 +43,7 @@ it('opens Farming directly and shows the game recommendations without an import'
     element: <PageDiscs />,
     width: 320,
   })
-  const add = button('Watch an Agent')
+  const add = await screen.findByRole('button', { name: 'Watch an Agent' })
   act(() => add.focus())
   fireEvent.click(add)
   const search = screen.getByRole('textbox', { name: 'Agent name' })
@@ -74,7 +74,9 @@ it('orders multiple watched Agents, remembers their priority and returns focus o
   const options = { route: '/discs?view=farming', element: <PageDiscs /> }
   const { unmount } = renderPage(db, options)
   for (const name of ['Ellen', 'Billy']) {
-    fireEvent.click(button('Watch an Agent'))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Watch an Agent' })
+    )
     const picker = within(screen.getByRole('dialog'))
     expect(picker.queryByRole('button', { name: /^Ellen / }) === null).toBe(
       name === 'Billy'

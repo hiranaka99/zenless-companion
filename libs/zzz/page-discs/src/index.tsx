@@ -7,6 +7,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
@@ -20,22 +21,40 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
-import { Farming } from './Farming'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { SelectionBar } from './SelectionBar'
 
+const reviewPath = '/discs?view=review'
 const noDiscs: ReadonlySet<string> = new Set()
+
+const Farming = lazy(() =>
+  import('./Farming.js').then(({ Farming }) => ({ default: Farming }))
+)
+const DiscReviewList = lazy(() =>
+  import('./DiscReviewList.js').then(({ DiscReviewList }) => ({
+    default: DiscReviewList,
+  }))
+)
 
 const DupModal = lazy(() =>
   import('./DupModal.js').then(({ DupModal }) => ({ default: DupModal }))
 )
 
 export default function PageDiscs() {
+  const { database } = useDatabaseContext()
+  return <DiscViews key={database.dbIndex} />
+}
+
+function DiscViews() {
   const [params] = useSearchParams()
-  const farming = params.get('view') === 'farming'
+  const navigate = useNavigate()
+  const reviewLink = useRef<HTMLAnchorElement>(null)
+  const view = params.get('view')
+  const inventory = view !== 'farming' && view !== 'review'
   const [disc, setDisc] = useState<Partial<ICachedDisc>>({})
   const [show, onOpen, onClose] = useBoolState()
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
@@ -62,13 +81,21 @@ export default function PageDiscs() {
             selectionBar: (
               <SelectionBar
                 selected={selected}
+                onReview={() => {
+                  database.discReviews.select(selected)
+                  reviewLink.current?.focus()
+                  navigate(reviewPath)
+                }}
                 onClear={() => setSelected(noDiscs)}
               />
             ),
           }
         : undefined,
-    [selecting, selected, onSelect]
+    [selecting, selected, onSelect, database, navigate]
   )
+  useEffect(() => {
+    database.discReviews.watch()
+  }, [database])
   // A new disc can get the ID of a deleted one.
   useEffect(
     () =>
@@ -97,7 +124,7 @@ export default function PageDiscs() {
     <DiscEditorSnackbarProvider>
       <div className="flex flex-col gap-3">
         <Suspense fallback={false}>
-          {!farming && !locked && (
+          {inventory && !locked && (
             <DiscEditor
               disc={disc}
               allowEmpty
@@ -110,12 +137,12 @@ export default function PageDiscs() {
         </Suspense>
 
         <Suspense fallback={false}>
-          {!farming && showDup && (
+          {inventory && showDup && (
             <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />
           )}
         </Suspense>
         <GearHeading page="discs">
-          {!farming && hasDiscs && (
+          {inventory && hasDiscs && (
             <>
               <Button
                 variant="ghost"
@@ -146,32 +173,36 @@ export default function PageDiscs() {
           )}
         </GearHeading>
         <nav className="flex flex-wrap gap-1" aria-label={t('farming.views')}>
-          <Button
-            asChild
-            variant={farming ? 'ghost' : 'secondary'}
-            className="pointer-coarse:h-11"
-          >
-            <Link to="/discs" aria-current={!farming ? 'page' : undefined}>
-              {t('farming.inventory')}
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant={farming ? 'secondary' : 'ghost'}
-            className="pointer-coarse:h-11"
-          >
-            <Link
-              to="/discs?view=farming"
-              aria-current={farming ? 'page' : undefined}
+          {(
+            [
+              ['/discs', t('farming.inventory'), inventory],
+              ['/discs?view=farming', t('farming.title'), view === 'farming'],
+              [reviewPath, t('review.title'), view === 'review'],
+            ] as const
+          ).map(([to, label, active]) => (
+            <Button
+              key={to}
+              asChild
+              variant={active ? 'secondary' : 'ghost'}
+              className="pointer-coarse:h-11"
             >
-              {t('farming.title')}
-            </Link>
-          </Button>
+              <Link
+                to={to}
+                ref={to === reviewPath ? reviewLink : undefined}
+                aria-current={active ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            </Button>
+          ))}
         </nav>
-        <Activity mode={farming ? 'hidden' : 'visible'}>
+        <Activity mode={inventory ? 'visible' : 'hidden'}>
           <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
         </Activity>
-        {farming && <Farming />}
+        <Suspense fallback={<Skeleton className="h-24" />}>
+          {view === 'farming' && <Farming />}
+          {view === 'review' && <DiscReviewList />}
+        </Suspense>
       </div>
     </DiscEditorSnackbarProvider>
   )

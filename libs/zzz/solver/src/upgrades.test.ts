@@ -1,5 +1,6 @@
 import { compile } from '@zenless-companion/pando/engine'
 import {
+  allDiscSetKeys,
   allDiscSlotKeys,
   type DiscSetKey,
   type DiscSlotKey,
@@ -53,7 +54,7 @@ const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
 const target = Ellen.formulas.standardDmgInst.tag
 
 beforeAll(async () => {
-  await loadFormulaSheets([key], [engine.key])
+  await loadFormulaSheets([key], [engine.key], [], allDiscSetKeys)
 })
 
 let ids = 0
@@ -129,6 +130,7 @@ function checkAgainstFullTarget(
       calc,
       frames: target,
       statFilters: [],
+      discSets: allDiscSetKeys,
       setFilter2: [],
       setFilter4: [],
       wengines: wengine ? [wengine] : [],

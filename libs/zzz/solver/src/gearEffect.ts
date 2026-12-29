@@ -5,9 +5,8 @@ import {
   prune,
 } from '@zenless-companion/pando/engine'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
-import { calculatorForWengines } from '@zenless-companion/zzz/formula'
 import type { BuildSolverArgs } from './buildSolver'
-import { buildDetachedSolverBase } from './config'
+import { buildDetachedSolverBase, loadSearchSheets } from './config'
 import { rainbowFilter, setsInBuilds } from './filters'
 import { discCandidate, readStats, wengineCandidate } from './request'
 import { scoreTolerance } from './tolerance'
@@ -34,21 +33,15 @@ export type GearEffectArgs = Pick<
  * `false`. A `true` can be wrong if stats that raise and lower the target always
  * come together. It is also the answer if there is no choice to make.
  */
-export async function gearCanChange({
-  calc: teamCalc,
-  ...args
-}: GearEffectArgs): Promise<boolean> {
+export async function gearCanChange(args: GearEffectArgs): Promise<boolean> {
   const { wengines, discsBySlot, setFilter4, allowRainbow } = args
   if (
     wengines.length < 2 &&
     allDiscSlotKeys.every((slot) => discsBySlot[slot].length < 2)
   )
     return true
-  const calc = await calculatorForWengines(teamCalc, [
-    ...new Set(wengines.map(({ key }) => key)),
-  ])
   const { nodes } = buildDetachedSolverBase(
-    { ...args, calc, frames: args.target, statFilters: [] },
+    { ...(await loadSearchSheets(args)), frames: args.target, statFilters: [] },
     true // The sets are checked below.
   )
   const reads = readStats(nodes)

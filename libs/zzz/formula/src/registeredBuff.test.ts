@@ -42,10 +42,7 @@ it('tells every listed buff from the others on its sheet', async () => {
     ({ tag }) =>
       tag.et === 'display' &&
       // Inputs of a non-stacking buff have no sheet, and never reach a stat.
-      tag.sheet &&
-      // These are copies, to read all equipment at once.
-      tag.sheet !== 'wengine' &&
-      tag.sheet !== 'disc'
+      tag.sheet
   )
   expect(buffs.length).toBeGreaterThan(900)
   const mixedUp = buffs.flatMap(({ tag, value }) => {

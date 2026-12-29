@@ -11,6 +11,7 @@ import {
   type AgentSetup,
   agentCalculator,
   agentTag,
+  equippedDiscSets,
   equippedEngines,
   squadBangboos,
 } from '../agentCalculator'
@@ -41,7 +42,8 @@ export function TrialSheetProvider({
   readTeamSheets(
     squad.members,
     equippedEngines([agent, ...teammates]),
-    squadBangboos(squad)
+    squadBangboos(squad),
+    equippedDiscSets([agent, ...teammates])
   )
   const calc = useMemo(() => agentCalculator(trial), [trial])
   const { conditionals } = squad.settings

@@ -10,7 +10,6 @@ import {
 import {
   Calculator,
   calculatorForCandidates,
-  calculatorForWengines,
   charTagMapNodeEntries,
   conditionalEntries,
   discTagMapNodeEntries,
@@ -125,9 +124,9 @@ it('loads teammate W-Engine buffs once and leaves existing calculators intact', 
 it('rejects candidate scoring without the original team inputs', () => {
   const { keys, values } = compiledSheets()
   const catalog = new Calculator(keys, values)
-  expect(() => calculatorForCandidates(catalog, 'Anby')).toThrow(
-    'Expected a ZZZ team calculator'
-  )
+  expect(() =>
+    calculatorForCandidates(catalog, 'Anby', { keys: [], discSets: [] })
+  ).toThrow('Expected a ZZZ team calculator')
 })
 
 it('keeps the active team and its conditionals when scoring a new W-Engine candidate', async () => {
@@ -141,7 +140,12 @@ it('keeps the active team and its conditionals when scoring a new W-Engine candi
     ),
     conditionalEntries('SteamOven', 'Anby', null)('stacks', 4),
   ]).withTag({ src: 'Anby', dst: 'Anby' })
-  const search = await calculatorForWengines(calc, ['SteamOven'])
+  await loadFormulaSheets([], ['SteamOven'])
+  const search = calculatorForCandidates(calc, 'Anby', {
+    keys: ['SteamOven'],
+    fixed: { ...engine, key: 'SteamOven' },
+    discSets: [],
+  })
   expect(search.compute(own.combat.impact_).val).toBeCloseTo(4 * 0.032)
 })
 
@@ -250,7 +254,11 @@ it('gathers only equipped sheets for each member after loading search candidates
     view.compute(own.base.atk).val + 15
   )
 
-  const search = await calculatorForWengines(view, ['SteamOven', engine.key])
+  const scope = {
+    keys: ['SteamOven', engine.key],
+    discSets: ['SwingJazz'],
+  } as const
+  const search = calculatorForCandidates(view, 'Anby', scope)
   const engines = (c: typeof view) =>
     c
       .gather(own.base.atk.tag)
@@ -263,7 +271,7 @@ it('gathers only equipped sheets for each member after loading search candidates
     engine.key,
   ])
   expect(engines(view)).toEqual([])
-  const untagged = await calculatorForWengines(calc, ['SteamOven', engine.key])
+  const untagged = calculatorForCandidates(calc, 'Anby', scope)
   expect(engines(untagged.withTag(view.cache.tag))).toEqual(engines(search))
   const sets = search
     .gather(ownBuff.listing.buffs.tag)
@@ -271,7 +279,5 @@ it('gathers only equipped sheets for each member after loading search candidates
     .map(({ meta }) => meta.tag?.sheet)
     .filter(isDiscSetKey)
   expect(sets).toContain('SwingJazz')
-  expect(sets.filter((key) => key === 'BranchBladeSong')).toHaveLength(
-    search.gather(ownBuff.listing.buffs.sheet('BranchBladeSong').tag).length
-  )
+  expect(sets).not.toContain('BranchBladeSong')
 })

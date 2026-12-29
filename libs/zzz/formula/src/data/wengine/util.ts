@@ -17,7 +17,7 @@ export function registerWengine(
   key: WengineKey,
   ...data: (TagMapNodeEntry | TagMapNodeEntries)[]
 ): TagMapNodeEntries {
-  return registerEquipment<Tag>(key, 'wengine', entriesForWengine(key), ...data)
+  return registerEquipment<Tag>(key, entriesForWengine(key), ...data)
 }
 
 function entriesForWengine(key: WengineKey): TagMapNodeEntries {

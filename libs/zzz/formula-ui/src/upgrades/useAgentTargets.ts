@@ -10,8 +10,10 @@ import {
   type AgentCalculation,
   type AgentSetup,
   calculateSetup,
+  equippedDiscSets,
   equippedEngines,
   readAgentSetup,
+  squadBangboos,
 } from '../agentCalculator'
 import { loadTeamSheets } from '../teamSheets'
 import { loadTargetNames } from './AgentTargetProvider'
@@ -40,7 +42,9 @@ async function* calculateTarget(
   const { members } = setup.squad
   await loadTeamSheets(
     members,
-    equippedEngines([setup.agent, ...setup.teammates])
+    equippedEngines([setup.agent, ...setup.teammates]),
+    squadBangboos(setup.squad),
+    equippedDiscSets([setup.agent, ...setup.teammates])
   )
   // Loaded sheets don't leave the page any time in between.
   await new Promise((resolve) => setTimeout(resolve))

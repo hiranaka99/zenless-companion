@@ -14,6 +14,7 @@ import {
   traverse,
 } from '@zenless-companion/pando/engine'
 import {
+  allDiscSetKeys,
   allDiscSlotKeys,
   allMilestoneKeys,
   allSpecialtyKeys,
@@ -71,7 +72,7 @@ import * as KingOfTheSummit from '@zenless-companion/zzz/formula/meta/disc/KingO
 import * as ThornedRose from '@zenless-companion/zzz/formula/meta/disc/ThornedRose'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { getWengineStats } from '@zenless-companion/zzz/stats/wengine'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import {
   buildDetachedSolverBase,
@@ -99,6 +100,9 @@ import {
   rustDefault,
   wornBy,
 } from './solverTestUtils'
+
+// The synchronous reference solver scores the full inventory.
+beforeAll(() => loadFormulaSheets([], [], [], allDiscSetKeys))
 
 type SearchInputs = Omit<OptimizeRequestArgs, 'allowRainbow'>
 
@@ -383,6 +387,7 @@ test('scores every W-Engine at each level and modification like its inventory ca
       frames,
       hitFrames: frames,
       statFilters: [],
+      discSets: [],
       setFilter2: [],
       setFilter4: [],
       wengines: allWengineKeys.map((key) => ({ ...engine, key, id: key })),

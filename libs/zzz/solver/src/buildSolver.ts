@@ -1,10 +1,10 @@
 import { toPercent } from '@zenless-companion/common/util'
 import type { Progress } from '@zenless-companion/game-opt/solver'
 import { type StatFilter, StatFilterTagToTag } from '@zenless-companion/zzz/db'
-import { calculatorForWengines } from '@zenless-companion/zzz/formula'
 import { stopWhileLoading } from '@zenless-companion/zzz/solver/backend'
 import {
   createOptimizeRequest,
+  loadSearchSheets,
   type OptimizeRequestArgs,
   type TargetFrame,
 } from './config'
@@ -99,15 +99,6 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
     }
   }
 
-  async function loadSheets<
-    T extends Pick<BuildSolverArgs, 'calc' | 'wengines'>,
-  >(args: T, signal: AbortSignal): Promise<T> {
-    const keys = new Set(args.wengines.map(({ key }) => key))
-    const calc = await calculatorForWengines(args.calc, [...keys])
-    signal.throwIfAborted()
-    return { ...args, calc }
-  }
-
   return {
     cancel,
     stop() {
@@ -117,7 +108,7 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
     },
     findBuilds: (args, onProgress) =>
       start(async (signal) => {
-        const sheets = loadSheets(args, signal)
+        const sheets = loadSearchSheets(args)
         // The default coordinator still dispatches after loading sheets.
         const loaded = canStopLoading
           ? await Promise.race([
@@ -153,10 +144,12 @@ export function createBuildSolver(options?: SolverOptions): BuildSolver {
     checkLimits: (args) =>
       start(async (signal) => {
         // A search passes these along, but a limited stat has none of them.
-        const loaded = await loadSheets(
-          { ...args, hitFrames: undefined, secondStat: undefined },
-          signal
-        )
+        const loaded = await loadSearchSheets({
+          ...args,
+          hitFrames: undefined,
+          secondStat: undefined,
+        })
+        signal.throwIfAborted()
         const checks: LimitCheck[] = []
         for (const [index, filter] of args.statFilters.entries()) {
           if (filter.disabled) continue

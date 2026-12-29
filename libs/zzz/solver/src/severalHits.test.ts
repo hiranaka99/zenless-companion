@@ -26,11 +26,11 @@ import { solverPerTest, wornBy } from './solverTestUtils'
 const key = 'Anby'
 const engine = { ...maxedDevWengine('DemaraBatteryMarkII'), id: 'engine' }
 
-beforeAll(() => loadFormulaSheets([key], [engine.key]))
+beforeAll(() => loadFormulaSheets([key], [engine.key], [], sets))
 
 const solver = solverPerTest()
 
-const { discsBySlot, allBuilds } = smallInventory({
+const { discsBySlot, allBuilds, sets } = smallInventory({
   dmg: 'electric_dmg_',
   set: 'ThunderMetal',
 })

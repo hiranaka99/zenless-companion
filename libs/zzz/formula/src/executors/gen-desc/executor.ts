@@ -28,8 +28,6 @@ function readListing(
 ): Tag | undefined {
   if (
     tag.sheet !== 'agg' &&
-    tag.sheet !== 'disc' &&
-    tag.sheet !== 'wengine' &&
     tag.qt === 'listing' &&
     tag.q === kind &&
     value.op === 'tag' &&

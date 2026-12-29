@@ -1,5 +1,3 @@
-import { ThemeProvider } from '@mui/material'
-import type { ComponentsPropsList } from '@mui/material/styles'
 import {
   act,
   fireEvent,
@@ -30,7 +28,6 @@ import {
 import { i18n as formulaI18n } from '@zenless-companion/zzz/i18n'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { theme } from '@zenless-companion/zzz/theme'
 import { createInstance } from 'i18next'
 import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -56,7 +53,9 @@ import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import disc_WhiteWaterBallad from '../../../../libs/zzz/localization/assets/locales/en/disc_WhiteWaterBallad.json'
 import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
+import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
+import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import sheet from '../../../../libs/zzz/localization/assets/locales/en/sheet.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
@@ -64,6 +63,7 @@ import upgrades from '../../../../libs/zzz/localization/assets/locales/en/upgrad
 import wengine_CannonRotor from '../../../../libs/zzz/localization/assets/locales/en/wengine_CannonRotor.json'
 import wengine_JoyauDore from '../../../../libs/zzz/localization/assets/locales/en/wengine_JoyauDore.json'
 import wengine_OdeOfResurrectedWings from '../../../../libs/zzz/localization/assets/locales/en/wengine_OdeOfResurrectedWings.json'
+import wengine_SteamOven from '../../../../libs/zzz/localization/assets/locales/en/wengine_SteamOven.json'
 import whatWouldHelp from '../../../../libs/zzz/localization/assets/locales/en/whatWouldHelp.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -175,7 +175,7 @@ export async function linkGame(database: ZzzDatabase) {
   }
   const review = database.liveImport.preview(snapshot, 'mirror')
   if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(snapshot, review)).toBe('applied')
+  expect(await database.liveImport.apply(snapshot, review)).toBe('applied')
   let { seq } = snapshot
   const emit = (...messages: unknown[]) =>
     act(() => {
@@ -258,36 +258,14 @@ export const changeRows = (group: string) =>
 export const changeRow = (group: string, label: string) =>
   changeRows(group).find((row) => row.startsWith(label))!
 
-/** Observe matching component renders through MUI's root style callback. */
-export function trackRenders<K extends keyof ComponentsPropsList>(
-  component: K,
-  onRender: () => void,
-  matches: (state: ComponentsPropsList[K]) => boolean = () => true
-): typeof theme {
-  return {
-    ...theme,
-    components: {
-      ...theme.components,
-      [component]: {
-        styleOverrides: {
-          root: ({ ownerState }: { ownerState: ComponentsPropsList[K] }) => {
-            if (matches(ownerState)) onRender()
-            return {}
-          },
-        },
-      },
-    },
-  }
-}
-
 /** The providers of the app for a page with calculations, and its texts. */
-export async function testApp(testTheme = theme) {
-  // The enemy picker asks a host for the current enemies. Without a stub of its
-  // own, a spec can't reach it.
+export async function testApp() {
+  // Keep the enemy host offline. A 404 also stops missing locale requests
+  // from retrying against the next test's fetch mock in a shared worker.
   if (!vi.isMockFunction(globalThis.fetch))
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+      vi.fn(async () => new Response(null, { status: 404 }))
     )
   const i18n = createInstance()
   // Ability hit parameters are looked up outside React by the formula labels.
@@ -301,6 +279,8 @@ export async function testApp(testTheme = theme) {
       en: {
         header,
         page_characters,
+        page_home,
+        page_plan,
         page_wengine,
         ui,
         upgrades,
@@ -322,6 +302,7 @@ export async function testApp(testTheme = theme) {
         char_Sunbringer,
         char_Sunna,
         equipment: {
+          wengine_SteamOven,
           bangboo_Knightboo,
           bangboo_Snap,
           disc_WhiteWaterBallad,
@@ -336,14 +317,12 @@ export async function testApp(testTheme = theme) {
   return (database: ZzzDatabase, page: ReactNode, address = '/') => (
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[address]}>
-        <ThemeProvider theme={testTheme}>
-          <DatabaseContext.Provider value={testDatabaseContext(database)}>
-            <LiveImportProvider>
-              {/* As in the app, where a loading sheet hides the page. */}
-              <Suspense fallback={null}>{page}</Suspense>
-            </LiveImportProvider>
-          </DatabaseContext.Provider>
-        </ThemeProvider>
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
+          <LiveImportProvider>
+            {/* As in the app, where a loading sheet hides the page. */}
+            <Suspense fallback={null}>{page}</Suspense>
+          </LiveImportProvider>
+        </DatabaseContext.Provider>
       </MemoryRouter>
     </I18nextProvider>
   )
@@ -351,10 +330,9 @@ export async function testApp(testTheme = theme) {
 
 export async function renderOptimize(
   database: ZzzDatabase,
-  openBuilds = true,
-  testTheme = theme
+  openBuilds = true
 ): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
-  const app = await testApp(testTheme)
+  const app = await testApp()
   const page = (database: ZzzDatabase) => app(database, <PageOptimize />)
   const view = render(page(database))
   // Cold team sheets can suspend the whole page beyond the default 1s wait.
@@ -366,15 +344,12 @@ export async function renderOptimize(
   }
 }
 
-export async function openOptimize(
-  filters: Partial<OptConfig> = {},
-  testTheme = theme
-) {
+export async function openOptimize(filters: Partial<OptConfig> = {}) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby(filters)
   addSearchDiscs(database, { '6': 'Billy' })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  const view = await renderOptimize(database, true, testTheme)
+  const view = await renderOptimize(database, true)
   return { database, configId, view }
 }
 
@@ -450,7 +425,12 @@ export const focusReturned = () =>
 
 /** The button that equips a result or a saved build. It says what changes. */
 export function equipName(build: number | string) {
-  const name = typeof build === 'number' ? `build ${build}` : build
+  const name =
+    build === 1
+      ? 'the best result'
+      : typeof build === 'number'
+        ? `build ${build}`
+        : build
   return new RegExp(
     `^Equip .+ of ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
   )

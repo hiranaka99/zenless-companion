@@ -2,12 +2,12 @@ import {
   useDataEntryBase,
   useDataManagerKeys,
 } from '@zenless-companion/common/database-ui'
-import { useInfScroll } from '@zenless-companion/common/ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   CharacterSingleSelectionModal,
   useCharacterQuery,
@@ -23,11 +23,12 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AgentPage } from './AgentPage'
-import { useAgentColumns } from './agentsView'
 import { Roster } from './Roster'
 import { loadValidation } from './validation'
 
+const AgentPage = lazy(() =>
+  import('./AgentPage.js').then(({ AgentPage }) => ({ default: AgentPage }))
+)
 const ValidatedTeams = lazy(() =>
   loadValidation().then(({ ValidatedTeams }) => ({ default: ValidatedTeams }))
 )
@@ -59,9 +60,6 @@ export function Agents({
   const [searchTerm, setSearchTerm] = useState('')
   const query = useCharacterQuery(charKeys, preferences, searchTerm)
   const { matches } = query
-  const columns = useAgentColumns()
-  const batch = 3 * columns
-  const { numShow, setTriggerElement } = useInfScroll(batch, matches.length)
 
   const [adding, setAdding] = useState(false)
   // An addition is only announced once the player is back at the roster.
@@ -71,12 +69,16 @@ export function Agents({
     setLastAddition(null)
   }, [database, preferences, searchTerm, adding])
 
+  const openIndex = characterKey ? matches.indexOf(characterKey) : -1
   const lastOpen = useRef<CharacterKey>(undefined)
   const rosterScroll = useRef(0)
+  const rosterLimit = useRef(0)
   useEffect(() => {
     if (characterKey) {
       setLastAddition(null)
       lastOpen.current = characterKey
+      // A table-only sort can put this Agent much later in the saved order.
+      rosterLimit.current = Math.max(rosterLimit.current, openIndex + 1)
       return
     }
     const opened = lastOpen.current
@@ -90,7 +92,7 @@ export function Agents({
       !state?.focusAddCharacter &&
       page.current?.querySelector<HTMLElement>(`[data-agent="${opened}"]`)
     ;(link || addButton.current)?.focus({ preventScroll: true })
-  }, [characterKey, state])
+  }, [characterKey, openIndex, state])
 
   const isRoster = !characterKey
   useLayoutEffect(() => {
@@ -130,11 +132,13 @@ export function Agents({
         newFirst
       />
       {characterKey ? (
-        <AgentPage
-          characterKey={characterKey}
-          // An Agent that the filters hide still has neighbours.
-          order={matches.includes(characterKey) ? matches : charKeys}
-        />
+        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+          <AgentPage
+            characterKey={characterKey}
+            // An Agent that the filters hide still has neighbours.
+            order={openIndex >= 0 ? matches : charKeys}
+          />
+        </Suspense>
       ) : (
         <Roster
           charKeys={charKeys}
@@ -142,9 +146,7 @@ export function Agents({
           preferences={preferences}
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
-          numShow={numShow}
-          eager={batch - columns}
-          moreRef={setTriggerElement}
+          rosterLimit={rosterLimit}
           lastAddition={lastAddition}
           dismissAddition={() => {
             setLastAddition(null)

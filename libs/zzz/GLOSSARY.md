@@ -249,7 +249,7 @@ _Avoid_: Transfer, change
 ### Databases
 
 **Account data**:
-What ZZZ-Fetcher reports about a game account besides its gear and Agents: items, Bangboo, signal channels, the Inter-Knot level and the **Pull history**. It is stored with a database, but no calculation uses it.
+What ZZZ-Fetcher reports about a game account besides its gear and Agents: items, Bangboo, signal channels, the Inter-Knot level and the **Pull history**. Each database stores its own account data. Pull odds use the available pulls, channel counters and history.
 _Avoid_: Resources, inventory (that is the gear)
 
 **Pull history**:

@@ -94,12 +94,12 @@ it('distinguishes changing the baseline from expanding the stat comparison', asy
   const { database, best, good, setResults } = setup()
   setResults(best, good)
   await renderOptimize(database)
-  const first = within(row('Build 1'))
+  const first = within(row('Best Result'))
   const pin = first.getByRole('button', {
-    name: 'Use as baseline (build 1)',
+    name: 'Use as baseline (the best result)',
   })
   const compare = first.getByRole('button', {
-    name: 'Compare stats for build 1',
+    name: 'Compare stats for the best result',
   })
   expect(pin.textContent).toBe('Use as baseline')
   expect(compare.textContent).toBe('Compare stats')
@@ -107,11 +107,111 @@ it('distinguishes changing the baseline from expanding the stat comparison', asy
   expect(pin.textContent).toBe('Clear baseline')
   expect(compare.getAttribute('aria-expanded')).toBe('false')
   expect(
-    first.getByRole('button', { name: 'Review build 1' }).dataset.variant
+    first.getByRole('button', { name: 'Review the best result' }).dataset
+      .variant
   ).toBe('outline')
   fireEvent.click(compare)
   expect(pin.getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByRole('region', { name: 'Build 1 details' })).toBeTruthy()
+  expect(
+    screen.getByRole('region', { name: 'Best Result details' })
+  ).toBeTruthy()
+})
+
+it('marks a different copy in Disc 4 against equipped gear even when the baseline changes', async () => {
+  const { database, worn, best, setResults } = setup()
+  const replacement = best.discIds['4']!
+  setResults({ ...worn, discIds: { ...worn.discIds, '4': replacement } }, best)
+  await renderOptimize(database)
+  const result = within(row('Best Result'))
+  const gear = () => within(result.getByRole('list', { name: 'Selected gear' }))
+  const checkSwap = () => {
+    expect(result.getByText('Disc 4 changes')).toBeTruthy()
+    expect(gear().getByText('Swap').closest('li')).toBe(
+      gear().getByText('Disc 4').closest('li')
+    )
+    expect(gear().getAllByText('Same')).toHaveLength(6)
+  }
+  checkSwap()
+  compareWith('build 2')
+  click('Expand the best result')
+  checkSwap()
+  act(() => {
+    database.discs.set(replacement, { location: 'Anby' })
+  })
+  expect(result.getByText('No changes')).toBeTruthy()
+  expect(gear().queryByText('Swap')).toBeNull()
+  expect(gear().getAllByText('Same')).toHaveLength(7)
+})
+
+it('compares completed sets against one baseline and shows the score gap across ties', async () => {
+  const { database, configId, good, best } = setup()
+  database.discs.set(good.discIds['2']!, { setKey: 'SwingJazz' })
+  database.discs.set(good.discIds['5']!, { setKey: 'SwingJazz' })
+  const variant = (...slots: (keyof BuildGear['discIds'])[]) => ({
+    ...best,
+    discIds: {
+      ...best.discIds,
+      ...Object.fromEntries(slots.map((slot) => [slot, good.discIds[slot]])),
+    },
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [
+      { ...best, value: 534.37 },
+      { ...variant('5'), value: 534.37 },
+      { ...variant('2'), value: 525.38 },
+      { ...variant('2', '5'), value: 525.38 },
+      { ...variant('2', '6'), value: 525.38 },
+    ],
+  })
+  await renderOptimize(database)
+  for (const number of [1, 2, 3, 4, 5]) {
+    const title = number === 1 ? 'Best Result' : `Build ${number}`
+    expect(
+      within(row(title))
+        .getByText(title, { selector: 'span' })
+        .closest('.sr-only')
+    ).toBeNull()
+  }
+  expect(text('Best Result')).toContain('Tied with build 2')
+  expect(text('Build 2')).toContain('0% vs the best result')
+  expect(text('Build 3')).toContain('Tied with builds 4 and 5')
+  for (const number of [3, 4, 5])
+    expect(text(`Build ${number}`)).toContain('-1.7% vs the best result')
+  expect(text('Build 4')).toContain('Tied with build 3')
+  // A 4p set and two single discs yield just the 4p icon.
+  const second = within(row('Build 2')).getByRole('list', { name: 'Sets' })
+  expect(within(second).getAllByRole('img')).toHaveLength(1)
+  expect(
+    within(second).getByRole('img', { name: '4p set · Astral Voice' })
+  ).toBeTruthy()
+  expect(text('Build 4')).toContain('Changed set · 2p set · Astral Voice')
+  expect(text('Build 4')).toContain('Changed set · 2p set · Swing Jazz')
+  compareWith('build 3')
+  expect(screen.getByText('Changes vs build 3')).toBeTruthy()
+  expect(text('Build 4')).not.toContain('Changed set · 2p set · Astral Voice')
+  expect(text('Build 4')).toContain('Changed set · 2p set · Swing Jazz')
+  expect(text('Build 4')).toContain('0% vs build 3')
+})
+
+it('compares previous results with equipped gear using the current target even when pinned', async () => {
+  const { database, worn, best, setResults } = setup()
+  // The old ranking (7 then 6) is the reverse of the current target's ranking.
+  setResults(worn, best)
+  await renderOptimize(database)
+  const equipped = (name: string) =>
+    row(name).querySelector('[data-slot="vs-equipped"]')?.textContent
+  expect(screen.getByText('vs best')).toBeTruthy()
+  expect(screen.getByText('vs equipped')).toBeTruthy()
+  expect(equipped('Best Result')).toMatch(/^0% vs equipped/)
+  expect(text('Build 2')).toContain('-14.3% vs the best result')
+  const gain = equipped('Build 2')
+  expect(gain).toMatch(/^\+[\d.]+% vs equipped/)
+  compareWith('build 2')
+  expect(screen.getByText('Changes vs build 2')).toBeTruthy()
+  expect(text('Best Result')).toContain('+16.7% vs build 2')
+  expect(equipped('Best Result')).toMatch(/^0% vs equipped/)
+  expect(equipped('Build 2')).toBe(gain)
 })
 
 it('compares older results and saved builds both ways, with the target of now', async () => {
@@ -124,7 +224,7 @@ it('compares older results and saved builds both ways, with the target of now', 
   const check = () => {
     compareWith('Good')
     const saved = comparison('Best', 'Good')
-    const result = comparison('Build 1', 'Good')
+    const result = comparison('Best Result', 'Good')
     expect(result).toEqual(saved)
     expect(saved.value).toBeGreaterThan(saved.base)
     expect(saved.change).toBeCloseTo(percent(saved.value, saved.base), 0)
@@ -133,13 +233,13 @@ it('compares older results and saved builds both ways, with the target of now', 
       change: 0,
       base: saved.base,
     })
-    expect(text('Build 1')).toMatch(/All slots changed/)
+    expect(text('Best Result')).toMatch(/All slots changed/)
     expect(text('Build 2')).toMatch(/No slot changes/)
     expect(text('Good')).not.toMatch(/vs |slot changes|slots changed/i)
 
-    compareWith('build 1')
-    expect(comparison('Best', 'build 1')).toMatchObject({ change: 0 })
-    const back = comparison('Good', 'build 1')
+    compareWith('the best result')
+    expect(comparison('Best', 'the best result')).toMatchObject({ change: 0 })
+    const back = comparison('Good', 'the best result')
     expect(back).toMatchObject({ value: saved.base, base: saved.value })
     expect(back.change).toBeCloseTo(percent(saved.base, saved.value), 0)
     expect(text('Good')).toMatch(/All slots changed/)
@@ -147,7 +247,7 @@ it('compares older results and saved builds both ways, with the target of now', 
   }
   const damage = check()
   // Results of one search still compare the scores of that search.
-  expect(text('Build 2')).toMatch(/-14.3% vs build 1/)
+  expect(text('Build 2')).toMatch(/-14.3% vs the best result/)
   act(() => {
     database.teams.setTargetHit('Anby', {
       sheet: 'stat',
@@ -172,17 +272,17 @@ it('keeps a saved build as the baseline through a search, and a result only unti
       expect(database.generatedBuildList.get(results)).not.toBe(run)
     )
   }
-  compareWith('build 1')
-  expect(screen.getByText('Comparing with build 1.')).toBeTruthy()
+  compareWith('the best result')
+  expect(screen.getByText('Comparing with the best result.')).toBeTruthy()
   compareWith('Mine')
   expect(screen.getByText('Comparing with Mine.')).toBeTruthy()
-  expect(screen.queryByText('Comparing with build 1.')).toBeNull()
+  expect(screen.queryByText('Comparing with the best result.')).toBeNull()
 
   await search()
-  await waitFor(() => expect(text('Build 1')).not.toMatch(/Now:/))
+  await waitFor(() => expect(text('Best Result')).not.toMatch(/Now:/))
   expect(screen.getByText('Comparing with Mine.')).toBeTruthy()
   // The search finds the saved gear, which is the best there is.
-  expect(text('Build 1')).toMatch(/0% vs Mine \([\d.,]+\)/)
+  expect(text('Best Result')).toMatch(/0% vs Mine \([\d.,]+\)/)
   expect(text('Build 2')).toMatch(/-[\d.]+% vs Mine \([\d.,]+\)/)
 
   compareWith('build 2')
@@ -213,7 +313,7 @@ it('returns to the equipped gear once the baseline is deleted, or by keyboard', 
     })
   )
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
-  expect(text('Build 1')).toMatch(/6 discs change/)
+  expect(text('Best Result')).toMatch(/6 discs change/)
   // It can get the ID of the deleted build, but it isn't that build.
   act(() => {
     save('Another', best)
@@ -229,9 +329,9 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   save('Twin', best)
   await renderOptimize(database)
   compareWith('Mine')
-  click('Compare stats for build 1')
+  click('Compare stats for the best result')
   const details = within(
-    await screen.findByRole('region', { name: 'Build 1 details' })
+    await screen.findByRole('region', { name: 'Best Result details' })
   )
   expect(
     details.getByRole('list', { name: 'Changed stats vs Mine' })
@@ -248,7 +348,7 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
     details.getByRole('list', { name: 'Changed stats vs Boss' })
   ).toBeTruthy()
 
-  const before = comparison('Build 1', 'Boss')
+  const before = comparison('Best Result', 'Boss')
   act(() => {
     save('Whole', { ...best, wengineId: undefined })
   })
@@ -256,7 +356,7 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
     database.discs.remove(best.discIds[4]!)
   })
   expect(text('Boss')).toMatch(/Empty: Disc 4/)
-  const after = comparison('Build 1', 'Boss')
+  const after = comparison('Best Result', 'Boss')
   expect(after.base).toBeLessThan(before.base)
   expect(after.value).toBe(before.value)
   expect(comparison('Twin', 'Boss').change).toBe(0)
@@ -267,6 +367,27 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   await waitFor(() => expect(screen.queryByText(/^Comparing with/)).toBeNull())
   await switchAgent('Billy', 'Anby')
   fireEvent.click(await screen.findByRole('tab', { name: /Optimize & Builds/ }))
-  await waitFor(() => expect(text('Build 1')).toMatch(/6 discs change/))
+  await waitFor(() => expect(text('Best Result')).toMatch(/6 discs change/))
   expect(screen.queryByText(/^Comparing with/)).toBeNull()
+})
+
+it('keeps the saved calculation sheet open as its comparison changes', async () => {
+  const { database, good, best, save } = setup()
+  save('Good', good)
+  save('Best', best)
+  await renderOptimize(database)
+  click('Expand Best')
+  const name = 'Full calculation sheet for Best'
+  click(name)
+  const expanded = () =>
+    screen.getByRole('button', { name }).getAttribute('aria-expanded')
+  await waitFor(() => expect(expanded()).toBe('true'))
+
+  click('Use as baseline (Good)')
+  expect(
+    screen.getByRole('list', { name: 'Changed stats vs Good' })
+  ).toBeTruthy()
+  expect(expanded()).toBe('true')
+  click('Compare with equipped')
+  expect(expanded()).toBe('true')
 })

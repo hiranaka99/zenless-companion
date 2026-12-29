@@ -1,4 +1,11 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { objKeyMap, valueString } from '@zenless-companion/common/util'
 import {
@@ -18,6 +25,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -36,10 +44,11 @@ import {
   renderOptimize,
   settingText,
   shownAgent,
+  testApp,
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
-import { stubPhone } from './stubPhone'
+import { stubPhone, stubWide } from './stubPhone'
 
 // Soukaku's gear changes. Her core passive adds to the ATK of Ellen, who has
 // Soukaku in her own squad. Astra Yao is in both squads, without one of her own.
@@ -354,9 +363,7 @@ it.each([
     const equipped = await dealt(database)
     expect(tile.textContent).toContain(groupedText(equipped))
     expect(
-      screen.getByText(
-        /^Only Soukaku’s gear changes\. .* are those on Ellen’s own page\.$/
-      )
+      screen.getByText('Target and setup · Ellen · Gear · Soukaku')
     ).toBeTruthy()
 
     await search()
@@ -365,13 +372,13 @@ it.each([
     const ids = list.builds.flatMap(({ discIds }) => Object.values(discIds))
     expect(ids.some((id) => squads.includes(id!))).toBe(false)
     const [best] = list.builds
-    const first = screen.getByRole('group', { name: 'Build 1' })
+    const first = screen.getByRole('group', { name: 'Best Result' })
     expect(first.textContent).toContain(
-      `Build 1: Ellen’s ${metric} ${groupedText(best.value)}`
+      `Best Result: Ellen’s ${metric} ${groupedText(best.value)}`
     )
     expect(first.textContent).toContain(`Your gear: ${groupedText(equipped)}`)
     // Soukaku's CRIT Rate says nothing about Ellen's hit.
-    expect(within(first).queryByText('CRIT Rate')).toBeNull()
+    expect(first.querySelector('[data-slot="key-stats"]')).toBeNull()
 
     const gear = () =>
       JSON.stringify(
@@ -389,7 +396,7 @@ it.each([
         screen.getAllByRole('status').map(({ textContent }) => textContent)
       ).toContainEqual(
         expect.stringMatching(
-          /^Equipped build 1 on Soukaku, \+[\d.]+% for Ellen’s target\.$/
+          /^Equipped the best result on Soukaku, \+[\d.]+% for Ellen’s target\.$/
         )
       )
     )
@@ -625,7 +632,7 @@ it('keeps the choice, results and the own target through a reload', async () => 
   await renderOptimize(next)
   expect(targetButton().textContent).toMatch(/^Ellen’s target/)
   expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
-  expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
+  expect(screen.getByText(/^Best Result: Ellen’s DMG/)).toBeTruthy()
 
   // Back to the own target, which is as it was.
   fireEvent.click(targetButton())
@@ -641,7 +648,7 @@ it('keeps the choice, results and the own target through a reload', async () => 
   expect(next.teams.get(geared)).toEqual(setup().database.teams.get(geared))
   // The results still say whose hit they were for.
   expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
-  expect(screen.getByText(/^Build 1: Ellen’s DMG/)).toBeTruthy()
+  expect(screen.getByText(/^Best Result: Ellen’s DMG/)).toBeTruthy()
 })
 
 it('shows the own setup on the Setup tab, and says that the search doesn’t use it', async () => {
@@ -649,7 +656,7 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
   await renderOptimize(database, false)
   const notice = screen.getByRole('note')
   expect(notice.textContent).toContain(
-    'The search uses Ellen’s target and setup'
+    'Active setup · Ellen · Gear and level · Soukaku'
   )
   expect(
     // Not only "Optimize", which the search button says.
@@ -672,12 +679,33 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
   expect(database.teams.get(dealer)!.enemyDef).toBe(953)
 })
 
+it('protects the search squad while the desktop settings show the own setup', async () => {
+  stubWide()
+  const { database } = setup({ chosen: true })
+  database.teams.setTeammate(dealer, null, 1)
+  const app = await testApp()
+  render(app(database, <PageOptimize />))
+  await screen.findByRole('region', { name: 'Search controls' })
+  expect(
+    screen.getByRole('group', {
+      name: 'Soukaku’s own target with equipped gear',
+    }).textContent
+  ).toContain('HP')
+  // Only Soukaku's own squad includes Astra Yao.
+  expect(settingText('Keep gear of')).not.toContain('Astra Yao')
+  const editor = await openSetting('Keep gear of')
+  fireEvent.click(editor.getByRole('button', { name: 'Protect this squad' }))
+  expect(database.charMeta.get(geared).keepGear).toBeTruthy()
+  expect(database.charMeta.get(dealer).keepGear).toBeTruthy()
+  expect(database.charMeta.get(third).keepGear).toBeFalsy()
+})
+
 it('says whose hit a saved or pinned build was found for', async () => {
   vi.stubGlobal('Worker', SolverWorker)
   const { database } = setup({ chosen: true })
   await renderOptimize(database)
   await search()
-  click('Save build 1')
+  click('Save the best result')
   const name = await screen.findByRole<HTMLInputElement>('textbox', {
     name: 'Name',
   })
@@ -686,10 +714,6 @@ it('says whose hit a saved or pinned build was found for', async () => {
   click('Save')
   const from = await screen.findByText(/From a search: Ellen · .*DMG/)
   expect(from).toBeTruthy()
-  click('About saved builds')
-  expect(
-    screen.getByText(/^Values are for Ellen’s target, with Ellen’s/)
-  ).toBeTruthy()
   const saved = screen.getByRole('group', { name: 'For Ellen' })
   const [{ builds }] = database.generatedBuildList.values
   expect(saved.textContent).toContain(
@@ -874,7 +898,9 @@ it('still names the hits of Ellen’s target in results from before the own one 
   database.teams.setTargetAgent(geared, undefined)
   database.teams.setTeammate(geared, null, 0)
   await renderOptimize(reload(database))
-  expect(await screen.findByText(/^Build 1: Ellen’s Total DMG/)).toBeTruthy()
+  expect(
+    await screen.findByText(/^Best Result: Ellen’s Total DMG/)
+  ).toBeTruthy()
   const [shares] = await screen.findAllByRole('list', {
     name: /^Share of each hit/,
   })
@@ -934,7 +960,7 @@ it('has Ellen’s hit in the list of swaps to make in the game', async () => {
   await search()
   game.connect()
   const [{ builds }] = database.generatedBuildList.values
-  click('Show swaps for build 1')
+  click('Show swaps for the best result')
   const swaps = within(await screen.findByRole('dialog'))
   const ellen = await swaps.findByRole('group', { name: 'Ellen’s target' })
   await waitFor(() =>
@@ -990,30 +1016,37 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
 
   await search()
   const [best] = results().builds
-  expect(group('Build 1')).toContain(
+  expect(group('Best Result')).toContain(
     `Energy Regen ${groupedText(best.secondValue!)}`
   )
   // Others have the same Energy Regen too.
-  expect(group('Build 1')).toContain('Tied')
+  expect(group('Best Result')).toContain('Tied')
   expect(Object.values(best.discIds)).not.toContain(twin)
 
   await pickSecondStat('Energy Regen', 'Anomaly Proficiency')
   expect(isPrevious()).toBe(true)
   // Those are still the results of the search for Energy Regen.
-  expect(group('Build 1')).toContain('Energy Regen')
+  expect(group('Best Result')).toContain('Energy Regen')
   await search()
   expect(isPrevious()).toBe(false)
   const { builds, secondStat } = results()
   expect(secondStat).toEqual({ q: 'anomProf', qt: 'final' })
   expect(builds[0].value).toBe(best.value)
   const shown = builds.map((_, i) =>
-    Number(group(`Build ${i + 1}`).match(/Anomaly Proficiency ([\d.]+)/)![1])
+    Number(
+      group(i === 0 ? 'Best Result' : `Build ${i + 1}`).match(
+        /Anomaly Proficiency ([\d.]+)/
+      )![1]
+    )
   )
   expect(shown).toEqual(builds.map(({ secondValue }) => secondValue))
   expect(Object.values(builds[0].discIds)).toContain(twin)
   // Only those that agree in both are tied.
   for (const [i, { value }] of builds.entries())
-    expect(group(`Build ${i + 1}`).includes('Tied'), `build ${i + 1}`).toBe(
+    expect(
+      group(i === 0 ? 'Best Result' : `Build ${i + 1}`).includes('Tied'),
+      `build ${i + 1}`
+    ).toBe(
       builds.some(
         (other, j) =>
           j !== i &&
@@ -1034,15 +1067,16 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   const next = reload(database)
   await renderOptimize(next)
   expect(isPrevious()).toBe(true)
-  expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
+  expect(group('Best Result')).toContain(`Anomaly Proficiency ${shown[0]}`)
   expect(equippedNow()).toContain(`Anomaly Proficiency ${shown[0]}`)
   await pickSecondStat('Anomaly Proficiency', 'None')
   expect(next.optConfigs.get(configId)!.secondStat).toBeNull()
   expect(equippedNow()).not.toContain('Anomaly Proficiency')
-  expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
+  expect(group('Best Result')).toContain(`Anomaly Proficiency ${shown[0]}`)
   await search()
-  expect(group('Build 1')).not.toContain('Anomaly Proficiency')
-  expect(group('Build 1')).toContain('Tied')
+  // An individual disc can still have this substat. Only the build total goes away.
+  expect(group('Best Result')).not.toMatch(/Anomaly Proficiency [\d.]+/)
+  expect(group('Best Result')).toContain('Tied')
   expect(secondStatChoice('None')).toBeTruthy()
   expect(settingText('Second stat')).toBe('Second stat None')
 }, 120000)
@@ -1079,7 +1113,7 @@ it('stops a search for another second stat, and leaves the own target without on
   expect(database.generatedBuildList.values[0].secondStat).toBeUndefined()
   await change(() => optConfigs.set(configId, { secondStat: undefined }))
   expect(isPrevious()).toBe(false)
-  expect(group('Build 1')).not.toContain('Energy Regen')
+  expect(group('Best Result')).not.toContain('Energy Regen')
 })
 
 it('shows the second stat of saved and pinned builds as it is now', async () => {
@@ -1111,7 +1145,7 @@ it('warns when no gear can change Ellen’s hit, until a conditional makes it ma
   const { teams, optConfigs } = database
   const flag = (value: number) => change(() => setFlag(teams, value))
   const warning = () =>
-    screen.queryByText(/^No gear that this search can use changes Ellen’s/)
+    screen.queryByText(/^All eligible builds tie on Ellen’s/)
   await flag(0)
   await renderOptimize(database)
   await waitFor(() => expect(warning()).toBeTruthy())
@@ -1147,7 +1181,7 @@ it('forgets that no gear matters once another target is used', async () => {
   setFlag(teams, 0)
   addThirdTarget(database)
   await renderOptimize(database)
-  const warning = () => screen.queryByText(/^No gear that this search/)
+  const warning = () => screen.queryByText(/^All eligible builds tie/)
   await waitFor(() => expect(warning()).toBeTruthy())
   // The answer for this hit isn't known yet, even if it is the same again.
   await change(() => teams.setTargetHit(dealer, hit('0')))
@@ -1185,7 +1219,7 @@ it('warns when no gear can raise a stat of Ellen from 0', async () => {
   expect(group('Ellen’s target with Soukaku’s equipped gear')).toMatch(
     /PEN Ratio0(\.0)?%/
   )
-  await screen.findByText(/^No gear that this search/)
+  await screen.findByText(/^All eligible builds tie/)
 })
 
 it('opens the set conditionals from the warning', async () => {
@@ -1194,7 +1228,7 @@ it('opens the set conditionals from the warning', async () => {
   for (const slot of ['1', '2', '3', '5'] as const)
     addDisc(database, slot, { setKey: 'AstralVoice', level: 15 })
   await renderOptimize(database)
-  const text = await screen.findByText(/^No gear that this/)
+  const text = await screen.findByText(/^All eligible builds tie/)
   const alert = text.closest<HTMLElement>('[role="alert"]')!
   fireEvent.click(
     within(alert).getByRole('button', { name: 'Set conditionals' })
@@ -1210,7 +1244,9 @@ it('opens the set conditionals from the warning', async () => {
       3
     )
   )
-  await waitFor(() => expect(screen.queryByText(/^No gear that/)).toBeNull())
+  await waitFor(() =>
+    expect(screen.queryByText(/^All eligible builds tie/)).toBeNull()
+  )
 })
 
 it.each([
@@ -1229,6 +1265,6 @@ it.each([
     await screen.findByText(text)
     // Longer than the check waits
     await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
-    expect(screen.queryByText(/^No gear that this/)).toBeNull()
+    expect(screen.queryByText(/^All eligible builds tie/)).toBeNull()
   }
 )

@@ -12,7 +12,7 @@ import {
 } from './teamSheets'
 
 beforeAll(async () => {
-  await loadTeamSheets(['Nicole'], allWengineKeys)
+  await loadTeamSheets(['Nicole'], allWengineKeys, [], allDiscSetKeys)
 }, 30000)
 
 function gearRows() {

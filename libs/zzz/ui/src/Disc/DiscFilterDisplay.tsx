@@ -307,9 +307,6 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               })
             }
           />
-          <p className="text-muted-foreground text-sm">
-            {t('inventory.chooseOwners')}
-          </p>
         </Suspense>
       </div>
     </div>

@@ -5,13 +5,19 @@ export {
   type LimitCheck,
 } from './buildSolver'
 export type { TargetFrame } from './config'
-export { isBetter, isMaxLevel } from './discRolls'
+export { forEachRoll, isBetter, isMaxLevel, remainingRolls } from './discRolls'
 export {
   countWenginesBySpecialty,
   getEligibleEquipment,
   getEquipmentFilters,
 } from './eligibility'
+export { combinableDiscs } from './filters'
 export { type GearEffectArgs, gearCanChange } from './gearEffect'
+export {
+  createGoalDiscScorer,
+  findGoalUpgrades,
+  type GoalUpgrade,
+} from './goalUpgrades'
 export type { SolvedBuild } from './request'
 export type { SolverOptions } from './runner.mjs'
 export { LIMIT_TOLERANCE } from './tolerance'

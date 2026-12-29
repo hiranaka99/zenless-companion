@@ -20,7 +20,7 @@ import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
 import { ItemPortrait, useItemName } from './PullItem'
-import { type ChannelHistory, newestFirst } from './pulls'
+import type { channelHistories } from './pulls'
 import { useTookText } from './SRankHistory'
 import { useFormat } from './useFormat'
 
@@ -35,11 +35,11 @@ const rankText: Record<number, string | undefined> = {
 }
 
 export function AllPulls({
-  histories,
+  summary: { histories, pulls, ranks, took },
   filters,
   onFilter,
 }: {
-  histories: ChannelHistory[]
+  summary: ReturnType<typeof channelHistories>
   filters: Filters
   onFilter: (filters: Filters) => void
 }) {
@@ -48,27 +48,17 @@ export function AllPulls({
   const tookText = useTookText()
   const { dateTime } = useFormat()
   const { channel, rank } = filters
-  const { pulls, ranks, took } = useMemo(() => {
-    const pulls = histories.flatMap(({ pulls }) => pulls).sort(newestFirst)
-    return {
-      pulls,
-      ranks: [...new Set(pulls.map(({ rank }) => rank))].sort((a, b) => b - a),
-      took: new Map(
-        histories.flatMap(({ sRanks }) =>
-          sRanks.map(({ pull, took }) => [pull.id, took] as const)
-        )
-      ),
-    }
-  }, [histories])
-  const shown = useMemo(
-    () =>
-      pulls.filter(
-        (pull) =>
-          (channel === ALL || String(pull.channelType) === channel) &&
-          (rank === ALL || String(pull.rank) === rank)
-      ),
-    [pulls, channel, rank]
-  )
+  const shown = useMemo(() => {
+    const type = Number(channel)
+    const source =
+      channel === ALL
+        ? pulls
+        : (histories.find(({ channelType }) => channelType === type)?.pulls ??
+          [])
+    if (rank === ALL) return source
+    const selected = Number(rank)
+    return source.filter((pull) => pull.rank === selected)
+  }, [pulls, histories, channel, rank])
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE))
   const page = Math.min(filters.page, pages - 1)
   const start = page * PAGE_SIZE

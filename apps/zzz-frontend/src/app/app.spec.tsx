@@ -1,4 +1,4 @@
-import { Dialog, Modal, ThemeProvider } from '@mui/material'
+import { readFileSync } from 'node:fs'
 import {
   act,
   fireEvent,
@@ -15,7 +15,11 @@ import { importZOOD, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
-import { theme } from '@zenless-companion/zzz/theme'
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from '@zenless-companion/zzz/kit/dialog'
 import {
   CharacterEditorDialog,
   CharacterSingleSelectionModal,
@@ -37,6 +41,23 @@ import { testDatabaseContext } from '../../../../tools/testing/testDatabaseConte
 import App from './App'
 import Header from './Header'
 import { stubPhone } from './stubPhone'
+
+function EditorDialog({
+  children,
+  open = true,
+}: {
+  children: ReactNode
+  open?: boolean
+}) {
+  return (
+    <Dialog open={open}>
+      <DialogContent aria-describedby={undefined}>
+        <DialogTitle>Edit</DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 const settleImports = () => act(() => vi.dynamicImportSettled())
 
@@ -129,18 +150,16 @@ describe('App', () => {
       const props = { show: true, onHide: () => {}, onSelect: () => {} }
       const { baseElement } = render(
         <I18nextProvider i18n={i18n}>
-          <ThemeProvider theme={theme}>
-            <DatabaseContext.Provider value={testDatabaseContext(database)}>
-              {picker === 'agent' ? (
-                <CharacterSingleSelectionModal
-                  {...props}
-                  characterFilter={(key) => key === 'Anby'}
-                />
-              ) : (
-                <WengineSelectionModal {...props} wengineTypeFilter="rupture" />
-              )}
-            </DatabaseContext.Provider>
-          </ThemeProvider>
+          <DatabaseContext.Provider value={testDatabaseContext(database)}>
+            {picker === 'agent' ? (
+              <CharacterSingleSelectionModal
+                {...props}
+                characterFilter={(key) => key === 'Anby'}
+              />
+            ) : (
+              <WengineSelectionModal {...props} wengineTypeFilter="rupture" />
+            )}
+          </DatabaseContext.Provider>
         </I18nextProvider>
       )
       const images = baseElement.querySelectorAll('img')
@@ -226,6 +245,37 @@ describe('App', () => {
     ).toEqual(['First', 'Second'])
   })
 
+  it('keeps bright game text intact and tints dark text for the lightest card', () => {
+    i18n.addResourceBundle('en', 'example', {
+      colors:
+        '<ct color=#FFFFFF>Bright</ct> <ct color=#005577>Dark</ct> <ct color=#777777>Gray</ct>',
+    })
+    // The test page doesn't load Tailwind.
+    const secondary = readFileSync('src/styles.css', 'utf8').match(
+      /--secondary: (#[\da-f]{6});/
+    )![1]
+    const root = document.documentElement.style
+    root.setProperty('--secondary', secondary)
+    onTestFinished(() => {
+      root.removeProperty('--secondary')
+    })
+    const { rerender } = render(<Translate ns="example" key18="colors" />)
+    expect(getComputedStyle(screen.getByText('Bright')).color).toBe(
+      'rgb(255, 255, 255)'
+    )
+    expect(getComputedStyle(screen.getByText('Dark')).color).toBe(
+      'rgb(101, 153, 173)'
+    )
+    expect(getComputedStyle(screen.getByText('Gray')).color).not.toBe(
+      'rgb(119, 119, 119)'
+    )
+    root.setProperty('--secondary', '#000000')
+    rerender(<Translate ns="example" key18="colors" />)
+    expect(getComputedStyle(screen.getByText('Gray')).color).toBe(
+      'rgb(119, 119, 119)'
+    )
+  })
+
   it('loads inline tooltip text on keyboard focus without hiding the page', async () => {
     const requests: string[] = []
     let respond!: (response: Response) => void
@@ -250,8 +300,57 @@ describe('App', () => {
     )
     expect(screen.queryByText('Loading page')).toBeNull()
     respond(Response.json({ 123: { name: 'Effect', desc: 'Effect details' } }))
-    expect(await screen.findByText('Effect details')).toBeTruthy()
-    expect(screen.getByRole('tooltip').textContent).toContain('Effect')
+    const tooltip = await screen.findByRole('tooltip')
+    await waitFor(() => expect(tooltip.textContent).toContain('Effect details'))
+    expect(term.getAttribute('aria-describedby')).toBe(tooltip.id)
+    fireEvent.keyDown(term, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('shows an underlined term on a long press and leaves time to read it after release', () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    i18n.addResourceBundle('en', 'example', {
+      touch: '<tooltip ns=example baseKey18=term>Touch effect</tooltip>',
+      term: { name: 'Effect', desc: 'Touch details' },
+    })
+    render(<Translate ns="example" key18="touch" />)
+    const term = screen.getByText('Touch effect')
+    const touch = { pointerType: 'touch' }
+    const tick = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms)
+      })
+    fireEvent.pointerDown(term, touch)
+    tick(200)
+    fireEvent.pointerUp(term, touch)
+    fireEvent.click(term)
+    tick(1000)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.pointerDown(term, touch)
+    tick(1000)
+    expect(screen.getByRole('tooltip').textContent).toContain('Touch details')
+    fireEvent.pointerUp(term, touch)
+    fireEvent.click(term)
+    expect(screen.getByRole('tooltip').id).toBe(
+      term.getAttribute('aria-describedby')
+    )
+    tick(1600)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    // A scroll cancels the gesture, before or after the term opens.
+    fireEvent.pointerDown(term, touch)
+    fireEvent.pointerCancel(term, touch)
+    tick(1000)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    fireEvent.pointerDown(term, touch)
+    tick(1000)
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    fireEvent.pointerCancel(term, touch)
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
   it('updates the active database name in the header on rename and reset', async () => {
@@ -260,13 +359,11 @@ describe('App', () => {
     await i18n.init({ lng: 'en', resources: { en: { ui: {}, header: {} } } })
     render(
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider theme={theme}>
-          <DatabaseContext.Provider value={testDatabaseContext(database)}>
-            <MemoryRouter initialEntries={['/settings']}>
-              <Header />
-            </MemoryRouter>
-          </DatabaseContext.Provider>
-        </ThemeProvider>
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
+          <MemoryRouter initialEntries={['/settings']}>
+            <Header />
+          </MemoryRouter>
+        </DatabaseContext.Provider>
       </I18nextProvider>
     )
     const header = screen.getByRole('banner')
@@ -494,14 +591,10 @@ describe('App', () => {
     })
 
     it.each<[string, (props: { children: ReactNode }) => ReactNode]>([
-      ['MUI dialog', ({ children }) => <Dialog open>{children}</Dialog>],
+      ['kit dialog', EditorDialog],
       [
-        'bare MUI modal',
-        ({ children }) => (
-          <Modal open>
-            <div>{children}</div>
-          </Modal>
-        ),
+        'alert dialog',
+        ({ children }) => <div role="alertdialog">{children}</div>,
       ],
       ['native dialog', ({ children }) => <dialog open>{children}</dialog>],
     ])(
@@ -548,9 +641,9 @@ describe('App', () => {
       await openApp('discs', (name) =>
         name === 'discs'
           ? () => (
-              <Dialog open>
+              <EditorDialog>
                 <input aria-label="Level" />
-              </Dialog>
+              </EditorDialog>
             )
           : missingFile()
       )
@@ -572,7 +665,9 @@ describe('App', () => {
       )
       await screen.findByText('The discs page')
       fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
+      const loading = screen.getByRole('status', { name: 'Loading menu…' })
       const menu = await screen.findByRole('dialog')
+      expect(loading.isConnected).toBe(false)
       fireEvent.click(within(menu).getByText('Squads'))
       await waitFor(() => expect(reload).toHaveBeenCalledOnce())
       expect(screen.queryByRole('alert')).toBeNull()
@@ -1065,9 +1160,9 @@ describe('App', () => {
               <button type="button" onClick={() => setOpen(true)}>
                 Edit
               </button>
-              <Dialog open={open}>
+              <EditorDialog open={open}>
                 <input aria-label="Level" />
-              </Dialog>
+              </EditorDialog>
             </>
           )
         })
@@ -1075,16 +1170,16 @@ describe('App', () => {
         await hearOfUpdate()
         if (when === 'after') fireEvent.click(await screen.findByText('Edit'))
         const dialog = (await screen.findByLabelText('Level')).closest(
-          '.MuiModal-root'
+          '[role="dialog"]'
         )!
         // Found by role, so the dialog doesn't hide it from screen readers.
         await waitFor(expectMessage)
         const { message, reload: button } = expectMessage()
         const layer = document.querySelector('body > :has([role="alert"])')!
         expect(layer.contains(message)).toBe(true)
-        expect(+getComputedStyle(layer).zIndex).toBeGreaterThan(
-          +getComputedStyle(dialog).zIndex
-        )
+        // jsdom doesn't load Tailwind. Read the dialog's numeric z-index utility.
+        const dialogZ = dialog.className.match(/\bz-(\d+)\b/)![1]
+        expect(+getComputedStyle(layer).zIndex).toBeGreaterThan(Number(dialogZ))
         fireEvent.click(button)
         expect(reload).toHaveBeenCalledOnce()
       }

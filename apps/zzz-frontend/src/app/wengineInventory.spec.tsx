@@ -18,7 +18,13 @@ import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localizati
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'
+import {
+  i18n,
+  inventoryGrid,
+  nextFrame,
+  page,
+  rowPitch,
+} from './inventoryTestUtils'
 import { stubPhone } from './stubPhone'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -163,11 +169,34 @@ it('reveals the full W-Engine name on focus, hover and tap without editing', asy
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-async function nextFrame() {
-  await act(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+it('keeps cards mounted through a scroll reversal before paint and covers the next jump', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  for (let i = 0; i < 100; i++) db.wengines.new(initialWengine('TheVault'))
+  render(page(db, <PageWengine />))
+  const { grid, card } = inventoryGrid()
+  const pitch = rowPitch(grid)
+  const first = card(1)
+  let gridTop = 0
+  vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, gridTop)
   )
-}
+  const scrollToRow = (row: number) => {
+    gridTop = -row * pitch
+    fireEvent.scroll(window)
+  }
+
+  scrollToRow(50)
+  scrollToRow(0)
+  await nextFrame()
+  expect(card(1)).toBe(first)
+
+  for (const row of [45, 49, 53, 49, 0]) {
+    scrollToRow(row)
+    await nextFrame()
+    expect(card(row + 1)).toBeTruthy()
+    expect(card(row + Math.ceil(window.innerHeight / pitch))).toBeTruthy()
+  }
+})
 
 it('keeps a focused top row below a taller sticky bar on resize without following offscreen focus', async () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
@@ -180,6 +209,7 @@ it('keeps a focused top row below a taller sticky bar on resize without followin
     () => new DOMRect(0, gridTop)
   )
   fireEvent.scroll(window)
+  await nextFrame()
   const row = screen.getAllByRole('listitem')[4]
   const edit = within(row).getByRole('button', { name: /^Edit / })
   act(() => edit.focus())
@@ -245,6 +275,7 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
     () => new DOMRect(0, gridTop)
   )
   fireEvent.scroll(window)
+  await nextFrame()
   expect(card(1)).toBeNull()
   const last = within(card(100)!)
   for (const image of card(100)!.querySelectorAll('img')) {
@@ -484,6 +515,34 @@ describe('W-Engine names', () => {
     expect(visibleNames()).toEqual(['Electro-Lip Gloss'])
   })
 
+  it('keeps tied copies in inventory order through combined search, filters and sorting', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    const copy = initialWengine('TheVault')
+    db.wengines.new({ ...copy, location: 'Nicole', lock: true })
+    db.wengines.new(copy)
+    db.wengines.new({ ...copy, location: 'Anby', lock: true })
+    db.wengines.new({ ...initialWengine('Housekeeper'), lock: true })
+    const translations = i18n.cloneInstance({ forkResourceStore: true })
+    translations.addResourceBundle('en', 'charNames_gen', charNames_gen)
+    translations.addResourceBundle('en', 'common', common)
+    render(page(db, <PageWengine />, translations))
+    const owners = () =>
+      screen
+        .getAllByRole<HTMLInputElement>('combobox')
+        .map((input) => input.value)
+    const search = screen.getByRole('textbox')
+    fireEvent.change(search, { target: { value: 'vault' } })
+    expect(owners()).toEqual(['Nicole', 'Inventory', 'Anby'])
+    act(() => {
+      db.displayWengine.set({ locked: ['locked'] })
+    })
+    expect(screen.getByRole('status').textContent).toBe('2 of 4 W-Engines')
+    fireEvent.click(screen.getByRole('button', { name: 'Descending' }))
+    expect(owners()).toEqual(['Nicole', 'Anby'])
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.getByRole('status').textContent).toBe('3 of 4 W-Engines')
+  })
+
   it('searches the Add catalog by the same displayed names and punctuation', async () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     render(page(db, <PageWengine />))
@@ -692,7 +751,7 @@ describe('W-Engine equipment filters', () => {
     expect(screen.queryByDisplayValue('Inventory')).toBeNull()
   })
 
-  it('explains how to restore a scope when both are off and clears specific agents on All', async () => {
+  it('flags the empty scope when both are off and clears specific agents on All', async () => {
     const { container } = renderWengines()
     const bar = within(container)
     fireEvent.click(screen.getByText('More filters'))
@@ -714,13 +773,13 @@ describe('W-Engine equipment filters', () => {
     expect(container.textContent).toContain('0 of 3')
     expect(bar.getByText('Equipped hidden')).toBeTruthy()
     expect(bar.getByText('Unequipped hidden')).toBeTruthy()
-    expect(drawer.getByText(/Turn on.*or choose an agent/)).toBeTruthy()
+    expect(drawer.getByText(/All W-Engines hidden/)).toBeTruthy()
 
     const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0/1' }))
     fireEvent.keyDown(owners, { key: 'Escape' })
-    expect(drawer.queryByText(/Turn on.*or choose an agent/)).toBeNull()
+    expect(drawer.queryByText(/All W-Engines hidden/)).toBeNull()
     expect(bar.queryByText('Equipped hidden')).toBeNull()
     expect(bar.getByText('Equipped by Zhu Yuan')).toBeTruthy()
     expect(container.textContent).toContain('1 of 3')
@@ -883,7 +942,7 @@ describe('W-Engine inventory results and recovery', () => {
     expect(
       screen.getByRole('heading', { name: 'No W-Engines yet' })
     ).toBeTruthy()
-    expect(screen.getByText(/Select Add W-Engine/)).toBeTruthy()
+    expect(screen.queryByText(/Select Add W-Engine/)).toBeNull()
     expect(
       screen.getByRole<HTMLButtonElement>('button', { name: 'Add W-Engine' })
         .disabled

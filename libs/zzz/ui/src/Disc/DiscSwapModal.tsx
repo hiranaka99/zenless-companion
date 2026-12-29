@@ -1,6 +1,5 @@
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { ShowingItem } from '@zenless-companion/common/ui'
-import { filterFunction } from '@zenless-companion/common/util'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
@@ -10,7 +9,7 @@ import {
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { DiscFilterOption } from '@zenless-companion/zzz/util'
 import {
-  discFilterConfigs,
+  discFilter,
   initialDiscFilterOption,
 } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
@@ -84,13 +83,7 @@ function DiscSwapModalBody({
   )
   const compareDiscs = useDiscSort(useDisplayDisc())
   const discIds = useMemo(
-    () =>
-      swapIds(
-        allDiscs,
-        discId,
-        filterFunction(filterOption, discFilterConfigs),
-        compareDiscs
-      ),
+    () => swapIds(allDiscs, discId, discFilter(filterOption), compareDiscs),
     [allDiscs, discId, filterOption, compareDiscs]
   )
   const { visibleIds, select, loadMore } = useSwapList(

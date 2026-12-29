@@ -1,8 +1,10 @@
+// @vitest-environment jsdom
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '../Database'
 import {
+  hitGoalSetup,
   type LiveImportChoices,
   trackInventory,
   validatedDelta,
@@ -116,9 +118,14 @@ function previewFor(
   return review
 }
 
+async function approveMirror(db: ZzzDatabase, input: unknown = snapshot) {
+  const review = previewFor(db, 'mirror', input)
+  expect(await db.liveImport.apply(input, review)).toBe('applied')
+}
+
 function approve(
   db: ZzzDatabase,
-  choices: Choices = {},
+  choices: Exclude<Choices, 'mirror'> = {},
   input: unknown = snapshot
 ) {
   const review = previewFor(db, choices, input)
@@ -204,7 +211,7 @@ it('breaks automatic match ties by ID independent of the system locale', () => {
   ])
 })
 
-it('matches Housekeeper to its closest phase and reserves the two unchanged copies', () => {
+it('matches Housekeeper to its closest phase and reserves the two unchanged copies', async () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   const housekeeper = {
     ...engine,
@@ -223,13 +230,13 @@ it('matches Housekeeper to its closest phase and reserves the two unchanged copi
       phase,
     })),
   }
-  approve(db, 'mirror', inventory)
+  await approveMirror(db, inventory)
   expect(db.wengines.values.map((w) => w.phase).sort()).toEqual([1, 1, 5])
   expect(db.wengines.get(original)).toMatchObject({ phase: 5, lock: true })
   expect(JSON.parse(db.liveImport.backupJSON()!).wengines).toHaveLength(6)
 })
 
-it('mirrors 1823 engines to 172 and can restore the original gear and builds in an empty slot', () => {
+it('mirrors 1823 engines to 172 and can restore the original gear and builds in an empty slot', async () => {
   const { db, list, first, second } = setup()
   for (let i = 2; i < 1823; i++) db.wengines.new({ ...engine, lock: false })
   const inventory = {
@@ -240,7 +247,7 @@ it('mirrors 1823 engines to 172 and can restore the original gear and builds in 
       phase: i === 0 ? 5 : 2,
     })),
   }
-  approve(db, 'mirror', inventory)
+  await approveMirror(db, inventory)
   expect(db.wengines.size).toBe(172)
   expect(db.wengines.values.filter((item) => item.phase === 5)).toHaveLength(1)
   const backup = JSON.parse(db.liveImport.backupJSON()!)
@@ -259,12 +266,49 @@ it('mirrors 1823 engines to 172 and can restore the original gear and builds in 
   expect(importedDatabase.liveImport.accountId).toBeUndefined()
 })
 
-it('mirrors only the linked slot and keeps a restorable copy of the pre-link inventory', () => {
+it('leaves the slot untouched when the player edits it during backup compression', async () => {
+  const { db } = setup()
+  const review = previewFor(db, 'mirror', next)
+  const pending = db.liveImport.apply(next, review)
+  expect(db.liveImport.accountId).toBeUndefined()
+  expect(db.liveImport.hasBackup).toBe(false)
+  db.accountData.receive({ version: 1, items: [] })
+  const edited = db.exportZOOD()
+  expect(await pending).toBe('stale')
+  expect(db.liveImport.hasBackup).toBe(false)
+  expect(new ZzzDatabase(1, db.storage).exportZOOD()).toEqual(edited)
+})
+
+it('retires a superseded mirror without cancelling the new review', async () => {
+  const { db } = setup()
+  const original = JSON.stringify(db.exportZOOD())
+  const pending = db.liveImport.apply(next, previewFor(db, 'mirror', next))
+  const replacement = previewFor(db, 'mirror', snapshot)
+  expect(await pending).toBe('stale')
+  expect(db.liveImport.hasBackup).toBe(false)
+  expect(await db.liveImport.apply(snapshot, replacement)).toBe('applied')
+  expect(db.liveImport.backupJSON()).toBe(original)
+  expect(db.discs.size).toBe(snapshot.discs.length)
+})
+
+it('preserves a newer pre-sync backup when two writers race to mirror a slot', async () => {
+  const { db } = setup()
+  const other = new ZzzDatabase(1, new SandboxStorage())
+  await approveMirror(other)
+  const pending = db.liveImport.apply(next, previewFor(db, 'mirror', next))
+  const key = 'zzzLiveImportBackup_1'
+  db.storage.setString(key, other.storage.getString(key)!)
+  expect(await pending).toBe('stale')
+  expect(db.liveImport.backupJSON()).toBe(other.liveImport.backupJSON())
+  expect(new ZzzDatabase(1, db.storage).liveImport.accountId).toBeUndefined()
+})
+
+it('mirrors only the linked slot and keeps a restorable copy of the pre-link inventory', async () => {
   const { db, list } = setup()
   const before = db.exportZOOD()
   const review = previewFor(db, 'mirror', next)
   expect(db.liveImport.hasBackup).toBe(false)
-  expect(db.liveImport.apply(next, review)).toBe('applied')
+  expect(await db.liveImport.apply(next, review)).toBe('applied')
   expect(db.wengines.size).toBe(1)
   expect(db.discs.size).toBe(1)
   expect(db.generatedBuildList.get(list)?.builds).toHaveLength(2)
@@ -280,7 +324,7 @@ it('mirrors only the linked slot and keeps a restorable copy of the pre-link inv
 
 it.each([false, true])(
   'rolls back the backup and inventory if the final link write fails (ID restore fails: %s)',
-  (failRestore) => {
+  async (failRestore) => {
     const { db } = setup()
     const before = db.exportZOOD()
     const review = previewFor(db, 'mirror', next)
@@ -296,7 +340,7 @@ it.each([false, true])(
       remove(key)
     })
 
-    expect(db.liveImport.apply(next, review)).toBe('failed')
+    expect(await db.liveImport.apply(next, review)).toBe('failed')
     expect(db.storage.getString('zzz_liveImport_ids') !== undefined).toBe(
       failRestore
     )
@@ -306,14 +350,14 @@ it.each([false, true])(
   }
 )
 
-it('does not mirror if the first backup cannot be saved', () => {
+it('does not mirror if the first backup cannot be saved', async () => {
   const { db } = setup()
   const before = db.exportZOOD()
   const review = previewFor(db, 'mirror', next)
   vi.spyOn(db.storage, 'set').mockImplementationOnce(() => {
     throw Error('full')
   })
-  expect(db.liveImport.apply(next, review)).toBe('failed')
+  expect(await db.liveImport.apply(next, review)).toBe('failed')
   expect(db.exportZOOD()).toEqual(before)
   expect(db.liveImport.accountId).toBeUndefined()
   expect(db.liveImport.hasBackup).toBe(false)
@@ -557,10 +601,60 @@ it('rejects malformed remote IDs in legacy links and split mapping records', () 
   }
 })
 
-it('commits a one-disc delta without reading or writing unrelated IDs and keeps the pre-sync backup', () => {
+it('bounds the mapping journal across long sessions and reloads additions and removals', () => {
+  const { db, choices, first } = setup()
+  approve(db, choices)
+  let current = db
+  const mappings = new Map<string, string>(Object.entries(choices))
+  for (let seq = 2; seq <= 75; seq++) {
+    const id = `disc:${seq + 200}`
+    const previous = `disc:${seq + 199}`
+    const change = validatedDelta.parse({
+      ...delta,
+      baseSeq: seq - 1,
+      seq,
+      discs: { upsert: [{ ...disc, id }], remove: seq > 2 ? [previous] : [] },
+      wengines: { upsert: [{ ...engine, id: `wengine:${seq + 200}` }] },
+    })
+    expect(current.liveImport.applyDelta(change)).toBe('applied')
+    mappings.delete(previous)
+    for (const gear of [...current.discs.values, ...current.wengines.values]) {
+      const remote = current.liveImport.gameId(gear.id)!
+      expect(remote).toBeTruthy()
+      if (!mappings.has(remote)) mappings.set(remote, gear.id)
+    }
+    const saved = current.snapshot()
+    for (const keys of [current.storage.keys, Object.keys(saved)])
+      expect(
+        keys.filter((key) => key.startsWith('zzz_liveImport_ids_')).length
+      ).toBeLessThanOrEqual(32)
+    if (seq % 5 === 0) {
+      current = new ZzzDatabase(1, new SandboxStorage(saved))
+      expect(current.liveImport.gameId(first.discId)).toBe('disc:104')
+      expect(current.discs.size).toBe(3)
+      expect(current.wengines.size).toBe(seq + 1)
+      for (const [remote, local] of mappings)
+        expect(current.liveImport.gameId(local)).toBe(remote)
+    }
+  }
+})
+
+it('commits a one-disc delta without reading or writing unrelated IDs and keeps the pre-sync backup', async () => {
   const { db } = setup()
-  approve(db, 'mirror')
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Anby', {
+      sheet: 'Anby',
+      name: 'BasicAttackTurboVolt_0',
+      dim: 'standardDmg',
+    }),
+    minimum: 500,
+  })
+  const savedGoals = db.optimizationGoals.get().goals
+  await approveMirror(db)
   const before = db.liveImport.backupJSON()
+  expect(JSON.parse(before!).optimizationGoals.goals).toMatchObject([
+    { agent: 'Anby', minimum: 500 },
+  ])
   const unchanged = db.wengines.values
   const writes = vi.spyOn(db.storage, 'set')
   const reads = vi.spyOn(db.storage, 'getString')
@@ -582,6 +676,7 @@ it('commits a one-disc delta without reading or writing unrelated IDs and keeps 
     })
   ).toBe('duplicate')
   expect(restored.chars.get('Anby')?.equippedDiscs[6]).toBeTruthy()
+  expect(restored.optimizationGoals.get().goals).toEqual(savedGoals)
 })
 
 it('unequips unmatched local gear when an Agent first appears in a delta', () => {
@@ -1291,14 +1386,15 @@ describe.each(['mirror', 'link', 'delta'] as const)(
       location: 'Anby',
     } as const
 
-    function reuse(wornBy: '' | 'Anby') {
+    async function reuse(wornBy: '' | 'Anby') {
       const { db, first, second, choices, list } = setup()
       const before = {
         ...snapshot,
         discs: [disc, { ...snapshot.discs[1], location: wornBy }],
         wengines: [engine, { ...snapshot.wengines[1], location: wornBy }],
       }
-      approve(db, mode === 'mirror' ? 'mirror' : choices, before)
+      if (mode === 'mirror') await approveMirror(db, before)
+      else approve(db, choices, before)
       const local = db.liveImport
       // Mirroring picks the pairs by itself.
       const gone = local.gameId(first.discId) === 'disc:104' ? first : second
@@ -1326,8 +1422,9 @@ describe.each(['mirror', 'link', 'delta'] as const)(
 
     it.each(['', 'Anby'] as const)(
       'replaces the old pieces worn by "%s" and syncs the rest',
-      (wornBy) => {
-        const { db, gone, kept, builds, list, after, result } = reuse(wornBy)
+      async (wornBy) => {
+        const { db, gone, kept, builds, list, after, result } =
+          await reuse(wornBy)
         expect(result).toBe('applied')
         for (const current of [db, new ZzzDatabase(1, db.storage)]) {
           expect(current.chars.get('Anby')?.core).toBe(6)
@@ -1369,8 +1466,8 @@ describe.each(['mirror', 'link', 'delta'] as const)(
       }
     )
 
-    it('follows the new pieces from then on', () => {
-      const { db, after } = reuse('')
+    it('follows the new pieces from then on', async () => {
+      const { db, after } = await reuse('')
       const [added] = db.discs.values.filter(({ slotKey }) => slotKey === '4')
       const current = new ZzzDatabase(1, db.storage)
       expect(

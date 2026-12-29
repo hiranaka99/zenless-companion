@@ -1,10 +1,6 @@
 import { ZzzDatabase } from './Database'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'
 
-afterEach(() => {
-  localStorage.clear()
-})
-
 const hunts = { done: 2, resetsAt: 1_798_426_800 }
 
 test('ticked hunts count as an edit and survive a reload', () => {

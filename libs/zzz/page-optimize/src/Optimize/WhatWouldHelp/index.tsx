@@ -16,7 +16,6 @@ import {
 import { Progress } from '@zenless-companion/zzz/kit/progress'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HelpDetails } from '../../HelpDetails'
 import type { OptTargetHandle } from '../../OptTargetRow'
 import { useTargetAgent } from '../../targetChoice'
 import {
@@ -97,12 +96,6 @@ function Content({ targetRef, openSetup }: Props) {
         />
       </SetupOwnerTag>
       {missingGear}
-      <HelpDetails title={t('calculationDetails')}>
-        <p>{t('intro')}</p>
-        <p>{t('versusCandidates')}</p>
-        <p>{t('relative')}</p>
-        {!!discs.length && <p>{t('discs.stay')}</p>}
-      </HelpDetails>
       <Changes setup={setup} geared={geared} />
       <TrialWengine setup={setup} geared={geared} />
     </>

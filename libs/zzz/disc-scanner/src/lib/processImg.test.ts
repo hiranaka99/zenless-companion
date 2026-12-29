@@ -34,7 +34,7 @@ function scan(
       _source: unknown,
       _debug: boolean,
       _signal: AbortSignal,
-      onInput: (png: ArrayBuffer) => void
+      onInput: (bmp: ArrayBuffer) => void
     ) => {
       onInput(cardImage)
       return {
@@ -48,8 +48,8 @@ function scan(
   } as unknown as Preprocessor
   return processEntry(
     { f: new File([], 'disc.png'), fName: 'disc.png' },
-    async (png) =>
-      (png === effect ? ['Set Effect', ...setEffect] : card).map(line),
+    async (bmp) =>
+      (bmp === effect ? ['Set Effect', ...setEffect] : card).map(line),
     new AbortController().signal,
     processor
   )

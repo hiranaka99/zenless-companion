@@ -16,6 +16,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
 import {
@@ -325,7 +326,76 @@ function ZOODUploadInfo({
         before={database.plans.get().plans.length}
         after={importedDatabase.plans.get().plans.length}
       />
+      <GoalInfo
+        before={database.optimizationGoals}
+        after={importedDatabase.optimizationGoals}
+      />
     </div>
+  )
+}
+
+function GoalInfo({
+  before,
+  after,
+}: {
+  before: ZzzDatabase['optimizationGoals']
+  after: ZzzDatabase['optimizationGoals']
+}) {
+  const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
+  if (!before.size && !after.size) return null
+  const previous = before.get()
+  const next = after.get()
+  const incoming = new Map(next.goals.map((goal) => [goal.agent, goal]))
+  const removed: CharacterKey[] = []
+  const replaced: CharacterKey[] = []
+  for (const goal of previous.goals) {
+    const replacement = incoming.get(goal.agent)
+    if (!replacement) removed.push(goal.agent)
+    else if (JSON.stringify(goal) !== JSON.stringify(replacement))
+      replaced.push(goal.agent)
+  }
+  const unsupported = (entry: typeof next) =>
+    entry.unknown.length + entry.unknownArchived.length
+  const names = (keys: CharacterKey[]) =>
+    getListFormat(i18n.language).format(
+      keys.map((key) => t(`charNames_gen:${key}`))
+    )
+  return (
+    <PreviewSection title={t('goalUpload.title')}>
+      <MergedTotal before={before.size} after={after.size} />
+      {!!next.goals.length && (
+        <p className="basis-full">
+          {t('goalUpload.active')}{' '}
+          <strong>{names([...incoming.keys()])}</strong>
+        </p>
+      )}
+      {!!replaced.length && (
+        <p className={warningStyle}>
+          {t('goalUpload.replaced')} <strong>{names(replaced)}</strong>
+        </p>
+      )}
+      {!!removed.length && (
+        <p className={warningStyle}>
+          {t('goalUpload.removed')} <strong>{names(removed)}</strong>
+        </p>
+      )}
+      {!!(previous.archived.length || next.archived.length) && (
+        <p>
+          {t('goalUpload.archived')}{' '}
+          <strong>
+            {previous.archived.length} → {next.archived.length}
+          </strong>
+        </p>
+      )}
+      {!!(unsupported(previous) || unsupported(next)) && (
+        <p className={warningStyle}>
+          {t('goalUpload.unsupported')}{' '}
+          <strong>
+            {unsupported(previous)} → {unsupported(next)}
+          </strong>
+        </p>
+      )}
+    </PreviewSection>
   )
 }
 
@@ -482,6 +552,18 @@ function MergeResult({
   type: 'discs' | 'wengines' | 'chars'
 }) {
   const { t } = useTranslation('page_settings')
+  const invalidRows = useMemo(
+    () =>
+      result.invalid.length
+        ? JSON.stringify(
+            result.invalid,
+            (_key, value) =>
+              typeof value === 'string' ? shorten(value, maxNameLength) : value,
+            2
+          )
+        : '',
+    [result.invalid]
+  )
   const total = result.import
   // Agents take their values from the file, even lower ones, and always stay.
   const isAgents = type === 'chars'
@@ -528,14 +610,7 @@ function MergeResult({
           <Textarea
             aria-label={t('count.invalid')}
             className="field-sizing-fixed h-40 resize-y font-mono md:text-sm"
-            value={JSON.stringify(
-              result.invalid,
-              (_key, value) =>
-                typeof value === 'string'
-                  ? shorten(value, maxNameLength)
-                  : value,
-              2
-            )}
+            value={invalidRows}
             disabled
           />
         </div>
@@ -551,7 +626,7 @@ function SquadResult({
   result: SquadImportResult
   dbTotal: number
 }) {
-  const { t } = useTranslation(['page_settings', 'charNames_gen'])
+  const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
   const omittedId = useId()
   const total = result.import
   function agents(label: string, keys: CharacterKey[], warn = true) {
@@ -560,7 +635,9 @@ function SquadResult({
       <p className={cn('basis-full', warn && warningStyle)}>
         {label}{' '}
         <strong>
-          {keys.map((key) => t(`charNames_gen:${key}`)).join(', ')}
+          {getListFormat(i18n.language).format(
+            keys.map((key) => t(`charNames_gen:${key}`))
+          )}
         </strong>
       </p>
     )

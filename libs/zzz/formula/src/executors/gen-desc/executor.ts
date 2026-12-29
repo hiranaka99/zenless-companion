@@ -28,8 +28,6 @@ function readListing(
 ): Tag | undefined {
   if (
     tag.sheet !== 'agg' &&
-    tag.sheet !== 'disc' &&
-    tag.sheet !== 'wengine' &&
     tag.qt === 'listing' &&
     tag.q === kind &&
     value.op === 'tag' &&
@@ -166,7 +164,7 @@ export const targetIndex: TargetIndex = ${JSON.stringify(buildTargetIndex(catalo
 import { expandCatalog } from '../compactCatalog'
 import { targetIndex } from './targetIndex'
 
-export const formulaCatalog = expandCatalog({ templates: ${JSON.stringify(catalog.templates)}, sheets: targetIndex.sheets })
+export const formulaCatalog = /* @__PURE__ */ expandCatalog({ templates: ${JSON.stringify(catalog.templates)}, sheets: targetIndex.sheets })
 `
   await formatAndWriteFiles(files)
 

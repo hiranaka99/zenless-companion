@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { usePrev } from './usePrev'
 
 /** Show one more batch whenever the end of the visible list enters the viewport. */
-export function useInfScroll(increment: number, max: number) {
-  const [numShow, setNumShow] = useState(increment)
+export function useInfScroll(increment: number, max: number, initialCount = 0) {
+  const [numShow, setNumShow] = useState(Math.max(increment, initialCount))
   const maxChanged = usePrev(max) !== max
   const incrementChanged = usePrev(increment) !== increment
   if (maxChanged || incrementChanged) setNumShow(increment)

@@ -8,33 +8,28 @@ import { tag } from '@zenless-companion/game-opt/engine'
 
 export function registerEquipment<Tag_ extends Tag>(
   specificSheet: Sheet<Tag_>,
-  equipmentSheet: Sheet<Tag_>,
   ...data: (TagMapNodeEntry<Tag_> | TagMapNodeEntries<Tag_>)[]
 ): TagMapNodeEntries<Tag_> {
-  /* == Below comment also applies for weapon, disc, wengine, relic, lightcone, etc.
-   * Unlike character, artifact buff is all-or-nothing, so we can register every
-   * buff as `sheet:art` and tag the formula as `sheet:<key>`. This means that `sheet:art`,
-   * which is read on each `et:agg`, does not need to reread `sheet:<key>`. This greatly
-   * reduce `Read` traffic due to the sheer numbers of `et:agg` calculations and `sheet:<key>`
-   * it would require for each `sheet:art` read.
-   */
+  // Wearers and Search candidates bind the specific sheet directly.
+  const sheetTag = Object.freeze({ sheet: specificSheet })
   function internal({
     tag: oldTag,
     value,
-  }: TagMapNodeEntry<Tag_>): TagMapNodeEntries<Tag_> {
+  }: TagMapNodeEntry<Tag_>): TagMapNodeEntry<Tag_> {
     // Sheet-specific `enemy` stats adds to `enemyDeBuff` instead
-    if (oldTag.et === 'enemy') oldTag = { ...oldTag, et: 'enemyDeBuff' }
+    if (oldTag.et === 'enemy')
+      oldTag = Object.freeze({ ...oldTag, et: 'enemyDeBuff' })
     // Keep addOnce / stackToken stackIn on the non-stack group sheet.
     if (
       oldTag.qt === 'stackIn' ||
       oldTag.qt === 'stackTmp' ||
       oldTag.qt === 'stackOut'
     )
-      return [{ tag: oldTag, value }]
+      return { tag: oldTag, value }
     // Special entries (usually stack count) that override `stack`
-    if (oldTag.sheet === specificSheet) return [{ tag: oldTag, value }]
+    if (oldTag.sheet === specificSheet) return { tag: oldTag, value }
 
-    // Add `sheet:art` to the tag and add `tag(sheet:<key>, value)` to set tags for calculation
+    // Keep the source sheet on the value for buff and conditional discovery.
     if (
       value.op === 'reread' ||
       // Make sure that adding `sheet:<key>` and removing `et:*Buff` are separate steps
@@ -42,14 +37,9 @@ export function registerEquipment<Tag_ extends Tag>(
         !oldTag.et?.endsWith('Buff'))
     )
       // Reuses `value` since it is already changing tags
-      value = { ...value, tag: { ...value.tag, sheet: specificSheet } }
-    else value = tag(value, { sheet: specificSheet })
-    return [
-      { tag: { ...oldTag, sheet: equipmentSheet }, value },
-      { tag: { ...oldTag, sheet: specificSheet }, value },
-    ]
+      value = { ...value, tag: Object.freeze({ ...value.tag, ...sheetTag }) }
+    else value = tag(value, sheetTag)
+    return { tag: Object.freeze({ ...oldTag, ...sheetTag }), value }
   }
-  return data.flatMap((data) =>
-    Array.isArray(data) ? data.flatMap(internal) : internal(data)
-  )
+  return data.flat().map(internal)
 }

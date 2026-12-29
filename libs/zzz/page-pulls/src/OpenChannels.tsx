@@ -1,4 +1,5 @@
 import { itemDefIcon } from '@zenless-companion/zzz/assets/common'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
@@ -10,7 +11,6 @@ import {
   type ChannelHistory,
   compareChannelTypes,
   lostToUnfeatured,
-  POLYCHROMES_PER_TAPE,
   RANK_S,
   timeLeft,
 } from './pulls'
@@ -39,9 +39,6 @@ export function OpenChannels({
     [...channels].sort(
       (a, b) => compareChannelTypes(a.type, b.type) || a.id - b.id
     )
-  const sharesPolychromes = sorted?.some(
-    (channel) => affordablePulls(channel, items)?.polychromes
-  )
   return (
     <>
       {sorted?.length ? (
@@ -58,11 +55,6 @@ export function OpenChannels({
         </ul>
       ) : (
         <p className="text-muted-foreground">{t('now.missing')}</p>
-      )}
-      {sharesPolychromes && (
-        <p className="mt-3 text-muted-foreground text-sm">
-          {t('now.shared', { cost: POLYCHROMES_PER_TAPE })}
-        </p>
       )}
     </>
   )
@@ -85,7 +77,7 @@ function ChannelRow({
   const left = timeLeft(channel.endsAt, now)
   const shown = selectedBangboo ? [selectedBangboo] : featuredS
   const costImage = costImages[type]
-  const names = new Intl.ListFormat(i18n.language).format(shown.map(itemName))
+  const names = getListFormat(i18n.language).format(shown.map(itemName))
   return (
     <li className="grid gap-x-8 gap-y-3 border-t py-5 md:grid-cols-2 md:items-center lg:grid-cols-3">
       <div className="flex items-center gap-4 md:max-lg:col-span-2">
@@ -172,7 +164,7 @@ function Affordability({
       </p>
       {!!parts.length && (
         <p className="text-muted-foreground">
-          {new Intl.ListFormat(i18n.language).format(parts)}
+          {getListFormat(i18n.language).format(parts)}
         </p>
       )}
     </div>

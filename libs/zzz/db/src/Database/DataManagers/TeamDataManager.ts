@@ -8,6 +8,7 @@ import {
 import {
   deepFreeze,
   notEmpty,
+  shallowCompareObj,
   validateValue,
 } from '@zenless-companion/common/util'
 import { correctConditionalValue } from '@zenless-companion/game-opt/engine/conditional-value'
@@ -35,6 +36,7 @@ import {
   isMember,
   isSharedConditional,
   parseCombinedAbloomTarget,
+  parseFormulaRef,
   remielleSpecialSources,
 } from '@zenless-companion/zzz/formula/persistence'
 import { z } from 'zod'
@@ -227,6 +229,26 @@ export const maxTargetHits = 10
 
 export const maxTargetNameLength = 60
 
+// Goals must keep every reference, even if a sheet no longer lists it. The
+// normal squad reader can discard entries and move another hit into first place.
+export const goalFrameSchema = z.strictObject({
+  ref: z.record(z.string(), z.unknown()).transform((raw, ctx) => {
+    const ref = parseFormulaRef(raw)
+    if (ref && shallowCompareObj(raw, ref)) return ref
+    ctx.addIssue({ code: 'custom', message: 'Invalid goal reference' })
+    return z.NEVER
+  }),
+  multiplier: z.number().positive(),
+  critMode: z.enum(critModeKeys),
+  conditionals: z.array(conditionalSchema),
+  bonusStats: z.array(
+    bonusStatSchema.extend({ value: z.number(), disabled: z.boolean() })
+  ),
+  enemyStats: z.array(enemyStatSchema.extend({ value: z.number() })),
+  description: z.string().max(maxTargetNameLength).optional(),
+  stunned: z.boolean().optional(),
+})
+
 /** The name as it is saved. Without any text, there is none. */
 export const correctTargetName = (name: string | undefined) =>
   name?.trim().slice(0, maxTargetNameLength).trim() || undefined
@@ -394,6 +416,11 @@ export class TeamDataManager extends DataManager<
     return this.read(obj, key, (id) => !!this.database.optConfigs.get(id))?.team
   }
 
+  /** Validate all settings without dropping hits missing from today's catalog. */
+  validateGoal(obj: unknown, key: CharacterKey) {
+    return this.read(obj, key, () => false, parseFormulaRef)?.team
+  }
+
   /** Reads a squad from a file. Its settings are those of the file. */
   readUpload(
     row: unknown,
@@ -406,7 +433,10 @@ export class TeamDataManager extends DataManager<
   private read(
     obj: unknown,
     key: CharacterKey,
-    hasConfig: (id: string) => boolean
+    hasConfig: (id: string) => boolean,
+    resolveRef: (ref: unknown) => FormulaRef | undefined = (ref) =>
+      this.database.validateFormulaRef(ref) ??
+      parseCombinedAbloomTarget(ref, key)
   ): TeamUpload | undefined {
     const result = teamSchema.safeParse(obj)
     if (!result.success) return undefined
@@ -424,7 +454,9 @@ export class TeamDataManager extends DataManager<
     const parsed = this.validateTeammates(rawTeammates, key, hasConfig)
     if (!parsed) return undefined
 
-    const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
+    const valid = rawFrames.map((frame) =>
+      this.validateOptFrame(frame, key, resolveRef)
+    )
     // The first entry isn't always the first hit, which brings its own state.
     const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
     const extra = unknownTeamFields(obj)
@@ -474,13 +506,12 @@ export class TeamDataManager extends DataManager<
 
   private validateOptFrame(
     raw: ParsedOptFrame,
-    teamKey: CharacterKey
+    teamKey: CharacterKey,
+    resolveRef: (ref: unknown) => FormulaRef | undefined
   ): OptFrame {
     const { ref, stunned } = raw
     return {
-      ref:
-        this.database.validateFormulaRef(ref) ??
-        parseCombinedAbloomTarget(ref, teamKey),
+      ref: resolveRef(ref),
       multiplier: raw.multiplier,
       critMode: raw.critMode,
       bonusStats: raw.bonusStats,
@@ -619,6 +650,16 @@ export class TeamDataManager extends DataManager<
     return this.get(key) as Team
   }
 
+  // Internal setters return patches. Public update callbacks still get
+  // mutable copies through set(callback).
+  private patch(
+    key: CharacterKey,
+    update: (team: Team) => Partial<Team> | false
+  ) {
+    const patch = update(this.get(key) ?? defaultTeam(key))
+    return patch !== false && this.set(key, patch)
+  }
+
   setConditional(
     teamKey: CharacterKey,
     sheet: Sheet,
@@ -634,7 +675,7 @@ export class TeamDataManager extends DataManager<
 
   /** Validate and publish only the final settings, including legacy destination clears. */
   setConditionals(teamKey: CharacterKey, updates: readonly TeamConditional[]) {
-    return this.setTargetSettings(teamKey, (settings) => {
+    return this.patchSettings(teamKey, (settings) => {
       const conditionals = changeConditionals(
         teamKey,
         settings.conditionals,
@@ -651,7 +692,7 @@ export class TeamDataManager extends DataManager<
     disabled: boolean,
     index = -1
   ) {
-    return this.setTargetSettings(teamKey, (settings) => {
+    return this.patchSettings(teamKey, (settings) => {
       const bonusStats = [...settings.bonusStats]
       if (index === -1 && value !== null) {
         bonusStats.push({ tag, value, disabled })
@@ -672,7 +713,7 @@ export class TeamDataManager extends DataManager<
     value: number | null,
     index = -1
   ) {
-    return this.setTargetSettings(teamKey, (settings) => {
+    return this.patchSettings(teamKey, (settings) => {
       const enemyStats = [...settings.enemyStats]
       if (index === -1 && value !== null) {
         enemyStats.push({ tag, value })
@@ -690,7 +731,7 @@ export class TeamDataManager extends DataManager<
   /** Replaces the whole enemy in one write, such as to pick one or to undo. */
   setEnemy(teamKey: CharacterKey, enemy: TeamEnemy) {
     const { enemyDef, enemyStunMultiplier, enemyPreset, enemyStats } = enemy
-    return this.set(teamKey, (team) => ({
+    return this.patch(teamKey, (team) => ({
       enemyDef,
       enemyStunMultiplier,
       enemyPreset,
@@ -700,7 +741,7 @@ export class TeamDataManager extends DataManager<
 
   /** Another Bangboo starts at its highest levels, without any settings. */
   setBangboo(teamKey: CharacterKey, key: BangbooKey | null) {
-    return this.set(
+    return this.patch(
       teamKey,
       ({ bangboo }) =>
         key !== (bangboo?.key ?? null) && {
@@ -715,7 +756,7 @@ export class TeamDataManager extends DataManager<
     teamKey: CharacterKey,
     levels: Partial<Record<BangbooLevelKey, number>>
   ) {
-    return this.set(
+    return this.patch(
       teamKey,
       ({ bangboo }) => !!bangboo && { bangboo: { ...bangboo, ...levels } }
     )
@@ -728,7 +769,7 @@ export class TeamDataManager extends DataManager<
     condKey: string,
     condValue: number
   ) {
-    return this.set(teamKey, ({ bangboo }) => {
+    return this.patch(teamKey, ({ bangboo }) => {
       if (!bangboo) return false
       const conditionals = [...bangboo.conditionals]
       const index = conditionals.findIndex(
@@ -760,11 +801,24 @@ export class TeamDataManager extends DataManager<
       | Partial<TargetSettings>
       | ((settings: TargetSettings) => Partial<TargetSettings> | false)
   ) {
+    if (typeof update !== 'function')
+      return this.patch(teamKey, (team) => ({
+        frames: patchFrame0(team, update),
+      }))
     return this.set(teamKey, (team) => {
-      const patch =
-        typeof update === 'function' ? update(getTeamFrame0(team)) : update
+      const patch = update(getTeamFrame0(team))
       return patch && { frames: patchFrame0(team, patch) }
     })
+  }
+
+  private patchSettings(
+    teamKey: CharacterKey,
+    update: (settings: TargetSettings) => Partial<TargetSettings> | false
+  ) {
+    const patch = update(
+      getTeamFrame0(this.get(teamKey) ?? defaultTeam(teamKey))
+    )
+    return patch && this.setTargetSettings(teamKey, patch)
   }
 
   /**
@@ -779,7 +833,7 @@ export class TeamDataManager extends DataManager<
       | readonly TargetHit[]
       | ((hits: readonly TargetHit[]) => readonly TargetHit[] | false)
   ) {
-    return this.set(teamKey, (team) => {
+    return this.patch(teamKey, (team) => {
       const hits =
         typeof update === 'function' ? update(getTeamTarget(team).hits) : update
       const frames = hits !== false && this.framesOfHits(team, hits)
@@ -787,10 +841,8 @@ export class TeamDataManager extends DataManager<
     })
   }
 
-  private framesOfHits(
-    team: Team,
-    hits: readonly TargetHit[]
-  ): OptFrame[] | false {
+  /** Validate and assemble a draft target without changing the saved squad. */
+  framesOfHits(team: Team, hits: readonly TargetHit[]): OptFrame[] | false {
     if (!canCombine(hits)) return false
     const frames: OptFrame[] = []
     for (const { ref: raw, count } of hits) {
@@ -817,7 +869,7 @@ export class TeamDataManager extends DataManager<
    * target, so then the name goes.
    */
   setTargetHit(teamKey: CharacterKey, ref: FormulaRef) {
-    return this.set(teamKey, (team) => {
+    return this.patch(teamKey, (team) => {
       const [first, ...others] = getTeamTarget(team).hits
       const frames = this.framesOfHits(team, [
         { count: first?.count ?? 1, ref },
@@ -833,7 +885,7 @@ export class TeamDataManager extends DataManager<
 
   /** Names the target. An empty name removes it. */
   setTargetName(teamKey: CharacterKey, name: string) {
-    return this.set(teamKey, (team) => ({
+    return this.patch(teamKey, (team) => ({
       frames: patchFrame0(team, { description: correctTargetName(name) }),
     }))
   }
@@ -850,7 +902,7 @@ export class TeamDataManager extends DataManager<
     characterKey: CharacterKey,
     optConfigId: string
   ) {
-    this.set(teamKey, (team) => ({
+    this.patch(teamKey, (team) => ({
       teammates: team.teammates.map((t) =>
         t.characterKey === characterKey ? { ...t, optConfigId } : t
       ),
@@ -864,7 +916,7 @@ export class TeamDataManager extends DataManager<
     uiPickerIndex: number
   ) {
     const slotIndex = uiPickerIndex + 1
-    this.set(teamKey, (team) => {
+    this.patch(teamKey, (team) => {
       const teammates = [...team.teammates]
 
       if (teammate === null && slotIndex < teammates.length) {

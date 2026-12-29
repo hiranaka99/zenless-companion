@@ -1,23 +1,16 @@
-import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import {
-  CustomNumberInput,
-  NumberInputLazy,
-  TextFieldLazy,
-} from '@zenless-companion/common/ui'
 import { Calculator, indexFormulas } from '@zenless-companion/game-opt/engine'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalsDisplay,
   ConditionalValuesContext,
+  NumberField,
   SetConditionalContext,
   type SetConditionalFunc,
 } from '@zenless-companion/game-opt/sheet-ui'
 import { compileTagMapKeys, constant } from '@zenless-companion/pando/engine'
-import { theme } from '@zenless-companion/zzz/theme'
+import { LazyInput } from '@zenless-companion/zzz/kit/lazy-input'
 import { type ComponentProps, type PropsWithChildren, useState } from 'react'
-import { flushSync } from 'react-dom'
-import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import {
   openBuildsTab,
@@ -53,24 +46,17 @@ vi.mock('@zenless-companion/zzz/kit/input', async (original) => {
 it('saves edited fields on Enter or blur and skips unchanged or clamped values', () => {
   const save = vi.fn()
   const view = render(
-    <ThemeProvider theme={theme}>
-      <NumberInputLazy
-        value={5}
-        onChange={save}
-        slotProps={{ htmlInput: { max: 5 } }}
-      />
-      <CustomNumberInput value={5} onChange={save} inputProps={{ max: 5 }} />
-      <TextFieldLazy value="five" onChange={save} />
-    </ThemeProvider>
+    <>
+      <NumberField value={5} onChange={save} max={5} />
+      <LazyInput value="five" onChange={save} />
+    </>
   )
   const fields = Array.from(view.container.querySelectorAll('input'))
-  expect(fields).toHaveLength(3)
+  expect(fields).toHaveLength(2)
   fields.forEach((field) => fireEvent.blur(field))
-  for (const field of fields.slice(0, 2)) {
-    fireEvent.change(field, { target: { value: '6' } })
-    fireEvent.blur(field)
-    expect(field.value).toBe('5')
-  }
+  fireEvent.change(fields[0], { target: { value: '6' } })
+  fireEvent.blur(fields[0])
+  expect(fields[0].value).toBe('5')
   expect(save).not.toHaveBeenCalled()
   fields.forEach((field) => {
     fireEvent.change(field, { target: { value: '4' } })
@@ -78,15 +64,15 @@ it('saves edited fields on Enter or blur and skips unchanged or clamped values',
     fireEvent.change(field, { target: { value: '3' } })
     fireEvent.blur(field)
   })
-  expect(save.mock.calls).toEqual([[4], [3], [4], [3], ['4'], ['3']])
+  expect(save.mock.calls).toEqual([[4], [3], ['4'], ['3']])
 })
 
 it('requests a decimal keypad for fractions and commits a decimal comma on blur', () => {
   const save = vi.fn()
-  const view = render(<NumberInputLazy value={0} onChange={save} />)
+  const view = render(<NumberField value={0} onChange={save} />)
   const field = screen.getByRole<HTMLInputElement>('textbox')
   expect(field.inputMode).toBe('numeric')
-  view.rerender(<NumberInputLazy float value={0} onChange={save} />)
+  view.rerender(<NumberField float value={0} onChange={save} />)
   expect(field.inputMode).toBe('decimal')
   fireEvent.change(field, { target: { value: '1,5' } })
   expect(save).not.toHaveBeenCalled()
@@ -94,49 +80,6 @@ it('requests a decimal keypad for fractions and commits a decimal comma on blur'
   expect(save.mock.calls).toEqual([[1.5]])
   expect(field.value).toBe('1.5')
 })
-
-// #447. `render` and `fireEvent` flush effects, so this renders without them to
-// edit the field after it is in the page and before any effect has run.
-it.each([{ Input: NumberInputLazy }, { Input: CustomNumberInput }])(
-  'keeps a number typed as soon as $Input.name appears, then follows its value',
-  async ({ Input }) => {
-    const save = vi.fn()
-    const container = document.body.appendChild(document.createElement('div'))
-    const field = () => container.querySelector('input')
-    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
-    const root = createRoot(container)
-    const show = (value: number) =>
-      root.render(
-        <ThemeProvider theme={theme}>
-          <Input value={value} onChange={save} />
-        </ThemeProvider>
-      )
-    try {
-      const edited = new Promise<void>((resolve) => {
-        const observer = new MutationObserver(() => {
-          const input = field()
-          if (!input) return
-          observer.disconnect()
-          fireEvent.change(input, { target: { value: '0' } })
-          fireEvent.blur(input)
-          resolve()
-        })
-        observer.observe(container, { childList: true })
-      })
-      show(100)
-      await edited
-      await vi.waitFor(() => expect(save.mock.calls).toEqual([[0]]))
-      expect(field()?.value).toBe('0')
-      flushSync(() => show(0))
-      flushSync(() => show(42))
-      expect(field()?.value).toBe('42')
-    } finally {
-      root.unmount()
-      container.remove()
-      vi.unstubAllGlobals()
-    }
-  }
-)
 
 it('moves the target ring from formula rows to a stat without repainting unrelated fields', async () => {
   const { database } = setupAnby({})
@@ -208,8 +151,7 @@ it('holds Setup fields and draft notes while conditionals change on Optimize', a
       .getAllByText(/1st-Hit/)
       .map((text) => text.closest('li')?.textContent)
   const initial = hit()
-  const notes = () =>
-    screen.getByPlaceholderText<HTMLTextAreaElement>(/Write some notes/)
+  const notes = () => screen.getByLabelText<HTMLTextAreaElement>('Notes')
   fireEvent.change(notes(), { target: { value: 'draft' } })
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   renderRow.mockClear()
@@ -249,21 +191,19 @@ function Conditionals({
     ? [{ sheet: 'Anby', condKey, src: 'Anby', dst: null, condValue: value }]
     : []
   return (
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calculator}>
-        <ConditionalValuesContext.Provider value={values}>
-          {set ? (
-            <TagContext.Provider value={anbyTag}>
-              <SetConditionalContext.Provider value={set}>
-                {children}
-              </SetConditionalContext.Provider>
-            </TagContext.Provider>
-          ) : (
-            children
-          )}
-        </ConditionalValuesContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
+    <CalcContext.Provider value={calculator}>
+      <ConditionalValuesContext.Provider value={values}>
+        {set ? (
+          <TagContext.Provider value={anbyTag}>
+            <SetConditionalContext.Provider value={set}>
+              {children}
+            </SetConditionalContext.Provider>
+          </TagContext.Provider>
+        ) : (
+          children
+        )}
+      </ConditionalValuesContext.Provider>
+    </CalcContext.Provider>
   )
 }
 

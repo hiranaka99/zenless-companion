@@ -14,15 +14,20 @@ import {
   traverse,
 } from '@zenless-companion/pando/engine'
 import {
+  allDiscSetKeys,
   allDiscSlotKeys,
+  allMilestoneKeys,
   allSpecialtyKeys,
+  allWengineBaseStatKeys,
   allWengineKeys,
+  allWengineSubStatKeys,
   type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
   type DiscSubStatKey,
   discSlotToMainStatKeys,
   isWengineKey,
+  wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
 import { initialCharacterData } from '@zenless-companion/zzz/db'
@@ -66,9 +71,14 @@ import * as BranchBladeSong from '@zenless-companion/zzz/formula/meta/disc/Branc
 import * as KingOfTheSummit from '@zenless-companion/zzz/formula/meta/disc/KingOfTheSummit'
 import * as ThornedRose from '@zenless-companion/zzz/formula/meta/disc/ThornedRose'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { getWengineStats } from '@zenless-companion/zzz/stats/wengine'
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
-import { createOptimizeRequest, type OptimizeRequestArgs } from './config'
+import {
+  buildDetachedSolverBase,
+  createOptimizeRequest,
+  type OptimizeRequestArgs,
+} from './config'
 import {
   countWenginesBySpecialty,
   type EquipmentFilters,
@@ -79,6 +89,8 @@ import {
   candidateConfig,
   configFromRequest,
   type OptimizeRequest,
+  readStats,
+  wengineCandidate,
 } from './request'
 import { OptimizeRunner } from './runner.mjs'
 import {
@@ -88,6 +100,9 @@ import {
   rustDefault,
   wornBy,
 } from './solverTestUtils'
+
+// The synchronous reference solver scores the full inventory.
+beforeAll(() => loadFormulaSheets([], [], [], allDiscSetKeys))
 
 type SearchInputs = Omit<OptimizeRequestArgs, 'allowRainbow'>
 
@@ -256,7 +271,7 @@ test('Yixuan’s Sheer DMG prunes dominated discs and keeps ranked ties across w
   }
 })
 
-test('only candidate W-Engines contribute tables and passives, folding fixed configurations', async () => {
+test('only candidate W-Engines contribute passives, folding fixed configurations', async () => {
   const key = 'Anby'
   await loadFormulaSheets([key], allWengineKeys)
   const oven: ICachedWengine = {
@@ -320,7 +335,11 @@ test('only candidate W-Engines contribute tables and passives, folding fixed con
     let tables = 0
     traverse(cfg.nodes, (node, visit) => {
       if (node.op === 'read') inputs.add(node.tag['q']!)
-      if (node.op === 'subscript') tables++
+      if (node.op === 'subscript') {
+        tables++
+        // The worker should never receive a level × modification table.
+        expect(node.ex.length).toBeLessThanOrEqual(wengineMaxLevel + 1)
+      }
       node.br.forEach(visit)
       node.x.forEach(visit)
     })
@@ -351,6 +370,54 @@ test('only candidate W-Engines contribute tables and passives, folding fixed con
           .results
       ).toEqual(expected)
   }
+})
+
+test('scores every W-Engine at each level and modification like its inventory card', async () => {
+  await loadFormulaSheets([], allWengineKeys)
+  // Isolate the two contributions from Agent stats, passives and discs.
+  const stats = [...allWengineBaseStatKeys, ...allWengineSubStatKeys]
+  const frames = [
+    ...allWengineBaseStatKeys.map((q) => own.base[q]),
+    ...allWengineSubStatKeys.map((q) => own.initial[q]),
+  ].map(({ tag }) => ({ tag, multiplier: 1 }))
+  const { hitNodes } = buildDetachedSolverBase(
+    {
+      characterKey: 'Anby',
+      calc: zzzCalculatorWithEntries([]),
+      frames,
+      hitFrames: frames,
+      statFilters: [],
+      discSets: [],
+      setFilter2: [],
+      setFilter4: [],
+      wengines: allWengineKeys.map((key) => ({ ...engine, key, id: key })),
+    },
+    true
+  )
+  const reads = readStats(hitNodes!)
+  const score = compile(hitNodes!, 'q', 1)
+  const mismatches: string[] = []
+  for (const key of allWengineKeys)
+    for (const modification of allMilestoneKeys)
+      for (let level = 0; level <= wengineMaxLevel; level++) {
+        const candidate = wengineCandidate(
+          { ...engine, key, level, modification },
+          reads
+        )
+        const actual = score([candidate])
+        const expected = getWengineStats(key, level, modification)
+        const index = stats.findIndex(
+          (q, i) => actual[i] !== (expected[q] ?? 0)
+        )
+        if (index >= 0) {
+          const q = stats[index]
+          mismatches.push(
+            `${key} level ${level}, modification ${modification}: ${q} ${actual[index]} vs ${expected[q] ?? 0}`
+          )
+          break
+        }
+      }
+  expect(mismatches).toEqual([])
 })
 
 test('scores candidate equipment from an empty build like the equipped sheet', async () => {

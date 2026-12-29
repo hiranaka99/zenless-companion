@@ -1,4 +1,3 @@
-import { useDataManagerBase } from '@zenless-companion/common/database-ui'
 import { getUnitStr, range } from '@zenless-companion/common/util'
 import {
   allSpecialtyKeys,
@@ -7,18 +6,12 @@ import {
   discSlotToMainStatKeys,
   wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
-import {
-  maxBuildsToShowList,
-  teamCharacterKeys,
-} from '@zenless-companion/zzz/db'
+import { maxBuildsToShowList } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
-  OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
-  useProtectedAgents,
   useTargetSetting,
-  useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
 import { useSetupOwner } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -39,13 +32,11 @@ import {
   Suspense,
   useContext,
   useId,
-  useMemo,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { countDiscSets } from '../assumptions'
 import { searchControlsId } from '../optimizeSections'
 import { SettingRow } from '../SettingRow'
-import { TargetChoiceContext, useTargetAgent } from '../targetChoice'
+import { useTargetAgent } from '../targetChoice'
 import { DiscSetFilter } from './DiscSetFilter'
 import { isActiveFor, RestoreDefaults } from './FilterControls'
 import { shortStat } from './format'
@@ -58,7 +49,7 @@ import {
   useSecondStatLabel,
 } from './SecondStat'
 import { SetConditionals } from './SetConditionals'
-import { StatLimits } from './StatLimits'
+import { StatLimits } from './StatLimitControls'
 import {
   type SearchSetting,
   settingId,
@@ -66,23 +57,16 @@ import {
   useWorkers,
 } from './settings'
 import { statLimitLabel } from './statLimits'
-import {
-  settingToWiden,
-  useOptConfigId,
-  useSearchedGear,
-} from './useSearchedGear'
+import { SearchedGearContext, useSearchedGear } from './useSearchedGear'
 import { WengineFilter } from './WengineFilter'
 
 /** Count restricted rows, not each slot, set or individual stat limit. */
 export function GearFiltersJump() {
   const { t } = useTranslation('page_optimize')
-  const { database } = useDatabaseContext()
-  const filters = useDataManagerBase(database.optConfigs, useOptConfigId())
-  const { issue, agent } = useContext(TargetChoiceContext)
+  const { optConfig: filters } = useContext(OptConfigContext)
   const { key } = useCharacterContext()!
-  const squad = useTeamSlice(agent ?? key, teamCharacterKeys)
-  const protectedAgents = useProtectedAgents()
-  if (!filters || issue) return null
+  const gear = useContext(SearchedGearContext)
+  if (!gear) return null
   const active = [
     (!filters.allowRainbow ||
       filters.setFilter2.length ||
@@ -96,8 +80,7 @@ export function GearFiltersJump() {
       t('searchSettings.limits'),
     (!filters.useEquipped ||
       (filters.optWengine && !filters.useEquippedWengine) ||
-      squad.some((other) => other !== key) ||
-      protectedAgents.some((other) => other !== key)) &&
+      gear.keepsGear.some((other) => other !== key)) &&
       t('searchSettings.protectedGear'),
     (!filters.optWengine ||
       filters.wlevelLow > 0 ||
@@ -137,44 +120,23 @@ export function GearFiltersJump() {
 
 /** What a search can use and has to reach, as one row for each setting. */
 export function SearchSettings({ wide = false }: { wide?: boolean }) {
-  const optConfigId = useOptConfigId()
-  // The page says why, and nothing here would be about the chosen target.
-  const { issue } = useContext(TargetChoiceContext)
-  if (!optConfigId || issue) return null
-  return (
-    <OptConfigProvider optConfigId={optConfigId}>
-      <SettingRows wide={wide} />
-    </OptConfigProvider>
-  )
+  const gear = useContext(SearchedGearContext)
+  return gear ? <SettingRows wide={wide} /> : null
 }
 
 export function SettingRows({ wide }: { wide: boolean }) {
   const { t } = useTranslation('page_optimize')
   const targetAgent = useTargetAgent()
-  const { key } = useCharacterContext()!
-  const { optConfig } = useContext(OptConfigContext)
-  const { discs, keepsGear, eligible, missingSlots } = useSearchedGear()
+  const { keepsGear, eligible, counts, conditionalSets, excluded, widen } =
+    useSearchedGear()
   const { discsBySlot, wengines } = eligible
-  const { counts, conditionalSets } = useMemo(
-    () => countDiscSets(discsBySlot),
-    [discsBySlot]
-  )
-  const culprit = useMemo(() => {
-    const owned = missingSlots.filter((slot) =>
-      discs.some(({ slotKey }) => slotKey === slot)
-    )
-    return (
-      !!owned.length && {
-        setting: settingToWiden(owned, key, keepsGear, optConfig, discs),
-        message: t('searchSettings.missingDiscs', {
-          count: owned.length,
-          slots: owned.join(', '),
-        }),
-      }
-    )
-  }, [missingSlots, discs, key, keepsGear, optConfig, t])
   const problem = (setting: SearchSetting) =>
-    culprit && culprit.setting === setting ? culprit.message : undefined
+    widen === setting
+      ? t('searchSettings.missingDiscs', {
+          count: excluded.length,
+          slots: excluded.join(', '),
+        })
+      : undefined
   return (
     <section
       id={searchControlsId}
@@ -512,7 +474,6 @@ function CountRow() {
       <div className="flex flex-col gap-4">
         <NumberSelect
           label={t('buildLimit')}
-          help={t('buildDropdownDesc')}
           value={optConfig.maxBuildsToShow}
           options={maxBuildsToShowList}
           text={(count) => t('build', { count })}
@@ -534,14 +495,12 @@ function CountRow() {
 
 function NumberSelect<Option extends number>({
   label,
-  help,
   value,
   options,
   text,
   onChange,
 }: {
   label: string
-  help?: string
   value: Option
   options: readonly Option[]
   text: (option: Option) => string
@@ -573,7 +532,6 @@ function NumberSelect<Option extends number>({
           ))}
         </SelectContent>
       </Select>
-      {help && <p className="text-muted-foreground text-sm">{help}</p>}
     </div>
   )
 }

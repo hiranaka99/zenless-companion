@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine } from '@zenless-companion/zzz/db'
 import { defaultWorkerCount } from '@zenless-companion/zzz/ui/components'
@@ -217,44 +218,56 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
       },
     ])
   })
-  const first = screen.getByRole('group', { name: 'Build 1' })
+  const first = screen.getByRole('group', { name: 'Best Result' })
   expect(first.textContent).toContain('DMG 12,345')
   expect(first.textContent).toContain('Demara Battery Mark II')
   expect(first.textContent).toContain('4× Astral Voice (slots 1, 2, 3, 4)')
   expect(first.textContent).toContain('2× Bloodwing Nocturne')
-  const changes = within(first)
+  const selected = within(
+    within(first).getByRole('list', { name: 'Selected gear' })
+  )
+  expect(
+    selected
+      .getByRole('img', { name: 'Demara Battery Mark II' })
+      .getAttribute('src')
+  ).toBe(wengineThumbnail('DemaraBatteryMarkII'))
+  const changes = selected
     .getAllByRole('listitem')
     .map((piece) => piece.textContent)
-  expect(changes.map((text) => /New, unequipped/.test(text))).toEqual([
+  expect(changes.map((text) => /Unequipped/.test(text))).toEqual([
     ...[true, false, false, false, false, true, true],
   ])
-  expect(first.textContent).toContain('The W-Engine and 2 discs change')
+  expect(first.textContent).toContain('The W-Engine and Discs 5 and 6 change')
   const second = screen.getByRole('group', { name: 'Build 2' })
-  expect(first.textContent).toContain('Tied at displayed precision · 2 builds')
+  // The same sets in different slots still produce the same two icons.
+  for (const row of [first, second]) {
+    const sets = within(row).getByRole('list', { name: 'Sets' })
+    expect(
+      within(sets)
+        .getAllByRole('img')
+        .map((icon) => icon.getAttribute('alt'))
+    ).toEqual(['4p set · Astral Voice', '2p set · Bloodwing Nocturne'])
+    expect(sets.textContent).not.toContain('Changed set')
+  }
+  expect(within(second).getAllByRole('img')).toHaveLength(2)
+  fireEvent.click(
+    within(second).getByRole('img', { name: '4p set · Astral Voice' })
+  )
   expect(
-    screen.getByRole('heading', { name: 'Tied with build 1' })
+    within(first).queryByRole('list', { name: 'Selected gear' })
+  ).toBeNull()
+  expect(
+    within(second).getByRole('list', { name: 'Selected gear' })
   ).toBeTruthy()
-  expect(second.textContent).toContain('Build 2 vs build 1')
-  expect(
-    within(second)
-      .getAllByRole('img')
-      .map((piece) => piece.getAttribute('alt'))
-  ).toEqual([
-    'Demara Battery Mark II',
-    'Slot 1, Bloodwing Nocturne',
-    'Slot 2, Bloodwing Nocturne',
-    'Slot 5, Astral Voice',
-    'Slot 6, Astral Voice',
-  ])
-  expect(second.textContent).not.toContain('4× Astral Voice')
-  click(/^expand build 2$/i)
   expect(second.textContent).toContain('4× Astral Voice (slots 3, 4, 5, 6)')
   expect(second.textContent).toContain('Demara Battery Mark II')
   click(/^collapse build 2$/i)
   expect(second.textContent).toContain('2 changes to equip')
   expect(second.textContent).toContain('DMG 12,345')
-  expect(first.textContent).toContain('Tied at displayed precision')
-  expect(second.textContent).toContain('Tied at displayed precision')
+  expect(first.textContent).toContain('Tied with build 2 after rounding')
+  expect(second.textContent).toContain(
+    'Tied with the best result after rounding'
+  )
   expect(first.textContent).toMatch(/\+[\d.,]+% over your gear/)
   expect(second.textContent).toMatch(/\+[\d.,]+% vs equipped/)
 
@@ -262,7 +275,8 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
-  expect(screen.queryByText(/vs equipped|your gear:/i)).toBeNull()
+  expect(screen.getByText('vs equipped')).toBeTruthy()
+  expect(screen.queryByText(/your gear:/i)).toBeNull()
   const [saved] = database.generatedBuildList.values
   expect(saved).toMatchObject({
     target: {
@@ -286,7 +300,10 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   })
   expect(first.textContent).toContain('DMG 12,345')
   expect(run()).toContain('Turbo Volt')
-  expect(first.textContent).not.toMatch(/PEN|vs equipped|your gear/i)
+  expect(first.textContent).not.toMatch(/PEN|your gear/i)
+  expect(first.querySelector('[data-slot="vs-equipped"]')?.textContent).toBe(
+    '—'
+  )
 })
 
 it('keeps the collapsed build score without a percentage when equipped PEN is zero', async () => {
@@ -304,14 +321,15 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
     worker.report(30)
     worker.report(30, [{ ids, value: 42 }])
   })
-  const row = screen.getByRole('group', { name: 'Build 1' })
-  expect(row.textContent).toContain('PEN 42')
-  expect(row.textContent).toContain('Your gear: 0')
-  expect(row.textContent).not.toMatch(/[\d.]%|NaN|∞|Tied/)
+  const row = screen.getByRole('group', { name: 'Best Result' })
+  const score = row.querySelector('[data-slot="build-score"]')!
+  expect(score.textContent).toContain('PEN 42')
+  expect(score.textContent).toContain('Your gear: 0')
+  expect(score.textContent).not.toMatch(/[\d.]%|NaN|∞|Tied/)
   act(() => targetTurboVolt(database))
   expect(screen.getByText(/previous search: PEN · Final/)).toBeTruthy()
-  expect(row.textContent).toContain('PEN 42')
-  expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped|your gear/i)
+  expect(score.textContent).toContain('PEN 42')
+  expect(score.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped|your gear/i)
 })
 
 it('shows missing gear and focuses its remedies before the filters when starting from Setup', async () => {
@@ -559,7 +577,7 @@ it('stops a search early with its best builds and says that better ones may exis
   expect(screen.getByText(/better builds may exist/)).toBeTruthy()
   await act(() => vi.dynamicImportSettled())
   // The search had no set conditional on, so the build may be underrated.
-  const row = screen.getByRole('group', { name: 'Build 1' })
+  const row = screen.getByRole('group', { name: 'Best Result' })
   const idleSet = within(row).getByRole('button', {
     name: '4p conditionals were off',
   })
@@ -616,17 +634,24 @@ it('keeps results current after equipping one, and compares builds with a pinned
     ])
   )
   const second = screen.getByRole('group', { name: 'Build 2' })
+  const equipped = () =>
+    second.querySelector('[data-slot="vs-equipped"]')?.textContent
+  const initial = equipped()
+  expect(initial).toMatch(/% vs equipped/)
+  expect(screen.getByText('vs best')).toBeTruthy()
   click(/^expand build 2$/i)
   expect(second.closest('[data-slot="build"]')?.textContent).toMatch(
-    /-50(\.0)?% vs build 1/
+    /-50(\.0)?% vs the best result/
   )
   click(/^use as baseline \(build 2\)$/i)
   click(/^collapse build 2$/i)
   expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /\+100(\.0)?% vs build 2.*Changed slots: 5, 6/
-  )
-  expect(screen.queryByText(/vs equipped|your gear:/i)).toBeNull()
+  expect(
+    screen.getByRole('group', { name: 'Best Result' }).textContent
+  ).toMatch(/\+100(\.0)?% vs build 2.*Changed slots: 5, 6/)
+  expect(screen.getByText('vs equipped')).toBeTruthy()
+  expect(screen.queryByText(/your gear:/i)).toBeNull()
+  expect(equipped()).toBe(initial)
   click(/^compare with equipped$/i)
 
   click(/^expand build 2$/i)
@@ -640,10 +665,11 @@ it('keeps results current after equipping one, and compares builds with a pinned
   await afterPaint()
   expect(database.chars.get('Anby')?.equippedWengine).toBe('')
   expect(screen.queryByText(/previous search/i)).toBeNull()
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /over your gear/
-  )
   expect(second.textContent).toMatch(/vs equipped/)
+  click(/^expand the best result$/i)
+  expect(
+    screen.getByRole('group', { name: 'Best Result' }).textContent
+  ).toMatch(/over your gear/)
 })
 
 it('updates progress without rendering the search settings again', async () => {
@@ -734,11 +760,7 @@ it('shows the details of a search that ruled out every build', async () => {
     })
   })
   vi.stubGlobal('Worker', SolverWorker)
-  // jsdom can lose its own animation frames after a test with fake timers.
-  vi.useFakeTimers()
   click(/^optimize$/i)
-  await afterPaint()
-  vi.useRealTimers()
   await screen.findByText('0 builds found')
   expect(screen.queryByRole('progressbar')).toBeNull()
   const details = screen.getByRole('button', {

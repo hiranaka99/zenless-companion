@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -38,7 +37,6 @@ import {
 } from '@zenless-companion/zzz/formula'
 import { conditionals as sunbringerSettings } from '@zenless-companion/zzz/formula/meta/char/Sunbringer'
 import { i18n } from '@zenless-companion/zzz/i18n'
-import { theme } from '@zenless-companion/zzz/theme'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
 import anbyGenerated from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
@@ -166,11 +164,9 @@ function renderSheet(
     )
   }
   const sheet = (agent: CharacterKey, mindscape: number, core = 6) => (
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <Sheet agent={agent} mindscape={mindscape} core={core} />
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <Sheet agent={agent} mindscape={mindscape} core={core} />
+    </DatabaseContext.Provider>
   )
   const view = render(sheet(key, initialMindscape))
   return {

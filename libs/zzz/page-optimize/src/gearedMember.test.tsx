@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -36,7 +35,6 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import type { ISubstat } from '@zenless-companion/zzz/schema'
 import { createBuildSolver } from '@zenless-companion/zzz/solver'
-import { theme } from '@zenless-companion/zzz/theme'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { Suspense, useRef, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -48,6 +46,7 @@ import page_optimize from '../../localization/assets/locales/en/page_optimize.js
 import { Optimize } from './Optimize'
 import { EquipSession } from './Optimize/EquipSession'
 import { SearchSettings } from './Optimize/SearchSettings'
+import { SearchedGearProvider } from './Optimize/useSearchedGear'
 import { type OptTargetHandle, OptTargetRow } from './OptTargetRow'
 import { SearchButton } from './SearchControls'
 import { SetupProvider } from './SetupProvider'
@@ -185,10 +184,17 @@ function Page({ database }: { database: ZzzDatabase }) {
       <EquipSession agent={geared}>
         <SetupProvider character={character} team={team}>
           <SearchContext.Provider value={search}>
-            <OptTargetRow targetRef={targetRef} />
-            <SearchSettings wide />
-            <SearchButton resultsShown onStart={search.start} />
-            <Optimize wide active targetRef={targetRef} openSetup={() => {}} />
+            <SearchedGearProvider active>
+              <OptTargetRow targetRef={targetRef} />
+              <SearchSettings wide />
+              <SearchButton resultsShown onStart={search.start} />
+              <Optimize
+                wide
+                active
+                targetRef={targetRef}
+                openSetup={() => {}}
+              />
+            </SearchedGearProvider>
           </SearchContext.Provider>
         </SetupProvider>
       </EquipSession>
@@ -198,15 +204,13 @@ function Page({ database }: { database: ZzzDatabase }) {
 
 async function open(database: ZzzDatabase) {
   render(
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <MemoryRouter>
-          <Suspense fallback={null}>
-            <Page database={database} />
-          </Suspense>
-        </MemoryRouter>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <MemoryRouter>
+        <Suspense fallback={null}>
+          <Page database={database} />
+        </Suspense>
+      </MemoryRouter>
+    </DatabaseContext.Provider>
   )
   await screen.findByRole('region', { name: 'Search controls' })
 }
@@ -268,7 +272,7 @@ describe.each([
     expect(scores[0]).toBeGreaterThan(equipped.value)
 
     // The page says the same, for the equipped gear and between two builds.
-    expect(row('Build 1').textContent).toContain(
+    expect(row('Best Result').textContent).toContain(
       `Your gear: ${groupedValue(equipped.value)}`
     )
     expect(isPrevious()).toBe(false)
@@ -285,16 +289,16 @@ describe.each([
     )
     click('Use as baseline (Mine)')
     await waitFor(() =>
-      expect(row('Build 1').textContent).toContain(
+      expect(row('Best Result').textContent).toContain(
         `vs Mine (${groupedValue(scores[2])})`
       )
     )
 
     // The details have the stats of the Agent whose gear changes.
     click('Compare with equipped')
-    click('Compare stats for build 1')
+    click('Compare stats for the best result')
     const details = await screen.findByRole('region', {
-      name: /^Build 1/,
+      name: /^Best Result/,
     })
     const [before, after] = [
       equipped.atk,

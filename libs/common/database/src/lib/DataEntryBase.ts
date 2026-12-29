@@ -32,14 +32,19 @@ export class DataEntryBase<
       this.data = initial
       return
     }
-    hydrateRecord(database.storage, this.toStorageKey(), (value) => {
-      const validated =
-        (value != null ? this.validate(value) : undefined) ?? init(database)
-      const cached = this.toCache(validated)
-      if (!cached) throw new Error(`Invalid default for ${key}`)
-      this.data = deepFreeze(cached)
-      return this.deCache(cached)
-    })
+    hydrateRecord(
+      database.storage,
+      this.toStorageKey(),
+      (value) => {
+        const validated =
+          (value != null ? this.validate(value) : undefined) ?? init(database)
+        const cached = this.toCache(validated)
+        if (!cached) throw new Error(`Invalid default for ${key}`)
+        this.data = deepFreeze(cached)
+        return this.data
+      },
+      (cached) => this.serialize(cached)
+    )
   }
 
   private readonly listeners = new Set<Callback<CacheValue>>()
@@ -97,8 +102,14 @@ export class DataEntryBase<
     const data = this.toCache(this.init(this.database))
     if (data) this.setCached(data)
   }
+  protected serialize(cached: CacheValue) {
+    return JSON.stringify(this.deCache(cached))
+  }
   saveStorage() {
-    this.database.storage.set(this.toStorageKey(), this.deCache(this.data))
+    this.database.storage.setString(
+      this.toStorageKey(),
+      this.serialize(this.data)
+    )
   }
 
   trigger(reason: TriggerString, object?: unknown) {

@@ -1,92 +1,85 @@
 # Zenless Companion
 
-Zenless Companion is a free, ad-free companion website for [Zenless Zone Zero](https://zenless.hoyoverse.com/). It keeps your Agents, W-Engines and Drive Discs in your browser and finds the best Drive Disc builds from the discs you own.
+**[Open Zenless Companion](https://hiranaka99.github.io/zenless-companion/)** · [User guide](docs/user-guide.md) · [Release notes](https://github.com/hiranaka99/zenless-companion/releases) · [Run locally](#run-locally)
 
-Use it at **https://hiranaka99.github.io/zenless-companion/**. The site always runs the latest [release](https://github.com/hiranaka99/zenless-companion/releases).
+Zenless Companion is a free, ad-free build optimizer and planner for [Zenless Zone Zero](https://zenless.hoyoverse.com/). Find better builds with the Drive Discs and W-Engines you already own, decide what to farm next, and estimate your odds of pulling an Agent and their W-Engine.
 
-Zenless Companion began as a fork of [frzyc/genshin-optimizer](https://github.com/frzyc/genshin-optimizer) and was called Zenless Optimizer until December 2026. It is now developed on its own. See [Credits](#credits).
+![Account overview showing today’s farming plan, Agents missing gear, available pulls, and Battery Charge](docs/screenshots/account.webp)
 
-## Code structure
+*All screenshots use a [fictional account](tools/scripts/sample-account.mjs).*
 
-The project is an Nx monorepo.
-Applications are in [/apps](/apps/), and their dependencies are in [/libs](/libs/).
+## Get started
 
-For a more interactive and detailed view of the project, run `nx graph`.
+On **Account**, choose **Import your account** to load a Zenless Companion backup or a JSON export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory). You can also choose **Add Agents manually** and enter gear as you go. To add a Drive Disc, [paste a screenshot](docs/user-guide.md#scan-a-disc) into the disc editor and check the stats before saving.
 
-### Application
+Your inventory, plans, and saved builds stay in this browser. Use **Settings → Download** before clearing site data or switching browsers. Restore the backup with **Settings → Upload**.
 
-[`zzz-frontend`](/apps/zzz-frontend/) - Zenless Companion frontend - static website built using React with MUI, using the Pando calculation engine.
+## Find a better build
 
-### Notable Libs
+1. Open **Optimize** and choose an Agent. Pick the attack or combination of hits you want to improve.
+2. Set the squad and enemy. Under **Gear filters**, choose which sets to try and whose gear to leave untouched.
+3. Select **Optimize**. The **vs equipped** column shows how much you gain over your current build. **Swaps** tells you how many pieces you need to change.
 
-[pando](/libs/pando/engine/) - The Optimizer calculation engine.
+![Optimize showing ranked builds, the change from equipped gear, and the number of swaps for each result](docs/screenshots/optimize.webp)
 
-[game-opt](/libs/game-opt/) - Game-agnostic optimizer pieces (engine, formula UI, sheet UI, solver).
+In this search, **Build 3** comes close to the top result and saves a swap. Open a row to inspect the gear, compare stats, or save the build. If you still fall short of your goal, choose **Track in Plan** to [look for upgrades](docs/user-guide.md#track-a-target).
 
-[zzz-formula](/libs/zzz/formula/) - The Zenless implementation of Pando.
+## Plan your next upgrades
 
-[zzz-stats](/libs/zzz/stats/) - Zenless numbers and values, generated from the [HakushinData](/libs/zzz/dm/) submodule.
+| [Agents](docs/user-guide.md#agents) | [Plan](docs/user-guide.md#level-up-goals-and-farming) |
+| --- | --- |
+| [![Agent roster with filters and equipped gear indicators](docs/screenshots/agents.webp)](docs/screenshots/agents.webp) | [![Skill goals, missing materials, and estimated Battery Charge recovery time for two Agents](docs/screenshots/plan.webp)](docs/screenshots/plan.webp) |
+| Find missing gear and protect the builds you want to keep. | Set level and skill goals. Plan allocates shared materials from the top of your list down. |
 
-[zzz-schema](/libs/zzz/schema/) - The shape of saved Zenless data, including the Zenless Open Object Description (ZOOD), the import format for ZZZ scanners.
-
-## Basic Setup
-
-Install `yarn` ([link](https://yarnpkg.com/getting-started/install)).
-
-Run `yarn` to install dependencies.
-
-Install [rustup](https://rustup.rs/) for the default Rust WebAssembly search.
-The frontend and search tests build the pinned release module automatically.
-For a TypeScript-only build without Rust, set `ZZZ_WASM=0`.
-See [Search setup](libs/zzz/solver/README.md#rust-wasm-search).
-
-## Development server
-
-Run `yarn run nx serve zzz-frontend` (or `yarn frontend`) for a dev server. Navigate to [http://localhost:4200](http://localhost:4200). The app will automatically reload if you change any of the source files.
+- Save teams in **[Squads](docs/user-guide.md#squads-and-endgame)**. In **Endgame**, check which suggested teams you can field and where two fights need the same Agent.
+- Use **[Pulls](docs/user-guide.md#pulls)** to estimate your chances of getting both an Agent and a W-Engine from one budget. It tracks pity and guarantees separately for each channel.
 
 ## Live Import
 
-Live Import is off by default. It works on [the hosted optimizer](https://hiranaka99.github.io/zenless-companion/#/settings), [the development site](http://localhost:4200/#/settings) and [the local preview](http://localhost:4300/#/settings). Each site stores its own settings, account links and databases.
+To keep your inventory up to date while you play, enable **Live Import** in [Settings](https://hiranaka99.github.io/zenless-companion/#/settings) and in [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher#live-import-optional) on the same PC. Start capture before logging in to the game, then check the account and database slot in Settings.
 
-1. In **Settings**, switch to the database you want to update and enable **Live Import**.
-2. On the same PC, enable **Live Import** in [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher#live-import-optional), start capture and log in to the game. You can also open the optimizer after capture starts.
-3. Check the account and destination, then choose **Back up, link and mirror** to match gear automatically. This saves a [restorable backup](docs/live-import.md#restore-the-pre-sync-backup) before removing gear missing from the game. Turn off **Mirror game gear** to keep unmatched items, or choose **Review inventory** for manual matching.
-4. Future updates apply automatically while the linked slot is active. Use **Unlink** before moving an account to a different slot. Unlinking keeps your inventory and builds.
+**Back up, link and mirror** saves a local backup before the first sync. Each sync then removes local gear missing from the game. To keep unmatched gear, turn off **Mirror game gear** before linking. See the [Live Import guide](docs/live-import.md) for manual matching, switching tabs, and backup recovery.
 
-Only one tab can import across all sites. Close the active tab to hand over to another tab. The optimizer requests a fresh inventory on reconnect. If Fetcher reports **Out of date**, log in to the game again. Turn off Live Import to equip a planned build or use **Settings → Upload** for a JSON file.
+## Run locally
 
-See the [multi-tab browser test](docs/live-import.md) for a repeatable local check.
+Use [Node.js 26](.nvmrc), [Yarn](https://yarnpkg.com/getting-started/install), and [rustup](https://rustup.rs/). The first run builds the [Rust WebAssembly search engine](libs/zzz/solver/README.md#rust-wasm-search). To use the TypeScript search engine without Rust, set `ZZZ_WASM=0` before starting the server.
 
-## Type checking
+```sh
+git clone https://github.com/hiranaka99/zenless-companion.git
+cd zenless-companion
+yarn install --immutable
+yarn frontend
+```
 
-Run `yarn run nx run-many -t typecheck`, or `yarn run nx run <project>:typecheck` for one project.
+Open [localhost:4200](http://localhost:4200). The development server, [local preview](http://localhost:4300), and public site each have separate browser storage and account links.
 
-`plugin/typecheck` gives every project a `typecheck` target that checks each `tsconfig.*.json` next to its `project.json`: source in `tsconfig.lib.json`, tests in `tsconfig.spec.json`. CI also runs `node tools/scripts/check-typecheck-coverage.mjs`, which fails for TypeScript files that no target covers. Neither checks `.d.ts` files, because `skipLibCheck` skips those too.
+### Working in the repository
 
-Libraries check the source of the libraries they import with their own settings. Don't turn on `exactOptionalPropertyTypes` in one library: it fails on the others' code. Turn it on for all of them in `tsconfig.base.json`.
+The [React frontend](apps/zzz-frontend/) lives in an Nx workspace. The [ZZZ libraries](libs/zzz/) contain the pages, [database](libs/zzz/db/), [import schemas](libs/zzz/schema/), and [build search](libs/zzz/solver/). The [game formulas](libs/zzz/formula/) use [generated stats](libs/zzz/stats/), the [Pando calculation engine](libs/pando/engine/), and [shared optimizer libraries](libs/game-opt/).
 
-Two versions of TypeScript are installed side by side:
+| Task | Command |
+| --- | --- |
+| Explore project dependencies | `yarn nx graph` |
+| Run frontend tests | `yarn nx test zzz-frontend` |
+| Type-check the frontend | `yarn nx run zzz-frontend:typecheck` |
+| Type-check the workspace | `yarn nx run-many -t typecheck` |
+| Build and [test the site in a browser](apps/zzz-frontend/README.md#testing-the-built-site) | `yarn nx e2e zzz-frontend` |
 
-- `@typescript/native` is TypeScript 7. It provides the `tsc` command, which only the `typecheck` targets use.
-- `typescript` is TypeScript 6 (`tsc6`). Nx, its plugins and the builds use its JavaScript API. TypeScript 7 has a different one that Nx does not support yet.
+<details>
+<summary>How type checking works</summary>
 
-`nx.json` passes these options to every `typecheck` target.
+The [Nx plugin](plugin/typecheck/) checks each `tsconfig.*.json` next to a project's `project.json` in sequence. CI also runs `node tools/scripts/check-typecheck-coverage.mjs` to catch tracked TypeScript files outside those configs. Both checks skip declaration files.
 
-- `--incremental` saves what was checked in `dist/out-tsc`, one file per tsconfig. Delete that folder to check from scratch. Don't declare it as an Nx output, because worktrees share the Nx cache.
-- `--checkers 4` is TypeScript 7's default. TypeScript 6 rejects it, so the check fails if `tsc` ever points to the wrong version.
+The type checks use TypeScript 7 (`@typescript/native`, exposed as `tsc`). Nx and the build use the TypeScript 6 JavaScript API (`typescript`, exposed as `tsc6`). [Nx](nx.json) passes `--checkers 1` to limit each compiler to one checker and `--incremental` to save progress in `dist/out-tsc`. Delete that directory for a fresh check. Keep it out of Nx outputs because worktrees share the Nx cache.
 
-## Releasing
+Each library checks imported source with its own compiler settings. Enable options such as `exactOptionalPropertyTypes` across the workspace in [tsconfig.base.json](tsconfig.base.json).
 
-Publishing a GitHub release deploys it to the site. See [RELEASING.md](RELEASING.md).
+</details>
 
-## Understand this workspace
-
-Run `yarn run nx graph` to see a diagram of the dependencies of the projects.
+Publishing a GitHub release deploys that version to the public site. See [Releasing](RELEASING.md) for the checks and deployment steps.
 
 ## Credits
 
-✨ Built on [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer) by [frzyc](https://github.com/frzyc) and [its contributors](https://github.com/frzyc/genshin-optimizer/graphs/contributors). The Pando calculation engine, the solver and the first Zenless Optimizer are their work, and their commits are part of this repository's history. Both projects use the [MIT License](LICENSE).
+Zenless Companion began as **Zenless Optimizer**, a fork of [Genshin Optimizer](https://github.com/frzyc/genshin-optimizer). [frzyc](https://github.com/frzyc) and [the original contributors](https://github.com/frzyc/genshin-optimizer/graphs/contributors) built Pando, the solver, and the first Zenless Optimizer. Their commits remain in this repository. Both projects use the [MIT License](LICENSE).
 
-✨ Zenless Zone Zero and its names, art and trademarks belong to HoYoverse. Zenless Companion is a fan project and is not affiliated with or endorsed by HoYoverse.
-
-✨ This workspace has been generated by [Nx, a Smart, fast and extensible build system.](https://nx.dev)
+Zenless Zone Zero and its names, art, and trademarks belong to HoYoverse. Zenless Companion is an independent fan project and is not affiliated with or endorsed by HoYoverse.

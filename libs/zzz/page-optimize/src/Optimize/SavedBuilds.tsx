@@ -1,7 +1,6 @@
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
   type BuildEquipPlan,
-  maxBeforeCopies,
   planBuildEquip,
   type SavedBuild,
   wornGear,
@@ -11,7 +10,6 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  BuildCalcProvider,
   targetMetricKey,
   useEquippedHitTotals,
   useEquippedOptTargetValue,
@@ -27,24 +25,16 @@ import {
 } from '@zenless-companion/zzz/kit/alert-dialog'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import { cn } from 'cn'
 import {
   BookmarkPlusIcon,
   ChevronDownIcon,
-  InfoIcon,
   PencilIcon,
   Trash2Icon,
 } from 'lucide-react'
-import {
-  memo,
-  Suspense,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTargetAgent } from '../targetChoice'
 import { BuildDetails } from './BuildDetails'
@@ -54,6 +44,7 @@ import {
   MainStats,
   useBuildPieces,
 } from './BuildGear'
+import { BuildCalculation, BuildRow } from './BuildRow'
 import { CurrentKeyStats, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
@@ -82,13 +73,10 @@ export const SavedBuilds = memo(function SavedBuilds({
   onPin?: (pin: Pin | undefined) => void
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  const targetAgent = useTargetAgent()
   const baseValue = useEquippedOptTargetValue()
   const baseHits = useEquippedHitTotals()
   const section = useRef<HTMLElement>(null)
   const deleted = useRef(false)
-  const [showHelp, setShowHelp] = useState(false)
-  const helpId = useId()
   // The focused button goes away with its build. Stay in the list.
   useEffect(() => {
     if (deleted.current) section.current?.focus({ preventScroll: true })
@@ -103,34 +91,10 @@ export const SavedBuilds = memo(function SavedBuilds({
       style={{ scrollMarginTop: `calc(${COMMAND_BAR_BOTTOM} + 8px)` }}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center">
-          <SectionHeading>{t('savedBuilds')}</SectionHeading>
-          <IconButton
-            label={t('aboutSavedBuilds')}
-            aria-expanded={showHelp}
-            aria-controls={showHelp ? helpId : undefined}
-            onClick={() => setShowHelp(!showHelp)}
-            className="text-muted-foreground"
-          >
-            <InfoIcon />
-          </IconButton>
-        </div>
+        <SectionHeading>{t('savedBuilds')}</SectionHeading>
         <SaveEquippedGear />
       </div>
       <EquipConfirmation builds={builds.map(({ gear }) => gear)} />
-      {showHelp && (
-        <p id={helpId} className="max-w-[75ch] text-muted-foreground text-sm">
-          {!builds.length
-            ? t('noSavedBuilds')
-            : targetAgent
-              ? t('savedBuildsHelpFor', {
-                  agent: t(`charNames_gen:${targetAgent}`),
-                })
-              : t('savedBuildsHelp')}
-          {builds.some(({ automatic }) => automatic) &&
-            ` ${t('savedCopiesHelp', { number: maxBeforeCopies })}`}
-        </p>
-      )}
       {!!builds.length && (
         <div>
           {builds.map((build) => (
@@ -214,7 +178,7 @@ function SavedBuildRow({
   ]
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
-  return (
+  const content = (
     <div data-slot="build" className="border-t">
       <fieldset
         aria-label={name}
@@ -226,22 +190,20 @@ function SavedBuildRow({
           <MainStats {...pieces} />
         </div>
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <CurrentScore
-            build={gear}
-            pinned={other}
-            equippedValue={pinned ? undefined : baseValue}
-          />
-          {!targetAgent && (
-            // A new W-Engine loads its sheet first
-            <Suspense fallback={null}>
-              <BuildCalcProvider
-                discIds={gear.discIds}
-                wengineId={gear.wengineId}
-              >
-                <CurrentKeyStats />
-              </BuildCalcProvider>
-            </Suspense>
-          )}
+          <BuildCalculation
+            fallback={
+              <div aria-busy="true" className="space-y-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-56 max-w-full" />
+              </div>
+            }
+          >
+            <CurrentScore
+              pinned={other}
+              equippedValue={pinned ? undefined : baseValue}
+            />
+            {!targetAgent && <CurrentKeyStats />}
+          </BuildCalculation>
           <div className="text-muted-foreground text-sm">
             <TakenGear plan={plan} />
             {other && <ChangedVsPinned build={gear} pinned={other} />}
@@ -288,13 +250,17 @@ function SavedBuildRow({
           pinned={pinned}
         >
           <CurrentHits
-            build={gear}
             pinned={other}
             equipped={pinned ? undefined : baseHits}
           />
         </BuildDetails>
       )}
     </div>
+  )
+  return (
+    <BuildRow build={gear} pinned={pinned}>
+      {content}
+    </BuildRow>
   )
 }
 

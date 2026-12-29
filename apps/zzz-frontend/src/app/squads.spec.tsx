@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -12,7 +13,8 @@ import {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
-import PageSquads, { Endgame } from '@zenless-companion/zzz/page-squads'
+import PageSquads from '@zenless-companion/zzz/page-squads'
+import Endgame from '@zenless-companion/zzz/page-squads/endgame'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -193,7 +195,11 @@ it('creates a squad and shows what its Agents lack', async () => {
   open()
   screen.getByText('No squads yet')
   fireEvent.click(button('New squad'))
-  const dialog = within(screen.getByRole('dialog', { name: 'New squad' }))
+  const loading = screen.getByRole('status', { name: 'Loading squad editor…' })
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
+  expect(loading.isConnected).toBe(false)
   enter(dialog.getByLabelText('Name'), 'Bosses')
   enter(dialog.getByRole('searchbox', { name: 'Find an Agent' }), 'mi')
   fireEvent.click(dialog.getByRole('button', { name: 'Miyabi' }))
@@ -223,12 +229,36 @@ it('creates a squad and shows what its Agents lack', async () => {
   squad.getByText('Not in your Agents')
 })
 
+it('keeps the typed squad name and selection as the roster changes', async () => {
+  const { database, open } = setup()
+  open()
+  fireEvent.click(button('New squad'))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
+  enter(dialog.getByLabelText('Name'), 'New team')
+  enter(dialog.getByRole('searchbox'), 'Billy')
+  fireEvent.click(dialog.getByRole('button', { name: 'Billy' }))
+  act(() => {
+    database.chars.remove('Billy')
+  })
+  const others = dialog.getByRole('region', { name: 'Not in your Agents' })
+  expect(
+    within(others).getByRole('button', { name: 'Billy', pressed: true })
+  ).toBeTruthy()
+  fireEvent.click(dialog.getByRole('button', { name: 'Save squad' }))
+  expect(squadNames()).toEqual(['New team'])
+  screen.getByText('Not in your Agents')
+})
+
 it('renames and changes a squad', async () => {
   const { database, open, add } = setup()
   const id = add('Old', 'Miyabi', 'Nicole')
   open()
   fireEvent.click(button('Edit Old'))
-  const dialog = within(screen.getByRole('dialog', { name: 'Edit squad' }))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Edit squad' })
+  )
   enter(dialog.getByLabelText('Name'), '')
   fireEvent.click(dialog.getByRole('button', { name: 'Remove Nicole' }))
   fireEvent.click(dialog.getByRole('button', { name: 'Billy' }))
@@ -464,7 +494,7 @@ it('previews one team with available Agents and only assigns a reviewed squad on
   expect(row.queryByRole('img', { name: 'Ellen' })).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
   fireEvent.click(preview)
-  button('Remove Miyabi')
+  await screen.findByRole('button', { name: 'Remove Miyabi' })
   fireEvent.click(button('Cancel'))
   expect(database.namedSquads.inRoom(thrall)).toBeUndefined()
   const trigger = row.getByRole('button', { name: /View all teams/ })
@@ -519,7 +549,7 @@ it('returns focus to the team list button when a saved squad replaces its previe
   const trigger = row.getByRole('button', { name: /View all teams/ })
   preview.focus()
   fireEvent.click(preview)
-  fireEvent.click(button('Save squad'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Save squad' }))
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   fireEvent.click(button('Unassign squad from Ye Shiyuan the Thrall'))
   row.getByRole('button', { name: /^Review / })
@@ -614,7 +644,7 @@ it('matches a Shiyu team by enemy in the last frontier only', async () => {
   within(screen.getByRole('dialog')).getByText('1 source')
 })
 
-it('explains a lost trigger in the draft and keeps the saved lineup on cancel', () => {
+it('explains a lost trigger in the draft and keeps the saved lineup on cancel', async () => {
   const { database, open, add } = setup()
   database.chars.getOrCreate('Sunna')
   const id = add('Trial', 'YeShunguang', 'Dialyn', 'Sunna')
@@ -622,7 +652,9 @@ it('explains a lost trigger in the draft and keeps the saved lineup on cancel', 
   fireEvent.click(screen.getByText('Squad synergy'))
   screen.getByRole('link', { name: 'Sunna → Ye Shunguang' })
   fireEvent.click(button('Edit Trial'))
-  const dialog = within(screen.getByRole('dialog'))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Edit squad' })
+  )
   fireEvent.click(dialog.getByRole('button', { name: 'Remove Sunna' }))
   fireEvent.click(
     dialog.getByRole('button', { name: 'Add Sunna for Qingming Sword Force' })

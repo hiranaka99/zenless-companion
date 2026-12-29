@@ -4,14 +4,22 @@ import {
   useCharacterContext,
   useSavedBuilds,
 } from '@zenless-companion/zzz/db-ui'
+import {
+  agentValue,
+  targetValue,
+  useBuildOptTarget,
+  useResolvedOptTarget,
+  useZzzCalcContext,
+} from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { PinnedBuild } from './BuildSummary'
+import { EquippedContext, useRowCalculator } from './BuildRow'
+import { type PinnedBuild, useTargetDependsOnGear } from './BuildSummary'
 import GeneratedBuildsDisplay from './GeneratedBuildsDisplay'
 import { type Pin, pinnedButtonId } from './PinButton'
 import { SavedBuilds } from './SavedBuilds'
-import { savedBuildName } from './savedBuildName'
+import { resultName, savedBuildName } from './savedBuildName'
 
 /**
  * The search results and the saved builds. One build of either list can be
@@ -33,11 +41,14 @@ export function BuildLists({
   const saved = useSavedBuilds(useCharacterContext()!.key)
   const [pin, setPin] = useState<Pin>()
   const pinned = usePinnedBuild(pin, results, saved)
+  const calc = useZzzCalcContext()!
+  const target = useResolvedOptTarget()
+  const equipped = useMemo(() => ({ calc, target }), [calc, target])
   // A later build can get the ID of a deleted one.
   if (pin && !pinned) setPin(undefined)
   const comparable = (results?.builds.length ?? 0) + saved.length > 1
   return (
-    <>
+    <EquippedContext.Provider value={equipped}>
       {pinned && (
         <ComparingWith
           name={pinned.name}
@@ -61,7 +72,7 @@ export function BuildLists({
         pinned={pinned}
         onPin={comparable ? setPin : undefined}
       />
-    </>
+    </EquippedContext.Provider>
   )
 }
 
@@ -72,9 +83,12 @@ function usePinnedBuild(
   saved: SavedBuild[]
 ) {
   const { t } = useTranslation('page_optimize')
-  return useMemo((): PinnedBuild | undefined => {
+  const result = pin?.list === 'results' ? results : undefined
+  const kept =
+    pin?.list === 'saved' ? saved.find(({ id }) => id === pin.id) : undefined
+  const selected = useMemo(() => {
     if (pin?.list === 'saved') {
-      const build = saved.find(({ id }) => id === pin.id)
+      const build = kept
       if (!build) return undefined
       const name = savedBuildName(t, build)
       return {
@@ -84,20 +98,38 @@ function usePinnedBuild(
         targetAgent: build.search?.targetAgent,
       }
     }
-    if (!pin || pin.buildDate !== results?.buildDate) return undefined
-    const build = results.builds[pin.index]
-    const number = pin.index + 1
+    if (!pin || pin.buildDate !== result?.buildDate) return undefined
+    const build = result.builds[pin.index]
     return (
       build && {
         build,
         value: build.value,
         hitValues: build.hitValues,
-        name: t('buildNumberInText', { number }),
-        title: t('buildNumber', { number }),
-        targetAgent: results.targetAgent,
+        ...resultName(t, pin.index),
+        targetAgent: result.targetAgent,
       }
     )
-  }, [pin, results, saved, t])
+  }, [pin, result, kept, t])
+  const { calc: tagged, pending } = useRowCalculator(selected?.build)
+  if (pending) throw pending
+  const target = useBuildOptTarget(
+    useTargetDependsOnGear() ? tagged : undefined
+  )
+  return useMemo((): PinnedBuild | undefined => {
+    if (!selected || !tagged) return undefined
+    return {
+      ...selected,
+      calc: tagged,
+      target,
+      currentValue: targetValue(tagged, target.agent, target),
+      currentHits:
+        target.several && target.available
+          ? target.hits.map(({ count, calcRead }) =>
+              calcRead ? count * agentValue(tagged, target.agent, calcRead) : 0
+            )
+          : undefined,
+    }
+  }, [selected, tagged, target])
 }
 
 function ComparingWith({

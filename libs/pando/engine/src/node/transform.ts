@@ -1,4 +1,4 @@
-import { type DedupTag, DedupTags, type Tag } from '../tag'
+import { type DedupTag, DedupTags, type Tag, type TagMapEntry } from '../tag'
 import { assertUnreachable, customOps } from '../util'
 import type { Calculator } from './calc'
 import { constant, read } from './construction'
@@ -8,6 +8,7 @@ import type {
   BaseRead,
   Const,
   NumNode,
+  ReRead,
   StrNode,
   OP as TaggedOP,
 } from './type'
@@ -60,14 +61,21 @@ export function detach(
     const reads = (cache.val ??= {})
     if (reads[ex]) return reads[ex]
     const dyn = dynTag(cache.tag)
-    const terms = dyn
-      ? [read(dyn, ex)]
-      : calc.nodes.subset(cache.id).flatMap((n) => {
-          return n.op !== 'reread'
-            ? map(n, cache)
-            : detachRead(cache.with(n.tag), ex).terms
-        })
+    const terms: AnyTagFree[] = []
+    if (dyn) terms.push(read(dyn, ex))
+    else calc.nodes.visit(cache.id, detachEntry, cache, ex, terms)
     return (reads[ex] = { terms })
+  }
+  function detachEntry(
+    { value: n }: TagMapEntry<AnyNode | ReRead>,
+    cache: Cache,
+    ex: Accumulator,
+    terms: AnyTagFree[]
+  ) {
+    if (n.op === 'reread') {
+      const next = calc.gatherCache(cache.with(n.tag))
+      for (const term of detachRead(next, ex).terms) terms.push(term)
+    } else terms.push(map(n, cache))
   }
   function fold(
     x: NumTagFree[],
@@ -99,7 +107,7 @@ export function detach(
       case 'const':
         return n
       case 'read': {
-        const newCache = cache.with(n.tag)
+        const newCache = calc.gatherCache(cache.with(n.tag))
         const ex = n.ex ?? calc.defaultAccu(newCache.tag) ?? 'unique'
         const result = detachRead(newCache, ex)
         return (result.folded ??=
@@ -253,15 +261,30 @@ export function compile(
   dynTagCat: string,
   slotCount: number
 ): (_: Record<string, any>[]) => any[] {
-  const { str, names } = executionStr(n, 'x', ({ tag }) => {
-    const arr = [...new Array(slotCount)].map(
-      (_, i) => `(b[${i}]['${tag[dynTagCat]}']??0)`
-    )
-    return `+(${arr.join('+')}+0)`
-  })
+  // Snapshot static tables once per scorer, including constant lookup arms.
+  // Dynamic arms still use the current build's values.
+  const tables: object[] = []
+  const { str, names } = executionStr(
+    n,
+    'x',
+    ({ tag }) => {
+      const arr = Array.from(
+        { length: slotCount },
+        (_, i) => `(b[${i}][${JSON.stringify(tag[dynTagCat])}]??0)`
+      )
+      return `+(${arr.join('+')}+0)`
+    },
+    undefined,
+    (values) => {
+      const table = Array.isArray(values)
+        ? values.slice()
+        : Object.assign(Object.create(null), values)
+      return `tables[${tables.push(table) - 1}]`
+    }
+  )
   const results = n.map((n) => names.get(n)!)
-  const body = `'use strict';const ${str};return[${results}]`
-  return new Function('b', body) as any
+  const body = `'use strict';return b=>{const ${str};return[${results}]}`
+  return new Function('tables', body)(tables)
 }
 
 /**

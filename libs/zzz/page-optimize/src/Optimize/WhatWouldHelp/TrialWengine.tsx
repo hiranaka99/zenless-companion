@@ -69,9 +69,6 @@ export function TrialWengine(props: SetupProps) {
       <h3 id={titleId} className="font-semibold">
         {t('wengine.title')}
       </h3>
-      <p className="mb-3 max-w-[75ch] text-muted-foreground">
-        {t('wengine.intro')} {t('wengine.discsStay')}
-      </p>
       {/* Keeps the rest of the panel while names or texts load. */}
       <Suspense fallback={t('wengine.loading')}>
         <TrialContent {...props} />

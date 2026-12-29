@@ -1,12 +1,6 @@
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@zenless-companion/zzz/kit/popover'
 import { cn } from 'cn'
-import { InfoIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { memo, useId, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
 import { ItemPortrait, useItemName } from './PullItem'
@@ -24,21 +18,19 @@ export function useTookText() {
   }
 }
 
-export function SRankHistory({ histories }: { histories: ChannelHistory[] }) {
-  // One scale for all, so that bars compare across the channels too.
-  const highest = Math.max(
-    ...histories.flatMap(({ sRanks }) =>
-      sRanks.map(({ took }) => (took.type === 'unknown' ? 0 : took.count))
-    ),
-    1
-  )
+export function SRankHistory({
+  histories,
+  highest,
+}: {
+  histories: ChannelHistory[]
+  highest: number
+}) {
   return histories.map((history) => (
     <Channel key={history.channelType} history={history} highest={highest} />
   ))
 }
 
-/** S-Ranks shown before asking for the rest. */
-const COLLAPSED = 12
+const PAGE_SIZE = 12
 
 function Channel({
   history,
@@ -51,7 +43,14 @@ function Channel({
   const { channelType, pulls, sRanks, sinceS, average } = history
   const format = useFormat()
   const titleId = useId()
-  const [showsAll, setShowsAll] = useState(false)
+  const [limit, setLimit] = useState(PAGE_SIZE)
+  const expanded = limit > PAGE_SIZE
+  const showsAll = limit >= sRanks.length
+  const toggle = useRef<HTMLButtonElement>(null)
+  const collapse = () => {
+    setLimit(PAGE_SIZE)
+    toggle.current?.focus()
+  }
   return (
     <section
       aria-labelledby={titleId}
@@ -62,7 +61,6 @@ function Channel({
           <h2 id={titleId} className="font-semibold text-heading text-lg">
             {channelName(t, channelType)}
           </h2>
-          {!!sRanks.length && <CountInfo history={history} />}
         </div>
         {average && (
           <p className="my-2 font-display text-4xl text-muted-foreground leading-none">
@@ -93,25 +91,43 @@ function Channel({
             aria-labelledby={titleId}
             className="grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-x-2 gap-y-5"
           >
-            {sRanks.slice(0, showsAll ? undefined : COLLAPSED).map((sRank) => (
+            {sRanks.slice(0, limit).map((sRank) => (
               <SRankColumn
                 key={sRank.pull.id}
                 sRank={sRank}
+                shortDate={format.shortDate}
                 highest={highest}
               />
             ))}
           </ol>
-          {sRanks.length > COLLAPSED && (
-            <Button
-              variant="outline"
-              className="mt-4 max-md:h-11"
-              aria-expanded={showsAll}
-              onClick={() => setShowsAll(!showsAll)}
-            >
-              {showsAll
-                ? t('history.showFewer')
-                : t('history.showAll', { count: sRanks.length })}
-            </Button>
+          {sRanks.length > PAGE_SIZE && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                ref={toggle}
+                variant="outline"
+                className="max-md:h-11"
+                aria-expanded={expanded}
+                onClick={
+                  showsAll ? collapse : () => setLimit(limit + PAGE_SIZE)
+                }
+              >
+                {showsAll
+                  ? t('history.showFewer')
+                  : limit + PAGE_SIZE >= sRanks.length
+                    ? t('history.showAll', { count: sRanks.length })
+                    : t('history.showNext', { count: PAGE_SIZE })}
+              </Button>
+              {expanded && !showsAll && (
+                <Button
+                  variant="outline"
+                  className="max-md:h-11"
+                  aria-expanded
+                  onClick={collapse}
+                >
+                  {t('history.showFewer')}
+                </Button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -120,59 +136,20 @@ function Channel({
 }
 
 /** What the numbers and marks of a channel mean, as far as it has them. */
-function CountInfo({
-  history: { channelType, sRanks, average },
-}: {
-  history: ChannelHistory
-}) {
-  const { t } = useTranslation('page_pulls')
-  const label = t('history.info.label', {
-    channel: channelName(t, channelType),
-  })
-  const hasTook = (type: Took['type']) =>
-    sRanks.some(({ took }) => took.type === type)
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={label}
-          className="-my-2 text-muted-foreground pointer-coarse:size-11"
-        >
-          <InfoIcon />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        collisionPadding={16}
-        aria-label={label}
-        className="grid w-80 max-w-[calc(100vw-2rem)] gap-2 text-sm"
-      >
-        <p>{t('history.info.intro')}</p>
-        {average && (
-          <p>{t('history.info.average', { count: average.sRanks })}</p>
-        )}
-        {hasTook('atLeast') && <p>{t('history.info.atLeast')}</p>}
-        {hasTook('unknown') && <p>{t('history.info.gap')}</p>}
-        {channelType > 100 && <p>{t('history.info.rerun')}</p>}
-      </PopoverContent>
-    </Popover>
-  )
-}
 
 const BAR_HEIGHT = 64
 
-function SRankColumn({
+const SRankColumn = memo(function SRankColumn({
   sRank: { pull, took },
+  shortDate,
   highest,
 }: {
   sRank: SRank
+  shortDate: (time: number) => string
   highest: number
 }) {
   const itemName = useItemName()
   const tookText = useTookText()
-  const { shortDate } = useFormat()
   const count = took.type === 'unknown' ? undefined : took.count
   return (
     <li className="flex min-w-0 flex-col items-center text-center text-[0.8125rem]">
@@ -201,4 +178,4 @@ function SRankColumn({
       <span className="text-muted-foreground">{shortDate(pull.time)}</span>
     </li>
   )
-}
+})

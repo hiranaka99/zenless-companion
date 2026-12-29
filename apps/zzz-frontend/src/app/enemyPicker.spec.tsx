@@ -20,13 +20,7 @@ import {
   searchField,
   thrall,
 } from './enemyPickerTestUtils'
-import {
-  nextFrame,
-  openBuildsTab,
-  renderOptimize,
-  setupAnby,
-  switchAgent,
-} from './optimizeTestUtils'
+import { renderOptimize, setupAnby, switchAgent } from './optimizeTestUtils'
 
 const tableLoaded = vi.hoisted(() => vi.fn())
 vi.mock('@zenless-companion/zzz/stats/enemies', async (original) => {
@@ -219,7 +213,10 @@ it('keeps the player’s debuffs, and Undo restores the earlier enemy in one wri
     ],
   }
   database.teams.setEnemy('Anby', earlier)
-  await renderOptimize(database, false)
+  // Visit Builds first so returning to it needs no asynchronous imports.
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  await screen.findByRole('tab', { name: 'Setup', selected: true })
   await pickEnemy(thrall)
   expect(byTag(savedEnemy(database).enemyStats)).toEqual(
     [...bossRows, ...byTag(debuffs)].sort()
@@ -229,13 +226,12 @@ it('keeps the player’s debuffs, and Undo restores the earlier enemy in one wri
 
   // It also stays available next to the results.
   const builds = screen.getByRole('tab', { name: 'Optimize & Builds' })
-  await openBuildsTab(builds)
-  await nextFrame()
+  fireEvent.click(builds)
+  expect(builds.ariaSelected).toBe('true')
   const changes = vi.fn()
   database.teams.follow('Anby', changes)
-  await act(async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-  })
+  // Undo can run before the editor's portal has given up focus.
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(changes).toHaveBeenCalledTimes(1)
   expect(savedEnemy(database)).toEqual(earlier)
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()

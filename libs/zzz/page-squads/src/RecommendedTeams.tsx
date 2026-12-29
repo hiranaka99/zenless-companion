@@ -1,7 +1,7 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import { useDataManagerKeys } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import type { EndgameMode, EndgameRoom } from '@zenless-companion/zzz/db'
-import { type Period, useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import type { EndgameRoom } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Dialog,
@@ -16,9 +16,9 @@ import { ChevronRightIcon } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
-import { overlapsOf, type RoomPlace } from './endgame'
+import { type FightPlan, overlapsOf, type RoomPlace } from './endgame'
+import { SquadEditor } from './LazySquadEditor'
 import { type Recommendations, teamsFor } from './recommendations'
-import { SquadEditor } from './SquadEditor'
 import { useNames } from './useNames'
 
 type Choice = {
@@ -33,16 +33,15 @@ export function RecommendedTeams({
   children: assigned,
   title,
   mode,
-  period,
+  places,
+  assignments,
   room,
   place,
   result,
-}: {
+}: FightPlan & {
   title: string
-  mode: EndgameMode
   room: EndgameRoom
   place: RoomPlace
-  period: Period
   children?: ReactNode
   result?: Recommendations | null
 }) {
@@ -52,18 +51,12 @@ export function RecommendedTeams({
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const { chars, namedSquads } = useDatabaseContext().database
-  useDataManagerValues(chars)
+  useDataManagerKeys(chars)
   const [editing, setEditing] = useState<CharacterKey[]>()
   const choices = (result ? teamsFor(place.fight, result) : [])
     .map(({ agents, sources }) => {
       const missing = agents.filter((key) => !chars.get(key))
-      const overlaps = overlapsOf(
-        mode,
-        period.stages,
-        place,
-        { agents },
-        ({ id }) => namedSquads.inRoom({ ...room, room: id })
-      )
+      const overlaps = overlapsOf(mode, places, place, { agents }, assignments)
       const used = [...new Set(overlaps.flatMap((overlap) => overlap.agents))]
       const ready =
         !missing.length && !overlaps.some((overlap) => overlap.forbidden)
@@ -114,11 +107,6 @@ export function RecommendedTeams({
                   {t('endgame.recommendedFor', { place: title })}
                 </DialogTitle>
                 <DialogDescription>
-                  {t(
-                    chars.keys.length
-                      ? 'endgame.teamOrder'
-                      : 'endgame.teamOrderEmpty'
-                  )}{' '}
                   <a
                     className="text-primary underline underline-offset-2"
                     href={result.url}

@@ -7,9 +7,7 @@ const imports = {
   '/': () => import('@zenless-companion/zzz/page-home'),
   '/characters': () => import('@zenless-companion/zzz/page-characters'),
   '/discs': () => import('@zenless-companion/zzz/page-discs'),
-  '/endgame': async () => ({
-    default: (await import('@zenless-companion/zzz/page-squads')).Endgame,
-  }),
+  '/endgame': () => import('@zenless-companion/zzz/page-squads/endgame'),
   '/mcp-preview': () => import('./mcp/PreviewPage.js'),
   '/optimize': () => import('@zenless-companion/zzz/page-optimize'),
   '/plan': () => import('@zenless-companion/zzz/page-plan'),

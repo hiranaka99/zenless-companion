@@ -3,18 +3,11 @@ import { publishHeight, scrollTopAnchorId } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@zenless-companion/zzz/kit/sheet'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { agentInAddress } from '@zenless-companion/zzz/util'
+import { agentInAddress, koFiUrl } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
-import { MenuIcon, SettingsIcon } from 'lucide-react'
-import { Suspense, useState } from 'react'
+import { HeartIcon, MenuIcon, SettingsIcon } from 'lucide-react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useMatch } from 'react-router-dom'
 import { pageOf, prefetchRoute } from './pages'
@@ -62,6 +55,9 @@ function useReplacesEntry() {
     (path === '/optimize' && shown && shown === lastUsed) || undefined
 }
 
+const MobileMenu = lazy(() =>
+  import('./MobileMenu.js').then(({ MobileMenu }) => ({ default: MobileMenu }))
+)
 const headerRef = publishHeight('--zo-header-h')
 
 export default function Header() {
@@ -74,7 +70,9 @@ export default function Header() {
 
 function HeaderContent() {
   const { t } = useTranslation(['ui', 'header'])
-  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // Mount on first open, then let the sheet play its exit animation.
+  const [open, setOpen] = useState<boolean>()
   return (
     <header
       ref={headerRef}
@@ -89,6 +87,8 @@ function HeaderContent() {
         {/* No room just above lg, where the menu appears, and xl, where the search field does. */}
         <img
           src="./favicon.svg"
+          width={32}
+          height={32}
           alt=""
           className="size-8 max-[22rem]:hidden lg:max-[72rem]:hidden xl:max-[86rem]:hidden"
         />
@@ -108,34 +108,80 @@ function HeaderContent() {
       <div className="ml-auto flex items-center gap-1">
         <SearchField />
         <SettingsLink className="hidden lg:inline-flex" />
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              className="lg:hidden"
-              aria-label={t('header:menu')}
+        <SupportLink className="hidden lg:inline-flex" />
+        <Button
+          ref={trigger}
+          variant="ghost"
+          size="icon-lg"
+          className="lg:hidden"
+          aria-label={t('header:menu')}
+          aria-haspopup="dialog"
+          aria-expanded={!!open}
+          onClick={() => setOpen(true)}
+        >
+          <MenuIcon />
+        </Button>
+        {open !== undefined && (
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-label={t('header:loadingMenu')}
+                className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-full flex-col gap-2 border-l bg-background p-4 shadow-lg"
+              >
+                <Skeleton className="mb-4 h-6 w-24" />
+                {entries.map(({ name }) => (
+                  <Skeleton key={name} className="h-10 w-full" />
+                ))}
+              </div>
+            }
+          >
+            <MobileMenu
+              open={open}
+              onOpenChange={setOpen}
+              trigger={trigger}
+              title={t('header:menu')}
             >
-              <MenuIcon />
-            </Button>
-          </SheetTrigger>
-          <SheetContent aria-describedby={undefined} className="w-72">
-            <SheetHeader>
-              <SheetTitle>{t('header:menu')}</SheetTitle>
-            </SheetHeader>
-            <nav className="flex flex-col gap-1 px-3">
               <MenuLinks onNavigate={() => setOpen(false)} />
               <SettingsLink onNavigate={() => setOpen(false)} />
-            </nav>
-          </SheetContent>
-        </Sheet>
+              <SupportLink onNavigate={() => setOpen(false)} />
+            </MobileMenu>
+          </Suspense>
+        )}
       </div>
     </header>
   )
 }
 
 const linkStyle =
-  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[84rem]:px-2'
+  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[88rem]:px-1.5'
+
+function SupportLink({
+  className,
+  onNavigate,
+}: {
+  className?: string
+  onNavigate?: () => void
+}) {
+  const { t } = useTranslation('header')
+  return (
+    <a
+      href={koFiUrl}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onNavigate}
+      title={t('support')}
+      className={cn(
+        linkStyle,
+        'lg:size-9 lg:justify-center lg:px-0 lg:text-muted-foreground lg:hover:text-primary',
+        className
+      )}
+    >
+      <HeartIcon className="size-4" aria-hidden />
+      <span className="lg:sr-only">{t('support')}</span>
+    </a>
+  )
+}
 
 function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation('header')

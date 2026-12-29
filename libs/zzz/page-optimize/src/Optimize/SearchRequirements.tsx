@@ -30,7 +30,7 @@ import { searchFeedbackClass, searchRequirementsId } from '../optimizeSections'
 import { AllowAnyDiscs } from './RecommendedDiscs'
 import { openSetting } from './settings'
 import { reachableText, statLimitLabel } from './statLimits'
-import { settingToWiden, type useSearchedGear } from './useSearchedGear'
+import type { useSearchedGear } from './useSearchedGear'
 
 function Requirement({ children }: { children: ReactNode }) {
   return (
@@ -56,18 +56,10 @@ export function NoMatchingBuilds({
       (slot) => optConfig[slot].length < anyRules[slot].length
     )
   const limitedStats = statFilters.some(({ disabled }) => !disabled)
-  const blocking = Array.isArray(limits) && limits.some(({ blocks }) => blocks)
   if (Array.isArray(limits))
     return (
       <div role="status" className="flex flex-col items-start gap-2">
-        <p>{t(blocking ? 'limitsBlock' : 'limitsConflict')}</p>
-        <ul className="flex flex-col gap-2">
-          {limits
-            .filter(({ blocks }) => blocks || !blocking)
-            .map((check) => (
-              <BlockingLimit key={check.index} check={check} />
-            ))}
-        </ul>
+        <BlockingLimits limits={limits} editable />
         {restrictedDiscs && <AllowAnyDiscs />}
       </div>
     )
@@ -97,7 +89,40 @@ export function NoMatchingBuilds({
   )
 }
 
-function BlockingLimit({ check }: { check: LimitCheck }) {
+export function BlockingLimits({
+  limits,
+  editable = false,
+}: {
+  limits: LimitCheck[]
+  editable?: boolean
+}) {
+  const { t } = useTranslation('page_optimize')
+  const blocking = limits.some(({ blocks }) => blocks)
+  return (
+    <>
+      <p>{t(blocking ? 'limitsBlock' : 'limitsConflict')}</p>
+      <ul className="flex flex-col gap-2">
+        {limits
+          .filter(({ blocks }) => blocks || !blocking)
+          .map((check) => (
+            <BlockingLimit
+              key={check.index}
+              check={check}
+              editable={editable}
+            />
+          ))}
+      </ul>
+    </>
+  )
+}
+
+function BlockingLimit({
+  check,
+  editable,
+}: {
+  check: LimitCheck
+  editable: boolean
+}) {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const { optConfigId } = useContext(OptConfigContext)
@@ -117,24 +142,26 @@ function BlockingLimit({ check }: { check: LimitCheck }) {
           }}
         />
       </p>
-      <Button
-        variant="outline"
-        className={actionStyle}
-        aria-label={t('disableNamedLimit', { stat })}
-        onClick={() =>
-          database.optConfigs.set(optConfigId, ({ statFilters }) => ({
-            // Its position can have changed: deleting a limit that is switched
-            // off doesn't outdate the check.
-            statFilters: statFilters.map((limit) =>
-              JSON.stringify(limit) === JSON.stringify(filter)
-                ? { ...limit, disabled: true }
-                : limit
-            ),
-          }))
-        }
-      >
-        {t('disableLimit')}
-      </Button>
+      {editable && (
+        <Button
+          variant="outline"
+          className={actionStyle}
+          aria-label={t('disableNamedLimit', { stat })}
+          onClick={() =>
+            database.optConfigs.set(optConfigId, ({ statFilters }) => ({
+              // Its position can have changed: deleting a limit that is switched
+              // off doesn't outdate the check.
+              statFilters: statFilters.map((limit) =>
+                JSON.stringify(limit) === JSON.stringify(filter)
+                  ? { ...limit, disabled: true }
+                  : limit
+              ),
+            }))
+          }
+        >
+          {t('disableLimit')}
+        </Button>
+      )}
     </Requirement>
   )
 }
@@ -150,22 +177,25 @@ export function SearchRequirements({
   squad: readonly CharacterKey[]
   gear: ReturnType<typeof useSearchedGear>
 }) {
-  const { discs, wengines, keepsGear, eligible, missingSlots } = gear
+  const { discs, wengines, keepsGear, eligible, excluded, absent, widen } = gear
   const { t } = useTranslation('page_optimize')
-  const { optConfig } = useContext(OptConfigContext)
+  const { filters: optConfig } = gear
   const { key } = useCharacterContext()!
   const [editing, setEditing] = useState(false)
   const locked = useInventoryLocked()
-  const owned = useMemo(
-    () => new Set(discs.map(({ slotKey }) => slotKey)),
-    [discs]
-  )
-  const absent = missingSlots.filter((slot) => !owned.has(slot))
-  const excluded = missingSlots.filter((slot) => owned.has(slot))
   // What the same filters would allow if nobody's gear were left out.
+  const needDiscs = !!excluded.length
+  const needWengine = !eligible.wengines.length && optConfig.optWengine
   const withHeldGear = useMemo(
-    () => getEligibleEquipment(key, [], optConfig, discs, wengines),
-    [key, optConfig, discs, wengines]
+    () =>
+      getEligibleEquipment(
+        key,
+        [],
+        optConfig,
+        needDiscs ? discs : [],
+        needWengine ? wengines : []
+      ),
+    [key, optConfig, discs, wengines, needDiscs, needWengine]
   )
   /** Who wears the gear, as the end of the message's translation key. */
   function heldBy(gear: readonly (ICachedDisc | ICachedWengine)[]) {
@@ -182,6 +212,7 @@ export function SearchRequirements({
   const filteredOut = slotsHeldBy(undefined)
   // Other filters, such as the disc level, may be what excludes them.
   const allowAnyHelps = useMemo(() => {
+    if (!needDiscs) return () => false
     const filters = { ...optConfig, ...anyDiscRules() }
     const { discsBySlot } = getEligibleEquipment(
       key,
@@ -191,13 +222,14 @@ export function SearchRequirements({
       []
     )
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
-  }, [key, keepsGear, optConfig, discs])
+  }, [key, keepsGear, optConfig, discs, needDiscs])
   const wengineHolder = heldBy(withHeldGear.wengines)
   const wornWengineHelps = useMemo(() => {
+    if (!needWengine) return false
     const filters = { ...optConfig, useEquippedWengine: true }
     return !!getEligibleEquipment(key, [], filters, [], wengines).wengines
       .length
-  }, [key, optConfig, wengines])
+  }, [key, optConfig, wengines, needWengine])
   return (
     <div
       role="status"
@@ -301,11 +333,7 @@ export function SearchRequirements({
               <Button
                 variant="outline"
                 className={actionStyle}
-                onClick={() =>
-                  openSetting(
-                    settingToWiden(excluded, key, keepsGear, optConfig, discs)
-                  )
-                }
+                onClick={() => widen && openSetting(widen)}
               >
                 {t('adjustDiscFilters')}
               </Button>

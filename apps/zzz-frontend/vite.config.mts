@@ -1,28 +1,33 @@
 // viteStaticCopy contains some `require`, so we need to have our config as .mts instead of .ts.
 // https://vitejs.dev/guide/troubleshooting.html#this-package-is-esm-only
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
-import { zzzSearch } from '../../tools/zzzSearch.mjs'
+import { searchTestSetup, zzzSearch } from '../../tools/zzzSearch.mjs'
 import { gameImages } from './gameImages.mjs'
+import { ocrWorker } from './ocrWorker.mjs'
 import pkg from './package.json' with { type: 'json' }
 
 // Use the generated specialty data at build time. Group the stat maps too,
 // since otherwise the UI's shared imports split them into individual files.
-const { wengine }: { wengine: Record<string, { type: string }> } = JSON.parse(
-  readFileSync(
-    resolve(
-      import.meta.dirname,
-      '../../libs/zzz/stats/src/wengineStat_gen.json'
-    ),
-    'utf8'
-  )
-)
+// Read lazily so Nx can discover targets even before stats are restored.
+function readWengines(): Record<string, { type: string }> {
+  return JSON.parse(
+    readFileSync(
+      resolve(
+        import.meta.dirname,
+        '../../libs/zzz/stats/src/wengineStat_gen.json'
+      ),
+      'utf8'
+    )
+  ).wengine
+}
+let wengine: ReturnType<typeof readWengines> | undefined
 
 function clientDefines(mode: string) {
   const env = loadEnv(mode, import.meta.dirname, 'NX_')
@@ -72,36 +77,62 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     gameImages(),
     {
-      name: 'preload-text-font',
+      name: 'startup-graph',
+      apply: 'build',
+      writeBundle({ dir }, bundle) {
+        if (!dir) return
+        // Keep module provenance beside the site, outside the deployed files.
+        // measure-startup reads the actual bytes from the build it checks.
+        const graph = JSON.stringify(Object.values(bundle), [
+          'fileName',
+          'type',
+          'imports',
+          'dynamicImports',
+          'moduleIds',
+          'facadeModuleId',
+          'isEntry',
+          'isDynamicEntry',
+        ])
+        writeFileSync(`${dir}.startup.json`, graph)
+      },
+    },
+    {
+      name: 'preload-fonts',
       apply: 'build',
       transformIndexHtml(_, { bundle }) {
-        const font = Object.keys(bundle ?? {}).find((file) =>
-          /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file)
+        const files = Object.keys(bundle ?? {})
+        return ['libre-franklin-latin-wght', 'league-gothic-latin-400'].map(
+          (name) => {
+            const font = files.find(
+              (file) =>
+                file.includes(`/${name}-normal-`) && file.endsWith('.woff2')
+            )
+            if (!font) throw new Error(`Missing ${name} font`)
+            return {
+              tag: 'link',
+              attrs: {
+                rel: 'preload',
+                as: 'font',
+                type: 'font/woff2',
+                crossorigin: true,
+                href: `./${font}`,
+              },
+              injectTo: 'head-prepend' as const,
+            }
+          }
         )
-        if (!font) throw new Error('Missing Latin Libre Franklin variable font')
-        return [
-          {
-            tag: 'link',
-            attrs: {
-              rel: 'preload',
-              as: 'font',
-              type: 'font/woff2',
-              crossorigin: true,
-              href: `./${font}`,
-            },
-            injectTo: 'head-prepend',
-          },
-        ]
       },
     },
     viteStaticCopy({
       // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
       targets: [
+        ocrWorker,
         {
           // Tesseract selects the LSTM build matching the browser's SIMD support.
           src: normalizePath(
             resolve(
+              import.meta.dirname,
               '../../node_modules/tesseract.js-core/tesseract-core*-lstm.wasm.js'
             )
           ),
@@ -118,6 +149,7 @@ export default defineConfig(({ mode }) => ({
           ),
           dest: 'assets',
           rename: { stripBase: 4 },
+          transform: (content) => JSON.stringify(JSON.parse(content)),
         },
       ],
       // Force page to reload if we change any of the above files
@@ -152,10 +184,16 @@ export default defineConfig(({ mode }) => ({
           groups: [
             {
               name(id) {
-                const key = normalizePath(id).match(
+                const path = normalizePath(id)
+                const specialty = path.match(
+                  /\/zzz\/stats\/src\/wengineParams_(\w+)_gen\.json$/
+                )?.[1]
+                if (specialty) return `wengine-${specialty}`
+                const key = path.match(
                   /\/zzz\/(?:formula\/src\/data\/wengine\/sheets|stats\/src\/mappedStats\/wengine\/maps)\/(\w+)\.ts$/
                 )?.[1]
                 if (!key) return
+                wengine ??= readWengines()
                 return `wengine-${wengine[key].type}`
               },
               includeDependenciesRecursively: false,
@@ -177,12 +215,6 @@ export default defineConfig(({ mode }) => ({
               test: /node_modules[\\/](react-i18next|i18next[^\\/]*)[\\/]/,
             },
             {
-              name: 'vendor-mui',
-              test: /node_modules[\\/](@mui|@emotion)[\\/]/,
-              // Keep widgets used only by lazy pages out of startup.
-              tags: ['$initial'],
-            },
-            {
               // Without its own file, a package the shell uses lands in the
               // entry, which imports the shell. The shell then runs first and
               // reads `undefined` from the package.
@@ -199,9 +231,11 @@ export default defineConfig(({ mode }) => ({
   },
 
   test: {
+    globalSetup: searchTestSetup,
     watch: false,
     globals: true,
     environment: 'jsdom',
+    isolate: false,
     setupFiles: 'src/test-setup.ts',
     testTimeout: 70_000,
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],

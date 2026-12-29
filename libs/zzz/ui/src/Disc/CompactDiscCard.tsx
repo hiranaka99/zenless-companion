@@ -1,12 +1,13 @@
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearCard, GearOwner } from '../Components/GearCard'
 import { StatHighlightRules } from '../context/StatHighlight'
 import { EmptyCompactCard } from '../util'
 import { DiscFace } from './DiscFace'
 
-export function CompactDiscCard({
+export const CompactDiscCard = memo(function CompactDiscCard({
   disc,
   slotKey,
   onClick,
@@ -31,4 +32,4 @@ export function CompactDiscCard({
       </GearCard>
     </>
   )
-}
+})

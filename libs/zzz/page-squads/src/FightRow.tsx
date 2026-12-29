@@ -1,13 +1,8 @@
 import { elementalData } from '@zenless-companion/zzz/consts'
-import type {
-  EndgameMode,
-  EndgameRoom,
-  ICachedNamedSquad,
-} from '@zenless-companion/zzz/db'
+import type { EndgameMode, ICachedNamedSquad } from '@zenless-companion/zzz/db'
 import {
   type EndgameFight,
   EnemyPortrait,
-  type Period,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -15,9 +10,16 @@ import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { AttributeIcon } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
 import { CircleAlertIcon } from 'lucide-react'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
-import { agentsMatching, overlapsOf, type RoomPlace } from './endgame'
+import {
+  agentsMatching,
+  type FightPlan,
+  overlapsOf,
+  type RoomPlace,
+  roomOf,
+} from './endgame'
 import { RecommendedTeams } from './RecommendedTeams'
 import type { Recommendations } from './recommendations'
 import { useNames } from './useNames'
@@ -25,12 +27,7 @@ import { useNames } from './useNames'
 const attributeOf = (key: Parameters<typeof getCharacterMeta>[0]) =>
   getCharacterMeta(key).attribute
 
-type FightProps = {
-  mode: EndgameMode
-  place: RoomPlace
-  period: Period
-  room: EndgameRoom
-}
+type FightProps = FightPlan & { place: RoomPlace }
 
 function usePlaceName(mode: EndgameMode) {
   const { t } = useTranslation('page_squads')
@@ -39,16 +36,17 @@ function usePlaceName(mode: EndgameMode) {
     t('endgame.room', { number: index })
 }
 
-export function FightRow({
+export const FightRow = memo(function FightRow({
   result,
   ...props
 }: FightProps & { result?: Recommendations | null }) {
-  const { mode, place, room } = props
+  const { mode, place, period, assignments } = props
+  const room = roomOf(mode, period, place.fight)
   const { fight } = place
   const { t } = useTranslation('page_squads')
   const { namedSquads } = useDatabaseContext().database
   const title = usePlaceName(mode)(place)
-  const squad = namedSquads.inRoom(room)
+  const squad = assignments.get(fight.id)
   const supportsTeams = ['trial', 'adversity', 'lastFrontier'].includes(
     place.stage.kind
   )
@@ -63,6 +61,7 @@ export function FightRow({
         <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1 lg:col-start-3 lg:row-span-1">
           <RecommendedTeams
             title={title}
+            room={room}
             result={supportsTeams ? result : null}
             {...props}
           >
@@ -88,7 +87,7 @@ export function FightRow({
       )}
     </div>
   )
-}
+})
 
 function FightEnemies({
   title,
@@ -197,17 +196,14 @@ function SquadFacts({
   squad,
   mode,
   place,
-  period,
-  room,
+  places,
+  assignments,
 }: FightProps & { squad: ICachedNamedSquad }) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const nameOf = usePlaceName(mode)
-  const { namedSquads } = useDatabaseContext().database
   const matching = agentsMatching(squad.agents, place.fight, attributeOf)
-  const overlaps = overlapsOf(mode, period.stages, place, squad, ({ id }) =>
-    namedSquads.inRoom({ ...room, room: id })
-  )
+  const overlaps = overlapsOf(mode, places, place, squad, assignments)
   if (!matching.length && !overlaps.length) return null
   return (
     <span className="mt-1.5 block space-y-0.5 text-sm">

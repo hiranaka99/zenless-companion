@@ -67,7 +67,6 @@ export function KeepGearSwitch({
       <Switch
         id={id}
         checked={useKeepGear(characterKey)}
-        aria-describedby={`${id}-help`}
         onCheckedChange={(keepGear) =>
           database.charMeta.set(characterKey, { keepGear })
         }
@@ -80,9 +79,6 @@ export function KeepGearSwitch({
         >
           {t('characterEditor.keepGear')}
         </label>
-        <p id={`${id}-help`} className="text-muted-foreground text-sm">
-          {t('characterEditor.keepGearHelp')}
-        </p>
       </div>
     </div>
   )

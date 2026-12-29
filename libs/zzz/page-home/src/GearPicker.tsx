@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -31,12 +30,14 @@ export function GearPicker({ agents, skipped, tracked }: GearSelection) {
         {tracked < agents.length &&
           ` · ${t('gear.skipped', { count: agents.length - tracked })}`}
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 p-4 sm:max-w-xl sm:p-6">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 p-4 sm:max-w-xl sm:p-6"
+      >
         <DialogHeader className="pr-6 text-left">
           <DialogTitle className="font-display text-4xl font-normal text-heading">
             {t('gear.title')}
           </DialogTitle>
-          <DialogDescription>{t('gear.description')}</DialogDescription>
         </DialogHeader>
         <AgentGroups agents={agents} skipped={skipped} />
         <div className="flex items-center justify-between gap-2">

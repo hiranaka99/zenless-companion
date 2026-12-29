@@ -52,9 +52,6 @@ export function AgentTargets({
       }}
     >
       <PickerBody>
-        <p className="mb-2 text-muted-foreground text-sm">
-          {t('targetAgent.help', { agent: t(`charNames_gen:${key}`) })}
-        </p>
         <SquadTargets onChoose={choose} />
       </PickerBody>
     </PickerDialog>

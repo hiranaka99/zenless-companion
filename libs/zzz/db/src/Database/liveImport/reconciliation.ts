@@ -1,4 +1,4 @@
-import { deepFreeze } from '@zenless-companion/common/util'
+import { deepFreeze, gzipTextAsync } from '@zenless-companion/common/util'
 import {
   allSkillKeys,
   type CharacterKey,
@@ -8,10 +8,10 @@ import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { ICachedDisc } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { discStatsChanged } from '../DataManagers/DiscDataManager'
-import { discGroup, sameGroup } from '../DataManagers/discMatching'
+import { discGroup, sameGroup, statMask } from '../DataManagers/discMatching'
 import { wengineStatsChanged } from '../DataManagers/WengineDataManager'
-import { commitInventory } from './commit'
-import type { IdPatch, Link } from './link'
+import { commitInventory, type PreSyncBackup } from './commit'
+import { type IdPatch, type Link, preSyncKey } from './link'
 import {
   deltaRows,
   type Inventory,
@@ -186,27 +186,28 @@ function prepareMatches(
     if (!engines.has(engine.key)) engines.set(engine.key, [])
     engines.get(engine.key)!.push(engine.id)
   }
-  const groups = new Map<string, ICachedDisc[]>()
+  const groups = new Map<string, { local: ICachedDisc; mask: number }[]>()
   for (const local of db.discs.values) {
     if (local.lock || local.trash) protectedIds.add(local.id)
     const key = `${discGroup(local)}:${initial(local)}`
     if (!groups.has(key)) groups.set(key, [])
-    groups.get(key)!.push(local)
+    groups.get(key)!.push({ local, mask: statMask(local) })
   }
+  const rolls: Record<string, number> = {}
   const discs = snapshot.discs.map((disc): LiveImportMatch => {
     // Stat order can differ between a file and Fetcher. A shorter prefix
     // must not match, and each additional roll must be accounted for.
     const candidates: string[] = []
     const key = `${discGroup(disc)}:${initial(disc)}`
-    for (const local of groups.get(key) ?? []) {
-      if (
-        local.level > disc.level ||
-        !local.substats.every((old) =>
-          disc.substats.some(
-            (s) => s.key === old.key && s.upgrades >= old.upgrades
-          )
-        )
-      )
+    const group = groups.get(key)
+    if (!group)
+      return { id: disc.id, candidates, decision: { kind: 'unresolved' } }
+    // The mask excludes missing keys before we read the reused roll counts.
+    const mask = statMask(disc)
+    for (const stat of disc.substats) rolls[stat.key] = stat.upgrades
+    for (const { local, mask: previous } of group) {
+      if (local.level > disc.level || previous & ~mask) continue
+      if (!local.substats.every((old) => rolls[old.key] >= old.upgrades))
         continue
       candidates.push(local.id)
       if (local.level === disc.level) exact.add(disc.id)
@@ -609,7 +610,6 @@ export class Reconciliation {
       removals: [],
       link: next,
       replay: false,
-      backUpFirst: false,
       publish: () => publish(next, patch),
       incremental: patch,
     })
@@ -622,7 +622,48 @@ export class Reconciliation {
   apply(
     input: unknown,
     review?: LiveImportPreview,
-    receivedAt?: ReadonlyMap<string, number>
+    receivedAt?: ReadonlyMap<string, number>,
+    current?: () => boolean
+  ) {
+    return review?.mirror
+      ? this.applyMirror(input, review, current)
+      : this.applySnapshot(input, review, receivedAt)
+  }
+  private async applyMirror(
+    input: unknown,
+    review: LiveImportPreview,
+    current?: () => boolean
+  ) {
+    if (!review.ready || this.pending?.review !== review)
+      return 'review-required' as const
+    const { db } = this
+    // A mirror backs up the whole export. Even edits outside the reviewed
+    // inventory (such as pulls or plans) retire the compressed copy.
+    const managers = db.dataManagers.map((manager) => manager.values)
+    const entries = db.dataEntries.map((entry) => entry.get())
+    let backup: PreSyncBackup
+    try {
+      const previous = db.storage.getString(preSyncKey(db.dbIndex))
+      const compressed = await gzipTextAsync(JSON.stringify(db.exportZOOD()))
+      backup = { compressed, previous }
+    } catch {
+      return 'failed' as const
+    }
+    if (
+      this.pending?.review !== review ||
+      !db.isActive() ||
+      (current && !current()) ||
+      db.dataManagers.some((manager, i) => manager.values !== managers[i]) ||
+      db.dataEntries.some((entry, i) => entry.get() !== entries[i])
+    )
+      return 'stale' as const
+    return this.applySnapshot(input, review, undefined, backup)
+  }
+  private applySnapshot(
+    input: unknown,
+    review?: LiveImportPreview,
+    receivedAt?: ReadonlyMap<string, number>,
+    backup?: PreSyncBackup
   ) {
     const pending = this.pending
     this.cancel()
@@ -690,7 +731,7 @@ export class Reconciliation {
       removals,
       link: next,
       replay,
-      backUpFirst: !link && mirror,
+      backup,
       publish: () => publish(next),
     })
   }

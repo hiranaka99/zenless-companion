@@ -1,8 +1,9 @@
 {
   "title": "Pulls",
   "views": {
-    "label": "Channels, S-Ranks and pulls",
+    "label": "Channels, odds, S-Ranks and pulls",
     "channels": "Open channels",
+    "odds": "Pull odds",
     "history": "S-Rank history",
     "all": "All pulls"
   },
@@ -23,7 +24,7 @@
     "other": "Rank {{rank}}"
   },
   "now": {
-    "missing": "Your data has no open channels. A new import from ZZZ-Fetcher adds them.",
+    "missing": "No open channels in this import.",
     "featured": "Featured: {{names}}",
     "selected": "Selected: {{names}}",
     "endsInDays_one": "Ends in {{count}} day",
@@ -36,7 +37,7 @@
     "untilS_other": "<n>{{count}} pulls</n> to a sure S-Rank",
     "untilA_one": "Sure A-Rank or higher in {{count}} pull",
     "untilA_other": "Sure A-Rank or higher in {{count}} pulls",
-    "proven": "The next S-Rank is sure to be the featured one, because your last one, {{name}}, wasn't.",
+    "proven": "Featured S-Rank guaranteed · Last S-Rank · {{name}}",
     "afford_one": "You can afford {{count}} pull",
     "afford_other": "You can afford {{count}} pulls",
     "enough": "Enough for a sure S-Rank",
@@ -51,24 +52,45 @@
       "112_other": "{{count, number}} Boopons"
     },
     "polychromes_one": "{{count, number}} Polychrome",
-    "polychromes_other": "{{count, number}} Polychromes",
-    "shared": "Each channel is counted as if it got all your Polychromes, at {{cost}} for a tape."
+    "polychromes_other": "{{count, number}} Polychromes"
+  },
+  "odds": {
+    "mindscape": "Agent Mindscape",
+    "wengine": "W-Engine copies",
+    "owned": "Owned",
+    "target": "Target",
+    "ownedLabel": "{{name}} owned",
+    "targetLabel": "{{name}} target",
+    "none": "None",
+    "pity": "Pity",
+    "pityLabel": "{{name}} pity",
+    "manual": "Manual pity · 0–{{max}}",
+    "agentGuaranteed": "Guaranteed featured Agent",
+    "engineGuaranteed": "Guaranteed featured W-Engine",
+    "budget": "Available pulls",
+    "enter": "Enter your available pulls.",
+    "checkPity": "Check the pity counts.",
+    "pick": "Choose a target",
+    "chance": "{{target}} · Estimated odds",
+    "with_one": "with {{count, number}} pull",
+    "with_other": "with {{count, number}} pulls",
+    "agents_one": "{{count}} Agent copy",
+    "agents_other": "{{count}} Agent copies",
+    "engines_one": "{{count}} W-Engine copy",
+    "engines_other": "{{count}} W-Engine copies",
+    "need": "Needed · {{copies}}",
+    "met": "Target reached",
+    "short_one": "{{count, number}} more pull for a guarantee",
+    "short_other": "{{count, number}} more pulls for a guarantee",
+    "enough": "Target guaranteed",
+    "pool": "{{tapes}} + {{polychromes}}"
   },
   "history": {
-    "setting": "There are no pulls in your data yet. Turn on \"Save pull history\" in ZZZ-Fetcher and open Search History in the game.",
-    "empty": "The game listed no pulls when ZZZ-Fetcher read the history.",
+    "setting": "No pull history imported",
+    "empty": "Empty pull history",
     "count_one": "{{count, number}} pull since {{date}}",
     "count_other": "{{count, number}} pulls since {{date}}",
     "average": "<n>{{average}} pulls</n> per S-Rank",
-    "info": {
-      "label": "What the counts of the {{channel}} mean",
-      "intro": "Each number is how many pulls that S-Rank took, newest first.",
-      "average_one": "The average is from the only S-Rank whose full count is known.",
-      "average_other": "The average is from the {{count}} S-Ranks whose full count is known.",
-      "atLeast": "A plus means that your history starts part-way, so that S-Rank may have taken more pulls.",
-      "gap": "A question mark means that pulls are missing before that S-Rank.",
-      "rerun": "The game lists reruns apart in its history, so they are counted apart here too."
-    },
     "sinceS_one": "{{count, number}} pull since the last S-Rank",
     "sinceS_other": "{{count, number}} pulls since the last S-Rank",
     "noS": "No S-Rank in this history",
@@ -77,6 +99,7 @@
     "tookAtLeast_one": "At least {{count}} pull",
     "tookAtLeast_other": "At least {{count}} pulls",
     "tookUnknown": "Count unknown",
+    "showNext": "Show next {{count}} S-Ranks",
     "showAll": "Show all {{count}} S-Ranks",
     "showFewer": "Show fewer"
   },
@@ -103,7 +126,6 @@
   },
   "noData": {
     "title": "No pull data yet",
-    "text": "ZZZ-Fetcher reads your open channels, tapes and Polychromes from the game, and you import its file or use Live Import in Settings. For past pulls, turn on \"Save pull history\" in ZZZ-Fetcher first.",
     "settings": "Open Settings",
     "fetcher": "Get ZZZ-Fetcher"
   },

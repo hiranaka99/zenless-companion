@@ -137,19 +137,13 @@ it('shows a decorative icon for each material in both tables', () => {
   }
 })
 
-it('keeps farming estimates visible and expands the explanation on request', () => {
+it('shows farming estimates without a methodology panel', () => {
   const { show } = setup([])
   show()
   addAgent('Anby')
-  const details = button('How estimates work')
-  expect(details.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByText('How estimates work')).toBeNull()
   expect(screen.getByText(/days of recovery/)).toBeTruthy()
   expect(screen.queryByText(/highest difficulty/)).toBeNull()
-
-  fireEvent.click(details)
-  expect(details.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByText(/highest difficulty/)).toBeTruthy()
-  expect(screen.getByText(/shared items/)).toBeTruthy()
 })
 
 it('changes the goals of an Agent and a W-Engine', () => {

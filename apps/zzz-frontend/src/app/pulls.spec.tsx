@@ -120,9 +120,9 @@ async function choose(filter: string, option: string) {
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
 }
 
-it('explains where the data comes from while there is none', () => {
+it('links to Settings and Fetcher when there is no pull data', () => {
   openPage()
-  expect(screen.getByText(/Save pull history/)).toBeTruthy()
+  expect(screen.getByText('No pull data yet')).toBeTruthy()
   expect(
     screen.getByRole('link', { name: 'Open Settings' }).getAttribute('href')
   ).toBe('/settings')
@@ -173,9 +173,11 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   const stable = openRow('Stable Channel')
   expect(within(stable).getByText('Always open')).toBeTruthy()
   expect(stable.querySelector('img')?.src).toContain('MasterTape')
-  // Without a history the page says how to get one.
-  expect(panel('S-Rank history').textContent).toContain('Save pull history')
-  expect(panel('All pulls').textContent).toContain('Save pull history')
+  // Missing history is distinct from an empty import.
+  expect(panel('S-Rank history').textContent).toContain(
+    'No pull history imported'
+  )
+  expect(panel('All pulls').textContent).toContain('No pull history imported')
   expect(screen.queryByRole('table')).toBeNull()
 })
 
@@ -197,7 +199,7 @@ it.each([
       pullHistory: history(pulls(2, 5, { s: last }, 19)),
     })
     const claim = within(openRow('Exclusive Channel')).queryByText(
-      /sure to be the featured one/
+      /Featured S-Rank guaranteed/
     )
     expect(!!claim).toBe(proven)
     if (proven) expect(claim?.textContent).toContain('Lycaon')
@@ -211,7 +213,7 @@ it('lists the pulls that each S-Rank took, with averages', () => {
       ...pulls(3, 90, { s: 14102 }, 95, { s: 14102 }),
     ]),
   })
-  expect(panel('Open channels').textContent).toContain('has no open channels')
+  expect(panel('Open channels').textContent).toContain('No open channels')
   expect(counts('Exclusive Channel')).toEqual([
     '80 pulls',
     '70 pulls',
@@ -226,21 +228,7 @@ it('lists the pulls that each S-Rank took, with averages', () => {
   // Both have more pulls than an S-Rank can take.
   expect(counts('W-Engine Channel')).toEqual(['Count unknown', 'Count unknown'])
   expect(region('W-Engine Channel').textContent).not.toContain('per S-Rank')
-  // What the numbers and marks mean only shows on request.
-  const info = (channel: string) => {
-    const name = `What the counts of the ${channel} mean`
-    fireEvent.click(screen.getByRole('button', { name }))
-    return screen.getByRole('dialog', { name }).textContent
-  }
-  expect(screen.queryByText(/history starts part-way/)).toBeNull()
-  const agentInfo = info('Exclusive Channel')
-  expect(agentInfo).toContain('from the 2 S-Ranks whose full count is known')
-  expect(agentInfo).toContain('history starts part-way')
-  expect(agentInfo).not.toContain('pulls are missing')
-  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-  const engineInfo = info('W-Engine Channel')
-  expect(engineInfo).toContain('pulls are missing')
-  expect(engineInfo).not.toContain('average')
+  expect(screen.queryByRole('button', { name: /What the counts/ })).toBeNull()
 })
 
 it('shows the latest S-Ranks of a channel first, and all on request', () => {
@@ -249,6 +237,26 @@ it('shows the latest S-Ranks of a channel first, and all on request', () => {
   expect(counts('Exclusive Channel')).toHaveLength(12)
   fireEvent.click(screen.getByRole('button', { name: 'Show all 15 S-Ranks' }))
   expect(counts('Exclusive Channel')).toHaveLength(15)
+})
+
+it('reveals older S-Ranks in batches and collapses back to the latest', () => {
+  const many = Array.from({ length: 26 }, () => ({ s: ELLEN }))
+  openPage({ pullHistory: history(pulls(2, ...many)) })
+  const shown = () => counts('Exclusive Channel')
+  expect(shown()).toHaveLength(12)
+  fireEvent.click(screen.getByRole('button', { name: 'Show next 12 S-Ranks' }))
+  expect(shown()).toHaveLength(24)
+  const showAll = screen.getByRole('button', { name: 'Show all 26 S-Ranks' })
+  showAll.focus()
+  fireEvent.click(showAll)
+  expect(shown().at(-1)).toBe('At least 1 pull')
+  const collapse = screen.getByRole('button', { name: 'Show fewer' })
+  expect(document.activeElement).toBe(collapse)
+  fireEvent.click(collapse)
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Show next 12 S-Ranks' })
+  )
+  expect(shown()).toHaveLength(12)
 })
 
 it('filters thousands of pulls by channel and rank, a page at a time', async () => {
@@ -300,7 +308,7 @@ it('opens the channels for an address with an unknown tab', () => {
 
 it('follows new data, and tells an empty history from none', () => {
   openPage({ channels: [exclusive()], pullHistory: history([]) })
-  expect(panel('S-Rank history').textContent).toContain('listed no pulls')
+  expect(panel('S-Rank history').textContent).toContain('Empty pull history')
   act(() => {
     database.accountData.receive({
       version: 1,
@@ -313,4 +321,92 @@ it('follows new data, and tells an empty history from none', () => {
     '1 pull to a sure S-Rank'
   )
   expect(counts('Exclusive Channel')).toEqual(['At least 1 pull'])
+})
+
+it('uses one live balance and separate pity and guarantees for the combination', async () => {
+  openPage({
+    items: [
+      { id: 100, count: 160 },
+      { id: 111, count: 1 },
+      { id: 110, count: 500 },
+    ],
+    channels: [
+      exclusive({ pullsUntilS: 1 }),
+      channel(3, 111, { pullsUntilS: 1 }),
+    ],
+    pullHistory: history(pulls(2, { s: LYCAON }, 89)),
+  })
+  const odds = () => within(panel('Pull odds')).getByRole('status').textContent
+  expect(odds()).toContain('75% with 2 pulls')
+  const agent = screen.getByRole('checkbox', { name: /featured Agent/ })
+  expect(agent.getAttribute('aria-checked')).toBe('true')
+  expect(agent.hasAttribute('disabled')).toBe(true)
+  fireEvent.click(screen.getByRole('checkbox', { name: /featured W-Engine/ }))
+  expect(odds()).toContain('100% with 2 pulls')
+  await choose('Agent Mindscape target', 'M1')
+  expect(odds()).toContain('0% with 2 pulls')
+  expect(screen.queryByText('How the odds work')).toBeNull()
+  expect(screen.getByText(/2 Agent copies and 1 W-Engine copy/)).toBeTruthy()
+  await choose('W-Engine copies target', 'W2')
+  await choose('Agent Mindscape owned', 'M0')
+  await choose('W-Engine copies owned', 'W1')
+  panel('All pulls')
+  expect(odds()).toContain('M1 + W2')
+  expect(odds()).toContain('100% with 2 pulls')
+  act(() => {
+    database.accountData.receive({
+      version: 1,
+      updatedAt: now + 1,
+      items: [{ id: 111, count: 1 }],
+    })
+  })
+  expect(odds()).toContain('0% with 1 pull')
+  expect(odds()).toContain('1 more pull for a guarantee')
+  act(() => {
+    database.accountData.receive({
+      version: 1,
+      updatedAt: now + 2,
+      pullHistory: history(pulls(3, { s: 14102 })),
+    })
+  })
+  expect(
+    screen
+      .getByRole('checkbox', { name: /featured W-Engine/ })
+      .getAttribute('aria-checked')
+  ).toBe('false')
+})
+
+it('allows a manual plan and never rounds an uncertain result to 100%', async () => {
+  openPage()
+  const odds = () => screen.getByRole('status').textContent
+  const set = (name: string, value: string) =>
+    fireEvent.change(screen.getByRole('spinbutton', { name }), {
+      target: { value },
+    })
+  expect(odds()).toContain('Enter your available pulls')
+  set('Available pulls', '339')
+  expect(odds()).toContain('>99.99%')
+  set('Available pulls', '2')
+  expect(odds()).toContain('<0.01%')
+  set('Agent Mindscape pity', '90')
+  expect(odds()).toContain('Check the pity')
+  set('Agent Mindscape pity', '89')
+  set('W-Engine copies pity', '79')
+  expect(odds()).toContain('37.5%')
+  await choose('W-Engine copies target', 'None')
+  set('Available pulls', '1')
+  expect(odds()).toContain('50%')
+  await choose('Agent Mindscape owned', 'M0')
+  expect(odds()).toContain('Target reached')
+  await choose('Agent Mindscape target', 'None')
+  expect(odds()).toBe('Choose a target')
+})
+
+it('uses the inventory even if current limited channel counters are unavailable', () => {
+  openPage(
+    { items, channels: [exclusive({ endsAt: now - 1 }), channel(103, 111)] },
+    '/pulls?view=odds'
+  )
+  expect(screen.getByRole('status').textContent).toContain('with 31 pulls')
+  expect(screen.getAllByText(/Manual pity/)).toHaveLength(2)
 })

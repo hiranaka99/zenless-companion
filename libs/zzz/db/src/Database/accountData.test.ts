@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   createTestSandboxStorage,
   SandboxStorage,
@@ -5,7 +6,7 @@ import {
 import { ZzzDatabase } from './Database'
 import { getSlotSummary, saveSlotSummary } from './slotSummary'
 import { isUntouched } from './untouched'
-import { importZOOD } from './upload'
+import { importZOOD, prepareZOODPreview } from './upload'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'
 
 afterEach(() => {
@@ -96,6 +97,48 @@ test('a slot without account data exports none, and other files keep it', () => 
   const { accountData } = importZOOD(db, upload({}), false, false)
   expect(accountData).toBeUndefined()
   expect(file(db).accountData).toEqual(account)
+})
+
+test('upload options keep the original Fetcher pulls and merge against current slot data', () => {
+  const db = newDatabase()
+  db.accountData.receive(account)
+  const incoming = upload(
+    {
+      accountData: { version: 1, pullHistory: history(13, 12) },
+    },
+    'zzz-fetcher'
+  )
+  const preview = prepareZOODPreview(db, incoming)
+  incoming.accountData.pullHistory.pulls.length = 0
+
+  const first = preview(false, false)
+  first.importResult.accountData!.newPulls = 0
+  expect(pullIds(first.importedDatabase)).toEqual([13, 12, 11])
+  first.importedDatabase.accountData.receive({
+    version: 1,
+    pullHistory: history(15),
+  })
+  const next = preview(true, false)
+  expect(pullIds(next.importedDatabase)).toEqual([13, 12, 11])
+  expect(next.importResult.accountData).toMatchObject({
+    pullsBefore: 2,
+    newPulls: 1,
+  })
+  expect(next.importedDatabase.accountData.get().items).toEqual(account.items)
+  const restored = new ZzzDatabase(
+    1,
+    new SandboxStorage(next.importedDatabase.snapshot())
+  )
+  expect(pullIds(restored)).toEqual([13, 12, 11])
+
+  db.accountData.receive({ version: 1, pullHistory: history(14) })
+  const updated = preview(true, true)
+  expect(pullIds(updated.importedDatabase)).toEqual([14, 13, 12, 11])
+  expect(updated.importResult.accountData).toMatchObject({
+    pullsBefore: 3,
+    newPulls: 1,
+  })
+  expect(pullIds(db)).toEqual([14, 12, 11])
 })
 
 test('pulls add up, and a part that is left out stays', () => {
@@ -193,6 +236,25 @@ test('an item update leaves the stored pulls alone', () => {
   expect(write.mock.calls.map(([key]) => key)).toEqual(['zzz_accountData'])
 })
 
+test('snapshots retain omitted pulls, replace changed pulls and clear them on an account switch', () => {
+  const db = newDatabase()
+  db.accountData.receive(account)
+  const restored = new ZzzDatabase(1, new SandboxStorage(db.snapshot()))
+  restored.accountData.receive({ version: 1, items: [] })
+  const before = restored.snapshot()
+  restored.accountData.receive({ version: 1, pullHistory: history(13) })
+  const after = restored.snapshot()
+  restored.accountData.receive({
+    version: 1,
+    agents: [{ id: 1011, obtainedAt: 5 }],
+  })
+  const load = (snapshot: Record<string, string>) =>
+    pullIds(new ZzzDatabase(1, new SandboxStorage(snapshot)))
+  expect(load(before)).toEqual([12, 11])
+  expect(load(after)).toEqual([13, 12, 11])
+  expect(load(restored.snapshot())).toEqual([])
+})
+
 test('full storage changes nothing in memory', () => {
   const db = newDatabase()
   db.accountData.receive(account)
@@ -204,6 +266,20 @@ test('full storage changes nothing in memory', () => {
     db.accountData.receive({ ...account, pullHistory: history(13) })
   ).toThrow('full')
   expect(file(db)).toEqual(before)
+})
+
+test('a failed replacement leaves the incoming history editable for retry', () => {
+  const db = newDatabase()
+  const incoming = history(13)
+  vi.spyOn(db.storage, 'setString').mockImplementationOnce(() => {
+    throw new DOMException('full', 'QuotaExceededError')
+  })
+  expect(() => db.pullHistory.replace(incoming)).toThrow('full')
+  incoming.pulls.push(pull(12))
+  expect(db.pullHistory.replace(incoming)).toBe(true)
+  expect(
+    pullIds(new ZzzDatabase(1, new SandboxStorage(db.snapshot())))
+  ).toEqual([13, 12])
 })
 
 test('a damaged row only costs that pull', () => {

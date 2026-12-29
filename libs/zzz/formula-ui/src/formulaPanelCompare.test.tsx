@@ -16,7 +16,12 @@ import { loadTeamSheets } from './teamSheets'
 
 beforeAll(async () => {
   addSourceNames()
-  await loadTeamSheets(['Anby', 'Ben', 'Billy'], ['SteamOven', 'CannonRotor'])
+  await loadTeamSheets(
+    ['Anby', 'Ben', 'Billy'],
+    ['SteamOven', 'CannonRotor'],
+    [],
+    ['FangedMetal', 'WoodpeckerElectro']
+  )
 })
 afterEach(() => {
   vi.restoreAllMocks()

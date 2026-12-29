@@ -151,3 +151,14 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
     }
   }
 }
+
+/**
+ * The fights done this week. Undefined for a player who never ticked one, as
+ * nothing is known then.
+ */
+export function huntsDone(
+  hunts: WeeklyHunts | undefined,
+  now: number
+): number | undefined {
+  return hunts && (hunts.resetsAt > now ? hunts.done : 0)
+}

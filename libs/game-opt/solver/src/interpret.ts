@@ -2,9 +2,32 @@ import {
   type AnyTagFree,
   calculation,
   type NumTagFree,
+  type Range,
   traverse,
 } from '@zenless-companion/pando/engine'
 import type { BuildResult, Candidate, Different } from './common.js'
+
+const plans = new WeakMap<NumTagFree[], ReturnType<typeof planSteps>>()
+
+function planSteps(nodes: NumTagFree[], limitCount: number) {
+  const ids = new Map<AnyTagFree, number>()
+  const id = (node: AnyTagFree) => ids.get(node)!
+  const reads: { index: number; key: string }[] = []
+  const steps: { node: AnyTagFree; args: number[]; branches: number[] }[] = []
+  const filters = nodes.slice(1, limitCount)
+  traverse([...filters, nodes[0]], (node, visit) => {
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+    ids.set(node, steps.length)
+    if (node.op === 'read')
+      reads.push({ index: steps.length, key: node.tag['q']! })
+    steps.push({ node, args: node.x.map(id), branches: node.br.map(id) })
+  })
+  const constraints = filters.map(id)
+  const objective = id(nodes[0])
+
+  return { limitCount, steps, reads, constraints, objective }
+}
 
 /** Walk a small Cartesian product without generating code or packing columns. */
 export function interpret(
@@ -13,23 +36,30 @@ export function interpret(
   candidates: Candidate[][],
   topN: number,
   threshold: number,
-  different?: Different
+  different?: Different,
+  ranges?: Record<string, Range>[]
 ) {
   const build: Candidate[] = []
   const values: (number | string)[] = []
-  const ids = new Map<AnyTagFree, number>()
-  const id = (node: AnyTagFree) => ids.get(node)!
-  const steps: { node: AnyTagFree; args: number[]; branches: number[] }[] = []
-  const filters = nodes.slice(1, minimum.length)
-  traverse([...filters, nodes[0]], (node, visit) => {
-    node.x.forEach(visit)
-    node.br.forEach(visit)
-    ids.set(node, steps.length)
-    steps.push({ node, args: node.x.map(id), branches: node.br.map(id) })
-  })
-  const constraints = filters.map(id)
-  const objective = id(nodes[0])
-
+  let plan = plans.get(nodes)
+  if (!plan || plan.limitCount !== minimum.length) {
+    plan = planSteps(nodes, minimum.length)
+    plans.set(nodes, plan)
+  }
+  const { steps, reads, constraints, objective } = plan
+  // Slots can change between groups sharing the same graph. Preserve the
+  // original order of every nonzero contribution, even after sorting builds.
+  const inputs: number[][] = []
+  for (const { index, key } of reads) {
+    const slots: number[] = []
+    for (let i = 0; i < candidates.length; i++) {
+      if (ranges) {
+        const r = ranges[i][key]
+        if (r && (r.min !== 0 || r.max !== 0)) slots.push(i)
+      } else if (candidates[i].some((c) => (c[key] ?? 0) !== 0)) slots.push(i)
+    }
+    inputs[index] = slots
+  }
   const seen = new Uint32Array(steps.length)
   let iteration = 0
   function valueAt(i: number): number | string {
@@ -48,7 +78,7 @@ export function interpret(
       case 'read': {
         let sum = 0
         const key = node.tag['q']!
-        for (const candidate of build) sum += candidate[key] ?? 0
+        for (const slot of inputs[i]) sum += build[slot][key] ?? 0
         return sum
       }
       case 'sum':

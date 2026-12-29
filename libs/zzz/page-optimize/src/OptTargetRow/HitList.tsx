@@ -1,10 +1,11 @@
 import {
+  correctTargetName,
   type FormulaRef,
   maxTargetHits,
   maxTargetNameLength,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { isDamageRef } from '@zenless-companion/zzz/formula'
+import { isDamageRef } from '@zenless-companion/zzz/formula/persistence'
 import {
   useResolvedOptTarget,
   useSetupOwner,
@@ -14,14 +15,25 @@ import { Input } from '@zenless-companion/zzz/kit/input'
 import { Label } from '@zenless-companion/zzz/kit/label'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { PlusIcon } from 'lucide-react'
-import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Suspense,
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
-import { HelpDetails } from '../HelpDetails'
 import { PickerBody, PickerDialog } from '../PickerDialog'
 import { useDraft } from '../useDraft'
 import { HitRow, type RowControl } from './HitRow'
 import { TargetPicker } from './TargetPicker'
-import { useEditHits, useHitIssues, useTargetName } from './useTargetHits'
+import {
+  TargetDraftContext,
+  useEditHits,
+  useHitIssues,
+  useTargetName,
+} from './useTargetHits'
 
 /** What gets the focus once the edit shows. The first one that it can go to. */
 type NextFocus = { index: number; controls: RowControl[] } | 'add'
@@ -35,15 +47,56 @@ export function HitList({
   onClose: () => void
 }) {
   const { t } = useTranslation('page_optimize')
+  const [adding, setAdding] = useState(false)
+  const nextFocus = useRef<NextFocus>(undefined)
+  function stopAdding() {
+    setAdding(false)
+    nextFocus.current = 'add'
+  }
+  return (
+    <PickerDialog
+      open={open}
+      onClose={onClose}
+      title={t('hitList.title')}
+      closeLabel={t('hitList.close')}
+      onEscape={adding ? stopAdding : onClose}
+      onExited={() => setAdding(false)}
+    >
+      {open && (
+        <HitEditor
+          adding={adding}
+          setAdding={setAdding}
+          nextFocus={nextFocus}
+          stopAdding={stopAdding}
+          onClose={onClose}
+        />
+      )}
+    </PickerDialog>
+  )
+}
+
+function HitEditor({
+  adding,
+  setAdding,
+  nextFocus,
+  stopAdding,
+  onClose,
+}: {
+  adding: boolean
+  setAdding: (adding: boolean) => void
+  nextFocus: React.RefObject<NextFocus | undefined>
+  stopAdding: () => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation('page_optimize')
   const { hits, several } = useResolvedOptTarget()
   const { issues } = useHitIssues()
   const edit = useEditHits()
+  const draft = useContext(TargetDraftContext)
   const reasonId = useId()
-  const [adding, setAdding] = useState(false)
   const [message, setMessage] = useState('')
   const list = useRef<HTMLOListElement>(null)
   const addButton = useRef<HTMLButtonElement>(null)
-  const nextFocus = useRef<NextFocus>(undefined)
   useLayoutEffect(() => {
     const next = nextFocus.current
     if (!next) return
@@ -67,10 +120,6 @@ export function HitList({
         ? t('hitList.full', { max: maxTargetHits })
         : undefined
 
-  function stopAdding() {
-    setAdding(false)
-    nextFocus.current = 'add'
-  }
   function add(ref: FormulaRef) {
     setAdding(false)
     if (!edit((hits) => [...hits, { ref, count: 1 }])) {
@@ -102,22 +151,8 @@ export function HitList({
   }
 
   return (
-    <PickerDialog
-      open={open}
-      onClose={onClose}
-      title={t('hitList.title')}
-      closeLabel={t('hitList.close')}
-      onEscape={adding ? stopAdding : onClose}
-      onExited={() => {
-        setAdding(false)
-        setMessage('')
-      }}
-    >
+    <>
       <PickerBody className="space-y-4">
-        <HelpDetails title={t('hitList.howItWorks')}>
-          <p>{t('hitList.help')}</p>
-          <p>{t('severalHitsSlower')}</p>
-        </HelpDetails>
         {several && <NameField />}
         <ol ref={list} aria-label={t('hitList.hits')}>
           {hits.map((hit, i) => (
@@ -139,12 +174,10 @@ export function HitList({
             aria-label={t('hitList.addHit')}
             className="space-y-3"
           >
-            <p className="text-muted-foreground text-sm">
-              {t('hitList.damageOnly')}
-            </p>
             <Suspense fallback={<Skeleton className="h-16" />}>
               <TargetPicker
                 damageOnly
+                readOnlySetup={!!draft}
                 listClassName="max-h-[40dvh]"
                 onSelect={add}
               />
@@ -182,7 +215,7 @@ export function HitList({
           {t('hitList.done')}
         </Button>
       </div>
-    </PickerDialog>
+    </>
   )
 }
 
@@ -191,10 +224,21 @@ function NameField() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
   const key = useSetupOwner()!
+  const target = useContext(TargetDraftContext)
   const draft = useDraft(
     useTargetName() ?? '',
     (text) => text.trim(),
-    (name) => database.teams.setTargetName(key, name)
+    (name) => {
+      if (!target) {
+        database.teams.setTargetName(key, name)
+        return
+      }
+      const [first, ...others] = target.team.frames
+      target.onChange({
+        ...target.team,
+        frames: [{ ...first, description: correctTargetName(name) }, ...others],
+      })
+    }
   )
   const id = useId()
   return (

@@ -12,9 +12,18 @@
         "{projectRoot}/src/characterMeta_gen.json",
         "{projectRoot}/src/enemies_gen.json",
         "{projectRoot}/src/recommendedDiscs_gen.json",
+        "{projectRoot}/src/sharedParams_gen.json",
         "{projectRoot}/src/upgradeCosts_gen.json",
+        "{projectRoot}/src/wengineParams_*_gen.json",
         "{projectRoot}/src/wengineStat_gen.json"
       ]
     }
+  },
+  "namedInputs": {
+    "generatorSources": [
+      "production",
+      "!{projectRoot}/Data/**/*",
+      "!{projectRoot}/src/*_gen.json"
+    ]
   }
 }

@@ -1,8 +1,8 @@
 import '@zenless-companion/zzz/i18n/inventory'
 import { groupedValue } from '@zenless-companion/common/util'
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
-import { discCase } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { discCase } from '@zenless-companion/zzz/assets/disc-cases'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { type Equipment, isDisc } from '@zenless-companion/zzz/db'
 import {
   discMainValue,
@@ -31,9 +31,7 @@ function Piece({ item }: { item: Equipment | null }) {
         alt=""
         className="size-14 shrink-0"
         src={
-          disc
-            ? discCase(item.setKey, item.rarity)
-            : wengineAsset(item.key, 'icon')
+          disc ? discCase(item.setKey, item.rarity) : wengineThumbnail(item.key)
         }
       />
       <div className="min-w-0">

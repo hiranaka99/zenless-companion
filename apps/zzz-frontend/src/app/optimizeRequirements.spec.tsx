@@ -89,7 +89,7 @@ it('leaves squad members’ gear out of the counts and outdates the results when
   const { setTeammate } = await openWithBillysGear()
   const start = optimizeButton()
   fireEvent.click(start)
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   expect(screen.queryByText(/previous search/i)).toBeNull()
 
   await setTeammate('Billy')
@@ -99,7 +99,7 @@ it('leaves squad members’ gear out of the counts and outdates the results when
   const keepGear = await openSetting('Keep gear of')
   expect(
     keepGear.getAllByRole('switch', {
-      description: /Other squad members keep their discs and W-Engines/,
+      name: /Use equipped/,
     })
   ).toHaveLength(2)
   await closeSetting()
@@ -118,8 +118,8 @@ it('leaves squad members’ gear out of the counts and outdates the results when
     wengines.getByRole('button', { name: /^Stun,/ }).textContent,
     wengines
       .getByText('Demara Battery Mark II')
-      .closest('.MuiCardHeader-root')
-      ?.querySelector('.MuiCardHeader-action')?.textContent,
+      .closest('header')
+      ?.querySelector('[data-slot="gear-action"]')?.textContent,
   ]
   expect(counts()).toEqual(['Stun2', '2'])
   await setTeammate('Billy')
@@ -176,7 +176,7 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
     })
   const kept = () => settingText('Keep gear of')
   fireEvent.click(start)
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   act(() => {
     database.chars.getOrCreate('Nicole')
   })
@@ -391,7 +391,7 @@ it('explains each missing input and enables Optimize when the last slot is fille
   const { database, configId } = await openOptimize()
   expect(optimizeButton().disabled).toBe(true)
   expect(screen.getByRole('button', { name: 'Edit equipment' })).toBeTruthy()
-  expect(screen.getByText(/complete the requirements above/i)).toBeTruthy()
+  expect(screen.getByText(/requirements incomplete/i)).toBeTruthy()
   expect(screen.queryByText(/ready to search/i)).toBeNull()
   // The recommended target is enough to search with
   expect(currentStatus().textContent).not.toMatch(/target/i)
@@ -409,7 +409,7 @@ it('explains each missing input and enables Optimize when the last slot is fille
   })
   expect(optimizeButton().disabled).toBe(false)
   expect(screen.queryByText(/no eligible Drive Disc/i)).toBeNull()
-  expect(screen.queryByText(/complete the requirements above/i)).toBeNull()
+  expect(screen.queryByText(/requirements incomplete/i)).toBeNull()
   expect(screen.getByText(/ready to search/i)).toBeTruthy()
 })
 
@@ -568,19 +568,19 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   fireEvent.click(screen.getByRole('button', { name: 'Delete ATK limit' }))
   expect(screen.queryByRole('textbox', { name: 'Minimum ATK' })).toBeNull()
   fireEvent.click(optimizeButton())
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
   expect(screen.queryByText(/no builds match/i)).toBeNull()
   expect(screen.queryByText(/previous search/i)).toBeNull()
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
-    /\+[\d.]+% over your gear/
-  )
+  expect(
+    screen.getByRole('group', { name: 'Best Result' }).textContent
+  ).toMatch(/\+[\d.]+% over your gear/)
   act(() => {
     database.optConfigs.set(configId, { slot6: ['atk_'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(
     screen.queryByText(
-      /ready to search|complete the requirements above|no builds match/i
+      /ready to search|requirements incomplete|no builds match/i
     )
   ).toBeNull()
   expect(screen.queryByText(/over your gear/)).toBeNull()

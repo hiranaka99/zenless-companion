@@ -100,11 +100,24 @@ export function matchIdentical<
     else pools.set(flags, { copies: [copy], rows: [] })
   }
 
-  const rankOf = (row: Row, copy: Copy) =>
-    ranks.findIndex((fits) => fits(row, copy))
+  // Each swap compares the same rows against many copies. Within a group,
+  // only the three flags that define a pool can affect the rank.
+  const rankCache = new Map<Row, number[]>()
+  const rankOf = (row: Row, copy: Copy) => {
+    let indices = rankCache.get(row)
+    if (!indices) {
+      indices = []
+      rankCache.set(row, indices)
+    }
+    const pool =
+      (copy.location ? 4 : 0) | (copy.lock ? 2 : 0) | (copy.trash ? 1 : 0)
+    return (indices[pool] ??= ranks.findIndex((fits) => fits(row, copy)))
+  }
   for (const { rows, pools } of groups.values()) {
+    if (!pools.size) continue
     let open = rows
-    for (const fits of ranks)
+    for (const fits of ranks) {
+      if (!open.length) break
       open = open.filter((row) => {
         // The newest copy goes first.
         let best: { pool: Pool; position: number } | undefined
@@ -117,6 +130,7 @@ export function matchIdentical<
         best?.pool.rows.push(row)
         return !best
       })
+    }
     // File IDs can link saved builds to these copies. Break ties in inventory
     // order even across pools, e.g. when a scanner omits the lock.
     const position = new Map<Row, number>(rows.map((row, i) => [row, i]))

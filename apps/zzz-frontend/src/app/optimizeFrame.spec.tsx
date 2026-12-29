@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { initialWengine } from '@zenless-companion/zzz/db'
+import { initialWengine, wornGear } from '@zenless-companion/zzz/db'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -70,19 +70,14 @@ it('shows the settings next to the results on wide windows, without tabs', async
   expect(row('enemyStats')).toBeTruthy()
 })
 
-it('keeps explanations out of the way until requested', async () => {
+it('keeps saved builds visible without the help toggle', async () => {
   await renderWide(setup())
   expect(screen.queryByText(/Compares each disc with/)).toBeNull()
   expect(screen.queryByText(/Shows what a single change/)).toBeNull()
-  const help = screen.getByRole('button', { name: 'About saved builds' })
-  expect(help.getAttribute('aria-expanded')).toBe('false')
-  expect(screen.queryByText(/Save a build from/)).toBeNull()
-  fireEvent.click(help)
-  expect(help.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByText(/Save a build from/).id).toBe(
-    help.getAttribute('aria-controls')
-  )
-  fireEvent.click(help)
+  expect(
+    screen.queryByRole('button', { name: 'About saved builds' })
+  ).toBeNull()
+  expect(screen.getByRole('region', { name: 'Saved builds' })).toBeTruthy()
   expect(screen.queryByText(/Save a build from/)).toBeNull()
 })
 
@@ -182,4 +177,23 @@ it('searches with Ctrl+Enter from an open editor, but not behind a picker', asyn
   expect(database.teams.get('Anby')!.enemyDef).toBe(500)
   await searchDone()
   expect(screen.queryByText(/^Search stopped/)).toBeNull()
+})
+
+it('defers covered build scores until the desktop editor closes', async () => {
+  const database = setup()
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Mine',
+    gear: wornGear(database.chars.get('Anby')!),
+  })
+  await renderWide(database)
+  const saved = () => screen.getByRole('group', { name: 'Mine' }).textContent
+  const before = saved()
+  const editor = openSetupRow('enemyStats')
+  fireEvent.change(defense(), { target: { value: '700' } })
+  fireEvent.blur(defense())
+  expect(row('enemyStats').textContent).toContain('DEF 700')
+  expect(saved()).toBe(before)
+  fireEvent.click(editor.getByRole('button', { name: 'Close' }))
+  await waitFor(() => expect(saved()).not.toBe(before))
 })

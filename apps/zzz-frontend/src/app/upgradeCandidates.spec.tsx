@@ -97,14 +97,10 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
   expect(list[4]).not.toMatch(/chance|average/i)
 
   const panel = screen.getByRole('region', { name: 'Upgrade candidates' })
-  const help = within(panel).getByText('Comparison method and estimated odds')
-  expect(help.closest('details')?.open).toBe(false)
-  fireEvent.click(help)
-  expect(help.closest('details')?.open).toBe(true)
+  expect(
+    within(panel).queryByText('Comparison method and estimated odds')
+  ).toBeNull()
   for (const text of [
-    /only one disc is swapped at a time.*full search may find more/i,
-    /cover every way the remaining rolls can fall/i,
-    /equally likely to be raised.*unverified/i,
     /TargetBasic Attack: Turbo Volt/,
     /SquadAnby/,
     /EnemyDEF \d+.*Not stunned/,
@@ -135,12 +131,8 @@ it('gives the gain that equipping the disc brings, and says what each disc is co
   await checked(3)
   const find = (name: RegExp) => upgradeRows().find((row) => name.test(row))!
   const finished = find(/Slot 2.*Lv\. 15\/15/)
-  expect(finished).toContain(
-    'The equipped disc counts as it is now, at Lv. 6 of 15.'
-  )
-  expect(find(/Slot 2.*Lv\. 6\/15.*Worn by Anby/)).toContain(
-    'Already equipped. Compared with itself as it is now, at Lv. 6.'
-  )
+  expect(finished).toContain('Equipped · Lv. 6/15')
+  expect(find(/Slot 2.*Lv\. 6\/15.*Worn by Anby/)).toContain('Equipped · Lv. 6')
   expect(find(/Slot 3/)).toContain('Compared with an empty slot.')
 
   const before = targetNow()
@@ -196,9 +188,7 @@ it('follows the search’s disc filters, except for its level range', async () =
   await checked(2)
   expect(upgradeRows().join()).not.toContain('Chaos Jazz')
   await change({ slot4: ['crit_'] })
-  expect(
-    await screen.findByText(/No disc in your inventory passes/)
-  ).toBeTruthy()
+  expect(await screen.findByText(/No eligible discs/)).toBeTruthy()
   expect(
     screen.queryByRole('list', { name: 'Discs by average gain' })
   ).toBeNull()
@@ -322,15 +312,11 @@ it('keeps the list when a piece of gear is locked or dated, but not when the gea
   await checked(2)
 })
 
-it('gives every reason why there is nothing to compare', async () => {
+it('reports when no disc is eligible for comparison', async () => {
   const { database, add } = setup()
   add('2', { level: 15, location: 'Anby' })
   await openCandidates(database)
-  expect(
-    await screen.findByText(
-      /^No disc in your inventory passes.*disc filters.*worn by another agent.*already worn by this agent at its maximum level/
-    )
-  ).toBeTruthy()
+  expect(await screen.findByText('No eligible discs.')).toBeTruthy()
 })
 
 it('names the picked enemy without comparing the discs again', async () => {

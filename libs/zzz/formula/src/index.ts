@@ -10,15 +10,14 @@ import {
   type CharacterKey,
   isDiscSetKey,
   isWengineKey,
-  type WengineKey,
 } from '@zenless-companion/zzz/consts'
 import { Calculator } from './calculator'
 import { compileKeys } from './data/compile'
-import { compiledSheets, loadFormulaSheets } from './data/runtime'
+import { compiledSheets } from './data/runtime'
 
 import type { Tag } from './data/util'
 import {
-  type CandidateWengines,
+  type CandidateEquipment,
   candidateEquipmentEntries,
   withMember,
 } from './util'
@@ -74,14 +73,7 @@ export * from './util'
 // search can add candidate formulas without changing the displayed team.
 const teams = new WeakMap<
   Calculator['nodes'],
-  {
-    extras: TagMapEntries<AnyNode | ReRead>
-    search?: {
-      src: CharacterKey
-      compiled: ReturnType<typeof compiledSheets>
-      calc: Calculator
-    }
-  }
+  TagMapEntries<AnyNode | ReRead>
 >()
 
 function teamOf(calc: Calculator) {
@@ -90,87 +82,46 @@ function teamOf(calc: Calculator) {
   return team
 }
 
-export async function calculatorForWengines(
-  calc: Calculator,
-  keys: readonly WengineKey[]
-) {
-  const team = teamOf(calc)
-  await loadFormulaSheets([], keys)
-  // Untagged team calculators default to the first squad member.
-  let { src } = calc.cache.tag as Tag
-  if (!src) {
-    const first = team.extras.find(({ tag }) => tag['et'] === 'member0')?.value
-    if (first?.op === 'reread') src = (first.tag as Tag).src
-  }
-  return src
-    ? calculatorForCandidates(calc, src)
-    : zzzCalculatorWithEntries(team.extras).withTag(calc.cache.tag)
-}
-
 /** The same squad without the effect of its Bangboo */
 export function calculatorWithoutBangboo(calc: Calculator, key: BangbooKey) {
   const team = teamOf(calc)
   return zzzCalculatorWithEntries(
     // Leaves out only the entry that adds its sheet to the squad's stats.
-    team.extras.filter(
+    team.filter(
       ({ value }) => value.op !== 'reread' || value.tag['sheet'] !== key
     )
   ).withTag(calc.cache.tag)
 }
 
-/** Use the already loaded candidate sheets, including on synchronous searches.
- * The unscoped view is shared by previews and identifies the catalog snapshot.
- * On a detached-formula cache miss, bind only the candidate equipment. */
+/** Identity of the currently loaded formula sheets for detached Search results. */
+export function formulaSheetIdentity(): object {
+  return compiledSheets().keys
+}
+
+/** Replace the Geared Agent's equipment, keeping conditionals and teammates intact. */
 export function calculatorForCandidates(
   calc: Calculator,
   src: CharacterKey,
-  scope?: CandidateWengines
+  scope: CandidateEquipment
 ) {
-  const team = teamOf(calc)
-  const compiled = compiledSheets()
-  if (scope || team.search?.compiled !== compiled || team.search.src !== src) {
-    // Replace only this member's equipment. The equipped engine can be
-    // absent from the candidates. Keep conditionals and teammates intact.
-    const extras: typeof team.extras = []
-    for (const entry of team.extras) {
-      const { tag, value } = entry
-      if (
-        scope &&
-        tag['src'] === src &&
-        tag['et'] === 'own' &&
-        (tag['qt'] === 'wengine' ||
-          (tag['q'] === 'count' && isWengineKey(tag['sheet'])))
-      )
-        continue
-      if (
-        tag['src'] === src &&
-        tag['sheet'] === 'agg' &&
-        value.op === 'reread'
-      ) {
-        const sheet = value.tag['sheet']
-        if (
-          sheet === 'wengine' ||
-          sheet === 'disc' ||
-          isWengineKey(sheet) ||
-          isDiscSetKey(sheet)
-        )
-          continue
-        // Search reads the full disc sheet. Feed its dynamic stats through
-        // that sheet to keep the original summation order before set bonuses.
-        if (sheet === 'dyn') {
-          extras.push({ tag: { ...tag, sheet: 'disc' }, value })
-          continue
-        }
-      }
-      extras.push(entry)
-    }
-    extras.push(...withMember(src, ...candidateEquipmentEntries(scope)))
-    const search = zzzCalculatorWithEntries(extras)
-    if (scope) return search.withTag(calc.cache.tag)
-    team.search = { src, compiled, calc: search }
-    teams.set(team.search.calc.nodes, team)
-  }
-  return team.search.calc.withTag(calc.cache.tag)
+  let withDiscStats = false
+  const extras = teamOf(calc).filter(({ tag, value }) => {
+    if (tag['src'] !== src) return true
+    if (
+      tag['et'] === 'own' &&
+      (tag['qt'] === 'wengine' ||
+        (tag['q'] === 'count' && isWengineKey(tag['sheet'])))
+    )
+      return false
+    if (tag['sheet'] !== 'agg' || value.op !== 'reread') return true
+    const sheet = value.tag['sheet']
+    if (sheet === 'dyn') withDiscStats = true
+    return sheet !== 'dyn' && !isWengineKey(sheet) && !isDiscSetKey(sheet)
+  })
+  extras.push(
+    ...withMember(src, ...candidateEquipmentEntries(scope, withDiscStats))
+  )
+  return zzzCalculatorWithEntries(extras).withTag(calc.cache.tag)
 }
 
 export function zzzCalculatorWithValues(extras: TagMapEntries<number>) {
@@ -185,7 +136,7 @@ export function zzzCalculatorWithEntries(
   const { keys, values } = compiled
   const index = indexFormulas(keys, extras, values)
   const calc = new Calculator(keys, index)
-  teams.set(calc.nodes, { extras })
+  teams.set(calc.nodes, extras)
   return calc
 }
 

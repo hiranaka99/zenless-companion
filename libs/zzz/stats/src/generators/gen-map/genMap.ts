@@ -1,15 +1,26 @@
 import { join } from 'node:path'
 import { generateFiles, readJson, type Tree } from '@nx/devkit'
-import { formatText } from '@zenless-companion/common/pipeline'
+import { formatAndWriteFiles } from '@zenless-companion/common/pipeline'
 import { objMap } from '@zenless-companion/common/util'
 import type { WengineDatum } from '../../allStats'
 import type { CharacterDatum } from '../../char'
 import type { GenMapGeneratorSchema } from './schema'
 
-export default async function genMap(
+export default async function genMaps(
+  tree: Tree,
+  maps: GenMapGeneratorSchema[],
+  verbose = false
+) {
+  const files: Record<string, string> = {}
+  for (const options of maps) collectMap(tree, options, files, verbose)
+  await formatAndWriteFiles(files, '', tree)
+}
+
+function collectMap(
   tree: Tree,
   { map_type, map }: GenMapGeneratorSchema,
-  verbose = false
+  files: Record<string, string>,
+  verbose: boolean
 ) {
   const dir = `libs/zzz/stats/src/mappedStats/${map_type}/maps`
   const dest = `${dir}/${map}.ts`
@@ -19,12 +30,13 @@ export default async function genMap(
   }
 
   if (map_type === 'wengine') {
-    const { phase } = readJson<WengineDatum>(
+    const { phase, type } = readJson<WengineDatum>(
       tree,
       `libs/zzz/stats/Data/Wengine/${map}.json`
     )
     generateFiles(tree, join(__dirname, 'wengine'), dir, {
       map,
+      specialty: type,
       params: phase[0].params,
     })
     return
@@ -59,5 +71,5 @@ export default dm
 
   `
 
-  tree.write(dest, await formatText(dest, file))
+  files[dest] = file
 }

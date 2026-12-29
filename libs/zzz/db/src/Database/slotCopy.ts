@@ -24,6 +24,7 @@ type SlotCopySummary = {
   numChar: number
   numDiscs: number
   numWengines: number
+  numGoals?: number
 }
 
 /**
@@ -37,13 +38,25 @@ export class CopyNotSavedError extends Error {}
  */
 export class CopyUnreadableError extends Error {}
 
+const headers = new Map<number, string | undefined>()
+const listeners = new Set<() => void>()
+
+function readHeader(raw: string | null) {
+  if (raw === null) return undefined
+  const end = raw.indexOf('\n')
+  return end < 0 ? raw : raw.slice(0, end)
+}
+
 /**
  * The first line of the entry, which tells copies apart. The rest is the
  * exported database, compressed like the copy of Live Import. An entry holds
  * both, so that they are saved together.
  */
 export function slotCopyHeader(slot: number): string | undefined {
-  return localStorage.getItem(slotCopyKey(slot))?.split('\n', 1)[0]
+  if (headers.has(slot)) return headers.get(slot)
+  const header = readHeader(localStorage.getItem(slotCopyKey(slot)))
+  if (listeners.size) headers.set(slot, header)
+  return header
 }
 
 /** Undefined if the header is damaged. */
@@ -51,15 +64,16 @@ export function parseSlotCopyHeader(
   header: string
 ): SlotCopySummary | undefined {
   try {
-    const { date, numChar, numDiscs, numWengines } = JSON.parse(header)
+    const { date, numChar, numDiscs, numWengines, numGoals } =
+      JSON.parse(header)
     if (
       typeof date === 'number' &&
       Number.isFinite(new Date(date).getTime()) &&
-      [numChar, numDiscs, numWengines].every(
+      [numChar, numDiscs, numWengines, numGoals ?? 0].every(
         (n) => Number.isSafeInteger(n) && n >= 0
       )
     )
-      return { date, numChar, numDiscs, numWengines }
+      return { date, numChar, numDiscs, numWengines, numGoals }
   } catch {
     // The player can still delete it.
   }
@@ -72,6 +86,7 @@ async function encodeSlotCopy(db: ZzzDatabase) {
     numChar: db.chars.size,
     numDiscs: db.discs.size,
     numWengines: db.wengines.size,
+    numGoals: db.optimizationGoals.size || undefined,
   }
   const content = JSON.stringify(db.exportZOOD())
   return `${JSON.stringify(summary)}\n${await gzipTextAsync(content)}`
@@ -80,8 +95,12 @@ async function encodeSlotCopy(db: ZzzDatabase) {
 /** The exported database, or undefined if another copy has taken its place. */
 async function readSlotCopy(slot: number, header: string) {
   await loadBackupCodec()
-  if (slotCopyHeader(slot) !== header) return undefined
-  const raw = localStorage.getItem(slotCopyKey(slot))!
+  // Another tab's storage event may still be pending.
+  const raw = localStorage.getItem(slotCopyKey(slot))
+  if (raw === null || readHeader(raw) !== header) {
+    invalidate(slot)
+    return undefined
+  }
   try {
     const content = JSON.parse(decodeBackupSync(raw.slice(header.length + 1)))
     if (content?.format === 'ZOD') return content as IZZZDatabase
@@ -91,25 +110,37 @@ async function readSlotCopy(slot: number, header: string) {
   throw new CopyUnreadableError()
 }
 
-const listeners = new Set<() => void>()
-/** Called when this tab deletes a copy or another tab changes one. */
+function invalidate(slot?: number) {
+  if (slot === undefined) headers.clear()
+  else headers.delete(slot)
+  for (const notify of listeners) notify()
+}
+
+function sync({ key }: StorageEvent) {
+  if (key === null) invalidate()
+  else if (key.startsWith(prefix)) invalidate(Number(key.slice(prefix.length)))
+}
+
+/** Keep the header cache only while Settings is subscribed. */
 export function followSlotCopies(callback: () => void) {
-  const sync = ({ key }: StorageEvent) => {
-    if (key === null || key.startsWith(prefix)) callback()
-  }
+  if (!listeners.size) window.addEventListener('storage', sync)
   listeners.add(callback)
-  window.addEventListener('storage', sync)
   return () => {
     listeners.delete(callback)
-    window.removeEventListener('storage', sync)
+    if (!listeners.size) {
+      window.removeEventListener('storage', sync)
+      headers.clear()
+    }
   }
 }
 
 /** False if another copy than the one with this header is stored now. */
 export function deleteSlotCopy(slot: number, header: string) {
-  const deletes = !isOutdated() && slotCopyHeader(slot) === header
+  const deletes =
+    !isOutdated() &&
+    readHeader(localStorage.getItem(slotCopyKey(slot))) === header
   if (deletes) localStorage.removeItem(slotCopyKey(slot))
-  for (const notify of listeners) notify()
+  invalidate(slot)
   return deletes
 }
 
@@ -216,5 +247,7 @@ async function replaceSlot(
   })
   if (outcome.status === 'copy-not-saved')
     throw new CopyNotSavedError(undefined, { cause: outcome.cause })
-  return outcome.status === 'committed'
+  if (outcome.status !== 'committed') return false
+  if (!keepsOldCopy) invalidate(db.dbIndex)
+  return true
 }

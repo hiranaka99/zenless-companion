@@ -1,3 +1,7 @@
+import {
+  getDateTimeFormat,
+  getNumberFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -7,10 +11,10 @@ export function useFormat() {
   const { language } = i18n
   return useMemo(() => {
     const dates = (options: Intl.DateTimeFormatOptions) => {
-      const format = new Intl.DateTimeFormat(language, options)
+      const format = getDateTimeFormat(language, options)
       return (time: number) => format.format(time * 1000)
     }
-    const decimal = new Intl.NumberFormat(language, {
+    const decimal = getNumberFormat(language, {
       maximumFractionDigits: 1,
     })
     return {

@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { PinIcon } from 'lucide-react'
+import { startTransition } from 'react'
 import { useTranslation } from 'react-i18next'
 import { IconButton } from './IconButton'
 
@@ -29,7 +30,7 @@ export function PinButton({
       label={t(isPinned ? 'unpinBuild' : 'pinBuild', { name })}
       className="w-auto! px-2"
       aria-pressed={isPinned}
-      onClick={() => onPin(isPinned ? undefined : pin)}
+      onClick={() => startTransition(() => onPin(isPinned ? undefined : pin))}
     >
       <PinIcon className={cn(isPinned && 'fill-current text-primary')} />
       {t(isPinned ? 'clearBaseline' : 'baseline')}

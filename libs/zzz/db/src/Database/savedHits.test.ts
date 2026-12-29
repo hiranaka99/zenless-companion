@@ -134,6 +134,20 @@ describe('the hits that search results and saved builds are for', () => {
     return read(database)
   }
 
+  it('publishes the corrected results together when the catalog loads', () => {
+    const storage = createTestSandboxStorage()
+    storage.set('zzz_generatedBuildList_first', list)
+    storage.set('zzz_generatedBuildList_second', list)
+    const database = new ZzzDatabase(1, storage)
+    const lists = database.generatedBuildList
+    const snapshots: unknown[] = []
+    lists.followStore(() =>
+      snapshots.push(lists.values.map(({ target }) => target))
+    )
+    database.enableFormulaValidation(validation)
+    expect(snapshots).toEqual([[sharp, sharp]])
+  })
+
   it('are corrected like a single target', () => {
     expect(load(list)).toMatchObject({
       target: sharp,

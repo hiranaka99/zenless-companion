@@ -1,6 +1,6 @@
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import {
   MechanicChanges,
@@ -109,7 +109,7 @@ function Lineup({
               {w ? (
                 <div className="mt-3 flex items-center gap-2 text-xs">
                   <img
-                    src={wengineAsset(w.key, 'icon')}
+                    src={wengineThumbnail(w.key)}
                     className="size-8"
                     alt=""
                   />

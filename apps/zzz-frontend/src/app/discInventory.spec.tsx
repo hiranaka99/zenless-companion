@@ -38,7 +38,13 @@ import {
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'
+import {
+  i18n,
+  inventoryGrid,
+  nextFrame,
+  page,
+  rowPitch,
+} from './inventoryTestUtils'
 import { stubPhone } from './stubPhone'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -247,6 +253,60 @@ it('relabels equipped and unequipped discs when the language changes with the in
   expect(discOwners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
 })
 
+it('keeps discs with no lines and excludes malformed extra lines even with every count selected', () => {
+  const db = inventory()
+  const { substats } = db.discs.get('spare')!
+  db.discs.set('spare', { substats: [] })
+  db.discs.set('otherSlot', { substats: [...substats, ...substats] })
+  render(page(db))
+  expect(screen.getByRole('status').textContent).toBe('3 of 4 discs')
+  act(() => {
+    db.displayDisc.set(({ filterOption }) => ({
+      filterOption: { ...filterOption, lines: [] },
+    }))
+  })
+  expect(screen.getByRole('status').textContent).toBe('1 of 4 discs')
+  expect(slot4Pickers()).toHaveLength(1)
+})
+
+it('searches translated word prefixes within filtered discs as the language changes', async () => {
+  const db = inventory()
+  db.displayDisc.set(({ filterOption }) => ({
+    filterOption: {
+      ...filterOption,
+      lines: [3, 4, 3, 4],
+      substats: ['atk_', 'def_'],
+      discSetKeys: ['AstralVoice', 'SwingJazz'],
+    },
+  }))
+  const translations = i18n.cloneInstance({
+    forkResourceStore: true,
+    fallbackLng: 'en',
+  })
+  translations.addResources('en', 'charNames_gen', { Nicole: 'Nicole' })
+  translations.addResources('sv', 'charNames_gen', { Nicole: 'Test Owner' })
+  translations.addResources('sv', 'discNames_gen', { AstralVoice: 'Test Set' })
+  translations.addResources('sv', 'disc', { slotName: 'Spår {{slotKey}}' })
+  render(page(db, undefined, translations))
+  const search = screen.getByRole('textbox')
+  const count = screen.getByRole('status')
+  const find = (value: string) =>
+    fireEvent.change(search, { target: { value } })
+  expect(count.textContent).toBe('3 of 4 discs')
+  find('  VoI  4 hp% NIC ')
+  expect(discOwners()).toEqual(['Nicole'])
+  await act(async () => {
+    await translations.changeLanguage('sv')
+  })
+  expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  find('SET ow spå hp')
+  expect(discOwners()).toEqual(['Test Owner'])
+  find('wner')
+  expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  find('')
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+})
+
 it('activates only the focused picker and equips a disc from the keyboard', () => {
   const db = inventory()
   render(page(db))
@@ -266,6 +326,29 @@ it('activates only the focused picker and equips a disc from the keyboard', () =
   expect(document.activeElement).toBe(input)
   act(() => input.blur())
   expect(slot4Pickers()[1].readOnly).toBe(true)
+})
+
+it('lets the keyboard confirm a hovered owner and resets the highlight on reopen', async () => {
+  render(page(inventory()))
+  fireEvent.mouseDown(slot4Pickers()[1])
+  const input = slot4Pickers()[1]
+  const active = () =>
+    document.getElementById(input.getAttribute('aria-activedescendant')!)
+  const previous = active()
+  const anby = await screen.findByRole('option', {
+    name: /Anby.*Replaces Swing Jazz/,
+  })
+  fireEvent.pointerMove(anby, { pointerType: 'mouse' })
+  expect(active()).toBe(anby)
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(active()?.textContent).toBe(previous?.textContent)
+  const nicole = await screen.findByRole('option', { name: /Nicole.*Replaces/ })
+  fireEvent.pointerMove(nicole, { pointerType: 'mouse' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(input.value).toBe('Nicole')
+  expect(input.getAttribute('aria-expanded')).toBe('false')
 })
 
 it.each([
@@ -335,7 +418,7 @@ it('opens an idle duplicate picker with one click and assigns the selected agent
   expect(slot4Pickers().some((input) => input.value === 'Billy')).toBe(true)
 })
 
-it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', () => {
+it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', async () => {
   const db = inventory()
   for (let i = 0; i < 96; i++) db.discs.new(db.discs.get('spare')!)
   const onEdit = vi.fn()
@@ -351,6 +434,7 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
     new DOMRect(0, -95 * pitch)
   )
   fireEvent.scroll(window)
+  await nextFrame()
   expect(card(100)).toBeTruthy()
   expect(card(4)).toBeNull()
   expect(card(1)).toBeTruthy()

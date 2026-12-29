@@ -324,8 +324,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   })
   expect(renderCard).toHaveBeenCalled()
   expect(
-    screen.getByText('Demara Battery Mark II').closest('.MuiCardHeader-root')
-      ?.textContent
+    screen.getByText('Demara Battery Mark II').closest('header')?.textContent
   ).toContain('2')
 })
 
@@ -369,8 +368,9 @@ it('counts distinct slots and keeps active sets visible when a slot is lost', as
   const dialog = within(
     screen.getByRole('dialog', { name: 'Set conditionals' })
   )
+  const [toggle] = await dialog.findAllByRole('button', { pressed: false })
   await act(async () => {
-    fireEvent.click(dialog.getAllByRole('button', { pressed: false })[0])
+    fireEvent.click(toggle)
   })
   await act(async () => {
     database.discs.remove(fourth)
@@ -389,7 +389,8 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
   const assumed = () =>
     screen.getByRole('button', { name: /disc conditionals? on$/ })
   const dialog = await openSetting('Set conditionals')
-  fireEvent.click(dialog.getByRole('button', { name: 'Show all sets' }))
+  fireEvent.click(await dialog.findByRole('button', { name: 'Show all sets' }))
+  await dialog.findByRole('button', { name: 'Show relevant sets' })
   const off = dialog.getAllByRole('button', { pressed: false })
   renderCard.mockClear()
   await act(async () => {
@@ -403,7 +404,9 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
     fireEvent.click(allOff)
   })
   expect(database.teams.get('Anby')?.frames[0].conditionals).toEqual([])
-  expect(document.activeElement?.textContent).toMatch(/^Every build with/)
+  expect(document.activeElement).toBe(
+    dialog.getByRole('button', { name: 'Show relevant sets' })
+  )
   await closeSetting()
   act(() => {
     database.teams.setConditionals('Anby', [
@@ -459,9 +462,7 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   }))
   await renderOptimize(database)
   await openSetting('Sets')
-  expect(
-    screen.getByText('Recommended by the game for this agent')
-  ).toBeTruthy()
+  expect(screen.getByText('In-game recommendation')).toBeTruthy()
   expect(
     screen.getByText(
       '4p · King of the Summit, Shockstar Disco, Swing Jazz, or Thunder Metal'
@@ -653,7 +654,7 @@ it('reopens saved disc set rules and searches only the allowed combinations', as
     screen.getByRole('button', { name: 'Allow 2p Bloodwing Nocturne' })
   )
   search()
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
 })
 
 it('removes only the requested set rule from the message about no builds', async () => {
@@ -675,7 +676,7 @@ it('removes only the requested set rule from the message about no builds', async
   expect(settingRow('Sets').textContent).not.toContain('Chaotic Metal')
   expect(settingRow('Sets').textContent).toContain('2p Bloodwing Nocturne')
   fireEvent.click(optimizeButton())
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
 })
 
 it('reopens saved disc filters with only the chosen restrictions cleared', async () => {

@@ -23,6 +23,7 @@ import {
   DBMetaEntry,
   DisplayDiscEntry,
   type IDBMeta,
+  OptimizationGoalsEntry,
   PlansEntry,
   PullHistoryEntry,
 } from './DataEntries/'
@@ -112,6 +113,7 @@ export class ZzzDatabase extends Database {
   accountData: AccountDataEntry
   pullHistory: PullHistoryEntry
   plans: PlansEntry
+  optimizationGoals: OptimizationGoalsEntry
   dbIndex: 1 | 2 | 3 | 4
   dbVer: number
 
@@ -194,6 +196,10 @@ export class ZzzDatabase extends Database {
     this.pullHistory = new PullHistoryEntry(this, seed?.pullHistory.get())
     this.accountData = new AccountDataEntry(this, seed?.accountData.get())
     this.plans = new PlansEntry(this, seed?.plans.get())
+    this.optimizationGoals = new OptimizationGoalsEntry(
+      this,
+      seed?.optimizationGoals.get()
+    )
     this.liveImport = new LiveImport(this, (incremental) => {
       if (!incremental) return this.cloneForPreview()
       const staged = new ZzzDatabase(
@@ -216,6 +222,7 @@ export class ZzzDatabase extends Database {
     this.charMeta.followAny(markEdited)
     this.namedSquads.followAny(markEdited)
     this.plans.follow((reason) => markEdited('', reason))
+    this.optimizationGoals.follow((reason) => markEdited('', reason))
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
       if (!this.isCurrent()) return
@@ -258,32 +265,34 @@ export class ZzzDatabase extends Database {
     // An outdated tab never reloads. It keeps the checked rows in memory.
     if (!canSave && !isOutdated()) return false
     this.validation = validation
-    const publish = canSave ? 'setCached' : 'publishSaved'
-    for (const [key, team] of this.teams.entries) {
-      if (!namesFormulas(team)) continue
-      const valid = this.teams.validate(team, key)
-      if (!valid) continue
-      const { frames, bangboo } = valid
-      if (
-        JSON.stringify([team.frames, team.bangboo]) !==
-        JSON.stringify([frames, bangboo])
-      )
-        this.teams[publish](key, {
-          ...team,
-          frames,
-          ...(bangboo && { bangboo }),
-        })
-    }
-    for (const [id, list] of this.generatedBuildList.entries) {
-      const { target, targetLabel, hits } = list
-      if (!target && !hits) continue
-      const valid = this.generatedBuildList.checkTarget(list)
-      if (
-        JSON.stringify([target, targetLabel, hits]) !==
-        JSON.stringify([valid.target, valid.targetLabel, valid.hits])
-      )
-        this.generatedBuildList[publish](id, { ...list, ...valid })
-    }
+    this.batchNotifications(() => {
+      const publish = canSave ? 'setCached' : 'publishSaved'
+      for (const [key, team] of this.teams.entries) {
+        if (!namesFormulas(team)) continue
+        const valid = this.teams.validate(team, key)
+        if (!valid) continue
+        const { frames, bangboo } = valid
+        if (
+          JSON.stringify([team.frames, team.bangboo]) !==
+          JSON.stringify([frames, bangboo])
+        )
+          this.teams[publish](key, {
+            ...team,
+            frames,
+            ...(bangboo && { bangboo }),
+          })
+      }
+      for (const [id, list] of this.generatedBuildList.entries) {
+        const { target, targetLabel, hits } = list
+        if (!target && !hits) continue
+        const valid = this.generatedBuildList.checkTarget(list)
+        if (
+          JSON.stringify([target, targetLabel, hits]) !==
+          JSON.stringify([valid.target, valid.targetLabel, valid.hits])
+        )
+          this.generatedBuildList[publish](id, { ...list, ...valid })
+      }
+    })
     return true
   }
   get skippedUnknown(): SkippedUnknownCounts {
@@ -315,6 +324,7 @@ export class ZzzDatabase extends Database {
       this.accountData,
       this.pullHistory,
       this.plans,
+      this.optimizationGoals,
     ] as const
   }
 
@@ -643,11 +653,11 @@ export class ZzzDatabase extends Database {
     )
   }
   liveImportEnabled = () => false
+  inventoryLocked(slot: ZzzDatabase = this) {
+    return !!slot.liveImport.accountId && this.liveImportEnabled()
+  }
   canEditInventory(slot: ZzzDatabase = this) {
-    return (
-      this.isCurrent() &&
-      !(slot.liveImport.accountId && this.liveImportEnabled())
-    )
+    return this.isCurrent() && !this.inventoryLocked(slot)
   }
   flushBackup = () => this.flushBeforeRelease()
   private flushBeforeRelease(snapshot?: Record<string, string>) {
@@ -719,6 +729,7 @@ export class ZzzDatabase extends Database {
       this.accountData.follow(edited),
       this.pullHistory.follow(edited),
       this.plans.follow(edited),
+      this.optimizationGoals.follow(edited),
     ]
     const onVisibilityChange = async () => {
       if (

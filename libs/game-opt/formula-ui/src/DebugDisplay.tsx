@@ -2,7 +2,7 @@ import { CodeBlock } from '@zenless-companion/common/ui'
 import { prettify } from '@zenless-companion/common/util'
 import type { Calculator, Read } from '@zenless-companion/game-opt/engine'
 import { ChevronDownIcon } from 'lucide-react'
-import { type ReactNode, useContext, useId, useState } from 'react'
+import { type ReactNode, use, useContext, useId, useState } from 'react'
 import type { DebugReadTarget } from './context'
 import { CalcContext, SetDebugTargetContext, TagContext } from './context'
 import { Modal } from './Modal'
@@ -14,10 +14,8 @@ export function DebugListingsDisplay({
   formulasRead: Read
   buffsRead: Read
 }) {
-  const tag = useContext(TagContext)
-  const calc = useContext(CalcContext)?.withTag(tag)
-
   const [expanded, setExpanded] = useState<string>()
+  const calc = expanded ? use(CalcContext)?.withTag(use(TagContext)) : null
   return (
     <div className="divide-y border-y">
       {[
@@ -30,15 +28,17 @@ export function DebugListingsDisplay({
           open={expanded === title}
           onToggle={(open) => setExpanded(open ? title : undefined)}
         >
-          {calc?.listFormulas(listing).map((read, index) => {
-            const name = read.tag.name || read.tag.q
-            return (
-              <div key={`${name}${index}`}>
-                {name}: {calc.compute(read).val}
-                <DebugDetails calc={calc} read={read} />
-              </div>
-            )
-          })}
+          {() =>
+            calc?.listFormulas(listing).map((read, index) => {
+              const name = read.tag.name || read.tag.q
+              return (
+                <div key={`${name}${index}`}>
+                  {name}: {calc.compute(read).val}
+                  <DebugDetails calc={calc} read={read} />
+                </div>
+              )
+            })
+          }
         </Disclosure>
       ))}
     </div>
@@ -53,12 +53,16 @@ function DebugDetails({ calc, read }: { calc: Calculator; read: Read }) {
       open={expanded}
       onToggle={setExpanded}
     >
-      conds:
-      <CodeBlock text={prettify(calc.compute(read).meta.conds)} />
-      read:
-      <CodeBlock text={prettify(read)} />
-      formula:
-      <CodeBlock text={prettify(calc.toDebug().compute(read).meta)} />
+      {() => (
+        <>
+          conds:
+          <CodeBlock text={prettify(calc.compute(read).meta.conds)} />
+          read:
+          <CodeBlock text={prettify(read)} />
+          formula:
+          <CodeBlock text={prettify(calc.toDebug().compute(read).meta)} />
+        </>
+      )}
     </Disclosure>
   )
 }
@@ -73,7 +77,7 @@ function Disclosure({
   title: string
   open: boolean
   onToggle: (open: boolean) => void
-  children: ReactNode
+  children: () => ReactNode
 }) {
   const id = useId()
   return (
@@ -92,7 +96,7 @@ function Disclosure({
       </button>
       {open && (
         <div id={id} className="pb-3 pl-6">
-          {children}
+          {children()}
         </div>
       )}
     </div>

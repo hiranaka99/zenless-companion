@@ -1,3 +1,4 @@
+import { useMedia } from '@zenless-companion/common/react-util'
 import { ScrollTop } from '@zenless-companion/common/ui'
 import { isLoadError } from '@zenless-companion/common/util'
 import { isOutdated } from '@zenless-companion/zzz/db'
@@ -9,16 +10,8 @@ import {
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n' // import to load translations
-import {
-  Box,
-  CssBaseline,
-  Skeleton,
-  StyledEngineProvider,
-  ThemeProvider,
-  useMediaQuery,
-} from '@mui/material'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
-import { theme } from '@zenless-companion/zzz/theme'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { NotFound } from '@zenless-companion/zzz/ui/not-found'
 import { pageMissing } from '@zenless-companion/zzz/util'
 import { type ReactNode, Suspense, useState } from 'react'
@@ -58,45 +51,35 @@ const previewOnly = location.hash.startsWith('#/mcp-preview/')
 export default function App() {
   if (previewOnly)
     return (
-      <ThemeProvider theme={theme}>
-        <CssBaseline enableColorScheme />
-        <WindowErrorBoundary>
-          <HashRouter>
-            <Suspense fallback={<Skeleton height={160} />}>
-              <Routes>
-                <Route path="/mcp-preview/:token" element={<PreviewPage />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </HashRouter>
-        </WindowErrorBoundary>
-      </ThemeProvider>
+      <WindowErrorBoundary>
+        <HashRouter>
+          <Suspense fallback={<Skeleton className="h-40" />}>
+            <Routes>
+              <Route path="/mcp-preview/:token" element={<PreviewPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </HashRouter>
+      </WindowErrorBoundary>
     )
   return (
-    <StyledEngineProvider injectFirst>
-      {/* https://mui.com/guides/interoperability/#css-injection-order-2 */}
-      <ThemeProvider theme={theme}>
-        <CssBaseline enableColorScheme />
-        {/* The inner one still has the database for the download. */}
-        <WindowErrorBoundary>
-          <VersionCheck>
-            <DatabaseProvider>
-              <WindowErrorBoundary>
-                <LiveImportProvider>
-                  <HashRouter basename="/">
-                    <PageTitle />
-                    <Content />
-                    <PageScrollTop />
-                  </HashRouter>
-                </LiveImportProvider>
-              </WindowErrorBoundary>
-              {/* Out here an error in the app can't take it away. */}
-              <OutdatedMessage />
-            </DatabaseProvider>
-          </VersionCheck>
-        </WindowErrorBoundary>
-      </ThemeProvider>
-    </StyledEngineProvider>
+    <WindowErrorBoundary>
+      <VersionCheck>
+        <DatabaseProvider>
+          <WindowErrorBoundary>
+            <LiveImportProvider>
+              <HashRouter basename="/">
+                <PageTitle />
+                <Content />
+                <PageScrollTop />
+              </HashRouter>
+            </LiveImportProvider>
+          </WindowErrorBoundary>
+          {/* Out here an error in the app can't take it away. */}
+          <OutdatedMessage />
+        </DatabaseProvider>
+      </VersionCheck>
+    </WindowErrorBoundary>
   )
 }
 
@@ -132,7 +115,7 @@ function WindowMessage({ error }: { error?: unknown }) {
  */
 function PageScrollTop() {
   const { pathname } = useLocation()
-  const isPhone = useMediaQuery(theme.breakpoints.down('sm'))
+  const isPhone = useMedia('(max-width: 599.95px)')
   return isPhone && pageOf(pathname) === '/optimize' ? null : <ScrollTop />
 }
 
@@ -177,20 +160,12 @@ function Content() {
     <Skeleton
       role="progressbar"
       aria-label={t('pageTitle')}
-      variant="rectangular"
-      width="100%"
-      height="65vh"
+      className="w-full rounded-none"
+      style={{ height: '65vh' }}
     />
   )
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100vh',
-        position: 'relative',
-      }}
-    >
+    <div className="relative flex min-h-screen flex-col">
       <Header />
       {/* Account reaches the edges of the window and sets its own margins. */}
       <main className={pathname === '/' ? '' : 'px-4 pt-6 pb-12 md:px-8'}>
@@ -265,14 +240,8 @@ function Content() {
         </ErrorBoundary>
       </main>
 
-      {/* make sure footer is always at bottom */}
-      <Box
-        sx={{
-          flexGrow: 1,
-        }}
-      />
-
+      <div className="grow" />
       <Footer />
-    </Box>
+    </div>
   )
 }

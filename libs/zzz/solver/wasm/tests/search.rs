@@ -681,3 +681,347 @@ fn unchanged_affine_terms_keep_operand_order_when_a_branch_is_flattened() {
     assert_eq!(builds[0].ids, [0, 0, 0, 0, 2, 2]);
     assert_eq!(builds[0].value.to_bits(), 10.600000000000001_f64.to_bits());
 }
+
+#[test]
+fn later_discs_can_win_strictly_but_not_through_rounding_or_zero_factors() {
+    for (offset, low) in [(0., 1.), (2f64.powi(55), 1.), (0., 0.)] {
+        let search = Search {
+            candidates: vec![
+                (0..8).map(|id| vec![id as f64, 0., 0.]).collect(),
+                vec![
+                    vec![offset, low, if low == 0. { 100. } else { 1. }],
+                    vec![offset, 2., 1.],
+                ],
+            ],
+            graph: Graph {
+                nodes: vec![
+                    Node::Read(0),
+                    Node::Read(1),
+                    Node::Prod(vec![0, 1]),
+                    Node::Read(2),
+                    Node::Sum(vec![2, 3]),
+                ],
+                roots: vec![4],
+            },
+            minimum: vec![f64::NEG_INFINITY],
+            top_n: 2,
+            set_keys: vec![],
+        };
+        let expected = exhaustive(&search, |r| (r[0] * r[1] + r[2], 0.));
+        let (actual, skipped) = run(search);
+        assert_same(0, &actual, &expected);
+        if offset == 0. && low > 0. {
+            assert_eq!(skipped, 12);
+        }
+    }
+}
+
+#[test]
+fn shared_search_prunes_within_matching_selectors_before_partitioning() {
+    // Match is not monotone. The strongest raw stat loses to a different
+    // selector. NaN selectors follow the unmatched arm.
+    let search = Search {
+        candidates: vec![
+            vec![vec![0., 0.], vec![1., 0.]],
+            (0..12)
+                .map(|i| vec![i as f64, [0., 1., f64::NAN][i % 3]])
+                .collect(),
+        ],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Const(1.),
+                Node::Const(10.),
+                Node::Match([1, 2, 3, 2]),
+                Node::Prod(vec![0, 4]),
+            ],
+            roots: vec![5],
+        },
+        minimum: vec![f64::NEG_INFINITY],
+        top_n: 2,
+        set_keys: vec![],
+    };
+    let expected = exhaustive(&search, |r| (r[0] * if r[1] == 1. { 10. } else { 1. }, 0.));
+    let mut state = CoordinatorState::prepare_with_basis(search, true).unwrap();
+    assert_eq!(state.progress().skipped, 12);
+    common::finish(&mut state, 24, 3);
+    assert_same(0, state.builds(), &expected);
+}
+
+#[test]
+fn live_cutoffs_and_hit_minima_prune_incompatible_prefixes() {
+    // Every remaining slot trades x for y. Even after fixing one slot,
+    // a box can still claim the maxima of both. Only the last prefix
+    // can actually meet the minimum, exactly, with balanced choices.
+    let mut search = Search {
+        candidates: vec![
+            vec![vec![0., 0.]; 8],
+            (0..3).flat_map(|_| [vec![3., 1.], vec![1., 3.]]).collect(),
+            (0..3).flat_map(|_| [vec![3., 1.], vec![1., 3.]]).collect(),
+        ],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Prod(vec![0, 1]),
+                Node::Sum(vec![2, 2, 2, 2, 2]),
+            ],
+            roots: vec![3],
+        },
+        top_n: 8,
+        minimum: vec![f64::NEG_INFINITY],
+        set_keys: vec![],
+    };
+    search.candidates[0].push(vec![0.5, 0.5]);
+    let minimum = 5. * 4.5 * 4.5;
+    for second in [false, true] {
+        if second {
+            search.graph.roots = vec![0, 3];
+            search.minimum = vec![f64::NEG_INFINITY, minimum];
+        }
+        let mut worker = WorkerState::init(search.clone());
+        worker.add_work(zzz_search::Work {
+            slots: vec![(0..9).collect(), (0..6).collect(), (0..6).collect()],
+        });
+        let mut update = worker.step_slice(4);
+        if !second {
+            worker.raise_cutoff(minimum);
+            search.minimum[0] = minimum;
+        }
+        let expected = exhaustive(&search, |r| {
+            let hits = 5. * r[0] * r[1];
+            if second { (r[0], hits) } else { (hits, 0.) }
+        });
+        let mut computed = update.computed;
+        let mut skipped = update.skipped;
+        let mut builds = update.builds;
+        while !update.idle {
+            update = worker.step_slice(7);
+            computed += update.computed;
+            skipped += update.skipped;
+            builds = update.builds.or(builds);
+        }
+        assert_same(second as usize, &builds.unwrap(), &expected);
+        assert_eq!(computed + skipped, 324);
+        assert!(computed <= 72, "scored {computed} combinations");
+    }
+}
+
+#[test]
+fn small_subtrees_prune_with_a_live_product_cutoff() {
+    // All but the last outer choice have x+y=4. The last reaches x*y=8.
+    let search = Search {
+        candidates: vec![
+            vec![vec![0., 0.], vec![0., 0.], vec![0., 0.], vec![1., 1.]],
+            (0..4).flat_map(|_| [vec![3., 1.], vec![1., 3.]]).collect(),
+        ],
+        graph: Graph {
+            nodes: vec![Node::Read(0), Node::Read(1), Node::Prod(vec![0, 1])],
+            roots: vec![2],
+        },
+        top_n: 4,
+        minimum: vec![5.],
+        set_keys: vec![],
+    };
+    let expected = exhaustive(&search, |r| (r[0] * r[1], 0.));
+    let mut worker = WorkerState::init(search);
+    worker.add_work(zzz_search::Work {
+        slots: vec![(0..4).collect(), (0..8).collect()],
+    });
+    let update = worker.step_slice(32);
+    assert_same(0, &update.builds.unwrap(), &expected);
+    assert_eq!(update.skipped, 24);
+}
+
+#[test]
+fn mixed_hits_at_the_last_bit_match_exhaustive_search() {
+    // A cap, a fraction, an unsupported max and a signed affine term.
+    // Probe the exact Nth score as both a cutoff and a Second stat limit.
+    let hits = |r: &[f64]| {
+        let [x, y, z, offset] = r[..] else {
+            unreachable!()
+        };
+        x * y * 0.1 + (0.1 + x.min(1.) * y) * (1. / (1. + z)) + y * z * 0.1 + x.max(y) + offset
+    };
+    for seed in 1..=64 {
+        let mut rng = Rng(seed);
+        let mut search = Search {
+            candidates: (0..4)
+                .map(|_| {
+                    (0..5)
+                        .map(|_| {
+                            vec![
+                                rng.index(31) as f64 / 49.,
+                                rng.index(21) as f64 / 11.,
+                                rng.index(17) as f64 / 13.,
+                                -(rng.index(41) as f64) / 17.,
+                            ]
+                        })
+                        .collect()
+                })
+                .collect(),
+            graph: Graph {
+                nodes: vec![
+                    Node::Read(0),
+                    Node::Read(1),
+                    Node::Read(2),
+                    Node::Read(3),
+                    Node::Const(0.1),
+                    Node::Const(1.),
+                    Node::Prod(vec![0, 1, 4]),
+                    Node::Min(vec![0, 5]),
+                    Node::Prod(vec![7, 1]),
+                    Node::Sum(vec![4, 8]),
+                    Node::SumFrac([5, 2]),
+                    Node::Prod(vec![9, 10]),
+                    Node::Prod(vec![1, 2, 4]),
+                    Node::Max(vec![0, 1]),
+                    Node::Sum(vec![6, 11, 12, 13, 3]),
+                ],
+                roots: vec![14],
+            },
+            top_n: 1 + rng.index(9),
+            minimum: vec![f64::NEG_INFINITY],
+            set_keys: vec![],
+        };
+        let mut expected = exhaustive(&search, |r| (hits(r), 0.));
+        let min = expected.last().unwrap().value;
+        search.minimum[0] = min;
+        if seed % 2 == 0 {
+            search.graph.roots = vec![2, 14];
+            search.minimum = vec![f64::NEG_INFINITY, min];
+            expected = exhaustive(&search, |r| (r[2], hits(r)));
+        }
+        let mut worker = WorkerState::init(search);
+        worker.add_work(zzz_search::Work {
+            slots: vec![(0..5).collect(); 4],
+        });
+        let result = worker.step_slice(625);
+        assert_eq!(result.computed + result.skipped, 625);
+        assert_same(seed as usize, &result.builds.unwrap_or_default(), &expected);
+    }
+}
+
+#[test]
+fn a_capped_teammate_score_can_rule_out_the_last_two_choices() {
+    // When the cap is already within reach, the relaxed product is no
+    // tighter than the score interval. A small prefix can still fail it.
+    let search = Search {
+        candidates: vec![
+            vec![vec![0.], vec![1.], vec![2.], vec![3.]],
+            vec![vec![0.], vec![1.]],
+        ],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Const(3.),
+                Node::Min(vec![0, 1]),
+                Node::Const(2.),
+                Node::Prod(vec![2, 3]),
+            ],
+            roots: vec![0, 4],
+        },
+        top_n: 3,
+        minimum: vec![f64::NEG_INFINITY, 6.],
+        set_keys: vec![],
+    };
+    let expected = exhaustive(&search, |r| (r[0], r[0].min(3.) * 2.));
+    let mut worker = WorkerState::init(search);
+    worker.add_work(zzz_search::Work {
+        slots: vec![(0..4).collect(), vec![0, 1]],
+    });
+    let update = worker.step_slice(8);
+    assert_same(0, &update.builds.unwrap(), &expected);
+    assert_eq!(update.skipped, 4);
+}
+
+#[test]
+fn numeric_branches_keep_nan_comparisons_and_signed_zero_ties_across_slices() {
+    let search = Search {
+        candidates: vec![vec![
+            vec![f64::NAN],
+            vec![0.],
+            vec![1.],
+            vec![-1.],
+            vec![2.],
+        ]],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Const(-0.),
+                Node::Const(0.),
+                Node::Const(7.),
+                Node::Const(-1.),
+                Node::Match([0, 1, 1, 2]),
+                Node::Match([0, 0, 4, 3]),
+                Node::Threshold([0, 2, 5, 6]),
+            ],
+            roots: vec![7],
+        },
+        minimum: vec![0.],
+        top_n: 4,
+        set_keys: vec![],
+    };
+    let expected = [(0, 7.), (1, -0.), (2, 0.), (4, 0.)].map(|(id, value)| Build {
+        ids: vec![id],
+        value,
+    });
+    for budget in [1, 3, 4, 8] {
+        let mut state = CoordinatorState::prepare(search.clone()).unwrap();
+        common::finish(&mut state, 5, budget);
+        assert_same(budget, state.builds(), &expected);
+    }
+}
+
+#[test]
+fn reordered_slots_preserve_cancellation_cutoffs_and_tails_across_slices() {
+    // The singleton last slot is visited first. Its contribution must
+    // still follow the large cancelling terms, even in a short last batch.
+    let search = Search {
+        candidates: vec![
+            vec![vec![1e16, 0.], vec![1e16, -0.], vec![0., 0.]],
+            vec![vec![-1e16, 0.], vec![0., 1.], vec![-1e16, 1.]],
+            (0..7).map(|id| vec![0., id as f64]).collect(),
+            vec![vec![0.25, 0.]],
+        ],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Const(0.25),
+                Node::Match([0, 2, 1, 0]),
+            ],
+            roots: vec![3, 0],
+        },
+        top_n: 35,
+        minimum: vec![1., 0.25],
+        set_keys: vec![],
+    };
+    let expected = exhaustive(&search, |r| (if r[0] == 0.25 { r[1] } else { r[0] }, r[0]));
+    for budget in [1, 3, 4, 5, 17, 100] {
+        let mut worker = WorkerState::init(search.clone());
+        worker.add_work(zzz_search::Work {
+            slots: vec![
+                vec![0, 1, 2],
+                vec![0, 1, 2],
+                vec![0, 1, 2, 3, 4, 5, 6],
+                vec![0],
+            ],
+        });
+        let mut count = 0;
+        let mut builds = vec![];
+        loop {
+            let update = worker.step_slice(budget);
+            if let Some(best) = update.builds {
+                builds = best;
+            }
+            count += update.computed + update.skipped;
+            if update.idle {
+                break;
+            }
+        }
+        assert_eq!(count, 63);
+        assert_same(budget, &builds, &expected);
+    }
+}

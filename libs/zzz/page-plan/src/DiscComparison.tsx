@@ -1,0 +1,148 @@
+import { statValueString } from '@zenless-companion/common/util'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import {
+  type DiscSubStatKey,
+  discMaxLevel,
+  getDiscSubStatBaseVal,
+  statKeyTextMap,
+} from '@zenless-companion/zzz/consts'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
+import type { IDisc } from '@zenless-companion/zzz/schema'
+import { ArrowRightIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+
+export const substatName = (key: DiscSubStatKey) =>
+  key === 'pen' ? (statKeyTextMap[key] ?? key) : shortStat(key)
+
+export function discStats(disc: IDisc) {
+  return disc.substats.flatMap(({ key, upgrades }) => {
+    if (!key) return []
+    const value = getDiscSubStatBaseVal(key, disc.rarity) * upgrades
+    return [
+      `${statKeyTextMap[key] ?? key} ${statValueString(value, key)}${upgrades > 1 ? `\u00a0(+${upgrades - 1})` : ''}`,
+    ]
+  })
+}
+
+type Proposal =
+  | { kind: 'level' | 'swap'; disc: ICachedDisc }
+  | { kind: 'example'; disc: IDisc }
+
+export function DiscComparison({
+  equipped,
+  ...proposal
+}: Proposal & { equipped?: ICachedDisc }) {
+  const { t } = useTranslation('page_plan')
+  const { disc, kind } = proposal
+  const same = kind !== 'example' && equipped?.id === disc.id
+  const slot = t('discCompare.slot', { slot: disc.slotKey })
+  if (!equipped || same)
+    return (
+      <DiscInfo
+        disc={disc}
+        kind={kind}
+        label={`${slot} · ${t(same ? 'discCompare.equipped' : 'discCompare.empty')}`}
+        showOwner={!same}
+      />
+    )
+  return (
+    <div className="@container/pair">
+      <div className="grid gap-2 @xs/pair:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @lg/pair:gap-4">
+        <DiscInfo
+          disc={equipped}
+          kind="equipped"
+          label={`${slot} · ${t('discCompare.equipped')}`}
+        />
+        <ArrowRightIcon
+          aria-hidden
+          className="size-5 rotate-90 text-primary @xs/pair:mt-3 @xs/pair:rotate-0"
+        />
+        <DiscInfo
+          disc={disc}
+          kind={kind}
+          label={t(`discCompare.${kind}`)}
+          showOwner
+        />
+      </div>
+    </div>
+  )
+}
+
+function DiscInfo({
+  disc,
+  kind,
+  label,
+  showOwner,
+}: {
+  disc: IDisc
+  kind: Proposal['kind'] | 'equipped'
+  label: string
+  showOwner?: boolean
+}) {
+  const { t } = useTranslation(['page_plan', 'discNames_gen', 'charNames_gen'])
+  const example = kind === 'example'
+  return (
+    <fieldset
+      aria-label={label}
+      className="min-w-0 space-y-1 text-sm tabular-nums [overflow-wrap:anywhere]"
+    >
+      <div className="flex items-center gap-2">
+        <img
+          src={discDefIcon(disc.setKey)}
+          alt=""
+          className="size-9 shrink-0 @lg/pair:size-11"
+        />
+        <div>
+          <p
+            className={
+              kind === 'equipped' ? 'text-muted-foreground' : 'text-primary'
+            }
+          >
+            {label}
+          </p>
+          <p className="font-semibold text-heading">
+            {t(`discNames_gen:${disc.setKey}`)}
+          </p>
+        </div>
+      </div>
+      <p>
+        {t('discCompare.stats', {
+          rank: disc.rarity,
+          level: disc.level,
+          max: discMaxLevel[disc.rarity],
+          stat: shortStat(disc.mainStatKey),
+        })}
+      </p>
+      <div className="flex flex-wrap gap-x-3 text-muted-foreground">
+        {example ? (
+          <>
+            <span>{t('replacement.rollLabel')}</span>
+            {disc.substats.map(
+              ({ key, upgrades }) =>
+                key && (
+                  <span key={key}>
+                    {t('replacement.rolls', {
+                      stat: substatName(key),
+                      rolls: upgrades,
+                    })}
+                  </span>
+                )
+            )}
+          </>
+        ) : (
+          discStats(disc).map((stat) => <span key={stat}>{stat}</span>)
+        )}
+      </div>
+      {showOwner && !example && (
+        <p className="text-muted-foreground">
+          {disc.location
+            ? t('discBuilds.wearer', {
+                agent: t(`charNames_gen:${disc.location}`),
+              })
+            : t('discBuilds.free')}
+        </p>
+      )}
+    </fieldset>
+  )
+}

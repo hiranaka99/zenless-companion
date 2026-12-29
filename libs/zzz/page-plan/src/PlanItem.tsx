@@ -1,6 +1,7 @@
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
-import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import {
@@ -10,8 +11,9 @@ import {
   ChevronDownIcon,
   Trash2Icon,
 } from 'lucide-react'
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { newAgent, newWengine } from './costs'
 import { coreLetter, Goals } from './Goals'
 import { Materials } from './Materials'
@@ -39,11 +41,11 @@ function useSummary({ plan, character, wengine }: PlanView) {
   )
     parts.push(tWengine(plan.wengine.key))
   return parts.length
-    ? new Intl.ListFormat(i18n.language, { type: 'unit' }).format(parts)
+    ? getListFormat(i18n.language, { type: 'unit' }).format(parts)
     : t('summary.reached')
 }
 
-export function PlanItem({
+export const PlanItem = memo(function PlanItem({
   view,
   index,
   count,
@@ -52,15 +54,17 @@ export function PlanItem({
   onToggle,
   onMove,
   onRemove,
+  onTrack,
 }: {
   view: PlanView
   index: number
   count: number
   hasStock: boolean
   open: boolean
-  onToggle: () => void
-  onMove: (direction: Direction) => void
+  onToggle: (agent: CharacterKey) => void
+  onMove: (agent: CharacterKey, index: number, direction: Direction) => void
   onRemove: () => void
+  onTrack?: (agent: CharacterKey) => void
 }) {
   const { t } = useTranslation('page_plan')
   const { t: tName } = useTranslation('charNames_gen')
@@ -79,7 +83,7 @@ export function PlanItem({
       aria-label={t(direction, { agent })}
       data-move={`${plan.agent}-${direction}`}
       disabled={direction === 'up' ? !index : index === count - 1}
-      onClick={() => onMove(direction)}
+      onClick={() => onMove(plan.agent, index, direction)}
     >
       <Icon aria-hidden />
     </Button>
@@ -90,9 +94,10 @@ export function PlanItem({
         <h2 className="min-w-0 flex-1">
           <button
             type="button"
+            data-plan-agent={plan.agent}
             aria-expanded={open}
             aria-controls={id}
-            onClick={onToggle}
+            onClick={() => onToggle(plan.agent)}
             className="flex w-full items-center gap-4 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <img
@@ -142,6 +147,23 @@ export function PlanItem({
           <div className="grid gap-x-10 gap-y-8 min-[84rem]:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             <div>
               <Goals view={view} />
+              <div className="mt-4">
+                {onTrack ? (
+                  <Button
+                    variant="outline"
+                    className="max-md:h-11"
+                    onClick={() => onTrack(plan.agent)}
+                  >
+                    {t('optimization.trackAgent', { agent })}
+                  </Button>
+                ) : (
+                  <Button variant="link" asChild className="px-0 max-md:h-11">
+                    <Link to={`/plan?goal=${plan.agent}`}>
+                      {t('optimization.open', { agent })}
+                    </Link>
+                  </Button>
+                )}
+              </div>
               <Button
                 variant="ghost"
                 className="mt-3 -ml-3 text-destructive max-md:h-11"
@@ -165,4 +187,4 @@ export function PlanItem({
       </div>
     </li>
   )
-}
+})

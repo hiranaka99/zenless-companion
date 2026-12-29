@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { act, render, renderHook } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
@@ -17,7 +16,6 @@ import {
 import { Read } from '@zenless-companion/zzz/formula'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { i18n } from '@zenless-companion/zzz/i18n'
-import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
@@ -77,15 +75,13 @@ function setup(main: CharacterKey, mindscape: number) {
   }
   function wrapper({ children }: { children: ReactNode }) {
     return (
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <TagContext.Provider
-            value={{ src: main, dst: main, preset: 'preset0' }}
-          >
-            <Provider>{children}</Provider>
-          </TagContext.Provider>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
+        <TagContext.Provider
+          value={{ src: main, dst: main, preset: 'preset0' }}
+        >
+          <Provider>{children}</Provider>
+        </TagContext.Provider>
+      </DatabaseContext.Provider>
     )
   }
   return {

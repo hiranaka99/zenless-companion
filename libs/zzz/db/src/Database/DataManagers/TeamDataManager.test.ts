@@ -962,6 +962,20 @@ describe('Enemy of a squad', () => {
     expect(teams.get(key)!.frames[0].critMode).toBe('crit')
   })
 
+  it('isolates a callback editing target settings from the previous snapshot', () => {
+    const { teams } = setup()
+    teams.setEnemy(key, enemy)
+    const previous = teams.get(key)!
+    teams.setTargetSettings(key, (settings) => {
+      settings.enemyStats.pop()
+      return { enemyStats: settings.enemyStats }
+    })
+    expect(getTeamEnemy(previous)).toEqual(enemy)
+    expect(getTeamEnemy(teams.get(key)!).enemyStats).toEqual(
+      enemy.enemyStats.slice(0, -1)
+    )
+  })
+
   it('keeps a preset that no table has', () => {
     const { teams } = setup()
     const enemyPreset = { monsterId: 1, variantId: 2 }

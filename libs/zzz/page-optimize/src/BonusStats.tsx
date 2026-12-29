@@ -100,7 +100,6 @@ function Notes() {
       <Textarea
         id={id}
         rows={3}
-        placeholder={t('bonusStatsNotes')}
         value={text}
         onChange={({ target }) => setText(target.value)}
         onBlur={() => {

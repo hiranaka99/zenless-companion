@@ -23,7 +23,7 @@ import {
 } from '@zenless-companion/zzz/ui/settings'
 import type { TFunction } from 'i18next'
 import { ExternalLinkIcon } from 'lucide-react'
-import { useEffect, useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { GearMatches } from './GearMatches'
 
@@ -62,21 +62,18 @@ export function LiveImportSection() {
         </span>
       }
       about={
-        <>
-          {t('liveImport.about')}{' '}
-          <a
-            href={FETCHER_REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
-          >
-            {t('liveImport.getFetcher')}
-            <ExternalLinkIcon
-              className="ml-1 inline size-3.5 align-[-0.1em]"
-              aria-hidden
-            />
-          </a>
-        </>
+        <a
+          href={FETCHER_REPO_URL}
+          target="_blank"
+          rel="noreferrer"
+          className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
+        >
+          {t('liveImport.getFetcher')}
+          <ExternalLinkIcon
+            className="ml-1 inline size-3.5 align-[-0.1em]"
+            aria-hidden
+          />
+        </a>
       }
     >
       <p role="status">
@@ -157,30 +154,49 @@ function Review({
   const mirrorHintId = useId()
   const current =
     pending?.snapshot === snapshot && pending.database === database
-  useEffect(() => () => database.liveImport.cancel(), [database, snapshot])
+  const attempt = useRef<LiveImportPreview | undefined>(undefined)
+  const [backingUp, setBackingUp] = useState<{
+    snapshot: LiveSnapshot
+    database: ZzzDatabase
+  }>()
+  const busy =
+    backingUp?.snapshot === snapshot && backingUp.database === database
+  useLayoutEffect(
+    () => () => {
+      attempt.current = undefined
+      database.liveImport.cancel()
+    },
+    [database, snapshot]
+  )
   function start(choices: LiveImportChoices | 'auto' | 'mirror' = {}) {
+    setBackingUp(undefined)
+    setError(undefined)
     const plan = database.liveImport.preview(snapshot, choices)
     if (typeof plan === 'string') {
       cancel()
       return setError({ kind: reviewError(plan), snapshot })
     }
     if (typeof choices === 'string') return link(plan)
-    setError(undefined)
     setPending({ snapshot, database, review: plan, choices })
   }
   function cancel() {
     database.liveImport.cancel()
     setPending(undefined)
   }
-  function link(review: LiveImportPreview) {
-    const result = confirm(review)
+  async function link(review: LiveImportPreview) {
+    attempt.current = review
+    if (review.mirror) setBackingUp({ snapshot, database })
+    const result = await confirm(review)
+    if (attempt.current !== review) return
+    if (review.mirror) setBackingUp(undefined)
     if (result !== 'applied') {
       cancel()
       setError({ kind: result, snapshot })
     }
   }
   function errorMessage() {
-    if (!error) return pending && t('liveImport.changed')
+    if (!error)
+      return (pending || (backingUp && !busy)) && t('liveImport.changed')
     if (error.kind !== 'unknownItems' && error.kind !== 'invalidMessage')
       return t(`liveImport.${error.kind}`)
     // A later inventory can be broken, or have other unknown items or none.
@@ -210,6 +226,7 @@ function Review({
           <Switch
             id={mirrorId}
             className="mt-0.5"
+            disabled={busy}
             checked={mirror}
             aria-describedby={mirrorHintId}
             onCheckedChange={setMirror}
@@ -229,6 +246,8 @@ function Review({
         <div className="flex flex-wrap gap-2">
           <Button
             className={actionStyle}
+            disabled={busy}
+            aria-busy={busy}
             onClick={() => start(mirror ? 'mirror' : 'auto')}
           >
             {t(mirror ? 'liveImport.linkMirror' : 'liveImport.linkAuto')}
@@ -236,6 +255,7 @@ function Review({
           <Button
             variant="outline"
             className={actionStyle}
+            disabled={busy}
             onClick={() => start()}
           >
             {t('liveImport.review')}

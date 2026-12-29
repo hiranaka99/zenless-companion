@@ -5,6 +5,7 @@ import {
   allDiscSlotKeys,
   type BangbooKey,
   type CharacterKey,
+  type DiscSetKey,
   type DiscSubStatKey,
   type WengineKey,
 } from '@zenless-companion/zzz/consts'
@@ -145,6 +146,21 @@ export function equippedEngines(members: readonly SquadMember[]): WengineKey[] {
   return members.flatMap(({ wengine }) => (wengine ? [wengine.key] : []))
 }
 
+/** A pair must be on the same Agent. Teammates can share the loaded sheet. */
+export function equippedDiscSets(
+  members: readonly SquadMember[]
+): DiscSetKey[] {
+  const sets = new Set<DiscSetKey>()
+  for (const { discs } of members) {
+    const seen = new Set<DiscSetKey>()
+    for (const { setKey } of discs) {
+      if (seen.has(setKey)) sets.add(setKey)
+      else seen.add(setKey)
+    }
+  }
+  return [...sets]
+}
+
 /** The Bangboo to load for a squad, as a list for the sheet loaders */
 export const squadBangboos = ({
   bangboo,
@@ -177,7 +193,8 @@ export function loadCalculatorSheets({
   return loadFormulaSheets(
     squad.members,
     equippedEngines([agent, ...teammates]),
-    squadBangboos(squad)
+    squadBangboos(squad),
+    equippedDiscSets([agent, ...teammates])
   )
 }
 
@@ -195,6 +212,7 @@ export function agentCalculator({
     ...squad.members,
     ...equippedEngines([agent, ...teammates]),
     ...squadBangboos(squad),
+    ...equippedDiscSets([agent, ...teammates]),
   ].filter((key) => !loadedSheetEntries(key))
   if (missing.length)
     throw new Error(`Formula sheets not loaded: ${missing.join(', ')}`)
@@ -573,13 +591,15 @@ export function setupAfterEquip(
  */
 export function readAgentSetup(
   database: ZzzDatabase,
-  key: CharacterKey
+  key: CharacterKey,
+  /** A saved fight can be independent of the current Optimize setup. */
+  savedTeam?: Team
 ): AgentSetup | undefined {
   if (database.needsFormulaValidation)
     throw new Error('Saved squads need ValidatedTeams before a calculation')
   const agent = readMember(database, key)
   if (!agent) return undefined
-  const team = database.teams.get(key) ?? initialTeam(key)
+  const team = savedTeam ?? database.teams.get(key) ?? initialTeam(key)
   const squad = squadSettings(team)
   return {
     agent,

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { getContrastRatio } from '@zenless-companion/common/ui'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
@@ -25,8 +25,7 @@ import {
 } from './optimizeTestUtils'
 import { watchElements } from './watchElements'
 
-// The page creates its elements with the runtime of Emotion.
-vi.mock('@emotion/react/jsx-dev-runtime', async (original) =>
+vi.mock('react/jsx-dev-runtime', async (original) =>
   (await import('./watchElements.js')).watchedRuntime(original)
 )
 
@@ -260,7 +259,7 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
     )
   const before = assignments()
   const first = screen.getByRole('button', {
-    name: 'Compare stats for build 1',
+    name: 'Compare stats for the best result',
     expanded: false,
   })
   const second = screen.getByRole('button', { name: 'Expand build 2' })
@@ -268,32 +267,42 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   fireEvent.click(first)
   expect(
     screen.getByRole('button', {
-      name: 'Compare stats for build 1',
+      name: 'Compare stats for the best result',
       expanded: true,
     })
   ).toBe(first)
   expect(document.activeElement).toBe(first)
-  const details = screen.getByRole('region', { name: 'Build 1 details' })
+  const details = screen.getByRole('region', { name: 'Best Result details' })
   expect(within(details).getByRole('status').textContent).toMatch(/loading/i)
   expect(screen.getByRole('button', { name: 'Expand build 2' })).toBe(second)
   fireEvent.click(second)
   expect(
     screen.getByRole('button', { name: 'Collapse build 2', expanded: true })
   ).toBe(second)
+  expect(details.isConnected).toBe(false)
+  expect(screen.getByRole('heading', { name: 'Build 2' })).toBeTruthy()
   fireEvent.click(second)
-  await within(details).findByRole('img', { name: 'Steam Oven' })
-  expect(within(details).queryByRole('status')).toBeNull()
-  expect(document.activeElement).toBe(first)
+  const compareAgain = screen.getByRole('button', {
+    name: 'Compare stats for the best result',
+  })
+  act(() => compareAgain.focus())
+  fireEvent.click(compareAgain)
+  const reopened = screen.getByRole('region', { name: 'Best Result details' })
+  await within(reopened).findByRole('img', { name: 'Steam Oven' })
+  expect(within(reopened).queryByRole('status')).toBeNull()
+  expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
-  fireEvent.click(first)
-  expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
+  fireEvent.click(compareAgain)
+  expect(
+    screen.queryByRole('region', { name: 'Best Result details' })
+  ).toBeNull()
   expect(
     screen.getByRole('button', {
-      name: 'Compare stats for build 1',
+      name: 'Compare stats for the best result',
       expanded: false,
     })
-  ).toBe(first)
-  expect(document.activeElement).toBe(first)
+  ).toBe(compareAgain)
+  expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
 })
 
@@ -321,10 +330,10 @@ it('shows only changed stats alongside equipment before the full calculation she
   saveRemielleBuild(setup)
   await renderOptimize(database)
   fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for build 1' })
+    screen.getByRole('button', { name: 'Compare stats for the best result' })
   )
   const details = within(
-    screen.getByRole('region', { name: 'Build 1 details' })
+    screen.getByRole('region', { name: 'Best Result details' })
   )
   const changes = within(
     await details.findByRole('list', { name: 'Changed stats vs equipped' })
@@ -337,7 +346,7 @@ it('shows only changed stats alongside equipment before the full calculation she
   ).toHaveLength(allDiscSlotKeys.length)
   expect(details.queryByText('Stats')).toBeNull()
   const sheet = details.getByRole('button', {
-    name: 'Full calculation sheet for build 1',
+    name: 'Full calculation sheet for the best result',
     expanded: false,
   })
   fireEvent.click(sheet)
@@ -361,10 +370,10 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
   fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for build 1' })
+    screen.getByRole('button', { name: 'Compare stats for the best result' })
   )
   const details = () =>
-    within(screen.getByRole('region', { name: 'Build 1 details' }))
+    within(screen.getByRole('region', { name: 'Best Result details' }))
   const comparison = { name: 'Changed stats vs equipped' }
   const original = (await details().findByRole('list', comparison)).textContent
   expect(original).toMatch(/Final ATK.*→/)
@@ -403,6 +412,7 @@ it('keeps the search settings idle while an Agent is picked, the target changes 
   act(() => targetTurboVolt(database))
   expect(rendered).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  await screen.findByRole('tab', { name: 'Setup', selected: true })
   rendered.mockClear()
   act(() => {
     database.optConfigs.set(configId, { optWengine: true })

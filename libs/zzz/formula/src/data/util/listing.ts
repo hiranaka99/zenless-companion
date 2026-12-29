@@ -1,4 +1,3 @@
-import { isIn } from '@zenless-companion/common/util'
 import { entryTypes as baseEt } from '@zenless-companion/game-opt/engine'
 import {
   allAttributeKeys,
@@ -170,6 +169,8 @@ export type Specialty = (typeof specialties)[number]
 export type Faction = (typeof factions)[number]
 export type EntryType = (typeof entryTypes)[number]
 
+const sheetKeys = new Set<string>(sheets)
+
 export function isSheet(x: string): x is Sheet {
-  return isIn(sheets, x)
+  return sheetKeys.has(x)
 }

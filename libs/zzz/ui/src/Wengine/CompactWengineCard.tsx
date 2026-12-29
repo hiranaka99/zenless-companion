@@ -1,11 +1,12 @@
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GearCard } from '../Components/GearCard'
 import { StatHighlightRules } from '../context/StatHighlight'
 import { EmptyCompactCard } from '../util'
 import { WengineFace } from './WengineFace'
 
-export function CompactWengineCard({
+export const CompactWengineCard = memo(function CompactWengineCard({
   wengine,
   onClick,
 }: {
@@ -23,4 +24,4 @@ export function CompactWengineCard({
       </GearCard>
     </>
   )
-}
+})

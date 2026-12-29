@@ -1,19 +1,15 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { useStableValue } from '@zenless-companion/common/react-util'
 import type { Unit } from '@zenless-companion/common/util'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
-  useDatabaseContext,
   useDiscs,
-  useProtectedAgents,
   useTeam,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
 import {
   SetupOwnerTag,
-  TeamEntriesContext,
   targetFrames,
   targetUnit,
   useEquippedOptTargetValue,
@@ -24,7 +20,6 @@ import {
 import {
   hasGear,
   UpgradeBasis,
-  UpgradeMethod,
   UpgradeResults,
   UpgradeRow,
   useUnchanged,
@@ -39,11 +34,11 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HelpDetails } from '../HelpDetails'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
 import { useBangbooEffect } from './useBangbooEffect'
+import { useSearchedGear } from './useSearchedGear'
 
 type Props = {
   targetRef: RefObject<OptTargetHandle | null>
@@ -126,21 +121,14 @@ function Candidates({ targetRef, openSetup }: Props) {
           />
         </SetupOwnerTag>
       )}
-      <HelpDetails title={t('comparisonDetails')}>
-        <p>{t('intro')}</p>
-        <UpgradeMethod />
-      </HelpDetails>
       <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
     </>
   )
 }
 
 function useUpgradeDiscs() {
-  const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const { members } = useContext(TeamEntriesContext)!
-  const protectedAgents = useProtectedAgents()
-  const inventory = useDataManagerValues(database.discs)
+  const { keepsGear, discs: inventory } = useSearchedGear()
   const { optConfig } = useContext(OptConfigContext)
   const { useEquipped, slot4, slot5, slot6 } = optConfig
   const { setFilter2, setFilter4, allowRainbow } = optConfig
@@ -154,14 +142,8 @@ function useUpgradeDiscs() {
     allowRainbow,
   })
   return useMemo(
-    () =>
-      getUpgradeDiscs(
-        key,
-        [...members, ...protectedAgents],
-        filters,
-        inventory
-      ),
-    [key, members, protectedAgents, filters, inventory]
+    () => getUpgradeDiscs(key, keepsGear, filters, inventory),
+    [key, keepsGear, filters, inventory]
   )
 }
 

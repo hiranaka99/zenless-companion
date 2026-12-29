@@ -107,6 +107,8 @@ it('keeps the Bangboo when Live Import reports the game', async () => {
     game.sync({})
   })
   expect(database.teams.get('Anby')!.bangboo).toEqual(bangboo)
-  screen.getByText('Live Import doesn’t import your Bangboo. Choose it here.')
+  expect(
+    screen.queryByText(/Live Import doesn’t import your Bangboo/)
+  ).toBeNull()
   screen.getByRole('button', { name: /Dodge Counter.*Anby/, pressed: true })
 })

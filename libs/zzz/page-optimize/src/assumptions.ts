@@ -19,7 +19,7 @@ import {
   type Team,
   type TeamConditional,
 } from '@zenless-companion/zzz/db'
-import { hasConditionals } from '@zenless-companion/zzz/formula'
+import { hasConditionals } from '@zenless-companion/zzz/formula/conditionals'
 import type { TFunction } from 'i18next'
 
 /** Those that are on and still belong to someone in the squad. */

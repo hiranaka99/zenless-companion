@@ -41,18 +41,14 @@ export class CharacterDataManager extends DataManager<
   override validate(obj: unknown) {
     return parseCharacter(obj)
   }
-  protected override setValidated(
+  protected override setCurrent(
     key: CharacterKey,
     value: ICharacter,
     reason: 'new' | 'update'
   ) {
     // Planning may introduce a teammate who isn't in the captured roster.
-    if (
-      !this.database.isCurrent() ||
-      (this.get(key) && !this.database.canEditInventory())
-    )
-      return false
-    return super.setValidated(key, value, reason)
+    if (this.get(key) && this.database.inventoryLocked()) return false
+    return super.setCurrent(key, value, reason)
   }
 
   override toCache(storageObj: ICharacter, id: CharacterKey): ICachedCharacter {
@@ -96,8 +92,13 @@ export class CharacterDataManager extends DataManager<
     this.trigger(key, reason, this.get(key))
   }
 
-  override remove(key: CharacterKey): ICachedCharacter | undefined {
-    if (!this.database.canEditInventory()) return
+  protected override canRemove() {
+    return this.database.canEditInventory()
+  }
+  protected override removeCurrent(
+    key: CharacterKey,
+    notify: boolean
+  ): ICachedCharacter | undefined {
     const char = this.get(key)
     if (!char) return undefined
     return this.database.dbMeta.batchEdits(() => {
@@ -116,7 +117,7 @@ export class CharacterDataManager extends DataManager<
       for (const { id } of generatedBuildList.savedBuilds(key))
         generatedBuildList.remove(id)
 
-      return super.remove(key)
+      return super.removeCurrent(key, notify)
     })
   }
 

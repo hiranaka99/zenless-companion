@@ -10,7 +10,6 @@ import {
   hasGear,
   TargetMetric,
   UpgradeBasis,
-  UpgradeMethod,
   UpgradeResults,
   UpgradeRow,
   useAgentChecks,
@@ -22,7 +21,6 @@ import {
   compareUpgrades,
   type Upgrade,
 } from '@zenless-companion/zzz/solver'
-import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 import { memo, Suspense, useId, useMemo, useState } from 'react'
@@ -42,10 +40,6 @@ export function UpgradesModal({
   return (
     <DiscListModal title={t('title')} onClose={onHide}>
       <div className="flex flex-col gap-3">
-        <p>{t('agents.intro')}</p>
-        <div className="[&_ul]:list-disc">
-          <UpgradeMethod />
-        </div>
         <ValidatedTeams>
           <Results discIds={discIds} />
         </ValidatedTeams>
@@ -160,14 +154,14 @@ function LeftOut(
   >
 ) {
   const { t } = useTranslation('upgrades')
-  const { names } = useCharacterNames()
+  const { t: agentName } = useTranslation('charNames_gen')
   const titleId = useId()
   const { missingGear, missingTarget, excluded, failed } = reasons
   const notes = Object.entries({ missingGear, missingTarget, excluded, failed })
     .filter(([, checks]) => checks.length)
     .map(([reason, checks]) => [
       reason,
-      checks.map(({ key }) => names[key]).join(', '),
+      checks.map(({ key }) => agentName(key)).join(', '),
     ])
   if (!notes.length) return null
   return (
@@ -188,16 +182,17 @@ type Row = { agent: AgentUpgrades; upgrade: Upgrade }
 
 const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
   const { t } = useTranslation('upgrades')
-  const { names } = useCharacterNames()
+  const { t: agentName } = useTranslation('charNames_gen')
   const [open, setOpen] = useState(false)
   const basisId = useId()
   const { key } = agent.check
   if (!agent.target.available) return null
+  const name = agentName(key)
   return (
     <UpgradeRow
       upgrade={upgrade}
       unit={targetUnit(agent.target)}
-      agent={names[key]}
+      agent={name}
       target={
         <div className="text-sm">
           <span className="text-muted-foreground">{t('row.target')} </span>
@@ -220,7 +215,7 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
               onClick={() => setOpen(!open)}
               className="h-auto min-h-9 whitespace-normal text-left pointer-coarse:min-h-11"
             >
-              {t('row.basis', { agent: names[key] })}
+              {t('row.basis', { agent: name })}
               {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
             </Button>
             <Button
@@ -229,7 +224,7 @@ const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
               className="h-auto min-h-9 whitespace-normal text-left pointer-coarse:min-h-11"
             >
               <Link to={optimizeAddress(key)}>
-                {t('row.open', { agent: names[key] })}
+                {t('row.open', { agent: name })}
               </Link>
             </Button>
           </div>

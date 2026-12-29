@@ -36,9 +36,7 @@ it('saves skill changes at once and retains them on reopening', async () => {
   ]) {
     expect(skills.getByRole('button', { name })).toBeTruthy()
   }
-  expect(
-    screen.getByText('Changes are saved in this browser as you make them.')
-  ).toBeTruthy()
+  expect(screen.queryByText(/Changes are saved in this browser/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
   const next = await screen.findByRole('menuitem', { name: 'Basic Lv. 2' })
   const { level } = database.chars.get('Soldier0Anby')!

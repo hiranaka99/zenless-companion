@@ -4,18 +4,14 @@ import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { wornGear } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
-  OptConfigProvider,
   useCharacterContext,
   useDatabaseContext,
   useOutdated,
   useTargetSetting,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
-import {
-  hasConditionals,
-  isAbilityDim,
-  isDmgQ,
-} from '@zenless-companion/zzz/formula'
+import { hasConditionals } from '@zenless-companion/zzz/formula/conditionals'
+import { isAbilityDim, isDmgQ } from '@zenless-companion/zzz/formula/meta'
 import {
   AriaAbloomStatus,
   hitFrames,
@@ -47,7 +43,7 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { activeConditionals, countDiscSets } from '../assumptions'
+import { activeConditionals } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
 import {
@@ -57,7 +53,7 @@ import {
   searchFeedbackClass,
 } from '../optimizeSections'
 import type { SearchSnapshot } from '../search'
-import { TabContent } from '../TabContent'
+import { ResultsContent, TabContent } from '../TabContent'
 import { TargetTile } from '../TargetTile'
 import {
   TargetChoiceContext,
@@ -81,7 +77,7 @@ import { useSecondStat } from './SecondStat'
 import { useWorkers } from './settings'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
-import { useOptConfigId, useSearchedGear } from './useSearchedGear'
+import { useSearchedGear } from './useSearchedGear'
 import { WhatWouldHelp } from './WhatWouldHelp'
 
 type OptimizeProps = {
@@ -96,19 +92,16 @@ const MobileSearchSettings = memo(SettingRows)
 
 export function Optimize(props: OptimizeProps) {
   const running = useSearchState((state) => state.status === 'running')
-  const optConfigId = useOptConfigId()
+  const { optConfigId } = useContext(OptConfigContext)
   // The page says why, and nothing here would be about the chosen target.
   const { issue } = useContext(TargetChoiceContext)
 
   if (!optConfigId || issue) return null
+  const active = props.active || running
   return (
     // Keep the subscription while running, even on Setup. Otherwise edits on
     // Setup can wait for the results and filters to become visible again.
-    <TabContent active={props.active || running}>
-      <OptConfigProvider optConfigId={optConfigId}>
-        <Results {...props} />
-      </OptConfigProvider>
-    </TabContent>
+    <TabContent active={active}>{active && <Results {...props} />}</TabContent>
   )
 }
 
@@ -159,10 +152,7 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
     () => filteredWengines.some(({ key }) => hasConditionals(key)),
     [filteredWengines]
   )
-  const setConditionals = useMemo(
-    () => countDiscSets(discsBySlot).conditionalSets.size > 0,
-    [discsBySlot]
-  )
+  const setConditionals = gear.conditionalSets.size > 0
   const targetId = useTargetId()
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
@@ -197,7 +187,29 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
       targetName,
       targetLabel: () => targetRef.current?.getLabel(),
     })
-  })
+  }, [
+    search,
+    targetAgent,
+    secondStat,
+    hitMode,
+    conditionals,
+    bangboo,
+    target,
+    optConfigId,
+    optConfig,
+    team,
+    filteredWengines,
+    discsBySlot,
+    gear.protectedAgents,
+    numWorkers,
+    calc,
+    resolvedTarget.list,
+    targetHitFrames,
+    targetName,
+    targetRef,
+    // An import can replace the last search without changing its inputs.
+    generatedBuildList,
+  ])
   // Hidden behind the Setup tab, this no longer hears about edits.
   useLayoutEffect(() => () => search.setInputs(undefined), [search])
 
@@ -255,7 +267,7 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
     />
   )
 
-  return (
+  const content = (
     <div className="flex min-w-0 flex-col gap-3">
       {/* On a phone the remedy belongs before the long list of filters. */}
       {!wide && requirements}
@@ -365,6 +377,7 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
       </div>
     </div>
   )
+  return <ResultsContent>{content}</ResultsContent>
 }
 
 /** What a search has to beat, until there are results. */
@@ -441,7 +454,6 @@ function SearchSummary({
               values={{ total: skipped.toLocaleString() }}
             />
           </p>
-          <p className="text-muted-foreground">{t('searchDetailsHelp')}</p>
         </div>
       )}
     </>

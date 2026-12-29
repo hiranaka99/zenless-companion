@@ -1,7 +1,7 @@
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { elementalData, statKeyTextMap } from '@zenless-companion/zzz/consts'
 import type { Tag } from '@zenless-companion/zzz/formula'
-import { hitDmgQs, isAbilityDim } from '@zenless-companion/zzz/formula'
+import { hitDmgQs, isAbilityDim } from '@zenless-companion/zzz/formula/meta'
 import { damageTypeKeysMap } from './char/util'
 import { dimLabel } from './dimLabels'
 import { statKeyFromListingTag } from './listingStatLabels'

@@ -32,7 +32,6 @@ export function agentGroups(
     {
       id: 'skills',
       title: changeText('agent.skills'),
-      notes: changeText('agent.skillsNote'),
       rows: skills.map(({ skill, level, change }) => ({
         id: skill,
         label: changeText(`page_characters:${skill}`, { level }),
@@ -42,7 +41,6 @@ export function agentGroups(
     {
       id: 'mindscapes',
       title: changeText('agent.mindscapes'),
-      notes: changeText('agent.mindscapesNote'),
       rows: mindscapes.map(({ mindscape, change }) => {
         const effects = unsetMindscapeEffects(
           agent.character,

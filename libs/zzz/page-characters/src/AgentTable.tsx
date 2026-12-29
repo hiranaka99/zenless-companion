@@ -1,7 +1,7 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
   allSkillKeys,
@@ -17,6 +17,7 @@ import {
   useDiscs,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import {
   Table,
   TableBody,
@@ -58,9 +59,11 @@ const textColumns: readonly Column[] = ['agent', 'wengine', 'sets']
 export function AgentTable({
   agents,
   names,
+  limit,
 }: {
   /** In the saved order. */
   agents: CharacterKey[]
+  limit: number
   names: Record<CharacterKey, string>
 }) {
   const { t } = useTranslation([
@@ -160,7 +163,7 @@ export function AgentTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((key) => (
+        {rows.slice(0, limit).map((key) => (
           <AgentRow key={key} characterKey={key} name={names[key]} />
         ))}
       </TableBody>
@@ -281,7 +284,7 @@ function WengineCell({ id }: { id: string | undefined }) {
       {wengine && (
         <span className="flex items-center gap-2">
           <img
-            src={wengineAsset(wengine.key, 'icon')}
+            src={wengineThumbnail(wengine.key)}
             alt=""
             loading="lazy"
             decoding="async"
@@ -331,7 +334,7 @@ function MissingGear({ character }: { character: ICachedCharacter }) {
     parts.push(
       t('table.missingDiscs', {
         count: slots.length,
-        slots: new Intl.ListFormat(i18n.resolvedLanguage).format(slots),
+        slots: getListFormat(i18n.resolvedLanguage).format(slots),
       })
     )
   const text = parts.join(', ')

@@ -80,7 +80,7 @@ it('lists the new effects of a Mindscape until they are set', async () => {
   database.chars.set('Anby', { mindscape: 1 })
   await open(database)
   await changesTried(10)
-  const unset = 'New conditional effects that aren’t set yet:'
+  const unset = 'Unset conditional effects'
   const effects = () =>
     screen
       .queryAllByRole('list', { name: unset })
@@ -113,7 +113,7 @@ it('names an effect whose control changes its text', async () => {
   // Five skills and three Mindscapes
   await changesTried(8)
   const lists = screen.getAllByRole('list', {
-    name: 'New conditional effects that aren’t set yet:',
+    name: 'Unset conditional effects',
   })
   expect(lists.map(({ textContent }) => textContent)).toEqual(
     Array(3).fill('Skill that builds up bonus Embermark')
@@ -146,22 +146,22 @@ it('has no rows for what is at its maximum', async () => {
   await act(async () => void wengines.set(id, { phase: 5 }))
   expect(panel.queryByRole('list')).toBeNull()
   expect(panel.queryByText(/^\d+ changes? calculated/)).toBeNull()
-  expect(panel.getByText(/wears no Drive Discs/)).toBeTruthy()
+  expect(panel.getByText(/No Drive Discs equipped/)).toBeTruthy()
 })
 
 it('says which gear is missing and still compares the rest', async () => {
   const database = setup()
   const panel = await open(database)
   await changesTried(11)
-  expect(panel.getByText(/no W-Engine and no Drive Discs/)).toBeTruthy()
+  expect(panel.getByText(/No W-Engine or Drive Discs equipped/)).toBeTruthy()
   expect(panel.getAllByRole('button', { name: 'Equip gear' })).toHaveLength(1)
   expect(panel.queryByRole('list', { name: phase })).toBeNull()
   await act(async () => {
     addDisc(database, '2', { level: 15, location: 'Anby' })
   })
   await changesTried(20)
-  expect(panel.getByText(/no W-Engine, so there is no phase/)).toBeTruthy()
-  expect(panel.queryByText(/no Drive Discs/)).toBeNull()
+  expect(panel.getByText(/No W-Engine equipped/)).toBeTruthy()
+  expect(panel.queryByText(/No Drive Discs equipped/)).toBeNull()
   await act(async () => void wearEngine(database))
   await changesTried(21)
   expect(panel.queryByRole('button', { name: 'Equip gear' })).toBeNull()

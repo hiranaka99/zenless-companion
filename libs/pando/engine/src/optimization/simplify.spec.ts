@@ -1,4 +1,13 @@
-import { cmpEq, cmpGE, cmpNE, compile, prod, read, sum } from '../node'
+import {
+  cmpEq,
+  cmpGE,
+  cmpNE,
+  compile,
+  prod,
+  read,
+  subscript,
+  sum,
+} from '../node'
 import { combineConst, deduplicate, flatten, simplify } from './simplify'
 
 describe('optimization', () => {
@@ -42,6 +51,27 @@ describe('optimization', () => {
     const evaluate = compile(simplify(simplify([score])), 'q', 1)
     // At this magnitude the inner +1 rounds away before the terms cancel.
     expect(evaluate([{ 0: 1e16, 1: -1e16 }])).toEqual([0])
+  })
+  test('simplified reads and table selectors keep punctuation, types and nonfinite values distinct', () => {
+    const selector = subscript(read0, ['1', 'a,b'])
+    const nodes = simplify([
+      read({ q: 'a,b' }),
+      read({ q: 'a', b: 'b' }),
+      cmpEq(selector, '1', 4, 5),
+      cmpEq(read0, 1, 6, 7),
+      subscript(read0, [Number.NaN, 8]),
+      subscript(read0, [Number.POSITIVE_INFINITY, 9]),
+    ])
+    const score = compile(nodes, 'q', 1)
+    expect(score([{ 0: 0, 'a,b': 2, a: 3 }])).toEqual([
+      2,
+      3,
+      4,
+      7,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ])
+    expect(score([{ 0: 1 }])).toEqual([0, 0, 5, 6, 8, 9])
   })
   test('deduplicate', () => {
     const [s0, s1, m0, m1, t0, t0dup, t1, t2] = deduplicate([

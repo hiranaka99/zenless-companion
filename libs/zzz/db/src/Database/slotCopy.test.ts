@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   createTestSandboxStorage,
   DBLocalStorage,
@@ -13,8 +14,11 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import { ZzzDatabase } from './Database'
 import { createOptConfig } from './defaultOptConfig'
+import { hitGoalSetup } from './hitGoalSetup'
 import {
   deleteData,
+  deleteSlotCopy,
+  followSlotCopies,
   openCopy,
   parseSlotCopyHeader,
   replaceWith,
@@ -66,6 +70,16 @@ function fill(db: ZzzDatabase) {
   })
   db.chars.set('Billy', { key: 'Billy', level: 41, core: 3, mindscape: 2 })
   db.chars.set('Anby', { key: 'Anby', level: 50, basic: 7, potential: 1 })
+  expect(
+    db.optimizationGoals.put({
+      ...hitGoalSetup(db, 'Billy', {
+        sheet: 'Billy',
+        name: 'BasicAttackFullFirepower_4',
+        dim: 'standardDmg',
+      }),
+      minimum: 1234,
+    })
+  ).toBe(true)
   db.plans.receive(
     [
       { agent: 'Billy', level: 60, promotion: 5, core: 6 },
@@ -243,6 +257,7 @@ const other = {
 const exportedParts = [
   'accountData',
   'plans',
+  'optimizationGoals',
   'characters',
   'discs',
   'wengines',
@@ -282,6 +297,7 @@ it.each([
       numChar: 2,
       numDiscs: 3,
       numWengines: 2,
+      numGoals: 1,
     })
     const after = content(uploaded)
     const restored = await restore(uploaded)
@@ -310,11 +326,13 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     deleted,
     reload(),
     new ZzzDatabase(1, new SandboxStorage(ZzzDatabase.loadBackup(1))),
-  ])
+  ]) {
+    expect(slot.optimizationGoals.get().goals).toEqual([])
     expect(content(slot)).toEqual({
       ...empty,
       dbMeta: { ...empty.dbMeta, lastEdit },
     })
+  }
   expect(Object.keys(records()).sort()).toEqual([
     'zzz_accountData',
     'zzz_dbIndex',
@@ -323,11 +341,15 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',
+    'zzz_optimizationGoals',
     'zzz_plans',
     'zzz_pullHistory',
   ])
   expect(content(await restore(deleted))).toEqual(before)
   expect(records()).toEqual(stored)
+  expect(reload().optimizationGoals.get().goals).toMatchObject([
+    { agent: 'Billy', minimum: 1234 },
+  ])
   expect(content(reload())).toEqual(before)
 })
 
@@ -444,4 +466,29 @@ it('keeps the copy of Live Import and brings back no account link', async () => 
   expect(Object.keys(localStorage)).not.toContain('zzz_liveImport')
   expect(Object.keys(localStorage)).not.toContain('zzz_liveImport_ids')
   expect(localStorage.getItem('zzzLiveImportBackup_1')).toBe('"original"')
+})
+
+it('publishes the new Saved copy after a local save and protects a newer copy before its storage event', async () => {
+  const db = newActive()
+  db.wengines.new(engine)
+  let header: string | undefined
+  const stop = followSlotCopies(() => {
+    header = slotCopyHeader(1)
+  })
+  try {
+    expect(slotCopyHeader(1)).toBeUndefined()
+    await deleteData(db)
+    expect(parseSlotCopyHeader(header!)).toMatchObject({ numWengines: 1 })
+    const old = header!
+    const key = 'zzz_extraDatabaseCopy_1'
+    localStorage.setItem(key, 'replacement\npayload')
+    expect(await openCopy(db, old)).toBeUndefined()
+    expect(deleteSlotCopy(1, old)).toBe(false)
+    expect(header).toBe('replacement')
+    localStorage.removeItem(key)
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+    expect(header).toBeUndefined()
+  } finally {
+    stop()
+  }
 })

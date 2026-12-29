@@ -32,6 +32,7 @@ import {
   type RefObject,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -57,6 +58,14 @@ export function DatabaseSettings() {
   const edits = useRef<PendingEdits>(new Map())
   const { saving, onRestore, onDelete } = useSlotChanges(edits)
   const activeIndex = database.dbIndex - 1
+  // Replacements and cross-tab reloads publish a new array of lazy slots.
+  const summaries = useMemo(
+    () =>
+      range(0, 3).map((i) =>
+        i === activeIndex ? undefined : getSlotSummary(databases, i)
+      ),
+    [databases, activeIndex]
+  )
 
   return (
     <>
@@ -65,7 +74,7 @@ export function DatabaseSettings() {
           <UploadDialog index={uploadIndex} onClose={closeUpload} />
         </Suspense>
       )}
-      <SettingsSection title={t('files.title')} about={t('files.about')}>
+      <SettingsSection title={t('files.title')}>
         <p className="wrap-anywhere">
           <Trans
             t={t}
@@ -81,19 +90,14 @@ export function DatabaseSettings() {
           onUpload={() => setUploadIndex(activeIndex)}
         />
       </SettingsSection>
-      <SettingsSection
-        title={t('DatabaseCard.title')}
-        about={t('DatabaseCard.about')}
-      >
+      <SettingsSection title={t('DatabaseCard.title')}>
         <div>
           {range(0, 3).map((i) => (
             <DatabaseRow
               // The row of another slot has its own edits and buttons.
               key={`${i}:${i === activeIndex}`}
               index={i}
-              summary={
-                i === activeIndex ? active : getSlotSummary(databases, i)
-              }
+              summary={summaries[i] ?? active}
               edits={edits}
               saving={saving}
               onRestore={(header) => onRestore(i, header)}
@@ -121,6 +125,10 @@ function useActiveSummary(): SlotSummary {
   const { pulls } = useDataEntryBase(database.pullHistory)
   const numSquads = useDataManagerSize(database.namedSquads)
   const { plans } = useDataEntryBase(database.plans)
+  const numGoals = useDataEntryBase(
+    database.optimizationGoals,
+    () => database.optimizationGoals.size
+  )
   return {
     name,
     lastEdit,
@@ -132,6 +140,7 @@ function useActiveSummary(): SlotSummary {
     numPulls: pulls.length,
     numSquads,
     numPlans: plans.length,
+    numGoals,
     accountId,
   }
 }

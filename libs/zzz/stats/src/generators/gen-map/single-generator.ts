@@ -1,7 +1,7 @@
 import type { Tree } from '@nx/devkit'
 import { isIn } from '@zenless-companion/common/util'
 import { allCharacterKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
-import genMap from './genMap'
+import genMaps from './genMap'
 import type { GenMapGeneratorSchema } from './schema'
 export default async function genMapGenerator(
   tree: Tree,
@@ -21,6 +21,6 @@ export default async function genMapGenerator(
       console.error('Invalid map type')
       return
   }
-  await genMap(tree, options, true)
+  await genMaps(tree, [options], true)
   console.log('Generated map.')
 }

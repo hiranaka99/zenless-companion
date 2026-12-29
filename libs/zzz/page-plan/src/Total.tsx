@@ -1,18 +1,18 @@
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@zenless-companion/zzz/kit/accordion'
+  getDateTimeFormat,
+  getListFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { Material } from './costs'
+import { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
 import {
   allStageKeys,
-  batteryPerDay,
   type Farming,
   farming,
+  recoveryDays,
   weeklyFights,
 } from './farming'
 import { Materials } from './Materials'
@@ -30,7 +30,7 @@ function useRange() {
       : t('farming.range', { min: number(min), max: number(max) })
 }
 
-export function Total({
+export const Total = memo(function Total({
   materials,
   stock,
 }: {
@@ -38,7 +38,15 @@ export function Total({
   stock: Stock | undefined
 }) {
   const { t, i18n } = useTranslation('page_plan')
-  const missing = materials.filter(({ missing }) => missing)
+  const { missing, farm } = useMemo(() => {
+    const missing = materials.filter(({ missing }) => missing)
+    const farm = missing.length
+      ? farming(
+          Object.fromEntries(missing.map(({ id, missing }) => [id, missing]))
+        )
+      : undefined
+    return { missing, farm }
+  }, [materials])
   return (
     <>
       <p className="text-muted-foreground text-sm">
@@ -54,25 +62,18 @@ export function Total({
           </>
         ) : stock.updatedAt ? (
           t('total.stockFrom', {
-            date: new Date(stock.updatedAt * 1000).toLocaleString(
-              i18n.language,
-              { dateStyle: 'medium', timeStyle: 'short' }
-            ),
+            date: getDateTimeFormat(i18n.language, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }).format(stock.updatedAt * 1000),
           })
         ) : (
           t('total.stock')
         )}
       </p>
-      {missing.length > 0 ? (
+      {farm ? (
         <>
-          <FarmingSection
-            hasStock={!!stock}
-            farm={farming(
-              Object.fromEntries(
-                missing.map(({ id, missing }) => [id, missing])
-              )
-            )}
-          />
+          <FarmingSection farm={farm} />
           <section>
             <SectionHeading className="mt-10 mb-2">
               {t(stock ? 'total.missing' : 'total.needed')}
@@ -92,36 +93,29 @@ export function Total({
       )}
     </>
   )
-}
+})
 
-function FarmingSection({
-  farm,
-  hasStock,
-}: {
-  farm: Farming
-  hasStock: boolean
-}) {
+function FarmingSection({ farm }: { farm: Farming }) {
   const { t, i18n } = useTranslation('page_plan')
   const range = useRange()
   const name = useMaterialName()
   const { battery, stages, fights, uncounted } = farm
-  const days = {
-    min: Math.ceil(battery.min / batteryPerDay),
-    max: Math.ceil(battery.max / batteryPerDay),
-  }
+  const batteries = useEtherBatteries()
+  const days = recoveryDays(battery, batteries.charge)
   const weeks = Math.ceil(fights / weeklyFights)
   return (
     <section className="mt-6">
       <SectionHeading>{t('farming.title')}</SectionHeading>
       {battery.max > 0 && (
-        <p className="mt-2 mb-4">
+        <div className="mt-2 mb-4">
           <span className="block font-display text-5xl text-heading leading-none">
             {t('farming.days', { count: days.max, days: range(days) })}
           </span>
           <span className="mt-2 block text-muted-foreground">
             {t('farming.battery', { amount: range(battery) })}
           </span>
-        </p>
+          <EtherBatteryInput {...batteries} />
+        </div>
       )}
       <dl className="border-b">
         {allStageKeys.map((key) => {
@@ -148,27 +142,9 @@ function FarmingSection({
       {uncounted.length > 0 && (
         <p className="pt-3 text-muted-foreground text-sm">
           {t('farming.uncounted', {
-            items: new Intl.ListFormat(i18n.language).format(
-              uncounted.map(name)
-            ),
+            items: getListFormat(i18n.language).format(uncounted.map(name)),
           })}
         </p>
-      )}
-      {(battery.max > 0 || fights > 0) && (
-        <Accordion type="single" collapsible className="text-muted-foreground">
-          <AccordionItem value="estimate">
-            <AccordionTrigger className="py-3">
-              {t('farming.details')}
-            </AccordionTrigger>
-            <AccordionContent className="space-y-2 pb-0">
-              {hasStock && <p>{t('farming.priority')}</p>}
-              {battery.max > 0 && (
-                <p>{t('farming.note', { perDay: batteryPerDay })}</p>
-              )}
-              {fights > 0 && <p>{t('farming.noteHunt')}</p>}
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
       )}
     </section>
   )

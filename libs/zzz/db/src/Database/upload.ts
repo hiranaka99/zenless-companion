@@ -17,6 +17,7 @@ import type {
 } from '../Interfaces'
 import { zzzSource } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
+import { AccountDataEntry } from './DataEntries/AccountDataEntry'
 import type { CharacterDataManager } from './DataManagers/CharacterDataManager'
 import {
   type DiscDataManager,
@@ -53,9 +54,6 @@ import { importSquads } from './squadImport'
 type UploadedDisc = UploadedGear<IDisc>
 type UploadedWengine = UploadedGear<IWengine>
 
-const sameAgent = (a: IWengine, b: IWengine) =>
-  !!a.location && a.location === b.location
-
 /** Keeps stored substats that a shorter file row left out. */
 function mergedSubstats(disc: IDisc, match: IDisc) {
   if (disc.substats.length >= match.substats.length) return disc.substats
@@ -64,10 +62,16 @@ function mergedSubstats(disc: IDisc, match: IDisc) {
     : match.substats
 }
 
-function prepareUpload({ discs, ...metadata }: IZenlessObjectDescription) {
-  // Disc validation already creates owned records, including their substats.
+function prepareUpload({
+  discs,
+  accountData,
+  ...metadata
+}: IZenlessObjectDescription) {
+  // Only clone once, before migrations. Disc and account parsers already
+  // create owned records, including substats and Pull history.
   const upload: IZenlessObjectDescription = structuredClone(metadata)
   if (discs !== undefined) upload.discs = discs
+  if (accountData !== undefined) upload['accountData'] = accountData
   return migrateZOOD(upload)
 }
 
@@ -221,39 +225,28 @@ function matchWengineUpload(
     unmatched.get(copy.key)?.delete(copy.id)
     matches.set(row, copy)
   }
-  const copiesOf = ({ gear }: UploadedWengine) =>
-    wengines.findDups(gear, [...(unmatched.get(gear.key) ?? [])])
-  // Better matches of the whole file go first, so that the order of the
-  // file can't give a copy to the wrong W-Engine.
-  const pass = (
-    accepts: (copy: ICachedWengine, row: UploadedWengine) => boolean
-  ) => {
+  // Native IDs and worn gear each identify at most one stored copy.
+  const candidate = (gear: IWengine, id: string | undefined) => {
+    if (!id || !unmatched.get(gear.key)?.has(id)) return
+    return wengines.matchCandidate(gear, id)
+  }
+  for (const row of rows) {
+    const copy = candidate(row.gear, row.id)
+    if (copy) take(row, copy)
+  }
+  const matchOwner = (allowUpgrade: boolean) => {
     for (const row of rows) {
-      if (matches.has(row)) continue
-      const { duplicated, upgraded } = copiesOf(row)
-      // The smallest upgrade goes first.
-      const candidates = [...duplicated, ...upgraded]
-        .filter((copy) => accepts(copy, row))
-        .sort(
-          (a, b) =>
-            b.level - a.level ||
-            b.modification - a.modification ||
-            b.phase - a.phase
-        )
-      const match = preferredCopy(
-        row,
-        candidates,
-        ranks,
-        (a, b) => !wengineStatsChanged(a, b)
+      const { gear } = row
+      if (!gear.location || matches.has(row)) continue
+      const copy = candidate(
+        gear,
+        wengines.database.chars.get(gear.location)?.equippedWengine
       )
-      if (match) take(row, match)
+      if (copy && (allowUpgrade || !wengineStatsChanged(copy, gear)))
+        take(row, copy)
     }
   }
-  pass((copy, { id }) => copy.id === id)
-  pass(
-    (copy, { gear }) =>
-      !wengineStatsChanged(copy, gear) && sameAgent(copy, gear)
-  )
+  matchOwner(false)
   matchIdentical(
     rows.filter((row) => !matches.has(row)),
     wengines.values.filter(({ key, id }) => unmatched.get(key)?.has(id)),
@@ -262,8 +255,27 @@ function matchWengineUpload(
       `${key}:${level}:${modification}:${phase}`,
     take
   )
-  pass((copy, { gear }) => sameAgent(copy, gear))
-  pass(() => true)
+  matchOwner(true)
+  for (const row of rows) {
+    if (matches.has(row)) continue
+    const ids = unmatched.get(row.gear.key)
+    if (!ids?.size) continue
+    const { duplicated, upgraded } = wengines.findDups(row.gear, [...ids])
+    // The smallest upgrade goes first.
+    const candidates = [...duplicated, ...upgraded].sort(
+      (a, b) =>
+        b.level - a.level ||
+        b.modification - a.modification ||
+        b.phase - a.phase
+    )
+    const match = preferredCopy(
+      row,
+      candidates,
+      ranks,
+      (a, b) => !wengineStatsChanged(a, b)
+    )
+    if (match) take(row, match)
+  }
   return matches
 }
 
@@ -301,11 +313,15 @@ function prepareDiscImport(
   }
   resolveOwners(valid, ({ slotKey }) => slotKey)
   for (const { gear } of valid) deepFreeze(gear, 3)
+  // Rejected rows are file data too. Keep the same snapshot so Settings
+  // can reuse its formatted JSON when the player changes an upload option.
+  deepFreeze(invalid)
+  deepFreeze(invalidReasons)
   return (target: DiscDataManager, result: ImportResult) => {
     result.discs.import = valid.length + invalid.length
     if (invalid.length) {
-      result.discs.invalid = structuredClone(invalid)
-      result.discs.invalidReasons = structuredClone(invalidReasons)
+      result.discs.invalid = invalid
+      result.discs.invalidReasons = invalidReasons
       for (const id of rejectedIds) result.rejectedIds.discs.add(id)
     }
     mergeDiscs(target, valid, hasEquipment, native, result)
@@ -431,12 +447,7 @@ function matchDiscUpload(
       const bucket = bucketOf(row)
       if (!bucket) continue
       const { gear } = row
-      const copies = discs.groupMatches(
-        gear,
-        bucket,
-        bucket.copies(gear),
-        unmatched
-      )[kind]
+      const copies = discs.groupMatches(gear, bucket, unmatched, kind)[kind]
       // Without owners in the file, the Agents' discs go before the others,
       // newest first so repeated uploads keep picking the same copy.
       const ordered = hasEquipment
@@ -498,7 +509,10 @@ function applyImport(
   zood: IZenlessObjectDescription,
   keepNotInImport: boolean,
   ignoreDups: boolean,
-  merge?: ReturnType<typeof prepareDiscImport>
+  prepared?: {
+    merge: ReturnType<typeof prepareDiscImport>
+    account: ReturnType<typeof AccountDataEntry.preparePreview>
+  }
 ): ImportResult {
   const source = zood.source ?? 'Unknown'
   const result: ImportResult = newImportResult(
@@ -523,7 +537,7 @@ function applyImport(
       // Each manager needs its place in this sequence, also a new one:
       // Agents, then gear, then the squads that refer to both.
       importCharacters(db.chars, zood, result)
-      if (merge) merge(db.discs, result)
+      if (prepared) prepared.merge(db.discs, result)
       else
         prepareDiscImport(
           db.discs,
@@ -533,9 +547,12 @@ function applyImport(
       importWengines(db.wengines, zood, result)
       importSquads(db, zood, result)
       importNamedSquads(db, zood)
-      result.accountData = db.accountData.receive(zood['accountData'])
+      result.accountData = prepared
+        ? prepared.account(db)
+        : db.accountData.receive(zood['accountData'])
       if (result.accountData?.changed) db.dbMeta.markEdited()
       db.plans.receive(zood['plans'], keepNotInImport)
+      db.optimizationGoals.receive(zood['optimizationGoals'], keepNotInImport)
       db.dataEntries.forEach((de) => de.importZOOD(zood))
     })
   } finally {
@@ -551,17 +568,20 @@ export function prepareZOODPreview(
   db: ZzzDatabase,
   parsed: IZenlessObjectDescription
 ) {
-  const { discs, ...rest } = prepareUpload(parsed)
-  const merge = prepareDiscImport(db.discs, discs, rest.source === zzzSource)
+  const { discs, accountData, ...rest } = prepareUpload(parsed)
+  const prepared = {
+    merge: prepareDiscImport(db.discs, discs, rest.source === zzzSource),
+    account: AccountDataEntry.preparePreview(accountData),
+  }
   return (keepNotInImport: boolean, ignoreDups: boolean) => {
     const importedDatabase = db.cloneForPreview()
     importedDatabase.liveImport.copyFrom(db.liveImport)
     const importResult = applyImport(
       importedDatabase,
-      structuredClone(rest),
+      rest,
       keepNotInImport,
       ignoreDups,
-      merge
+      prepared
     )
     return { importedDatabase, importResult }
   }

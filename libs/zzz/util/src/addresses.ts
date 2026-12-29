@@ -1,7 +1,9 @@
 import {
-  allCharacterKeys,
   type CharacterKey,
+  isCharacterKey,
 } from '@zenless-companion/zzz/consts'
+
+export const koFiUrl = 'https://ko-fi.com/hiranaka'
 
 /** The Optimize page of an Agent, or without one, of the Agent used last. */
 export const optimizeAddress = (agent?: CharacterKey) =>
@@ -13,7 +15,6 @@ export const optimizeAddress = (agent?: CharacterKey) =>
  */
 export function agentInAddress(name: string | undefined) {
   const key = name?.replace(/\/+$/, '')
-  return key
-    ? (allCharacterKeys.find((agent) => agent === key) ?? null)
-    : undefined
+  if (!key) return undefined
+  return isCharacterKey(key) ? key : null
 }

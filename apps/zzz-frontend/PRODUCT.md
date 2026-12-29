@@ -39,11 +39,11 @@ It is independent of frzyc/genshin-optimizer: changes from there are no longer m
 
 ## Capabilities and Constraints
 
-- Stack: an Nx monorepo with React, MUI and Emotion, built by Vite. ZZZ code lives in `libs/zzz/*` (pages, UI, theme, formula, formula-ui, db, solver). Shared pieces live in `libs/common`, `libs/game-opt` and `libs/pando`.
+- Stack: an Nx monorepo with React, Tailwind CSS and Radix UI, built by Vite. ZZZ code lives in `libs/zzz/*` (pages, UI, kit, formula, formula-ui, db, solver). Shared pieces live in `libs/common`, `libs/game-opt` and `libs/pando`.
 - A static site with no backend. All user data stays in local browser storage. Requests to other hosts, such as the one for the current enemies, contain nothing about the player.
 - English is the only fully translated locale (`libs/zzz/localization/assets/locales/en`). Copy goes through react-i18next. The detected language controls sorting, date and list formatting, and the Inventory label where translated.
 - Use the game's terms as players know them: Agent, W-Engine, Drive Disc (disc), disc set (2p/4p), Mindscape, Anomaly, Buildup, Aftershock, faction, specialty, rank S/A/B. `GLOSSARY-MAP.md` is the index of glossaries. It links to the ZZZ glossary (`libs/zzz/GLOSSARY.md`).
-- The UI already exists and has an established MUI theme (`libs/zzz/theme`) with element, rank and Mindscape colours. `DESIGN.md`, next to this file, records it.
+- The UI uses CSS colour tokens in `src/styles.css` and the components in `libs/zzz/kit`. See `DESIGN.md` for the design system.
 - How to add new game content is in `libs/zzz/docs/adding-a-wengine.md`.
 
 ## Brand Commitments
@@ -64,6 +64,6 @@ It is independent of frzyc/genshin-optimizer: changes from there are no longer m
 
 1. **Current patch first.** If an agent or W-Engine is in the game and not in the app, that is the most important gap. A new piece of content is finished when its numbers are modelled and tested, not when it simply appears.
 2. **Show the working.** A result earns trust when the player can follow it back through the sheets. Visible formulas beat a single total.
-3. **The player's own inventory is the input.** Recommendations come from discs the player owns, not from theoretical best-in-slot builds.
+3. **The player's own inventory is the input.** Only recommend equipping gear the player owns. For farming advice, show one hypothetical disc at a time in a clearly labeled, read-only example. Keep it out of inventory, exports and equip flows.
 4. **Nothing between the player and the tool.** No ads, no accounts, no upsell. The site is a free, private calculator.
 5. **Built for people who already know the game.** Use the game's vocabulary as players know it, and leave out beginner explanations.

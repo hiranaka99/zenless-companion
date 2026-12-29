@@ -7,6 +7,7 @@ import {
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import PageHome from '@zenless-companion/zzz/page-home'
+import PagePlan from '@zenless-companion/zzz/page-plan'
 import { createInstance } from 'i18next'
 import { StrictMode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -25,21 +26,22 @@ beforeAll(async () => {
   })
 })
 
-function home(database = new ZzzDatabase(1, new SandboxStorage())) {
+function home(
+  database = new ZzzDatabase(1, new SandboxStorage()),
+  page = <PageHome />
+) {
   return (
     <StrictMode>
       <I18nextProvider i18n={i18n}>
         <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <MemoryRouter>
-            <PageHome />
-          </MemoryRouter>
+          <MemoryRouter>{page}</MemoryRouter>
         </DatabaseContext.Provider>
       </I18nextProvider>
     </StrictMode>
   )
 }
 
-it('shares a pending release request and reuses the rendered notes on return', async () => {
+it('defers release notes until nearby, shares pending requests and reuses the notes on return', async () => {
   let respond!: (response: Response) => void
   const response = new Promise<Response>((resolve) => {
     respond = resolve
@@ -48,19 +50,37 @@ it('shares a pending release request and reuses the rendered notes on return', a
     .fn(() => response)
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
   vi.stubGlobal('fetch', fetchNotes)
+  let nearNotes!: () => void
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        private callback: (entries: { isIntersecting: boolean }[]) => void
+      ) {}
+      observe() {
+        this.callback([{ isIntersecting: false }])
+        nearNotes = () => this.callback([{ isIntersecting: true }])
+      }
+      disconnect() {}
+    }
+  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })
 
   const failed = render(home())
+  expect(fetchNotes).not.toHaveBeenCalled()
+  act(nearNotes)
   expect(await screen.findByText('Patch notes unavailable.')).toBeTruthy()
   failed.unmount()
   expect(fetchNotes).toHaveBeenCalledTimes(1)
   const first = render(home())
+  act(nearNotes)
   expect(screen.getByText('Quick links')).toBeTruthy()
   expect(screen.getByText('Loading patch notes…')).toBeTruthy()
   first.unmount()
   const second = render(home())
+  act(nearNotes)
   expect(fetchNotes).toHaveBeenCalledTimes(2)
   await act(async () => {
     respond(Response.json({ body: '~~Retired~~' }))
@@ -69,6 +89,7 @@ it('shares a pending release request and reuses the rendered notes on return', a
   expect((await screen.findByText('Retired')).tagName).toBe('DEL')
   second.unmount()
   render(home())
+  act(nearNotes)
   expect(await screen.findByText('Retired')).toBeTruthy()
   expect(fetchNotes).toHaveBeenCalledTimes(2)
 })
@@ -157,10 +178,21 @@ it('introduces the import without Agents', () => {
   ).toBe('/settings')
   expect(
     screen
-      .getAllByRole('link', { name: 'ZZZ-Fetcher' })
+      .getAllByRole('link', { name: /^ZZZ-Fetcher/ })
       .map((link) => link.getAttribute('href'))
   ).toEqual(Array(2).fill('https://github.com/hiranaka99/ZZZ-Fetcher'))
   expect(screen.queryByRole('radio')).toBeNull()
+})
+
+it('opens Ko-fi separately without sending the referring page', () => {
+  stubPage()
+  render(home(threeAgents()))
+  const link = screen.getByRole('link', {
+    name: 'Buy Hiranaka a coffee on Ko-fi',
+  })
+  expect(link.getAttribute('href')).toBe('https://ko-fi.com/hiranaka')
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(link.getAttribute('rel')).toContain('noreferrer')
 })
 
 it('sums up the account and leaves out what it doesn’t know', () => {
@@ -255,6 +287,112 @@ async function farmFact(database: ZzzDatabase, time = now) {
   return screen.getByLabelText('What to do next')
 }
 
+const batteries = (count: number) => ({ id: 502, count })
+const include = () =>
+  screen.getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Ether Batteries to include',
+  })
+
+it('shows known reserves without a charge reading or plans', () => {
+  stubPage()
+  const database = threeAgents()
+  render(home(database))
+  expect(screen.queryByText(/Ether Batteries/)).toBeNull()
+  const receive = (items: { id: number; count: number }[]) =>
+    act(() => {
+      database.accountData.receive({ version: 1, items })
+    })
+  receive([batteries(6)])
+  expect(
+    screen.getByText('6 Ether Batteries in reserve (360 Battery Charge).')
+  ).toBeTruthy()
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  receive([batteries(1)])
+  expect(
+    screen.getByText('1 Ether Battery in reserve (60 Battery Charge).')
+  ).toBeTruthy()
+  receive([])
+  expect(
+    screen.getByText('0 Ether Batteries in reserve (0 Battery Charge).')
+  ).toBeTruthy()
+})
+
+it('shares a one-time choice between Home and Plan without changing charge or inventory', async () => {
+  const evening = now + 11 * 3600_000
+  const database = planAnby([
+    denny,
+    { ...charge(1), recoveredAt: evening / 1000 },
+    batteries(6),
+  ])
+  stubPage()
+  vi.setSystemTime(evening)
+  const view = render(home(database))
+  await act(() => vi.dynamicImportSettled())
+  expect(include().value).toBe('0')
+  expect(screen.getByText(/Too little Battery Charge/)).toBeTruthy()
+  fireEvent.change(include(), { target: { value: '1' } })
+  expect(screen.getByText(/Up to 71 Battery Charge by midnight/)).toBeTruthy()
+  expect(screen.getByText('60 Battery today · 10 needed')).toBeTruthy()
+  expect(screen.getByText('1 of 240 now.')).toBeTruthy()
+  expect(screen.getByText(/6 Ether Batteries in reserve/)).toBeTruthy()
+
+  view.rerender(home(database, <PagePlan />))
+  expect(include().value).toBe('1')
+  expect(screen.getByText('1 day of recovery')).toBeTruthy()
+  fireEvent.change(include(), { target: { value: '2' } })
+  expect(screen.getByText('0 days of recovery')).toBeTruthy()
+  expect(screen.getByText('100–120 Battery Charge')).toBeTruthy()
+
+  view.rerender(home(database))
+  expect(include().value).toBe('2')
+  expect(screen.getByText(/Up to 131 Battery Charge by midnight/)).toBeTruthy()
+  fireEvent.change(include(), { target: { value: '0' } })
+  expect(screen.getByText(/Too little Battery Charge/)).toBeTruthy()
+})
+
+it('keeps the daily recovery assumption separate when only reserves are known', async () => {
+  const database = planAnby([denny, batteries(6)])
+  const facts = await farmFact(database)
+  expect(facts.textContent).toContain(
+    'Battery Charge unknown · Estimate 240 per day'
+  )
+  fireEvent.change(include(), { target: { value: '2' } })
+  expect(facts.textContent).toContain(
+    'Estimated 360 Battery Charge today · 240 from recovery'
+  )
+  expect(facts.textContent).not.toContain('Battery full')
+})
+
+it('counts spent batteries only as current charge when Live Import updates the items', async () => {
+  const database = planAnby([denny, charge(30), batteries(6)])
+  const facts = await farmFact(database)
+  const receive = (items?: { id: number; count: number }[]) =>
+    act(() => {
+      const data = { version: 1, updatedAt: now / 1000 + 1, items }
+      database.accountData.receive(data, {
+        verifiedAgents: true,
+        accumulated: data,
+      })
+    })
+  fireEvent.change(include(), { target: { value: '9' } })
+  expect(include().value).toBe('6')
+  expect(facts.textContent).toContain('Up to 510 Battery Charge by midnight.')
+  receive()
+  expect(include().value).toBe('6')
+  receive([denny, charge(90), batteries(5)])
+  expect(include().value).toBe('5')
+  expect(facts.textContent).toContain('Up to 510 Battery Charge by midnight.')
+  fireEvent.change(include(), { target: { value: '2' } })
+  receive([denny, charge(150), batteries(4)])
+  expect(include().value).toBe('1')
+  expect(facts.textContent).toContain('Up to 330 Battery Charge by midnight.')
+  receive([denny, charge(150), batteries(0)])
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  expect(facts.textContent).toContain('Up to 270 Battery Charge by midnight.')
+  receive([denny, charge(150), batteries(6)])
+  expect(include().value).toBe('0')
+})
+
 it('says what to farm today for the Agents in Plan', async () => {
   const facts = await farmFact(planAnby([denny, charge(60)]))
   expect(within(facts).getAllByRole('heading')[0].textContent).toBe(
@@ -345,7 +483,7 @@ it('tracks the Notorious Hunts of the week by hand', async () => {
 
 it('counts a whole day while the Battery and the items are unknown', async () => {
   const facts = await farmFact(planAnby())
-  expect(facts.textContent).toContain('Based on 240 Battery Charge per day.')
+  expect(facts.textContent).toContain('Estimate 240 per day')
   expect(facts.textContent).toContain('Inventory unknown')
 })
 
@@ -438,6 +576,25 @@ it('allows restoring gear reminders even when every Agent was skipped', () => {
   expect(
     screen.getByRole('heading', { name: '6 discs can be leveled up' })
   ).toBeTruthy()
+})
+
+it('refreshes the age of account data on returning to the tab', () => {
+  stubPage()
+  const database = threeAgents()
+  database.accountData.receive({
+    version: 1,
+    updatedAt: now / 1000,
+    items: [{ id: 501, count: 230, recoveredAt: now / 1000 }],
+  })
+  render(home(database))
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  onTestFinished(() => hidden.mockRestore())
+  vi.setSystemTime(now + 2 * 60 * 60 * 1000)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(screen.queryByText(/from data that is/)).toBeNull()
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  screen.getByText(/from data that is 2 hours old/)
 })
 
 it('cycles through the Agents from the one used last', async () => {

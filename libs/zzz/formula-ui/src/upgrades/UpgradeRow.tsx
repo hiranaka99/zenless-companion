@@ -7,10 +7,7 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { isMaxLevel, type Upgrade } from '@zenless-companion/zzz/solver'
-import {
-  StatDisplay,
-  useCharacterNames,
-} from '@zenless-companion/zzz/ui/character'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
 import { memo, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -26,6 +23,8 @@ export const UpgradeRow = memo(function UpgradeRow({
   agent,
   target,
   action,
+  details,
+  numbers,
 }: {
   upgrade: Upgrade
   /** Of the target's value */
@@ -36,6 +35,9 @@ export const UpgradeRow = memo(function UpgradeRow({
   target?: ReactNode
   /** Something to do with the result, such as a link */
   action?: ReactNode
+  /** Additional copy information and a comparison specific to this view. */
+  details?: ReactNode
+  numbers?: ReactNode
 }) {
   const { t } = useTranslation('upgrades')
   const { disc } = upgrade
@@ -57,12 +59,15 @@ export const UpgradeRow = memo(function UpgradeRow({
             <DiscSetName setKey={disc.setKey} />
           </p>
           <DiscDetails disc={disc} />
-          <ComparedWith upgrade={upgrade} />
+          {details ?? <ComparedWith upgrade={upgrade} />}
+          {upgrade.kind === 'unknown' && (
+            <p className="text-muted-foreground">{t('row.unknownOdds')}</p>
+          )}
         </div>
       </div>
       <div className="min-w-0">
         {target}
-        <Numbers upgrade={upgrade} unit={unit} />
+        {numbers ?? <Numbers upgrade={upgrade} unit={unit} />}
         {action}
       </div>
     </li>
@@ -71,7 +76,7 @@ export const UpgradeRow = memo(function UpgradeRow({
 
 function DiscDetails({ disc }: { disc: ICachedDisc }) {
   const { t } = useTranslation('upgrades')
-  const { names } = useCharacterNames()
+  const { t: agentName } = useTranslation('charNames_gen')
   const { rarity, level, mainStatKey, substats, location } = disc
   return (
     <>
@@ -86,7 +91,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
         <strong>
           <StatDisplay statKey={mainStatKey} showPercent disableIcon />
         </strong>
-        {location && ` · ${t('row.wornBy', { agent: names[location] })}`}
+        {location && ` · ${t('row.wornBy', { agent: agentName(location) })}`}
       </p>
       <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {substats.map(
@@ -110,33 +115,27 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
 /** Points out what the player may not expect the disc to be compared with. */
 function ComparedWith({ upgrade }: { upgrade: Upgrade }) {
   const { t } = useTranslation('upgrades')
-  const { disc, equipped, kind } = upgrade
+  const { disc, equipped } = upgrade
   const key = !equipped
     ? 'emptySlot'
     : equipped.id === disc.id
       ? 'itself'
       : !isMaxLevel(equipped) && 'unfinished'
+  if (!key) return null
   return (
-    <>
-      {key && (
-        <p>
-          <Trans
-            t={t}
-            i18nKey={`row.${key}`}
-            values={
-              equipped && {
-                level: equipped.level,
-                max: discMaxLevel[equipped.rarity],
-              }
-            }
-            components={{ strong: <strong /> }}
-          />
-        </p>
-      )}
-      {kind === 'unknown' && (
-        <p className="text-muted-foreground">{t('row.unknownOdds')}</p>
-      )}
-    </>
+    <p>
+      <Trans
+        t={t}
+        i18nKey={`row.${key}`}
+        values={
+          equipped && {
+            level: equipped.level,
+            max: discMaxLevel[equipped.rarity],
+          }
+        }
+        components={{ strong: <strong /> }}
+      />
+    </p>
   )
 }
 

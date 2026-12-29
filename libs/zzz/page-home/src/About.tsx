@@ -1,9 +1,11 @@
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { koFiUrl } from '@zenless-companion/zzz/util'
 import {
   lazy,
   type ReactNode,
   startTransition,
   useEffect,
+  useRef,
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -42,6 +44,7 @@ export function About() {
       <PatchNotes />
       <div className="grid content-start gap-10">
         <QuickLinks />
+        <Support />
         <Credits />
       </div>
     </div>
@@ -50,8 +53,27 @@ export function About() {
 
 function PatchNotes() {
   const { t } = useTranslation('page_home')
+  const section = useRef<HTMLElement>(null)
+  const [nearby, setNearby] = useState(
+    typeof IntersectionObserver === 'undefined'
+  )
+  useEffect(() => {
+    if (nearby) return
+    // A little less than the gap below the first screen, so even a short
+    // scroll starts the request without competing with the hero on load.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNearby(true)
+      },
+      { rootMargin: '32px' }
+    )
+    observer.observe(section.current!)
+    return () => observer.disconnect()
+  }, [nearby])
+
   const [text, setText] = useState<string | null>()
   useEffect(() => {
+    if (!nearby) return
     let active = true
     notesRequest ??= Promise.all([fetchNotes(), loadMarkdown()]).then(
       ([body]) => body
@@ -69,9 +91,9 @@ function PatchNotes() {
     return () => {
       active = false
     }
-  }, [])
+  }, [nearby])
   return (
-    <section>
+    <section ref={section}>
       <SectionHeading>
         {t('quickLinksCard.buttons.patchNotes.title')}
       </SectionHeading>
@@ -94,6 +116,19 @@ function QuickLinks() {
           GitHub
         </ExternalLink>
         <ExternalLink href={fetcherUrl}>ZZZ-Fetcher</ExternalLink>
+      </p>
+    </section>
+  )
+}
+
+function Support() {
+  const { t } = useTranslation('page_home')
+  return (
+    <section>
+      <SectionHeading>{t('support.title')}</SectionHeading>
+      <p className="mt-3 text-muted-foreground">{t('support.text')}</p>
+      <p className="flex lg:mt-3">
+        <ExternalLink href={koFiUrl}>{t('support.link')}</ExternalLink>
       </p>
     </section>
   )

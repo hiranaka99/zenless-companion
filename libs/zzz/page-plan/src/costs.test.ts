@@ -15,7 +15,7 @@ import {
   totalMaterials,
   wengineCost,
 } from './costs'
-import { farming } from './farming'
+import { farming, recoveryDays } from './farming'
 
 const max: AgentLevels = {
   level: 60,
@@ -158,10 +158,36 @@ describe('several plans', () => {
     )
   })
 
+  it('reserves worn copies first, then breaks ties by modification and inventory order', () => {
+    const plans = [
+      plan('Anby'),
+      plan('Koleda'),
+      plan('Qingyi'),
+      plan('Lycaon'),
+      plan('Nicole'),
+    ]
+    const found = planWengines(plans, [
+      { ...wengine('lower', '', 50), modification: 4 },
+      wengine('borrowed', 'Billy', 60),
+      wengine('first', '', 50),
+      wengine('reserved', 'Nicole', 60),
+      wengine('second', '', 50),
+      { ...wengine('unrelated', '', 60), key: 'DeepSeaVisitor' },
+    ])
+    expect([...found].map(([agent, { id }]) => [agent, id])).toEqual([
+      ['Nicole', 'reserved'],
+      ['Anby', 'first'],
+      ['Koleda', 'second'],
+      ['Qingyi', 'lower'],
+      ['Lycaon', 'borrowed'],
+    ])
+  })
+
   it('gives the first plan the items, and the rest to the next', () => {
     const stock = stockOf([
       { id: 10, count: 100 },
-      { id: 300003, count: 2 },
+      { id: 300003, count: 1 },
+      { id: 300003, count: 1 },
       { id: 300001, count: 5 },
     ])
     expect(stock).toMatchObject({ 10: 100, agentExp: 6500, wengineExp: 0 })
@@ -220,6 +246,16 @@ describe('farming', () => {
       fights: 9,
       uncounted: ['100941'],
     })
+  })
+
+  it('applies saved charge once to the total before rounding recovery days', () => {
+    const { battery } = farming({ 10: 400_000, agentExp: 100_000 })
+    expect(battery).toEqual({ min: 460, max: 520 })
+    expect(recoveryDays(battery, 0)).toEqual({ min: 2, max: 3 })
+    expect(recoveryDays(battery, 60)).toEqual({ min: 2, max: 2 })
+    expect(recoveryDays(battery, 240)).toEqual({ min: 1, max: 2 })
+    expect(recoveryDays(battery, 480)).toEqual({ min: 0, max: 1 })
+    expect(recoveryDays(battery, 600)).toEqual({ min: 0, max: 0 })
   })
 
   it('needs nothing for nothing', () => {

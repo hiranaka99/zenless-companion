@@ -23,16 +23,22 @@ export type PullItem =
 
 const bangbooKeys: Record<string, BangbooKey | undefined> = BangbooIdMap
 
+const items = new Map<number, PullItem>()
+for (const [id, key] of Object.entries(characterIds)) {
+  if (isCharacterKey(key)) items.set(Number(id), { kind: 'agent', key })
+}
+for (const [id, key] of Object.entries(wengineIds)) {
+  if (isWengineKey(key)) items.set(Number(id), { kind: 'wengine', key })
+}
+for (const id of Object.keys(page_pulls.bangboo)) {
+  items.set(Number(id), { kind: 'bangboo', id, key: bangbooKeys[id] })
+}
+
 /** What the game's own item ID stands for. */
 export function pullItem(itemId: number): PullItem {
-  const id = String(itemId)
-  const agent = (characterIds as Record<string, string>)[id]
-  if (isCharacterKey(agent)) return { kind: 'agent', key: agent }
-  const wengine = (wengineIds as Record<string, string>)[id]
-  if (isWengineKey(wengine)) return { kind: 'wengine', key: wengine }
-  if (Object.hasOwn(page_pulls.bangboo, id))
-    return { kind: 'bangboo', id, key: bangbooKeys[id] }
-  return { kind: 'unknown', type: unknownType(id) }
+  return (
+    items.get(itemId) ?? { kind: 'unknown', type: unknownType(String(itemId)) }
+  )
 }
 
 function unknownType(id: string) {

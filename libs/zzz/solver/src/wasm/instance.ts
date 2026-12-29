@@ -12,7 +12,7 @@ type Exports = {
   steal(): void
   raise_cutoff(cutoff: number): void
   next_assignment(worker: number): number
-  on_worker_progress(worker: number): void
+  on_worker_progress(worker: number): number
   snapshot(): void
   init(): void
   add_work(): void

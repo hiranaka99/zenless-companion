@@ -106,27 +106,23 @@ const equippedTotal = () =>
     .querySelector('[data-slot="target-value"]')!.textContent
 
 const buildScore = () =>
-  screen.getByText(/^Build 1: Total DMG/).closest('p')!.textContent
+  screen.getByText(/^Best Result: Total DMG/).closest('p')!.textContent
 
 it('starts a list with the recommended target or a chosen hit, and keeps the shared settings', async () => {
   const { database } = setup()
   // Anby's recommended target is Daze.
   await renderOptimize(database, false)
   const list = await openList('Add hits')
-  const help = list.getByText('How hits are counted')
-  expect(help.closest('details')?.open).toBe(false)
-  fireEvent.click(help)
-  expect(help.closest('details')?.open).toBe(true)
-  expect(list.getByText(/can take longer to search than one/)).toBeTruthy()
+  expect(list.queryByText('How hits are counted')).toBeNull()
   expect(rows(list)).toHaveLength(1)
   expect(list.queryByRole('textbox')).toBeNull()
   // Switching it to DMG chooses it, and then it can be combined.
   expect(
     list.getByRole<HTMLButtonElement>('button', { name: 'Add a hit' }).disabled
   ).toBe(true)
-  expect(list.getByText(/This target isn’t DMG/)).toBeTruthy()
+  expect(list.getByText(/Select a DMG target/)).toBeTruthy()
   fireEvent.click(list.getByRole('radio', { name: 'DMG' }))
-  expect(list.queryByText(/This target isn’t DMG/)).toBeNull()
+  expect(list.queryByText(/Select a DMG target/)).toBeNull()
 
   await add(list, 'turbo volt 1st')
   expect(rows(list)).toHaveLength(2)
@@ -212,7 +208,7 @@ it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async 
   await renderOptimize(database, false)
   const list = await openList('Edit hits')
   fireEvent.click(list.getByRole('button', { name: 'Add a hit' }))
-  expect(await list.findByText(/Only DMG can be added up/)).toBeTruthy()
+  expect(list.queryByText(/Only DMG can be added up/)).toBeNull()
   const options = within(await list.findByRole('listbox')).getAllByRole(
     'option',
     { hidden: true }
@@ -276,13 +272,13 @@ it('has the same total in the tile, results and saved builds before and after eq
   const best = score(buildScore())
   expect(best).toBeTruthy()
 
-  click('Save build 1')
+  click('Save the best result')
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
   const from = await screen.findByText(/From a search:.*Total DMG/)
   expect(from.textContent).toContain(list.targetLabel)
 
   click(equipName(1))
-  await screen.findByText(/Equipped build 1 on Anby/)
+  await screen.findByText(/Equipped the best result on Anby/)
   // A hidden tab keeps its last values, so look at the tile on Setup itself.
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   await waitFor(() => expect(equippedTotal()).toBe(best))
@@ -553,7 +549,7 @@ describe('hits with a Stunned enemy and without', () => {
     fireEvent.click(list.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(enemySwitch())
-    expect(screen.getByText(/applies to the first one/)).toBeTruthy()
+    expect(screen.queryByText(/applies to the first one/)).toBeNull()
     list = await openList('Edit hits')
     expect(stunned(list, 1).ariaChecked).toBe('false')
     expect(stunned(list, 2).ariaChecked).toBe('true')

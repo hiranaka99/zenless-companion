@@ -262,7 +262,7 @@ describe('Live Import', () => {
 
   it.each(['auto', 'mirror'] as const)(
     'dates the new discs of the first sync and of each update together: %s',
-    (choice) => {
+    async (choice) => {
       const { db } = setup()
       // Two match the stored discs, whatever their dates, and two are new.
       const first = snapshot(
@@ -274,7 +274,7 @@ describe('Live Import', () => {
       )
       const review = db.liveImport.preview(first, choice)
       if (typeof review === 'string') throw Error(review)
-      expect(db.liveImport.apply(first, review)).toBe('applied')
+      expect(await db.liveImport.apply(first, review)).toBe('applied')
       const synced = { ...kept, zzz_disc_2: 9, zzz_disc_3: 9 }
       expect(days(db)).toEqual(synced)
 

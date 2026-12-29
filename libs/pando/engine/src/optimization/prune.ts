@@ -11,7 +11,7 @@ import {
 } from '../node'
 import type { Monotonicity, Range } from '../util'
 import { assertUnreachable, customOps, isDebug } from '../util'
-import { computeNodeRanges, RangePlan, type TableScans } from './ranges'
+import { RangePlans } from './ranges'
 import { simplify } from './simplify'
 
 const { branching } = calculation
@@ -36,6 +36,19 @@ export type PruneCache<ID> = WeakMap<
     affine?: Map<string, Candidate<ID>[]>
   }
 >
+
+// Per shared slot, bound the number of distinct bonus projections.
+// The weak outer keys let an entire slot and its projections expire together.
+const projectionLimit = 8
+
+function cachedRanges<ID>(cache: PruneCache<ID>, slot: Candidate<ID>[]) {
+  let entry = cache.get(slot)
+  if (!entry) {
+    entry = { ranges: computeCndRanges(slot) }
+    cache.set(slot, entry)
+  }
+  return entry.ranges
+}
 
 type PruneResult<I extends OP, ID> = {
   nodes: NumNode<I>[]
@@ -99,19 +112,18 @@ export function prune<I extends OP, ID>(
   )
   const cache: PruneCache<ID> = reuse?.cache ?? new WeakMap()
   if (candidates.some((slot) => !slot.length)) return state.reject()
-  if (reuse?.originalRanges && !preserveArithmetic) {
-    // A formerly varying read may now be fixed. Apply the same per-slot
-    // multipliers as the unpruned group before folding that read to a scalar.
-    state.cndRanges = reuse.originalRanges
-    pruneBranches(state)
-    reaffine(state, !!reuse.keepKeys, reuse.cache)
+  if (reuse) {
+    const ranges =
+      reuse.ranges ?? candidates.map((slot) => cachedRanges(cache, slot))
+    if (reuse.originalRanges && !preserveArithmetic) {
+      // A formerly varying read may now be fixed. Choose branches using
+      // the original ranges but cache only the surviving slots' bounds.
+      state.cndRanges = reuse.originalRanges
+      pruneBranches(state)
+      state.cndRanges = ranges
+      reaffine(state, !!reuse.keepKeys, cache)
+    } else state.cndRanges = ranges
   }
-  if (reuse && state.candidates === candidates)
-    state.cndRanges =
-      reuse.ranges ??
-      candidates.map(
-        (slot) => cache.get(slot)?.ranges ?? computeCndRanges(slot)
-      )
   while (state.progress) {
     state.progress = false
     if (state.infeasible()) return state.reject()
@@ -144,7 +156,7 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     minimum: number[],
     candidates: Candidate<ID>[][],
     cat: string,
-    readonly tables: TableScans = new Map()
+    readonly plans = new RangePlans(cat)
   ) {
     this.#nodes = nodes
     this.minimum = minimum
@@ -195,12 +207,15 @@ export class State<I extends OP, ID> implements PruneResult<I, ID> {
     this.#nodeRanges = this.#monotonicities = undefined
   }
   get nodeRanges(): NodeRanges {
-    return (this.#nodeRanges ??= computeNodeRanges(
-      this.nodes,
-      this.cat,
-      this.cndRanges,
-      this.tables
-    ))
+    if (!this.#nodeRanges) {
+      const plan = this.plans.get(this.nodes)
+      plan.prepare(this.cndRanges)
+      const ranges: NodeRanges = new Map()
+      for (const [node, i] of plan.indices)
+        ranges.set(node, { min: plan.mins[i], max: plan.maxs[i] })
+      this.#nodeRanges = ranges
+    }
+    return this.#nodeRanges
   }
   get monotonicities(): Monotonicities {
     return (this.#monotonicities ??= getMonotonicities(
@@ -275,39 +290,41 @@ export function pruneRange<ID>(state: State<OP, ID>) {
     state.reject()
     return false
   }
-  const { nodeRanges, minimum: oldMin, cat } = state
-  const candidates = [...state.candidates]
-  const cndRanges = [...state.cndRanges]
+  const { nodeRanges, minimum: oldMin } = state
+  // Use the feasibility plan even if a satisfied filter is dropped below.
+  const plan = state.plans.get(state.nodes)
 
   const nodes: NumNode<OP>[] = []
   const minimum: number[] = []
-  const active: NumNode<OP>[] = []
+  const roots: number[] = []
   const limits: number[] = []
   state.nodes.forEach((n, i) => {
     if (i < oldMin.length) {
       if (oldMin[i] <= nodeRanges.get(n)!.min) {
         if (i !== 0) return
       } else {
-        active.push(n)
+        roots.push(plan.indices.get(n)!)
         limits.push(oldMin[i])
       }
       minimum.push(oldMin[i])
     }
     nodes.push(n)
   })
+  const allActive = roots.length === state.nodes.length
   if (minimum.length !== oldMin.length) {
     state.nodes = nodes
     state.minimum = minimum
   }
 
-  if (!active.length) return true
-  const plan = new RangePlan(active, cat, state.tables)
-  const roots = active.map((n) => plan.indices.get(n)!)
+  if (!roots.length) return true
+  const active = allActive ? undefined : plan.dependencies(roots)
+  const candidates = [...state.candidates]
+  const cndRanges = [...state.cndRanges]
 
   let progress = false
   for (const [i, cnds] of candidates.entries()) {
     if (cnds.length === 1) continue
-    plan.prepare(cndRanges, i)
+    plan.prepare(cndRanges, i, active)
     const newCnds = cnds.filter((c) => {
       plan.evaluate(c)
       for (let j = 0; j < roots.length; j++)
@@ -787,17 +804,22 @@ export function reaffine<ID>(
     JSON.stringify([...columns], (_, v) =>
       typeof v === 'number' && !Number.isFinite(v) ? String(v) : v
     )
-  state.candidates = candidates.map((cnds) => {
+  const ranges = cache && state.cndRanges
+  state.candidates = candidates.map((cnds, i) => {
     let projections: Map<string, Candidate<ID>[]> | undefined
-    if (cache && key && cnds.length > 1) {
+    if (cache && key) {
       let entry = cache.get(cnds)
       if (!entry) {
-        entry = { ranges: computeCndRanges(cnds) }
+        entry = { ranges: ranges![i] }
         cache.set(cnds, entry)
       }
       projections = entry.affine ??= new Map()
       const cached = projections.get(key)
-      if (cached) return cached
+      if (cached) {
+        projections.delete(key)
+        projections.set(key, cached)
+        return cached
+      }
     }
     const projected = cnds.map((c) => {
       const result = { id: c['id'] } as Candidate<ID>
@@ -809,16 +831,15 @@ export function reaffine<ID>(
       return result
     })
     if (projections && key) {
-      if (projections.size >= 8)
+      if (projections.size >= projectionLimit)
         projections.delete(projections.keys().next().value!)
       projections.set(key, projected)
     }
     return projected
   })
+  // Even singleton and top-N-sized slots bypassing dominance can repeat.
   if (cache)
-    state.cndRanges = state.candidates.map(
-      (slot) => cache.get(slot)?.ranges ?? computeCndRanges(slot)
-    )
+    state.cndRanges = state.candidates.map((slot) => cachedRanges(cache, slot))
   state.nodes = mapBottomUp(nodes, (n, o) => {
     const w = topWeights.get(o)
     return w ? weightNodes.get(w)! : n

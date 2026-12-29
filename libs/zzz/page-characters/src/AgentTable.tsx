@@ -1,7 +1,7 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
   allSkillKeys,
@@ -281,7 +281,7 @@ function WengineCell({ id }: { id: string | undefined }) {
       {wengine && (
         <span className="flex items-center gap-2">
           <img
-            src={wengineAsset(wengine.key, 'icon')}
+            src={wengineThumbnail(wengine.key)}
             alt=""
             loading="lazy"
             decoding="async"

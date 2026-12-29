@@ -3,18 +3,11 @@ import { publishHeight, scrollTopAnchorId } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@zenless-companion/zzz/kit/sheet'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { agentInAddress } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
 import { MenuIcon, SettingsIcon } from 'lucide-react'
-import { Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useMatch } from 'react-router-dom'
 import { pageOf, prefetchRoute } from './pages'
@@ -60,6 +53,9 @@ function useReplacesEntry() {
     (path === '/optimize' && shown && shown === lastUsed) || undefined
 }
 
+const MobileMenu = lazy(() =>
+  import('./MobileMenu.js').then(({ MobileMenu }) => ({ default: MobileMenu }))
+)
 const headerRef = publishHeight('--zo-header-h')
 
 export default function Header() {
@@ -72,7 +68,9 @@ export default function Header() {
 
 function HeaderContent() {
   const { t } = useTranslation(['ui', 'header'])
-  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  // Mount on first open, then let the sheet play its exit animation.
+  const [open, setOpen] = useState<boolean>()
   return (
     <header
       ref={headerRef}
@@ -87,6 +85,8 @@ function HeaderContent() {
         {/* No room just above lg, where the menu appears, and xl, where the search field does. */}
         <img
           src="./favicon.svg"
+          width={32}
+          height={32}
           alt=""
           className="size-8 lg:max-[69rem]:hidden xl:max-[84rem]:hidden"
         />
@@ -106,27 +106,31 @@ function HeaderContent() {
       <div className="ml-auto flex items-center gap-1">
         <SearchField />
         <SettingsLink className="hidden lg:inline-flex" />
-        <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-lg"
-              className="lg:hidden"
-              aria-label={t('header:menu')}
+        <Button
+          ref={trigger}
+          variant="ghost"
+          size="icon-lg"
+          className="lg:hidden"
+          aria-label={t('header:menu')}
+          aria-haspopup="dialog"
+          aria-expanded={!!open}
+          onClick={() => setOpen(true)}
+        >
+          <MenuIcon />
+        </Button>
+        {open !== undefined && (
+          <Suspense fallback={null}>
+            <MobileMenu
+              open={open}
+              onOpenChange={setOpen}
+              trigger={trigger}
+              title={t('header:menu')}
             >
-              <MenuIcon />
-            </Button>
-          </SheetTrigger>
-          <SheetContent aria-describedby={undefined} className="w-72">
-            <SheetHeader>
-              <SheetTitle>{t('header:menu')}</SheetTitle>
-            </SheetHeader>
-            <nav className="flex flex-col gap-1 px-3">
               <MenuLinks onNavigate={() => setOpen(false)} />
               <SettingsLink onNavigate={() => setOpen(false)} />
-            </nav>
-          </SheetContent>
-        </Sheet>
+            </MobileMenu>
+          </Suspense>
+        )}
       </div>
     </header>
   )

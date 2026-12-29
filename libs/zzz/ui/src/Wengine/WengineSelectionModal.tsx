@@ -1,6 +1,6 @@
 import { usePrev } from '@zenless-companion/common/ui'
 import { catTotal, objKeyMap } from '@zenless-companion/common/util'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type {
   SpecialtyKey,
   WengineKey,
@@ -267,7 +267,7 @@ const WengineResults = memo(function WengineResults({
                 <img
                   loading="lazy"
                   decoding="async"
-                  src={wengineAsset(key, 'icon')}
+                  src={wengineThumbnail(key)}
                   alt=""
                   width={64}
                   height={64}

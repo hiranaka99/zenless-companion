@@ -84,9 +84,10 @@ export default async function runExecutor({
           else console.warn('Cannot find file', source)
         }
 
-        // Store art by Agent, but let each route import only the kind it uses.
-        if (group === 'chars') (index[kind] ??= {})[key] = `../${key}/${kind}`
-        else (index[key] ??= {})[kind] = kind
+        // Multi-variant art stays beside its siblings on disk. Import only
+        // one variant at a time, without a module for each piece of gear.
+        if (group === 'bangboos') (index[key] ??= {})[kind] = kind
+        else (index[kind] ??= {})[key] = `../${key}/${kind}`
       }
     }
     return index

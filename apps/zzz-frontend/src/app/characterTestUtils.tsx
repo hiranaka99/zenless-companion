@@ -56,7 +56,7 @@ export const queryAgentLink = (name: string) =>
 
 /** The heading of an Agent's own page. */
 export const agentPage = (name: string) =>
-  screen.getByRole('heading', { level: 1, name })
+  screen.findByRole('heading', { level: 1, name })
 
 export async function backToRoster() {
   await act(async () => {

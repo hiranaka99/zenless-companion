@@ -76,8 +76,11 @@ it('ships only 2x thumbnails for 80px W-Engine row artwork', {
   )
 })
 
-it('keeps build machine paths out of the image manifest', async () => {
-  const output = await buildImages('gen/wengines/TheVault/index.ts')
+it('keeps build machine paths and editor art out of the icon manifest', {
+  timeout: 60000,
+}, async () => {
+  const output = await buildImages('gen/wengines/icon/index.ts')
+  expect(output.some((file) => file.fileName.includes('/big-'))).toBe(false)
   const manifest = output.find((file) =>
     file.fileName.endsWith('manifest.json')
   )
@@ -103,3 +106,16 @@ it('scales static rarity badges to twice the largest badge height without croppi
     })
   }
 })
+
+it.each(['frzyc.png', 'van.webp'])(
+  'ships the 40px team icon %s at 2x',
+  async (file) => {
+    const output = await buildImages(`../../page-home/src/teamIcons/${file}`)
+    const icon = output.find((file) => file.fileName.endsWith('.webp'))
+    if (icon?.type !== 'asset') throw new Error('Missing team icon')
+    expect(await sharp(icon.source).metadata()).toMatchObject({
+      format: 'webp',
+      height: 80,
+    })
+  }
+)

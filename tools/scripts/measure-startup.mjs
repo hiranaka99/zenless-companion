@@ -83,7 +83,7 @@ function report(label, files) {
   return { bytes, gzip }
 }
 // Follow only the route entry, not every dynamic import in that directory.
-// Home starts the deferred parser in parallel with the release request.
+// Scrolling to the notes starts the deferred parser and release request together.
 const routes = new Set()
 const pages = new Map()
 const validation = new Set()
@@ -116,29 +116,36 @@ if (process.argv.includes('--check')) {
     )
   checkModules(home, /\/zzz\/solver\//, 'Search reached startup')
   const html = output.find((file) => file.fileName === 'index.html').source
-  const font = output.find((file) =>
-    /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
-  )
-  assert(font, 'Missing Latin Libre Franklin variable font')
   const links = html.match(/<link\b[^>]+>/g)
-  const preload = links.find((link) => link.includes(font.fileName))
-  assert(
-    preload &&
-      ['rel="preload"', 'as="font"', 'type="font/woff2"', 'crossorigin'].every(
-        (attr) => preload.includes(attr)
-      ),
-    'Missing Latin Libre Franklin preload'
-  )
+  for (const name of ['libre-franklin-latin-wght', 'league-gothic-latin-400']) {
+    const font = output.find(
+      (file) =>
+        file.fileName.includes(`/${name}-normal-`) &&
+        file.fileName.endsWith('.woff2')
+    )
+    assert(font, `Missing ${name} font`)
+    const preload = links.find((link) => link.includes(font.fileName))
+    assert(
+      preload &&
+        [
+          'rel="preload"',
+          'as="font"',
+          'type="font/woff2"',
+          'crossorigin',
+        ].every((attr) => preload.includes(attr)),
+      `Missing ${name} preload`
+    )
+  }
   for (const origin of [
     'https://api.github.com',
     'https://act-webstatic.hoyoverse.com',
   ])
     assert(
-      links.some(
+      !links.some(
         (link) =>
           link.includes('rel="preconnect"') && link.includes(`href="${origin}"`)
       ),
-      `Missing preconnect to ${origin}`
+      `Unused preconnect to ${origin}`
     )
   assert(
     !output.some((file) => /\/trap-/.test(file.fileName)),
@@ -174,8 +181,23 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     home,
-    /\/zzz\/(?:stats\/src\/(?:recommendedDiscs|characterMeta)_gen\.json|db\/src\/Database\/(?:upload|squadImport|slotCopy|untouched|migrateZood|defaultOptConfig|DataManagers\/matchCopies)\.ts|schema\/src\/rejected\.ts)$/,
+    /\/zzz\/(?:stats\/src\/recommendedDiscs_gen\.json|db\/src\/Database\/(?:upload|squadImport|slotCopy|untouched|migrateZood|defaultOptConfig|DataManagers\/matchCopies)\.ts|schema\/src\/rejected\.ts)$/,
     'Settings upload, slot copy, or Optimize defaults reached startup'
+  )
+  checkModules(
+    startup,
+    /\/stats\/src\/characterMeta_gen\.json$/,
+    'Agent metadata reached the shell'
+  )
+  assert(
+    [...home].some((file) =>
+      chunks
+        .get(file)
+        .moduleIds.some((id) =>
+          normalizePath(id).endsWith('/page-home/src/Layer.tsx')
+        )
+    ),
+    'Home must render the hero without another import'
   )
   checkModules(home, /\/node_modules\/fflate\//, 'Eager backup codec')
   // Shared and manually grouped chunks may have no single facade. Check
@@ -193,6 +215,17 @@ if (process.argv.includes('--check')) {
   deferred('/db-ui/src/liveImport/client.ts')
   deferred('/db/src/Database/liveImport/reconciliation.ts')
   deferred('/common/util/src/lib/gzip.ts')
+  checkModules(
+    deferred('/src/app/SearchDialog.tsx'),
+    /\/assets\/src\/gen\/(?:wengines|discs)\/(?:[^/]+\/(?:big|icon|cd_[abs])\.png|(?:big|icon|cd_[abs])\/index\.ts)$/,
+    'Full-size W-Engine or disc case reached quick search'
+  )
+  checkModules(
+    routes,
+    /\/(AgentPage|SquadEditor|Endgame)\.tsx$/,
+    'Secondary view reached a route before opening it'
+  )
+  checkModules(home, /\/kit\/src\/sheet\.tsx$/, 'Mobile drawer reached Home')
   const editor = deferred('/formula-ui/src/char/RosterEditor.tsx')
   checkModules(
     editor,

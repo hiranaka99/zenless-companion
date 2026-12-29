@@ -1,6 +1,6 @@
 import { statValueString } from '@zenless-companion/common/util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   type DiscSetKey,
   type DiscSlotKey,
@@ -188,7 +188,7 @@ function WengineCredit({
       art={
         <WengineTooltip wengineKey={key} phase={phase}>
           <img
-            src={wengineAsset(key, 'icon')}
+            src={wengineThumbnail(key)}
             alt=""
             decoding="async"
             style={{ width: 48, height: 48 }}

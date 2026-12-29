@@ -38,7 +38,7 @@ export function DiscFace({
   const { t } = useTranslation('disc')
   const { slotKey, setKey, rarity, level, mainStatKey } = disc
   return (
-    <DiscSetTooltip setKey={setKey} sx={{ width: '100%' }}>
+    <DiscSetTooltip setKey={setKey} className="w-full">
       <GearFace
         art={{ src: discCase(setKey, rarity), alt: 'Disc Piece Image' }}
         level={level}

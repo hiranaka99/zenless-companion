@@ -17,7 +17,6 @@ import { SearchIcon, SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode, Ref } from 'react'
 import { useId, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { closeListFirst } from './closeListFirst'
 import { useBelow } from './useBelow'
 
 /** Where content starts below the app header and the page command bar. */
@@ -226,7 +225,6 @@ export function FilterDrawerButton({
         <SheetTrigger asChild>{button}</SheetTrigger>
         <SheetContent
           showCloseButton={false}
-          onEscapeKeyDown={closeListFirst}
           onOpenAutoFocus={focusPanel}
           aria-labelledby={titleId}
           aria-describedby={undefined}
@@ -248,7 +246,6 @@ export function FilterDrawerButton({
       <PopoverContent
         align="start"
         collisionPadding={16}
-        onEscapeKeyDown={closeListFirst}
         onOpenAutoFocus={focusPanel}
         aria-labelledby={titleId}
         className="flex max-h-(--radix-popover-content-available-height) w-[30rem] max-w-[calc(100vw-2rem)] flex-col p-0"

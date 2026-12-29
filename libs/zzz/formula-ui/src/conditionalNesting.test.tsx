@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ThemeProvider, Typography } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
 import type { Calculator } from '@zenless-companion/game-opt/engine'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
@@ -21,7 +20,6 @@ import { initialWengine } from '@zenless-companion/zzz/db'
 import { own } from '@zenless-companion/zzz/formula'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
-import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import {
   afterAll,
@@ -77,17 +75,15 @@ function Providers({
   children: ReactNode
 }) {
   return (
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calculator}>
-        <TagContext.Provider value={{ src: main, dst: main }}>
-          <SetConditionalContext.Provider value={vi.fn()}>
-            <ConditionalValuesContext.Provider value={[]}>
-              {children}
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
+    <CalcContext.Provider value={calculator}>
+      <TagContext.Provider value={{ src: main, dst: main }}>
+        <SetConditionalContext.Provider value={vi.fn()}>
+          <ConditionalValuesContext.Provider value={[]}>
+            {children}
+          </ConditionalValuesContext.Provider>
+        </SetConditionalContext.Provider>
+      </TagContext.Provider>
+    </CalcContext.Provider>
   )
 }
 
@@ -142,18 +138,18 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
               min: 0,
               max: 5,
             },
-            label: <Typography>Paragraph label</Typography>,
-            badge: <Typography>Paragraph badge</Typography>,
+            label: <p>Paragraph label</p>,
+            badge: <p>Paragraph badge</p>,
           }}
         />
         <FieldsDisplay
           fields={[
             {
-              title: <Typography>Text field title</Typography>,
-              fieldValue: <Typography>Text field value</Typography>,
+              title: <p>Text field title</p>,
+              fieldValue: <p>Text field value</p>,
             },
             {
-              title: <Typography>Tag field title</Typography>,
+              title: <p>Tag field title</p>,
               fieldRef: own.final.atk.tag,
             },
           ]}
@@ -174,12 +170,10 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
       true
     )
     try {
-      render(
-        <ThemeProvider theme={theme}>
-          <Translate ns="test_tooltip" key18="text" />
-        </ThemeProvider>
-      )
-      fireEvent.mouseOver(screen.getByText('Top Hat Companion'))
+      render(<Translate ns="test_tooltip" key18="text" />)
+      fireEvent.pointerMove(screen.getByText('Top Hat Companion'), {
+        pointerType: 'mouse',
+      })
       const tooltip = await screen.findByRole('tooltip')
       expect(issuesOf(tooltip, PARAGRAPH_NESTING_SELECTOR)).toEqual([])
     } finally {

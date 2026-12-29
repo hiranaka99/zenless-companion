@@ -1,3 +1,4 @@
+import { useMedia } from '@zenless-companion/common/react-util'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import {
   rarityDefIcon,
@@ -25,7 +26,6 @@ import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import { SlidersHorizontalIcon, XIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMedia } from '../util/useMedia'
 import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
 const useNarrow = () => useMedia('(max-width: 767.98px)')

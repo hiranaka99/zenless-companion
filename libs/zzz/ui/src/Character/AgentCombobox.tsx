@@ -243,7 +243,6 @@ export function AgentCombobox<Key extends string>({
               event.preventDefault()
           }}
           {...ownScroll}
-          // Above what is left of the MUI dialogs.
           className="z-[1500] max-h-[min(22rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) min-w-[min(18.75rem,calc(100vw-1.5rem))] overflow-y-auto p-1"
         >
           <div

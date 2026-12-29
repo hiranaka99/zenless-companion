@@ -81,7 +81,7 @@ export function WengineFace({
   const { mainKey, mainValue, subKey, subValue } = wengineStatValues(wengine)
   const name = t(`wengineNames_gen:${key}`)
   return (
-    <WengineTooltip wengineKey={key} phase={phase} sx={{ width: '100%' }}>
+    <WengineTooltip wengineKey={key} phase={phase} className="w-full">
       <GearFace
         art={{
           src: wengineAsset(key, 'icon'),

@@ -45,7 +45,6 @@ function MenuButton({
       <DropdownMenuContent
         align="start"
         {...(button.id && { 'aria-labelledby': button.id })}
-        // Above the dialogs that are still MUI
         className="z-[1500] max-w-[calc(100vw-2rem)]"
       >
         {children}

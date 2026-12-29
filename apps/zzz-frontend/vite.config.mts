@@ -169,12 +169,6 @@ export default defineConfig(({ mode }) => ({
               test: /node_modules[\\/](react-i18next|i18next[^\\/]*)[\\/]/,
             },
             {
-              name: 'vendor-mui',
-              test: /node_modules[\\/](@mui|@emotion)[\\/]/,
-              // Keep widgets used only by lazy pages out of startup.
-              tags: ['$initial'],
-            },
-            {
               // Without its own file, a package the shell uses lands in the
               // entry, which imports the shell. The shell then runs first and
               // reads `undefined` from the package.

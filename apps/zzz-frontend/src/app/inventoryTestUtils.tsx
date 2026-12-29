@@ -1,8 +1,6 @@
-import { ThemeProvider } from '@mui/material'
 import { act, screen } from '@testing-library/react'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { theme } from '@zenless-companion/zzz/theme'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import { createInstance } from 'i18next'
 import type { ReactNode } from 'react'
@@ -43,11 +41,9 @@ export function page(
 ) {
   return (
     <I18nextProvider i18n={translations}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <MemoryRouter>{children}</MemoryRouter>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
+        <MemoryRouter>{children}</MemoryRouter>
+      </DatabaseContext.Provider>
     </I18nextProvider>
   )
 }

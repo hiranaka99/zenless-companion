@@ -213,7 +213,6 @@
       "@zenless-companion/zzz/svgicons/element": [
         "./libs/zzz/svgicons/src/components/ElementIcon.tsx"
       ],
-      "@zenless-companion/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
       "@zenless-companion/zzz/ui/potential": [
         "./libs/zzz/ui/src/PotentialSelect.tsx"
       ],

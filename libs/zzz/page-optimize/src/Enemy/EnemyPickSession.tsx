@@ -118,13 +118,7 @@ export function EnemyPickSession({
           autoHideDuration={restored ? 6000 : null}
           // Above the editor, but below the list when it opens again.
           // Next to the settings, or above the search button on narrow windows.
-          sx={{
-            zIndex: 45,
-            '&&': { bottom: 88 },
-            '@media (min-width: 1024px)': {
-              '&&': { bottom: 24, left: 'calc(50% + 14.5rem)' },
-            },
-          }}
+          className="z-45 [--notice-bottom:88px] min-[1024px]:left-[calc(50%+14.5rem)] min-[1024px]:[--notice-bottom:24px]"
           severity="success"
           onClose={() => {
             setLast(undefined)

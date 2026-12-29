@@ -12,6 +12,7 @@
   --foreground: #eadfd8;
   --heading: #f5ece5;
   --card: #20171b;
+  --card-dark: #1a1316;
   --card-foreground: #eadfd8;
   --popover: #2a2025;
   --popover-foreground: #eadfd8;
@@ -59,6 +60,7 @@
   --color-foreground: var(--foreground);
   --color-heading: var(--heading);
   --color-card: var(--card);
+  --color-card-dark: var(--card-dark);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);

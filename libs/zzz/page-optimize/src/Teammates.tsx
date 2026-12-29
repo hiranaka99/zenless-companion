@@ -287,7 +287,7 @@ function ListingOnlyFieldList({ reads }: { reads: Read<Tag>[] }) {
   // Fallback when a buff is in team listing but has no matching sheet field row.
   if (!reads.length) return null
   return (
-    <FieldDisplayList sx={{ m: 0 }} bgt="light">
+    <FieldDisplayList>
       {reads.map((read, index) => (
         <TagFieldDisplay
           key={`${read.tag.sheet}:${read.tag.name}:${index}`}

@@ -184,6 +184,17 @@ it('introduces the import without Agents', () => {
   expect(screen.queryByRole('radio')).toBeNull()
 })
 
+it('opens Ko-fi separately without sending the referring page', () => {
+  stubPage()
+  render(home(threeAgents()))
+  const link = screen.getByRole('link', {
+    name: 'Buy Hiranaka a coffee on Ko-fi',
+  })
+  expect(link.getAttribute('href')).toBe('https://ko-fi.com/hiranaka')
+  expect(link.getAttribute('target')).toBe('_blank')
+  expect(link.getAttribute('rel')).toContain('noreferrer')
+})
+
 it('sums up the account and leaves out what it doesn’t know', () => {
   stubPage()
   const database = threeAgents()

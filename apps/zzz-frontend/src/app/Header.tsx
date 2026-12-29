@@ -4,9 +4,9 @@ import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { agentInAddress } from '@zenless-companion/zzz/util'
+import { agentInAddress, koFiUrl } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
-import { MenuIcon, SettingsIcon } from 'lucide-react'
+import { HeartIcon, MenuIcon, SettingsIcon } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useMatch } from 'react-router-dom'
@@ -108,6 +108,7 @@ function HeaderContent() {
       <div className="ml-auto flex items-center gap-1">
         <SearchField />
         <SettingsLink className="hidden lg:inline-flex" />
+        <SupportLink className="hidden lg:inline-flex" />
         <Button
           ref={trigger}
           variant="ghost"
@@ -143,6 +144,7 @@ function HeaderContent() {
             >
               <MenuLinks onNavigate={() => setOpen(false)} />
               <SettingsLink onNavigate={() => setOpen(false)} />
+              <SupportLink onNavigate={() => setOpen(false)} />
             </MobileMenu>
           </Suspense>
         )}
@@ -152,7 +154,34 @@ function HeaderContent() {
 }
 
 const linkStyle =
-  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[84rem]:px-2'
+  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[88rem]:px-1.5'
+
+function SupportLink({
+  className,
+  onNavigate,
+}: {
+  className?: string
+  onNavigate?: () => void
+}) {
+  const { t } = useTranslation('header')
+  return (
+    <a
+      href={koFiUrl}
+      target="_blank"
+      rel="noreferrer"
+      onClick={onNavigate}
+      title={t('support')}
+      className={cn(
+        linkStyle,
+        'lg:size-9 lg:justify-center lg:px-0 lg:text-muted-foreground lg:hover:text-primary',
+        className
+      )}
+    >
+      <HeartIcon className="size-4" aria-hidden />
+      <span className="lg:sr-only">{t('support')}</span>
+    </a>
+  )
+}
 
 function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation('header')

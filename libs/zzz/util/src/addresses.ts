@@ -3,6 +3,8 @@ import {
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
 
+export const koFiUrl = 'https://ko-fi.com/hiranaka'
+
 /** The Optimize page of an Agent, or without one, of the Agent used last. */
 export const optimizeAddress = (agent?: CharacterKey) =>
   agent ? `/optimize/${agent}` : '/optimize'

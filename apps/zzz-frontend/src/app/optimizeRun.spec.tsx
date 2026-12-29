@@ -230,9 +230,28 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   ])
   expect(first.textContent).toContain('The W-Engine and 2 discs change')
   const second = screen.getByRole('group', { name: 'Build 2' })
+  expect(first.textContent).toContain('Tied at displayed precision · 2 builds')
+  expect(
+    screen.getByRole('heading', { name: 'Tied with build 1' })
+  ).toBeTruthy()
+  expect(second.textContent).toContain('Build 2 vs build 1')
+  expect(
+    within(second)
+      .getAllByRole('img')
+      .map((piece) => piece.getAttribute('alt'))
+  ).toEqual([
+    'Demara Battery Mark II',
+    'Slot 1, Bloodwing Nocturne',
+    'Slot 2, Bloodwing Nocturne',
+    'Slot 5, Astral Voice',
+    'Slot 6, Astral Voice',
+  ])
+  expect(second.textContent).not.toContain('4× Astral Voice')
+  click(/^expand build 2$/i)
   expect(second.textContent).toContain('4× Astral Voice (slots 3, 4, 5, 6)')
   expect(second.textContent).toContain('Demara Battery Mark II')
-  expect(second.textContent).toContain('2 changes')
+  click(/^collapse build 2$/i)
+  expect(second.textContent).toContain('2 changes to equip')
   expect(second.textContent).toContain('DMG 12,345')
   expect(first.textContent).toContain('Tied at displayed precision')
   expect(second.textContent).toContain('Tied at displayed precision')
@@ -295,6 +314,46 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped|your gear/i)
 })
 
+it('shows missing gear and focuses its remedies before the filters when starting from Setup', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  await renderOptimize(database, false)
+  // Taps do not focus buttons on every browser.
+  click(/^optimize$/i)
+  const inventory = await screen.findByRole('link', {
+    name: 'W-Engine inventory',
+  })
+  const requirements = inventory.closest('[role="status"]')!
+  expect(document.activeElement).toBe(requirements)
+  const filters = screen.getByRole('region', { name: 'Search controls' })
+  expect(
+    requirements.compareDocumentPosition(filters) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+})
+
+it('moves focus from Optimize to the result, but never from another control', async () => {
+  const { buildIds: ids } = await openSearch(1)
+  const button = screen.getByRole('button', { name: 'Optimize' })
+  act(() => button.focus())
+  const Worker = await startSearch()
+  const finish = () =>
+    act(async () => Worker.mock.instances[0].report(30, [{ ids, value: 42 }]))
+  await finish()
+  const heading = screen.getByRole('heading', { name: 'Best build' })
+  expect(document.activeElement).toBe(heading.parentElement)
+  expect(document.activeElement?.querySelector('button')).toBe(
+    screen.getByRole('button', { name: 'Search details' })
+  )
+  expect(screen.getByRole('button', { name: 'Run again' })).toBe(button)
+  fireEvent.click(button)
+  await afterPaint()
+  const sets = screen.getByRole('button', { name: /^Sets / })
+  act(() => sets.focus())
+  await finish()
+  expect(document.activeElement).toBe(sets)
+})
+
 it('defers search controls until first visit and keeps a running search across Setup visits', async () => {
   const { database } = await openSearch(1, false)
   expect(screen.queryByRole('region', { name: 'Search controls' })).toBeNull()
@@ -343,9 +402,8 @@ it('ends a running search but keeps the open tab when the player switches Agents
   const { database } = await openSearch(1)
   database.chars.getOrCreate('Nicole')
   database.teams.getOrCreate('Nicole')
-  const Worker = stubWorker()
-  click(/^optimize$/i)
-  await vi.waitFor(() => expect(Worker).toHaveBeenCalled(), 10000)
+  const Worker = await startSearch()
+  vi.useRealTimers()
   const [worker] = Worker.mock.instances
   act(() => worker.report(30))
   expect(worker.terminate).not.toHaveBeenCalled()
@@ -362,9 +420,11 @@ it('starts from Setup with the keyboard, keeps focus and says why an edit stoppe
   const Worker = stubWorker()
   const start = screen.getByRole('button', { name: 'Optimize' })
   act(() => start.focus())
+  vi.useFakeTimers()
   fireEvent.keyDown(start, { key: 'Enter', ctrlKey: true })
   // The first visit imports the Optimize panel, which then runs the search
   await act(() => vi.dynamicImportSettled())
+  await afterPaint()
   await afterSheets(() => expect(Worker).toHaveBeenCalledOnce())
   expect(screen.getByRole('tab', { selected: true }).textContent).toMatch(
     /Optimize & Builds/
@@ -382,6 +442,7 @@ it('starts from Setup with the keyboard, keeps focus and says why an edit stoppe
     /stopped because the disc filters changed/
   )
   click(/^restart$/i)
+  await afterPaint()
   await vi.waitFor(() => expect(Worker).toHaveBeenCalledTimes(2))
   expect(screen.queryByRole('alert')).toBeNull()
   unmount()
@@ -492,11 +553,25 @@ it('stops a search early with its best builds and says that better ones may exis
     )
   )
   expect(screen.getByText('1 build found')).toBeTruthy()
+  expect(
+    screen.getByRole('heading', { name: 'Best found so far' })
+  ).toBeTruthy()
   expect(screen.getByText(/better builds may exist/)).toBeTruthy()
   await act(() => vi.dynamicImportSettled())
   // The search had no set conditional on, so the build may be underrated.
   const row = screen.getByRole('group', { name: 'Build 1' })
-  expect(row.textContent).toContain('4p conditionals were off')
+  const idleSet = within(row).getByRole('button', {
+    name: '4p conditionals were off',
+  })
+  expect(
+    idleSet.compareDocumentPosition(
+      within(row).getByRole('button', { name: equipName(1) })
+    ) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  fireEvent.click(idleSet)
+  expect(screen.getByRole('dialog', { name: 'Set conditionals' })).toBeTruthy()
+  fireEvent.keyDown(document, { key: 'Escape' })
+  await afterPaint()
   expect(row.textContent).toMatch(/CRIT Rate[\d.]+%CRIT DMG[\d.]+%ATK\d+/)
   act(() => {
     database.teams.setTargetSettings('Anby', { critMode: 'crit' })
@@ -526,6 +601,8 @@ it('marks results as from a previous search once the enemy’s DEF changes', asy
   fireEvent.blur(def)
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(screen.getByText(/previous search/i)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Previous results' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Optimize' })).toBeTruthy()
 })
 
 it('keeps results current after equipping one, and compares builds with a pinned one', async () => {
@@ -543,7 +620,7 @@ it('keeps results current after equipping one, and compares builds with a pinned
   expect(second.closest('[data-slot="build"]')?.textContent).toMatch(
     /-50(\.0)?% vs build 1/
   )
-  click(/^compare the other builds with build 2$/i)
+  click(/^use as baseline \(build 2\)$/i)
   click(/^collapse build 2$/i)
   expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()
   expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toMatch(
@@ -600,7 +677,7 @@ it('keeps previous builds and search settings after an execution failure until R
     Worker.mock.instances[0].report(15, [{ ids, value: 42 }])
   )
 
-  click(/^optimize$/i)
+  click(/^run again$/i)
   await afterPaint()
   expect(Worker.mock.instances).toHaveLength(1)
   const worker = Worker.mock.instances[0]

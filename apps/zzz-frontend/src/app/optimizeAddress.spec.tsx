@@ -240,6 +240,13 @@ it('adds a new Agent who is picked in the Agent choice', async () => {
   fireEvent.keyDown(await picker(), { key: 'Escape' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   fireEvent.click(screen.getByRole('button', { name: 'Choose Agent' }))
+  const choice = within(await picker())
+  expect(
+    await choice.findByRole('option', {
+      name: 'Anby',
+      description: /Add and optimize/,
+    })
+  ).toBeTruthy()
   await pick('Anby')
   await shows('Anby')
   expect(address()).toBe('/optimize/Anby')
@@ -249,6 +256,28 @@ it('adds a new Agent who is picked in the Agent choice', async () => {
   expect(lastUsed()).toBe('Billy')
   await travel(-2)
   expect(address()).toBe('/wengines')
+})
+
+it('explains which choices add to the roster without promising a search for a teammate', async () => {
+  save(['Anby', 'Billy'], 'Anby')
+  await open('/optimize/Anby')
+  await shows('Anby')
+  fireEvent.click(
+    openSetupRow('teammates').getByRole('button', {
+      name: 'Add First Teammate',
+    })
+  )
+  const options = within(await picker())
+  const owned = await options.findByRole('option', { name: 'Billy' })
+  expect(owned.textContent).not.toContain('Add to roster')
+  expect(
+    options.getByRole('option', {
+      name: 'Nicole',
+      description: /Add to roster/,
+    })
+  ).toBeTruthy()
+  expect(options.queryByText('Add and optimize')).toBeNull()
+  expect(storedAgents()).toEqual(['Anby', 'Billy'])
 })
 
 it('asks before it adds the Agent in the address', async () => {

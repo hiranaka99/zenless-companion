@@ -10,7 +10,11 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { focusSearchControls, searchButtonId } from './optimizeSections'
+import {
+  revealSearchFeedback,
+  searchButtonId,
+  searchRequirementsId,
+} from './optimizeSections'
 import type { SearchSnapshot } from './search'
 import { TargetChoiceContext } from './targetChoice'
 import { useSearch, useSearchState } from './useSearch'
@@ -33,9 +37,19 @@ export function SearchButton({
   const status = useSearchState((state) => state.status)
   const ready = useSearchState((state) => state.ready)
   const running = status === 'running'
+  const canRepeat = useSearchState(
+    ({ current, results }) => current && !!results?.count && !results.partial
+  )
+  const repeat = resultsShown && canRepeat
   const percent = useSearchState(progressPercent)
   // Otherwise starting shows the results, and with them what is missing.
   const disabled = !running && resultsShown && ready === false
+  const attempted = useRef(false)
+  function start() {
+    // On Setup, the results panel still has to load and check its inputs.
+    attempted.current = !resultsShown || ready === undefined
+    onStart()
+  }
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (
@@ -59,7 +73,7 @@ export function SearchButton({
       flushSync(() => focused.blur())
       focused.focus({ preventScroll: true })
     }
-    onStart()
+    start()
   })
   useEffect(() => {
     // Capture it before a focused button treats Enter as a click.
@@ -67,13 +81,16 @@ export function SearchButton({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [])
 
-  // Starting without everything it needs disables the button. The panel next to
-  // it says what is missing.
-  const buttonRef = useRef<HTMLButtonElement>(null)
+  // Follow an attempted search to its remedy, even on touch browsers that
+  // never focus a tapped button. Editing a filter should keep focus there.
   useLayoutEffect(() => {
-    if (disabled && document.activeElement === buttonRef.current)
-      focusSearchControls()
-  }, [disabled])
+    if (!resultsShown || ready === undefined) return
+    if (disabled && attempted.current) {
+      const requirements = document.getElementById(searchRequirementsId)
+      if (requirements) revealSearchFeedback(requirements, true)
+    }
+    attempted.current = false
+  }, [disabled, resultsShown, ready])
 
   const hintId = useId()
   return (
@@ -88,16 +105,23 @@ export function SearchButton({
         </div>
       )}
       <Button
-        ref={buttonRef}
         id={searchButtonId}
-        variant={running ? 'outline' : 'default'}
+        variant={running || repeat ? 'outline' : 'default'}
         aria-keyshortcuts="Control+Enter Meta+Enter"
         aria-describedby={running || disabled ? undefined : hintId}
         disabled={disabled}
-        onClick={running ? search.cancel : onStart}
+        onClick={running ? search.cancel : start}
         className="h-12 w-full font-semibold text-base"
       >
-        {t(running ? 'cancel' : status === 'failed' ? 'retry' : 'opt')}
+        {t(
+          running
+            ? 'cancel'
+            : status === 'failed'
+              ? 'retry'
+              : repeat
+                ? 'runAgain'
+                : 'opt'
+        )}
       </Button>
       <p
         id={hintId}

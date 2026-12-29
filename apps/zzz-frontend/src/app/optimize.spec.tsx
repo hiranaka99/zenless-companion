@@ -260,14 +260,17 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
     )
   const before = assignments()
   const first = screen.getByRole('button', {
-    name: 'Compare build 1',
+    name: 'Compare stats for build 1',
     expanded: false,
   })
   const second = screen.getByRole('button', { name: 'Expand build 2' })
   act(() => first.focus())
   fireEvent.click(first)
   expect(
-    screen.getByRole('button', { name: 'Compare build 1', expanded: true })
+    screen.getByRole('button', {
+      name: 'Compare stats for build 1',
+      expanded: true,
+    })
   ).toBe(first)
   expect(document.activeElement).toBe(first)
   const details = screen.getByRole('region', { name: 'Build 1 details' })
@@ -285,7 +288,10 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   fireEvent.click(first)
   expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
   expect(
-    screen.getByRole('button', { name: 'Compare build 1', expanded: false })
+    screen.getByRole('button', {
+      name: 'Compare stats for build 1',
+      expanded: false,
+    })
   ).toBe(first)
   expect(document.activeElement).toBe(first)
   expect(assignments()).toEqual(before)
@@ -314,7 +320,9 @@ it('shows only changed stats alongside equipment before the full calculation she
   database.teams.setTeammate('Remielle', null, 1)
   saveRemielleBuild(setup)
   await renderOptimize(database)
-  fireEvent.click(screen.getByRole('button', { name: 'Compare build 1' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Compare stats for build 1' })
+  )
   const details = within(
     screen.getByRole('region', { name: 'Build 1 details' })
   )
@@ -352,7 +360,9 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   second.database.teams.setTeammate('Remielle', null, 1)
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
-  fireEvent.click(screen.getByRole('button', { name: 'Compare build 1' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Compare stats for build 1' })
+  )
   const details = () =>
     within(screen.getByRole('region', { name: 'Build 1 details' }))
   const comparison = { name: 'Changed stats vs equipped' }

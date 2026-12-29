@@ -1,4 +1,11 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import {
   allDiscSlotKeys,
   allSpecialtyKeys,
@@ -8,6 +15,7 @@ import {
   initialWengine,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
+import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
@@ -22,7 +30,9 @@ import {
   settingText,
   setupAnby,
   targetTurboVolt,
+  testApp,
 } from './optimizeTestUtils'
+import { stubWide } from './stubPhone'
 import { watchGearCards } from './watchElements'
 
 vi.mock('react/jsx-dev-runtime', async (original) =>
@@ -30,6 +40,48 @@ vi.mock('react/jsx-dev-runtime', async (original) =>
 )
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('jumps from Setup to the active gear filters in the desktop column', async () => {
+  stubWide()
+  const { database, configId } = setupAnby({
+    allowRainbow: true,
+    levelLow: 0,
+    useEquipped: true,
+    slot4: ['atk_'],
+  })
+  const app = await testApp()
+  render(app(database, <PageOptimize />))
+  const controls = await screen.findByRole('region', {
+    name: 'Search controls',
+  })
+  const jump = screen.getByRole('button', { name: /Gear filters/ })
+  expect(jump.getAttribute('aria-controls')).toBe(controls.id)
+  expect(jump.title).toBe('Main stats · W-Engine')
+  expect(jump.textContent).toContain('2 active')
+  act(() => {
+    database.optConfigs.set(configId, { levelLow: 1 })
+  })
+  expect(jump.textContent).toContain('3 active')
+  expect(jump.title).toContain('Disc levels')
+  act(() => {
+    database.chars.getOrCreate('Billy')
+    database.charMeta.set('Billy', { keepGear: true })
+  })
+  expect(jump.textContent).toContain('4 active')
+  expect(jump.title).toContain('Protected gear')
+  const column = controls.closest('[data-opt-settings]')!
+  column.scrollTop = 90
+  controls.getBoundingClientRect = () => new DOMRect(0, 620, 400, 580)
+  column.getBoundingClientRect = () => new DOMRect(0, 60, 400, 700)
+  controls.scrollIntoView = vi.fn()
+  fireEvent.click(jump)
+  expect(document.activeElement).toBe(controls)
+  expect(column.scrollTop).toBe(650)
+  expect(controls.scrollIntoView).not.toHaveBeenCalled()
+  expect(
+    within(controls).getByRole('heading', { name: 'Gear filters' })
+  ).toBeTruthy()
+})
 
 it.each(['Sets', 'W-Engine'])(
   'moves focus into the editor of %s and restores it on Close and Escape',
@@ -474,7 +526,7 @@ it('keeps saved disc sets, and restores the ones a new Agent starts with', async
   await renderOptimize(database)
   const filters = () => database.optConfigs.get(configId)
   const restore = () =>
-    screen.queryByRole('button', { name: 'Restore all defaults' })
+    screen.queryByRole('button', { name: 'Reset gear filters' })
   expect(filters()?.setFilter2).toEqual(sets)
   expect(
     within(settingRow('Sets')).getByText('2p, 4 sets allowed')
@@ -704,7 +756,7 @@ it('resets W-Engine filters to the Agent’s defaults without turning W-Engine s
   expect(text()).toContain('Stun · Lv. 60')
 })
 
-it('restores the defaults of one setting, and of all', async () => {
+it('resets one editor or all gear filters and undoes only what changed', async () => {
   const { database, configId } = await openOptimize({
     ...defaultOptConfig('Anby'),
     allowRainbow: true,
@@ -722,18 +774,41 @@ it('restores the defaults of one setting, and of all', async () => {
   })
   expect(editor.queryByRole('button', { name: 'Restore defaults' })).toBeNull()
   await closeSetting()
-  const all = screen.getByRole('button', { name: 'Restore all defaults' })
+  const all = screen.getByRole('button', { name: 'Reset gear filters' })
   await act(async () => {
     all.focus()
     fireEvent.click(all)
   })
   expect(config()).toMatchObject({ allowRainbow, slot4, useEquipped })
   expect(
-    screen.queryByRole('button', { name: 'Restore all defaults' })
+    screen.queryByRole('button', { name: 'Reset gear filters' })
   ).toBeNull()
-  expect(document.activeElement).toBe(
-    screen.getByRole('region', { name: 'Search controls' })
-  )
+  const undo = screen.getByRole('button', { name: 'Undo gear filter reset' })
+  expect(document.activeElement).toBe(undo)
+  act(() => {
+    database.optConfigs.set(configId, { maxBuildsToShow: 10, optWengine: true })
+  })
+  fireEvent.click(undo)
+  expect(config()).toMatchObject({
+    allowRainbow,
+    slot4: ['atk_'],
+    useEquipped: true,
+    maxBuildsToShow: 10,
+    optWengine: true,
+  })
+  expect(document.activeElement).toBe(all)
+  fireEvent.click(all)
+  act(() => {
+    database.optConfigs.set(configId, { levelLow: 0 })
+  })
+  expect(
+    screen.queryByRole('button', { name: 'Undo gear filter reset' })
+  ).toBeNull()
+  expect(config()).toMatchObject({
+    levelLow: 0,
+    maxBuildsToShow: 10,
+    optWengine: true,
+  })
 })
 
 it('leaves W-Engine rules out of the row while W-Engines aren’t searched', async () => {

@@ -27,10 +27,12 @@ export function PinButton({
     <IconButton
       id={isPinned ? pinnedButtonId : undefined}
       label={t(isPinned ? 'unpinBuild' : 'pinBuild', { name })}
+      className="w-auto! px-2"
       aria-pressed={isPinned}
       onClick={() => onPin(isPinned ? undefined : pin)}
     >
       <PinIcon className={cn(isPinned && 'fill-current text-primary')} />
+      {t(isPinned ? 'clearBaseline' : 'baseline')}
     </IconButton>
   )
 }

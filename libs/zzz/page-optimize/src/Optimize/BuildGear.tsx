@@ -110,7 +110,7 @@ export function GearArt({
               {slot === 'wengine'
                 ? t('wengine')
                 : discs[slot]
-                  ? shortStat(discs[slot].mainStatKey)
+                  ? `${slot} · ${shortStat(discs[slot].mainStatKey)}`
                   : t('discSlot', { slot })}
             </p>
             <p className={cn(!swap && 'text-muted-foreground')}>
@@ -133,27 +133,66 @@ export function GearArt({
   )
 }
 
-/** The gear as a line of small pictures, for a list of builds. */
-export function GearCircles(pieces: BuildPieces) {
+/** A line of gear, optionally limited to the slots that differ from a baseline. */
+export function GearCircles({
+  changes,
+  ...pieces
+}: BuildPieces & {
+  changes?: { build: BuildGear; base: BuildGear }
+}) {
   const { t } = useTranslation('page_optimize')
   const { discs, wengine } = pieces
+  const shown = usePieces(pieces).filter(({ slot }) => {
+    if (!changes) return true
+    const { build, base } = changes
+    return slot === 'wengine'
+      ? build.wengineId !== base.wengineId
+      : build.discIds[slot] !== base.discIds[slot]
+  })
+  if (!shown.length) return <p>{t('unchangedSlots')}</p>
   return (
-    <ul aria-label={t('results.gear')} className="flex gap-1">
-      {usePieces(pieces).map(({ slot, name }) => {
+    <ul
+      aria-label={t('results.gear')}
+      className={cn('flex gap-1', changes && 'flex-wrap gap-x-3')}
+    >
+      {shown.map(({ slot, name }) => {
         const src =
           slot === 'wengine'
             ? wengine && wengineAsset(wengine.key, 'icon')
             : discs[slot] && discDefIcon(discs[slot].setKey)
         return (
-          <li key={slot} title={name} className="size-8.5 shrink">
+          <li
+            key={slot}
+            title={name}
+            className={cn(
+              'size-8.5 shrink',
+              changes && 'flex h-auto w-auto items-center gap-1 text-sm'
+            )}
+          >
+            {changes && slot !== 'wengine' && <strong>{slot}</strong>}
             {src ? (
-              <img src={src} alt={name} className="size-full object-contain" />
+              <img
+                src={src}
+                alt={name}
+                className={cn('size-full object-contain', changes && 'size-7')}
+              />
             ) : (
               <div
                 role="img"
                 aria-label={name}
-                className={cn(emptyStyle, 'size-full rounded-full')}
+                className={cn(
+                  emptyStyle,
+                  'size-full rounded-full',
+                  changes && 'size-7'
+                )}
               />
+            )}
+            {changes && (
+              <span className="text-muted-foreground">
+                {slot === 'wengine'
+                  ? name
+                  : discs[slot] && shortStat(discs[slot].mainStatKey)}
+              </span>
             )}
           </li>
         )

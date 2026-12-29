@@ -48,12 +48,11 @@ import {
 type AgentPickerProps = {
   open: boolean
   onClose: () => void
-  /** Null stands for nobody, which `none` offers. */
+  /** Null clears a teammate slot. */
   onSelect: (key: CharacterKey | null) => void
   current?: CharacterKey
-  none?: boolean
-  /** Leaves out an Agent. */
-  without?: CharacterKey
+  /** Picking a teammate excludes the lead and offers an empty slot. */
+  teammateOf?: CharacterKey
 }
 
 export function AgentPicker({ onSelect, ...props }: AgentPickerProps) {
@@ -98,12 +97,7 @@ const toggleSpecialty = handleMultiSelect([...allSpecialtyKeys])
 const toggleAttribute = handleMultiSelect([...allAttributeKeys])
 const sortKeys = Object.keys(characterSortMap) as CharacterSortKey[]
 
-function AgentList({
-  onSelect,
-  current,
-  none = false,
-  without,
-}: AgentPickerProps) {
+function AgentList({ onSelect, current, teammateOf }: AgentPickerProps) {
   const { t } = useTranslation(['page_optimize', 'page_characters', 'ui'])
   const { database } = useDatabaseContext()
   const search = useSearchQuery()
@@ -119,8 +113,8 @@ function AgentList({
     [filters, sortType, ascending]
   )
   const candidates = useMemo(
-    () => allCharacterKeys.filter((key) => key !== without),
-    [without]
+    () => allCharacterKeys.filter((key) => key !== teammateOf),
+    [teammateOf]
   )
   const shown = useDeferredValue(preferences)
   const { matches, charSpecialtyTotals, attributeTotals, names } =
@@ -144,7 +138,7 @@ function AgentList({
     })
     const owned = (key: CharacterKey) => !!database.chars.get(key)
     return [
-      ...(none && !search.terms.length
+      ...(teammateOf && !search.terms.length
         ? [{ id: 'none', items: [{ key: 'none', value: null }] }]
         : []),
       sectionOf('inRoster', matches.filter(owned)),
@@ -153,7 +147,7 @@ function AgentList({
         matches.filter((key) => !owned(key))
       ),
     ].filter(({ items }) => items.length)
-  }, [matches, none, search.terms, current, database, t])
+  }, [matches, teammateOf, search.terms, current, database, t])
 
   function clearAll() {
     setFilters(everything)
@@ -286,7 +280,12 @@ function AgentList({
           onChoose={choose}
         >
           {item ? (
-            <AgentOption id={id} agent={item} name={names[item]} />
+            <AgentOption
+              id={id}
+              agent={item}
+              name={names[item]}
+              teammate={!!teammateOf}
+            />
           ) : (
             <span className="flex items-center gap-3">
               <span className="grid size-12 place-items-center">
@@ -307,10 +306,12 @@ const AgentOption = memo(function AgentOption({
   id,
   agent,
   name,
+  teammate,
 }: {
   id: string
   agent: CharacterKey
   name: string
+  teammate: boolean
 }) {
   const { t } = useTranslation([
     'page_optimize',
@@ -329,22 +330,33 @@ const AgentOption = memo(function AgentOption({
         decoding="async"
         className="size-12 shrink-0 object-contain"
       />
-      <span className="min-w-0">
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
         <span id={`${id}-name`} className="block font-semibold text-base">
           {name}
         </span>
-        <span id={`${id}-about`} className="block text-muted-foreground">
-          {[
-            t('page_characters:filter.rankName', { rank: rarity }),
-            t(`sheet:attributes.${attribute}`),
-            t(`page_wengine:specialty.${specialty}`),
-            character &&
-              `${t('page_characters:charLevel', { level: character.level })}/${milestoneMaxLevel[character.promotion]}`,
-            character &&
-              t('page_characters:mindscape', { level: character.mindscape }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+        <span id={`${id}-about`} className="contents">
+          <span className="order-last basis-full text-muted-foreground">
+            {[
+              t('page_characters:filter.rankName', { rank: rarity }),
+              t(`sheet:attributes.${attribute}`),
+              t(`page_wengine:specialty.${specialty}`),
+              character &&
+                `${t('page_characters:charLevel', { level: character.level })}/${milestoneMaxLevel[character.promotion]}`,
+              character &&
+                t('page_characters:mindscape', { level: character.mindscape }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+          {!character && (
+            <span className="font-medium text-primary">
+              {t(
+                teammate
+                  ? 'agentPicker.addToRoster'
+                  : 'agentPicker.addAndOptimize'
+              )}
+            </span>
+          )}
         </span>
       </span>
     </span>

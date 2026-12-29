@@ -1,0 +1,76 @@
+import type { Locator } from '@playwright/test'
+import { expect, test } from './site.mjs'
+
+// A viewport assertion alone also passes for a heading behind a sticky bar.
+async function betweenBars(item: Locator, tabs: Locator, action: Locator) {
+  await expect(item).toBeVisible()
+  await expect
+    .poll(async () => {
+      const [content, top, bottom] = await Promise.all(
+        [item, tabs, action].map((element) => element.boundingBox())
+      )
+      return !!(
+        content &&
+        top &&
+        bottom &&
+        content.y >= top.y + top.height &&
+        content.y + content.height <= bottom.y
+      )
+    })
+    .toBe(true)
+}
+
+test('Phone search reveals the winner, comparison and Undo feedback between the sticky controls', async ({
+  site,
+}) => {
+  const { page } = site
+  await page.setViewportSize({ width: 390, height: 844 })
+  await site.open('Optimize')
+  const tabs = page.getByRole('tablist')
+  const run = page.getByRole('button', { name: 'Run again' })
+  await page.getByRole('button', { name: 'Optimize', exact: true }).click()
+  await expect(run).toBeVisible()
+  await betweenBars(
+    page.getByRole('heading', { name: 'Best build' }),
+    tabs,
+    run
+  )
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('button', { name: 'Search details' })
+  ).toBeFocused()
+
+  const compare = page.getByRole('button', {
+    name: 'Compare stats for build 1',
+  })
+  await compare.click()
+  await betweenBars(page.getByText('Changed stats vs equipped'), tabs, run)
+  await compare.click()
+  await page.getByRole('button', { name: /Equip .* of build 1/ }).click()
+  await page.getByRole('button', { name: /Undo build 1/ }).click()
+  await betweenBars(
+    page.getByRole('status').filter({ hasText: /Restored equipment/ }),
+    tabs,
+    run
+  )
+})
+
+test('Jumping to gear filters keeps the desktop result in place', async ({
+  site,
+}) => {
+  const { page } = site
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await site.open('Optimize')
+  await site.search()
+  const result = page.getByRole('heading', { name: 'Best build' })
+  const before = await result.boundingBox()
+  await page.getByRole('button', { name: /^Gear filters/ }).click()
+  await expect(
+    page.getByRole('region', { name: 'Search controls' })
+  ).toBeFocused()
+  // Scrolling can round a fractional pixel of the heading's top padding.
+  await expect(
+    page.getByRole('heading', { name: 'Gear filters' })
+  ).toBeInViewport({ ratio: 0.98 })
+  expect((await result.boundingBox())?.y).toBe(before?.y)
+})

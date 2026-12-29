@@ -503,7 +503,7 @@ it('marks results as previous, and stops a search, for what changes on Ellen’s
     expect(isPrevious(), `after ${name}`).toBe(false)
   }
   // Another choice says so, not what came along with it.
-  click('Optimize')
+  click('Run again')
   await change(() => teams.setTargetAgent(geared, undefined))
   expect(
     screen.getByText('Search stopped because another target was chosen.')
@@ -517,7 +517,7 @@ it('says that Ellen’s target is gone once she leaves the squad, and has it bac
   await renderOptimize(database)
   await search()
   const [saved] = database.generatedBuildList.values
-  click('Optimize')
+  click('Run again')
   await change(() => teams.setTeammate(geared, null, 0))
   expect(
     screen.getByText(
@@ -695,7 +695,7 @@ it('says whose hit a saved or pinned build was found for', async () => {
   expect(saved.textContent).toContain(
     `Ellen’s DMG ${groupedText(builds[0].value)}`
   )
-  click('Compare the other builds with For Ellen')
+  click('Use as baseline (For Ellen)')
   expect(
     screen.getByText(
       'Comparing with For Ellen. The search was for Ellen’s target.'
@@ -1067,7 +1067,7 @@ it('stops a search for another second stat, and leaves the own target without on
   const { optConfigs, teams } = database
   await renderOptimize(database)
   await search()
-  click('Optimize')
+  click('Run again')
   await change(() => optConfigs.set(configId, { secondStat: null }))
   expect(
     screen.getByText('Search stopped because the second stat changed.')
@@ -1100,7 +1100,7 @@ it('shows the second stat of saved and pinned builds as it is now', async () => 
     })
   )
   await waitFor(() => expect(group('Kept')).toContain(text))
-  click('Compare the other builds with Kept')
+  click('Use as baseline (Kept)')
   expect(group('Kept')).toContain(text)
   await pickSecondStat('Anomaly Proficiency', 'None')
   expect(group('Kept')).not.toContain('Anomaly Proficiency')

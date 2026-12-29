@@ -248,7 +248,13 @@ it('saves the equipped gear with empty slots, and shows it without a value if th
       wengineId,
     })
   // Nothing would change.
-  expect(score('Equipped gear')).toMatch(/Disc 3Equipped/)
+  const equipped = within(row('Equipped gear'))
+  expect(equipped.getByText('Empty: Disc 3')).toBeTruthy()
+  expect(
+    equipped
+      .getByRole('button', { name: 'Equipped Equipped gear' })
+      .getAttribute('aria-disabled')
+  ).toBe('true')
 })
 
 function setupCannon() {
@@ -298,11 +304,11 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
     expect(score(name)).not.toMatch(/% vs /)
   expect(score('Unable')).not.toMatch(/DMG/)
 
-  click('Compare the other builds with Weak')
+  click('Use as baseline (Weak)')
   await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.,]+% vs Weak/))
   expect(score('Strong')).toContain(`vs Weak (${weak.toLocaleString('en')})`)
   expect(score('Unable')).not.toMatch(/DMG|% vs /)
-  click('Compare the other builds with Unable')
+  click('Use as baseline (Unable)')
   await waitFor(() => expect(score('Strong')).not.toMatch(/% vs /))
   expect(damage('Weak')).toBe(weak)
 
@@ -339,7 +345,7 @@ it('shows key stats when a saved build enables a target, and marks builds that l
   }
 
   // Comparing with a build that can do the target flags builds that can't.
-  click('Compare the other builds with Weak')
+  click('Use as baseline (Weak)')
   await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.,]+% vs Weak/))
   for (const name of ['Unable', 'NoEngine']) {
     expect(score(name)).toContain('Target unavailable with this build')
@@ -363,7 +369,7 @@ it('shows key stats when a saved build enables a target, and marks builds that l
   expect(score('NoEngine')).toContain('Empty: W-Engine')
 
   // Pinning a build that can't do the target doesn't compare other builds with 0.
-  click('Compare the other builds with Unable')
+  click('Use as baseline (Unable)')
   await waitFor(() => expect(score('Strong')).not.toMatch(/% vs /))
   expect(score('Strong')).toMatch(/DMG [\d.,]+/)
   expect(score('Strong')).toMatch(/CRIT Rate/)
@@ -733,7 +739,7 @@ it('saves the gear that a result replaces, to equip again after leaving the page
   expect(list().queryByText(/last 5 .*Rename/)).toBeNull()
   click('About saved builds')
   expect(list().getByText(/last 5 .*Rename/)).toBeTruthy()
-  click(`Compare the other builds with ${before}`)
+  click(`Use as baseline (${before})`)
   expect(screen.getByText(`Comparing with ${before}.`)).toBeTruthy()
   click(equipName(before!))
   expect(wears(reopened)).toEqual({ discIds: worn, wengineId })

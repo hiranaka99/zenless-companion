@@ -24,7 +24,6 @@ import {
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
 import {
-  balancedChance,
   discActions,
   pendingDiscActions,
 } from '@zenless-companion/zzz/solver/disc-advice'
@@ -38,6 +37,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
 import { PinProvider } from './DiscPin'
+import { LockPreferences } from './LockPreferences'
 
 const filters = [
   'all',
@@ -88,6 +88,7 @@ export function Review({
       preview={children && isCharacterKey(preview) ? preview : undefined}
     >
       <ConnectionStatus />
+      <LockPreferences />
       <PinProvider farming={!!children}>
         <DiscReviewList farming={!!children} />
       </PinProvider>
@@ -165,10 +166,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="text-muted-foreground text-sm">
           {manual.length ? (
-            <>
-              <p>{t('advice.preliminary')}</p>
-              <p>{t('advice.balanced', { chance: balancedChance * 100 })}</p>
-            </>
+            <p>{t('advice.preliminary')}</p>
           ) : (
             !farming && (
               <Link

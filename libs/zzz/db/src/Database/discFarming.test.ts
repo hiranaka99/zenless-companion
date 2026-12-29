@@ -49,3 +49,55 @@ test('older uploads leave watches alone and merging appends new Agents once in f
   importFile(db, file(newDatabase()))
   expect(db.discFarming.get().manual).toEqual([])
 })
+
+test('strictness belongs to the database and survives backup and restore on its own', async () => {
+  const db = newDatabase()
+  const custom = { chance: 35, useful: 2, otherSets: true }
+  db.discFarming.set({ strictness: custom })
+  const reloaded = new ZzzDatabase(1, db.storage)
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  expect(other.discFarming.get().strictness).toBe('balanced')
+  importFile(other, file(reloaded))
+  expect(other.discFarming.get().strictness).toEqual(custom)
+  const empty = other.createStaging()
+  expect(await replaceWith(other, empty)).toBe(true)
+  const copy = await openCopy(empty, slotCopyHeader(2)!)
+  expect(copy?.discFarming.get().strictness).toEqual(custom)
+  expect(empty.discFarming.get().strictness).toBe('balanced')
+})
+
+test('older or invalid preferences leave local cutoffs intact and default to Balanced on a fresh slot', () => {
+  const db = newDatabase()
+  const custom = { chance: 100, useful: 0, otherSets: false }
+  for (const strictness of [
+    undefined,
+    'newer',
+    { ...custom, chance: 0 },
+    { ...custom, chance: 101 },
+    { ...custom, useful: 1.5 },
+    { ...custom, useful: 5 },
+    { ...custom, otherSets: 'yes' },
+  ]) {
+    const backup = upload({ discFarming: { manual: ['Billy'], strictness } })
+    const fresh = newDatabase()
+    importFile(fresh, backup)
+    expect(fresh.discFarming.get()).toMatchObject({
+      manual: ['Billy'],
+      strictness: 'balanced',
+    })
+    db.discFarming.set({ strictness: custom })
+    importFile(db, backup)
+    expect(db.discFarming.get().strictness).toEqual(custom)
+  }
+  importFile(
+    db,
+    upload({ discFarming: { manual: ['Ellen'], strictness: 'strict' } }),
+    { keep: true }
+  )
+  expect(db.discFarming.get()).toMatchObject({
+    manual: ['Billy', 'Ellen'],
+    strictness: custom,
+  })
+  importFile(db, upload({}, 'ZZZ-Fetcher'))
+  expect(db.discFarming.get().strictness).toEqual(custom)
+})

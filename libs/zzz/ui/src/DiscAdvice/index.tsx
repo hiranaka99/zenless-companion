@@ -3,7 +3,7 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import type { ICachedDisc, LockStrictness } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type DiscAdvice,
@@ -41,7 +41,7 @@ type Trials = Partial<Record<CharacterKey, SubstatAdvice>>
 const AdviceContext = createContext<{
   comparisons: Results
   trials: Trials
-  advise: (disc: ICachedDisc) => DiscAdvice
+  advise: (disc: ICachedDisc, preference?: LockStrictness) => DiscAdvice
 } | null>(null)
 const working: SubstatAdvice = {
   status: 'working',
@@ -62,7 +62,7 @@ export function DiscAdviceProvider({
   children: ReactNode
 }) {
   const { database } = useDatabaseContext()
-  const { manual } = useDataEntryBase(database.discFarming)
+  const { manual, strictness } = useDataEntryBase(database.discFarming)
   // An explicit game mark can change without altering a copy's stats.
   const { rows } = useDataEntryBase(database.discReviews)
   const [comparisons, setComparisons] = useState<Results>({})
@@ -110,7 +110,7 @@ export function DiscAdviceProvider({
       }
     )
   }
-  const advise = (disc: ICachedDisc) =>
+  const advise = (disc: ICachedDisc, preference = strictness) =>
     getDiscAdvice(
       disc,
       manual.map((agent) => ({
@@ -118,7 +118,8 @@ export function DiscAdviceProvider({
         agent,
         trial: trials[agent] ?? noDiscs,
       })),
-      database.discReviews.liveFlags(disc.id)?.lock
+      database.discReviews.liveFlags(disc.id)?.lock,
+      preference
     )
   return (
     <AdviceContext.Provider value={{ trials, advise, comparisons }}>

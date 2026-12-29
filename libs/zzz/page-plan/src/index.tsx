@@ -180,62 +180,75 @@ export default function PagePlan() {
           {t('add.button')}
         </Picker>
       </div>
-      {(creating || goals.length > 0 || archived.length > 0) && (
-        <Suspense fallback={<Skeleton className="mt-6 h-32" />}>
-          <ProjectionContext.Provider
-            value={{ views, stock, openStep, claims }}
-          >
-            <OptimizationGoals
-              goals={goals}
-              archived={archived}
-              creating={creating}
-              onClose={() => setCreating(undefined)}
-            />
-          </ProjectionContext.Provider>
-        </Suspense>
-      )}
-      {suggestions.length > 0 && (
-        <Suggestions
-          suggestions={suggestions}
-          onPlan={(agents) => {
-            add(agents)
-            focusAdd()
-          }}
-        />
-      )}
-      {views.length > 0 && goals.length > 0 && (
-        <div className="mt-8">
-          <SectionHeading>{t('levelGoals')}</SectionHeading>
-        </div>
-      )}
-      {views.length > 0 && (
-        <div
-          className={`${goals.length ? 'mt-2' : 'mt-6'} grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]`}
-        >
-          <ol aria-label={t('list')} className="border-b">
-            {views.map((view, index) => {
-              const { agent } = view.plan
-              return (
-                <PlanItem
-                  key={agent}
-                  view={view}
-                  index={index}
-                  count={views.length}
-                  hasStock={!!stock}
-                  open={openAgent === agent}
-                  onToggle={toggle}
-                  onMove={move}
-                  onRemove={focusAdd}
-                  onTrack={tracked.has(agent) ? undefined : setCreating}
+      <div
+        className={
+          views.length
+            ? 'grid grid-cols-1 items-start gap-x-14 lg:grid-cols-[minmax(0,1fr)_24rem]'
+            : undefined
+        }
+      >
+        <div>
+          {(creating || goals.length > 0 || archived.length > 0) && (
+            <Suspense fallback={<Skeleton className="mt-6 h-32" />}>
+              <ProjectionContext.Provider
+                value={{ views, stock, openStep, claims }}
+              >
+                <OptimizationGoals
+                  goals={goals}
+                  archived={archived}
+                  creating={creating}
+                  onClose={() => setCreating(undefined)}
                 />
-              )
-            })}
-          </ol>
-          <div>
+              </ProjectionContext.Provider>
+            </Suspense>
+          )}
+          {suggestions.length > 0 && (
+            <Suggestions
+              suggestions={suggestions}
+              onPlan={(agents) => {
+                add(agents)
+                focusAdd()
+              }}
+            />
+          )}
+          {views.length > 0 && (
+            <>
+              {goals.length > 0 && (
+                <SectionHeading className="mt-8">
+                  {t('levelGoals')}
+                </SectionHeading>
+              )}
+              <ol
+                aria-label={t('list')}
+                className={goals.length ? 'mt-2 border-b' : 'mt-6 border-b'}
+              >
+                {views.map((view, index) => {
+                  const { agent } = view.plan
+                  return (
+                    <PlanItem
+                      key={agent}
+                      view={view}
+                      index={index}
+                      count={views.length}
+                      hasStock={!!stock}
+                      open={openAgent === agent}
+                      onToggle={toggle}
+                      onMove={move}
+                      onRemove={focusAdd}
+                      onTrack={tracked.has(agent) ? undefined : setCreating}
+                    />
+                  )
+                })}
+              </ol>
+            </>
+          )}
+        </div>
+        {views.length > 0 && (
+          <div className="mt-6 max-lg:order-first">
             <Total materials={total} stock={stock} />
           </div>
-        </div>
-      )}
+        )}
+      </div>
       <p role="status" className="sr-only">
         {moved &&
           position !== -1 &&

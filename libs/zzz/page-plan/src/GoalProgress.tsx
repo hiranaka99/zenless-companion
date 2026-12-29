@@ -252,7 +252,9 @@ export function GoalProgress({
       </div>
       {value === undefined || !Number.isFinite(value) ? (
         <div
-          className={account ? 'col-span-full' : 'col-span-full lg:col-span-1'}
+          className={
+            account ? 'col-span-full' : 'col-span-full @4xl/goal:col-span-1'
+          }
         >
           <NeedsReview team={team} minimum={minimum} />
         </div>
@@ -260,7 +262,7 @@ export function GoalProgress({
         <div
           className={
             heading
-              ? `col-span-full flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm tabular-nums ${account ? '' : 'lg:col-span-1'}`
+              ? `col-span-full flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm tabular-nums ${account ? '' : '@4xl/goal:col-span-1'}`
               : 'flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums'
           }
         >

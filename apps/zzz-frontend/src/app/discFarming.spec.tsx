@@ -146,7 +146,7 @@ it('opens an owned Agent’s watched profile directly from their page without re
 // ZZZ 3.4 · FairyRecommend in character/{1081,1181,1191,1601}.json
 // https://github.com/genshin-optimizer/zzz-hakushin-data/tree/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character
 // Routine Cleanup stage IDs and drops are cited in discLocations.ts.
-it('filters both sets of a stage on a phone without an import and resets the guide', () => {
+it('filters both sets of a stage on a phone without an import and resets the guide', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Ellen', 'Grace', 'Billy'] })
   const { router } = renderPage(db, {
@@ -154,6 +154,7 @@ it('filters both sets of a stage on a phone without an import and resets the gui
     element: <PageDiscs />,
     width: 320,
   })
+  await screen.findByRole('combobox', { name: 'Stage' })
   const choose = (name: string, option: string) => {
     const field = screen.getByRole('combobox', { name })
     const { value } = within(field).getByRole<HTMLOptionElement>('option', {
@@ -191,13 +192,14 @@ it('filters both sets of a stage on a phone without an import and resets the gui
   expect(db.chars.size).toBe(0)
 })
 
-it('separates unverified sets from stage matches and keeps the guide when the version changes', () => {
+it('separates unverified sets from stage matches and keeps the guide when the version changes', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Sunbringer', 'Ellen'] })
   renderPage(db, {
     route: '/discs?view=farming&stage=12251006&slot=4',
     element: <PageDiscs />,
   })
+  await screen.findByRole('region', { name: 'Stage unavailable' })
   const unknown = () =>
     within(screen.getByRole('region', { name: 'Stage unavailable' }))
   expect(
@@ -240,7 +242,7 @@ it('shows only rolls that help the equipped build and updates when the Target or
     route: '/discs?view=farming&slot=4',
     element: <PageDiscs />,
   })
-  const ellen = within(screen.getByRole('region', { name: 'Ellen' }))
+  const ellen = within(await screen.findByRole('region', { name: 'Ellen' }))
   expect(screen.getByRole('region', { name: 'Billy' }).textContent).toContain(
     'Equip a disc to compare substats.'
   )
@@ -269,7 +271,7 @@ it('distinguishes a recommended Target from an unavailable saved one', async () 
     route: '/discs?view=farming&stage=12251006',
     element: <PageDiscs />,
   })
-  const guide = within(screen.getByRole('region', { name: 'Ellen' }))
+  const guide = within(await screen.findByRole('region', { name: 'Ellen' }))
   expect(
     await guide.findByText(/One extra S-Rank roll.*recommended Target/)
   ).toBeTruthy()

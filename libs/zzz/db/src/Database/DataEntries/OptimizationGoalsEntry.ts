@@ -126,17 +126,16 @@ export class OptimizationGoalsEntry extends DataEntry<
     if (!row) return
     const { agent, minimum } = row
     const owner = row.team.teammates[0].characterKey
-    const team = this.database.teams.validate(row.team, owner)
+    const team = this.database.teams.validateGoal(row.team, owner)
     const rules = this.database.optConfigs.validate(row.filters)
     if (
       !team ||
       !rules ||
       team.teammates.length !== row.team.teammates.length ||
       !team.teammates.some((member) => member.characterKey === agent) ||
-      team.frames.length !== row.team.frames.length
+      !sameData(team.frames, row.team.frames)
     )
       return
-    team.frames = row.team.frames
     if (getTeamTarget(team).hits.length !== team.frames.length) return
     const { generatedBuildListId, ...filters } = rules
     const history = readGoalHistory(row.history)

@@ -26,6 +26,21 @@ test('a stat is a single target, and invalid frames never replace it with a part
     [hit, { ...hit, multiplier: 0 }],
     [hit, { ...hit, ref: undefined }],
     [hit, { ...hit, stunned: 'false' }],
+    [{ ...hit, stunned: true }],
+    [
+      {
+        ...hit,
+        conditionals: [
+          {
+            sheet: 'enemy',
+            src: 'unknown',
+            dst: null,
+            condKey: 'isStunned',
+            condValue: 1,
+          },
+        ],
+      },
+    ],
     [{ ...hit, critMode: 'future' }],
     [{ ...hit, ref: { ...hit.ref, attribute: 'future' } }],
     Array(11).fill(hit),

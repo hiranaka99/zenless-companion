@@ -26,8 +26,9 @@ export function goalSetup(
     frames,
   } = team
   const { generatedBuildListId, ...filters } =
-    database.optConfigs.get(own.teammates[0].optConfigId) ??
-    defaultOptConfig(agent)
+    database.optConfigs.validate(
+      database.optConfigs.get(own.teammates[0].optConfigId)
+    ) ?? defaultOptConfig(agent)
   return {
     agent,
     filters,

@@ -40,7 +40,10 @@ it('resolves Recommended and compares an Optimize experiment before replacing th
   click('Save goal')
   expect(screen.getByRole('button', { name: /^Recommended / })).toBeTruthy()
   click('Track in Plan')
-  expect(await screen.findByText('The setup is unchanged.')).toBeTruthy()
+  expect(
+    (await screen.findByText(/The setup is unchanged|Changed settings/))
+      .textContent
+  ).toBe('The setup is unchanged.')
   click('Cancel')
   act(() => {
     targetTurboVolt(database)

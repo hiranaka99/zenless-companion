@@ -416,6 +416,11 @@ export class TeamDataManager extends DataManager<
     return this.read(obj, key, (id) => !!this.database.optConfigs.get(id))?.team
   }
 
+  /** Validate all settings without dropping hits missing from today's catalog. */
+  validateGoal(obj: unknown, key: CharacterKey) {
+    return this.read(obj, key, () => false, parseFormulaRef)?.team
+  }
+
   /** Reads a squad from a file. Its settings are those of the file. */
   readUpload(
     row: unknown,
@@ -428,7 +433,10 @@ export class TeamDataManager extends DataManager<
   private read(
     obj: unknown,
     key: CharacterKey,
-    hasConfig: (id: string) => boolean
+    hasConfig: (id: string) => boolean,
+    resolveRef: (ref: unknown) => FormulaRef | undefined = (ref) =>
+      this.database.validateFormulaRef(ref) ??
+      parseCombinedAbloomTarget(ref, key)
   ): TeamUpload | undefined {
     const result = teamSchema.safeParse(obj)
     if (!result.success) return undefined
@@ -446,7 +454,9 @@ export class TeamDataManager extends DataManager<
     const parsed = this.validateTeammates(rawTeammates, key, hasConfig)
     if (!parsed) return undefined
 
-    const valid = rawFrames.map((frame) => this.validateOptFrame(frame, key))
+    const valid = rawFrames.map((frame) =>
+      this.validateOptFrame(frame, key, resolveRef)
+    )
     // The first entry isn't always the first hit, which brings its own state.
     const frames = withStunnedStates(valid, stunnedStates(valid, key), key)
     const extra = unknownTeamFields(obj)
@@ -496,13 +506,12 @@ export class TeamDataManager extends DataManager<
 
   private validateOptFrame(
     raw: ParsedOptFrame,
-    teamKey: CharacterKey
+    teamKey: CharacterKey,
+    resolveRef: (ref: unknown) => FormulaRef | undefined
   ): OptFrame {
     const { ref, stunned } = raw
     return {
-      ref:
-        this.database.validateFormulaRef(ref) ??
-        parseCombinedAbloomTarget(ref, teamKey),
+      ref: resolveRef(ref),
       multiplier: raw.multiplier,
       critMode: raw.critMode,
       bonusStats: raw.bonusStats,

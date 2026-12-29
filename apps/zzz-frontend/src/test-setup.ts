@@ -5,6 +5,12 @@ import { afterAll, afterEach, vi } from 'vitest'
 // Testing Library's automatic hooks register only on the first import in a
 // shared worker. Each file needs cleanup and React's act environment.
 if (typeof window !== 'undefined') {
+  // jsdom shares one interval between focus updates and animation frames.
+  // Restoring real timers after a focus change can leave that interval pointing
+  // at a discarded fake clock, stalling every later Search in this worker.
+  window.requestAnimationFrame = (callback) =>
+    window.setTimeout(() => callback(performance.now()), 16)
+  window.cancelAnimationFrame = (handle) => window.clearTimeout(handle)
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   afterEach(cleanup)
   afterAll(() => {

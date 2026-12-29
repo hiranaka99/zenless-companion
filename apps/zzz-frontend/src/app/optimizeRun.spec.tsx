@@ -740,11 +740,7 @@ it('shows the details of a search that ruled out every build', async () => {
     })
   })
   vi.stubGlobal('Worker', SolverWorker)
-  // jsdom can lose its own animation frames after a test with fake timers.
-  vi.useFakeTimers()
   click(/^optimize$/i)
-  await afterPaint()
-  vi.useRealTimers()
   await screen.findByText('0 builds found')
   expect(screen.queryByRole('progressbar')).toBeNull()
   const details = screen.getByRole('button', {

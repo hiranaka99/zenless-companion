@@ -7,6 +7,42 @@ import { expect, it } from 'vitest'
 import { addDisc } from './gearTestUtils'
 import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
 
+it('keeps the linked copy visible when the upgrade step has keyboard focus', async () => {
+  const app = await testApp()
+  const { database } = setupAnby({ allowRainbow: true })
+  database.enableFormulaValidation(validation)
+  targetTurboVolt(database)
+  database.chars.set('Anby', { basic: 1 })
+  database.plans.put({
+    ...database.chars.get('Anby')!,
+    agent: 'Anby',
+    basic: 2,
+  })
+  // More than one page of identical candidates. Only the ID distinguishes them.
+  const copies = Array.from({ length: 21 }, () => addDisc(database, '2'))
+  const id = copies.at(-1)!
+  database.optimizationGoals.put({
+    ...hitGoalSetup(
+      database,
+      'Anby',
+      database.teams.get('Anby')!.frames[0].ref
+    ),
+    minimum: 1e9,
+  })
+  render(
+    app(
+      database,
+      <PagePlan />,
+      `/plan?goal=Anby&gear=disc&copy=${id}&planned=1&step=basic`
+    )
+  )
+  const results = await screen.findByRole('list', { name: 'Unfinished discs' })
+  expect(results.firstElementChild?.textContent).toContain(`Copy ${id} ·`)
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: /Basic Attack 1 → 2/ })
+  )
+})
+
 it('shows a single finished value when every remaining roll gives the same hit, then follows the real level', async () => {
   const app = await testApp()
   const { database } = setupAnby({ allowRainbow: true })

@@ -29,10 +29,12 @@ export function GoalDiscUpgrades({
   goal,
   projected,
   copy,
+  focusCopy,
 }: {
   goal: OptimizationGoal
   projected: boolean
   copy: string | null
+  focusCopy: boolean
 }) {
   const { t } = useTranslation(['page_plan', 'upgrades'])
   const { state, search, cancel } = useDiscBuilds(goal, true, projected)
@@ -107,7 +109,10 @@ export function GoalDiscUpgrades({
             upgrade={single}
             unit={unit}
             details={
-              <Copies upgrade={single} linked={single.disc.id === copy} />
+              <Copies
+                upgrade={single}
+                focus={focusCopy && single.disc.id === copy}
+              />
             }
             target={<TargetMetric target={target} />}
             numbers={
@@ -208,19 +213,19 @@ function Companions({
 
 function Copies({
   upgrade: { disc, equipped },
-  linked,
+  focus,
 }: {
   upgrade: GoalUpgrade
-  linked: boolean
+  focus: boolean
 }) {
   const { t } = useTranslation(['page_plan', 'discNames_gen'])
   const ref = useRef<HTMLParagraphElement>(null)
   useEffect(() => {
-    if (linked) ref.current?.focus()
-  }, [linked])
+    if (focus) ref.current?.focus()
+  }, [focus])
   return (
     <>
-      <p ref={ref} tabIndex={linked ? -1 : undefined}>
+      <p ref={ref} tabIndex={focus ? -1 : undefined}>
         {t(disc.location ? 'goalDiscs.copy' : 'goalDiscs.free', {
           id: disc.id,
         })}

@@ -124,6 +124,19 @@
     "match": "The set and main stat fit the in-game guide for this slot.",
     "setup": "Set up {{name}}"
   },
+  "queue": {
+    "title": "Drive Disc decisions",
+    "possible": "A better roll is possible at maximum level.",
+    "locks_one": "{{count}} to lock",
+    "locks_other": "{{count}} to lock",
+    "leveling_one": "{{count}} leveling decision",
+    "leveling_other": "{{count}} leveling decisions",
+    "assess_one": "{{count}} to assess",
+    "assess_other": "{{count}} to assess",
+    "back": "Show all decisions",
+    "stale": "This copy is no longer available. Showing the current review queue.",
+    "farming": "Open Farming"
+  },
   "review": {
     "title": "Review",
     "connection": {
@@ -150,6 +163,9 @@
     "filter": "Show discs",
     "all": "All decisions",
     "pending": "Needs review",
+    "locks": "Pending locks",
+    "leveling": "Leveling decisions",
+    "assess": "To assess",
     "selected": "Selected",
     "new": "New",
     "upgraded": "Upgraded",

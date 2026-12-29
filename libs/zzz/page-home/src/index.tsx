@@ -8,7 +8,15 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { memo, type ReactNode, useEffect, useMemo, useState } from 'react'
+import {
+  lazy,
+  memo,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import charNames_gen from '../../dm-localization/assets/locales/en/charNames_gen.json'
@@ -45,11 +53,35 @@ function FirstScreen({ children }: { children: ReactNode }) {
   )
 }
 
+const DiscDecisions = lazy(() =>
+  import('./DiscDecisions.js').then(({ DiscDecisions }) => ({
+    default: DiscDecisions,
+  }))
+)
+
+function PendingDiscs() {
+  const { database } = useDatabaseContext()
+  useEffect(() => database.discReviews.watch(), [database])
+  const pending = useDataEntryBase(database.discReviews, ({ rows }) =>
+    rows.some((row) => !row.decision)
+  )
+  const watching = useDataEntryBase(
+    database.discFarming,
+    ({ manual }) => !!manual.length
+  )
+  return pending && watching ? (
+    <Suspense fallback={null}>
+      <DiscDecisions key={database.dbIndex} />
+    </Suspense>
+  ) : null
+}
+
 function Hero({ text, children }: { text: ReactNode; children: ReactNode }) {
   return (
     <div className="relative isolate flex-1 overflow-hidden lg:min-h-[36rem]">
       <div className="relative z-10 px-4 pt-8 pb-10 md:px-8 lg:w-[42%] lg:pt-16">
         {text}
+        <PendingDiscs />
       </div>
       {children}
     </div>

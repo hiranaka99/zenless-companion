@@ -98,6 +98,15 @@ function analysisStore<T>(
   function inputs() {
     const goal = active()
     if (!goal) return
+    const plans = includePlan ? db.plans.get().plans : undefined
+    const plan = plans?.find((row) => row.agent === agent)
+    // planWengines reserves worn copies, then assigns others in plan order.
+    const engine = plan?.wengine?.key
+    const competing =
+      engine &&
+      plans
+        ?.filter((row) => row.wengine?.key === engine)
+        .map((row) => row.agent)
     // History and list order aren't calculation inputs.
     return JSON.stringify([
       formulaVersion,
@@ -108,7 +117,8 @@ function analysisStore<T>(
       teamCharacterKeys(goal.team).map((key) => db.chars.get(key)),
       db.chars.keys.filter((key) => db.charMeta.get(key).keepGear),
       inventoryRevision(db),
-      includePlan && db.plans.get().plans.find((plan) => plan.agent === agent),
+      plan,
+      competing,
     ])
   }
   const stale: State<T> = { status: 'stale' }

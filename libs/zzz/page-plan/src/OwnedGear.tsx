@@ -1,20 +1,9 @@
 import {
-  getMainCharacterKey,
-  getTeamTarget,
-  isEnemyStunned,
   type OptimizationGoal,
   planBuildEquip,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
-import {
-  presetRows,
-  resolveOptTarget,
-  targetMetricKey,
-  targetUnit,
-  targetValue,
-  useZzzCalcContext,
-} from '@zenless-companion/zzz/formula-ui'
-import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { targetValue } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   BlockingLimits,
@@ -26,9 +15,11 @@ import {
 } from '@zenless-companion/zzz/page-optimize/goal-search'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useGoalTarget } from './GoalProgress'
+import { useGoalMetric } from './useGoalMetric'
 import { useOwnedBuilds } from './useOwnedBuilds'
 
 type Props = { goal: OptimizationGoal; account: boolean }
@@ -47,51 +38,23 @@ export function OwnedGear(props: Props) {
 }
 
 function OwnedSearch({ goal, account }: Props) {
-  const { t, i18n } = useTranslation([
-    'page_plan',
-    'charNames_gen',
-    'page_optimize',
-  ])
+  const { t } = useTranslation(['page_plan', 'charNames_gen'])
   const { team, agent, minimum } = goal
-  const calc = useZzzCalcContext()!
-  const target = useMemo(() => {
-    const owner = getMainCharacterKey(team)
-    const { hits, settings } = getTeamTarget(team)
-    if (!hits.length || hits.length !== team.frames.length) return
-    return resolveOptTarget(
-      owner,
-      hits,
-      isEnemyStunned(settings.conditionals, owner),
-      presetRows(owner, calc)
-    )
-  }, [calc, team])
-  const equipped = target?.hits.every((hit) => hit.available)
-    ? targetValue(calc, target.agent, target)
-    : undefined
+  const { target, calc } = useGoalTarget(team)
+  const { amount: format } = useGoalMetric(team)
+  const equipped =
+    !target.recommended &&
+    target.hits.length === team.frames.length &&
+    target.hits.every((hit) => hit.available)
+      ? targetValue(calc, target.agent, target)
+      : undefined
   const needed =
     equipped !== undefined && Number.isFinite(equipped) && equipped < minimum
   const { state, search, cancel, isCurrent } = useOwnedBuilds(goal, needed)
-  if (!target || !state) return null
+  if (!state) return null
   const build = state.result?.builds[0]
   const gap = state.result?.gap
   const ready = gap === 0
-  const unit = targetUnit(target)
-  const metric =
-    target.ref?.sheet === 'stat'
-      ? ''
-      : t([
-          `page_optimize:${targetMetricKey(target)}`,
-          'page_optimize:unknownMetric',
-        ])
-  const format = (value: number) => {
-    const number = getNumberFormat(i18n.language, {
-      style: unit === '%' ? 'percent' : 'decimal',
-      ...(value > 0 && value < 0.01
-        ? { maximumSignificantDigits: 3 }
-        : { maximumFractionDigits: 2 }),
-    }).format(value)
-    return [number, metric].filter(Boolean).join(' ')
-  }
   const running =
     state.status === 'running' ||
     state.status === 'queued' ||
@@ -128,7 +91,7 @@ function OwnedSearch({ goal, account }: Props) {
           )}
           {state.status === 'done' &&
             !build &&
-            (state.result?.limits ? (
+            (state.result.limits ? (
               <BlockingLimits limits={state.result.limits} />
             ) : (
               t('ownedGear.none')

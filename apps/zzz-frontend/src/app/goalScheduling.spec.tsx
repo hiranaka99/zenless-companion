@@ -108,7 +108,15 @@ it('updates equipped progress immediately and refreshes once after a Live Import
   expect(screen.getByText(/Best owned/)).toBeTruthy()
   act(() => {
     database.charMeta.set('Anby', { description: 'Unrelated note' })
+    // Restore the same comparison without its history. Recording the new
+    // observation must also leave the completed advice alone.
+    const goals = database.optimizationGoals
+    goals.receive(
+      { goals: [{ ...goals.get().goals[0], history: undefined }] },
+      false
+    )
   })
+  expect(screen.getByText(/Best owned/)).toBeTruthy()
   await advance(1000)
   expect(replies).toHaveLength(2)
   expect(screen.getByRole('button', { name: 'Refresh advice' })).toBeTruthy()

@@ -1,5 +1,8 @@
 {
   "addNew": "Add Agent",
+  "farm": "Farm for an Agent",
+  "farmFor": "Farm discs for {{name}}",
+  "farmDiscs": "Farm discs",
   "catalog": {
     "owned": "Owned",
     "agents_one": "Agent",

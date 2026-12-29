@@ -14,6 +14,7 @@ import {
 } from '@zenless-companion/zzz/ui/disc-editor'
 import { GearHeading } from '@zenless-companion/zzz/ui/inventory-grid'
 import {
+  Activity,
   lazy,
   Suspense,
   useCallback,
@@ -22,6 +23,8 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Farming } from './Farming'
 import { SelectionBar } from './SelectionBar'
 
 const noDiscs: ReadonlySet<string> = new Set()
@@ -31,6 +34,8 @@ const DupModal = lazy(() =>
 )
 
 export default function PageDiscs() {
+  const [params] = useSearchParams()
+  const farming = params.get('view') === 'farming'
   const [disc, setDisc] = useState<Partial<ICachedDisc>>({})
   const [show, onOpen, onClose] = useBoolState()
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
@@ -92,7 +97,7 @@ export default function PageDiscs() {
     <DiscEditorSnackbarProvider>
       <div className="flex flex-col gap-3">
         <Suspense fallback={false}>
-          {!locked && (
+          {!farming && !locked && (
             <DiscEditor
               disc={disc}
               allowEmpty
@@ -105,10 +110,12 @@ export default function PageDiscs() {
         </Suspense>
 
         <Suspense fallback={false}>
-          {showDup && <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />}
+          {!farming && showDup && (
+            <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />
+          )}
         </Suspense>
         <GearHeading page="discs">
-          {hasDiscs && (
+          {!farming && hasDiscs && (
             <>
               <Button
                 variant="ghost"
@@ -138,7 +145,33 @@ export default function PageDiscs() {
             </>
           )}
         </GearHeading>
-        <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
+        <nav className="flex flex-wrap gap-1" aria-label={t('farming.views')}>
+          <Button
+            asChild
+            variant={farming ? 'ghost' : 'secondary'}
+            className="pointer-coarse:h-11"
+          >
+            <Link to="/discs" aria-current={!farming ? 'page' : undefined}>
+              {t('farming.inventory')}
+            </Link>
+          </Button>
+          <Button
+            asChild
+            variant={farming ? 'secondary' : 'ghost'}
+            className="pointer-coarse:h-11"
+          >
+            <Link
+              to="/discs?view=farming"
+              aria-current={farming ? 'page' : undefined}
+            >
+              {t('farming.title')}
+            </Link>
+          </Button>
+        </nav>
+        <Activity mode={farming ? 'hidden' : 'visible'}>
+          <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
+        </Activity>
+        {farming && <Farming />}
       </div>
     </DiscEditorSnackbarProvider>
   )

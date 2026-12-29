@@ -1,5 +1,6 @@
 export * from './AccountDataEntry'
 export * from './DBMetaEntry'
+export * from './DiscFarmingEntry'
 export * from './DisplayDiscEntry'
 export * from './DisplayWengineEntry'
 export * from './OptimizationGoalsEntry'

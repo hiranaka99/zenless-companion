@@ -59,6 +59,7 @@ const engine: IWengine = {
 
 /** Something in every part of the export, with values other than the defaults. */
 function fill(db: ZzzDatabase) {
+  db.discFarming.set({ manual: ['Anby', 'Billy'] })
   db.accountData.receive({
     version: 1,
     gameVersion: '3.4',
@@ -258,6 +259,7 @@ const exportedParts = [
   'accountData',
   'plans',
   'optimizationGoals',
+  'discFarming',
   'characters',
   'discs',
   'wengines',
@@ -298,6 +300,7 @@ it.each([
       numDiscs: 3,
       numWengines: 2,
       numGoals: 1,
+      numWatchedAgents: 2,
     })
     const after = content(uploaded)
     const restored = await restore(uploaded)
@@ -338,6 +341,7 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_dbIndex',
     'zzz_dbMeta',
     'zzz_db_ver',
+    'zzz_discFarming',
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',

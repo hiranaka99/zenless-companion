@@ -76,8 +76,25 @@ For products of nonnegative factors, the coordinator uses AM-GM with
 midpoint anchors. It maximizes the resulting linear combination once per
 shared bucket and formula, so competing main stats must come from the same
 disc. A secant bounds positive fractions and a McCormick envelope bounds
-bilinear terms. Unsupported shapes retain interval bounds. Workers retain
-the original scoring graph and reject only bounds strictly below the cutoff.
+bilinear terms. For a sum of hits, Rust bounds each product separately,
+including the rounding of every multiplication and any outer hit count.
+It adds the upper bounds in scoring order, rounding outward. Affine terms
+and unsupported products keep their interval maxima. Negative factors,
+nonfinite ranges, unsafe anchors and oversized expressions can disable a
+projection. The original scorer decides all surviving builds.
+
+Workers check these bounds on grouped, shared and unrestricted subtrees.
+A finite minimum on a later root can reject work independently of the
+ranking cutoff, including the score minimum in a Second stat Search.
+Shared groups can check those products before dispatch. Ordinary groups
+wait until the worker has chosen its local affine columns for these checks.
+
+For cursor prefixes, each projected hit stores a scalar contribution per
+candidate, a running prefix sum and a suffix of slot maxima. One lookup
+and two outward-rounded additions update the linear bound per hit. Unfixed
+set bonuses are charged in full here. The subtree check can use the tighter
+subset calculation. Donating a suffix leaves conservative maxima for the
+donor. Only bounds strictly below the relevant minimum reject a prefix.
 
 ## Rust WASM Search
 

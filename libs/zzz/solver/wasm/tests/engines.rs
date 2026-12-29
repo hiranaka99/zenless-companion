@@ -490,3 +490,133 @@ fn a_global_limit_counts_ineligible_discs_before_any_configuration_is_requested(
     common::finish(&mut state, 4, 7);
     assert_eq!(state.builds()[0].ids, [0, 1, 0, 0, 0, 0, 0]);
 }
+
+#[test]
+fn shared_groups_bound_summed_hits_with_a_flat_term_before_dispatch() {
+    // All three products compete for the same two stats. Even the relaxed
+    // maximum of each is 4, while independent intervals would allow 9.
+    let mut input = search(
+        vec![vec![0., 0.]],
+        vec![vec![3., 1.], vec![1., 3.]],
+        vec![
+            Node::Read(0),
+            Node::Read(1),
+            Node::Prod(vec![0, 1]),
+            Node::Sum(vec![2, 2, 2, 0]),
+        ],
+    );
+    input.minimum[0] = 16.;
+    let rules = zzz_search::SetRules {
+        sets: vec![vec![0, 0], vec![0], vec![0], vec![0], vec![1], vec![1]],
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: true,
+    };
+    let state = CoordinatorState::prepare_grouped(input, rules, true).unwrap();
+    assert_eq!(state.progress().skipped, 2);
+}
+
+#[test]
+fn second_stat_keeps_only_configurations_that_can_reach_the_hit_minimum() {
+    // At x+y=12 even a perfectly balanced split only scores 3*36.
+    // One extra point per stat allows the second engine to reach 3*48.
+    let mut input = search(
+        vec![vec![0., 0.], vec![1., 1.]],
+        vec![vec![3., 1.], vec![1., 3.]],
+        vec![
+            Node::Read(0),
+            Node::Read(1),
+            Node::Prod(vec![0, 1]),
+            Node::Sum(vec![2, 2, 2]),
+        ],
+    );
+    input.candidates[2] = input.candidates[1].clone();
+    input.candidates[3] = input.candidates[1].clone();
+    input.graph.roots = vec![0, 3];
+    input.minimum = vec![f64::NEG_INFINITY, 144.];
+    let mut state = CoordinatorState::prepare_engines(input, None, vec![vec![0], vec![1]]).unwrap();
+    assert_eq!(state.progress().skipped, 8);
+    common::finish(&mut state, 16, 7);
+    assert_eq!(
+        state.builds(),
+        [Build {
+            value: 8.,
+            ids: vec![1, 0, 0, 1, 0, 0, 0]
+        }]
+    );
+}
+
+#[test]
+fn product_limits_skip_unreachable_shared_groups_and_worker_subtrees() {
+    // Each fixed choice still leaves a box reaching at least 7*9, but
+    // x+y=12 throughout the subtree. No build can score above 36.
+    let mut input = search(
+        vec![vec![0., 0.]],
+        vec![vec![3., 1.], vec![1., 3.]],
+        vec![Node::Read(0), Node::Read(1), Node::Prod(vec![0, 1])],
+    );
+    input.candidates[2] = input.candidates[1].clone();
+    input.candidates[3] = input.candidates[1].clone();
+    input.graph.roots = vec![0, 2];
+    input.minimum = vec![f64::NEG_INFINITY, 37.];
+    let rules = zzz_search::SetRules {
+        sets: vec![
+            vec![0; 2],
+            vec![0; 2],
+            vec![0; 2],
+            vec![0],
+            vec![1],
+            vec![1],
+        ],
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: true,
+    };
+    let state = CoordinatorState::prepare_grouped(input.clone(), rules, true).unwrap();
+    assert_eq!(state.progress().skipped, 8);
+
+    for second_stat in [true, false] {
+        if !second_stat {
+            input.graph.roots = vec![2];
+            input.minimum = vec![37.];
+        }
+        let mut worker = WorkerState::init(input.clone());
+        worker.add_work(zzz_search::Work {
+            slots: input
+                .candidates
+                .iter()
+                .map(|s| (0..s.len()).collect())
+                .collect(),
+        });
+        let update = worker.step_slice(8);
+        assert_eq!((update.computed, update.skipped), (0, 8));
+    }
+}
+
+#[test]
+fn hit_multipliers_preserve_the_inner_product_bound_before_local_projection() {
+    // The coordinator sees each hit count wrapped around the damage
+    // product. The worker flattens those products when it normalizes.
+    let mut input = search(
+        vec![vec![0., 0.]],
+        vec![vec![3., 1.], vec![1., 3.]],
+        vec![
+            Node::Read(0),
+            Node::Read(1),
+            Node::Prod(vec![0, 1]),
+            Node::Const(0.1),
+            Node::Prod(vec![3, 2]),
+            Node::Prod(vec![2, 3]),
+            Node::Sum(vec![4, 5, 4]),
+        ],
+    );
+    input.minimum[0] = 1.3;
+    let rules = zzz_search::SetRules {
+        sets: vec![vec![0, 0], vec![0], vec![0], vec![0], vec![1], vec![1]],
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: false,
+    };
+    let state = CoordinatorState::prepare_grouped(input, rules, false).unwrap();
+    assert_eq!(state.progress().skipped, 2);
+}

@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { TryInOptimize } from './DiscPin'
 import { GoalWatch } from './GoalWatch'
+import { RuleResult } from './RuleDetails'
 
 const Outcome = lazy(() =>
   import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
@@ -178,6 +179,23 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
         <p>{t('strictness.otherMatch')}</p>
       ) : (
         fits && <p>{t('advice.match')}</p>
+      )}
+      {check.rules
+        .filter((result) => result.matched)
+        .map((result) => (
+          <RuleResult key={result.rule.name} result={result} />
+        ))}
+      {check.rules.some((result) => !result.matched) && (
+        <details>
+          <summary className="cursor-pointer text-foreground pointer-coarse:py-3">
+            {t('rules.unmetTitle')}
+          </summary>
+          {check.rules
+            .filter((result) => !result.matched)
+            .map((result) => (
+              <RuleResult key={result.rule.name} result={result} />
+            ))}
+        </details>
       )}
       {check.belowCutoff !== undefined && (
         <p>{t('strictness.below', { chance: check.belowCutoff })}</p>

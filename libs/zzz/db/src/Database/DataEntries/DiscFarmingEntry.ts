@@ -5,6 +5,14 @@ import {
 import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
+import { type DiscRule, discRules, sameRule } from './discRules'
+
+export {
+  type DiscRule,
+  maxStartingLines,
+  ruleIssue,
+  sameRule,
+} from './discRules'
 
 const strictnessSchema = z.union([
   z.enum(['generous', 'balanced', 'strict']),
@@ -18,6 +26,7 @@ export type LockStrictness = z.infer<typeof strictnessSchema>
 
 type DiscFarming = {
   manual: CharacterKey[]
+  rules: DiscRule[]
   ignoredGoals: CharacterKey[]
   strictness: LockStrictness
 }
@@ -32,7 +41,12 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     super(
       database,
       'discFarming',
-      () => ({ manual: [], ignoredGoals: [], strictness: 'balanced' }),
+      () => ({
+        manual: [],
+        ignoredGoals: [],
+        rules: [],
+        strictness: 'balanced',
+      }),
       initial
     )
   }
@@ -57,6 +71,11 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     if (!Array.isArray(manual) || !manual.every(isCharacterKey)) return
     const strictness =
       'strictness' in value ? readLockStrictness(value.strictness) : undefined
+    const rules =
+      'rules' in value ? discRules.safeParse(value.rules).data : undefined
+    // Reject invalid local edits atomically. Hydration and older backups
+    // can still recover the other preferences independently.
+    if (this.data && !fallback && 'rules' in value && !rules) return
     const ignoredGoals =
       'ignoredGoals' in value
         ? value.ignoredGoals
@@ -66,6 +85,7 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     return {
       manual: [...new Set(manual)],
       ignoredGoals: [...new Set(ignoredGoals)],
+      rules: rules ?? fallback?.rules ?? [],
       strictness: strictness ?? fallback?.strictness ?? 'balanced',
     }
   }
@@ -76,6 +96,13 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       keepNotInImport
         ? {
             ...this.data,
+            rules: [
+              ...this.data.rules,
+              ...received.rules.filter(
+                (rule) =>
+                  !this.data.rules.some((local) => sameRule(local, rule))
+              ),
+            ],
             manual: [...new Set([...this.data.manual, ...received.manual])],
             ignoredGoals: [
               ...new Set([...this.data.ignoredGoals, ...received.ignoredGoals]),

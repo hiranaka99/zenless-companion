@@ -257,3 +257,58 @@ it('counts only the extra identical copy when an older file reorders stats and o
   importFile(db, expanded)
   expect(db.discReviews.get()).toEqual(before)
 })
+
+it('retains the preceding confirmed observation apart from decisions across imports and backups', () => {
+  const db = newDatabase()
+  const load = (level: number, lock = true) =>
+    importFile(
+      db,
+      upload(
+        {
+          discs: [
+            {
+              ...disc,
+              level,
+              lock,
+              substats: level
+                ? [...disc.substats, { key: 'crit_dmg_', upgrades: level / 3 }]
+                : disc.substats,
+            },
+          ],
+        },
+        'ZZZ-Fetcher'
+      )
+    )
+  load(0)
+  const [id] = db.discs.keys
+  db.discReviews.select([id])
+  db.discReviews.decide(id, 'reviewed')
+  load(3)
+  load(6)
+  const preceding = {
+    level: 3,
+    substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+  }
+  expect(db.discReviews.get().rows).toMatchObject([
+    {
+      id,
+      source: 'upgraded',
+      lastReviewed: { level: 0 },
+      preceding,
+    },
+  ])
+  expect(db.discReviews.get().rows[0].decision).toBeUndefined()
+  db.discReviews.decide(id, 'keep')
+  load(6, false)
+  load(6, false)
+  const restored = newDatabase()
+  importFile(restored, file(db))
+  expect(restored.discReviews.get().rows).toMatchObject([
+    { decision: 'keep', preceding },
+  ])
+  restored.discReviews.undo(restored.discs.keys[0])
+  expect(restored.discReviews.get().rows[0]).toMatchObject({
+    lastReviewed: { level: 0 },
+    preceding,
+  })
+})

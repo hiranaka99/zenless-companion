@@ -4,8 +4,8 @@ import type { ICachedDisc, IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import {
-  discProgression as signature,
   sameGroup,
+  discProgression as signature,
 } from '../DataManagers/discMatching'
 import type { ImportResult } from '../exim'
 
@@ -24,6 +24,8 @@ const reviewSchema = z.object({
   source: z.enum(['selected', 'new', 'upgraded', 'ambiguous']),
   ...choice.shape,
   previous: choice.optional(),
+  // One observation per copy, independent of the last local decision.
+  preceding: reviewed.optional(),
 })
 const section = z.object({ rows: z.array(reviewSchema) })
 export type DiscReview = z.infer<typeof reviewSchema>
@@ -169,9 +171,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
           lastReviewed: row.lastReviewed,
         }
         return {
-          id,
-          signature: row.signature,
-          source: row.source,
+          ...row,
           decision,
           lastReviewed: { level, substats },
           previous: row.decision || row.lastReviewed ? previous : undefined,
@@ -184,8 +184,8 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       ...this.data,
       rows: this.data.rows.map((row) => {
         if (row.id !== id || !row.decision) return row
-        const { source, signature, previous } = row
-        return { id, signature, source, ...previous }
+        const { source, signature, previous, preceding } = row
+        return { id, signature, source, preceding, ...previous }
       }),
     })
   }
@@ -241,6 +241,9 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
         signature: key,
         source: before === null ? 'ambiguous' : upgraded ? 'upgraded' : 'new',
         lastReviewed: upgraded ? old?.lastReviewed : undefined,
+        preceding: upgraded
+          ? { level: before.level, substats: before.substats }
+          : undefined,
       })
     }
     this.replace({ started: true, rows: [...incoming, ...rows.values()], live })

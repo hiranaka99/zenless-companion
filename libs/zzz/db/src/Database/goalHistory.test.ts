@@ -2,6 +2,7 @@
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from './Database'
 import { hitGoalSetup } from './hitGoalSetup'
+import { file, importFile } from './uploadTestUtils'
 
 function trackedGoal() {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
@@ -122,4 +123,48 @@ test('ignores calculation noise unless it changes whether the build meets the mi
   expect(
     goals.get().goals[0].history?.entries.map((entry) => entry.value)
   ).toEqual([100, 99.999999999999])
+})
+
+test('a backup keeps the active history across slots and never adds observations to its archived copy', () => {
+  const db = trackedGoal()
+  const goals = db.optimizationGoals
+  const reading = { value: 100, unit: 'DMG', formulaVersion: '1' } as const
+  goals.recordEquipped(goals.get().goals[0], reading)
+  const backup = file(db)
+  const archived = goals.get().goals[0]
+  backup.optimizationGoals.archived = [archived]
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  importFile(other, backup)
+  const loaded = new ZzzDatabase(2, other.storage).optimizationGoals
+  const active = loaded.get().goals[0]
+  expect(active.history?.entries).toMatchObject([reading])
+  expect(loaded.recordEquipped(active, reading)).toBe(false)
+  const drop = { ...reading, value: 70 }
+  expect(loaded.recordEquipped(loaded.get().archived[0], drop)).toBe(false)
+  expect(loaded.recordEquipped(active, drop)).toBe(true)
+  expect(loaded.get().goals[0].history?.entries).toMatchObject([reading, drop])
+  expect(loaded.get().archived[0].history).toEqual(archived.history)
+  expect(goals.get().goals[0].history?.entries).toHaveLength(1)
+})
+
+test('a longer history in a backup is trimmed without deactivating the goal', () => {
+  const db = trackedGoal()
+  const goals = db.optimizationGoals
+  goals.recordEquipped(goals.get().goals[0], {
+    value: 100,
+    unit: 'DMG',
+    formulaVersion: '1',
+  })
+  const backup = file(db)
+  const history = backup.optimizationGoals.goals[0].history
+  history.entries = Array.from({ length: 51 }, (_, i) => ({
+    ...history.entries[0],
+    value: i,
+  }))
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  importFile(other, backup)
+  const active = other.optimizationGoals.get().goals
+  expect(active).toHaveLength(1)
+  expect(active[0].history?.entries).toHaveLength(50)
+  expect(active[0].history?.entries[0].value).toBe(1)
 })

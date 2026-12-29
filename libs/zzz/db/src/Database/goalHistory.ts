@@ -20,15 +20,12 @@ const observation = reading.extend({
 const history = z.object({
   target: z.string(),
   setup: z.string(),
-  entries: z.preprocess(
-    (rows) => (Array.isArray(rows) ? rows.slice(-goalHistoryLimit) : rows),
-    z.array(observation).nonempty()
-  ),
+  entries: z.array(observation).nonempty(),
 })
 export type GoalHistory = z.infer<typeof history>
 
 export function readGoalHistory(raw: unknown) {
-  return history.safeParse(raw).data
+  return raw === undefined ? undefined : history.safeParse(raw).data
 }
 
 export function observeEquipped(
@@ -53,6 +50,7 @@ export function observeEquipped(
   const setupChanged = previous && previous.setup !== setup
   const entries = previous?.entries ?? []
   const last = entries.at(-1)
+  const reached = current.value >= minimum
   if (
     !targetChanged &&
     !setupChanged &&
@@ -60,7 +58,7 @@ export function observeEquipped(
     last.formulaVersion === current.formulaVersion &&
     last.unit === current.unit &&
     // Match solver/src/tolerance.ts without importing Search into startup.
-    last.value >= minimum === current.value >= minimum &&
+    last.value >= minimum === reached &&
     Math.abs(last.value - current.value) <=
       1e-12 * Math.max(1, Math.abs(last.value))
   )

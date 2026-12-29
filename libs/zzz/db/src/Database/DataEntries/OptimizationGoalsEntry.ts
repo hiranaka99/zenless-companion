@@ -15,6 +15,7 @@ import type { Team } from '../DataManagers/TeamDataManager'
 import {
   type EquippedReading,
   type GoalHistory,
+  goalHistoryLimit,
   observeEquipped,
   readGoalHistory,
 } from '../goalHistory'
@@ -121,6 +122,9 @@ export class OptimizationGoalsEntry extends DataEntry<
       const goal = this.read(rawGoal)
       if (goal && sameData(rawGoal, goal)) {
         if (active && seen.has(goal.agent)) continue
+        // Check the whole backup row for future fields before pruning history.
+        if (goal.history && goal.history.entries.length > goalHistoryLimit)
+          goal.history.entries = goal.history.entries.slice(-goalHistoryLimit)
         seen.add(goal.agent)
         known.push(goal)
       } else if (goalIdentity.safeParse(rawGoal).success) {

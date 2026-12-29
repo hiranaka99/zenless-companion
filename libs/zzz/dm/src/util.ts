@@ -18,13 +18,13 @@ export function readIdMap<Key extends string>(
   keys: readonly Key[],
   skip: (key: string) => boolean
 ) {
-  const rows: Record<string, { EN?: string | { name: string } }> = JSON.parse(
-    readHakushinJSON(file)
-  )
+  const rows: Record<string, { EN?: string | { name: string }; icon: string }> =
+    JSON.parse(readHakushinJSON(file))
   const all: Record<string, string> = {}
+  const icons: Record<string, string> = {}
   const supported = new Map<string, Key>()
   const missing = new Set(keys)
-  for (const [id, { EN }] of Object.entries(rows)) {
+  for (const [id, { EN, icon }] of Object.entries(rows)) {
     if (!EN) continue
     const key = nameToKey(typeof EN === 'string' ? EN : EN.name)
     if (!key || skip(key)) continue
@@ -33,8 +33,9 @@ export function readIdMap<Key extends string>(
     if (!missing.delete(key))
       throw new Error(`${file}: multiple IDs for ${key}`)
     supported.set(id, key)
+    icons[key] = icon
   }
   if (missing.size)
     throw new Error(`${file}: missing IDs for ${[...missing].join(', ')}`)
-  return { all, supported }
+  return { all, supported, icons }
 }

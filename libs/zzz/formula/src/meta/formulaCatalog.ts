@@ -90,15 +90,6 @@ export const formulaCatalog = expandCatalog({
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
-        damageType1: 'basic',
-        attribute: 'physical',
-        skillType1: 'basicSkill',
-      },
-      skill: 'basic',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
         attribute: 'physical',
         damageType1: 'dash',
         skillType1: 'dodgeSkill',
@@ -300,15 +291,6 @@ export const formulaCatalog = expandCatalog({
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
-        damageType1: 'dash',
-        attribute: 'physical',
-        skillType1: 'dodgeSkill',
-      },
-      skill: 'dodge',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
         attribute: 'electric',
         damageType1: 'dodgeCounter',
         skillType1: 'dodgeSkill',
@@ -387,24 +369,6 @@ export const formulaCatalog = expandCatalog({
           attribute: 'electric',
         },
       },
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
-        damageType1: 'dodgeCounter',
-        attribute: 'physical',
-        skillType1: 'dodgeSkill',
-      },
-      skill: 'dodge',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
-        damageType1: 'quickAssist',
-        attribute: 'physical',
-        skillType1: 'assistSkill',
-      },
-      skill: 'assist',
     },
     {
       dims: {
@@ -763,15 +727,6 @@ export const formulaCatalog = expandCatalog({
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
-        damageType1: 'special',
-        attribute: 'physical',
-        skillType1: 'specialSkill',
-      },
-      skill: 'special',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
         attribute: 'fire',
         damageType1: 'exSpecial',
         skillType1: 'specialSkill',
@@ -901,24 +856,6 @@ export const formulaCatalog = expandCatalog({
           damageType2: 'abloom',
         },
       },
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
-        damageType1: 'exSpecial',
-        attribute: 'physical',
-        skillType1: 'specialSkill',
-      },
-      skill: 'special',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
-        damageType1: 'assistFollowUp',
-        attribute: 'physical',
-        skillType1: 'assistSkill',
-      },
-      skill: 'assist',
     },
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
@@ -1056,24 +993,6 @@ export const formulaCatalog = expandCatalog({
         skillType1: 'assistSkill',
       },
       skill: 'assist',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
-        damageType1: 'chain',
-        attribute: 'physical',
-        skillType1: 'chainSkill',
-      },
-      skill: 'chain',
-    },
-    {
-      dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
-      tag: {
-        damageType1: 'ult',
-        attribute: 'physical',
-        skillType1: 'chainSkill',
-      },
-      skill: 'chain',
     },
     {
       dims: {

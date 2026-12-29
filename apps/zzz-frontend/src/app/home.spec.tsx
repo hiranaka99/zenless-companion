@@ -7,6 +7,7 @@ import {
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import PageHome from '@zenless-companion/zzz/page-home'
+import PagePlan from '@zenless-companion/zzz/page-plan'
 import { createInstance } from 'i18next'
 import { StrictMode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -25,14 +26,15 @@ beforeAll(async () => {
   })
 })
 
-function home(database = new ZzzDatabase(1, new SandboxStorage())) {
+function home(
+  database = new ZzzDatabase(1, new SandboxStorage()),
+  page = <PageHome />
+) {
   return (
     <StrictMode>
       <I18nextProvider i18n={i18n}>
         <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <MemoryRouter>
-            <PageHome />
-          </MemoryRouter>
+          <MemoryRouter>{page}</MemoryRouter>
         </DatabaseContext.Provider>
       </I18nextProvider>
     </StrictMode>
@@ -273,6 +275,110 @@ async function farmFact(database: ZzzDatabase, time = now) {
   await act(() => vi.dynamicImportSettled())
   return screen.getByLabelText('What to do next')
 }
+
+const batteries = (count: number) => ({ id: 502, count })
+const include = () =>
+  screen.getByRole<HTMLInputElement>('spinbutton', {
+    name: 'Ether Batteries to include',
+  })
+
+it('shows known reserves without a charge reading or plans', () => {
+  stubPage()
+  const database = threeAgents()
+  render(home(database))
+  expect(screen.queryByText(/Ether Batteries/)).toBeNull()
+  const receive = (items: { id: number; count: number }[]) =>
+    act(() => {
+      database.accountData.receive({ version: 1, items })
+    })
+  receive([batteries(6)])
+  expect(
+    screen.getByText('6 Ether Batteries in reserve (360 Battery Charge).')
+  ).toBeTruthy()
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  receive([batteries(1)])
+  expect(
+    screen.getByText('1 Ether Battery in reserve (60 Battery Charge).')
+  ).toBeTruthy()
+  receive([])
+  expect(
+    screen.getByText('0 Ether Batteries in reserve (0 Battery Charge).')
+  ).toBeTruthy()
+})
+
+it('shares a one-time choice between Home and Plan without changing charge or inventory', async () => {
+  const evening = now + 11 * 3600_000
+  const database = planAnby([
+    denny,
+    { ...charge(1), recoveredAt: evening / 1000 },
+    batteries(6),
+  ])
+  stubPage()
+  vi.setSystemTime(evening)
+  const view = render(home(database))
+  await act(() => vi.dynamicImportSettled())
+  expect(include().value).toBe('0')
+  expect(screen.getByText(/Too little Battery Charge/)).toBeTruthy()
+  fireEvent.change(include(), { target: { value: '1' } })
+  expect(screen.getByText(/Up to 71 Battery Charge by midnight/)).toBeTruthy()
+  expect(screen.getByText('60 Battery today · 10 needed')).toBeTruthy()
+  expect(screen.getByText('1 of 240 now.')).toBeTruthy()
+  expect(screen.getByText(/6 Ether Batteries in reserve/)).toBeTruthy()
+
+  view.rerender(home(database, <PagePlan />))
+  expect(include().value).toBe('1')
+  expect(screen.getByText('1 day of recovery')).toBeTruthy()
+  fireEvent.change(include(), { target: { value: '2' } })
+  expect(screen.getByText('0 days of recovery')).toBeTruthy()
+  expect(screen.getByText('100–120 Battery Charge')).toBeTruthy()
+
+  view.rerender(home(database))
+  expect(include().value).toBe('2')
+  expect(screen.getByText(/Up to 131 Battery Charge by midnight/)).toBeTruthy()
+  fireEvent.change(include(), { target: { value: '0' } })
+  expect(screen.getByText(/Too little Battery Charge/)).toBeTruthy()
+})
+
+it('keeps the daily recovery assumption separate when only reserves are known', async () => {
+  const database = planAnby([denny, batteries(6)])
+  const facts = await farmFact(database)
+  expect(facts.textContent).toContain('Based on 240 Battery Charge per day.')
+  fireEvent.change(include(), { target: { value: '2' } })
+  expect(facts.textContent).toContain(
+    'Up to 360 Battery Charge today, assuming 240 from recovery.'
+  )
+  expect(facts.textContent).not.toContain('Battery full')
+})
+
+it('counts spent batteries only as current charge when Live Import updates the items', async () => {
+  const database = planAnby([denny, charge(30), batteries(6)])
+  const facts = await farmFact(database)
+  const receive = (items?: { id: number; count: number }[]) =>
+    act(() => {
+      const data = { version: 1, updatedAt: now / 1000 + 1, items }
+      database.accountData.receive(data, {
+        verifiedAgents: true,
+        accumulated: data,
+      })
+    })
+  fireEvent.change(include(), { target: { value: '9' } })
+  expect(include().value).toBe('6')
+  expect(facts.textContent).toContain('Up to 510 Battery Charge by midnight.')
+  receive()
+  expect(include().value).toBe('6')
+  receive([denny, charge(90), batteries(5)])
+  expect(include().value).toBe('5')
+  expect(facts.textContent).toContain('Up to 510 Battery Charge by midnight.')
+  fireEvent.change(include(), { target: { value: '2' } })
+  receive([denny, charge(150), batteries(4)])
+  expect(include().value).toBe('1')
+  expect(facts.textContent).toContain('Up to 330 Battery Charge by midnight.')
+  receive([denny, charge(150), batteries(0)])
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  expect(facts.textContent).toContain('Up to 270 Battery Charge by midnight.')
+  receive([denny, charge(150), batteries(6)])
+  expect(include().value).toBe('0')
+})
 
 it('says what to farm today for the Agents in Plan', async () => {
   const facts = await farmFact(planAnby([denny, charge(60)]))

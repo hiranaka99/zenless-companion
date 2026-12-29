@@ -5,9 +5,12 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import {
   batteryPerDay,
+  EtherBatteryInput,
   type FarmTask,
   farmToday,
   materialIcon,
+  sourceOf,
+  useEtherBatteries,
   useMaterialName,
   useNumberFormat,
   usePlans,
@@ -33,9 +36,20 @@ export function Farm(props: { account: AccountData; now: number }) {
   const done = useDataEntryBase(database.dbMeta, ({ hunts }) =>
     huntsDone(hunts, props.now)
   )
+  const { views, stock, total } = usePlans()
+  const batteries = useEtherBatteries()
   return (
     <div className="min-w-0">
-      <Today {...props} fights={Math.max(weeklyFights - (done ?? 0), 0)} />
+      <Today
+        {...props}
+        views={views}
+        hasStock={!!stock}
+        extraCharge={batteries.charge}
+        fights={Math.max(weeklyFights - (done ?? 0), 0)}
+      />
+      {total.some(({ id, missing }) => missing && sourceOf(id)) && (
+        <EtherBatteryInput {...batteries} />
+      )}
       <Hunts done={done} now={props.now} />
     </div>
   )
@@ -45,8 +59,14 @@ export function Farm(props: { account: AccountData; now: number }) {
 function Today({
   account,
   now,
+  views,
+  hasStock,
+  extraCharge,
   fights,
 }: {
+  views: ReturnType<typeof usePlans>['views']
+  hasStock: boolean
+  extraCharge: number
   account: AccountData
   now: number
   fights: number
@@ -58,9 +78,8 @@ function Today({
   ])
   const materialName = useMaterialName()
   const number = useNumberFormat()
-  const { views, stock } = usePlans()
   const known = batteryToday(account, now)
-  const battery = known ?? batteryPerDay
+  const battery = (known ?? batteryPerDay) + extraCharge
   const { plans, tasks, next } = useMemo(() => {
     const plans = views.map(({ plan, materials }) => ({
       agent: plan.agent,
@@ -125,6 +144,15 @@ function Today({
 
   const shown = tasks.slice(0, maxTasks)
   const usesBattery = tasks.some(({ stage }) => stage !== 'hunt')
+  const budget =
+    known !== undefined
+      ? t('facts.farmBattery', { battery: number(battery) })
+      : extraCharge
+        ? t('facts.farmDayWithBatteries', {
+            battery: number(battery),
+            perDay: batteryPerDay,
+          })
+        : t('facts.farmDay', { battery: batteryPerDay })
   return (
     <div>
       <Fact
@@ -143,9 +171,8 @@ function Today({
           />
         }
       >
-        {usesBattery &&
-          `${t(known === undefined ? 'facts.farmDay' : 'facts.farmBattery', { battery })} `}
-        {!stock && `${t('facts.farmNoStock')} `}
+        {usesBattery && `${budget} `}
+        {!hasStock && `${t('facts.farmNoStock')} `}
         {planLink(tasks.length - shown.length)}
       </Fact>
       <ul aria-label={t('facts.farmList')} className="mt-3 max-w-md border-b">

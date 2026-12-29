@@ -5,8 +5,13 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   getDateTimeFormat,
   getListFormat,
+  getNumberFormat,
 } from '@zenless-companion/zzz/i18n/formatters'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import {
+  etherBatteries,
+  etherCharge,
+} from '@zenless-companion/zzz/page-plan/batteries'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { lazy, type ReactNode, Suspense } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -37,7 +42,7 @@ export function Facts({
   gear?: GearSelection & { fact: GearFact | undefined }
   account: AccountData
 }) {
-  const { t } = useTranslation('page_home')
+  const { t, i18n } = useTranslation('page_home')
   const formatDuration = useDuration()
   const now = useNow()
   const { database } = useDatabaseContext()
@@ -47,6 +52,15 @@ export function Facts({
   )
   const pulls = pullFact(account, now)
   const battery = batteryFact(account, now)
+  const owned = etherBatteries(account)
+  const reserve = owned !== undefined && (
+    <p className="text-[1.0625rem]">
+      {t('facts.etherBatteries', {
+        count: owned,
+        charge: getNumberFormat(i18n.language).format(etherCharge(owned)),
+      })}
+    </p>
+  )
   const { updatedAt } = account
   // Older data can differ from what the game shows by now.
   const isOld = updatedAt !== undefined && now - updatedAt >= 3600
@@ -66,8 +80,15 @@ export function Facts({
       )}
       {gear && <Gear {...gear} />}
       {pulls && <Pulls fact={pulls} now={now} />}
-      {battery && <Battery fact={battery} now={now} />}
-      {isOld && (pulls || battery) && (
+      {battery ? (
+        <div>
+          <Battery fact={battery} now={now} />
+          {reserve}
+        </div>
+      ) : (
+        reserve
+      )}
+      {isOld && (pulls || battery || owned !== undefined) && (
         <p className="text-muted-foreground text-sm">
           {t('facts.age', {
             time: formatDuration(durationBetween(updatedAt, now)),

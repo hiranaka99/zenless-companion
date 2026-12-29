@@ -22,6 +22,13 @@ const expertCost = 40
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/AutoRecoveryConfigTemplateTb.json#L5
 export const batteryPerDay = 86_400 / 360
 
+/** Apply the one-time charge once to the whole plan, before rounding to days. */
+export function recoveryDays(battery: Range, extraCharge: number): Range {
+  const days = (cost: number) =>
+    Math.ceil(Math.max(0, cost - extraCharge) / batteryPerDay)
+  return { min: days(battery.min), max: days(battery.max) }
+}
+
 // "After completing 3 challenges and obtaining the rewards, you can consume 60
 // Battery Charge to continue". Each fight drops one of the material.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L407936

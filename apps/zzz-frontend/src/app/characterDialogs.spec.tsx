@@ -95,13 +95,27 @@ it('can leave a loading page and stays in the roster when it finishes', async ()
   act(() => {
     database.chars.getOrCreate('Anby')
   })
+  // A warm module cache can otherwise finish loading before the first assertion.
+  const editor = '@zenless-companion/zzz/formula-ui/roster-editor'
+  const { promise, resolve } = Promise.withResolvers<void>()
+  vi.doMock(editor, async (load) => {
+    await promise
+    return load()
+  })
+  onTestFinished(() => {
+    resolve()
+    vi.doUnmock(editor)
+  })
   fireEvent.click(agentLink('Anby'))
   const heading = await agentPage('Anby')
   expect(document.activeElement).toBe(heading)
   expect(screen.getByRole('status').textContent).toMatch(/loading/i)
   await backToRoster()
   expect(document.activeElement).toBe(agentLink('Anby'))
-  await act(async () => vi.dynamicImportSettled())
+  await act(async () => {
+    resolve()
+    await vi.dynamicImportSettled()
+  })
   expect(document.activeElement).toBe(agentLink('Anby'))
 })
 

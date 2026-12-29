@@ -1,4 +1,5 @@
 import '../../../tools/testing/dom'
+import '../../../tools/testing/localeFetch'
 import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, vi } from 'vitest'
 

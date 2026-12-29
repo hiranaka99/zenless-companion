@@ -2,6 +2,9 @@
   "title": "Plan",
   "discHunts": {
     "title": "Optional disc hunting",
+    "open": "Open Farming",
+    "atStage": "Open Farming at {{stage}} for {{name}}",
+    "forAgent": "Open Farming for {{name}}",
     "order": "Routine Cleanup · ZZZ {{version}}",
     "benefit_one": "Priority {{priority}} · {{count}} goal",
     "benefit_other": "Priority {{priority}} · {{count}} goals",

@@ -21,18 +21,24 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GoalWatch } from './GoalWatch'
-import { GuideFilters, type GuideProfile, useGuide } from './GuideFilters'
+import {
+  GuideFilters,
+  type GuideProfile,
+  HuntExample,
+  useGuide,
+} from './GuideFilters'
 import { KeepRules } from './KeepRules'
 import { TrialSubstats } from './TrialSubstats'
 
 export function Farming() {
-  const { t } = useTranslation(['disc', 'charNames_gen'])
+  const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
   const { database } = useDatabaseContext()
   const { manual, ignoredGoals, rules } = useDataEntryBase(database.discFarming)
   const { goals } = useDataEntryBase(database.optimizationGoals)
   const { agents: watched, goals: active } = useDiscWatches()
   const {
     agents,
+    hunt,
     requested,
     preview,
     stages,
@@ -40,12 +46,15 @@ export function Farming() {
     matches,
     unavailable,
     warning,
-  } = useGuide(watched, rules)
+  } = useGuide(rules)
   const selected = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    if (requested && !(document.activeElement instanceof HTMLSelectElement))
+    if (
+      (hunt || requested) &&
+      !(document.activeElement instanceof HTMLSelectElement)
+    )
       selected.current?.focus()
-  }, [requested, preview])
+  }, [hunt, requested, preview])
   function watch(agent: CharacterKey | null) {
     if (agent) database.discFarming.set({ manual: [...manual, agent] })
   }
@@ -74,7 +83,7 @@ export function Farming() {
       <section
         key={agent}
         aria-label={name}
-        ref={agent === requested ? selected : undefined}
+        ref={!hunt && agent === requested ? selected : undefined}
         tabIndex={-1}
         className="scroll-mt-24 rounded-lg border p-4 focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -147,7 +156,16 @@ export function Farming() {
           )}
         </div>
         {goal && <GoalWatch goal={goal} />}
+        {!!profile.planSets.length && (
+          <p className="mt-2">
+            {t('farming.planSets')} ·{' '}
+            {profile.planSets
+              .map((key) => t(`discNames_gen:${key}`))
+              .join(' · ')}
+          </p>
+        )}
         {(profile.sets.length > 0 ||
+          profile.planSets.length > 0 ||
           profile.issues.length > 0 ||
           !profile.rules.length) && (
           <Recommendations {...profile} slot={slot} />
@@ -208,6 +226,7 @@ export function Farming() {
         characterFilter={(key) => !manual.includes(key)}
         onSelect={watch}
       />
+      <HuntExample goals={goals} ref={hunt ? selected : undefined} />
       {agents.length > 0 && <GuideFilters agents={agents} stages={stages} />}
       {warning && <p role="status">{warning}</p>}
       {agents.length > 0 && !matches.length && !unavailable.length && (
@@ -229,6 +248,7 @@ export function Farming() {
 function Recommendations({
   agent,
   sets,
+  planSets,
   issues,
   stageName,
   slot,
@@ -248,7 +268,7 @@ function Recommendations({
         {t('farming.source', { version: discLocationVersion })}
       </p>
       <dl className="mt-3 grid gap-3 sm:grid-cols-3">
-        {(sets.length > 0 || !issues.length) && (
+        {(sets.length > 0 || (!planSets.length && !issues.length)) && (
           <div className="sm:col-span-3">
             <dt className="text-muted-foreground text-sm">
               {t('autocompleteLabels.sets')}

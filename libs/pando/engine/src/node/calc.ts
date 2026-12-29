@@ -1,5 +1,5 @@
 import type { DebugCalculator } from '../debug'
-import type { DedupTag, RawTagMapKeys, Tag } from '../tag'
+import type { DedupTag, RawTagMapKeys, Tag, TagMapEntry } from '../tag'
 import { DedupTags, TagMapKeys, TagMapSubsetValues } from '../tag'
 import {
   assertUnreachable,
@@ -89,21 +89,14 @@ export class Calculator<M = any> {
   }
 
   /** Specializations may remove qualifiers that cannot affect a read. */
-  protected gatherCache(cache: TagCache<M>): TagCache<M> {
+  gatherCache<T>(cache: DedupTag<T>): DedupTag<T> {
     return cache
   }
 
   _gather(cache: TagCache<M>): PreRead<M> {
     if (cache.val) return cache.val
     const pre: PreRead<M>['pre'] = []
-    for (const { tag, value: n } of this.nodes.entries(cache.id)) {
-      if (n.op === 'reread') {
-        for (const result of this._gather(this.gatherCache(cache.with(n.tag)))
-          .pre)
-          pre.push(result)
-      } else
-        pre.push(this.markGathered(cache.tag, tag, n, this._compute(n, cache)))
-    }
+    this.nodes.visit(cache.id, gatherEntry, this, cache, pre)
     return (cache.val = { pre })
   }
 
@@ -219,4 +212,16 @@ export class Calculator<M = any> {
   toDebug(): DebugCalculator {
     throw new Error('not implemented')
   }
+}
+
+function gatherEntry<M>(
+  { tag, value: n }: TagMapEntry<AnyNode | ReRead>,
+  calc: Calculator<M>,
+  cache: TagCache<M>,
+  pre: PreRead<M>['pre']
+) {
+  if (n.op === 'reread') {
+    const next = calc.gatherCache(cache.with(n.tag))
+    for (const result of calc._gather(next).pre) pre.push(result)
+  } else pre.push(calc.markGathered(cache.tag, tag, n, calc._compute(n, cache)))
 }

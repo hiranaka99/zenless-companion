@@ -1,10 +1,5 @@
 {
   "title": "Squads",
-  "views": {
-    "label": "Squads and endgame",
-    "squads": "My squads",
-    "endgame": "Endgame"
-  },
   "new": "New squad",
   "empty": {
     "title": "No squads yet",
@@ -72,6 +67,7 @@
     "failed": "Optimize couldn’t be changed. Reload the page and try again."
   },
   "endgame": {
+    "title": "Endgame",
     "modes": {
       "deadlyAssault": "Deadly Assault",
       "shiyuDefense": "Shiyu Defense"
@@ -97,14 +93,31 @@
     "weak": "Weak to",
     "resists": "Resists",
     "nothing": "Nothing",
-    "matching": "Your matches",
-    "noneMatching": "None of your Agents",
-    "choose": "Choose squad",
-    "chooseFor": "Choose a squad for {{place}}",
-    "change": "Change",
-    "changeFor": "Change the squad for {{place}}",
-    "clear": "Remove from this fight",
-    "noSquads": "You have no squads yet.",
+    "teamsBy": "Team data from",
+    "recommended": "Recommended team",
+    "viewAll": "View all teams",
+    "viewAllFor": "View all teams for {{place}}",
+    "review": "Review {{agents}} for {{place}}",
+    "retryTeams": "Retry teams",
+    "recommendedFor": "Recommended teams for {{place}}",
+    "teamOrder": "Teams you can field come first, then teams with more sources. Choose one to review and save for this fight.",
+    "teamOrderEmpty": "Teams are ranked by number of sources. Choose one to review and save for this fight.",
+    "agentNames": "Agent names",
+    "findTeam": "Filter teams by Agent",
+    "teamCount_one": "{{count}} team",
+    "teamCount_other": "{{count}} teams",
+    "noResults": "No teams match these Agents.",
+    "loadingTeams": "Loading community teams…",
+    "teamsFailed": "Couldn’t load community teams.",
+    "noTeams": "No recommendations yet.",
+    "sources_one": "{{count}} source",
+    "sources_other": "{{count}} sources",
+    "missingAgents": "Missing {{agents}}",
+    "missingAll": "None of these Agents are in your roster",
+    "inUse": "Already assigned elsewhere · {{agents}}",
+    "assigned": "Assigned squad",
+    "clear": "Unassign",
+    "clearFor": "Unassign squad from {{place}}",
     "matches": "{{name}} matches {{attribute}}",
     "forbidden": "{{names}} can’t be used again, already in {{place}}",
     "also": "{{names}} also in {{place}}"

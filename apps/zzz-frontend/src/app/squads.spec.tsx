@@ -12,13 +12,25 @@ import {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
-import PageSquads from '@zenless-companion/zzz/page-squads'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import PageSquads, { Endgame } from '@zenless-companion/zzz/page-squads'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
-const room = (weak: object, resists: object = {}) => ({
-  monster_list: { 31353: { id: 30042, name: 'Ye Shiyuan the Thrall' } },
+const thrallEnemies = {
+  31353: {
+    id: 30042,
+    name: 'Ye Shiyuan the Thrall',
+    image:
+      'UI/Sprite/A1DynamicLoad/BossCard/UnPacker/BossCardLv04/Monster_Awakener.png',
+  },
+}
+const room = (
+  weak: object,
+  resists: object = {},
+  monster_list: object = thrallEnemies
+) => ({
+  monster_list,
   monster_weakness: weak,
   monster_resistance: resists,
 })
@@ -81,7 +93,26 @@ const files: Record<string, object> = {
         62064042: room({ 200: 'Physical' }),
       }),
       6206405: frontier(5, {}, [62064051]),
-      62064051: frontier(5, { 62064051: room({ 205: 'Ether' }) }),
+      62064051: frontier(5, {
+        62064051: room(
+          { 205: 'Ether' },
+          {},
+          {
+            11052: {
+              id: 300021,
+              name: 'Guardian MK II',
+              image:
+                'UI/Sprite/A1DynamicLoad/BossCard/UnPacker/BossCardLv02/Monster_GuardianPro.png',
+            },
+            11262: {
+              id: 200091,
+              name: 'Assault Gunner',
+              image: 'https://example.org/untrusted.png',
+            },
+            31442: { id: 30015, name: 'Mirage Archer Unit' },
+          }
+        ),
+      }),
     },
   },
 }
@@ -128,7 +159,11 @@ function setup(address = '/squads') {
     render(
       <DatabaseContext.Provider value={testDatabaseContext(database)}>
         <MemoryRouter initialEntries={[address]}>
-          <PageSquads />
+          <Routes>
+            <Route path="/squads" element={<PageSquads />} />
+            <Route path="/endgame" element={<Endgame />} />
+            <Route path="*" element={null} />
+          </Routes>
           <Address />
         </MemoryRouter>
       </DatabaseContext.Provider>
@@ -253,15 +288,36 @@ it('says what it replaces before it uses a squad in Optimize', async () => {
 const fightRow = async (name: string) =>
   within((await screen.findByRole('heading', { name })).closest('li')!)
 
-it('plans squads for the current fights, with facts and forbidden repeats', async () => {
-  const { database, open, add } = setup('/squads?view=endgame')
-  const ice = add('Ice', 'Miyabi', 'Nicole')
-  add('Second', 'Nicole', 'Billy')
+it('shows live enemy portraits and keeps names when artwork is unavailable', async () => {
+  const { open } = setup('/endgame')
+  open()
+  const boss = await fightRow('Ye Shiyuan the Thrall')
+  const portrait = boss.getByAltText('')
+  expect(portrait.getAttribute('src')).toBe(
+    'https://static.nanoka.cc/assets/zzz/Monster_Awakener.webp'
+  )
+  fireEvent.error(portrait)
+  expect(portrait.hidden).toBe(true)
+  boss.getByRole('heading', { name: 'Ye Shiyuan the Thrall' })
+
+  const room = await fightRow('Room 1')
+  expect(room.getByAltText('').getAttribute('src')).toBe(
+    'https://static.nanoka.cc/assets/zzz/Monster_GuardianPro.webp'
+  )
+  room.getByText('Guardian MK II')
+  room.getByText('Assault Gunner')
+  room.getByText('Mirage Archer Unit')
+})
+
+it('shows fight attributes without a squad picker or roster matches', async () => {
+  const { open, add } = setup('/endgame')
+  add('Ice', 'Miyabi', 'Nicole')
   open()
   const row = await fightRow('Ye Shiyuan the Thrall')
-  row.getByText('Ice')
-  row.getByText('Electric')
-  row.getByRole('img', { name: 'Miyabi' })
+  row.getByRole('img', { name: 'Ice' })
+  row.getByRole('img', { name: 'Electric' })
+  expect(row.queryByText('Your matches')).toBeNull()
+  expect(row.queryByRole('img', { name: 'Miyabi' })).toBeNull()
   expect(row.queryByRole('img', { name: 'Billy' })).toBeNull()
   screen.getByText('Ends January 1, 2027, in 4 days')
   screen.getByRole('heading', { name: 'Trial' })
@@ -271,26 +327,31 @@ it('plans squads for the current fights, with facts and forbidden repeats', asyn
   ).toBeNull()
   expect(screen.queryByText('Each room needs different Agents.')).toBeNull()
 
-  fireEvent.click(button('Choose a squad for Ye Shiyuan the Thrall'))
-  const option = screen.getByRole('button', { name: /^Miyabi ?Nicole ?Ice/ })
-  within(option).getByText('Miyabi matches Ice')
-  fireEvent.click(option)
-  expect(database.namedSquads.inRoom(thrall)?.id).toBe(ice)
+  expect(screen.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
+})
 
-  fireEvent.click(button('Choose a squad for Girtablullu'))
-  fireEvent.click(screen.getByRole('button', { name: /Second/ }))
+it('keeps existing assignments and lets you clear a conflict without deleting the squad', async () => {
+  const { database, open, add } = setup('/endgame')
+  const secondRoom = { ...thrall, room: '690521031' }
+  const second = add('Second', 'Nicole', 'Billy')
+  database.namedSquads.assign(thrall, add('Ice', 'Miyabi', 'Nicole'))
+  database.namedSquads.assign(secondRoom, second)
+  open()
+  const row = await fightRow('Ye Shiyuan the Thrall')
+  row.getByText('Miyabi matches Ice')
   const other = await fightRow('Girtablullu')
   other.getByText(
     'Nicole and Snap can’t be used again, already in Ye Shiyuan the Thrall'
   )
-
-  fireEvent.click(button('Change the squad for Girtablullu'))
-  fireEvent.click(button('Remove from this fight'))
-  button('Choose a squad for Girtablullu')
+  fireEvent.click(button('Unassign squad from Girtablullu'))
+  expect(database.namedSquads.inRoom(secondRoom)).toBeUndefined()
+  expect(database.namedSquads.get(second)?.name).toBe('Second')
+  expect(other.queryByText('Assigned squad')).toBeNull()
+  expect(other.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
 })
 
 it('only mentions repeats in frontiers without a stated rule', async () => {
-  const { database, open, add } = setup('/squads?view=endgame')
+  const { database, open, add } = setup('/endgame')
   const shiyu = { mode: 'shiyuDefense', period: '62064' } as const
   database.namedSquads.assign({ ...shiyu, room: '62064041' }, add('A', 'Billy'))
   database.namedSquads.assign({ ...shiyu, room: '62064042' }, add('B', 'Billy'))
@@ -303,35 +364,19 @@ it('only mentions repeats in frontiers without a stated rule', async () => {
   expect(screen.queryByText(/can’t be used again/)).toBeNull()
 })
 
-it('creates a squad right for a fight', async () => {
-  const { database, open } = setup('/squads?view=endgame')
-  open()
-  await screen.findByRole('heading', { name: 'Girtablullu' })
-  fireEvent.click(button('Choose a squad for Ye Shiyuan the Thrall'))
-  fireEvent.click(button('New squad'))
-  fireEvent.click(button('Miyabi'))
-  fireEvent.click(button('Save squad'))
-  expect(database.namedSquads.inRoom(thrall)?.agents).toEqual(['Miyabi'])
-  await waitFor(() =>
-    expect(document.activeElement).toBe(
-      button('Change the squad for Ye Shiyuan the Thrall')
-    )
-  )
-})
-
 it('starts the next period without the squads of the last one', async () => {
-  const { database, open, add } = setup('/squads?view=endgame')
+  const { database, open, add } = setup('/endgame')
   database.namedSquads.assign(thrall, add('Ice', 'Miyabi'))
   vi.setSystemTime(new Date(2027, 0, 2))
   open()
   await screen.findByRole('heading', { name: 'Kusarikku' })
-  button('Choose a squad for Kusarikku')
+  expect(screen.queryByText('Assigned squad')).toBeNull()
   expect(screen.queryByText('Ice')).toBeNull()
 })
 
 it('says what is missing without the host, keeps squads working and tries again', async () => {
   fetchMock.mockRejectedValue(new Error('Offline'))
-  const { database, open, add } = setup('/squads?view=endgame')
+  const { database, open, add } = setup('/endgame')
   database.namedSquads.assign(thrall, add('Ice', 'Miyabi'))
   open()
   expect(await screen.findAllByRole('alert')).toHaveLength(2)
@@ -339,17 +384,232 @@ it('says what is missing without the host, keeps squads working and tries again'
   fetchMock.mockImplementation(answer)
   fireEvent.click(screen.getAllByRole('button', { name: 'Try again' })[0])
   await screen.findByRole('button', {
-    name: 'Change the squad for Ye Shiyuan the Thrall',
+    name: 'Unassign squad from Ye Shiyuan the Thrall',
   })
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-it('switches between squads and endgame with the keyboard', async () => {
-  const { open, add } = setup()
-  add('Ice', 'Miyabi')
+it('redirects old Endgame links to the standalone page', async () => {
+  const { open } = setup('/squads?view=endgame')
   open()
-  screen.getByRole('tab', { name: 'My squads' }).focus()
-  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
-  await screen.findByRole('heading', { name: 'Deadly Assault' })
-  expect(screen.queryByRole('article')).toBeNull()
+  await screen.findByRole('heading', { name: 'Endgame', level: 1 })
+  expect(screen.getByTestId('address').textContent).toBe('/endgame')
+  expect(screen.queryByRole('tablist')).toBeNull()
+})
+
+// Synthetic lineups in the format of Labz55 Performance Explorer.
+// https://labz55.com/data/performance-explorer/rotations/da-3-4-phase-2/bootstrap.json
+const community = 'https://labz55.com/data/performance-explorer'
+const rotation = {
+  id: 'da-3-4-phase-2',
+  content: 'Deadly Assault',
+  startsAt: '2026-12-18T03:00:00+07:00',
+}
+const runs = (boss: string, sourceCount: number, ...agents: string[]) => ({
+  rotationId: rotation.id,
+  boss,
+  sourceCount,
+  team: agents.map((agentName) => ({ agentName })),
+})
+const communityFiles =
+  (teams: object[], startsAt = rotation.startsAt) =>
+  async (url: string) => {
+    if (url === `${community}/manifest.json`)
+      return Response.json({
+        schemaVersion: 1,
+        rotations: [
+          { ...rotation, startsAt: null },
+          { ...rotation, startsAt },
+        ],
+      })
+    if (url === `${community}/rotations/${rotation.id}/bootstrap.json`)
+      return Response.json({
+        schemaVersion: 1,
+        rotation,
+        teamPages: [{ teams }],
+      })
+    return answer(url)
+  }
+
+it('previews one team with available Agents and only assigns a reviewed squad on save', async () => {
+  const boss = 'The Thrall - Ye Shiyuan'
+  fetchMock.mockImplementation(
+    communityFiles([
+      runs(boss, 10, 'Ellen Joe', 'Nicole Demara', 'Billy Kid'),
+      runs(boss, 9, 'Hoshimi Miyabi', 'Nicole Demara', 'Corin Wickes'),
+      runs(boss, 2, 'Hoshimi Miyabi', 'Nicole Demara', 'Billy Kid'),
+      runs(boss, 5, 'Billy Kid', 'Hoshimi Miyabi', 'Corin Wickes'),
+      runs(boss, 15, 'Unknown Agent', 'Nicole Demara', 'Billy Kid'),
+      runs(boss, 12, 'Billy Kid', 'Billy Kid', 'Miyabi'),
+      runs('Different boss', 20, 'Ellen Joe', 'Nicole Demara', 'Billy Kid'),
+    ])
+  )
+  const { database, open, add } = setup('/endgame')
+  database.chars.getOrCreate('Corin')
+  database.namedSquads.assign(
+    { ...thrall, room: '690521031' },
+    add('Other fight', 'Corin')
+  )
+  open()
+  const row = await fightRow('Ye Shiyuan the Thrall')
+  expect(row.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
+  const preview = await row.findByRole('button', { name: /^Review Miyabi/ })
+  expect(
+    within(preview)
+      .getAllByRole('img')
+      .map((img) => img.getAttribute('alt'))
+  ).toEqual(['Miyabi', 'Nicole', 'Billy'])
+  within(preview).getByText('Miyabi, Nicole, and Billy')
+  within(preview).getByText('2 sources')
+  expect(row.queryByRole('img', { name: 'Ellen' })).toBeNull()
+  expect(screen.queryByRole('dialog')).toBeNull()
+  fireEvent.click(preview)
+  button('Remove Miyabi')
+  fireEvent.click(button('Cancel'))
+  expect(database.namedSquads.inRoom(thrall)).toBeUndefined()
+  const trigger = row.getByRole('button', { name: /View all teams/ })
+  fireEvent.click(trigger)
+  const dialog = within(
+    screen.getByRole('dialog', { name: /Recommended teams/ })
+  )
+  const options = await dialog.findAllByRole('listitem')
+  expect(options).toHaveLength(4)
+  within(options[0]).getByText('2 sources')
+  within(options[1]).getByText('Missing Ellen')
+  within(options[2]).getByText(/Already assigned elsewhere · Corin/)
+  const review = within(options[0]).getByRole('button')
+  fireEvent.click(review)
+  button('Remove Miyabi')
+  button('Remove Nicole')
+  button('Remove Billy')
+  fireEvent.click(button('Cancel'))
+  expect(database.namedSquads.inRoom(thrall)).toBeUndefined()
+  fireEvent.click(review)
+  fireEvent.click(button('Save squad'))
+  expect(database.namedSquads.inRoom(thrall)?.agents).toEqual([
+    'Miyabi',
+    'Nicole',
+    'Billy',
+  ])
+  row.getByText('Assigned squad')
+  expect(row.queryByRole('button', { name: /^Review / })).toBeNull()
+  fireEvent.click(trigger)
+  await screen.findByText('2 sources')
+  expect(
+    fetchMock.mock.calls.filter(([url]) => url.endsWith('bootstrap.json'))
+  ).toHaveLength(1)
+})
+
+it('returns focus to the team list button when a saved squad replaces its preview', async () => {
+  fetchMock.mockImplementation(
+    communityFiles([
+      runs(
+        'The Thrall - Ye Shiyuan',
+        2,
+        'Hoshimi Miyabi',
+        'Nicole Demara',
+        'Billy Kid'
+      ),
+    ])
+  )
+  const { open } = setup('/endgame')
+  open()
+  const row = await fightRow('Ye Shiyuan the Thrall')
+  const preview = await row.findByRole('button', { name: /^Review / })
+  const trigger = row.getByRole('button', { name: /View all teams/ })
+  preview.focus()
+  fireEvent.click(preview)
+  fireEvent.click(button('Save squad'))
+  await waitFor(() => expect(document.activeElement).toBe(trigger))
+  fireEvent.click(button('Unassign squad from Ye Shiyuan the Thrall'))
+  row.getByRole('button', { name: /^Review / })
+})
+
+it('filters teams by one or more Agents and resets the search on reopening', async () => {
+  const boss = 'The Thrall - Ye Shiyuan'
+  fetchMock.mockImplementation(
+    communityFiles([
+      runs(boss, 10, 'Ellen Joe', 'Nicole Demara', 'Billy Kid'),
+      runs(boss, 9, 'Hoshimi Miyabi', 'Nicole Demara', 'Corin Wickes'),
+      runs(boss, 2, 'Hoshimi Miyabi', 'Nicole Demara', 'Billy Kid'),
+    ])
+  )
+  const { open } = setup('/endgame')
+  open()
+  const row = await fightRow('Ye Shiyuan the Thrall')
+  const trigger = await row.findByRole('button', { name: /View all teams/ })
+  fireEvent.click(trigger)
+  const dialog = within(screen.getByRole('dialog'))
+  const search = dialog.getByRole('searchbox', {
+    name: 'Filter teams by Agent',
+  })
+  enter(search, '  MIYABI ')
+  dialog.getByText('2 teams')
+  enter(search, 'miyabi  billy')
+  dialog.getByText('1 team')
+  expect(dialog.getAllByRole('listitem')).toHaveLength(1)
+  dialog.getByText('Miyabi, Nicole, and Billy')
+  enter(search, 'ellen miyabi')
+  dialog.getByText('No teams match these Agents.')
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+  fireEvent.click(trigger)
+  within(screen.getByRole('dialog')).getByText('3 teams')
+})
+
+it('retries community data separately and skips suggestions from another rotation', async () => {
+  const { open } = setup('/endgame')
+  open()
+  const row = await fightRow('Ye Shiyuan the Thrall')
+  const mode = within(screen.getByRole('region', { name: 'Deadly Assault' }))
+  await mode.findByText(/Couldn’t load community teams/)
+  expect(row.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
+  fetchMock.mockImplementation(communityFiles([], '2026-12-02'))
+  fireEvent.click(mode.getByRole('button', { name: 'Retry teams' }))
+  await row.findByText('No recommendations yet.')
+  expect(
+    fetchMock.mock.calls.some(([url]) => url.endsWith('bootstrap.json'))
+  ).toBe(false)
+})
+
+it('matches a Shiyu team by enemy in the last frontier only', async () => {
+  const shiyu = {
+    id: 'shiyu-defense-3-4-phase-2',
+    content: 'Shiyu Defense',
+    startsAt: '2026-12-25',
+  }
+  fetchMock.mockImplementation(async (url) => {
+    if (url === `${community}/manifest.json`)
+      return Response.json({ schemaVersion: 1, rotations: [rotation, shiyu] })
+    if (url === `${community}/rotations/${shiyu.id}/bootstrap.json`)
+      return Response.json({
+        schemaVersion: 1,
+        rotation: shiyu,
+        teamPages: [
+          {
+            teams: [
+              {
+                ...runs(
+                  'Mirage Archer Unit',
+                  1,
+                  'Nicole Demara',
+                  'Billy Kid',
+                  'Hoshimi Miyabi'
+                ),
+                rotationId: shiyu.id,
+              },
+            ],
+          },
+        ],
+      })
+    return answer(url)
+  })
+  const { open } = setup('/endgame')
+  open()
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Earlier frontiers' })
+  )
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'View all teams for Room 1' })
+  )
+  within(screen.getByRole('dialog')).getByText('1 source')
 })

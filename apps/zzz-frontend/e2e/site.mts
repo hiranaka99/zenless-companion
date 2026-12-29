@@ -25,6 +25,7 @@ export const pages = {
     shows: button(/Basic Attack: Turbo Volt/),
   },
   Squads: { path: '/squads', title: 'Squads', shows: heading('Squads') },
+  Endgame: { path: '/endgame', title: 'Endgame', shows: heading('Endgame') },
   Plan: { path: '/plan', title: 'Plan', shows: heading('Plan') },
   Pulls: { path: '/pulls', title: 'Pulls', shows: heading('Pulls') },
   Settings: {

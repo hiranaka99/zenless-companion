@@ -30,6 +30,8 @@ export type EnemyChoice = EnemyId & {
   /** The same for variants of a name that have the same values. */
   key: string
   name: string
+  /** File name of the game's BossCard artwork, when available. */
+  image?: string
   /** Whether the game tags a variant with this name as a boss of any kind. */
   boss: boolean
   values: EnemyValues
@@ -46,11 +48,14 @@ export type EnemyTable = {
   defCurve: number[]
   /** Base DEF, Stun damage ratio, then per kind of RES each Attribute's. */
   values: number[][]
+  /** Monster ID to BossCard file name. A name can have several portraits. */
+  images: Record<number, string>
   /** Name, whether it is a boss, then monster ID, variant ID and values. */
   enemies: [name: string, boss: 0 | 1, variants: [number, number, number][]][]
 }
 
-const { defCurve, values, enemies } = table as EnemyTable
+const { defCurve, values, images }: Omit<EnemyTable, 'enemies'> = table
+const enemies = table.enemies as EnemyTable['enemies']
 
 /**
  * The enemy's Stun DMG Multiplier in percent, from the ratio in the data.
@@ -88,6 +93,7 @@ function toChoice(
     variantId,
     key: `${name}:${index}`,
     name,
+    image: images[monsterId],
     boss: !!boss,
     values: {
       def: defAt(baseDef, level),

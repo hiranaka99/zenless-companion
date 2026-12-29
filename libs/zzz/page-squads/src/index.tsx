@@ -5,58 +5,31 @@ import type { ICachedNamedSquad } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@zenless-companion/zzz/kit/tabs'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import bangbooNames_gen from '../../dm-localization/assets/locales/en/bangbooNames_gen.json'
 import page_squads from '../../localization/assets/locales/en/page_squads.json'
-import { Endgame } from './Endgame'
 import { MySquads } from './MySquads'
 import { SquadEditor } from './SquadEditor'
 
 registerEnglish({ page_squads, bangbooNames_gen })
 
-const views = ['squads', 'endgame'] as const
+export { Endgame } from './Endgame'
 
 export default function PageSquads() {
   const { t } = useTranslation('page_squads')
   const { namedSquads } = useDatabaseContext().database
   const count = useDataManagerSize(namedSquads)
-  const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'endgame' ? 'endgame' : 'squads'
+  const [params] = useSearchParams()
   const [editing, setEditing] = useState<ICachedNamedSquad | 'new'>()
+  if (params.get('view') === 'endgame')
+    return <Navigate to="/endgame" replace />
   return (
-    <Tabs
-      value={view}
-      onValueChange={(view) =>
-        setParams(view === 'endgame' ? { view } : {}, { replace: true })
-      }
-      className="gap-0"
-    >
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-4 border-b pb-4">
+    <>
+      <div className="flex flex-wrap items-end gap-4 border-b pb-4">
         <PageHeading>{t('title')}</PageHeading>
-        <TabsList
-          variant="line"
-          aria-label={t('views.label')}
-          className="group-data-[orientation=horizontal]/tabs:h-11 md:group-data-[orientation=horizontal]/tabs:h-9"
-        >
-          {views.map((view) => (
-            <TabsTrigger
-              key={view}
-              value={view}
-              className="px-3 text-[.9375rem]"
-            >
-              {t(`views.${view}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {view === 'squads' && !!count && (
+        {!!count && (
           <Button
             className="ml-auto h-11 md:h-9"
             onClick={() => setEditing('new')}
@@ -65,18 +38,13 @@ export default function PageSquads() {
           </Button>
         )}
       </div>
-      <TabsContent value="squads">
-        <MySquads onNew={() => setEditing('new')} onEdit={setEditing} />
-      </TabsContent>
-      <TabsContent value="endgame">
-        <Endgame />
-      </TabsContent>
+      <MySquads onNew={() => setEditing('new')} onEdit={setEditing} />
       {editing && (
         <SquadEditor
           squad={editing === 'new' ? undefined : editing}
           onClose={() => setEditing(undefined)}
         />
       )}
-    </Tabs>
+    </>
   )
 }

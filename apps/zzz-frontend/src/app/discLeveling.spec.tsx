@@ -3,6 +3,7 @@ import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import {
   createOptConfig,
+  hitGoalSetup,
   initialOptConfig,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
@@ -167,4 +168,31 @@ it('keeps new-line odds unknown and replaces that observation on the next enhanc
   expect(screen.getByText(/Now.*Level 6.*58%/)).toBeTruthy()
   expect(screen.queryByText(/New substat odds are unknown/)).toBeNull()
   expect(screen.queryByText(/setup changed/i)).toBeNull()
+})
+
+it('uses an automatic Plan watch and separates its reached goal from improvement for all three discs', async () => {
+  const { db, id, route } = inventory(true)
+  db.discFarming.set({ manual: [] })
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Ellen', { sheet: 'stat', name: 'atk', dim: 'final' }),
+    filters: { ...initialOptConfig(), allowRainbow: true },
+    minimum: 1,
+  })
+  db.discs.set(id, observation(12))
+  renderPage(db, { route, element: <PageDiscs /> })
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: /Compare leveling options for Ellen/,
+    })
+  )
+  const earlier = await screen.findByText(/Previous.*75%/)
+  expect(earlier.textContent).toContain('100% chance to reach the minimum')
+  expect(
+    screen.getByText(/Now.*50%.*100% chance to reach the minimum/)
+  ).toBeTruthy()
+  expect(
+    await screen.findByText(
+      /Astral Voice.*75%.*100% chance to reach the minimum/
+    )
+  ).toBeTruthy()
 })

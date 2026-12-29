@@ -40,18 +40,15 @@ export function Leveling({
     if (!compare || !upgrade || !preceding) return
     const controller = new AbortController()
     const { signal } = controller
+    const observations = compare([{ ...upgrade.disc, ...preceding }], signal)
+    const current = upgrade
     async function run() {
-      if (!compare || !upgrade) return
       try {
-        for await (const [result] of compare(
-          [{ ...upgrade.disc, ...preceding }],
-          signal
-        )) {
+        for await (const [result] of observations)
           if (!signal.aborted)
-            setHistory({ current: upgrade, result: result.upgrade ?? null })
-        }
+            setHistory({ current, result: result.upgrade ?? null })
       } catch {
-        if (!signal.aborted) setHistory({ current: upgrade, result: null })
+        if (!signal.aborted) setHistory({ current, result: null })
       }
     }
     void run()
@@ -95,29 +92,42 @@ function Estimate({
 }) {
   const { t } = useTranslation('disc')
   const format = (n: number) => groupedValue(n, targetUnit(target))
-  return (
-    <p>
-      {label} ·{' '}
-      {upgrade.kind === 'exact'
-        ? t('leveling.actual', { value: format(upgrade.value) })
-        : upgrade.eligibleBest === undefined
-          ? upgrade.blocked && t(`advice.${upgrade.blocked}`)
-          : t('leveling.best', { value: format(upgrade.eligibleBest) })}
-      {upgrade.kind === 'rolled' && (
-        <> · {t('leveling.odds', { chance: chanceText(upgrade.chance) })}</>
-      )}
-      {upgrade.kind === 'unknown' && (
-        <>
-          {' '}
-          ·{' '}
-          {t('advice.unknown', {
-            worst: format(upgrade.worst),
-            best: format(upgrade.best),
-          })}
-        </>
-      )}
-    </p>
-  )
+  const details = [label]
+  if (upgrade.kind === 'exact') {
+    details.push(t('leveling.actual', { value: format(upgrade.value) }))
+    if (upgrade.meetsGoal !== undefined)
+      details.push(t(upgrade.meetsGoal ? 'goalWatch.met' : 'goalWatch.missed'))
+  } else {
+    if (upgrade.eligibleBest !== undefined)
+      details.push(t('leveling.best', { value: format(upgrade.eligibleBest) }))
+    else if (upgrade.blocked)
+      details.push(
+        t(
+          upgrade.blocked === 'limits'
+            ? 'advice.noEligible'
+            : `advice.${upgrade.blocked}`
+        )
+      )
+    if (upgrade.kind === 'rolled') {
+      details.push(t('leveling.odds', { chance: chanceText(upgrade.chance) }))
+      if (upgrade.goalChance !== undefined)
+        details.push(
+          t('goalWatch.chance', { chance: chanceText(upgrade.goalChance) })
+        )
+    } else {
+      details.push(
+        t('advice.unknown', {
+          worst: format(upgrade.worst),
+          best: format(upgrade.best),
+        })
+      )
+      if (upgrade.meetsGoal !== undefined)
+        details.push(
+          t(upgrade.meetsGoal ? 'goalWatch.unknown' : 'goalWatch.unreachable')
+        )
+    }
+  }
+  return <p>{details.join(' · ')}</p>
 }
 
 function Alternative({

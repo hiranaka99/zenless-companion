@@ -37,6 +37,7 @@ import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
+import { PinProvider } from './DiscPin'
 import { LockPreferences } from './LockPreferences'
 
 const filters = [
@@ -89,7 +90,9 @@ export function Review({
     >
       <ConnectionStatus />
       <LockPreferences />
-      <DiscReviewList farming={!!children} />
+      <PinProvider farming={!!children}>
+        <DiscReviewList farming={!!children} />
+      </PinProvider>
       {children}
     </DiscAdviceProvider>
   )
@@ -268,7 +271,7 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
             <p>{t('review.ambiguousHint')}</p>
           )}
           <GameMarks disc={disc} />
-          <Advice disc={disc} />
+          <Advice disc={disc} row={row} />
           {saved && (
             <p>
               {t('review.saved')} · {saved.join(', ')}

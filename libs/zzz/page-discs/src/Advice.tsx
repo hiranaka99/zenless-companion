@@ -1,4 +1,8 @@
-import type { ICachedDisc, LockStrictness } from '@zenless-companion/zzz/db'
+import type {
+  DiscReview,
+  ICachedDisc,
+  LockStrictness,
+} from '@zenless-companion/zzz/db'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
@@ -10,6 +14,7 @@ import {
 import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { TryInOptimize } from './DiscPin'
 
 import { GoalWatch } from './GoalWatch'
 
@@ -19,9 +24,11 @@ const Outcome = lazy(() =>
 
 export function Advice({
   disc,
+  row,
   preference,
 }: {
   disc: ICachedDisc
+  row?: DiscReview
   preference?: LockStrictness
 }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
@@ -69,6 +76,13 @@ export function Advice({
             <Reason check={check} />
           </div>
         ))}
+      {row && (
+        <div className="flex flex-wrap gap-x-4">
+          {checks.map(({ agent }) => (
+            <TryInOptimize key={agent} agent={agent} row={row} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

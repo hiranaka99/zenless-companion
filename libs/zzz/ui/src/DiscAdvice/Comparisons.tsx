@@ -20,6 +20,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import {
+  type AgentCalculation,
   calculateSetup,
   loadCalculatorSheets,
   type ResolvedOptTarget,
@@ -62,6 +63,7 @@ export type DiscAdviceSetup = NonNullable<ReturnType<typeof readSetup>>
 export type AgentComparisons = {
   setup: DiscAdviceSetup
   target?: ResolvedOptTarget
+  calculation?: AgentCalculation
   /** Score another observation or an owned alternative against this same build. */
   compare?: ReturnType<typeof createDiscComparison>
   results: ReadonlyMap<string, DiscComparison>
@@ -87,7 +89,8 @@ async function prepare(setup: DiscAdviceSetup, signal: AbortSignal) {
   const { fight, agent, equipped, wengine } = setup
   await loadCalculatorSheets(fight)
   signal.throwIfAborted()
-  const { calc, target, value } = calculateSetup(fight)
+  const calculation = calculateSetup(fight)
+  const { calc, target, value } = calculation
   const frames = targetFrames(target, [], agent)
   if (!frames?.length || !Number.isFinite(value))
     return { status: 'unavailable' as const }
@@ -102,7 +105,7 @@ async function prepare(setup: DiscAdviceSetup, signal: AbortSignal) {
     { characterKey: agent, equipped, wengine, calc, target: frames },
     setup
   )
-  return { target, compare }
+  return { target, compare, calculation }
 }
 
 function Inputs({ agents, goals, report }: Props) {
@@ -190,6 +193,7 @@ function Check({
         report(agent, {
           setup,
           target: cache.prepared?.target,
+          calculation: cache.prepared?.calculation,
           compare: cache.prepared?.compare,
           results: new Map(results),
           status,

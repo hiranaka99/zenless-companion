@@ -15,7 +15,7 @@ For a more interactive and detailed view of the project, run `nx graph`.
 
 ### Application
 
-[`zzz-frontend`](/apps/zzz-frontend/) - Zenless Companion frontend - static website built using React with MUI, using the Pando calculation engine.
+[`zzz-frontend`](/apps/zzz-frontend/) - Zenless Companion frontend - static website built with React, Tailwind CSS, Radix UI and the Pando calculation engine.
 
 ### Notable Libs
 

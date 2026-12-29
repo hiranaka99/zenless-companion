@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { SetConditionalContext } from '@zenless-companion/game-opt/sheet-ui'
@@ -17,7 +16,6 @@ import { CharacterContext, DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { hasConditionals } from '@zenless-companion/zzz/formula'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
-import { theme } from '@zenless-companion/zzz/theme'
 import { useCallback, useMemo, useState } from 'react'
 import { beforeAll, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
@@ -72,33 +70,31 @@ function TrialSheet({
     [onChange]
   )
   return (
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <CharacterContext.Provider value={database.chars.get(wearer)!}>
-          <SetConditionalContext.Provider
-            value={(sheet, condKey, src, dst, value) =>
-              database.teams.setConditionals(wearer, [
-                {
-                  sheet,
-                  condKey,
-                  src,
-                  dst,
-                  condValue: value,
-                } as TeamConditional,
-              ])
-            }
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <CharacterContext.Provider value={database.chars.get(wearer)!}>
+        <SetConditionalContext.Provider
+          value={(sheet, condKey, src, dst, value) =>
+            database.teams.setConditionals(wearer, [
+              {
+                sheet,
+                condKey,
+                src,
+                dst,
+                condValue: value,
+              } as TeamConditional,
+            ])
+          }
+        >
+          <TrialSheetProvider
+            setup={setup}
+            change={change}
+            onConditionals={onConditionals}
           >
-            <TrialSheetProvider
-              setup={setup}
-              change={change}
-              onConditionals={onConditionals}
-            >
-              <WengineSheetDisplay wengine={wengine} />
-            </TrialSheetProvider>
-          </SetConditionalContext.Provider>
-        </CharacterContext.Provider>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+            <WengineSheetDisplay wengine={wengine} />
+          </TrialSheetProvider>
+        </SetConditionalContext.Provider>
+      </CharacterContext.Provider>
+    </DatabaseContext.Provider>
   )
 }
 

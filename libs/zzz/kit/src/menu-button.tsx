@@ -78,7 +78,6 @@ export function MenuButton<Value extends string | number>({
       <DropdownMenuContent
         align="start"
         onFocus={enter}
-        // Above what is left of the MUI dialogs.
         className="z-[1500] max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] min-w-(--radix-dropdown-menu-trigger-width)"
       >
         {choices.map((choice) => {

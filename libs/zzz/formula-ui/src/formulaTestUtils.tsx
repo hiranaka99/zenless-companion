@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
@@ -19,7 +18,6 @@ import {
   withMember,
   zzzCalculatorWithEntries,
 } from '@zenless-companion/zzz/formula'
-import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { vi } from 'vitest'
 import { listsFormula } from './catalogListing'
@@ -174,15 +172,13 @@ export function openPanel(
   const fieldRef =
     typeof hit === 'string' ? hitTag(setup.sheet ?? key, hit) : hit
   render(
-    <ThemeProvider theme={theme}>
-      <ZzzSheetUiProviders calc={calc(key, setup)}>
-        <TagContext.Provider value={{ src: key, dst: key }}>
-          <CompareCalcContext.Provider value={compare ?? null}>
-            <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
-          </CompareCalcContext.Provider>
-        </TagContext.Provider>
-      </ZzzSheetUiProviders>
-    </ThemeProvider>
+    <ZzzSheetUiProviders calc={calc(key, setup)}>
+      <TagContext.Provider value={{ src: key, dst: key }}>
+        <CompareCalcContext.Provider value={compare ?? null}>
+          <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
+        </CompareCalcContext.Provider>
+      </TagContext.Provider>
+    </ZzzSheetUiProviders>
   )
   return openRenderedPanel()
 }

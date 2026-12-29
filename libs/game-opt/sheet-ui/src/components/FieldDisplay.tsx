@@ -16,7 +16,6 @@ import { cn } from 'cn'
 import { CircleQuestionMarkIcon } from 'lucide-react'
 import {
   type ComponentProps,
-  type CSSProperties,
   memo,
   type ReactNode,
   type Ref,
@@ -487,21 +486,17 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
 export function FieldDisplayList({
   children,
   ref,
-  sx: { m: _, ...style } = {},
 }: {
   children?: ReactNode
   ref?: Ref<HTMLUListElement>
   /** Has no effect: rows stand on whatever is behind them. */
   bgt?: CardBackgroundColor
-  /** Plain styles, for its users that still have MUI around them. */
-  sx?: CSSProperties & { m?: number }
 }) {
   const [focus] = useState(() => new RovingFocus())
   return (
     <RovingFocusContext.Provider value={focus}>
       <ul
         ref={ref}
-        style={style}
         onKeyDown={moveRovingFocus}
         className="empty:hidden [&>li+li]:border-border/60 [&>li+li]:border-t"
       >

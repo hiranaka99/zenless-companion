@@ -168,6 +168,11 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
+    chunks.keys(),
+    /\/node_modules\/(?:@mui|@emotion)\//,
+    'Legacy styling library reached the production bundle'
+  )
+  checkModules(
     home,
     /\/zzz\/(?:db-ui\/src\/liveImport\/(?:client|wire)|db\/src\/(?:Database\/liveImport\/(?:reconciliation|snapshot|commit)|lib\/liveImport\/schema))\.ts$/,
     'Live Import reached startup before opt-in'

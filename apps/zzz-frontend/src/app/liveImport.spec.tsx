@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   cleanup,
@@ -35,7 +34,6 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { i18n as appI18n } from '@zenless-companion/zzz/i18n'
 import PageSettings from '@zenless-companion/zzz/page-settings'
-import { theme } from '@zenless-companion/zzz/theme'
 import { createInstance } from 'i18next'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -93,12 +91,10 @@ function LiveProviders({ children }: PropsWithChildren) {
 function page(settings = true, children?: ReactNode) {
   return (
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <LiveProviders>
-          {settings && <PageSettings />}
-          {children}
-        </LiveProviders>
-      </ThemeProvider>
+      <LiveProviders>
+        {settings && <PageSettings />}
+        {children}
+      </LiveProviders>
     </I18nextProvider>
   )
 }

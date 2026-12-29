@@ -21,7 +21,7 @@ import { useSearch, useSearchState } from './useSearch'
 
 /** Popups that take the keyboard. The editor of a setting is none of them. */
 const popups =
-  '.MuiModal-root:not([aria-hidden="true"]), [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"]'
+  '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"]'
 
 /** Starts or cancels the search from anywhere on the page. */
 export function SearchButton({

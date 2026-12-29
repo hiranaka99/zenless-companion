@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -16,7 +15,6 @@ import {
   DatabaseProvider,
   LiveImportProvider,
 } from '@zenless-companion/zzz/db-ui'
-import { theme } from '@zenless-companion/zzz/theme'
 import { DatabaseSettings } from '@zenless-companion/zzz/ui/settings'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
@@ -36,13 +34,11 @@ beforeAll(async () => {
 export function settings() {
   return render(
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseProvider>
-          <LiveImportProvider>
-            <DatabaseSettings />
-          </LiveImportProvider>
-        </DatabaseProvider>
-      </ThemeProvider>
+      <DatabaseProvider>
+        <LiveImportProvider>
+          <DatabaseSettings />
+        </LiveImportProvider>
+      </DatabaseProvider>
     </I18nextProvider>
   )
 }

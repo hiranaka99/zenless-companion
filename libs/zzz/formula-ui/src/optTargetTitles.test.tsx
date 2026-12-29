@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { render, waitFor } from '@testing-library/react'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
@@ -16,7 +15,6 @@ import {
   toTag,
 } from '@zenless-companion/zzz/formula'
 import { i18n } from '@zenless-companion/zzz/i18n'
-import { theme } from '@zenless-companion/zzz/theme'
 import { beforeAll, expect, it } from 'vitest'
 import burniceLabels from '../../localization/assets/locales/en/char_Burnice.json'
 import evelynLabels from '../../localization/assets/locales/en/char_Evelyn.json'
@@ -80,11 +78,9 @@ async function listedTitles(
     isWengineKey(sheet) ? [sheet] : []
   )
   const { container } = render(
-    <ThemeProvider theme={theme}>
-      {Object.values(formulaCatalog[sheet]!).map((entry) => (
-        <HitTitles key={entry.name} {...entry} />
-      ))}
-    </ThemeProvider>
+    Object.values(formulaCatalog[sheet]!).map((entry) => (
+      <HitTitles key={entry.name} {...entry} />
+    ))
   )
   // The first render waits for the translations
   await waitFor(() => expect(container.childElementCount).toBeGreaterThan(0))

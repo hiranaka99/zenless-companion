@@ -1,30 +1,25 @@
-import { blend, decomposeColor, getContrastRatio } from '@mui/system'
-import { theme } from '@zenless-companion/zzz/theme'
+import { readFileSync } from 'node:fs'
+import { getContrastRatio } from '@zenless-companion/common/ui'
 
-it('keeps fixed Typography colors at 4.5:1 contrast on every ZZZ surface', () => {
-  const { palette } = theme
-  const surfaces = [
-    palette.background.default,
-    palette.contentDark.main,
-    palette.contentNormal.main,
-    palette.contentLight.main,
-    palette.contentZzz.main,
-  ]
-  const colors = [
-    palette.text.primary,
-    palette.text.secondary,
-    palette.warning.main,
-    palette.warning.light,
-  ]
-
-  for (const color of colors) {
-    const opacity = decomposeColor(color).values[3] ?? 1
-    for (const surface of surfaces) {
-      const visible = blend(surface, color, opacity)
+it('keeps fixed text colors at 4.5:1 contrast on every ZZZ surface', () => {
+  const css = readFileSync('src/styles.css', 'utf8')
+  const colors = new Map(
+    [...css.matchAll(/^ {2}--([\w-]+): (#[\da-f]{6});/gm)].map(
+      ([, token, hex]) => [token, hex]
+    )
+  )
+  for (const surface of [
+    'background',
+    'card-dark',
+    'card',
+    'secondary',
+    'accent',
+    'popover',
+    'strip',
+  ])
+    for (const text of ['foreground', 'muted-foreground', 'heading', 'rank-s'])
       expect(
-        getContrastRatio(visible, surface),
-        `${color} on ${surface}`
+        getContrastRatio(colors.get(text)!, colors.get(surface)!),
+        `${text} on ${surface}`
       ).toBeGreaterThanOrEqual(4.5)
-    }
-  }
 })

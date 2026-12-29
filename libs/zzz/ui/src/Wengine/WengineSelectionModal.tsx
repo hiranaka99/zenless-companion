@@ -222,7 +222,7 @@ const WengineResults = memo(function WengineResults({
   const catalogId = useId()
   return (
     <GameTooltip
-      sx={{ display: 'contents' }}
+      className="contents"
       targetSelector="button[data-wengine]"
       title={(button) => {
         const key = button.dataset['wengine']

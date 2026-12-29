@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { render, screen } from '@testing-library/react'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
@@ -22,7 +21,6 @@ import {
   useSetConditionals,
   WengineSheetDisplay,
 } from '@zenless-companion/zzz/formula-ui'
-import { theme } from '@zenless-companion/zzz/theme'
 import { Suspense, useEffect, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -75,15 +73,13 @@ function Squad({ main }: { main: CharacterKey }) {
 /** Opens a saved squad: its score, and the settings on each member's gear */
 export function open(database: ZzzDatabase, main: CharacterKey) {
   return render(
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <MemoryRouter>
-          <Suspense fallback={null}>
-            <Squad main={main} />
-          </Suspense>
-        </MemoryRouter>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <MemoryRouter>
+        <Suspense fallback={null}>
+          <Squad main={main} />
+        </Suspense>
+      </MemoryRouter>
+    </DatabaseContext.Provider>
   )
 }
 

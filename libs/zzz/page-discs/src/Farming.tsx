@@ -9,7 +9,6 @@ import {
 } from '@zenless-companion/zzz/consts'
 import {
   discLocationVersion,
-  useCharacter,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
@@ -18,15 +17,11 @@ import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-di
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react'
-import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GuideFilters, type GuideProfile, useGuide } from './GuideFilters'
 
-const TrialSubstats = lazy(() =>
-  import('./TrialSubstats.js').then(({ TrialSubstats }) => ({
-    default: TrialSubstats,
-  }))
-)
+import { TrialSubstats } from './TrialSubstats'
 
 export function Farming() {
   const { t } = useTranslation(['disc', 'charNames_gen'])
@@ -191,15 +186,12 @@ function Recommendations({
   slot,
 }: GuideProfile & { slot?: DiscSlotKey }) {
   const { t, i18n } = useTranslation(['disc', 'discNames_gen'])
-  const character = useCharacter(agent)
   const picks = getRecommendedDiscs(agent)
   const mainStats = (key: DiscSlotKey) =>
     key === '1' || key === '2' || key === '3'
       ? discSlotToMainStatKeys[key]
       : picks[`slot${key}`]
   const mains = slot && mainStats(slot)
-  const equipped =
-    character && Object.values(character.equippedDiscs).some(Boolean)
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
   const missing = t('farming.missing')
   return (
@@ -248,16 +240,10 @@ function Recommendations({
             {t('farming.rolls.title')}
           </dt>
           <dd>
-            {equipped ? (
-              <Suspense fallback={t('farming.rolls.working')}>
-                <TrialSubstats
-                  agent={agent}
-                  main={mains?.length === 1 ? mains[0] : undefined}
-                />
-              </Suspense>
-            ) : (
-              t('farming.rolls.noDiscs')
-            )}
+            <TrialSubstats
+              agent={agent}
+              main={mains?.length === 1 ? mains[0] : undefined}
+            />
           </dd>
         </div>
       </dl>

@@ -34,9 +34,9 @@ const noDiscs: ReadonlySet<string> = new Set()
 const Farming = lazy(() =>
   import('./Farming.js').then(({ Farming }) => ({ default: Farming }))
 )
-const DiscReviewList = lazy(() =>
-  import('./DiscReviewList.js').then(({ DiscReviewList }) => ({
-    default: DiscReviewList,
+const Review = lazy(() =>
+  import('./DiscReviewList.js').then(({ Review }) => ({
+    default: Review,
   }))
 )
 
@@ -200,8 +200,11 @@ function DiscViews() {
           <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
         </Activity>
         <Suspense fallback={<Skeleton className="h-24" />}>
-          {!inventory && <DiscReviewList farming={view === 'farming'} />}
-          {view === 'farming' && <Farming />}
+          {!inventory && (
+            <Review preview={params.get('agent')}>
+              {view === 'farming' && <Farming />}
+            </Review>
+          )}
         </Suspense>
       </div>
     </DiscEditorSnackbarProvider>

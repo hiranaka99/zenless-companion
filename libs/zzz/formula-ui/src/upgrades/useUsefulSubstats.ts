@@ -1,21 +1,12 @@
-import type {
-  CharacterKey,
-  DiscSubStatKey,
-} from '@zenless-companion/zzz/consts'
-import { isBetter } from '@zenless-companion/zzz/solver'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { isBetter, type SubstatAdvice } from '@zenless-companion/zzz/solver'
 import { useMemo } from 'react'
 import { discChanges } from './discChanges'
 import { tryChanges } from './trialChanges'
 import { useAgentSetup } from './useAgentSetup'
 import { useUpgradeWork } from './useUpgradeWork'
 
-export type SubstatAdvice = {
-  status: 'noDiscs' | 'working' | 'failed' | 'unavailable' | 'partial' | 'done'
-  useful: DiscSubStatKey[]
-  /** This stat is the main stat of every worn disc, so it couldn't be tested. */
-  leftOut?: DiscSubStatKey
-  recommended: boolean
-}
+export type { SubstatAdvice } from '@zenless-companion/zzz/solver'
 
 /**
  * One extra roll on the equipped build, independent of any particular drop.

@@ -5,6 +5,12 @@ export {
   type LimitCheck,
 } from './buildSolver'
 export type { TargetFrame } from './config'
+export {
+  type DiscAdvice,
+  getDiscAdvice,
+  type SubstatAdvice,
+  type WatchEvidence,
+} from './discAdvice'
 export { forEachRoll, isBetter, isMaxLevel, remainingRolls } from './discRolls'
 export {
   countWenginesBySpecialty,

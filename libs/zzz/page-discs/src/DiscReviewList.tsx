@@ -3,6 +3,7 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { isCharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type DiscReview,
   isSavedBuild,
@@ -18,9 +19,10 @@ import {
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
 import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
-import { useMemo, useState } from 'react'
+import { DiscAdviceProvider } from '@zenless-companion/zzz/ui/disc-advice'
+import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-
+import { Link } from 'react-router-dom'
 import { Advice } from './Advice'
 
 const filters = [
@@ -32,10 +34,28 @@ const filters = [
   ...reviewDecisions,
 ] as const
 
-export function DiscReviewList({ farming }: { farming: boolean }) {
+export function Review({
+  preview,
+  children,
+}: {
+  preview: string | null
+  children: ReactNode
+}) {
+  return (
+    <DiscAdviceProvider
+      preview={children && isCharacterKey(preview) ? preview : undefined}
+    >
+      <DiscReviewList farming={!!children} />
+      {children}
+    </DiscAdviceProvider>
+  )
+}
+
+function DiscReviewList({ farming }: { farming: boolean }) {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
+  const { manual } = useDataEntryBase(database.discFarming)
   const [filter, setFilter] = useState('all')
   const builds = useDataManagerValues(database.generatedBuildList)
   const references = useMemo(() => {
@@ -69,7 +89,21 @@ export function DiscReviewList({ farming }: { farming: boolean }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-        <p className="text-muted-foreground text-sm">{t('review.hint')}</p>
+        <div className="text-muted-foreground text-sm">
+          {manual.length ? (
+            <p>{t('advice.preliminary')}</p>
+          ) : (
+            !farming && (
+              <Link
+                to="/discs?view=farming"
+                className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+              >
+                {t('advice.choose')}
+              </Link>
+            )
+          )}
+          <p>{t('review.hint')}</p>
+        </div>
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger
             aria-label={t('review.filter')}

@@ -198,6 +198,9 @@
       ],
       "@zenless-companion/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
       "@zenless-companion/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
+      "@zenless-companion/zzz/solver/disc-advice": [
+        "./libs/zzz/solver/src/discAdvice.ts"
+      ],
       "@zenless-companion/zzz/solver/backend": [
         "./libs/zzz/solver/src/wasm/backend.mts"
       ],

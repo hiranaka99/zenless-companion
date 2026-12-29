@@ -1,30 +1,101 @@
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
+import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
+import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import { useDiscAdvice } from '@zenless-companion/zzz/ui/disc-advice'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
 export function Advice({ disc }: { disc: ICachedDisc }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
-  const { primary, alternatives } = useDiscAdvice(disc)
-  if (!primary) return null
-  const name = t(`charNames_gen:${primary}`)
+  const advise = useDiscAdvice()
+  const { primary, alternatives, checks, verdict, pendingLock } = advise(disc)
+  if (!checks.length) return null
   return (
-    <div>
-      <strong>
-        {t('advice.future')} · {name}
-      </strong>
-      <p>{t('advice.match')}</p>
-      <Link
-        className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
-        to={`/characters/${primary}`}
-      >
-        {t('advice.setup', { name })}
-      </Link>
-      {alternatives.map((agent) => (
-        <p key={agent}>
-          {t('advice.also', { name: t(`charNames_gen:${agent}`) })}
+    <div className="space-y-1">
+      {primary && verdict ? (
+        <>
+          <strong className="text-heading">
+            {t(
+              verdict === 'lock' && !pendingLock
+                ? 'advice.confirmed'
+                : `advice.${verdict}`
+            )}{' '}
+            · {t(`charNames_gen:${primary.agent}`)}
+          </strong>
+          <Reason check={primary} />
+          {alternatives.map((check) => (
+            <div key={check.agent}>
+              <span className="font-medium">
+                {t('advice.also', { name: t(`charNames_gen:${check.agent}`) })}
+              </span>
+              <Reason check={check} />
+            </div>
+          ))}
+        </>
+      ) : verdict === 'noMatch' ? (
+        <>
+          <strong>{t('advice.noMatch')}</strong>
+          <p>{t('advice.scope')}</p>
+        </>
+      ) : (
+        <strong>{t('advice.incomplete')}</strong>
+      )}
+      {checks
+        .filter((check) => !check.verdict && !check.complete)
+        .map((check) => (
+          <div key={check.agent}>
+            {t(`charNames_gen:${check.agent}`)}
+            <Reason check={check} />
+          </div>
+        ))}
+    </div>
+  )
+}
+
+function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
+  const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
+  const { agent, useful, fits, trial, lockReason, complete } = check
+  const name = t(`charNames_gen:${agent}`)
+  return (
+    <div className="text-muted-foreground">
+      {lockReason ? (
+        <p>{t(`advice.${lockReason}`)}</p>
+      ) : (
+        fits && <p>{t('advice.match')}</p>
+      )}
+      {fits && useful.length > 0 && (
+        <p>
+          {t('advice.useful', {
+            stats: getListFormat(i18n.resolvedLanguage, {
+              type: 'unit',
+            }).format(useful.map(discStatName)),
+          })}
         </p>
-      ))}
+      )}
+      {trial.status === 'noDiscs' ? (
+        <p>
+          {t('farming.rolls.noDiscs')}{' '}
+          <Link
+            className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+            to={`/characters/${agent}`}
+          >
+            {t('advice.setup', { name })}
+          </Link>
+        </p>
+      ) : trial.status !== 'done' ? (
+        <p>{t(`farming.rolls.${trial.status}`)}</p>
+      ) : (
+        !complete && (
+          <p>
+            {trial.leftOut
+              ? t('farming.rolls.skipped', {
+                  stat: discStatName(trial.leftOut),
+                })
+              : t('farming.missing')}
+          </p>
+        )
+      )}
     </div>
   )
 }

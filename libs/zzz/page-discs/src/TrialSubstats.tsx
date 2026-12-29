@@ -2,10 +2,9 @@ import type {
   CharacterKey,
   DiscMainStatKey,
 } from '@zenless-companion/zzz/consts'
-import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
-import { useUsefulSubstats } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
+import { useDiscTrials } from '@zenless-companion/zzz/ui/disc-advice'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
@@ -14,17 +13,9 @@ type Props = {
   main?: DiscMainStatKey
 }
 
-export function TrialSubstats(props: Props) {
-  return (
-    <ValidatedTeams>
-      <Rolls {...props} />
-    </ValidatedTeams>
-  )
-}
-
-function Rolls({ agent, main }: Props) {
+export function TrialSubstats({ agent, main }: Props) {
   const { t, i18n } = useTranslation('disc')
-  const { status, useful, leftOut, recommended } = useUsefulSubstats(agent)
+  const { status, useful, leftOut, recommended } = useDiscTrials(agent)
   if (status !== 'done' && status !== 'partial')
     return t(`farming.rolls.${status}`)
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })

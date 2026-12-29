@@ -1539,7 +1539,12 @@ it('does not remove a different W-Engine installed with the same local ID by a m
 
 it('retires the old equipment identity when a later live addition reuses a removed local ID', () => {
   const { db, choices, second } = setup()
-  approve(db, choices)
+  approve(db, choices, {
+    ...snapshot,
+    discs: [{ ...disc, lock: true, trash: false }, snapshot.discs[1]],
+  })
+  db.discReviews.select([second.discId])
+  db.discReviews.decide(second.discId, 'reviewed')
   const oldDisc = db.discs.identity(second.discId)
   const oldEngine = db.wengines.identity(second.wengineId)
   expect(
@@ -1560,6 +1565,11 @@ it('retires the old equipment identity when a later live addition reuses a remov
   ).toBe('applied')
   expect(db.discs.get(second.discId)).toBeDefined()
   expect(db.wengines.get(second.wengineId)).toBeDefined()
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+  expect(db.discReviews.get().rows).toMatchObject([
+    { id: second.discId, source: 'new' },
+  ])
+  expect(db.discReviews.get().rows[0].decision).toBeUndefined()
   expect(db.discs.identity(second.discId)).not.toBe(oldDisc)
   expect(db.wengines.identity(second.wengineId)).not.toBe(oldEngine)
 })
@@ -1684,4 +1694,76 @@ it('keeps reviews in the Pre-sync backup and starts a fresh baseline when switch
     account: { ...snapshot.account, id: 'America:10000002', uid: 10000002 },
   })
   expect(reloaded.discReviews.get().rows).toEqual([])
+})
+
+it('records only accepted game marks even when every flag matches local inventory', () => {
+  const { db, choices, first, second } = setup()
+  const baseline = {
+    ...snapshot,
+    discs: [disc, { ...snapshot.discs[1], lock: true }],
+  }
+  approve(db, choices, baseline)
+  expect(db.discReviews.get().rows).toEqual([])
+  expect(db.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+  db.discReviews.select([first.discId, second.discId])
+  db.discReviews.decide(second.discId, 'keep')
+  const rows = db.discReviews.get().rows
+  const change = validatedDelta.parse({
+    ...delta,
+    discs: { upsert: [{ ...disc, lock: false, trash: true }] },
+  })
+  const write = db.storage.set.bind(db.storage)
+  const writes = vi
+    .spyOn(db.storage, 'set')
+    .mockImplementation((key, value) => {
+      if (key === 'zzz_liveImport') throw Error('full')
+      write(key, value)
+    })
+  expect(db.liveImport.applyDelta(change)).toBe('failed')
+  for (const current of [db, new ZzzDatabase(1, db.storage)])
+    expect(current.discReviews.liveFlags(second.discId)).toBeUndefined()
+  writes.mockRestore()
+  expect(db.liveImport.applyDelta(change)).toBe('applied')
+  const current = new ZzzDatabase(1, db.storage)
+  expect(current.liveImport.apply({ ...snapshot, seq: 3 })).toBe('applied')
+  expect(current.discReviews.liveFlags(second.discId)).toEqual({
+    lock: false,
+    trash: true,
+  })
+  expect(current.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  expect(current.discReviews.get().rows).toEqual(rows)
+})
+
+it('ignores inactive slots, foreign accounts and consumed marks when catching up', () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices)
+  const incoming = {
+    ...snapshot,
+    seq: 2,
+    discs: snapshot.discs.map((item) => ({ ...item, lock: true })),
+  }
+  db.storage.setDBIndex(2)
+  expect(db.liveImport.apply(incoming)).toBe('stale')
+  db.storage.setDBIndex(1)
+  expect(
+    db.liveImport.apply({
+      ...incoming,
+      account: { ...snapshot.account, region: 'Asia', id: 'Asia:10000001' },
+    })
+  ).toBe('mismatch')
+  expect(db.liveImport.apply({ ...incoming, seq: 1 })).toBe('duplicate')
+  expect(db.discReviews.liveFlags(first.discId)).toBeUndefined()
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+
+  const received = new Map([
+    ['disc:103', 1],
+    ['disc:104', 2],
+  ])
+  expect(db.liveImport.apply(incoming, undefined, received)).toBe('applied')
+  expect(db.discReviews.liveFlags(first.discId)?.lock).toBe(true)
+  expect(db.discReviews.liveFlags(second.discId)).toBeUndefined()
+  expect(db.discReviews.get().rows).toEqual([])
+  db.liveImport.unlink()
+  expect(db.discReviews.liveFlags(first.discId)).toBeUndefined()
 })

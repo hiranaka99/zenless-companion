@@ -602,6 +602,7 @@ export class Reconciliation {
       return ids
     })
     if (!ids) return 'invalid'
+    staged.discReviews.recordLiveFlags(rows.discs, ids)
     const next = { ...link, seq: changes.seq }
     return commitInventory({
       db,
@@ -713,6 +714,9 @@ export class Reconciliation {
     if (!ids) return 'invalid'
     if (replay && link && Object.keys(prior).some((id) => !ids[id]))
       return 'stale'
+    if (!link)
+      staged.discReviews.baseline(unlinked ? [] : db.discReviews.get().rows)
+    staged.discReviews.recordLiveFlags(data.discs, ids, consumed)
     const { runId, captureSession, seq } = data
     const next = {
       slot: db.dbIndex,

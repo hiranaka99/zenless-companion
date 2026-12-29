@@ -428,7 +428,7 @@ export function createSearch({
     },
     cancel() {
       startWaiting = false
-      endWork()
+      if (work) endWork()
       if (snapshot.status === 'running' || snapshot.status === 'stopped')
         enter({ status: 'idle' })
     },

@@ -18,20 +18,30 @@ port1.onmessage = port2.onmessage = ({ data }: MessageEvent<number>) => {
   }
 }
 
-function step() {
+let nextReport = 0
+let pending = false
+
+function flush() {
   const { wasm, read } = instance!
-  // Check the deadline between bounded chunks. Aggregate in Rust so a
-  // cheap graph doesn't produce thousands of tiny transferable buffers.
-  const deadline = performance.now() + 6
-  let idle = false
-  for (let i = 0; i < 256; i++) {
-    idle = !!wasm.step_slice(256)
-    if (idle || performance.now() >= deadline) break
-  }
   wasm.flush()
   const update = read()
   postMessage({ run, ty: 'progress', update }, [update.buffer])
-  if (!idle) {
+  pending = false
+  nextReport = performance.now() + 30
+}
+
+function step() {
+  const { wasm } = instance!
+  // Yield regularly for control messages. Keep the deltas in Rust across
+  // yields unless the child goes idle (1) or finds a new best score (2).
+  const deadline = performance.now() + 6
+  let status: number
+  do {
+    status = wasm.step_slice(2048)
+  } while (!status && performance.now() < deadline)
+  pending = true
+  if (status || performance.now() >= nextReport) flush()
+  if (status !== 1) {
     next.postMessage(run)
     next = next === port1 ? port2 : port1
   }
@@ -47,6 +57,8 @@ onmessage = ({ data }: MessageEvent<Command>) => {
       loading = false
       instance.write(data.start.init)
       instance.wasm.init()
+      pending = false
+      nextReport = performance.now() + 30
     }
     if (data.run !== run) return
     const { wasm, read, write } = instance!
@@ -66,6 +78,7 @@ onmessage = ({ data }: MessageEvent<Command>) => {
         break
       }
       case 'stop':
+        if (pending) flush()
         postMessage({ run, ty: 'stopped' })
         run = 0
     }

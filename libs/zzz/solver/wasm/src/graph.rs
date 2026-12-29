@@ -1,6 +1,10 @@
 use serde::{Deserialize, Serialize};
+use std::{
+    hash::{Hash, Hasher},
+    mem::discriminant,
+};
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Graph {
     /// In evaluation order, with shared subexpressions listed once.
     pub nodes: Vec<Node>,
@@ -24,6 +28,55 @@ pub enum Node {
     Lookup(Vec<usize>, Vec<u32>),
     Text(u32),
     Undefined,
+}
+
+// Graph identity compares bits, including signed zeros and NaN payloads.
+// Literal itself keeps JS equality for Match during evaluation.
+impl Node {
+    fn key(&self) -> impl Eq + Hash + '_ {
+        let data = match self {
+            Self::Const(x) => x.to_bits(),
+            Self::Read(key) => *key as u64,
+            Self::Text(id) => *id as u64,
+            Self::Subscript(_, cells) => cells.len() as u64,
+            _ => 0,
+        };
+        let keys = match self {
+            Self::Lookup(_, keys) => keys.as_slice(),
+            _ => &[],
+        };
+        (discriminant(self), self.inputs(), data, keys)
+    }
+
+    fn cells(&self) -> impl Iterator<Item = impl Eq + Hash> {
+        let cells = match self {
+            Self::Subscript(_, cells) => cells.as_slice(),
+            _ => &[],
+        };
+        cells.iter().map(|cell| {
+            let bits = match cell {
+                Literal::Number(x) => x.to_bits(),
+                Literal::Text(id) => *id as u64,
+                Literal::Undefined => 0,
+            };
+            (discriminant(cell), bits)
+        })
+    }
+}
+
+impl PartialEq for Node {
+    fn eq(&self, other: &Self) -> bool {
+        self.key() == other.key() && self.cells().eq(other.cells())
+    }
+}
+impl Eq for Node {}
+impl Hash for Node {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.key().hash(state);
+        for cell in self.cells() {
+            cell.hash(state);
+        }
+    }
 }
 
 /// Keep undefined separate until a numeric operation coerces it to NaN.
@@ -201,7 +254,7 @@ impl Graph {
     /// Flattening and projection can leave both dead inputs and repeated
     /// reads. Share identical live expressions without changing operand order.
     pub(crate) fn compact(&mut self) {
-        use std::{collections::HashMap, mem::discriminant};
+        use std::collections::HashMap;
         let mut live = vec![false; self.nodes.len()];
         for &root in &self.roots {
             live[root] = true

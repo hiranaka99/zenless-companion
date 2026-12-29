@@ -919,6 +919,16 @@ it("outdates finished results while the chosen Agent's target can't be used", as
   expect(search.get()).toMatchObject({ status: 'finished', current: false })
 })
 
+it('leaves the shared solver with the new Geared Agent when the old view closes', async () => {
+  const { database, solver, render, start, finish, search } = setup()
+  const previous = createSearch({ database, solver, characterKey: 'Billy' })
+  render()
+  await start()
+  previous.cancel()
+  await finish()
+  expect(search.get().status).toBe('finished')
+})
+
 it('does not reach the solver when cancelled before the page paints', async () => {
   const { render, start, search, searches } = setup()
   render()

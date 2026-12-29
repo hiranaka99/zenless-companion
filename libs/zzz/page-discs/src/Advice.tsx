@@ -1,5 +1,9 @@
 import { type CharacterKey, discMaxLevel } from '@zenless-companion/zzz/consts'
-import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
+import type {
+  DiscReview,
+  ICachedDisc,
+  LockStrictness,
+} from '@zenless-companion/zzz/db'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
@@ -20,10 +24,21 @@ const Leveling = lazy(() =>
   import('./Leveling.js').then(({ Leveling }) => ({ default: Leveling }))
 )
 
-export function Advice({ disc, row }: { disc: ICachedDisc; row: DiscReview }) {
+export function Advice({
+  disc,
+  row,
+  preference,
+}: {
+  disc: ICachedDisc
+  row?: DiscReview
+  preference?: LockStrictness
+}) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const advise = useDiscAdvice()
-  const { primary, alternatives, checks, verdict, pendingLock } = advise(disc)
+  const { primary, alternatives, checks, verdict, pendingLock } = advise(
+    disc,
+    preference
+  )
   if (!checks.length) return null
   return (
     <div className="space-y-1">
@@ -63,7 +78,8 @@ export function Advice({ disc, row }: { disc: ICachedDisc; row: DiscReview }) {
             <Reason check={check} />
           </div>
         ))}
-      {disc.level < discMaxLevel[disc.rarity] &&
+      {row &&
+        disc.level < discMaxLevel[disc.rarity] &&
         checks.map(({ agent }) => (
           <CompareLevels key={agent} row={row} agent={agent} />
         ))}
@@ -133,6 +149,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
     agent,
     useful,
     fits,
+    otherSet,
     trial,
     lockReason,
     profileComplete,
@@ -144,10 +161,15 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
     <div className="text-muted-foreground">
       {lockReason ? (
         <p>{t(`advice.${lockReason}`)}</p>
+      ) : otherSet ? (
+        <p>{t('strictness.otherMatch')}</p>
       ) : (
         fits && <p>{t('advice.match')}</p>
       )}
-      {fits && useful.length > 0 && (
+      {check.belowCutoff !== undefined && (
+        <p>{t('strictness.below', { chance: check.belowCutoff })}</p>
+      )}
+      {(fits || otherSet) && useful.length > 0 && (
         <p>
           {t('advice.useful', {
             stats: getListFormat(i18n.resolvedLanguage, {

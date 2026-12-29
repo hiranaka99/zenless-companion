@@ -2,7 +2,7 @@ import { ColorText, ImgIcon, TranslateBase } from '@zenless-companion/common/ui'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { Tooltip } from 'radix-ui'
-import { type ReactNode, Suspense } from 'react'
+import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 
 function LinkedTooltip({
   ns = '',
@@ -15,11 +15,43 @@ function LinkedTooltip({
   color?: string
   children?: ReactNode
 }) {
+  const [open, setOpen] = useState<'touch' | 'default'>()
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  function dismiss() {
+    window.clearTimeout(timer.current)
+    setOpen(undefined)
+  }
   return (
     <Tooltip.Provider delayDuration={100}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <ColorText tabIndex={0} className="underline" color={color}>
+      <Tooltip.Root
+        open={!!open}
+        onOpenChange={(next) => (next ? setOpen('default') : dismiss())}
+      >
+        <Tooltip.Trigger
+          asChild
+          onPointerDown={(event) => {
+            if (event.pointerType !== 'touch') return
+            window.clearTimeout(timer.current)
+            timer.current = window.setTimeout(() => setOpen('touch'), 700)
+          }}
+          onPointerCancel={dismiss}
+          onPointerUp={(event) => {
+            if (event.pointerType !== 'touch') return
+            window.clearTimeout(timer.current)
+            if (open === 'touch')
+              timer.current = window.setTimeout(dismiss, 1500)
+          }}
+          onClick={(event) => {
+            // A synthetic click follows touch release. Keep the term readable.
+            if (open === 'touch') event.preventDefault()
+          }}
+        >
+          <ColorText
+            tabIndex={0}
+            className="select-none underline"
+            color={color}
+          >
             {children}
           </ColorText>
         </Tooltip.Trigger>

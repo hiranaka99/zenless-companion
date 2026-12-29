@@ -288,6 +288,52 @@ describe('App', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
+  it('shows an underlined term on a long press and leaves time to read it after release', () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    i18n.addResourceBundle('en', 'example', {
+      touch: '<tooltip ns=example baseKey18=term>Touch effect</tooltip>',
+      term: { name: 'Effect', desc: 'Touch details' },
+    })
+    render(<Translate ns="example" key18="touch" />)
+    const term = screen.getByText('Touch effect')
+    const touch = { pointerType: 'touch' }
+    const tick = (ms: number) =>
+      act(() => {
+        vi.advanceTimersByTime(ms)
+      })
+    fireEvent.pointerDown(term, touch)
+    tick(200)
+    fireEvent.pointerUp(term, touch)
+    fireEvent.click(term)
+    tick(1000)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.pointerDown(term, touch)
+    tick(1000)
+    expect(screen.getByRole('tooltip').textContent).toContain('Touch details')
+    fireEvent.pointerUp(term, touch)
+    fireEvent.click(term)
+    expect(screen.getByRole('tooltip').id).toBe(
+      term.getAttribute('aria-describedby')
+    )
+    tick(1600)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    // A scroll cancels the gesture, before or after the term opens.
+    fireEvent.pointerDown(term, touch)
+    fireEvent.pointerCancel(term, touch)
+    tick(1000)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    fireEvent.pointerDown(term, touch)
+    tick(1000)
+    expect(screen.getByRole('tooltip')).toBeTruthy()
+    fireEvent.pointerCancel(term, touch)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
   it('updates the active database name in the header on rename and reset', async () => {
     const database = new ZzzDatabase(2, createTestDBStorage())
     const i18n = createInstance()

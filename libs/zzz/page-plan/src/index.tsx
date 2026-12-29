@@ -8,7 +8,6 @@ import { huntsDone } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
-import { weeklyFights } from './farming'
 import '@zenless-companion/zzz/i18n/inventory'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
@@ -26,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { Suggestions } from './AgentSuggestions'
+import { remainingClaims } from './farming'
 import { Picker } from './Picker'
 import { type Direction, PlanItem } from './PlanItem'
 import { ProjectionContext } from './ProjectionContext'
@@ -49,8 +49,7 @@ export default function PagePlan() {
   const done = useDataEntryBase(database.dbMeta, ({ hunts }) =>
     huntsDone(hunts, now)
   )
-  const claims =
-    done === undefined ? undefined : Math.max(weeklyFights - done, 0)
+  const claims = remainingClaims(done)
   const { goals, archived } = useDataEntryBase(database.optimizationGoals)
   const [creating, setCreating] = useState<CharacterKey>()
   const { views, total, stock, characters, roster } = usePlans()

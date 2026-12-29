@@ -27,6 +27,11 @@ export const batteryPerDay = 86_400 / 360
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L407936
 export const weeklyFights = 3
 
+/** Untracked claims are unknown until the player uses Account's checklist. */
+export function remainingClaims(done?: number) {
+  return done === undefined ? undefined : Math.max(weeklyFights - done, 0)
+}
+
 export const allStageKeys = [
   'basic',
   'promotion',

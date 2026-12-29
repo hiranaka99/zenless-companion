@@ -11,6 +11,7 @@ import {
   type FarmTask,
   farmToday,
   materialIcon,
+  remainingClaims,
   unpricedMaterials,
   useMaterialName,
   useNumberFormat,
@@ -46,8 +47,7 @@ export function Farm({
   const done = useDataEntryBase(database.dbMeta, ({ hunts }) =>
     huntsDone(hunts, now)
   )
-  const claims =
-    done === undefined ? undefined : Math.max(weeklyFights - done, 0)
+  const claims = remainingClaims(done)
   return (
     <AccountActions goals={goals} claims={claims}>
       {children}

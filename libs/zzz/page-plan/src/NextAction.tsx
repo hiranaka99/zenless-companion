@@ -32,8 +32,8 @@ export function NextAction({
   const { t } = useTranslation('page_plan')
   const {
     plans: { views, stock },
-    claims,
   } = useContext(ActionContext)!
+  const claims = useRemainingClaims(goal)
   const { fixed } = useProposalGear(goal)
   const view = views.find(({ plan }) => plan.agent === goal.agent)
   const { result, swapOnly, scoreStep } = usePlanProjection(goal, view)
@@ -119,8 +119,7 @@ export function NextAction({
   )
 }
 
-function StepLabel({ goal, step }: { goal: OptimizationGoal; step: Step }) {
-  const { t } = useTranslation('page_plan')
+function useRemainingClaims(goal: OptimizationGoal) {
   const { claims, goals, actions } = useContext(ActionContext)!
   // dailyNeeds puts suggested steps before all other material needs.
   let left = claims
@@ -130,6 +129,12 @@ function StepLabel({ goal, step }: { goal: OptimizationGoal; step: Step }) {
       const action = actions.get(earlier)
       if (action && 'fights' in action) left = Math.max(0, left - action.fights)
     }
+  return left
+}
+
+function StepLabel({ goal, step }: { goal: OptimizationGoal; step: Step }) {
+  const { t } = useTranslation('page_plan')
+  const left = useRemainingClaims(goal)
   const status =
     step.status === 'missing' && step.weeklyOnly
       ? left === undefined

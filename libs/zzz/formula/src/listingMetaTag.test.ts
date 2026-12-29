@@ -4,6 +4,7 @@ import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import {
   charTagMapNodeEntries,
   conditionalEntries,
+  conditionalKeysFromReads,
   loadFormulaSheets,
   teamData,
   withMember,
@@ -131,9 +132,33 @@ describe('listed formulas and buffs', () => {
     })
     expect(result.meta.conds).toBe(conds)
     // The four-level debug view cannot represent two values for the same key.
-    const combined = c.compute(sum(active, inactive))
-    expect(combined.val).toBe(1)
+    // A hidden zero can introduce a qualifier. Collapsing the sum for its
+    // tooltip must not try to merge the two presets' values.
+    const combined = c.compute(
+      sum(prod(2, active), tag(inactive, { attribute: 'fire' }))
+    )
+    expect(combined.val).toBe(2)
     expect(() => combined.meta.conds).toThrow(/cannot merge/)
+  })
+  it('discovers a conditional once even when two presets use different values', () => {
+    const cond = conditionalEntries('Yuzuha', 'Yuzuha', 'Miyabi')
+    const first = cond('tanuki_wish', 1)
+    const second = cond('tanuki_wish', 0)
+    const stat = ownBuff.combat.atk
+    const c = zzzCalculatorWithEntries([
+      { ...first, tag: { ...first.tag, preset: 'preset0' } },
+      { ...second, tag: { ...second.tag, preset: 'preset1' } },
+      stat.add(
+        sum(
+          read({ ...first.tag, preset: 'preset0' }, 'max'),
+          read({ ...second.tag, preset: 'preset1' }, 'max')
+        )
+      ),
+    ])
+    expect([...conditionalKeysFromReads(c, [stat], 'Yuzuha')]).toEqual([
+      'Yuzuha:tanuki_wish',
+    ])
+    expect([...conditionalKeysFromReads(c, [stat], 'Miyabi')]).toEqual([])
   })
   it('reuses a listing across equivalent views without crossing presets or teams', () => {
     const c = calc('Anby')

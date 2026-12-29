@@ -180,6 +180,14 @@ export function DiscEditorBody({
     : chooseCopy
       ? matches.find((copy) => copy === scan.copy)
       : matches[0]
+  const scanUpdate =
+    scan && prev
+      ? {
+          location: scan.location ?? prev.location,
+          lock: scan.lock ?? prev.lock,
+          trash: prev.trash,
+        }
+      : undefined
   const prevEditType = disc.id
     ? 'edit'
     : prev?.level === disc.level
@@ -242,14 +250,9 @@ export function DiscEditorBody({
     changes: Partial<IDisc>,
     kind: DiscEditorSnackbarKind = 'updated'
   ) {
-    if (scan && prev) {
+    if (scanUpdate) {
       if (database.discs.get(id) !== prev) return false
-      changes = {
-        ...changes,
-        location: scan.location ?? prev.location,
-        lock: scan.lock ?? prev.lock,
-        trash: prev.trash,
-      }
+      changes = { ...changes, ...scanUpdate }
     }
     return finishSave(saveDisc(id, changes), kind)
   }
@@ -365,7 +368,7 @@ export function DiscEditorBody({
     setDisc({ substats: handleSubstats(index, substat, disc) })
   }
 
-  const locked = scan && prev ? (scan.lock ?? prev.lock) : !!disc.lock
+  const locked = scanUpdate?.lock ?? !!disc.lock
   const removeId = disc.id || prev?.id
   const texts = scannedData?.texts
   const canClearDisc = () =>
@@ -648,11 +651,7 @@ export function DiscEditorBody({
                       aria-label={t('editor.owner')}
                       discSlotKey={slotKey}
                       discId={disc.id ?? ''}
-                      locKey={
-                        (scan && prev
-                          ? (scan.location ?? prev.location)
-                          : disc.location) ?? ''
-                      }
+                      locKey={scanUpdate?.location ?? disc.location ?? ''}
                       setLocKey={(location) => {
                         if (scan) setScan({ ...scan, location })
                         setDisc({ location })
@@ -761,7 +760,14 @@ export function DiscEditorBody({
               }
               disc={prev}
             />
-            <ComparedDisc title={t('editor.preview')} disc={validatedDisc} />
+            <ComparedDisc
+              title={t('editor.preview')}
+              disc={
+                validatedDisc && scanUpdate
+                  ? { ...validatedDisc, ...scanUpdate }
+                  : validatedDisc
+              }
+            />
           </div>
         )}
         <GearMoveOutlet />

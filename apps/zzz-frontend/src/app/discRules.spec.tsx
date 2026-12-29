@@ -1,0 +1,135 @@
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { type DiscRule, ZzzDatabase } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { i18n, renderPage } from './characterTestUtils'
+import { addDisc } from './gearTestUtils'
+
+const rule: DiscRule = {
+  agent: 'Ellen',
+  name: 'Next team',
+  enabled: true,
+  future: true,
+  sets: ['SwingJazz', 'SoulRock'],
+  slots: ['1', '4'],
+  mains: { 4: ['crit_'] },
+  required: ['pen'],
+  preferred: ['crit_'],
+  starting: 1,
+}
+const button = (name: string) => screen.getByRole('button', { name })
+
+it('shows custom alternatives in the stage guide and explains multiple matches without equipment', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({
+    manual: ['Ellen'],
+    rules: [rule, { ...rule, name: 'Spare', future: false }],
+  })
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource('en', 'disc', 'rules.future', 'Later build')
+  // ZZZ 3.4 stage pairing from db-ui/src/discLocations.ts. Ellen’s game
+  // recommendations are verified in discFarming.spec.tsx.
+  renderPage(db, {
+    route: '/discs?view=farming&stage=12251001&slot=1',
+    element: <PageDiscs />,
+    translations,
+    width: 320,
+  })
+  const profile = await screen.findByRole('region', { name: 'Ellen' })
+  expect(profile.textContent).toMatch(
+    /Next team.*Later build.*Swing Jazz.*Soul Rock.*Slot 1.*PEN/
+  )
+  expect(profile.textContent).not.toContain('In-game recommendations')
+  act(() => {
+    addDisc(db, '1')
+  })
+  const row = screen.getByRole('article')
+  expect(row.textContent).toMatch(/Lock.*Ellen.*Next team.*Later build.*Spare/)
+  expect(row.textContent).not.toMatch(/Swap now|chance to beat/)
+  expect(db.chars.size).toBe(0)
+  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(screen.getByRole('article').textContent).toMatch(/Next team.*Spare/)
+})
+
+it('previews, edits and disables rules independently without changing equipment or review history', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({
+    manual: ['Ellen'],
+    strictness: 'strict',
+    ignoredGoals: ['Ellen'],
+  })
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource('en', 'disc', 'rules.add', 'New keep rule')
+  renderPage(db, {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+    translations,
+    width: 320,
+  })
+  const guide = await screen.findByRole('region', { name: 'Ellen' })
+  act(() => {
+    addDisc(db, '4')
+  })
+  const row = screen.getByRole('article')
+  fireEvent.click(within(row).getByRole('button', { name: 'Keep' }))
+  const history = db.discReviews.get()
+  const inventory = db.discs.values
+  const add = button('New keep rule')
+  fireEvent.click(add)
+  const name = () => screen.getByRole('textbox', { name: 'Rule name' })
+  expect(document.activeElement).toBe(name())
+  fireEvent.change(name(), { target: { value: 'My team' } })
+  const toggle = (name: string) =>
+    fireEvent.click(screen.getByRole('checkbox', { name }))
+  const select = screen.getByRole('combobox', { name: 'Add an allowed set' })
+  for (const value of ['SoulRock', 'SwingJazz'])
+    fireEvent.change(select, { target: { value } })
+  toggle('Slot 4')
+  const main = within(screen.getByRole('group', { name: 'Slot 4 main stats' }))
+  fireEvent.click(main.getByRole('checkbox', { name: 'HP%' }))
+  toggle('Require HP%')
+  const save = () => button('Save rule')
+  expect(save().hasAttribute('disabled')).toBe(true)
+  expect(screen.getByRole('alert').textContent).toMatch(/main stat/)
+  toggle('Require HP%')
+  toggle('Require ATK')
+  const preview = screen.getByRole('region', { name: 'Preview' })
+  expect(preview.textContent).toContain('Missing ATK')
+  toggle('Require ATK')
+  toggle('Require PEN')
+  toggle('Prefer CRIT Rate')
+  fireEvent.change(
+    screen.getByRole('spinbutton', { name: 'Minimum useful starting lines' }),
+    { target: { value: '2' } }
+  )
+  toggle('Future build')
+  expect(preview.textContent).toMatch(/Keep rule matched.*My team.*2 of 2/)
+  expect(row.textContent).not.toContain('My team')
+  fireEvent.click(save())
+  expect(document.activeElement).toBe(add)
+  expect(row.textContent).toMatch(/Lock.*My team.*Future build/)
+  expect(guide.textContent).toMatch(
+    /Soul Rock.*Swing Jazz.*Slot 4.*HP%.*Requires PEN.*Prefers CRIT Rate/
+  )
+  fireEvent.click(button('Edit My team'))
+  fireEvent.change(name(), { target: { value: 'Next season' } })
+  fireEvent.click(save())
+  expect(row.textContent).toContain('Next season')
+  toggle('Enable Next season')
+  expect(row.textContent).not.toContain('Next season')
+  toggle('Enable Next season')
+  expect(row.textContent).toContain('Next season')
+  fireEvent.click(button('Edit Next season'))
+  fireEvent.click(button('Remove rule'))
+  expect(row.textContent).not.toContain('Next season')
+  expect(db.discFarming.get()).toMatchObject({
+    rules: [],
+    manual: ['Ellen'],
+    strictness: 'strict',
+    ignoredGoals: ['Ellen'],
+  })
+  expect(db.discReviews.get()).toEqual(history)
+  expect(db.discs.values).toEqual(inventory)
+})

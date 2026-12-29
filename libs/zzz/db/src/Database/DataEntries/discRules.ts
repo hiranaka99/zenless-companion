@@ -9,6 +9,11 @@ import {
 } from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
 
+// Use the same slot and roll constraints as discRolls and the disc editor.
+export const maxStartingLines = Math.max(
+  ...Object.values(discSubstatRollData).map(({ high }) => high)
+)
+
 const ruleSchema = z.strictObject({
   agent: z.enum(allCharacterKeys),
   name: z.string().trim().min(1),
@@ -22,14 +27,10 @@ const ruleSchema = z.strictObject({
   ),
   required: z.array(z.enum(allDiscSubStatKeys)),
   preferred: z.array(z.enum(allDiscSubStatKeys)),
-  starting: z.number().int().min(0).max(4),
+  starting: z.number().int().min(0).max(maxStartingLines),
   chance: z.number().int().min(1).max(100).optional(),
 })
 export type DiscRule = z.infer<typeof ruleSchema>
-// Use the same slot and roll constraints as discRolls and the disc editor.
-export const maxStartingLines = Math.max(
-  ...Object.values(discSubstatRollData).map(({ high }) => high)
-)
 
 export function ruleIssue(rule: DiscRule) {
   const { slots, mains, required, preferred, starting, chance } = rule
@@ -80,6 +81,7 @@ export function ruleIssue(rule: DiscRule) {
     )
   )
     return 'mainConflict'
+  return undefined
 }
 
 export function sameRule(a: DiscRule, b: DiscRule) {

@@ -72,15 +72,17 @@ export function checkDiscRule(
       : undefined
   const upgrade = comparison.upgrade
   const chance = upgrade?.kind === 'rolled' ? upgrade.chance : undefined
+  const chanceMet =
+    rule.chance !== undefined && chance !== undefined
+      ? chance >= rule.chance / 100
+      : undefined
   const misses =
     !set ||
     !slot ||
     !main ||
     missing.length > 0 ||
     (starting !== undefined && starting < rule.starting) ||
-    (rule.chance !== undefined &&
-      chance !== undefined &&
-      chance < rule.chance / 100)
+    chanceMet === false
   const unknown =
     !misses &&
     ((rule.starting > 0 && starting === undefined) ||
@@ -94,6 +96,7 @@ export function checkDiscRule(
     preferred,
     starting,
     chance,
+    chanceMet,
     unknown,
     matched: !misses && !unknown,
   }

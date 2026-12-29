@@ -142,6 +142,7 @@ export function DiscAdviceProvider({
       disc,
       watched.map((agent) => ({
         comparison: comparison(agent, disc.id),
+        rules: preferences.rules,
         agent,
         trial: trials[agent] ?? noDiscs,
       })),

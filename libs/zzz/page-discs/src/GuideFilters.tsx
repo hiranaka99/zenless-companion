@@ -7,6 +7,7 @@ import {
   isCharacterKey,
   isDiscSetKey,
 } from '@zenless-companion/zzz/consts'
+import type { DiscRule } from '@zenless-companion/zzz/db'
 import {
   type DiscStage,
   discLocationVersion,
@@ -24,11 +25,12 @@ registerEnglish({ page_plan })
 export type GuideProfile = {
   agent: CharacterKey
   sets: DiscSetKey[]
+  rules: DiscRule[]
   issues: string[]
   stageName?: string
 }
 
-export function useGuide(manual: CharacterKey[]) {
+export function useGuide(manual: CharacterKey[], saved: DiscRule[]) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'page_plan'])
   const [params] = useSearchParams()
   const agentParam = params.get('agent')
@@ -71,8 +73,23 @@ export function useGuide(manual: CharacterKey[]) {
       if (locations.length && (!stage || stage.sets.includes(key)))
         sets.push(key)
     }
-    const profile = { agent, sets, issues }
-    if (sets.length) matches.push({ ...profile, stageName })
+    const rules = saved.filter(
+      (rule) =>
+        rule.agent === agent &&
+        agent !== preview &&
+        (!slot || rule.slots.includes(slot)) &&
+        (rule.sets.length ? rule.sets : allDiscSetKeys).some(
+          (key) =>
+            (!isDiscSetKey(set) || set === key) &&
+            (!stage ||
+              destinations[key].locations.some(
+                (location) => location.id === stage.id
+              ))
+        )
+    )
+    const profile = { agent, sets, issues, rules }
+    if (sets.length || rules.some((rule) => rule.enabled))
+      matches.push({ ...profile, stageName })
     else if (issues.length || !picks.sets.length) unavailable.push(profile)
   }
   const warning = stale

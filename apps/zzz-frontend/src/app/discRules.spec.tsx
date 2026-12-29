@@ -133,3 +133,38 @@ it('previews, edits and disables rules independently without changing equipment 
   expect(db.discReviews.get()).toEqual(history)
   expect(db.discs.values).toEqual(inventory)
 })
+
+it('counts only observed starting lines after successive enhancements and a reload', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({
+    manual: ['Ellen'],
+    rules: [rule, { ...rule, name: 'Both', starting: 2 }],
+  })
+  const id = addDisc(db, '1', {
+    substats: [
+      { key: 'pen', upgrades: 1 },
+      { key: 'atk', upgrades: 1 },
+      { key: 'atk_', upgrades: 1 },
+    ],
+  })
+  db.discReviews.select([id])
+  const original = db.discs.get(id)!.substats
+  // Synthetic progression, following discReviews.test.ts.
+  for (const upgrades of [1, 2]) {
+    db.discs.set(id, {
+      level: 3 * upgrades,
+      substats: [...original, { key: 'crit_', upgrades }],
+    })
+  }
+  renderPage(new ZzzDatabase(1, db.storage, validation), {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+  })
+  const row = await screen.findByRole('article')
+  expect(row.textContent).toMatch(/Keep rule matched.*Next team.*1 of 1/)
+  expect(row.textContent).toMatch(/Rule unmet.*Both.*1 of 2/)
+  fireEvent.click(button('Edit Both'))
+  expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
+    /Rule unmet.*Both.*1 of 2/
+  )
+})

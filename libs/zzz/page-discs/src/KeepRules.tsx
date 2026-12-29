@@ -353,7 +353,12 @@ function RuleEditor({
               check &&
               !issue && (
                 <RuleResult
-                  result={checkDiscRule(draft, disc, check.comparison)}
+                  result={checkDiscRule(
+                    draft,
+                    disc,
+                    check.comparison,
+                    advice.startingKeys
+                  )}
                 />
               )
             )

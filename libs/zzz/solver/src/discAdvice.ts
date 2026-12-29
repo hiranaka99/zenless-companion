@@ -56,7 +56,8 @@ type RuleDisc = Pick<IDisc, 'setKey' | 'slotKey' | 'mainStatKey' | 'substats'> &
 export function checkDiscRule(
   rule: DiscRule,
   disc: RuleDisc,
-  comparison: DiscComparison
+  comparison: DiscComparison,
+  startingKeys?: readonly DiscSubStatKey[]
 ) {
   const { setKey, slotKey, mainStatKey, substats, level } = disc
   const present = (stat: DiscSubStatKey) =>
@@ -69,7 +70,10 @@ export function checkDiscRule(
   const starting =
     level === 0
       ? rule.required.length - missing.length + preferred.length
-      : undefined
+      : startingKeys &&
+        [...rule.required, ...rule.preferred].filter((key) =>
+          startingKeys.includes(key)
+        ).length
   const upgrade = comparison.upgrade
   const chance = upgrade?.kind === 'rolled' ? upgrade.chance : undefined
   const chanceMet =
@@ -109,7 +113,8 @@ export function getDiscAdvice(
   disc: RuleDisc,
   watches: readonly WatchEvidence[],
   confirmedLock?: boolean,
-  strictness: LockStrictness = 'balanced'
+  strictness: LockStrictness = 'balanced',
+  startingKeys?: readonly DiscSubStatKey[]
 ) {
   const { setKey, slotKey, mainStatKey, substats } = disc
   const criteria =
@@ -125,7 +130,7 @@ export function getDiscAdvice(
       const gain = improvement(criteria.chance, comparison.upgrade)
       const rules = savedRules
         .filter((rule) => rule.enabled && rule.agent === agent)
-        .map((rule) => checkDiscRule(rule, disc, comparison))
+        .map((rule) => checkDiscRule(rule, disc, comparison, startingKeys))
       const lockReason =
         reason ??
         (gain === 'possible' ? undefined : gain) ??
@@ -199,6 +204,7 @@ export function getDiscAdvice(
       : undefined)
   return {
     checks,
+    startingKeys,
     primary,
     alternatives,
     verdict,

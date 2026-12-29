@@ -5,7 +5,6 @@ import {
 import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
-
 import { type DiscRule, discRules, sameRule } from './discRules'
 
 export {
@@ -74,6 +73,9 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       'strictness' in value ? readLockStrictness(value.strictness) : undefined
     const rules =
       'rules' in value ? discRules.safeParse(value.rules).data : undefined
+    // Reject invalid local edits atomically. Hydration and older backups
+    // can still recover the other preferences independently.
+    if (this.data && !fallback && 'rules' in value && !rules) return
     const ignoredGoals =
       'ignoredGoals' in value
         ? value.ignoredGoals

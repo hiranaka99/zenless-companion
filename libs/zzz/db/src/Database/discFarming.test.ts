@@ -145,6 +145,8 @@ test('named rules survive reload, restore and older uploads independently of wat
   db.discFarming.set({ strictness: 'strict' })
   const reloaded = new ZzzDatabase(1, db.storage)
   expect(reloaded.discFarming.get().rules).toEqual(rules)
+  expect(reloaded.discFarming.set({ rules: [rule, rule] })).toBe(false)
+  expect(reloaded.discFarming.get().rules).toEqual(rules)
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   expect(other.discFarming.get().rules).toEqual([])
   importFile(other, file(reloaded))

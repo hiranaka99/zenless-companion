@@ -75,9 +75,9 @@ it('follows Plan priority once per Agent and restores automatic watches independ
   })
   expect(toggle().checked).toBe(false)
   fireEvent.click(toggle())
-  act(() => {
-    db.discFarming.set({ manual: ['Ellen'] })
-  })
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Also watch Ellen manually' })
+  )
   expect(screen.getAllByRole('region', { name: 'Ellen' })).toHaveLength(1)
   expect(row.textContent).not.toContain('Also fits Ellen')
   act(() => {
@@ -245,11 +245,21 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   await within(row).findByText(/Search excludes this wearer/)
   expect(row.textContent).not.toContain('This Swap improves')
   act(() => {
+    db.chars.getOrCreate('Billy')
+    db.discs.set(copy, { location: 'Billy' })
+  })
+  await within(row).findByText(/This Swap improves/)
+  act(() => {
+    db.charMeta.set('Billy', { keepGear: true })
+  })
+  await within(row).findByText(/Search excludes this wearer/)
+  act(() => {
     db.discs.set(copy, { location: '' })
     db.chars.remove('Ellen')
   })
   await within(row).findByText(/Missing squad member/)
   expect(row.textContent).not.toContain('Checking this Swap')
+  expect(profile.textContent).not.toContain('Equip a disc')
   expect(db.chars.get('Soukaku')!.level).toBe(20)
   expect(db.discFarming.get().manual).toEqual([])
 })

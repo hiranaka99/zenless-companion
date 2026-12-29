@@ -4,7 +4,10 @@ import type {
 } from '@zenless-companion/zzz/consts'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
-import { useDiscTrials } from '@zenless-companion/zzz/ui/disc-advice'
+import {
+  useDiscTrials,
+  useDiscWatches,
+} from '@zenless-companion/zzz/ui/disc-advice'
 import { useTranslation } from 'react-i18next'
 
 type Props = {
@@ -16,6 +19,8 @@ type Props = {
 export function TrialSubstats({ agent, main }: Props) {
   const { t, i18n } = useTranslation('disc')
   const { status, useful, leftOut, recommended } = useDiscTrials(agent)
+  const { missing } = useDiscWatches()
+  if (missing.has(agent)) return t('goalWatch.noTrial')
   if (status !== 'done' && status !== 'partial')
     return t(`farming.rolls.${status}`)
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })

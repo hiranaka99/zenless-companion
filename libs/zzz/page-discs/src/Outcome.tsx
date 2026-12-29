@@ -50,26 +50,30 @@ export function Outcome({
         </p>
       )}
       {swap.blocked && <p>{t(`advice.${swap.blocked}`)}</p>}
-      {swap.missedLimits?.map(({ tag, isMax, value }, i) => (
-        <p key={i}>
-          {t(
-            isMax
-              ? 'page_optimize:searchSettings.atMost'
-              : 'page_optimize:searchSettings.atLeast',
-            {
-              stat: [
-                tag.qt && t(`page_optimize:statLimits.${tag.qt}`),
-                statKeyTextMap[
-                  getTagLabel({ q: tag.q, attribute: tag.attribute })
-                ] ?? tag.q,
-              ]
-                .filter(Boolean)
-                .join(' '),
-              value: `${value}${getUnitStr(tag.q)}`,
-            }
-          )}
+      {!!swap.missedLimits?.length && (
+        <p>
+          {swap.missedLimits
+            .map(({ tag, isMax, value }) =>
+              t(
+                isMax
+                  ? 'page_optimize:searchSettings.atMost'
+                  : 'page_optimize:searchSettings.atLeast',
+                {
+                  stat: [
+                    tag.qt && t(`page_optimize:statLimits.${tag.qt}`),
+                    statKeyTextMap[
+                      getTagLabel({ q: tag.q, attribute: tag.attribute })
+                    ] ?? tag.q,
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                  value: `${value}${getUnitStr(tag.q)}`,
+                }
+              )
+            )
+            .join(' · ')}
         </p>
-      ))}
+      )}
       {minimum !== undefined && (
         <p>
           {t('goalWatch.minimum', { value: format(minimum) })} ·{' '}

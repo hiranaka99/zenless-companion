@@ -291,7 +291,7 @@ const previewConditionals = (team: Team) =>
  * equipped, in the squad of `team`. The other squad members keep their own gear.
  */
 export function CharCalcMockCountProvider({
-  character,
+  character: agent,
   team,
   wengineKeys = EMPTY_WENGINES,
   children,
@@ -301,42 +301,49 @@ export function CharCalcMockCountProvider({
   wengineKeys?: readonly WengineKey[]
   children: ReactNode
 }) {
+  const character = useStableValue(characterStats(agent))
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const conditionals = useStableTeamSlice(team, previewConditionals)
   const teammates = useTeammates(team, character.key)
   readTeamSheets(members, [...wengineKeys, ...equippedEngines(teammates)])
+  const entries = useMemo(
+    () => [
+      // Of several wearers of an effect that doesn't stack, the last one gives
+      // it. Put the Agent there, so that a preview shows it even if a teammate
+      // wears the same gear. This only rotates the squad, so that everyone
+      // keeps the same previous and next member.
+      ...teamData(
+        [
+          ...members.slice(members.indexOf(character.key) + 1),
+          ...members.slice(0, members.indexOf(character.key) + 1),
+        ],
+        [character.key, ...teammates.map((mate) => mate.character.key)]
+      ),
+      // Add actual member data
+      ...withMember(
+        character.key,
+        ...charTagMapNodeEntries(character),
+        ...candidateEquipmentEntries(),
+        ...allDiscSetKeys.map((key) => own.common.count.sheet(key).add(4)),
+        // mock wengine
+        own.wengine.lvl.add(60),
+        own.wengine.modification.add(5),
+        own.wengine.phase.add(1),
+        ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
+      ),
+      ...teammates.flatMap(memberEntries),
+      // Previews use fixed enemy values, not those of a squad.
+      ownBuff.common.critMode.add('avg'),
+      enemy.common.def.add(900),
+      enemy.common.stun_.add(1.5),
+      enemy.common.unstun_.add(1),
+    ],
+    [character, members, teammates, wengineKeys]
+  )
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries([
-        // Of several wearers of an effect that doesn't stack, the last one gives
-        // it. Put the Agent there, so that a preview shows it even if a teammate
-        // wears the same gear. This only rotates the squad, so that everyone
-        // keeps the same previous and next member.
-        ...teamData(
-          [
-            ...members.slice(members.indexOf(character.key) + 1),
-            ...members.slice(0, members.indexOf(character.key) + 1),
-          ],
-          [character.key, ...teammates.map((mate) => mate.character.key)]
-        ),
-        // Add actual member data
-        ...withMember(
-          character.key,
-          ...charTagMapNodeEntries(character),
-          ...candidateEquipmentEntries(),
-          ...allDiscSetKeys.map((key) => own.common.count.sheet(key).add(4)),
-          // mock wengine
-          own.wengine.lvl.add(60),
-          own.wengine.modification.add(5),
-          own.wengine.phase.add(1),
-          ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
-        ),
-        ...teammates.flatMap(memberEntries),
-        // Previews use fixed enemy values, not those of a squad.
-        ownBuff.common.critMode.add('avg'),
-        enemy.common.def.add(900),
-        enemy.common.stun_.add(1.5),
-        enemy.common.unstun_.add(1),
+        ...entries,
         ...conditionals.flatMap(({ sheet, src, dst, condKey, condValue }) =>
           withPreset(
             'preset0',
@@ -344,8 +351,11 @@ export function CharCalcMockCountProvider({
           )
         ),
       ]),
-    [character, members, conditionals, teammates, wengineKeys]
+    [entries, conditionals]
   )
+  // As in BuildCalcProvider, labels and phases only need the Agent and gear.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keep the snapshot across conditional edits.
+  const structure = useMemo(() => calc, [entries])
 
   // A sheet lists the saved settings of every wearer. Leave out the teammates',
   // whose own gear isn't previewed.
@@ -355,7 +365,7 @@ export function CharCalcMockCountProvider({
   )
 
   return (
-    <ZzzSheetUiProviders calc={calc}>
+    <ZzzSheetUiProviders calc={calc} structure={structure}>
       <ConditionalValuesContext.Provider value={ownConditionals}>
         {children}
       </ConditionalValuesContext.Provider>

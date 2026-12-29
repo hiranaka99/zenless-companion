@@ -1,4 +1,8 @@
-import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
+import { objKeyMap } from '@zenless-companion/common/util'
+import {
+  allDiscSlotKeys,
+  type DiscSlotKey,
+} from '@zenless-companion/zzz/consts'
 import {
   useCharacterContext,
   useDiscs,
@@ -19,7 +23,7 @@ import {
   CompactWengineCard,
   WengineSwapModal,
 } from '@zenless-companion/zzz/ui/wengine'
-import { Suspense, useState } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 
 /**
  * Each tile opens the swap dialog of its own slot. A locked inventory can only
@@ -36,6 +40,14 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
   const discs = useDiscs(character.equippedDiscs)
   const wengine = useWengine(character.equippedWengine)
   const [slot, setSlot] = useState<DiscSlotKey | 'wengine'>()
+  const open = useMemo(
+    () =>
+      objKeyMap(
+        [...allDiscSlotKeys, 'wengine'] as const,
+        (key) => () => setSlot(key)
+      ),
+    []
+  )
   if (locked && slot) setSlot(undefined)
   const close = () => setSlot(undefined)
   return (
@@ -43,7 +55,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
       <div {...gearSlotAttribute('wengine')} className="contents">
         <CompactWengineCard
           wengine={wengine}
-          onClick={locked ? wengine && onClick : () => setSlot('wengine')}
+          onClick={locked ? wengine && onClick : open.wengine}
         />
       </div>
       <DiscSetCardCompact discs={discs} />
@@ -52,7 +64,7 @@ export function EquippedGrid({ onClick }: { onClick?: () => void }) {
           <CompactDiscCard
             disc={disc}
             slotKey={slotKey}
-            onClick={locked ? disc && onClick : () => setSlot(slotKey)}
+            onClick={locked ? disc && onClick : open[slotKey]}
           />
         </div>
       ))}

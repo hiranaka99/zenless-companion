@@ -40,9 +40,13 @@ export function stubLongText() {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      constructor(private callback: (entries: []) => void) {}
-      observe() {
-        this.callback([])
+      constructor(
+        private callback: (
+          entries: Pick<ResizeObserverEntry, 'target' | 'contentRect'>[]
+        ) => void
+      ) {}
+      observe(target: Element) {
+        this.callback([{ target, contentRect: target.getBoundingClientRect() }])
       }
       unobserve() {}
       disconnect() {}

@@ -1,3 +1,4 @@
+import { useStableValue } from '@zenless-companion/common/react-util'
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import {
   DocumentDisplay,
@@ -7,7 +8,9 @@ import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { allSkillKeys } from '@zenless-companion/zzz/consts'
 import { own } from '@zenless-companion/zzz/formula'
-import { type ReactNode, useMemo } from 'react'
+import { memo, type ReactNode, useMemo } from 'react'
+import type { CatalogJoinedRow } from '../catalogListing'
+import { abilityFieldsBySkillFromRows } from '../catalogRowField'
 import {
   useCharCatalogRows,
   useSetupColumns,
@@ -87,13 +90,36 @@ function CharMechanicsSectionCard({
   )
 }
 
+// The skill documents use only the ordered dimensions and their live tags.
+// Compare these before constructing React titles. Values follow CalcContext.
+function abilityStructure(rows: CatalogJoinedRow[]) {
+  return JSON.stringify(
+    rows.map(({ entry: { skill, abilityKey }, reads }) => [
+      skill,
+      abilityKey,
+      Array.from(reads, ([dim, { tag }]) => [dim, tag]),
+    ])
+  )
+}
+
 export function CharMechanicsGroupedDisplay({
   charKey,
 }: {
   charKey: CharacterKey
 }) {
   const calc = useZzzCalcContext()
-  const { abilityFieldsBySkill } = useCharCatalogRows(charKey, calc)
+  const { rows } = useCharCatalogRows(charKey, calc)
+  const abilities = useStableValue(
+    useMemo(
+      () => rows.filter(({ entry }) => entry.skill && entry.abilityKey),
+      [rows]
+    ),
+    abilityStructure
+  )
+  const abilityFieldsBySkill = useMemo(
+    () => abilityFieldsBySkillFromRows(abilities),
+    [abilities]
+  )
 
   const enhanced = (calc?.compute(own.char.potential).val ?? 0) >= 1
   const skillSections = useMemo(
@@ -214,7 +240,11 @@ function documentsWeight(documents: Document[]): number {
  * estimated height; the split depends only on the column count, so expanding
  * a description never moves a card to another column.
  */
-function MechanicsColumns({ cards }: { cards: MechanicsCard[] }) {
+const MechanicsColumns = memo(function MechanicsColumns({
+  cards,
+}: {
+  cards: MechanicsCard[]
+}) {
   const { ref, count } = useSetupColumns(
     MECHANICS_MIN_COLUMN_PX,
     MECHANICS_GAP_PX
@@ -262,4 +292,4 @@ function MechanicsColumns({ cards }: { cards: MechanicsCard[] }) {
       ))}
     </div>
   )
-}
+})

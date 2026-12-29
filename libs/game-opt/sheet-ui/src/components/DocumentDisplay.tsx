@@ -1,9 +1,8 @@
 import type { CardBackgroundColor } from '@zenless-companion/common/ui'
-import { evalIfFunc } from '@zenless-companion/common/util'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
-import { type ReactNode, useCallback, useContext, useId, useState } from 'react'
+import { type ReactNode, use, useCallback, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Document, TextDocument } from '../types'
 import { ConditionalsDisplay } from './ConditionalDisplay'
@@ -72,6 +71,9 @@ export const DocumentContent = DocumentDisplay
 const collapsedHeight = 72
 const longHeight = 96
 
+const textMeasurements = new Map<Element, (long: boolean) => void>()
+let textObserver: ResizeObserver | undefined
+
 function TextSection({
   textDocument: { header, text },
   collapse,
@@ -82,21 +84,31 @@ function TextSection({
   className: string
 }) {
   const { t } = useTranslation('ui')
-  const calculator = useContext(CalcContext)
-  const tag = useContext(TagContext)
   const [expanded, setExpanded] = useState(false)
   const [isLong, setIsLong] = useState(false)
   const id = useId()
   const measure = useCallback((element: HTMLElement | null) => {
     if (!element) return
-    const observer = new ResizeObserver(() =>
-      setIsLong(element.offsetHeight > longHeight)
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
+    textObserver ??= new ResizeObserver((entries) => {
+      for (const { target } of entries)
+        textMeasurements.get(target)?.(
+          (target as HTMLElement).offsetHeight > longHeight
+        )
+    })
+    textMeasurements.set(element, setIsLong)
+    textObserver.observe(element)
+    return () => {
+      textObserver?.unobserve(element)
+      textMeasurements.delete(element)
+      if (!textMeasurements.size) textObserver = undefined
+    }
   }, [])
-  if (!calculator) return null
-  const body = evalIfFunc(text, calculator.withTag(tag))
+  let body: ReactNode
+  if (typeof text === 'function') {
+    const calculator = use(CalcContext)
+    if (!calculator) return null
+    body = text(calculator.withTag(use(TagContext)))
+  } else body = text
   const hasBody = body !== null && body !== undefined && body !== false
   const canToggle = hasBody && collapse && isLong
   const shortened = canToggle && !expanded

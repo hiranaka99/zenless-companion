@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     watch: false,
     globals: true,
-    environment: 'jsdom',
+    environment: 'node',
     coverage: {
       reportsDirectory: '../../../coverage/libs/zzz/db',
     },

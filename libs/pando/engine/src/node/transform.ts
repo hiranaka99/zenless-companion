@@ -1,4 +1,4 @@
-import { type DedupTag, DedupTags, type Tag } from '../tag'
+import { type DedupTag, DedupTags, type Tag, type TagMapEntry } from '../tag'
 import { assertUnreachable, customOps } from '../util'
 import type { Calculator } from './calc'
 import { constant, read } from './construction'
@@ -8,6 +8,7 @@ import type {
   BaseRead,
   Const,
   NumNode,
+  ReRead,
   StrNode,
   OP as TaggedOP,
 } from './type'
@@ -60,14 +61,21 @@ export function detach(
     const reads = (cache.val ??= {})
     if (reads[ex]) return reads[ex]
     const dyn = dynTag(cache.tag)
-    const terms = dyn
-      ? [read(dyn, ex)]
-      : calc.nodes.subset(cache.id).flatMap((n) => {
-          return n.op !== 'reread'
-            ? map(n, cache)
-            : detachRead(cache.with(n.tag), ex).terms
-        })
+    const terms: AnyTagFree[] = []
+    if (dyn) terms.push(read(dyn, ex))
+    else calc.nodes.visit(cache.id, detachEntry, cache, ex, terms)
     return (reads[ex] = { terms })
+  }
+  function detachEntry(
+    { value: n }: TagMapEntry<AnyNode | ReRead>,
+    cache: Cache,
+    ex: Accumulator,
+    terms: AnyTagFree[]
+  ) {
+    if (n.op === 'reread') {
+      const next = calc.gatherCache(cache.with(n.tag))
+      for (const term of detachRead(next, ex).terms) terms.push(term)
+    } else terms.push(map(n, cache))
   }
   function fold(
     x: NumTagFree[],
@@ -99,7 +107,7 @@ export function detach(
       case 'const':
         return n
       case 'read': {
-        const newCache = cache.with(n.tag)
+        const newCache = calc.gatherCache(cache.with(n.tag))
         const ex = n.ex ?? calc.defaultAccu(newCache.tag) ?? 'unique'
         const result = detachRead(newCache, ex)
         return (result.folded ??=

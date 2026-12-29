@@ -258,32 +258,34 @@ export class ZzzDatabase extends Database {
     // An outdated tab never reloads. It keeps the checked rows in memory.
     if (!canSave && !isOutdated()) return false
     this.validation = validation
-    const publish = canSave ? 'setCached' : 'publishSaved'
-    for (const [key, team] of this.teams.entries) {
-      if (!namesFormulas(team)) continue
-      const valid = this.teams.validate(team, key)
-      if (!valid) continue
-      const { frames, bangboo } = valid
-      if (
-        JSON.stringify([team.frames, team.bangboo]) !==
-        JSON.stringify([frames, bangboo])
-      )
-        this.teams[publish](key, {
-          ...team,
-          frames,
-          ...(bangboo && { bangboo }),
-        })
-    }
-    for (const [id, list] of this.generatedBuildList.entries) {
-      const { target, targetLabel, hits } = list
-      if (!target && !hits) continue
-      const valid = this.generatedBuildList.checkTarget(list)
-      if (
-        JSON.stringify([target, targetLabel, hits]) !==
-        JSON.stringify([valid.target, valid.targetLabel, valid.hits])
-      )
-        this.generatedBuildList[publish](id, { ...list, ...valid })
-    }
+    this.batchNotifications(() => {
+      const publish = canSave ? 'setCached' : 'publishSaved'
+      for (const [key, team] of this.teams.entries) {
+        if (!namesFormulas(team)) continue
+        const valid = this.teams.validate(team, key)
+        if (!valid) continue
+        const { frames, bangboo } = valid
+        if (
+          JSON.stringify([team.frames, team.bangboo]) !==
+          JSON.stringify([frames, bangboo])
+        )
+          this.teams[publish](key, {
+            ...team,
+            frames,
+            ...(bangboo && { bangboo }),
+          })
+      }
+      for (const [id, list] of this.generatedBuildList.entries) {
+        const { target, targetLabel, hits } = list
+        if (!target && !hits) continue
+        const valid = this.generatedBuildList.checkTarget(list)
+        if (
+          JSON.stringify([target, targetLabel, hits]) !==
+          JSON.stringify([valid.target, valid.targetLabel, valid.hits])
+        )
+          this.generatedBuildList[publish](id, { ...list, ...valid })
+      }
+    })
     return true
   }
   get skippedUnknown(): SkippedUnknownCounts {
@@ -643,11 +645,11 @@ export class ZzzDatabase extends Database {
     )
   }
   liveImportEnabled = () => false
+  inventoryLocked(slot: ZzzDatabase = this) {
+    return !!slot.liveImport.accountId && this.liveImportEnabled()
+  }
   canEditInventory(slot: ZzzDatabase = this) {
-    return (
-      this.isCurrent() &&
-      !(slot.liveImport.accountId && this.liveImportEnabled())
-    )
+    return this.isCurrent() && !this.inventoryLocked(slot)
   }
   flushBackup = () => this.flushBeforeRelease()
   private flushBeforeRelease(snapshot?: Record<string, string>) {

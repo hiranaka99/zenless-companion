@@ -10,18 +10,24 @@ card at 520 pixels. The queue presents results in selection order.
 Opening the upload editor or starting capture warms one OCR worker. Parallel
 scans wait for it to populate IndexedDB before starting more workers, up to
 three in-flight scans and leaving one logical core free where possible.
-A drained pool stays warm for three minutes across editor reopens.
+Once the last recognition finishes, the pool drops all but one ready worker.
+That worker stays warm for three minutes across editor reopens.
 Clearing the file queue, closing during a scan or leaving the page terminates
 active workers and cancels pending scans. Stopping capture also releases
 workers unless there is still a file upload queue to process.
 The [OCR adapter](../ui/src/Disc/DiscEditor/ocrWorker.ts) owns the native
 worker from creation so cancellation also stops a pending download. It uses
-the serial job protocol of the packaged Tesseract.js 7 worker. Check that
-protocol when upgrading the dependency.
-A displayed preview owns its blob URL until it leaves the editor.
+the serial job protocol of the Tesseract.js 7 worker.
+The preview and debug gallery create blob URLs only while mounted.
 
-The site serves the packaged Tesseract worker and LSTM WASM variants from
-the installed dependencies. The English model in
+The [worker build](../../../apps/zzz-frontend/ocrWorker.mts) bundles Tesseract's
+browser entry with a [BMP reader](../../../apps/zzz-frontend/ocrSetImage.cjs)
+that hands the scanner's upright, uncompressed bitmaps directly to Leptonica.
+The generic reader converts every BMP through RGBA and 24-bit BMP first.
+When upgrading Tesseract, verify the job protocol, the `setImage` import and
+the bundled LSTM WASM variants with the production scanner checks.
+
+The English model in
 `apps/zzz-frontend/public/ocr/4.0.0_fast/eng.traineddata.gz` is a gzip copy of
 [tessdata_fast 4.0.0](https://github.com/tesseract-ocr/tessdata_fast/blob/4.0.0/eng.traineddata)
 under [Apache 2.0](../../../apps/zzz-frontend/public/ocr/LICENSE.txt).
@@ -36,27 +42,27 @@ startup, decoding or offscreen rendering fails, the same pipeline runs on
 the page. In development builds, enable **Capture debug images** before a
 scan to collect intermediate images for the debug modal.
 
-The first OCR pass reads a thresholded PNG of the top 66% of the card.
-Recognition starts as soon as the PNG is ready, independently of the JPEG
-color preview. If the header gives no known set, a second pass reads the
+The first OCR pass reads a thresholded 1-bit BMP of the top 66% of the card.
+The scanner transfers it before encoding the color JPEG preview and a second
+small BMP. If the header gives no known set, a second pass reads the
 Set Effect title band. The scanner offsets its line and word boxes to match
 the full card before displaying them.
 
 Both passes accept a set name only within `maxSetNameErrors` wrong characters
-of a known one. That limit is computed from the known names. If neither pass
-finds a set, the disc has none and the editor asks the player to choose it.
+of a known one. The first fuzzy match computes that limit from the known names.
+If neither pass finds a set, the editor asks the player to choose it.
 
 ## Production checks
 
 Run `nx e2e zzz-frontend` from the repository root. The [scanner tests](../../../apps/zzz-frontend/e2e/scanner.spec.mts)
 upload the editor examples, check the saved disc, and exercise queue order,
-corrupt input and fallback decoding. They verify OCR worker reuse, idle expiry
+corrupt input and fallback decoding. They verify OCR worker trimming, reuse, idle expiry
 and cancellation during the model download. A canvas stream simulates a late
 capture permission response without sharing the desktop.
 
 To check the debug toggle in a development build, upload a card and confirm
-that **DEBUG** is absent. Clear the card, enable **Capture debug images** and
-upload it again. **DEBUG** should now open the intermediate images.
+that **Debug images** is absent. Clear the card, enable **Capture debug images**
+and upload it again. **Debug images** should now open the intermediate images.
 
 ## Profiling
 
@@ -72,6 +78,9 @@ Pop-Location
 node tools/scripts/scan/profile.mjs dist/scan-candidate
 ```
 
+Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome instead of
+the default Playwright browser.
+
 For a paired run, build the comparison revision with the same commands and a
 separate output directory. Pass the older build first and the candidate second
 to the current script, for example
@@ -82,8 +91,10 @@ builds.
 `profile.mjs` runs the editor's example full screenshot (1924 × 1081), a
 1920 × 1080 copy trimmed to exactly 16:9, the cropped card (481 × 863) and
 the app icon as a non-disc image through upload and capture. It also
-scans 1440p, 4K, ultrawide, enlarged card and obscured header fixtures
-derived from those same screenshots. The script
+scans 1440p, 4K, ultrawide, enlarged card, obscured header and synthetic Lv. 0
+fixtures derived from those same screenshots. The Lv. 0 check replaces just
+the level digits to exercise OCR independently of disc validation.
+The script exercises cropped bitmap capture without `VideoFrame` and
 compares fallback upload and capture for the full screenshot and transparent
 icon with `OffscreenCanvas`, `VideoFrame` and `createImageBitmap` disabled.
 Within each build it compares visible fields, OCR text, warnings, SHA-256 of decoded preview and OCR pixels,

@@ -1,5 +1,5 @@
 import { shallowCompareObj } from '@zenless-companion/common/util'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import wengineArt from '@zenless-companion/zzz/assets/wengine-art'
 import { type LocationKey, maxLevel } from '@zenless-companion/zzz/consts'
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useWengine } from '@zenless-companion/zzz/db-ui'
@@ -203,7 +203,7 @@ function WengineEditorBody({
         <img
           loading="lazy"
           decoding="async"
-          src={wengineAsset(key, 'big')}
+          src={wengineArt[key]}
           alt=""
           className={`grad-${rarity} aspect-square w-full rounded-lg object-contain`}
         />

@@ -39,7 +39,7 @@ function home(database = new ZzzDatabase(1, new SandboxStorage())) {
   )
 }
 
-it('shares a pending release request and reuses the rendered notes on return', async () => {
+it('defers release notes until nearby, shares pending requests and reuses the notes on return', async () => {
   let respond!: (response: Response) => void
   const response = new Promise<Response>((resolve) => {
     respond = resolve
@@ -48,19 +48,37 @@ it('shares a pending release request and reuses the rendered notes on return', a
     .fn(() => response)
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
   vi.stubGlobal('fetch', fetchNotes)
+  let nearNotes!: () => void
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        private callback: (entries: { isIntersecting: boolean }[]) => void
+      ) {}
+      observe() {
+        this.callback([{ isIntersecting: false }])
+        nearNotes = () => this.callback([{ isIntersecting: true }])
+      }
+      disconnect() {}
+    }
+  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })
 
   const failed = render(home())
+  expect(fetchNotes).not.toHaveBeenCalled()
+  act(nearNotes)
   expect(await screen.findByText('Patch notes unavailable.')).toBeTruthy()
   failed.unmount()
   expect(fetchNotes).toHaveBeenCalledTimes(1)
   const first = render(home())
+  act(nearNotes)
   expect(screen.getByText('Quick links')).toBeTruthy()
   expect(screen.getByText('Loading patch notes…')).toBeTruthy()
   first.unmount()
   const second = render(home())
+  act(nearNotes)
   expect(fetchNotes).toHaveBeenCalledTimes(2)
   await act(async () => {
     respond(Response.json({ body: '~~Retired~~' }))
@@ -69,6 +87,7 @@ it('shares a pending release request and reuses the rendered notes on return', a
   expect((await screen.findByText('Retired')).tagName).toBe('DEL')
   second.unmount()
   render(home())
+  act(nearNotes)
   expect(await screen.findByText('Retired')).toBeTruthy()
   expect(fetchNotes).toHaveBeenCalledTimes(2)
 })

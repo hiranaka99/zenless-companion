@@ -4,10 +4,6 @@ import {
   zodBoundedNumber,
   zodEnumWithDefault,
 } from '@zenless-companion/common/database'
-import type {
-  DiscMainStatKey,
-  DiscSlotKey,
-} from '@zenless-companion/zzz/consts'
 import {
   allDiscMainStatKeys,
   allDiscRarityKeys,
@@ -21,7 +17,7 @@ import {
   statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
-import { boundedNumber, isRecord, isTimestamp, isUnknownKey } from './record'
+import { boundedNumber, isRecord, isTimestamp } from './record'
 
 export const substatSchema = z.object({
   key: zodEnumWithDefault([...allDiscSubStatKeys, ''] as const, ''),
@@ -50,56 +46,22 @@ export const discSchema = z.object({
 export type ISubstat = z.infer<typeof substatSchema>
 export type IDisc = z.infer<typeof discSchema>
 
-function enumParser<T extends string>(
-  allowed: ReadonlySet<unknown>,
-  fallback: T
-) {
-  return (value: unknown) => (allowed.has(value) ? (value as T) : fallback)
-}
-
-const allowedSetKeys = new Set<unknown>(allDiscSetKeys)
-const allowedSlotKeys = new Set<unknown>(allDiscSlotKeys)
-const allowedRarityKeys = new Set<unknown>(allDiscRarityKeys)
-const allowedMainStatKeys = new Set<unknown>(allDiscMainStatKeys)
-const allowedLocationKeys = new Set<unknown>(allLocationKeys)
-const allowedSubstatKeys = new Set<unknown>(allDiscSubStatKeys)
-
-const setKey = enumParser(allowedSetKeys, allDiscSetKeys[0])
-const slotKey = enumParser(allowedSlotKeys, '1')
-const rarity = enumParser(allowedRarityKeys, 'S')
-const mainStatKey = enumParser(allowedMainStatKeys, allDiscMainStatKeys[0])
-const location = enumParser(allowedLocationKeys, '')
-const substatKey = enumParser(allowedSubstatKeys, '')
-
-function hasUnknownDiscValue(obj: Record<string, unknown>) {
-  const set = obj['setKey']
-  const slot = obj['slotKey']
-  const rank = obj['rarity']
-  const main = obj['mainStatKey']
-  if (
-    isUnknownKey(set, allowedSetKeys) ||
-    isUnknownKey(slot, allowedSlotKeys) ||
-    isUnknownKey(rank, allowedRarityKeys) ||
-    isUnknownKey(main, allowedMainStatKeys) ||
-    isUnknownKey(obj['location'], allowedLocationKeys)
-  )
-    return true
-  if (
-    allowedSlotKeys.has(slot) &&
-    allowedMainStatKeys.has(main) &&
-    !discSlotToMainStatKeys[slot as DiscSlotKey].includes(
-      main as DiscMainStatKey
-    )
-  )
-    return true
-  const rows = obj['substats']
-  if (Array.isArray(rows)) {
-    for (const row of rows)
-      if (isRecord(row) && isUnknownKey(row['key'], allowedSubstatKeys))
-        return true
+function enumParser<T extends string>(keys: readonly T[], fallback: T) {
+  const allowed = new Set<unknown>(keys)
+  return (value: unknown, stored: boolean) => {
+    if (allowed.has(value)) return value as T
+    // A nonempty unknown key may belong to a newer game version.
+    if (stored && typeof value === 'string' && value.trim()) return undefined
+    return fallback
   }
-  return false
 }
+
+const setKey = enumParser(allDiscSetKeys, allDiscSetKeys[0])
+const slotKey = enumParser(allDiscSlotKeys, '1')
+const rarity = enumParser(allDiscRarityKeys, 'S')
+const mainStatKey = enumParser(allDiscMainStatKeys, allDiscMainStatKeys[0])
+const location = enumParser(allLocationKeys, '')
+const substatKey = enumParser(allDiscSubStatKeys, '')
 
 /** Like discSchema, sets no date on a disc that has none. */
 function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
@@ -111,7 +73,8 @@ function withAddedDate(obj: Record<string, unknown>, disc: IDisc): IDisc {
 }
 
 export type StoredDiscResult =
-  | { disc: IDisc; repaired: boolean; unknown?: false }
+  | { disc: IDisc; repaired: false; unknown?: false }
+  | { disc: IDisc; repaired: true; canonical: string; unknown?: false }
   | { disc?: never; repaired?: never; unknown: true }
 
 /** Stored JSON must match byte for byte for optimistic equipment commits. */
@@ -122,39 +85,75 @@ export function parseStoredDisc(raw: string): StoredDiscResult | undefined {
   } catch {
     return undefined
   }
-  if (!isRecord(obj)) return undefined
-  if (hasUnknownDiscValue(obj)) return { unknown: true }
-  const disc = validateDisc(obj)
-  return disc ? { disc, repaired: JSON.stringify(disc) !== raw } : undefined
+  const disc = readDisc(obj, true)
+  if (disc === 'unknown') return { unknown: true }
+  if (!disc) return undefined
+  const canonical = JSON.stringify(disc)
+  return canonical === raw
+    ? { disc, repaired: false }
+    : { disc, repaired: true, canonical }
 }
 
 export function validateDisc(obj: unknown): IDisc | undefined {
+  const disc = readDisc(obj, false)
+  return disc === 'unknown' ? undefined : disc
+}
+
+function readDisc(
+  obj: unknown,
+  stored: boolean
+): IDisc | 'unknown' | undefined {
   if (!isRecord(obj)) return undefined
-  const set = setKey(obj['setKey'])
-  const slot = slotKey(obj['slotKey'])
-  const rank = rarity(obj['rarity'])
+  const set = setKey(obj['setKey'], stored)
+  const slot = slotKey(obj['slotKey'], stored)
+  const rank = rarity(obj['rarity'], stored)
+  const requested = mainStatKey(obj['mainStatKey'], stored)
+  const owner = location(obj['location'], stored)
+  if (
+    set === undefined ||
+    slot === undefined ||
+    rank === undefined ||
+    requested === undefined ||
+    owner === undefined
+  )
+    return 'unknown'
   const level = boundedNumber(obj['level'], 0, discMaxLevel[rank])
   const allowed = discSlotToMainStatKeys[slot]
-  const requested = mainStatKey(obj['mainStatKey'])
   const main = allowed.includes(requested) ? requested : allowed[0]
-  const owner = location(obj['location'])
+  // Preserve a mismatch between two known keys. Missing keys still repair.
+  if (
+    stored &&
+    main !== requested &&
+    slot === obj['slotKey'] &&
+    requested === obj['mainStatKey']
+  )
+    return 'unknown'
   const lock = obj['lock'] === true
   const trash = obj['trash'] === true
   const rows = obj['substats']
   const substats: ISubstat[] = []
+  let malformed = false
+  let conflict = false
   if (Array.isArray(rows)) {
     for (const row of rows) {
-      // A malformed element resets the entire array, including conflicts.
+      // A malformed element resets the whole array, but an unknown key
+      // anywhere in the stored row must still protect it from a rewrite.
       if (!isRecord(row)) {
-        substats.length = 0
-        break
+        malformed = true
+        if (!stored) break
+        continue
       }
-      const key = substatKey(row['key'])
+      const key = substatKey(row['key'], stored)
+      if (key === undefined) return 'unknown'
+      if (malformed || !key) continue
       const upgrades = boundedNumber(row['upgrades'], 0, 6)
-      if (key && upgrades) substats.push({ key, upgrades })
+      if (!upgrades) continue
+      if (key === main) conflict = true
+      substats.push({ key, upgrades })
     }
   }
-  if (substats.some(({ key }) => key === main)) return undefined
+  if (malformed) substats.length = 0
+  else if (conflict) return undefined
   const disc: IDisc = {
     setKey: set,
     rarity: rank,

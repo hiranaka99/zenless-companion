@@ -27,7 +27,7 @@ export {
   validatedSnapshot,
 } from './liveImport/snapshot'
 export { loadLiveImport } from './liveImport/storage'
-export { followOutdated, isOutdated } from './outdated'
+export { followOutdated, isOutdated, outdatedSnapshot } from './outdated'
 export {
   CopyNotSavedError,
   CopyUnreadableError,

@@ -137,10 +137,7 @@ export function GearMoveOutlet() {
   const moves = useContext(GearMoveContext)
   return (
     moves && (
-      <div
-        ref={moves.outlet}
-        className="[&_.MuiSnackbar-root]:bottom-[max(80px,12dvh)]!"
-      />
+      <div ref={moves.outlet} className="[--notice-bottom:max(80px,12dvh)]" />
     )
   )
 }

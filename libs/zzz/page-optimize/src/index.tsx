@@ -11,7 +11,6 @@ import {
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import '@zenless-companion/zzz/i18n/routes'
-import { ThemeProvider } from '@mui/material'
 import { Tabs, TabsList, TabsTrigger } from '@zenless-companion/zzz/kit/tabs'
 import {
   type BuildSolver,
@@ -44,7 +43,6 @@ import {
   panelId,
   tabId,
 } from './optimizeSections'
-import { optimizeTheme } from './optimizeTheme'
 import {
   ResultsTabLabel,
   SearchButton,
@@ -242,13 +240,11 @@ function OptimizeWorkspace({ solver, characterKey, tab, setTab }: OpenAgent) {
       {character && team && (
         <TargetChoiceContext.Provider value={choice}>
           <SetupProvider character={character} team={team}>
-            <ThemeProvider theme={optimizeTheme}>
-              {shouldShowDevComponents ? (
-                <DebugReadProvider>{content}</DebugReadProvider>
-              ) : (
-                content
-              )}
-            </ThemeProvider>
+            {shouldShowDevComponents ? (
+              <DebugReadProvider>{content}</DebugReadProvider>
+            ) : (
+              content
+            )}
           </SetupProvider>
         </TargetChoiceContext.Provider>
       )}

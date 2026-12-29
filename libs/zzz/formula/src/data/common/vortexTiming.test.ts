@@ -79,9 +79,13 @@ function timingCalculator(
 // https://github.com/hiranaka99/zzz-optimizer/issues/285#issuecomment-7867592577
 it.each([
   [0, 22],
+  [0.5, 21.5],
+  [0.500001, 21],
   [5.88, 16], // B: 12 ticks fired
   [6.75, 15], // A: 14 ticks fired
   [7.12, 14.5], // C: 15 ticks fired, 5.88 s left
+  [12.5, 9.5],
+  [12.500001, 9],
   [12.75, 9],
   [13, 9],
 ])(

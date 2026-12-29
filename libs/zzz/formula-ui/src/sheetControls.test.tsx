@@ -8,9 +8,10 @@ import {
   NumberField,
   SetConditionalContext,
 } from '@zenless-companion/game-opt/sheet-ui'
+import { own } from '@zenless-companion/zzz/formula'
 import type { ReactNode } from 'react'
-import { expect, it, vi } from 'vitest'
-import { calc } from './formulaTestUtils'
+import { expect, it, onTestFinished, vi } from 'vitest'
+import { calc, stubLongText } from './formulaTestUtils'
 
 const tag = { src: 'Anby', dst: 'Anby' }
 
@@ -103,6 +104,50 @@ it('closes an open list on Tab', () => {
   const menu = open(<Setting conditional={options} />)
   fireEvent.keyDown(menu, { key: 'Tab' })
   expect(screen.queryByRole('menu')).toBeNull()
+})
+
+it('keeps an expanded description open as formula text appears and changes', () => {
+  stubLongText()
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  const descriptions = (
+    <>
+      <DocumentDisplay
+        collapse
+        document={{ type: 'text', text: 'Description' }}
+      />
+      <DocumentDisplay
+        collapse
+        document={{
+          type: 'text',
+          text: (calc) => `For ${calc.compute(own.char.key).val}`,
+        }}
+      />
+    </>
+  )
+  const calculator = calc('Anby', { squad: ['Billy'] })
+  const sheet = (src?: string) => (
+    <CalcContext value={src ? calculator : null}>
+      <TagContext value={{ src, dst: src }}>{descriptions}</TagContext>
+    </CalcContext>
+  )
+  const view = render(sheet())
+  expect(screen.getByText('Description')).toBeTruthy()
+  expect(screen.queryByText(/^For /)).toBeNull()
+  const description = screen.getByRole('button', { name: 'Full text' })
+  fireEvent.click(description)
+  view.rerender(sheet('Anby'))
+  expect(screen.getByText('For Anby')).toBeTruthy()
+  expect(screen.getByRole('button', { expanded: true })).toBe(description)
+  const formula = screen.getByRole('button', { expanded: false })
+  fireEvent.click(formula)
+  view.rerender(sheet('Billy'))
+  expect(screen.getByText('For Billy')).toBeTruthy()
+  expect(screen.getAllByRole('button', { expanded: true })).toHaveLength(2)
+  view.rerender(sheet())
+  expect(screen.getByRole('button', { expanded: true })).toBe(description)
 })
 
 it('shows a short text in full, with nothing to open', () => {

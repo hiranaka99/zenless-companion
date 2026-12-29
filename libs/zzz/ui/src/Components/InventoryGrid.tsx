@@ -110,23 +110,60 @@ export function InventoryGrid<Item extends { id: string }>({
   const restoreY = useRef<number | null>(null)
   const [columns, setColumns] = useState(1)
   const [rows, setRows] = useState({ first: 0, end: 0 })
-  const [focusedId, setFocusedId] = useState<string>()
+  const [focus, setFocus] = useState<{ id: string; index: number }>()
   const targetRow = useRef<HTMLTableRowElement & HTMLLIElement>(null)
-  const anchorId = target?.reveal ? target.id : focusedId
-  const focused = useMemo(
-    () => (anchorId ? items.findIndex((item) => item.id === anchorId) : -1),
-    [items, anchorId]
-  )
+  const revealId = target?.reveal ? target.id : undefined
+  const focused = useMemo(() => {
+    const id = revealId ?? focus?.id
+    if (!id) return -1
+    // A Tab step already tells us the index. Only search after a reorder
+    // or when asked to reveal a different item.
+    if (focus && items[focus.index]?.id === id) return focus.index
+    return items.findIndex((item) => item.id === id)
+  }, [items, focus, revealId])
+
+  const checkTarget = useEffectEvent(() => {
+    const item = targetRow.current
+    if (!target || !item || restoreY.current !== null) return
+    if (target.reveal) {
+      item.tabIndex = -1
+      item.focus({ preventScroll: true })
+      item.scrollIntoView({ block: 'center' })
+    } else {
+      // Overscan mounts rows outside the visible part of the window.
+      const { top, bottom } = item.getBoundingClientRect()
+      const inset = commandBarInset(item)
+      if (top < inset || bottom > window.innerHeight) return
+    }
+    target.onVisible()
+  })
 
   const viewport = useRef({ top: 0, height: 0 })
-  const measure = useEffectEvent((sync = false) => {
+  const measure = useEffectEvent((scrolling = false) => {
     const { top } = grid.current!.getBoundingClientRect()
     viewport.current.top = top
     viewport.current.height = window.innerHeight
-    const first = Math.max(0, Math.floor(-top / pitch) - spare)
-    const end = Math.ceil((window.innerHeight - top) / pitch) + spare
-    if (first === rows.first && end === rows.end) return
-    if (sync) flushSync(() => setRows({ first, end }))
+    const visibleFirst = -top / pitch
+    const visibleEnd = (window.innerHeight - top) / pitch
+    const first = Math.max(0, Math.floor(visibleFirst) - spare)
+    const end = Math.ceil(visibleEnd) + spare
+    // Refill only after half the overscan has been used up. At the top
+    // of the inventory there is nothing more to mount above the window.
+    const remaining = Math.min(
+      rows.first === 0 ? Number.POSITIVE_INFINITY : visibleFirst - rows.first,
+      rows.end - visibleEnd
+    )
+    if (
+      (scrolling && remaining >= spare / 2) ||
+      (first === rows.first && end === rows.end)
+    ) {
+      // An added item can enter view without a change of mounted rows.
+      if (scrolling && target && !target.reveal) checkTarget()
+      return
+    }
+    // A pending render can be overtaken by another scroll. With less
+    // than one row left in the committed window, finish before paint.
+    if (scrolling && remaining < 1) flushSync(() => setRows({ first, end }))
     else setRows({ first, end })
   })
 
@@ -194,14 +231,19 @@ export function InventoryGrid<Item extends { id: string }>({
     }
     const observer = new ResizeObserver(scheduleResize)
     observer.observe(node)
-    // Commit the new window before paint. During sustained fast scrolling,
-    // queuing another window while the previous controls mount can starve
-    // the list of a completed render.
-    const scroll = () => measure(true)
+    let scrollFrame: number | undefined
+    const scroll = () => {
+      if (scrollFrame !== undefined) return
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = undefined
+        measure(true)
+      })
+    }
     window.addEventListener('scroll', scroll, { passive: true })
     window.addEventListener('resize', scheduleResize, { passive: true })
     return () => {
       if (frame !== undefined) cancelAnimationFrame(frame)
+      if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame)
       observer.disconnect()
       window.removeEventListener('scroll', scroll)
       window.removeEventListener('resize', scheduleResize)
@@ -210,19 +252,7 @@ export function InventoryGrid<Item extends { id: string }>({
 
   // Wait for filtered results and the final column count before scrolling.
   useLayoutEffect(() => {
-    const item = targetRow.current
-    if (!target || !item || restoreY.current !== null) return
-    if (target.reveal) {
-      item.tabIndex = -1
-      item.focus({ preventScroll: true })
-      item.scrollIntoView({ block: 'center' })
-    } else {
-      // Overscan mounts rows outside the visible part of the window.
-      const { top, bottom } = item.getBoundingClientRect()
-      const inset = commandBarInset(item)
-      if (top < inset || bottom > window.innerHeight) return
-    }
-    target.onVisible()
+    checkTarget()
   }, [columns, rows, target])
 
   const cells = inventoryCells(
@@ -252,7 +282,8 @@ export function InventoryGrid<Item extends { id: string }>({
             key={id}
             ref={id === target?.id ? targetRow : undefined}
             onFocus={() => {
-              setFocusedId(id)
+              if (focus?.id !== id || focus.index !== index)
+                setFocus({ id, index })
               onCardFocus?.(id)
             }}
             data-index={index}

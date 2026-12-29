@@ -122,7 +122,7 @@ export class DiscDataManager extends EquipmentDataManager<
         continue
       }
       const id = this.toCacheKey(key)
-      const canonical = parsed.repaired ? JSON.stringify(parsed.disc) : raw
+      const canonical = parsed.repaired ? parsed.canonical : raw
       if (parsed.repaired) storage.setString(key, canonical)
       const cached = Object.assign(parsed.disc, { id })
       if (cached.location) this.attach(cached)
@@ -231,10 +231,12 @@ export class DiscDataManager extends EquipmentDataManager<
   saveImported(id: string, disc: IDisc) {
     return super.setValidated(id, disc, this.get(id) ? 'update' : 'new')
   }
-  override remove(key: string, notify = true): ICachedDisc | undefined {
-    if (!this.database.canEditInventory()) return
+  protected override removeCurrent(
+    key: string,
+    notify: boolean
+  ): ICachedDisc | undefined {
     if (this.get(key)) this.database.generatedBuildList.removeGear('discs', key)
-    const disc = super.remove(key, notify)
+    const disc = super.removeCurrent(key, notify)
     if (disc?.location)
       this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')
     return disc
@@ -248,21 +250,26 @@ export class DiscDataManager extends EquipmentDataManager<
   groupMatches(
     disc: IDisc,
     bucket: DiscBucket,
-    copies: string[] | undefined,
-    unmatched?: Set<string>
+    unmatched?: Set<string>,
+    kind?: 'duplicated' | 'upgraded'
   ) {
     const duplicated: ICachedDisc[] = []
     const upgraded: ICachedDisc[] = []
-    const mask = statMask(disc)
+    const copies = kind === 'upgraded' ? undefined : bucket.copies(disc)
     if (copies) {
       for (const id of copies)
         if (!unmatched || unmatched.has(id)) duplicated.push(this.get(id)!)
     }
-    if (!copies || bucket.minLevel < disc.level) {
+    // Only legacy repeated substat keys need a scan for duplicates.
+    const scanDuplicates = kind !== 'upgraded' && !copies
+    const scanUpgrades = kind !== 'duplicated' && bucket.minLevel < disc.level
+    if (scanDuplicates || scanUpgrades) {
+      const mask = statMask(disc)
       for (const [id, { mask: other, disc: original }] of bucket.ids) {
-        if (copies && original.level >= disc.level) continue
-        if (!matches(disc, original, mask, other)) continue
+        if (original.level === disc.level ? !scanDuplicates : !scanUpgrades)
+          continue
         if (unmatched && !unmatched.has(id)) continue
+        if (!matches(disc, original, mask, other)) continue
         const candidate = this.get(id)!
         if (candidate.level === disc.level) duplicated.push(candidate)
         else upgraded.push(candidate)
@@ -287,7 +294,7 @@ export class DiscDataManager extends EquipmentDataManager<
       }
     const bucket = this.buckets.get(discGroup(editorDisc))
     return bucket
-      ? this.groupMatches(editorDisc, bucket, bucket.copies(editorDisc))
+      ? this.groupMatches(editorDisc, bucket)
       : { duplicated: [], upgraded: [] }
   }
 }

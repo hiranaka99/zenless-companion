@@ -1,5 +1,8 @@
 import type { Preset, Read } from '@zenless-companion/game-opt/engine'
-import { nonStackingTeamDataEntries } from '@zenless-companion/game-opt/engine'
+import {
+  conditionVisitor,
+  nonStackingTeamDataEntries,
+} from '@zenless-companion/game-opt/engine'
 import {
   allDiscSetKeys,
   type BangbooKey,
@@ -14,6 +17,10 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ICharacter, IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import {
+  getWengineBaseStat,
+  getWengineSecondStat,
+} from '@zenless-companion/zzz/stats/wengine'
 import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
 import { abloomSourceTeamData } from './data/char/abloomSource'
@@ -39,14 +46,35 @@ export function withPreset(
   preset: Preset,
   ...data: TagMapNodeEntries
 ): TagMapNodeEntries {
-  return data.map(({ tag, value }) => ({ tag: { ...tag, preset }, value }))
+  return data.map(({ tag, value }) => ({
+    tag: Object.freeze({ ...tag, preset }),
+    value,
+  }))
 }
 export function withMember(
   src: Member,
   ...data: TagMapNodeEntries
 ): TagMapNodeEntries {
-  return data.map(({ tag, value }) => ({ tag: { ...tag, src }, value }))
+  return data.map(({ tag, value }) => ({
+    tag: Object.freeze({ ...tag, src }),
+    value,
+  }))
 }
+
+// withAll creates each entry on first use. Share only the wiring between
+// sheets, never the levels, stats or counts supplied by a particular build.
+const agg = reader.sheet('agg')
+const charSheets = reader.withAll('sheet', [], (sheet) => [
+  reader.sheet('char').reread(sheet),
+  reader.sheet('iso').reread(sheet),
+])
+const equipment = reader.withAll('sheet', [], (sheet) => agg.reread(sheet))
+const engineCounts = own.common.count.withAll('sheet', [], (count) =>
+  count.add(1)
+)
+const discStats = convert(ownTag, { sheet: 'dyn', et: 'own' }).initial
+const discCounts = ownBuff.common.count.withAll('sheet', [])
+const dynamicStats = agg.with('qt', 'initial').reread(reader.sheet('dyn'))
 
 export function charTagMapNodeEntries(data: ICharacter): TagMapNodeEntries {
   const {
@@ -62,11 +90,9 @@ export function charTagMapNodeEntries(data: ICharacter): TagMapNodeEntries {
     mindscape,
     potential,
   } = own.char
-  const { char, iso, [data.key]: sheet } = reader.withAll('sheet', [])
 
   return [
-    char.reread(sheet),
-    iso.reread(sheet),
+    ...charSheets[data.key],
 
     key.add(data.key),
     lvl.add(data.level),
@@ -103,11 +129,27 @@ export function candidateEquipmentEntries(
   scope?: CandidateWengines
 ): TagMapNodeEntries {
   const engines = !scope
-    ? [reader.sheet('agg').reread(reader.sheet('wengine'))]
+    ? [equipment.wengine]
     : scope.fixed
       ? wengineTagMapNodeEntries(scope.fixed)
-      : scope.keys.map((key) => reader.sheet('agg').reread(reader.sheet(key)))
-  return [...engines, reader.sheet('agg').reread(reader.sheet('disc'))]
+      : scope.keys.map((key) => equipment[key])
+  return [...engines, equipment.disc]
+}
+
+/** Previews can equip several W-Engines at once, each with its own stats. */
+export function wengineStatEntries(
+  key: WengineKey,
+  level: number,
+  modification: WengineConfig['modification']
+): TagMapNodeEntries {
+  return [
+    own.wengine.wengineBase
+      .sheet(key)
+      .add(getWengineBaseStat(key, level, modification)),
+    own.wengine.wengineSecond
+      .sheet(key)
+      .add(getWengineSecondStat(key, modification)),
+  ]
 }
 
 export function wengineTagMapNodeEntries(
@@ -115,11 +157,12 @@ export function wengineTagMapNodeEntries(
 ): TagMapNodeEntries {
   if (!wengInfo) return []
   return [
-    reader.sheet('agg').reread(reader.sheet(wengInfo.key)),
-    own.common.count.sheet(wengInfo.key).add(1),
+    equipment[wengInfo.key],
+    engineCounts[wengInfo.key],
     own.wengine.lvl.add(wengInfo.level),
     own.wengine.modification.add(wengInfo.modification),
     own.wengine.phase.add(wengInfo.phase),
+    ...wengineStatEntries(wengInfo.key, wengInfo.level, wengInfo.modification),
   ]
 }
 
@@ -137,7 +180,7 @@ export function bangbooTagMapNodeEntries(
   if (!bangboo) return []
   const { lvl, activeSkill, additionalAbility, reached } = own.bangboo
   return [
-    reader.sheet('agg').reread(reader.sheet(bangboo.key)),
+    equipment[bangboo.key],
     lvl.add(bangboo.level),
     activeSkill.add(bangboo.activeSkill),
     additionalAbility.add(bangboo.additionalAbility),
@@ -151,24 +194,20 @@ export function discTagMapNodeEntries(
   stats: Partial<Record<DiscMainStatKey | DiscSubStatKey, number>>,
   sets: Partial<Record<DiscSetKey, number>>
 ): TagMapNodeEntries {
-  const {
-    common: { count },
-    initial,
-  } = convert(ownTag, { sheet: 'disc', et: 'own' })
   return [
     // Keep catalog order independent of the order in which discs were equipped.
     ...allDiscSetKeys
       .filter((key) => (sets[key] ?? 0) >= 2)
-      .map((key) => reader.sheet('agg').reread(reader.sheet(key))),
+      .map((key) => equipment[key]),
 
     // Add `sheet:dyn` between the stat and the buff so that we can `detach` them easily
     // Used for disc main/sub stats, as those are fed into the builder at run-time, after nodes are optimized
-    reader.withTag({ sheet: 'agg', qt: 'initial' }).reread(reader.sheet('dyn')),
+    dynamicStats,
     ...Object.entries(stats).map(([k, v]) =>
-      getStatFromStatKey(initial, k).sheet('dyn').add(v)
+      getStatFromStatKey(discStats, k).add(v)
     ),
 
-    ...Object.entries(sets).map(([k, v]) => count.sheet(k).add(v)),
+    ...Object.entries(sets).map(([k, v]) => discCounts[k].add(v)),
   ]
 }
 
@@ -224,6 +263,37 @@ const memberWithoutStats = (member: Member): TagMapNodeEntries => {
   ]
 }
 
+const teamEntry = reader.with('et', 'team')
+const teamSheets = agg.withAll('et', [])
+const positions = ['member0', 'member1', 'member2'] as const
+const memberAt = positions.map((et) => reader.with('et', et))
+const membersBySource = reader.withAll('src', [], (source, src) => {
+  const personal = source.withTag({ et: 'own', dst: null })
+  return {
+    positions: memberAt.map((entry) => entry.reread(personal)),
+    target: reader.withTag({ et: 'target', dst: src }).reread(personal),
+    enemy: teamSheets.enemy.reread(
+      source.withTag({ et: 'enemyDeBuff', dst: null, name: null })
+    ),
+    total: teamEntry.add(source.with('et', 'own')),
+    // Only pairs that share a squad need these entries. Keep the order of
+    // contributions in teamData dependent on the current squad, not this cache.
+    to: reader.withAll('dst', [], (destination, dst) => {
+      const entry = teamSheets.own.with('src', dst)
+      return {
+        previous: destination.with('et', 'prevMember').reread(personal),
+        next: destination.with('et', 'nextMember').reread(personal),
+        team: entry.reread(
+          teamSheets.teamBuff.withTag({ dst, src, name: null })
+        ),
+        others: entry.reread(
+          teamSheets.notOwnBuff.withTag({ dst, src, name: null })
+        ),
+      }
+    }),
+  }
+})
+
 /**
  * @param members The whole squad, in order
  * @param roster The members in the roster, for whom the calculator also gets
@@ -234,10 +304,6 @@ export function teamData(
   members: readonly Member[],
   roster: readonly Member[] = members
 ): TagMapNodeEntries {
-  const teamEntry = reader.with('et', 'team')
-  const { own, enemy, teamBuff, notOwnBuff } = reader
-    .sheet('agg')
-    .withAll('et', [])
   return [
     ...members
       .filter((member) => !roster.includes(member))
@@ -251,62 +317,30 @@ export function teamData(
     ...(roster.includes('Sunna') ? catsGazeTeamData : []),
     // memberx. They are the same for every reader, so the reads don't need the
     // `dst` of a squad member, which gear can't know for its wearer.
-    (['member0', 'member1', 'member2'] as const).map((et, i) =>
-      reader.withTag({ et }).reread(
-        reader.withTag({
-          et: 'own',
-          dst: null,
-          src: members[i] ?? members[0],
-        })
-      )
-    ),
-    // prev/nextMember
+    memberAt.map((entry, i) => {
+      const src = members[i] ?? members[0]
+      return src
+        ? membersBySource[src].positions[i]
+        : entry.reread(reader.withTag({ et: 'own', dst: null, src }))
+    }),
     members.flatMap((dst, i) => [
-      reader
-        .withTag({ et: 'prevMember', dst })
-        .reread(
-          reader.withTag({ et: 'own', dst: null, src: members.at(i - 1)! })
-        ),
-      reader.withTag({ et: 'nextMember', dst }).reread(
-        reader.withTag({
-          et: 'own',
-          dst: null,
-          src: members.at((i + 1) % members.length)!,
-        })
-      ),
+      membersBySource[members.at(i - 1)!].to[dst].previous,
+      membersBySource[members[(i + 1) % members.length]].to[dst].next,
     ]),
-    // Target Entries
-    members.map((dst) =>
-      reader
-        .withTag({ et: 'target', dst })
-        .reread(reader.withTag({ et: 'own', dst: null, src: dst }))
+    members.map((dst) => membersBySource[dst].target),
+    members.flatMap((dst) =>
+      members.map((src) => membersBySource[src].to[dst].team)
     ),
-    // Team Buff
-    members.flatMap((dst) => {
-      const entry = own.with('src', dst)
-      return members.map((src) =>
-        entry.reread(teamBuff.withTag({ dst, src, name: null }))
-      )
-    }),
-    // Not Self Buff
-    members.flatMap((dst) => {
-      const entry = own.with('src', dst)
-      return members
+    members.flatMap((dst) =>
+      members
         .filter((src) => src !== dst)
-        .map((src) =>
-          entry.reread(notOwnBuff.withTag({ dst, src, name: null }))
-        )
-    }),
-    // Enemy Debuff
-    members.map((src) =>
-      enemy.reread(
-        reader.withTag({ et: 'enemyDeBuff', dst: null, src, name: null })
-      )
+        .map((src) => membersBySource[src].to[dst].others)
     ),
+    members.map((src) => membersBySource[src].enemy),
     ...(nonStackingTeamDataEntries(members) as TagMapNodeEntries),
 
     // Total Team Stat
-    members.map((src) => teamEntry.add(reader.withTag({ src, et: 'own' }))),
+    members.map((src) => membersBySource[src].total),
   ].flat()
 }
 
@@ -383,17 +417,12 @@ export function conditionalKeysFromReads(
   owner?: CharacterKey
 ): Set<string> {
   const keys = new Set<string>()
-  for (const read of reads) {
-    // Teammate controls use the shared settings of the squad's target.
-    const { conds } = calc.compute(read.with('preset', 'preset0')).meta
-    // The calculator omits absent keys and only emits complete paths.
-    for (const sources of Object.values(conds))
-      for (const [src, sheets] of Object.entries(sources!)) {
-        if (owner && src !== owner) continue
-        for (const [sheet, names] of Object.entries(sheets!))
-          for (const name of Object.keys(names)) keys.add(`${sheet}:${name}`)
-      }
-  }
+  const collect = conditionVisitor((src, sheet, name) => {
+    if (!owner || src === owner) keys.add(`${sheet}:${name}`)
+  })
+  // Teammate controls use the shared settings of the squad's target.
+  for (const read of reads)
+    collect(calc.compute(read.with('preset', 'preset0')).meta)
   return keys
 }
 

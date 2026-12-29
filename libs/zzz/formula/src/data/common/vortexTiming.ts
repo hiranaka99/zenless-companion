@@ -241,10 +241,17 @@ function burnTickSeconds(remaining: NumNode, baseDuration: number) {
     (duration, extension) => duration + extension,
     baseDuration
   )
-  // Pando has no floor operation. Select the largest whole-tick duration
-  // that fits, in seconds so the tooltip and per-second rate agree.
-  let seconds: NumNode | number = 0
-  for (let t = tick; t <= longestBurn; t += tick)
-    seconds = cmpGE(remaining, t, t, seconds)
-  return seconds
+  // Search whole tick counts, returning seconds for the tooltip and rate.
+  // A balanced tree tests the remaining duration at most five times.
+  function seconds(low: number, high: number): NumNode | number {
+    if (low === high) return low * tick
+    const mid = Math.ceil((low + high) / 2)
+    return cmpGE(
+      remaining,
+      mid * tick,
+      seconds(mid, high),
+      seconds(low, mid - 1)
+    )
+  }
+  return seconds(0, Math.floor(longestBurn / tick))
 }

@@ -60,10 +60,26 @@ export class DataManager<
   ) {
     if (this.isSkipped(key)) return false
     // Before toCache, which can already change other records.
-    return this.database.isCurrent() && super.setValidated(key, value, reason)
+    return this.database.isCurrent() && this.setCurrent(key, value, reason)
+  }
+  protected setCurrent(
+    key: CacheKey,
+    value: StorageValue,
+    reason: 'new' | 'update'
+  ) {
+    return super.setValidated(key, value, reason)
+  }
+  protected canRemove() {
+    return this.database.isCurrent()
   }
   override remove(key: CacheKey, notify = true): CacheValue | undefined {
-    if (!this.database.isCurrent()) return undefined
+    if (!this.canRemove()) return undefined
+    return this.removeCurrent(key, notify)
+  }
+  protected removeCurrent(
+    key: CacheKey,
+    notify: boolean
+  ): CacheValue | undefined {
     return super.remove(key, notify)
   }
   /** Install all saved rows before notifying any observers of the transaction. */
@@ -73,7 +89,10 @@ export class DataManager<
     this.cachedEntries = this.cachedValues = undefined
   }
   override clear() {
-    this.database.dbMeta.batchEdits(() => super.clear())
+    if (!this.canRemove()) return
+    this.database.dbMeta.batchEdits(() => {
+      for (const key in this.data) this.removeCurrent(key, true)
+    })
   }
   /**
    * Publish a record without saving it: after all related storage writes have
@@ -190,13 +209,12 @@ export class EquipmentDataManager<
 
   // Check before toCache, which can move the previous occupant or change a
   // live ID mapping. Only local flag changes may pass on a linked inventory.
-  protected override setValidated(
+  protected override setCurrent(
     id: string,
     value: StorageValue,
     reason: 'new' | 'update'
   ) {
-    if (!this.database.isCurrent()) return false
-    if (!this.database.canEditInventory()) {
+    if (this.database.inventoryLocked()) {
       const old = this.storedValue(id)
       if (!old) return false
       const inventory = (item: StorageValue) =>
@@ -206,9 +224,9 @@ export class EquipmentDataManager<
     // Equipping can also move the previous occupant of the destination.
     if (value.location && value.location !== this.get(id)?.location)
       return this.database.dbMeta.batchEdits(() =>
-        super.setValidated(id, value, reason)
+        super.setCurrent(id, value, reason)
       )
-    return super.setValidated(id, value, reason)
+    return super.setCurrent(id, value, reason)
   }
 
   // Undo must survive edits such as locking an item, but never a deletion
@@ -227,10 +245,12 @@ export class EquipmentDataManager<
     this.identities.set(id, token)
     return token
   }
-  override remove(id: string, notify = true) {
-    if (!this.database.isCurrent()) return undefined
+  protected override canRemove() {
+    return this.database.canEditInventory()
+  }
+  protected override removeCurrent(id: string, notify: boolean) {
     this.database.liveImport.forget(id)
-    return super.remove(id, notify)
+    return super.removeCurrent(id, notify)
   }
   protected override uncache(id: string) {
     this.identities.delete(id)

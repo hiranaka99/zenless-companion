@@ -71,9 +71,18 @@
       "@zenless-companion/zzz/assets/common": [
         "./libs/zzz/assets/src/commonAssets.ts"
       ],
+      "@zenless-companion/zzz/assets/disc-cases": [
+        "./libs/zzz/assets/src/discCases.ts"
+      ],
       "@zenless-companion/zzz/assets/discs": ["./libs/zzz/assets/src/discs.ts"],
       "@zenless-companion/zzz/assets/materials": [
         "./libs/zzz/assets/src/materials.ts"
+      ],
+      "@zenless-companion/zzz/assets/wengine-art": [
+        "./libs/zzz/assets/src/gen/wengines/big/index.ts"
+      ],
+      "@zenless-companion/zzz/assets/wengine-icons": [
+        "./libs/zzz/assets/src/gen/wengines/icon/index.ts"
       ],
       "@zenless-companion/zzz/assets/wengines": [
         "./libs/zzz/assets/src/wengines.ts"
@@ -118,6 +127,9 @@
         "./libs/zzz/formula-ui/src/upgrades/index.tsx"
       ],
       "@zenless-companion/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
+      "@zenless-companion/zzz/i18n/formatters": [
+        "./libs/zzz/i18n/src/formatters.ts"
+      ],
       "@zenless-companion/zzz/i18n/inventory": [
         "./libs/zzz/i18n/src/inventory.ts"
       ],
@@ -210,7 +222,6 @@
       "@zenless-companion/zzz/svgicons/element": [
         "./libs/zzz/svgicons/src/components/ElementIcon.tsx"
       ],
-      "@zenless-companion/zzz/theme": ["./libs/zzz/theme/src/index.ts"],
       "@zenless-companion/zzz/ui/potential": [
         "./libs/zzz/ui/src/PotentialSelect.tsx"
       ],

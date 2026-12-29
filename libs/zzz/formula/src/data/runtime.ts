@@ -15,6 +15,7 @@ import {
   type WengineKey,
 } from '@zenless-companion/zzz/consts'
 import { sheetLoader, teamSheetLoader } from '../sheetLoader'
+import { indexBuffs } from './buffIndex'
 import common from './common'
 import { compileKeys } from './compile'
 import disc from './disc'
@@ -62,6 +63,7 @@ export const loadFormulaSheets = teamSheetLoader(
 
 /** Clear loaded runtime sheets between non-isolated test files while keeping the module cache warm. */
 export function resetFormulaSheets() {
+  buffs.clear()
   characters.reset()
   engines.reset()
   bangboos.reset()
@@ -81,6 +83,20 @@ export function loadedSheetEntries(
   if (isWengineKey(sheet)) return engines.sheets[sheet]
   if (isBangbooKey(sheet)) return bangboos.sheets[sheet]
   return common
+}
+
+const buffs = new Map<Sheet, ReturnType<typeof indexBuffs>>()
+
+export function loadedSheetBuffs(
+  sheet: Sheet
+): ReturnType<typeof indexBuffs> | undefined {
+  const cached = buffs.get(sheet)
+  if (cached) return cached
+  const entries = loadedSheetEntries(sheet)
+  if (!entries) return undefined
+  const index = indexBuffs(sheet, entries)
+  buffs.set(sheet, index)
+  return index
 }
 
 // Published keys and values belong together and remain immutable for live calculators.

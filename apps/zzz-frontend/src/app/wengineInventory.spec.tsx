@@ -18,7 +18,13 @@ import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localizati
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
-import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'
+import {
+  i18n,
+  inventoryGrid,
+  nextFrame,
+  page,
+  rowPitch,
+} from './inventoryTestUtils'
 import { stubPhone } from './stubPhone'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -163,11 +169,34 @@ it('reveals the full W-Engine name on focus, hover and tap without editing', asy
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-async function nextFrame() {
-  await act(
-    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+it('keeps cards mounted through a scroll reversal before paint and covers the next jump', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  for (let i = 0; i < 100; i++) db.wengines.new(initialWengine('TheVault'))
+  render(page(db, <PageWengine />))
+  const { grid, card } = inventoryGrid()
+  const pitch = rowPitch(grid)
+  const first = card(1)
+  let gridTop = 0
+  vi.spyOn(grid, 'getBoundingClientRect').mockImplementation(
+    () => new DOMRect(0, gridTop)
   )
-}
+  const scrollToRow = (row: number) => {
+    gridTop = -row * pitch
+    fireEvent.scroll(window)
+  }
+
+  scrollToRow(50)
+  scrollToRow(0)
+  await nextFrame()
+  expect(card(1)).toBe(first)
+
+  for (const row of [45, 49, 53, 49, 0]) {
+    scrollToRow(row)
+    await nextFrame()
+    expect(card(row + 1)).toBeTruthy()
+    expect(card(row + Math.ceil(window.innerHeight / pitch))).toBeTruthy()
+  }
+})
 
 it('keeps a focused top row below a taller sticky bar on resize without following offscreen focus', async () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
@@ -180,6 +209,7 @@ it('keeps a focused top row below a taller sticky bar on resize without followin
     () => new DOMRect(0, gridTop)
   )
   fireEvent.scroll(window)
+  await nextFrame()
   const row = screen.getAllByRole('listitem')[4]
   const edit = within(row).getByRole('button', { name: /^Edit / })
   act(() => edit.focus())
@@ -245,6 +275,7 @@ it('reaches and edits the final W-Engine without mounting the whole inventory', 
     () => new DOMRect(0, gridTop)
   )
   fireEvent.scroll(window)
+  await nextFrame()
   expect(card(1)).toBeNull()
   const last = within(card(100)!)
   for (const image of card(100)!.querySelectorAll('img')) {

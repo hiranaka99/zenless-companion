@@ -1,5 +1,3 @@
-import { isIn } from '@zenless-companion/common/util'
-
 export const allWengineRarityKeys = ['S', 'A', 'B'] as const
 export type WengineRarityKey = (typeof allWengineRarityKeys)[number]
 
@@ -114,8 +112,10 @@ export const allWengineKeys = [
 
 export type WengineKey = (typeof allWengineKeys)[number]
 
+const wengineKeys = new Set<unknown>(allWengineKeys)
+
 export function isWengineKey(key: unknown): key is WengineKey {
-  return isIn(allWengineKeys, key)
+  return wengineKeys.has(key)
 }
 
 export const allWengineSubStatKeys = [

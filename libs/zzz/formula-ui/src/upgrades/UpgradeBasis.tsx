@@ -10,7 +10,6 @@ import {
 } from '@zenless-companion/zzz/db'
 import { usePickedEnemy } from '@zenless-companion/zzz/db-ui'
 import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
-import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { Trans, useTranslation } from 'react-i18next'
 import type { ResolvedOptTarget } from '../agentCalculator'
 import { TagDisplay } from '../components'
@@ -33,7 +32,7 @@ export function UpgradeBasis({
   bangboo: BangbooEffect | undefined
 }) {
   const { t } = useTranslation(['upgrades', 'page_optimize'])
-  const { names } = useCharacterNames()
+  const { t: agentName } = useTranslation('charNames_gen')
   const { critMode, enemyStats } = getTeamTarget(team).settings
   const picked = usePickedEnemy(getTeamEnemy(team))
   const { hits, enemyStunned } = target
@@ -45,7 +44,7 @@ export function UpgradeBasis({
     >
       <dt>{t('basis.target')}</dt>
       <dd>
-        {agent && <strong>{names[agent]}</strong>}
+        {agent && <strong>{agentName(agent)}</strong>}
         <OptTargetLabel target={target} inline />
         <div>
           <TargetMetric target={target} />
@@ -70,7 +69,7 @@ export function UpgradeBasis({
       <dt>{t('basis.squad')}</dt>
       <dd>
         {teamCharacterKeys(team)
-          .map((key) => names[key])
+          .map((key) => agentName(key))
           .join(', ')}
       </dd>
       {bangboo && (

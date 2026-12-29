@@ -7,10 +7,7 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { isMaxLevel, type Upgrade } from '@zenless-companion/zzz/solver'
-import {
-  StatDisplay,
-  useCharacterNames,
-} from '@zenless-companion/zzz/ui/character'
+import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
 import { memo, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -71,7 +68,7 @@ export const UpgradeRow = memo(function UpgradeRow({
 
 function DiscDetails({ disc }: { disc: ICachedDisc }) {
   const { t } = useTranslation('upgrades')
-  const { names } = useCharacterNames()
+  const { t: agentName } = useTranslation('charNames_gen')
   const { rarity, level, mainStatKey, substats, location } = disc
   return (
     <>
@@ -86,7 +83,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
         <strong>
           <StatDisplay statKey={mainStatKey} showPercent disableIcon />
         </strong>
-        {location && ` · ${t('row.wornBy', { agent: names[location] })}`}
+        {location && ` · ${t('row.wornBy', { agent: agentName(location) })}`}
       </p>
       <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {substats.map(

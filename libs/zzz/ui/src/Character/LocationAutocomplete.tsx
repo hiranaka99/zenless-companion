@@ -18,37 +18,38 @@ import { AgentCombobox, type ComboboxOption } from './AgentCombobox'
 import { CharIconCircle } from './CharIconCircleElement'
 
 type LocationOption = ComboboxOption<CharacterKey | ''>
-const LocationOptions = createContext<{
-  options: LocationOption[]
-  labels: ReadonlyMap<CharacterKey | '', string>
-} | null>(null)
+type OwnerOptions = ReturnType<typeof useLocationOptions>
+const LocationOptions = createContext<OwnerOptions | null>(null)
 
 function useLocationOptions() {
   const { t } = useTranslation(['common', 'charNames_gen'])
-  return useMemo<LocationOption[]>(
-    () => [
-      { key: '', label: t('inventory') },
-      ...allCharacterKeys.map((key) => ({
-        key,
-        label: t(`charNames_gen:${key}`),
-      })),
-    ],
-    [t]
-  )
+  return useMemo(() => {
+    // Closed fields only need their current owner. Inventory rows share
+    // those labels, and opening a picker fills in the remaining Agents.
+    const options = new Map<CharacterKey | '', LocationOption>()
+    function getOption(key: CharacterKey | '') {
+      let option = options.get(key)
+      if (!option) {
+        option = {
+          key,
+          label: key ? t(`charNames_gen:${key}`) : t('inventory'),
+        }
+        options.set(key, option)
+      }
+      return option
+    }
+    return {
+      getOption,
+      getOptions: () => [getOption(''), ...allCharacterKeys.map(getOption)],
+    }
+  }, [t])
 }
 
 export function LocationOptionsProvider({
   className,
   ...props
 }: ComponentPropsWithoutRef<'div'>) {
-  const options = useLocationOptions()
-  const value = useMemo(
-    () => ({
-      options,
-      labels: new Map(options.map(({ key, label }) => [key, label])),
-    }),
-    [options]
-  )
+  const value = useLocationOptions()
   return (
     <LocationOptions value={value}>
       <div {...props} className={cn('contents', className)} />
@@ -86,15 +87,16 @@ export function LocationAutocomplete(props: LocationProps) {
 
 function StandaloneLocation(props: LocationProps) {
   const options = useLocationOptions()
-  return <LocationInput {...props} options={options} />
+  return <LocationInput {...props} {...options} />
 }
 
-type InputProps = LocationProps & { options: LocationOption[] }
+type InputProps = LocationProps & OwnerOptions
 
 function LocationInput({
   locKey,
   setLocKey,
-  options,
+  getOption,
+  getOptions,
   discSlotKey,
   discId,
   wengineId,
@@ -142,7 +144,8 @@ function LocationInput({
     <AgentCombobox
       {...props}
       style={sx}
-      options={options}
+      getOptions={getOptions}
+      pickedLabel={getOption(locKey).label}
       picked={[locKey]}
       onPick={setLocKey}
       toImg={toImg}
@@ -160,12 +163,7 @@ function LocationInput({
   )
 }
 
-function InventoryLocation({
-  labels,
-  ...props
-}: InputProps & {
-  labels: ReadonlyMap<CharacterKey | '', string>
-}) {
+function InventoryLocation(props: InputProps) {
   const [active, setActive] = useState<'keyboard' | 'pointer' | null>(null)
   if (active && props.disabled) setActive(null)
   if (active && !props.disabled)
@@ -205,7 +203,7 @@ function InventoryLocation({
         aria-expanded={false}
         aria-autocomplete="list"
         readOnly
-        value={labels.get(locKey) ?? ''}
+        value={props.getOption(locKey).label}
         onFocus={() => setActive('keyboard')}
         className="min-w-0 flex-1 text-ellipsis bg-transparent pl-1.5 outline-none"
       />

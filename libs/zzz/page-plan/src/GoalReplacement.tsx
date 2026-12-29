@@ -18,6 +18,7 @@ import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
+import { useDiscLocations } from './discLocations'
 import type { ReplacementExample } from './replacement'
 import { useGoalMetric } from './useGoalMetric'
 import { useReplacement } from './useReplacement'
@@ -153,6 +154,9 @@ function Profile({
   const { amount } = useGoalMetric(goal.team)
   const { disc, companions, wengine, value, gap } = example
   const { slotKey: slot } = disc
+  const set = t(`discNames_gen:${disc.setKey}`)
+  const discLocations = useDiscLocations()
+  const { version, locations, issue } = discLocations(disc.setKey)
   const character = useCharacterContext()!
   const old = character.equippedDiscs[slot]
   return (
@@ -163,7 +167,7 @@ function Profile({
       <h4 className="font-semibold text-heading">
         {t('replacement.profile', {
           slot,
-          set: t(`discNames_gen:${disc.setKey}`),
+          set,
           stat: shortStat(disc.mainStatKey),
           level: disc.level,
           rank: disc.rarity,
@@ -188,6 +192,16 @@ function Profile({
           </li>
         ))}
       </ul>
+      {locations.map(({ id }) => (
+        <p key={id}>
+          {t('discLocations.verified', {
+            stage: t(`discLocations.stages.${id}`),
+            set,
+            version,
+          })}
+        </p>
+      ))}
+      {issue && <p>{t(`discLocations.${issue}`, { set, version })}</p>}
       <p className="font-semibold">
         {t(gap ? 'replacement.short' : 'replacement.meets', {
           value: amount(value),

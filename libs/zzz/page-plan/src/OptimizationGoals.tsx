@@ -23,6 +23,7 @@ import {
   GoalProgress,
   type GoalSetup,
 } from './GoalProgress'
+import { GoalProjection } from './GoalProjection'
 
 registerEnglish({ page_plan, page_optimize })
 
@@ -86,6 +87,11 @@ function GoalRow({
       <Suspense fallback={<Skeleton className="h-14" />}>
         <GoalFight setup={goal}>
           <GoalProgress team={goal.team} minimum={goal.minimum} />
+          {!account && (
+            <Suspense fallback={<Skeleton className="h-8" />}>
+              <GoalProjection goal={goal} />
+            </Suspense>
+          )}
         </GoalFight>
       </Suspense>
       {!account && (

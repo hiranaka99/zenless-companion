@@ -86,12 +86,11 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
   baseline(rows: DiscReview[]) {
     this.replace({ started: true, rows: this.restoreRows(rows) })
   }
-  // Opening an empty inventory starts observing manual additions, but the
-  // first complete upload must still establish a baseline.
+  // Opening Inventory must be read-only. Track subsequent manual additions
+  // in this session and persist the baseline on the next committed change.
   private watching = !!this.database.discs.size
   watch() {
     this.watching = true
-    if (this.database.discs.size) this.completeLoad()
   }
   completeLoad() {
     if (this.data.started) return

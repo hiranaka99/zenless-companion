@@ -24,6 +24,7 @@ import {
   GoalProgress,
   type GoalSetup,
 } from './GoalProgress'
+import { GoalProjection } from './GoalProjection'
 import { OwnedGear } from './OwnedGear'
 
 registerEnglish({ page_plan, page_optimize })
@@ -89,6 +90,11 @@ function GoalRow({
         <GoalFight setup={goal}>
           <GoalProgress team={goal.team} minimum={goal.minimum} />
           <OwnedGear goal={goal} account={account} />
+          {!account && (
+            <Suspense fallback={<Skeleton className="h-8" />}>
+              <GoalProjection goal={goal} />
+            </Suspense>
+          )}
           {!account && <GoalDiscCheck goal={goal} />}
         </GoalFight>
       </Suspense>

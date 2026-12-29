@@ -1,4 +1,5 @@
 import type { Tag, TagMapEntry } from '../tag'
+import { staticTag } from './construction'
 import type { BaseRead } from './type'
 
 export class TypedRead<T extends Tag> implements BaseRead {
@@ -9,7 +10,7 @@ export class TypedRead<T extends Tag> implements BaseRead {
   ex: BaseRead['ex']
 
   constructor(tag: T, ex: BaseRead['ex']) {
-    this.tag = tag
+    this.tag = staticTag(tag)
     this.ex = ex
   }
 

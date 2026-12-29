@@ -3,7 +3,7 @@ import type {
   BaseRead,
   CalcOperands,
   CalcResult,
-  TagCache,
+  DedupTag,
 } from '@zenless-companion/pando/engine'
 import { Calculator as BaseCalculator } from '@zenless-companion/pando/engine'
 import type { Tag } from './read'
@@ -65,7 +65,7 @@ export class TraceCalculator extends BaseCalculator<Trace> {
     calc: BaseCalculator<any>,
     rules: {
       defaultAccu: (tag: Tag) => BaseRead['ex']
-      gatherCache: <M>(cache: TagCache<M>) => TagCache<M>
+      gatherCache: BaseCalculator['gatherCache']
       /** Whether entries on this sheet supply values, rather than collect them */
       isSourceSheet: (sheet: string) => boolean
     }
@@ -78,7 +78,7 @@ export class TraceCalculator extends BaseCalculator<Trace> {
   override defaultAccu(tag: Tag) {
     return this.rules.defaultAccu(tag)
   }
-  protected override gatherCache(cache: TagCache<Trace>) {
+  override gatherCache<T>(cache: DedupTag<T>) {
     return this.rules.gatherCache(cache)
   }
 

@@ -8,10 +8,12 @@ import {
   min,
   prod,
   read,
+  reread,
   sum,
   sumfrac,
+  tag,
 } from './construction'
-import type { AnyNode } from './type'
+import type { AnyNode, ReRead } from './type'
 
 const keys = compileTagMapKeys([
   { category: 'cat1', values: new Set([...Array(4)].map((_, i) => `val${i}`)) },
@@ -44,6 +46,25 @@ describe('Calculator', () => {
       expect(calc.gather(context)).toEqual([])
       expect(calc.withTag(context).compute(query).val).toBe(3)
     }
+  })
+  it('keeps formula overrides stable when the caller edits the source tag', () => {
+    const source = { cat1: 'val1' }
+    const query = read(source, 'sum')
+    const tagged = tag(read({}, 'sum'), source)
+    const redirect = reread(source)
+    source.cat1 = 'val2'
+    const calc = new Calculator(
+      keys,
+      new TagMapSubsetValues<AnyNode | ReRead>(keys, [
+        { tag: { cat1: 'val1' }, value: constant(3) },
+        { tag: source, value: constant(5) },
+        { tag: { cat1: 'val3' }, value: redirect },
+      ])
+    )
+    expect(calc.compute(query).val).toBe(3)
+    expect(calc.compute(tagged).val).toBe(3)
+    expect(calc.compute(read({ cat1: 'val3' }, 'sum')).val).toBe(3)
+    expect(calc.compute(read(source, 'sum')).val).toBe(5)
   })
   it('passes only the selected branch to metadata and keeps arithmetic identities', () => {
     type Operand = CalcResult<number | string, unknown[]>

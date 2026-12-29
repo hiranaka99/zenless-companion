@@ -44,6 +44,7 @@ import {
 } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EquippedObservation } from './GoalHistory'
 import { useGoalMetric } from './useGoalMetric'
 
 export type GoalSetup = Omit<OptimizationGoal, 'minimum'>
@@ -153,9 +154,11 @@ export function useGoalTarget(team: Team) {
 export function GoalProgress({
   team,
   minimum,
+  trackedGoal,
 }: {
   team: Team
   minimum?: number
+  trackedGoal?: OptimizationGoal
 }) {
   const { t, i18n } = useTranslation([
     'page_plan',
@@ -195,6 +198,13 @@ export function GoalProgress({
         <NeedsReview team={team} minimum={minimum} />
       ) : (
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
+          {trackedGoal && (
+            <EquippedObservation
+              goal={trackedGoal}
+              target={target}
+              value={value}
+            />
+          )}
           <strong className="text-heading">
             {t('optimization.equipped', { value: metric.equipped(value) })}
           </strong>

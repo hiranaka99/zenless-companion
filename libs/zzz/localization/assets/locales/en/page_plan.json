@@ -54,6 +54,18 @@
     "borrow": "Allow equipped discs",
     "own": "Exclude other Agents’ discs"
   },
+  "goalHistory": {
+    "title": "Equipped history",
+    "retention": "Latest {{count}} changes, newest first. Only equipped values are recorded.",
+    "damage": "{{value}} DMG",
+    "minimum": "Minimum was {{value}}",
+    "met": "Met minimum",
+    "below": "Below minimum",
+    "thresholdChanged": "Minimum changed",
+    "targetChanged": "Target changed",
+    "setupChanged": "Fight changed",
+    "versionChanged": "Formula version changed"
+  },
   "ownedGear": {
     "search": "Search owned gear",
     "running": "Checking owned gear…",

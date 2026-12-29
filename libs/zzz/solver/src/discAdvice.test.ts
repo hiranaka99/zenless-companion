@@ -1,3 +1,4 @@
+import { pendingDiscActions } from '@zenless-companion/zzz/solver/disc-advice'
 import { expect, test } from 'vitest'
 import { getDiscAdvice, type WatchEvidence } from './index'
 
@@ -74,6 +75,24 @@ test('only sufficient evidence can request a lock, and confirmation leaves the e
     primary: { agent: 'Ellen', lockReason: 'immediate', useful: ['atk_'] },
     pendingLock: false,
   })
+})
+
+test('counts one pending lock across wearers and keeps only unfinished leveling after confirmation', () => {
+  const eligible = watches.map((watch) => ({
+    ...watch,
+    lockReason: 'rule' as const,
+  }))
+  const actions = (level: number, lock?: boolean) =>
+    pendingDiscActions(
+      { level, rarity: 'S' },
+      getDiscAdvice(piece, eligible, lock)
+    )
+  expect(actions(0)).toEqual(['locks', 'leveling'])
+  expect(actions(0, false)).toEqual(['locks', 'leveling'])
+  expect(actions(0, true)).toEqual(['leveling'])
+  // S-rank maximum from discMaxLevel in libs/zzz/consts/src/disc.ts.
+  expect(actions(15, false)).toEqual(['locks'])
+  expect(actions(15, true)).toEqual([])
 })
 
 test('limits No match to completed checks and preserves each gap alongside a fit', () => {

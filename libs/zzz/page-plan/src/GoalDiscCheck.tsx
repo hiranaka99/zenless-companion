@@ -51,7 +51,8 @@ export function GoalDiscCheck({ goal }: { goal: OptimizationGoal }) {
           <GoalDiscUpgrades
             goal={goal}
             projected={canProject && planned}
-            copy={linked && !params.has('step') ? params.get('copy') : null}
+            copy={linked ? params.get('copy') : null}
+            focusCopy={!params.has('step')}
           />
         </Suspense>
       )}

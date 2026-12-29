@@ -65,7 +65,7 @@ const categories = [
 ] as const
 const MAX_DOWNLOADS = 10
 
-export async function getDataFromHakushin(destination = HAKUSHIN_PATH) {
+export async function getDataFromHakushin(destination: string = HAKUSHIN_PATH) {
   const files = new Map<string, unknown>()
   const groups = await Promise.all(
     categories.map(async (category) => {

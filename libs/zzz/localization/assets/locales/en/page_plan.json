@@ -33,6 +33,22 @@
     "borrow": "Allow equipped discs",
     "own": "Exclude other Agents’ discs"
   },
+  "ownedGear": {
+    "search": "Search owned gear",
+    "running": "Checking owned gear…",
+    "cancel": "Cancel Search",
+    "interrupted": "Search interrupted. No build was selected.",
+    "failed": "Search failed. Try again.",
+    "unavailable": "This target is unavailable. Check your saved fight.",
+    "retry": "Retry Search",
+    "none": "No build matches your saved rules. Check available gear, filters and stat limits.",
+    "best": "Best owned {{value}}",
+    "remaining": "{{value}} short of the goal",
+    "ready": "Ready to equip",
+    "open": "Ready to equip for {{agent}}",
+    "name": "goal build",
+    "pieces": "View all pieces"
+  },
   "add": {
     "button": "Add an Agent",
     "search": "Find an Agent",

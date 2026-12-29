@@ -591,13 +591,15 @@ export function setupAfterEquip(
  */
 export function readAgentSetup(
   database: ZzzDatabase,
-  key: CharacterKey
+  key: CharacterKey,
+  /** A saved fight can be independent of the current Optimize setup. */
+  savedTeam?: Team
 ): AgentSetup | undefined {
   if (database.needsFormulaValidation)
     throw new Error('Saved squads need ValidatedTeams before a calculation')
   const agent = readMember(database, key)
   if (!agent) return undefined
-  const team = database.teams.get(key) ?? initialTeam(key)
+  const team = savedTeam ?? database.teams.get(key) ?? initialTeam(key)
   const squad = squadSettings(team)
   return {
     agent,

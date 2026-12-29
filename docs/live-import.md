@@ -46,6 +46,8 @@ From `apps/zzz-frontend`, run `node ../../node_modules/vitest/vitest.mjs run --m
 
 ## Windows checklist
 
+Use a Companion build that includes Farming and Review. To test an unreleased change, follow the [development setup](../README.md#development-server) on the Windows PC using the branch under test. Open [the local site](http://localhost:4200/#/settings) in the same browser profile throughout the session.
+
 Record only the game version, Fetcher version, Companion version or commit, connection states and observations below. Use relative times and anonymous labels such as **disc A**. Omit identifiers, account details, screenshots, logs and exports.
 
 1. **Baseline.** Use one tab and an empty database in a separate browser profile. Start [Fetcher Live Import](https://github.com/hiranaka99/ZZZ-Fetcher/blob/3c3fb79d30716e7f4408cf49a3220b0399fd3240/README.md#live-import-optional) before login. Link the verified inventory in Settings. Check that the tab is live, Inventory has gear and Review has no new drops.

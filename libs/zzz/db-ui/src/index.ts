@@ -1,4 +1,5 @@
 export * from './context'
+export * from './discLocations'
 export * from './download'
 export * from './enemy'
 export * from './hooks'

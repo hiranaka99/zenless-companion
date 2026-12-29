@@ -39,7 +39,10 @@
     "lowDiscs_other": "<b>{{count}} discs</b> can be leveled up",
     "geared_one": "<b>Your Agent</b> is fully geared",
     "geared_other": "<b>All {{count}} Agents</b> are fully geared",
-    "gearedDetail": "Every equipped disc is at its max level.",
+    "trackedGeared_one": "<b>{{count}} selected Agent</b> is fully geared",
+    "trackedGeared_other": "<b>All {{count}} selected Agents</b> are fully geared",
+    "remindersOff": "Gear reminders off",
+    "gearedDetail": "Their equipped discs are all at max level.",
     "names": "{{names}}.",
     "equippedBy": "Equipped by {{names}}.",
     "others_one": "{{count}} other",
@@ -60,6 +63,18 @@
     "batterySince": "Since {{time}}, if you haven’t used any.",
     "batteryRead": "{{charge}} of {{cap}} when last read.",
     "age": "Pulls and Battery are from data that is {{time}} old."
+  },
+  "gear": {
+    "choose": "Choose Agents",
+    "skipped": "{{count}} skipped",
+    "title": "Gear reminders",
+    "description": "Select who to track for missing gear and disc upgrades. Everyone stays in your roster.",
+    "missing": "Missing gear ({{count}})",
+    "equipped": "Fully equipped ({{count}})",
+    "select": "Select all",
+    "clear": "Clear all",
+    "selected": "{{tracked}} of {{count}} selected",
+    "done": "Done"
   },
   "duration": {
     "day_one": "{{count}} day",

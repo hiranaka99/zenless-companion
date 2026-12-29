@@ -371,6 +371,75 @@ it('names discs to level up once every Agent has gear', () => {
   expect(screen.getByText(/Equipped by Anby\./)).toBeTruthy()
 })
 
+it('skips gear reminders without losing Agents and remembers the choice', () => {
+  stubPage()
+  const database = threeAgents()
+  addAgent(database, 'Nicole', { geared: false })
+  const view = render(home(database))
+  const choose = () =>
+    fireEvent.click(screen.getByRole('button', { name: /^Choose Agents/ }))
+  const done = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+  choose()
+  const dialog = within(screen.getByRole('dialog', { name: 'Gear reminders' }))
+  const missing = within(
+    dialog.getByRole('region', { name: 'Missing gear (2)' })
+  )
+  fireEvent.click(missing.getByRole('button', { name: 'Clear all' }))
+  expect(dialog.getByText('2 of 4 selected')).toBeTruthy()
+  fireEvent.click(missing.getByRole('checkbox', { name: 'Nicole' }))
+  done()
+  expect(
+    screen.getByRole('heading', { name: '1 Agent needs gear' })
+  ).toBeTruthy()
+  expect(
+    screen
+      .getByRole('link', { name: 'Find a build for Nicole' })
+      .getAttribute('href')
+  ).toBe('/optimize/Nicole')
+  expect(portrait('Billy')).toBeTruthy()
+  expect(portrait('Nicole, needs gear')).toBeTruthy()
+  expect(screen.getAllByRole('radio')).toHaveLength(4)
+  view.unmount()
+
+  render(home(new ZzzDatabase(1, database.storage)))
+  expect(screen.getByText('Choose Agents · 1 skipped')).toBeTruthy()
+  choose()
+  expect(
+    screen.getByRole('checkbox', { name: 'Billy' }).getAttribute('aria-checked')
+  ).toBe('false')
+  fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
+  done()
+  expect(
+    screen.getByRole('heading', { name: '2 Agents need gear' })
+  ).toBeTruthy()
+})
+
+it('allows restoring gear reminders even when every Agent was skipped', () => {
+  stubPage()
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  addAgent(database, 'Anby', { discLevel: 12 })
+  addAgent(database, 'Rina')
+  render(home(database))
+  const toggle = (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Choose Agents/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+  }
+  toggle('Anby')
+  expect(
+    screen.getByRole('heading', { name: '1 selected Agent is fully geared' })
+  ).toBeTruthy()
+  toggle('Rina')
+  expect(
+    screen.getByRole('heading', { name: 'Gear reminders off' })
+  ).toBeTruthy()
+  toggle('Anby')
+  expect(
+    screen.getByRole('heading', { name: '6 discs can be leveled up' })
+  ).toBeTruthy()
+})
+
 it('cycles through the Agents from the one used last', async () => {
   stubPage()
   render(home(threeAgents()))

@@ -31,13 +31,16 @@ export function gearOf({ equippedDiscs, equippedWengine }: Gear) {
 export const isReady = (agent: RosterAgent) =>
   agent.level === maxLevel && gearOf(agent).complete
 
-/** The Agent used last, then the ones that need gear, then the others. */
+/** The Agent used last, then the ones with gear reminders, then the others. */
 export function orderRoster<Agent extends RosterAgent>(
   agents: readonly Agent[],
-  lastUsed?: CharacterKey
+  lastUsed?: CharacterKey,
+  skipped?: ReadonlySet<CharacterKey>
 ): Agent[] {
-  const rank = (agent: Agent) =>
-    agent.key === lastUsed ? 0 : gearOf(agent).complete ? 2 : 1
+  const rank = (agent: Agent) => {
+    if (agent.key === lastUsed) return 0
+    return skipped?.has(agent.key) || gearOf(agent).complete ? 2 : 1
+  }
   return [...agents].sort((a, b) => rank(a) - rank(b))
 }
 
@@ -57,8 +60,10 @@ export function gearFact(
   if (lacking.length)
     return { kind: 'needGear', agents: lacking.map(({ key }) => key) }
 
+  const tracked = new Set(roster.map(({ key }) => key))
   const low = discs.filter(
-    ({ location, level, rarity }) => location && level < discMaxLevel[rarity]
+    ({ location, level, rarity }) =>
+      location && tracked.has(location) && level < discMaxLevel[rarity]
   )
   if (!low.length) return { kind: 'geared', count: roster.length }
   const owners = new Set(low.map(({ location }) => location))

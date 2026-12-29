@@ -24,6 +24,8 @@ export type IDBMeta = {
   name: string
   lastEdit: number
   optCharKey?: CharacterKey
+  /** Agents left out of gear reminders on Account. */
+  skippedGearAgents?: CharacterKey[]
   /** The game server, for its reset times. */
   server?: ServerKey
   hunts?: WeeklyHunts
@@ -48,7 +50,7 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   }
   override validate(obj: unknown): IDBMeta | undefined {
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return undefined
-    const { name, lastEdit, optCharKey, server, hunts } =
+    const { name, lastEdit, optCharKey, skippedGearAgents, server, hunts } =
       obj as Partial<IDBMeta>
     const meta: IDBMeta = {
       name:
@@ -61,6 +63,10 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
     if ('optCharKey' in obj)
       meta.optCharKey =
         optCharKey && characterKeys.has(optCharKey) ? optCharKey : undefined
+    if (Array.isArray(skippedGearAgents))
+      meta.skippedGearAgents = [
+        ...new Set(skippedGearAgents.filter((key) => characterKeys.has(key))),
+      ]
     if (server && allServerKeys.includes(server)) meta.server = server
     const parsedHunts = parseHunts(hunts)
     if (parsedHunts) meta.hunts = parsedHunts
@@ -90,6 +96,14 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   /** Counts as an edit, so other tabs and the backup get it too. */
   trackHunts(patch: Pick<IDBMeta, 'server' | 'hunts'>) {
     this.set({ ...patch, lastEdit: Date.now() })
+  }
+  setGearReminders(keys: CharacterKey[], enabled: boolean) {
+    const skipped = new Set(this.data.skippedGearAgents)
+    for (const key of keys) {
+      if (enabled) skipped.delete(key)
+      else skipped.add(key)
+    }
+    this.set({ skippedGearAgents: [...skipped], lastEdit: Date.now() })
   }
   /** The equipment transaction saved this timestamp alongside the gear. */
   publishSavedEdit(meta: IDBMeta, notify: () => void) {

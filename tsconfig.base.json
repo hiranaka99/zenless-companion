@@ -166,6 +166,9 @@
       "@zenless-companion/zzz/page-squads": [
         "./libs/zzz/page-squads/src/index.tsx"
       ],
+      "@zenless-companion/zzz/page-squads/endgame": [
+        "./libs/zzz/page-squads/src/Endgame.tsx"
+      ],
       "@zenless-companion/zzz/page-home": [
         "./libs/zzz/page-home/src/index.tsx"
       ],

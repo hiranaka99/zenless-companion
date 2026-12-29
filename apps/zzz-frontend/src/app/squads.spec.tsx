@@ -13,7 +13,8 @@ import {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
-import PageSquads, { Endgame } from '@zenless-companion/zzz/page-squads'
+import PageSquads from '@zenless-companion/zzz/page-squads'
+import Endgame from '@zenless-companion/zzz/page-squads/endgame'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
@@ -491,7 +492,7 @@ it('previews one team with available Agents and only assigns a reviewed squad on
   expect(row.queryByRole('img', { name: 'Ellen' })).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
   fireEvent.click(preview)
-  button('Remove Miyabi')
+  await screen.findByRole('button', { name: 'Remove Miyabi' })
   fireEvent.click(button('Cancel'))
   expect(database.namedSquads.inRoom(thrall)).toBeUndefined()
   const trigger = row.getByRole('button', { name: /View all teams/ })
@@ -546,7 +547,7 @@ it('returns focus to the team list button when a saved squad replaces its previe
   const trigger = row.getByRole('button', { name: /View all teams/ })
   preview.focus()
   fireEvent.click(preview)
-  fireEvent.click(button('Save squad'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Save squad' }))
   await waitFor(() => expect(document.activeElement).toBe(trigger))
   fireEvent.click(button('Unassign squad from Ye Shiyuan the Thrall'))
   row.getByRole('button', { name: /^Review / })

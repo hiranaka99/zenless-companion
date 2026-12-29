@@ -116,7 +116,9 @@ for (const chunk of chunks.values()) {
   const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
   if (source.endsWith('/zzz/db-ui/src/ValidatedTeams.tsx'))
     validation.add(chunk.fileName)
-  const page = source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
+  const page = source.endsWith('/zzz/page-squads/src/Endgame.tsx')
+    ? 'endgame'
+    : source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
   if (!page) continue
   const files = staticImports([chunk.fileName])
   pages.set(page, files)
@@ -184,6 +186,7 @@ if (process.argv.includes('--check')) {
     'settings',
     'optimize',
     'squads',
+    'endgame',
     'plan',
     'pulls',
   ])
@@ -251,8 +254,13 @@ if (process.argv.includes('--check')) {
   )
   checkModules(
     routes,
-    /\/(AgentPage|SquadEditor|Endgame)\.tsx$/,
+    /\/(AgentPage|SquadEditor)\.tsx$/,
     'Secondary view reached a route before opening it'
+  )
+  checkModules(
+    pages.get('squads'),
+    /\/Endgame\.tsx$/,
+    'Endgame reached My Squads'
   )
   checkModules(home, /\/kit\/src\/sheet\.tsx$/, 'Mobile drawer reached Home')
   const editor = deferred('/formula-ui/src/char/RosterEditor.tsx')

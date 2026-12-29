@@ -1,3 +1,4 @@
+import './translations'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { type EndgameMode, endgameModes } from '@zenless-companion/zzz/db'
 import {
@@ -30,7 +31,7 @@ import {
 } from './recommendations'
 
 /** The current Deadly Assault and Shiyu Defense, with a squad for each fight. */
-export function Endgame() {
+export default function Endgame() {
   const { t } = useTranslation('page_squads')
   const [attempt, setAttempt] = useState(0)
   const retry = () => setAttempt((attempt) => attempt + 1)

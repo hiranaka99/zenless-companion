@@ -1,6 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import {
+  createOptConfig,
+  initialOptConfig,
+  type LiveSnapshot,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import { loadLiveImportClient } from '@zenless-companion/zzz/db-ui'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PageHome from '@zenless-companion/zzz/page-home'
@@ -8,6 +14,7 @@ import { Route, Routes } from 'react-router-dom'
 import page_home from '../../../../libs/zzz/localization/assets/locales/en/page_home.json'
 import { i18n, renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
+import { login } from './liveImportFetcher'
 
 function account(db: ZzzDatabase) {
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -213,4 +220,57 @@ it('keeps the focused copy reachable while new drops change the short list', asy
   ).toHaveLength(3)
   fireEvent.click(chosen)
   expect((await screen.findByRole('article')).textContent).toContain('Copy 0')
+})
+
+it('separates a pending Swap check from a lock, and keeps leveling on game confirmation', async () => {
+  await loadLiveImportClient()
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  // Live Import v1 example 01. The spare adds ATK% in an empty slot.
+  const baseline = login.at(-1) as LiveSnapshot
+  const review = db.liveImport.preview(baseline, 'auto')
+  if (typeof review === 'string') throw Error(review)
+  expect(db.liveImport.apply(baseline, review)).toBe('applied')
+  db.discFarming.set({ manual: ['Anby'] })
+  createOptConfig(db, 'Anby')
+  const config = db.teams.get('Anby')!.teammates[0].optConfigId!
+  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Anby', { sheet: 'stat', name: 'atk', dim: 'final' })
+  account(db)
+  const copy = {
+    ...baseline.discs.find((item) => item.id === 'disc:103')!,
+    id: 'disc:201',
+  }
+  function report(seq: number, lock?: boolean) {
+    act(() => {
+      expect(
+        db.liveImport.apply({
+          ...baseline,
+          seq,
+          discs: [...baseline.discs, { ...copy, lock }],
+        })
+      ).toBe('applied')
+    })
+  }
+  report(2)
+  expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
+  expect(
+    screen.getByRole('link', { name: /Anby.*Lock.*This Swap improves/ })
+  ).toBeTruthy()
+  act(() => {
+    db.optConfigs.set(config, { allowRainbow: false })
+  })
+  expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
+  expect(screen.getByText('Checking this Swap…')).toBeTruthy()
+  act(() => {
+    db.optConfigs.set(config, { allowRainbow: true })
+  })
+  expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
+  report(3, true)
+  expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
+  expect(
+    await screen.findByRole('link', { name: /Already locked/ })
+  ).toBeTruthy()
+  const leveling = screen.getByRole('link', { name: '1 leveling decision' })
+  fireEvent.click(leveling)
+  expect(await screen.findByText(/Already locked.*Anby/)).toBeTruthy()
 })

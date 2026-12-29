@@ -110,8 +110,20 @@ function Copy({
   const check = primary ?? checks.find((item) => !item.complete) ?? checks[0]
   const reason = primary?.lockReason
     ? t(`advice.${primary.lockReason}`)
-    : primary?.fits && t('advice.match')
-  const working = checks.some(({ trial }) => trial.status === 'working')
+    : primary?.fits
+      ? t('advice.match')
+      : verdict === 'consider' && t('queue.possible')
+  function status() {
+    if (checks.some(({ comparison }) => comparison.status === 'working'))
+      return t('advice.working')
+    if (checks.some(({ trial }) => trial.status === 'working'))
+      return t('farming.rolls.working')
+    if (!reason && check.trial.status !== 'done')
+      return t(`farming.rolls.${check.trial.status}`)
+    if (check.comparison.status !== 'done' && check.trial.status !== 'noDiscs')
+      return t(`advice.${check.comparison.status}`)
+    return null
+  }
   const { setKey, slotKey, rarity, level, id } = disc
   return (
     <>
@@ -129,16 +141,7 @@ function Copy({
         )}
       </span>
       {reason && <span className="text-muted-foreground">{reason}</span>}
-      {working ? (
-        <span className="block">{t('farming.rolls.working')}</span>
-      ) : (
-        !reason &&
-        check.trial.status !== 'done' && (
-          <span className="block">
-            {t(`farming.rolls.${check.trial.status}`)}
-          </span>
-        )
-      )}
+      <span className="block">{status()}</span>
     </>
   )
 }

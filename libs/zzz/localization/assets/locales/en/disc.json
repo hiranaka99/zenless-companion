@@ -126,6 +126,7 @@
   },
   "queue": {
     "title": "Drive Disc decisions",
+    "possible": "A better roll is possible at maximum level.",
     "locks_one": "{{count}} to lock",
     "locks_other": "{{count}} to lock",
     "leveling_one": "{{count}} leveling decision",

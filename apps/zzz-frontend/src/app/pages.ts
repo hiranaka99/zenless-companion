@@ -10,6 +10,7 @@ const imports = {
   '/endgame': async () => ({
     default: (await import('@zenless-companion/zzz/page-squads')).Endgame,
   }),
+  '/mcp-preview': () => import('./mcp/PreviewPage.js'),
   '/optimize': () => import('@zenless-companion/zzz/page-optimize'),
   '/plan': () => import('@zenless-companion/zzz/page-plan'),
   '/pulls': () => import('@zenless-companion/zzz/page-pulls'),

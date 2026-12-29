@@ -30,11 +30,13 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
+import { useCompanionBridge } from './mcp/useCompanionBridge'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
 import { lazyPage, pageOf, renewFailedPages } from './pages'
 import { ReloadButton } from './ReloadButton'
 
+const PreviewPage = lazyPage('/mcp-preview')
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
 const PageOptimize = lazyPage('/optimize')
@@ -50,7 +52,26 @@ if (process.env.NODE_ENV === 'development')
     setDebugMode(true)
   )
 
+// A private preview opened directly never needs to open the visitor's inventory
+// or start a second pairing. In-app hash navigation keeps the paired tab alive.
+const previewOnly = location.hash.startsWith('#/mcp-preview/')
 export default function App() {
+  if (previewOnly)
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline enableColorScheme />
+        <WindowErrorBoundary>
+          <HashRouter>
+            <Suspense fallback={<Skeleton height={160} />}>
+              <Routes>
+                <Route path="/mcp-preview/:token" element={<PreviewPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </HashRouter>
+        </WindowErrorBoundary>
+      </ThemeProvider>
+    )
   return (
     <StyledEngineProvider injectFirst>
       {/* https://mui.com/guides/interoperability/#css-injection-order-2 */}
@@ -145,6 +166,7 @@ function UnknownGearNotice() {
 }
 
 function Content() {
+  useCompanionBridge()
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const slot = database.dbIndex
@@ -189,6 +211,7 @@ function Content() {
               <InventoryNotice />
             )}
             <Routes>
+              <Route path="/mcp-preview/:token" element={<PreviewPage />} />
               <Route index element={<PageHome key={slot} />} />
               <Route
                 caseSensitive

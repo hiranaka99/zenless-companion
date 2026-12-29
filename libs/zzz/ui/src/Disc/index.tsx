@@ -8,6 +8,7 @@ export * from './DiscInventory'
 export * from './DiscRowCard'
 export * from './DiscSetCardCompact'
 export * from './DiscTrans'
+export * from './discStats'
 export * from './useDiscMove'
 
 export const DiscSwapModal = lazy(() =>

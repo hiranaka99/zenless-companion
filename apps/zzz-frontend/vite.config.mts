@@ -130,6 +130,16 @@ export default defineConfig(({ mode }) => ({
 
   define: {
     ...clientDefines(mode),
+    // The game-data update workflow advances this pin with the tooltip files.
+    __COMPANION_GAME_VERSION__: JSON.stringify(
+      readFileSync(
+        resolve(
+          import.meta.dirname,
+          '../../libs/zzz/dm/src/executors/gen-hakushin/hakushin.ts'
+        ),
+        'utf8'
+      ).match(/const VERSION = ['"]([^'"]+)['"]/)?.[1] ?? null
+    ),
     'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV ?? mode),
     __VERSION__: JSON.stringify(pkg.version),
   },

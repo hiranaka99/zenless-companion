@@ -8,6 +8,9 @@ export {
   findOwnedBuilds,
   type GoalSearch,
   type OwnedBuilds,
+  prepareDiscSearch,
   prepareGoalSearch,
   withGoalSolver,
 } from './ownedBuilds'
+export { PinnedComparison } from './PinnedComparison'
+export { findPinnedBuild } from './pinnedBuild'

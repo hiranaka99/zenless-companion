@@ -3,7 +3,7 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { isCharacterKey } from '@zenless-companion/zzz/consts'
+import { discMaxLevel, isCharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type DiscReview,
   type ICachedDisc,
@@ -37,6 +37,7 @@ import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
+import { PinProvider } from './DiscPin'
 import { LockPreferences } from './LockPreferences'
 
 const filters = [
@@ -89,7 +90,9 @@ export function Review({
     >
       <ConnectionStatus />
       <LockPreferences />
-      <DiscReviewList farming={!!children} />
+      <PinProvider farming={!!children}>
+        <DiscReviewList farming={!!children} />
+      </PinProvider>
       {children}
     </DiscAdviceProvider>
   )
@@ -268,7 +271,7 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
             <p>{t('review.ambiguousHint')}</p>
           )}
           <GameMarks disc={disc} />
-          <Advice disc={disc} />
+          <Advice disc={disc} row={row} />
           {saved && (
             <p>
               {t('review.saved')} · {saved.join(', ')}
@@ -281,18 +284,22 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
           {t(`review.${decision ?? source}`)}
         </p>
         <div className="flex flex-wrap gap-1">
-          {reviewDecisions.map((value) => (
-            <Button
-              key={value}
-              variant={value === decision ? 'secondary' : 'outline'}
-              size="sm"
-              className="max-md:h-11"
-              aria-pressed={decision === value}
-              onClick={() => database.discReviews.decide(id, value)}
-            >
-              {t(`review.${value}`)}
-            </Button>
-          ))}
+          {reviewDecisions
+            .filter(
+              (value) => value !== 'level' || level < discMaxLevel[rarity]
+            )
+            .map((value) => (
+              <Button
+                key={value}
+                variant={value === decision ? 'secondary' : 'outline'}
+                size="sm"
+                className="max-md:h-11"
+                aria-pressed={decision === value}
+                onClick={() => database.discReviews.decide(id, value)}
+              >
+                {t(`review.${value}`)}
+              </Button>
+            ))}
           {decision && (
             <Button
               variant="ghost"

@@ -25,6 +25,7 @@ export {
   createGoalDiscScorer,
   type DiscComparison,
   type DiscUpgrade,
+  findDiscAlternative,
   findGoalUpgrades,
   type GoalUpgrade,
 } from './goalUpgrades'

@@ -10,6 +10,13 @@ import {
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useDisc } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
 import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -60,20 +67,21 @@ export function DiscReviewList() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <p className="text-muted-foreground text-sm">{t('review.hint')}</p>
-        <label className="flex items-center gap-2 text-sm">
-          {t('review.filter')}
-          <select
-            className="h-11 rounded-md border bg-card px-3 focus-visible:ring-2 focus-visible:ring-ring md:h-9"
-            value={filter}
-            onChange={(event) => setFilter(event.target.value)}
+        <Select value={filter} onValueChange={setFilter}>
+          <SelectTrigger
+            aria-label={t('review.filter')}
+            className="pointer-coarse:h-11"
           >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
             {filters.map((key) => (
-              <option key={key} value={key}>
+              <SelectItem key={key} value={key}>
                 {t(`review.${key}`)}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-        </label>
+          </SelectContent>
+        </Select>
       </div>
       {visible.length ? (
         visible.map((row) => (

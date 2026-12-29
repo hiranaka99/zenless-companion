@@ -124,6 +124,14 @@ export function AgentPage({
               variant="default"
               className="px-8"
             />
+            <Button asChild variant="outline" className="pointer-coarse:h-11">
+              <Link
+                to={`/discs?view=farming&agent=${characterKey}`}
+                aria-label={t('farmFor', { name })}
+              >
+                {t('farmDiscs')}
+              </Link>
+            </Button>
             <DeleteCharacterButton
               key={characterKey}
               characterKey={characterKey}

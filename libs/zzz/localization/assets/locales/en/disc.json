@@ -85,7 +85,6 @@
   "addDisc": "Add disc",
   "duplicates": "Duplicates",
   "review": {
-    "inventory": "Inventory",
     "title": "Review",
     "send": "Send to Review",
     "empty": "Select discs in Inventory to review them here. New and upgraded discs will also appear here.",
@@ -136,6 +135,25 @@
   "noDupAlert": "There are no duplicate discs in your inventory.",
   "equippedDiscs": "Equipped discs",
   "unequippedDiscs": "Unequipped discs",
+  "farming": {
+    "views": "Drive Disc views",
+    "inventory": "Inventory",
+    "title": "Farming",
+    "add": "Watch an Agent",
+    "watch": "Watch {{name}}",
+    "moveUp": "Move {{name}} up",
+    "moveDown": "Move {{name}} down",
+    "up": "Up",
+    "down": "Down",
+    "remove": "Stop watching",
+    "stop": "Stop watching {{name}}",
+    "watchlist": "Watched Agents",
+    "intro": "Choose an Agent to see which sets and main stats to look for. You can watch Agents you don’t own.",
+    "source": "In-game recommendations · Unranked",
+    "fixed": "Fixed",
+    "missing": "No in-game recommendation",
+    "empty": "No watched Agents yet"
+  },
   "inventory": {
     "discs_one": "disc",
     "discs_other": "discs",

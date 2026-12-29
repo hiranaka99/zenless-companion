@@ -61,6 +61,7 @@ export function Roster({
   dismissAddition,
   addButtonRef,
   onAdd,
+  onFarm,
 }: {
   charKeys: readonly CharacterKey[]
   query: ReturnType<typeof useCharacterQuery>
@@ -72,6 +73,7 @@ export function Roster({
   dismissAddition: () => void
   addButtonRef: Ref<HTMLButtonElement>
   onAdd: () => void
+  onFarm: () => void
 }) {
   const { t } = useTranslation(['page_characters', 'ui'])
   const { database } = useDatabaseContext()
@@ -122,16 +124,21 @@ export function Roster({
     searchInput.current?.focus()
   }
 
-  const addButton = (
-    <Button
-      ref={addButtonRef}
-      disabled={locked}
-      onClick={onAdd}
-      className="h-11 md:h-10"
-    >
-      <PlusIcon />
-      {t('addNew')}
-    </Button>
+  const actions = (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        ref={addButtonRef}
+        disabled={locked}
+        onClick={onAdd}
+        className="h-11 md:h-10"
+      >
+        <PlusIcon />
+        {t('addNew')}
+      </Button>
+      <Button variant="outline" onClick={onFarm} className="h-11 md:h-10">
+        {t('farm')}
+      </Button>
+    </div>
   )
   if (!total)
     return (
@@ -139,7 +146,7 @@ export function Roster({
         <PageHeading className="text-muted-foreground">
           {t('roster.empty')}
         </PageHeading>
-        {addButton}
+        {actions}
       </div>
     )
 
@@ -156,7 +163,7 @@ export function Roster({
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <PageHeading>{t('roster.title')}</PageHeading>
           {resultCount}
-          <div className="ml-auto">{addButton}</div>
+          <div className="ml-auto">{actions}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AgentSearch

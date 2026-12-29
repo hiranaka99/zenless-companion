@@ -61,13 +61,13 @@ export function Agents({
   const query = useCharacterQuery(charKeys, preferences, searchTerm)
   const { matches } = query
 
-  const [adding, setAdding] = useState(false)
+  const [picker, setPicker] = useState<'add' | 'farm'>()
   // An addition is only announced once the player is back at the roster.
   const pendingAddition = useRef<CharacterKey | null>(null)
   const [lastAddition, setLastAddition] = useState<CharacterKey | null>(null)
   useEffect(() => {
     setLastAddition(null)
-  }, [database, preferences, searchTerm, adding])
+  }, [database, preferences, searchTerm, picker])
 
   const openIndex = characterKey ? matches.indexOf(characterKey) : -1
   const lastOpen = useRef<CharacterKey>(undefined)
@@ -125,11 +125,17 @@ export function Agents({
         </Suspense>
       )}
       <CharacterSingleSelectionModal
-        title={t('addNew')}
-        show={adding && !locked}
-        onHide={() => setAdding(false)}
-        onSelect={openAgent}
-        newFirst
+        title={t(picker === 'farm' ? 'farm' : 'addNew')}
+        show={picker === 'farm' || (picker === 'add' && !locked)}
+        onHide={() => setPicker(undefined)}
+        onSelect={
+          picker === 'farm'
+            ? (agent) => {
+                if (agent) navigate(`/discs?view=farming&agent=${agent}`)
+              }
+            : openAgent
+        }
+        newFirst={picker === 'add'}
       />
       {characterKey ? (
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>
@@ -153,7 +159,8 @@ export function Agents({
             addButton.current?.focus()
           }}
           addButtonRef={addButton}
-          onAdd={() => setAdding(true)}
+          onAdd={() => setPicker('add')}
+          onFarm={() => setPicker('farm')}
         />
       )}
     </div>

@@ -29,7 +29,7 @@ const disc: IDisc = {
   trash: false,
 }
 
-it('reviews selected copies separately and returns by keyboard to the filtered selection', async () => {
+it('reviews copies separately, filters decisions by keyboard and preserves the Inventory selection', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const first = db.discs.new({ ...disc, location: 'Anby' })
   const second = db.discs.new(disc)
@@ -61,6 +61,9 @@ it('reviews selected copies separately and returns by keyboard to the filtered s
   expect(checks).toHaveLength(2)
   for (const check of checks) fireEvent.click(check)
   fireEvent.click(screen.getByRole('button', { name: 'Send to Review' }))
+  expect(document.activeElement).toBe(
+    screen.getByRole('link', { name: 'Review', current: 'page' })
+  )
   const rows = screen.getAllByRole('article')
   expect(rows).toHaveLength(2)
   const worn = rows.find((row) => row.textContent?.includes('Anby'))!
@@ -84,18 +87,22 @@ it('reviews selected copies separately and returns by keyboard to the filtered s
   fireEvent.click(within(worn).getByRole('button', { name: 'Undo' }))
   expect(keep.getAttribute('aria-pressed')).toBe('false')
   fireEvent.click(within(spare).getByRole('button', { name: 'Review later' }))
-  fireEvent.change(screen.getByRole('combobox', { name: 'Show discs' }), {
-    target: { value: 'later' },
-  })
-  expect(screen.getAllByRole('article')).toEqual([spare])
-  const tab = screen.getByRole('tab', { name: 'Review', selected: true })
-  act(() => tab.focus())
-  fireEvent.keyDown(tab, { key: 'ArrowLeft' })
+  const filter = screen.getByRole('combobox', { name: 'Show discs' })
+  act(() => filter.focus())
+  fireEvent.keyDown(filter, { key: 'Enter' })
+  await screen.findByRole('listbox')
+  fireEvent.keyDown(document.activeElement!, { key: 'End' })
   await waitFor(() =>
-    expect(screen.getByRole('tab', { name: 'Inventory', selected: true })).toBe(
-      document.activeElement
-    )
+    expect(document.activeElement?.textContent).toBe('Reviewed')
   )
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+  await waitFor(() =>
+    expect(document.activeElement?.textContent).toBe('Review later')
+  )
+  fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+  expect(screen.getAllByRole('article')).toEqual([spare])
+  await waitFor(() => expect(document.activeElement).toBe(filter))
+  fireEvent.click(screen.getByRole('link', { name: 'Inventory' }))
   expect(screen.getByDisplayValue('Astral')).toBeTruthy()
   expect(
     screen.getAllByRole('checkbox', {
@@ -105,12 +112,13 @@ it('reviews selected copies separately and returns by keyboard to the filtered s
   ).toHaveLength(2)
 })
 
-it('resumes in the right database and reopens only a real upgrade while Review is closed', async () => {
+it('resumes in the right database and reopens only a real upgrade while Review is closed', () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   const { rerender } = render(page(db, <PageDiscs />))
-  const tab = (name: string) => screen.getByRole('tab', { name })
-  fireEvent.keyDown(tab('Review'), { key: 'Enter' })
+  const open = (name: string) =>
+    fireEvent.click(screen.getByRole('link', { name }))
+  open('Review')
   expect(screen.getByText(/Select discs in Inventory/)).toBeTruthy()
   let id = ''
   act(() => {
@@ -119,12 +127,12 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   expect(screen.getByRole('article').textContent).toContain('New')
   const level = screen.getByRole('button', { name: 'Try leveling' })
   fireEvent.click(level)
-  fireEvent.keyDown(tab('Inventory'), { key: 'Enter' })
+  open('Inventory')
   act(() => {
     db.discs.set(id, { lock: true, location: 'Anby' })
     db.displayDisc.set({ ascending: true })
   })
-  fireEvent.keyDown(tab('Review'), { key: 'Enter' })
+  open('Review')
   expect(
     screen.getByRole('button', { name: 'Try leveling', pressed: true })
   ).toBeTruthy()

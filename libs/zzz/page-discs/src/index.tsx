@@ -7,12 +7,6 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@zenless-companion/zzz/kit/tabs'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
@@ -30,10 +24,12 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { DiscReviewList } from './DiscReviewList'
+import { Farming } from './Farming'
 import { SelectionBar } from './SelectionBar'
 
+const reviewPath = '/discs?view=review'
 const noDiscs: ReadonlySet<string> = new Set()
 
 const DupModal = lazy(() =>
@@ -46,9 +42,11 @@ export default function PageDiscs() {
 }
 
 function DiscViews() {
-  const [params, setParams] = useSearchParams()
-  const reviewing = params.get('view') === 'review'
-  const reviewTab = useRef<HTMLButtonElement>(null)
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const reviewLink = useRef<HTMLAnchorElement>(null)
+  const view = params.get('view')
+  const inventory = view !== 'farming' && view !== 'review'
   const [disc, setDisc] = useState<Partial<ICachedDisc>>({})
   const [show, onOpen, onClose] = useBoolState()
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
@@ -77,14 +75,15 @@ function DiscViews() {
                 selected={selected}
                 onReview={() => {
                   database.discReviews.select(selected)
-                  reviewTab.current?.focus()
+                  reviewLink.current?.focus()
+                  navigate(reviewPath)
                 }}
                 onClear={() => setSelected(noDiscs)}
               />
             ),
           }
         : undefined,
-    [selecting, selected, onSelect, database]
+    [selecting, selected, onSelect, database, navigate]
   )
   useEffect(() => {
     database.discReviews.watch()
@@ -115,15 +114,9 @@ function DiscViews() {
 
   return (
     <DiscEditorSnackbarProvider>
-      <Tabs
-        value={reviewing ? 'review' : 'inventory'}
-        onValueChange={(view) =>
-          setParams(view === 'inventory' ? {} : { view })
-        }
-        className="gap-3"
-      >
+      <div className="flex flex-col gap-3">
         <Suspense fallback={false}>
-          {!locked && (
+          {inventory && !locked && (
             <DiscEditor
               disc={disc}
               allowEmpty
@@ -136,10 +129,12 @@ function DiscViews() {
         </Suspense>
 
         <Suspense fallback={false}>
-          {showDup && <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />}
+          {inventory && showDup && (
+            <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />
+          )}
         </Suspense>
         <GearHeading page="discs">
-          {hasDiscs && !reviewing && (
+          {inventory && hasDiscs && (
             <>
               <Button
                 variant="ghost"
@@ -169,25 +164,36 @@ function DiscViews() {
             </>
           )}
         </GearHeading>
-        <TabsList
-          aria-label={t('gear.discs')}
-          variant="line"
-          className="group-data-[orientation=horizontal]/tabs:h-11"
-        >
-          <TabsTrigger value="inventory">{t('review.inventory')}</TabsTrigger>
-          <TabsTrigger value="review" ref={reviewTab}>
-            {t('review.title')}
-          </TabsTrigger>
-        </TabsList>
-        <Activity mode={reviewing ? 'hidden' : 'visible'}>
-          <TabsContent value="inventory" forceMount>
-            <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
-          </TabsContent>
+        <nav className="flex flex-wrap gap-1" aria-label={t('farming.views')}>
+          {(
+            [
+              ['/discs', t('farming.inventory'), inventory],
+              ['/discs?view=farming', t('farming.title'), view === 'farming'],
+              [reviewPath, t('review.title'), view === 'review'],
+            ] as const
+          ).map(([to, label, active]) => (
+            <Button
+              key={to}
+              asChild
+              variant={active ? 'secondary' : 'ghost'}
+              className="pointer-coarse:h-11"
+            >
+              <Link
+                to={to}
+                ref={to === reviewPath ? reviewLink : undefined}
+                aria-current={active ? 'page' : undefined}
+              >
+                {label}
+              </Link>
+            </Button>
+          ))}
+        </nav>
+        <Activity mode={inventory ? 'visible' : 'hidden'}>
+          <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
         </Activity>
-        <TabsContent value="review">
-          <DiscReviewList />
-        </TabsContent>
-      </Tabs>
+        {view === 'farming' && <Farming />}
+        {view === 'review' && <DiscReviewList />}
+      </div>
     </DiscEditorSnackbarProvider>
   )
 }

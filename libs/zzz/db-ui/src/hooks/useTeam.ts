@@ -3,7 +3,6 @@ import { useStableValue } from '@zenless-companion/common/react-util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   defaultTeam,
-  getTeamTarget,
   type TargetSettings,
   type Team,
 } from '@zenless-companion/zzz/db'
@@ -53,8 +52,8 @@ export function useTargetSetting<Field extends keyof TargetSettings>(
   field: Field
 ): TargetSettings[Field] {
   const select = useCallback(
-    (team: Team) => getTeamTarget(team).settings[field],
-    [field]
+    (team: Team) => (team.frames[0] ?? defaultTeam(key).frames[0])[field],
+    [key, field]
   )
   return useTeamSlice(key, select)
 }

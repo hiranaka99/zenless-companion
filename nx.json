@@ -19,12 +19,17 @@
       "options": {
         "passWithNoTests": true
       },
-      "inputs": ["default", "^production", { "env": "ZZZ_WASM" }],
+      "inputs": [
+        "default",
+        "^production",
+        { "env": "ZZZ_WASM" },
+        { "dependentTasksOutputFiles": "**/*.wasm" }
+      ],
       "cache": true
     },
     "typecheck": {
       "options": {
-        "args": ["--incremental", "--checkers", "4"]
+        "args": ["--incremental", "--checkers", "1"]
       }
     },
     "lint": {

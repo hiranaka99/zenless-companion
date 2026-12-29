@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
-import { zzzSearch } from '../../tools/zzzSearch.mjs'
+import { searchTestSetup, zzzSearch } from '../../tools/zzzSearch.mjs'
 import { gameImages } from './gameImages.mjs'
 import { ocrWorker } from './ocrWorker.mjs'
 import pkg from './package.json' with { type: 'json' }
@@ -216,9 +216,11 @@ export default defineConfig(({ mode }) => ({
   },
 
   test: {
+    globalSetup: searchTestSetup,
     watch: false,
     globals: true,
     environment: 'jsdom',
+    isolate: false,
     setupFiles: 'src/test-setup.ts',
     testTimeout: 70_000,
     include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],

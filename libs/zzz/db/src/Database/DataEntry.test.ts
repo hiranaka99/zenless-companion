@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { DBLocalStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from './Database'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'

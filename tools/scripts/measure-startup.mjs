@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
+import prepareSearch from './prepare-zzz-wasm.mjs'
 
 // Resolve the Vite config and the checked build relative to the app.
 process.chdir('apps/zzz-frontend')
@@ -11,6 +12,7 @@ const marker = 'zzz-unrelated-environment-value'
 process.env.ZZZ_BUILD_TEST = marker
 const compareWasm = process.argv.includes('--compare-wasm')
 if (compareWasm) delete process.env.ZZZ_WASM
+prepareSearch()
 const production = () =>
   build({
     mode: 'production',

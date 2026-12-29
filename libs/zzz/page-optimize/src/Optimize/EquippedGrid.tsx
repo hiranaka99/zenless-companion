@@ -22,11 +22,11 @@ import {
   gearSlotAttribute,
   useGearMoves,
 } from '@zenless-companion/zzz/ui/gear-move'
+import { CompactWengineCard } from '@zenless-companion/zzz/ui/wengine'
 import {
-  CompactWengineCard,
   WengineEditor,
   WengineSwapModal,
-} from '@zenless-companion/zzz/ui/wengine'
+} from '@zenless-companion/zzz/ui/wengine-modals'
 import { PencilIcon } from 'lucide-react'
 import { Suspense, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'

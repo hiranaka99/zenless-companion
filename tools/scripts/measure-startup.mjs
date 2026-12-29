@@ -21,6 +21,8 @@ const production = () =>
   })
 function readProduction() {
   const dir = '../../dist/apps/zzz-frontend'
+  // The OCR worker is copied separately from Vite's application chunks.
+  assert(readFileSync(`${dir}/ocr/worker.min.js`).length, 'Empty OCR worker')
   const output = JSON.parse(readFileSync(`${dir}.startup.json`, 'utf8'))
   for (const file of output) {
     const path = `${dir}/${file.fileName}`
@@ -64,7 +66,7 @@ const startup = staticImports(entries.map((chunk) => chunk.fileName))
 const features = {
   editor: '/ui/src/Disc/DiscEditor/',
   scanner: '/zzz/disc-scanner/',
-  OCR: '/node_modules/tesseract.js/',
+  OCR: '/ui/src/Disc/DiscEditor/ocrWorker.ts',
 }
 const sizes = new Map()
 const modulesByFile = new Map()
@@ -452,7 +454,12 @@ if (process.argv.includes('--check')) {
   )
   assert(
     !featuresIn(routes).has('OCR'),
-    'A route loads Tesseract before scanning'
+    'A route loads the OCR adapter before scanning'
+  )
+  checkModules(
+    startup.union(routes),
+    /\/node_modules\/tesseract\.js\//,
+    'Tesseract reached the app before scanning'
   )
 }
 

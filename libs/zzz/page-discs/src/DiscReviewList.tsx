@@ -23,16 +23,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
+import {
+  discActions,
+  pendingDiscActions,
+} from '@zenless-companion/zzz/solver/disc-advice'
 import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
-import { DiscAdviceProvider } from '@zenless-companion/zzz/ui/disc-advice'
-import { type ReactNode, useMemo, useState } from 'react'
+import {
+  DiscAdviceProvider,
+  useDiscAdvice,
+} from '@zenless-companion/zzz/ui/disc-advice'
+import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
 
 const filters = [
   'all',
   'pending',
+  ...discActions,
   'selected',
   'new',
   'upgraded',
@@ -89,7 +97,22 @@ function DiscReviewList({ farming }: { farming: boolean }) {
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
   const { manual } = useDataEntryBase(database.discFarming)
-  const [filter, setFilter] = useState('all')
+  const advise = useDiscAdvice()
+  const [params, setParams] = useSearchParams()
+  const copy = farming ? null : params.get('copy')
+  const selected =
+    copy === null
+      ? undefined
+      : rows.find((row) => database.discReviews.copyKey(row) === copy)
+  const filter = filters.find((key) => key === params.get('filter')) ?? 'all'
+  const action = discActions.find((key) => key === filter)
+  function setFilter(value: string) {
+    const next = new URLSearchParams(params)
+    next.delete('copy')
+    if (value === 'all') next.delete('filter')
+    else next.set('filter', value)
+    setParams(next, { replace: true, preventScrollReset: true })
+  }
   const builds = useDataManagerValues(database.generatedBuildList)
   const references = useMemo(() => {
     const byDisc = new Map<string, string[]>()
@@ -111,16 +134,30 @@ function DiscReviewList({ farming }: { farming: boolean }) {
     return byDisc
   }, [builds, i18n.language, t])
   if (farming && !rows.length) return null
-  if (!rows.length)
-    return <p className="py-6 text-muted-foreground">{t('review.empty')}</p>
-  const visible = rows.filter(
-    (row) =>
-      filter === 'all' ||
-      filter === row.decision ||
-      (!row.decision && (filter === 'pending' || filter === row.source))
+  const stale = copy !== null && !selected && (
+    <p role="status" className="py-2">
+      {t('queue.stale')}
+    </p>
   )
+  if (!rows.length)
+    return (
+      <>
+        {stale}
+        <p className="py-6 text-muted-foreground">{t('review.empty')}</p>
+      </>
+    )
+  const visible = selected
+    ? [selected]
+    : rows.filter((row) => {
+        if (filter === 'all' || filter === row.decision) return true
+        if (row.decision) return false
+        if (!action) return filter === 'pending' || filter === row.source
+        const disc = database.discs.get(row.id)
+        return disc && pendingDiscActions(disc, advise(disc)).includes(action)
+      })
   return (
     <div>
+      {stale}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="text-muted-foreground text-sm">
           {manual.length ? (
@@ -137,25 +174,38 @@ function DiscReviewList({ farming }: { farming: boolean }) {
           )}
           <p>{t('review.hint')}</p>
         </div>
-        <Select value={filter} onValueChange={setFilter}>
-          <SelectTrigger
-            aria-label={t('review.filter')}
-            className="pointer-coarse:h-11"
+        {selected ? (
+          <Link
+            className="inline-flex items-center text-primary underline pointer-coarse:min-h-11"
+            to="/discs?view=review"
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {filters.map((key) => (
-              <SelectItem key={key} value={key}>
-                {t(`review.${key}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            {t('queue.back')}
+          </Link>
+        ) : (
+          <Select value={filter} onValueChange={setFilter}>
+            <SelectTrigger
+              aria-label={t('review.filter')}
+              className="pointer-coarse:h-11"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {filters.map((key) => (
+                <SelectItem key={key} value={key}>
+                  {t(`review.${key}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
       {visible.length ? (
         visible.map((row) => (
-          <ReviewRow key={row.id} row={row} saved={references.get(row.id)} />
+          <ReviewRow
+            key={database.discReviews.copyKey(row)}
+            row={row}
+            saved={references.get(row.id)}
+          />
         ))
       ) : (
         <p role="status">{t('inventory.noMatches')}</p>

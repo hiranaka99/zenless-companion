@@ -4,8 +4,8 @@ import type { ICachedDisc, IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import {
-  discProgression as signature,
   sameGroup,
+  discProgression as signature,
 } from '../DataManagers/discMatching'
 import type { ImportResult } from '../exim'
 
@@ -18,14 +18,22 @@ const choice = z.object({
   decision: z.enum(reviewDecisions).optional(),
   lastReviewed: reviewed.optional(),
 })
+// Even an identical drop can reuse a deleted ID within the same clock tick.
+// Preview and commit can reproduce the same sequence with a shared clock.
+function nextCopyId(lastCopy = 0) {
+  return Math.max(Date.now(), lastCopy + 1)
+}
+
+const copyId = z.number().int().nonnegative().optional()
 const reviewSchema = z.object({
   id: z.string(),
+  copyId,
   signature: z.string(),
   source: z.enum(['selected', 'new', 'upgraded', 'ambiguous']),
   ...choice.shape,
   previous: choice.optional(),
 })
-const section = z.object({ rows: z.array(reviewSchema) })
+const section = z.object({ rows: z.array(reviewSchema), lastCopy: copyId })
 export type DiscReview = z.infer<typeof reviewSchema>
 export type ReviewDecision = (typeof reviewDecisions)[number]
 const flags = z.object({
@@ -55,6 +63,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     return {
       started: history.data.started,
       rows: this.restoreRows(history.data.rows),
+      lastCopy: history.data.lastCopy,
       live: history.data.live,
     }
   }
@@ -83,17 +92,24 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       ...this.data,
       started: true,
       rows: [...rows, ...this.data.rows.filter((row) => !restored.has(row.id))],
+      lastCopy:
+        Math.max(this.data.lastCopy ?? 0, parsed.data.lastCopy ?? 0) ||
+        undefined,
     })
   }
   override exportZOOD(zood: IZZZDatabase) {
-    zood[this.dataKey] = { rows: this.data.rows }
+    zood[this.dataKey] = { rows: this.data.rows, lastCopy: this.data.lastCopy }
   }
   override importZOOD() {}
   // The initial link is a baseline. Only previously reviewed local copies
   // that still match can retain their decisions.
   baseline(rows: DiscReview[]) {
     this.changes.clear()
-    this.replace({ started: true, rows: this.restoreRows(rows) })
+    this.replace({
+      started: true,
+      rows: this.restoreRows(rows),
+      lastCopy: this.data.lastCopy,
+    })
   }
   /** Last explicit game report for this linked copy, independent of local edits. */
   liveFlags(id: string) {
@@ -131,25 +147,34 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     this.changes.clear()
     this.replace({ started: true, rows: [] })
   }
+  /** A local link survives a roll, but cannot follow an ID to another copy. */
+  copyKey(row: DiscReview) {
+    return `${this.database.dbIndex}.${row.id}.${row.copyId ?? 'legacy'}`
+  }
   select(ids: Iterable<string>) {
     const selected = new Set(ids)
+    let lastCopy = this.data.lastCopy
     const current = new Map(this.data.rows.map((row) => [row.id, row]))
     const rows: DiscReview[] = []
     for (const id of selected) {
       const disc = this.database.discs.get(id)
-      if (disc)
-        rows.push(
-          current.get(id) ?? {
-            id,
-            signature: signature(disc),
-            source: 'selected',
-          }
-        )
+      if (!disc) continue
+      const old = current.get(id)
+      if (!old) lastCopy = nextCopyId(lastCopy)
+      rows.push(
+        old ?? {
+          id,
+          copyId: lastCopy,
+          signature: signature(disc),
+          source: 'selected',
+        }
+      )
     }
     if (rows.length)
       this.replace({
         ...this.data,
         started: true,
+        lastCopy,
         rows: [
           ...rows,
           ...this.data.rows.filter((row) => !selected.has(row.id)),
@@ -169,9 +194,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
           lastReviewed: row.lastReviewed,
         }
         return {
-          id,
-          signature: row.signature,
-          source: row.source,
+          ...row,
           decision,
           lastReviewed: { level, substats },
           previous: row.decision || row.lastReviewed ? previous : undefined,
@@ -184,8 +207,8 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       ...this.data,
       rows: this.data.rows.map((row) => {
         if (row.id !== id || !row.decision) return row
-        const { source, signature, previous } = row
-        return { id, signature, source, ...previous }
+        const { copyId, source, signature, previous } = row
+        return { id, copyId, signature, source, ...previous }
       }),
     })
   }
@@ -209,6 +232,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     this.changes = new Map()
     const rows = new Map(this.data.rows.map((row) => [row.id, row]))
     const incoming: DiscReview[] = []
+    let lastCopy = this.data.lastCopy
     let live = this.data.live
     const forget = (id: string) => {
       if (!live?.[id]) return
@@ -236,13 +260,20 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
           )
         )
       if (!upgraded) forget(id)
+      if (!upgraded || !old) lastCopy = nextCopyId(lastCopy)
       incoming.push({
         id,
+        copyId: upgraded && old ? old.copyId : lastCopy,
         signature: key,
         source: before === null ? 'ambiguous' : upgraded ? 'upgraded' : 'new',
         lastReviewed: upgraded ? old?.lastReviewed : undefined,
       })
     }
-    this.replace({ started: true, rows: [...incoming, ...rows.values()], live })
+    this.replace({
+      started: true,
+      rows: [...incoming, ...rows.values()],
+      lastCopy,
+      live,
+    })
   }
 }

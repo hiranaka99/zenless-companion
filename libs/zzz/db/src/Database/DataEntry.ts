@@ -39,10 +39,11 @@ export class DataEntry<
   replace(value: Value) {
     if (!this.database.isCurrent()) return false
     const key = this.toStorageKey()
-    const stored = this.serialize(deepFreeze(value))
+    const stored = this.serialize(value)
     if (stored === this.serialize(this.data)) return false
     this.database.storage.setString(key, stored)
-    this.data = value
+    this.data = deepFreeze(value)
+    serialized.set(value, stored)
     this.trigger('update', value)
     return true
   }

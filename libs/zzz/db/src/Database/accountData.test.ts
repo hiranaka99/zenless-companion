@@ -268,6 +268,20 @@ test('full storage changes nothing in memory', () => {
   expect(file(db)).toEqual(before)
 })
 
+test('a failed replacement leaves the incoming history editable for retry', () => {
+  const db = newDatabase()
+  const incoming = history(13)
+  vi.spyOn(db.storage, 'setString').mockImplementationOnce(() => {
+    throw new DOMException('full', 'QuotaExceededError')
+  })
+  expect(() => db.pullHistory.replace(incoming)).toThrow('full')
+  incoming.pulls.push(pull(12))
+  expect(db.pullHistory.replace(incoming)).toBe(true)
+  expect(
+    pullIds(new ZzzDatabase(1, new SandboxStorage(db.snapshot())))
+  ).toEqual([13, 12])
+})
+
 test('a damaged row only costs that pull', () => {
   const storage = createTestSandboxStorage()
   new ZzzDatabase(1, storage).accountData.receive(account)

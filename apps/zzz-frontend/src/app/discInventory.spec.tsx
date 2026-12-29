@@ -268,6 +268,29 @@ it('activates only the focused picker and equips a disc from the keyboard', () =
   expect(slot4Pickers()[1].readOnly).toBe(true)
 })
 
+it('lets the keyboard confirm a hovered owner and resets the highlight on reopen', async () => {
+  render(page(inventory()))
+  fireEvent.mouseDown(slot4Pickers()[1])
+  const input = slot4Pickers()[1]
+  const active = () =>
+    document.getElementById(input.getAttribute('aria-activedescendant')!)
+  const previous = active()
+  const anby = await screen.findByRole('option', {
+    name: /Anby.*Replaces Swing Jazz/,
+  })
+  fireEvent.pointerMove(anby, { pointerType: 'mouse' })
+  expect(active()).toBe(anby)
+  fireEvent.keyDown(input, { key: 'Escape' })
+  expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+  fireEvent.keyDown(input, { key: 'ArrowDown' })
+  expect(active()?.textContent).toBe(previous?.textContent)
+  const nicole = await screen.findByRole('option', { name: /Nicole.*Replaces/ })
+  fireEvent.pointerMove(nicole, { pointerType: 'mouse' })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(input.value).toBe('Nicole')
+  expect(input.getAttribute('aria-expanded')).toBe('false')
+})
+
 it.each([
   ['spare', ''],
   ['equipped', 'Nicole'],

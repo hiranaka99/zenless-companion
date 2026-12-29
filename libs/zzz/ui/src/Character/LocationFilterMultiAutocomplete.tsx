@@ -1,11 +1,15 @@
 import { useDataManagerKeys } from '@zenless-companion/common/database-ui'
-import type { CharacterKey, LocationKey } from '@zenless-companion/zzz/consts'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+  type LocationKey,
+} from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { XIcon } from 'lucide-react'
-import { useMemo } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentCombobox } from './AgentCombobox'
-import { useCharacterNames } from './CharacterTrans'
 import { CharIconCircle } from './CharIconCircleElement'
 
 export function LocationFilterMultiAutocomplete({
@@ -22,14 +26,16 @@ export function LocationFilterMultiAutocomplete({
   const { t } = useTranslation(['disc', 'page_wengine'])
   const { database } = useDatabaseContext()
   const keys = useDataManagerKeys(database.chars)
-  const { names, nameOrder } = useCharacterNames()
-  const options = useMemo(
-    () =>
-      keys
-        .map((key) => ({ key, label: names[key], alternateNames: [key] }))
-        .sort((a, b) => nameOrder[a.key] - nameOrder[b.key]),
-    [keys, names, nameOrder]
-  )
+  const { t: agentName, i18n } = useTranslation('charNames_gen')
+  const getOptions = useCallback(() => {
+    const roster = new Set(keys)
+    const { compare } = getCollator(i18n.language)
+    // Keep catalog order for names that collate equally.
+    return allCharacterKeys
+      .filter((key) => roster.has(key))
+      .map((key) => ({ key, label: agentName(key), alternateNames: [key] }))
+      .sort((a, b) => compare(a.label, b.label))
+  }, [keys, agentName, i18n.language])
   const picked = locations.filter(
     (key): key is CharacterKey => !!key && keys.includes(key)
   )
@@ -42,7 +48,7 @@ export function LocationFilterMultiAutocomplete({
       </span>
       <AgentCombobox
         aria-label={name}
-        options={options}
+        getOptions={getOptions}
         picked={picked}
         onPick={(key) =>
           setLocations(
@@ -63,11 +69,11 @@ export function LocationFilterMultiAutocomplete({
             className="flex h-8 items-center gap-1.5 rounded-sm bg-accent pl-1.5 text-sm"
           >
             <CharIconCircle characterKey={key} />
-            {names[key]} <strong>{totals[key]}</strong>
+            {agentName(key)} <strong>{totals[key]}</strong>
             <button
               type="button"
               aria-label={t('page_wengine:inventory.removeFilter', {
-                label: names[key],
+                label: agentName(key),
               })}
               onClick={() =>
                 setLocations(picked.filter((other) => other !== key))

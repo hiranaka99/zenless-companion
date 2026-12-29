@@ -1,4 +1,4 @@
-import { basename, relative } from 'node:path'
+import { basename, extname, relative } from 'node:path'
 import { normalizePath, type Plugin } from 'vite'
 
 // CSS pixels at the largest use of each asset. The encoder keeps the original
@@ -26,7 +26,7 @@ function displayHeight(id: string) {
   if (id.endsWith('/common/drive.png')) return 129 * 1.96
   if (id.endsWith('/full-sc.png')) return 300
   if (id.endsWith('/card-sc.png')) return 400
-  if (id.includes('/teamIcons/')) return 256
+  if (id.includes('/teamIcons/')) return 40
   return 32
 }
 
@@ -37,7 +37,7 @@ export function gameImages(): Plugin {
     enforce: 'pre',
     load: {
       filter: {
-        id: /\/libs\/zzz\/(assets\/src|page-home\/src\/teamIcons|ui\/src\/Disc\/DiscEditor)\/.*\.png(?:\?thumbnail)?$/,
+        id: /\/libs\/zzz\/(?:(?:assets\/src|ui\/src\/Disc\/DiscEditor)\/.*\.png|page-home\/src\/teamIcons\/.*\.(?:png|webp))(?:\?thumbnail)?$/,
       },
       async handler(id) {
         const { default: sharp } = await import('sharp')
@@ -52,7 +52,7 @@ export function gameImages(): Plugin {
           .toBuffer()
         const ref = this.emitFile({
           type: 'asset',
-          name: `${basename(path, '.png')}${thumbnail ? '-thumbnail' : ''}.webp`,
+          name: `${basename(path, extname(path))}${thumbnail ? '-thumbnail' : ''}.webp`,
           originalFileName: normalizePath(relative(import.meta.dirname, id)),
           source,
         })

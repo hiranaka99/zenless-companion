@@ -1,6 +1,6 @@
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type { ICachedWengine } from '@zenless-companion/zzz/db'
 import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
 import { WengineName } from '@zenless-companion/zzz/ui/wengine'
@@ -20,7 +20,7 @@ export function TeammateWengineSheetDisplay({
 }) {
   return (
     <GearSheetCard
-      iconSrc={wengineAsset(wengine.key, 'icon')}
+      iconSrc={wengineThumbnail(wengine.key)}
       title={<WengineName wKey={wengine.key} />}
     >
       <div className="mt-2">

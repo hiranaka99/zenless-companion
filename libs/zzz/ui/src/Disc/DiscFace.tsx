@@ -1,4 +1,4 @@
-import { discCase } from '@zenless-companion/zzz/assets/discs'
+import { discCase } from '@zenless-companion/zzz/assets/disc-cases'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'

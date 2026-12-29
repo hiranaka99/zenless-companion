@@ -304,7 +304,7 @@ async function measurePayload(browser) {
     }
     try {
       await page.goto(root)
-      await ready(page, 'Release fixture')
+      await ready(page, 'Quick links')
       assert.equal(wasmRequests, 0, 'WASM loaded on Home')
       const home = new Set(files)
       if (!rows.home) {
@@ -407,7 +407,7 @@ async function measureRoute(browser, route) {
   try {
     const out = {}
     if (route !== 'direct') {
-      out.home = await ready(p, 'Release fixture')
+      out.home = await ready(p, 'Quick links')
       const [text] = await p.locator('body').allInnerTexts()
       assert(
         text.includes(`Seed ${seed.zzz_dbIndex}`) &&
@@ -762,6 +762,21 @@ async function profileScroll(page, count) {
   return result
 }
 
+// Verify the below-the-fold content separately. Scrolling in a timed context
+// would warm the Markdown chunk and charge it to Home or the next route.
+async function checkReleaseNotes(browser) {
+  const page = await open(browser)
+  try {
+    await page
+      .getByRole('heading', { name: 'Patch notes' })
+      .scrollIntoViewIfNeeded()
+    await ready(page, 'Release fixture')
+    assert.equal(wasmRequests, 0, 'WASM loaded with patch notes')
+  } finally {
+    await page.context().close()
+  }
+}
+
 async function measureRoutes(browser) {
   const results = []
   for (let i = 0; i < repeats; i++) {
@@ -801,6 +816,8 @@ async function main() {
       root = `http://127.0.0.1:${server.address().port}/`
     }
     console.log({ browser: browser.version(), mode, count })
+    if (mode === 'payload' || mode === 'routes')
+      await checkReleaseNotes(browser)
     if (mode === 'payload') return await measurePayload(browser)
     let results
     if (mode === 'filters') {

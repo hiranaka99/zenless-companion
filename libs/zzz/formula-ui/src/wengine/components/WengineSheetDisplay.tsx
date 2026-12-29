@@ -2,7 +2,7 @@ import { useStableValue } from '@zenless-companion/common/react-util'
 import { statValueString } from '@zenless-companion/common/util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { ConditionalValuesContext } from '@zenless-companion/game-opt/sheet-ui'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type { IWengine } from '@zenless-companion/zzz/schema'
 import {
   getWengineStat,
@@ -37,7 +37,7 @@ export function WengineSheetDisplay({
   const sheet = <GearSheetSection {...wengineSheet} collapse />
   return (
     <GearSheetCard
-      iconSrc={wengineAsset(wengineKey, 'icon')}
+      iconSrc={wengineThumbnail(wengineKey)}
       title={<WengineName wKey={wengineKey} />}
       action={headerAction}
     >

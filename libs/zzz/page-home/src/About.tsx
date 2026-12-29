@@ -4,6 +4,7 @@ import {
   type ReactNode,
   startTransition,
   useEffect,
+  useRef,
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -50,8 +51,27 @@ export function About() {
 
 function PatchNotes() {
   const { t } = useTranslation('page_home')
+  const section = useRef<HTMLElement>(null)
+  const [nearby, setNearby] = useState(
+    typeof IntersectionObserver === 'undefined'
+  )
+  useEffect(() => {
+    if (nearby) return
+    // A little less than the gap below the first screen, so even a short
+    // scroll starts the request without competing with the hero on load.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNearby(true)
+      },
+      { rootMargin: '32px' }
+    )
+    observer.observe(section.current!)
+    return () => observer.disconnect()
+  }, [nearby])
+
   const [text, setText] = useState<string | null>()
   useEffect(() => {
+    if (!nearby) return
     let active = true
     notesRequest ??= Promise.all([fetchNotes(), loadMarkdown()]).then(
       ([body]) => body
@@ -69,9 +89,9 @@ function PatchNotes() {
     return () => {
       active = false
     }
-  }, [])
+  }, [nearby])
   return (
-    <section>
+    <section ref={section}>
       <SectionHeading>
         {t('quickLinksCard.buttons.patchNotes.title')}
       </SectionHeading>

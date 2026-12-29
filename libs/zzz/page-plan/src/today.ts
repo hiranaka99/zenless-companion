@@ -11,8 +11,12 @@ import {
 } from './farming'
 import type { PlanView } from './usePlans'
 
+export {
+  type DiscStage,
+  DiscStages,
+  useDiscLocations,
+} from '@zenless-companion/zzz/db-ui'
 export { AccountActions, ActionContext } from './AccountActions'
-export { type DiscStage, DiscStages, useDiscLocations } from './discLocations'
 export { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
 export {
   batteryPerDay,

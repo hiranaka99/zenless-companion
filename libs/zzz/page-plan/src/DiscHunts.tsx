@@ -1,9 +1,9 @@
+import { type DiscStage, useDiscLocations } from '@zenless-companion/zzz/db-ui'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ActionContext } from './AccountActions'
-import { type DiscStage, useDiscLocations } from './discLocations'
 
 /** Only verified stages compete. A missing location still leaves a useful profile. */
 export function DiscHunts() {

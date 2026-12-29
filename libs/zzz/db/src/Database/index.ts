@@ -16,7 +16,7 @@ export type {
   SquadImportResult,
 } from './exim'
 export { goalHistoryLimit } from './goalHistory'
-export { hitGoalSetup } from './hitGoalSetup'
+export { goalSetup, hitGoalSetup } from './hitGoalSetup'
 export { slotAccount } from './liveImport/link'
 export type {
   LiveImportChoices,

@@ -3,6 +3,7 @@
   "runAgain": "Run again",
   "optShortcut": "Ctrl+Enter",
   "cancel": "Cancel",
+  "trackInPlan": "Track in Plan",
   "restartSearch": "Restart",
   "searchStopped": {
     "targetAgent": "Search stopped because another target was chosen.",

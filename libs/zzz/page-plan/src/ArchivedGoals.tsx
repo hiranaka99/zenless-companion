@@ -1,6 +1,5 @@
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { TargetHitLabel } from '@zenless-companion/zzz/formula-ui'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,7 +15,8 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { useTranslation } from 'react-i18next'
 import { SavedFight } from './GoalControls'
-import { GoalAssumptions, GoalMinimum } from './GoalProgress'
+import { GoalAssumptions, SavedTargetLabel } from './GoalProgress'
+import { useGoalMetric } from './useGoalMetric'
 
 // Two saved comparisons for the same Agent can even have the same minimum.
 const keys = new WeakMap<OptimizationGoal, number>()
@@ -27,11 +27,13 @@ function archiveKey(goal: OptimizationGoal) {
 }
 
 function SavedTarget({ goal }: { goal: OptimizationGoal }) {
+  const { t } = useTranslation('page_plan')
+  const metric = useGoalMetric(goal.team)
   return (
     <div className="space-y-1 tabular-nums [overflow-wrap:anywhere] [&_span]:whitespace-normal!">
-      <TargetHitLabel hit={goal.team.frames[0]} inline />
+      <SavedTargetLabel team={goal.team} />
       <div>
-        <GoalMinimum minimum={goal.minimum} />
+        {t('optimization.target', { value: metric.amount(goal.minimum) })}
       </div>
     </div>
   )

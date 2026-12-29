@@ -2,16 +2,18 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
-import {
-  isDamageRef,
-  parseFormulaRef,
-} from '@zenless-companion/zzz/formula/persistence'
 import { z } from 'zod'
 import type { IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { OptConfig } from '../DataManagers/OptConfigDataManager'
-import type { Team } from '../DataManagers/TeamDataManager'
+import {
+  getTeamEnemy,
+  getTeamTarget,
+  goalFrameSchema,
+  maxTargetHits,
+  type Team,
+} from '../DataManagers/TeamDataManager'
 import {
   type EquippedReading,
   type GoalHistory,
@@ -43,8 +45,11 @@ const goalRow = z.object({
   agent: z.enum(allCharacterKeys),
   minimum: z.number().positive(),
   team: z.object({
-    teammates: z.array(z.unknown()),
-    frames: z.tuple([z.looseObject({ ref: z.unknown() })]),
+    teammates: z
+      .array(z.object({ characterKey: z.enum(allCharacterKeys) }))
+      .min(1),
+    frames: z.array(goalFrameSchema).min(1).max(maxTargetHits),
+    targetAgent: z.undefined().optional(),
     enemyDef: z.number(),
     enemyStunMultiplier: z.number(),
     enemyPreset: z.unknown().optional(),
@@ -73,6 +78,29 @@ function sameData(a: unknown, b: unknown): boolean {
   )
 }
 
+/** Compare only what the player would replace, ignoring live values and history. */
+export function changedGoalSettings(
+  before: Pick<OptimizationGoal, 'team' | 'filters'>,
+  after: Pick<OptimizationGoal, 'team' | 'filters'>
+) {
+  function settings({ team, filters }: typeof before) {
+    const { hits, name, settings } = getTeamTarget(team)
+    return {
+      target: { hits, name },
+      squad: team.teammates,
+      bangboo: team.bangboo,
+      mode: settings.critMode,
+      conditionals: settings.conditionals,
+      bonus: settings.bonusStats,
+      enemy: getTeamEnemy(team),
+      rules: filters,
+    }
+  }
+  const saved = settings(before)
+  const next = settings(after)
+  return Object.keys(saved).filter((key) => !sameData(saved[key], next[key]))
+}
+
 function mergeRows<T>(stored: T[], incoming: T[]) {
   const seen = new Set(stored.map((row) => JSON.stringify(row)))
   return [
@@ -97,19 +125,18 @@ export class OptimizationGoalsEntry extends DataEntry<
     const row = goalRow.safeParse(raw).data
     if (!row) return
     const { agent, minimum } = row
-    const team = this.database.teams.validate(row.team, agent)
+    const owner = row.team.teammates[0].characterKey
+    const team = this.database.teams.validateGoal(row.team, owner)
     const rules = this.database.optConfigs.validate(row.filters)
     if (
       !team ||
       !rules ||
       team.teammates.length !== row.team.teammates.length ||
-      team.frames.length !== 1
+      !team.teammates.some((member) => member.characterKey === agent) ||
+      !sameData(team.frames, row.team.frames)
     )
       return
-    // A hit absent from today's catalog must never become Recommended.
-    const ref = parseFormulaRef(row.team.frames[0].ref)
-    if (!ref || !isDamageRef(ref)) return
-    team.frames[0].ref = ref
+    if (getTeamTarget(team).hits.length !== team.frames.length) return
     const { generatedBuildListId, ...filters } = rules
     const history = readGoalHistory(row.history)
     return { agent, minimum, team, filters, ...(history && { history }) }

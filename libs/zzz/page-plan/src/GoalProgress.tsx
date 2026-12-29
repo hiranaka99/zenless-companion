@@ -1,35 +1,52 @@
+import { getUnitStr } from '@zenless-companion/common/util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  type CharacterKey,
+  discSlotToMainStatKeys,
+  statKeyTextMap,
+} from '@zenless-companion/zzz/consts'
 import {
   type FormulaRef,
   getMainCharacterKey,
+  getSecondStat,
   getTeamEnemy,
   getTeamTarget,
   initialCharacterData,
   isEnemyStunned,
   type OptimizationGoal,
+  type StatFilterTag,
   type Team,
 } from '@zenless-companion/zzz/db'
 import {
   CharacterContext,
   useCharacter,
+  useCharacterContext,
   usePickedEnemy,
 } from '@zenless-companion/zzz/db-ui'
 import {
   agentTag,
   CharCalcProvider,
+  getTagLabel,
+  HitStunned,
   OptTargetLabel,
   presetRows,
   resolveOptTarget,
+  SetupOwnerTag,
+  TagDisplay,
   TargetHitLabel,
   targetValue,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
 import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
-import { TargetPicker } from '@zenless-companion/zzz/page-optimize/target-picker'
+import {
+  shortStat,
+  stunnedText,
+  TargetPicker,
+} from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { EquippedObservation } from './GoalHistory'
+import { useGoalMetric } from './useGoalMetric'
 
 export type GoalSetup = Omit<OptimizationGoal, 'minimum'>
 
@@ -43,18 +60,18 @@ export function GoalFight({
   children?: ReactNode
   onSelect?: (ref: FormulaRef) => void
 }) {
-  const owned = useCharacter(agent)
+  const first = useCharacter(getMainCharacterKey(team))
   const second = useCharacter(team.teammates[1]?.characterKey)
   const third = useCharacter(team.teammates[2]?.characterKey)
-  const missing = team.teammates.find(
-    (_, i) => ![owned, second, third][i]
-  )?.characterKey
+  const members = [first, second, third]
+  const owned = members.find((member) => member?.key === agent)
+  const missing = team.teammates.find((_, i) => !members[i])?.characterKey
   const hit = team.frames[0]
   if (missing && !onSelect)
     return (
       <>
-        <TargetHitLabel hit={hit} inline />
-        <NeedsReview missing={missing} minimum={minimum} />
+        <SavedTargetLabel team={team} />
+        <NeedsReview missing={missing} team={team} minimum={minimum} />
       </>
     )
   // Only for listing hits. A placeholder never supplies an equipped score.
@@ -70,9 +87,8 @@ export function GoalFight({
         >
           {onSelect ? (
             <>
-              {missing && <NeedsReview missing={missing} />}
+              {missing && <NeedsReview missing={missing} team={team} />}
               <TargetPicker
-                damageOnly
                 readOnlySetup
                 showValues={!missing}
                 currentRef={hit.ref}
@@ -89,32 +105,48 @@ export function GoalFight({
   )
 }
 
-export function GoalMinimum({ minimum }: { minimum: number }) {
-  const { t, i18n } = useTranslation('page_plan')
-  const format = getNumberFormat(
-    i18n.language,
-    minimum < 0.01
-      ? { maximumSignificantDigits: 3 }
-      : { maximumFractionDigits: 2 }
-  )
+/** The frozen selection, without requiring the roster or a running calculator. */
+export function SavedTargetLabel({ team }: { team: Team }) {
+  const { t } = useTranslation('page_optimize')
+  const { name, hits } = getTeamTarget(team)
+  if (hits.length === 1) return <TargetHitLabel hit={hits[0]} inline />
   return (
-    <span>{t('optimization.target', { value: format.format(minimum) })}</span>
+    <>
+      {name && <strong>{name}</strong>}
+      <ul>
+        {hits.map((hit, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-1.5 text-sm">
+            <TargetHitLabel hit={hit} inline />
+            <strong>{t('hitCount', { value: hit.count })}</strong>
+            <span className="text-muted-foreground">
+              <HitStunned hit={hit} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
 function NeedsReview({
   missing,
+  team,
   minimum,
 }: {
   missing?: CharacterKey
+  team: Team
   minimum?: number
 }) {
   const { t } = useTranslation(['page_plan', 'charNames_gen'])
+  const metric = useGoalMetric(team)
   return (
     <p>
       {minimum !== undefined && (
         <>
-          <GoalMinimum minimum={minimum} /> ·{' '}
+          <span>
+            {t('optimization.target', { value: metric.amount(minimum) })}
+          </span>{' '}
+          ·{' '}
         </>
       )}
       <strong className="text-heading">{t('optimization.review')}</strong>{' '}
@@ -123,6 +155,19 @@ function NeedsReview({
         : t('optimization.unavailable')}
     </p>
   )
+}
+
+export function useGoalTarget(team: Team) {
+  const calc = useZzzCalcContext()!
+  const owner = getMainCharacterKey(team)
+  const { hits, settings, name } = getTeamTarget(team)
+  const target = resolveOptTarget(
+    owner,
+    hits,
+    isEnemyStunned(settings.conditionals, owner),
+    presetRows(owner, calc)
+  )
+  return { target, calc, name }
 }
 
 export function GoalProgress({
@@ -134,24 +179,19 @@ export function GoalProgress({
   minimum?: number
   trackedGoal?: OptimizationGoal
 }) {
-  const { t, i18n } = useTranslation('page_plan')
-  const calc = useZzzCalcContext()!
-  const owner = getMainCharacterKey(team)
-  const { hits, settings } = getTeamTarget(team)
-  if (!hits.length || hits.length !== team.frames.length)
-    return <NeedsReview minimum={minimum} />
-  const target = resolveOptTarget(
-    owner,
-    hits,
-    isEnemyStunned(settings.conditionals, owner),
-    presetRows(owner, calc)
-  )
+  const { t, i18n } = useTranslation([
+    'page_plan',
+    'page_optimize',
+    'charNames_gen',
+  ])
+  const geared = useCharacterContext()!.key
+  const { target, calc, name } = useGoalTarget(team)
+  const metric = useGoalMetric(team)
+  if (target.recommended || target.hits.length !== team.frames.length)
+    return <NeedsReview team={team} minimum={minimum} />
   const value = target.hits.every((hit) => hit.available)
-    ? targetValue(calc, owner, target)
+    ? targetValue(calc, target.agent, target)
     : undefined
-  const format = getNumberFormat(i18n.language, {
-    maximumFractionDigits: 2,
-  }).format
   const percent = getNumberFormat(i18n.language, {
     style: 'percent',
     maximumSignificantDigits: 3,
@@ -160,11 +200,21 @@ export function GoalProgress({
     minimum !== undefined && value !== undefined ? minimum - value : undefined
   return (
     <>
-      <div className="text-heading [overflow-wrap:anywhere] [&_span]:whitespace-normal!">
-        <OptTargetLabel target={target} inline />
+      <div className="text-heading [overflow-wrap:anywhere] [&_li]:flex-wrap [&_span]:whitespace-normal!">
+        {target.agent !== geared && (
+          <p>
+            {t('page_optimize:targetAgent.of', {
+              agent: t(`charNames_gen:${target.agent}`),
+            })}
+          </p>
+        )}
+        {target.several && name && <strong>{name}</strong>}
+        <SetupOwnerTag>
+          <OptTargetLabel target={target} inline />
+        </SetupOwnerTag>
       </div>
       {value === undefined || !Number.isFinite(value) ? (
-        <NeedsReview minimum={minimum} />
+        <NeedsReview team={team} minimum={minimum} />
       ) : (
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
           {trackedGoal && (
@@ -175,11 +225,13 @@ export function GoalProgress({
             />
           )}
           <strong className="text-heading">
-            {t('optimization.equipped', { value: format(value) })}
+            {t('optimization.equipped', { value: metric.equipped(value) })}
           </strong>
           {minimum !== undefined && gap !== undefined && (
             <>
-              <GoalMinimum minimum={minimum} />
+              <span>
+                {t('optimization.target', { value: metric.amount(minimum) })}
+              </span>
               <span>
                 {percent(gap <= 0 ? 1 : Math.min(0.999, value / minimum))}
               </span>
@@ -189,9 +241,14 @@ export function GoalProgress({
                 </strong>
               ) : (
                 <span>
-                  {t(gap < 0.01 ? 'optimization.tiny' : 'optimization.gap', {
-                    value: format(Math.max(0.01, gap)),
-                  })}
+                  {t(
+                    gap * metric.scale < 0.01
+                      ? 'optimization.tiny'
+                      : 'optimization.gap',
+                    {
+                      value: metric.amount(Math.max(0.01 / metric.scale, gap)),
+                    }
+                  )}
                 </span>
               )}
             </>
@@ -203,7 +260,7 @@ export function GoalProgress({
 }
 
 export function GoalAssumptions({
-  setup: { team, filters },
+  setup: { team, filters, agent },
 }: {
   setup: GoalSetup
 }) {
@@ -212,27 +269,68 @@ export function GoalAssumptions({
     'page_optimize',
     'charNames_gen',
     'bangbooNames_gen',
+    'discNames_gen',
+    'page_wengine',
   ])
-  const { conditionals, critMode, bonusStats, enemyStats } =
-    getTeamTarget(team).settings
+  const { t: opt } = useTranslation('page_optimize')
+  const {
+    hits,
+    settings: { conditionals, critMode, bonusStats, enemyStats },
+  } = getTeamTarget(team)
   const enemy = usePickedEnemy(getTeamEnemy(team))
   const stunned = isEnemyStunned(conditionals, getMainCharacterKey(team))
+  const second = getSecondStat(filters)
+  const stat = (tag: StatFilterTag) =>
+    [
+      tag.qt && opt(`statLimits.${tag.qt}`),
+      statKeyTextMap[getTagLabel({ q: tag.q, attribute: tag.attribute })] ??
+        tag.q,
+    ]
+      .filter(Boolean)
+      .join(' ')
+  const boo = team.bangboo
   return (
     <div className="space-y-1 text-muted-foreground text-sm">
+      <p>
+        {t('goalTarget.roles', {
+          agent: t(`charNames_gen:${agent}`),
+          owner: t(`charNames_gen:${getMainCharacterKey(team)}`),
+        })}
+      </p>
       <p>
         {team.teammates
           .map(({ characterKey }) => t(`charNames_gen:${characterKey}`))
           .join(' → ')}
-        {team.bangboo && ` · ${t(`bangbooNames_gen:${team.bangboo.key}`)}`}
+        {boo && ` · ${t(`bangbooNames_gen:${boo.key}`)}`}
       </p>
+      {boo && (
+        <p>
+          {(['level', 'activeSkill', 'additionalAbility'] as const)
+            .map((key) => `${opt(`bangboo.levels.${key}`)} ${boo[key]}`)
+            .join(' · ')}
+        </p>
+      )}
       <p>
         {t(`page_optimize:hitModes.${critMode}`)} ·{' '}
-        {t(
-          stunned
-            ? 'page_optimize:assumptions.stunned'
-            : 'page_optimize:assumptions.notStunned'
-        )}
+        {stunnedText(opt, hits, stunned)}
       </p>
+      {bonusStats
+        .filter((s) => !s.disabled)
+        .map(({ tag, value }, i) => (
+          <p key={i}>
+            {opt(`statLimits.${tag.qt}`)} <TagDisplay tag={tag} /> {value}
+            {getUnitStr(tag.q)}
+          </p>
+        ))}
+      {enemyStats.map(({ tag, value }, i) => (
+        <p key={i}>
+          <TagDisplay
+            tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
+          />{' '}
+          {value}
+          {getUnitStr(tag.q)}
+        </p>
+      ))}
       <p>
         {enemy && `${enemy.choice.name} · `}
         {t('optimization.enemy', {
@@ -256,12 +354,64 @@ export function GoalAssumptions({
         · {t(filters.useEquipped ? 'optimization.borrow' : 'optimization.own')}
       </p>
       <p>
+        {opt(
+          filters.allowRainbow
+            ? 'searchSettings.rainbow'
+            : 'restrictions.layout'
+        )}
+        {([4, 2] as const).map((pieces) => {
+          const sets = filters[`setFilter${pieces}`]
+          return sets.length
+            ? ` · ${pieces}p ${sets.map((key) => t(`discNames_gen:${key}`)).join(', ')}`
+            : ''
+        })}
+      </p>
+      {(['4', '5', '6'] as const).map((slot) => {
+        const allowed = filters[`slot${slot}`]
+        if (allowed.length === discSlotToMainStatKeys[slot].length) return null
+        return (
+          <p key={slot}>
+            {opt('restrictions.slot', {
+              slot,
+              stats:
+                allowed.map(shortStat).join(', ') || opt('searchSettings.none'),
+            })}
+          </p>
+        )
+      })}
+      {filters.statFilters
+        .filter((s) => !s.disabled)
+        .map(({ tag, isMax, value }, i) => (
+          <p key={i}>
+            {opt(isMax ? 'searchSettings.atMost' : 'searchSettings.atLeast', {
+              stat: stat(tag),
+              value: `${value}${getUnitStr(tag.q)}`,
+            })}
+          </p>
+        ))}
+      {agent !== getMainCharacterKey(team) && (
+        <p>
+          {opt('secondStat.title')} ·{' '}
+          {second ? stat(second) : opt('secondStat.none')}
+        </p>
+      )}
+      <p>
         {filters.optWengine
           ? t('optimization.engine', {
               low: filters.wlevelLow,
               high: filters.wlevelHigh,
             })
           : t('optimization.currentEngine')}
+        {filters.optWengine && (
+          <>
+            {' · '}
+            {filters.wEngineTypes
+              .map((key) => t(`page_wengine:specialty.${key}`))
+              .join(', ') || opt('searchSettings.none')}
+            {!filters.useEquippedWengine &&
+              ` · ${opt('restrictions.wengineOwners')}`}
+          </>
+        )}
       </p>
     </div>
   )

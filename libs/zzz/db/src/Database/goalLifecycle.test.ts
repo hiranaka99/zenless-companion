@@ -70,18 +70,27 @@ test('a backup of a restored goal keeps the displaced comparison and its fight a
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const entry = db.optimizationGoals
   entry.put(anby(db, 100))
+  const reading = { value: 95, unit: 'DMG', formulaVersion: '1' } as const
+  entry.recordEquipped(entry.get().goals[0], reading)
   entry.archive('Anby')
   db.teams.set('Anby', { enemyDef: 123 })
   entry.put(anby(db, 200))
+  entry.recordEquipped(entry.get().goals[0], { ...reading, value: 140 })
   const { goals, archived } = entry.get()
   entry.restore(archived[0], goals[0])
 
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   importFile(other, file(db))
   const restored = other.optimizationGoals
-  expect(restored.get().goals).toMatchObject([{ minimum: 100 }])
+  expect(restored.get().goals).toMatchObject([
+    { minimum: 100, history: { entries: [{ value: 95 }] } },
+  ])
   expect(restored.get().archived).toMatchObject([
-    { minimum: 200, team: { enemyDef: 123 } },
+    {
+      minimum: 200,
+      team: { enemyDef: 123 },
+      history: { entries: [{ value: 140 }] },
+    },
   ])
   restored.stop('Anby')
   expect(restored.restore(restored.get().archived[0])).toBe(true)

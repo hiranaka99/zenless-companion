@@ -21,6 +21,7 @@ import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { ArchivedGoals, RemoveGoal } from './ArchivedGoals'
 import { GoalPriority, SavedFight } from './GoalControls'
 import { GoalDiscCheck } from './GoalDiscCheck'
+import { GoalHistory } from './GoalHistory'
 import {
   GoalAssumptions,
   GoalFight,
@@ -115,7 +116,11 @@ function GoalRow({
       </div>
       <Suspense fallback={<Skeleton className="h-14" />}>
         <GoalFight setup={goal}>
-          <GoalProgress team={goal.team} minimum={goal.minimum} />
+          <GoalProgress
+            team={goal.team}
+            minimum={goal.minimum}
+            trackedGoal={goal}
+          />
           <OwnedGear goal={goal} account={account} />
           {!account && (
             <Suspense fallback={<Skeleton className="h-8" />}>
@@ -128,6 +133,7 @@ function GoalRow({
       {!account && (
         <>
           <SavedFight goal={goal} />
+          <GoalHistory goal={goal} />
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"

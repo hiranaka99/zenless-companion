@@ -25,6 +25,8 @@ import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { Suggestions } from './AgentSuggestions'
 import { Picker } from './Picker'
 import { type Direction, PlanItem } from './PlanItem'
+import { ProjectionContext } from './ProjectionContext'
+import type { StepKey } from './planSteps'
 import { startingPlan, suggestAgents } from './suggestions'
 import { Total } from './Total'
 import { usePlans } from './usePlans'
@@ -49,6 +51,17 @@ export default function PagePlan() {
     direction: Direction
   }>()
   const page = useRef<HTMLDivElement>(null)
+  const [focus, setFocus] = useState<{ step: StepKey | 'wengine' }>()
+  useLayoutEffect(() => {
+    if (focus)
+      page.current
+        ?.querySelector<HTMLElement>(`[data-plan-step="${focus.step}"]`)
+        ?.focus()
+  }, [focus])
+  const openStep = (agent: CharacterKey, step: StepKey | 'wengine') => {
+    setOpenAgent(agent)
+    setFocus({ step })
+  }
 
   // A moved row loses the focus, and at the end its button is off.
   useLayoutEffect(() => {
@@ -155,12 +168,14 @@ export default function PagePlan() {
       </div>
       {(creating || goals.length > 0 || archived.length > 0) && (
         <Suspense fallback={<Skeleton className="mt-6 h-32" />}>
-          <OptimizationGoals
-            goals={goals}
-            archived={archived}
-            creating={creating}
-            onClose={() => setCreating(undefined)}
-          />
+          <ProjectionContext.Provider value={{ views, stock, openStep }}>
+            <OptimizationGoals
+              goals={goals}
+              archived={archived}
+              creating={creating}
+              onClose={() => setCreating(undefined)}
+            />
+          </ProjectionContext.Provider>
         </Suspense>
       )}
       {suggestions.length > 0 && (

@@ -28,6 +28,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { newAgent, newWengine } from './costs'
 import { Picker } from './Picker'
+import type { StepKey } from './planSteps'
 import type { PlanView } from './usePlans'
 
 type Levels = { level: number; promotion: MilestoneKey }
@@ -74,11 +75,13 @@ function GoalRow({
 }
 
 function GoalSelect({
+  step,
   label,
   value,
   options,
   onChange,
 }: {
+  step: StepKey
   label: string
   value: string
   options: { value: string; text: string }[]
@@ -87,6 +90,7 @@ function GoalSelect({
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
+        data-plan-step={step}
         aria-label={label}
         className="w-full data-[size=default]:max-md:h-11"
       >
@@ -104,11 +108,13 @@ function GoalSelect({
 }
 
 function LevelGoal({
+  step,
   label,
   now,
   goal,
   onChange,
 }: {
+  step: StepKey
   label: string
   now: Levels
   goal: Levels
@@ -119,6 +125,7 @@ function LevelGoal({
     getLevelString(level, promotion)
   return (
     <GoalSelect
+      step={step}
       label={label}
       value={text(goal)}
       options={options.map((option) => ({
@@ -148,6 +155,7 @@ export function Goals({ view }: { view: PlanView }) {
   const skillRow = (key: SkillKey) => (
     <GoalRow key={key} label={t(`goals.${key}`)} now={String(now[key])}>
       <GoalSelect
+        step={key}
         label={t(`goals.${key}`)}
         value={String(plan[key])}
         options={upTo(now[key], skillByLevel(plan.level), plan[key]).map(
@@ -169,6 +177,7 @@ export function Goals({ view }: { view: PlanView }) {
         now={getLevelString(now.level, now.promotion)}
       >
         <LevelGoal
+          step="level"
           label={t('goals.level')}
           now={now}
           goal={plan}
@@ -178,6 +187,7 @@ export function Goals({ view }: { view: PlanView }) {
       {allSkillKeys.map(skillRow)}
       <GoalRow label={t('goals.core')} now={core(now.core)}>
         <GoalSelect
+          step="core"
           label={t('goals.core')}
           value={String(plan.core)}
           options={upTo(now.core, coreByLevel(plan.level), plan.core).map(
@@ -227,6 +237,7 @@ function WengineGoal({
       <div className="flex min-h-12 items-center gap-3 border-t py-1.5 max-md:min-h-14">
         <span>{t('goals.wengine')}</span>
         <Picker<WengineKey | typeof noWengine>
+          data-plan-step="wengine"
           variant="outline"
           className="ml-auto min-w-0 max-w-56 shrink justify-between max-md:h-11"
           aria-label={`${t('goals.wengine')}: ${goal ? tName(goal.key) : none.name}`}
@@ -268,6 +279,7 @@ function WengineGoal({
           }
         >
           <LevelGoal
+            step="wengineLevel"
             label={t('goals.wengineLevel')}
             now={{ level: now.level, promotion: now.modification }}
             goal={{ level: goal.level, promotion: goal.modification }}

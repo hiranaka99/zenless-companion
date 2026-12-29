@@ -23,6 +23,8 @@ export const UpgradeRow = memo(function UpgradeRow({
   agent,
   target,
   action,
+  details,
+  numbers,
 }: {
   upgrade: Upgrade
   /** Of the target's value */
@@ -33,6 +35,9 @@ export const UpgradeRow = memo(function UpgradeRow({
   target?: ReactNode
   /** Something to do with the result, such as a link */
   action?: ReactNode
+  /** Additional copy information and a comparison specific to this view. */
+  details?: ReactNode
+  numbers?: ReactNode
 }) {
   const { t } = useTranslation('upgrades')
   const { disc } = upgrade
@@ -54,12 +59,13 @@ export const UpgradeRow = memo(function UpgradeRow({
             <DiscSetName setKey={disc.setKey} />
           </p>
           <DiscDetails disc={disc} />
+          {details}
           <ComparedWith upgrade={upgrade} />
         </div>
       </div>
       <div className="min-w-0">
         {target}
-        <Numbers upgrade={upgrade} unit={unit} />
+        {numbers ?? <Numbers upgrade={upgrade} unit={unit} />}
         {action}
       </div>
     </li>

@@ -17,6 +17,7 @@ export function useContents() {
       ['pulls', counts.numPulls],
       ['squads', counts.numSquads],
       ['plans', counts.numPlans],
+      ['goals', counts.numGoals],
     ] as const
     return getListFormat(i18n.resolvedLanguage, { type: 'unit' }).format(
       parts

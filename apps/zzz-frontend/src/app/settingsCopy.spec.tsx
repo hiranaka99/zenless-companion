@@ -774,6 +774,7 @@ it.each([
       'zzz_display_character',
       'zzz_display_disc',
       'zzz_display_wengine',
+      'zzz_optimizationGoals',
       'zzz_plans',
       'zzz_pullHistory',
     ]

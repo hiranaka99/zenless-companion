@@ -16,6 +16,7 @@ export type SlotSummary = {
   numPulls?: number
   numSquads?: number
   numPlans?: number
+  numGoals?: number
 }
 
 export function saveSlotSummary(db: ZzzDatabase) {
@@ -33,6 +34,7 @@ export function saveSlotSummary(db: ZzzDatabase) {
     numPulls: db.pullHistory.get().pulls.length || undefined,
     numSquads: db.namedSquads.size || undefined,
     numPlans: db.plans.get().plans.length || undefined,
+    numGoals: db.optimizationGoals.size || undefined,
   }
   const key = slotSummaryKey(db.dbIndex)
   const value = JSON.stringify(summary)
@@ -66,6 +68,7 @@ function readSlotSummary(slot: number): SlotSummary | undefined {
         summary.numPulls ?? 0,
         summary.numSquads ?? 0,
         summary.numPlans ?? 0,
+        summary.numGoals ?? 0,
       ].every((n) => Number.isSafeInteger(n) && n >= 0)
     )
       return summary

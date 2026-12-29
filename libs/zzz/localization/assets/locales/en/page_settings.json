@@ -88,7 +88,17 @@
     "squads_one": "{{count, number}} squad",
     "squads_other": "{{count, number}} squads",
     "plans_one": "{{count, number}} plan",
-    "plans_other": "{{count, number}} plans"
+    "plans_other": "{{count, number}} plans",
+    "goals_one": "{{count, number}} goal",
+    "goals_other": "{{count, number}} goals"
+  },
+  "goalUpload": {
+    "title": "Optimization goals",
+    "active": "Active goals in priority order",
+    "replaced": "Replaced goals",
+    "removed": "Removed goals",
+    "archived": "Archived goals",
+    "unsupported": "Saved goals this version can’t use"
   },
   "DatabaseCard": {
     "title": "Databases",

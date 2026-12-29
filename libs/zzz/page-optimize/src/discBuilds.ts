@@ -1,0 +1,108 @@
+import { objKeyMap } from '@zenless-companion/common/util'
+import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import type {
+  ICachedDisc,
+  OptimizationGoal,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import {
+  combinableDiscs,
+  createGoalDiscScorer,
+  findGoalUpgrades,
+  forEachRoll,
+  type GoalUpgrade,
+  getUpgradeDiscs,
+  isMaxLevel,
+  remainingRolls,
+  type SolvedBuild,
+  type UpgradeSetup,
+} from '@zenless-companion/zzz/solver'
+import { prepareGoalSearch, withGoalSolver } from './ownedBuilds'
+
+export type DiscBuild = { build: SolvedBuild; upgrade: GoalUpgrade }
+
+// A single swap can lose a set bonus. Reserve room for that case, and
+// compare upper bounds so missing substat odds don't disqualify a copy.
+function shortlist(fixed: GoalUpgrade[]) {
+  const best = (u: GoalUpgrade) => (u.kind === 'exact' ? u.value : u.best)
+  const ranked = [...fixed].sort((a, b) => best(b) - best(a))
+  const broken = ranked.find((u) => u.blocked === 'sets')
+  if (broken) ranked.unshift(broken)
+  return [...new Set(ranked)].slice(0, 4)
+}
+
+export async function findDiscBuilds(
+  db: ZzzDatabase,
+  goal: OptimizationGoal,
+  signal: AbortSignal
+) {
+  const prepared = await prepareGoalSearch(db, goal, signal)
+  if (!prepared) return
+  const { agent, filters } = goal
+  const { target, keepsGear, args, value } = prepared
+  const character = db.chars.get(agent)!
+  const setup: UpgradeSetup = {
+    characterKey: agent,
+    calc: args.calc,
+    target: args.target,
+    equipped: objKeyMap(allDiscSlotKeys, (slot) =>
+      db.discs.get(character.equippedDiscs[slot])
+    ),
+    wengine: db.wengines.get(character.equippedWengine),
+  }
+  const discs = getUpgradeDiscs(
+    agent,
+    keepsGear,
+    filters,
+    db.discs.values
+  ).filter((disc) => !isMaxLevel(disc))
+  const fixed: GoalUpgrade[] = []
+  for await (const batch of findGoalUpgrades(setup, discs, goal, signal))
+    fixed.push(...batch)
+  signal.throwIfAborted()
+  const companions: DiscBuild[] = []
+  const tested: string[] = []
+  const eligible = combinableDiscs(args, discs)
+  const candidates = shortlist(
+    fixed.filter(({ disc }) => eligible.has(disc.id))
+  )
+  const partial = await withGoalSolver(prepared, signal, async (search) => {
+    for (const { disc } of candidates) {
+      signal.throwIfAborted()
+      const slot = disc.slotKey
+      // The worker needs distinct IDs to compare different rolls of this
+      // one physical copy. No other disc can compete for its slot.
+      const variants: ICachedDisc[] = []
+      forEachRoll(disc, remainingRolls(disc), (finished) => {
+        variants.push({
+          ...disc,
+          ...finished,
+          id: `trial:${disc.id}:${variants.length}`,
+        })
+      })
+      const result = await search({ slot, discs: variants })
+      signal.throwIfAborted()
+      if (result.partial) return true
+      const best = result.builds[0]
+      tested.push(disc.id)
+      if (!best) continue
+      const build = { ...best, discIds: { ...best.discIds, [slot]: disc.id } }
+      const score = createGoalDiscScorer(
+        {
+          ...setup,
+          equipped: objKeyMap(allDiscSlotKeys, (key) =>
+            key === slot
+              ? setup.equipped[key]
+              : args.discsBySlot[key].find((d) => d.id === build.discIds[key])
+          ),
+          wengine: args.wengines.find((w) => w.id === build.wengineId),
+        },
+        goal,
+        value
+      )
+      companions.push({ build, upgrade: score(disc) })
+    }
+    return false
+  })
+  return { target, fixed, companions, tested, partial }
+}

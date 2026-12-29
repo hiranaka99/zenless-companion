@@ -1,7 +1,12 @@
-import { allDiscSlotKeys, isWengineKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSlotKeys,
+  type DiscSlotKey,
+  isWengineKey,
+} from '@zenless-companion/zzz/consts'
 import {
   getMainCharacterKey,
   getSecondStat,
+  type ICachedDisc,
   type OptimizationGoal,
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
@@ -14,6 +19,7 @@ import {
   targetFrames,
 } from '@zenless-companion/zzz/formula-ui'
 import {
+  type BuildSolverArgs,
   createBuildSolver,
   getEligibleEquipment,
   type LimitCheck,
@@ -22,20 +28,21 @@ import {
 
 export type OwnedBuilds = {
   builds: SolvedBuild[]
+  partial?: true
   limits?: LimitCheck[]
   /** No gap can be measured without a legal build. */
   gap?: number
 }
 
 /** A read-only Search of the saved fight. An unavailable target returns undefined. */
-export async function findOwnedBuilds(
+export async function prepareGoalSearch(
   db: ZzzDatabase,
-  { agent, team, minimum, filters }: OptimizationGoal,
-  signal: AbortSignal
-): Promise<OwnedBuilds | undefined> {
+  { agent, team, filters }: OptimizationGoal,
+  signal: AbortSignal,
+  setup = readAgentSetup(db, getMainCharacterKey(team), team)
+) {
   signal.throwIfAborted()
   const owner = getMainCharacterKey(team)
-  const setup = readAgentSetup(db, owner, team)
   if (
     !setup?.squad.members.includes(agent) ||
     setup.teammates.length + 1 !== setup.squad.members.length ||
@@ -58,6 +65,7 @@ export async function findOwnedBuilds(
   signal.throwIfAborted()
   const { calc, target, value } = calculateSetup(setup)
   if (
+    value === undefined ||
     !Number.isFinite(value) ||
     target.recommended ||
     target.hits.length !== setup.savedHits.length ||
@@ -74,71 +82,128 @@ export async function findOwnedBuilds(
     : eligible
   const frames = targetFrames(target, wengines, agent)
   if (!frames || frames.length !== target.hits.length) return
-  if (
-    !wengines.length ||
-    allDiscSlotKeys.some((slot) => !discsBySlot[slot].length)
-  )
-    return { builds: [] }
+  const args: BuildSolverArgs = {
+    characterKey: agent,
+    calc,
+    target: frames,
+    secondStat: owner !== agent ? getSecondStat(filters) : undefined,
+    statFilters: filters.statFilters,
+    setFilter2: filters.setFilter2,
+    setFilter4: filters.setFilter4,
+    allowRainbow: filters.allowRainbow,
+    wengines,
+    discsBySlot,
+    numWorkers: 1,
+    numOfBuilds: filters.maxBuildsToShow,
+  }
+  return { setup, target, value, keepsGear, args }
+}
 
+export type GoalSearch = NonNullable<
+  Awaited<ReturnType<typeof prepareGoalSearch>>
+>
+
+type DiscTrial = {
+  slot: DiscSlotKey
+  /** Eligible finished variants for this slot, each with a unique ID. */
+  discs: ICachedDisc[]
+  numOfBuilds?: number
+}
+
+/** Reuse the worker across a series of searches, including trials that
+ * replace one slot with a list of finished discs. */
+export async function withGoalSolver<T>(
+  { setup, args }: GoalSearch,
+  signal: AbortSignal,
+  work: (search: (trial?: DiscTrial) => Promise<OwnedBuilds>) => Promise<T>
+) {
+  signal.throwIfAborted()
   const solver = createBuildSolver()
   signal.addEventListener('abort', solver.cancel)
   try {
-    const args = {
-      characterKey: agent,
-      calc,
-      target: frames,
-      secondStat: owner !== agent ? getSecondStat(filters) : undefined,
-      statFilters: filters.statFilters,
-      setFilter2: filters.setFilter2,
-      setFilter4: filters.setFilter4,
-      allowRainbow: filters.allowRainbow,
-      wengines,
-      discsBySlot,
-      numWorkers: 1,
-      numOfBuilds: filters.maxBuildsToShow,
-    }
-    const found = await solver.findBuilds(args, () => {})
-    signal.throwIfAborted()
-    if (!found.length && filters.statFilters.some((limit) => !limit.disabled)) {
-      const limits = await solver.checkLimits(args)
+    return await work(async (trial) => {
       signal.throwIfAborted()
-      return { builds: [], limits }
-    }
-    // Sum in the same order as equipped progress, even at exact equality.
-    const builds: SolvedBuild[] = []
-    for (const build of found) {
-      const wear = (member: SquadMember) =>
-        member.character.key !== agent
-          ? member
-          : {
-              ...member,
-              wengine: wengines.find((w) => w.id === build.wengineId),
-              discs: allDiscSlotKeys.map(
-                (slot) =>
-                  discsBySlot[slot].find((d) => d.id === build.discIds[slot])!
-              ),
-            }
-      const trial: AgentSetup = {
-        ...setup,
-        agent: wear(setup.agent),
-        teammates: setup.teammates.map(wear),
-      }
-      const result = calculateSetup(trial)
+      const request = trial
+        ? {
+            ...args,
+            discsBySlot: { ...args.discsBySlot, [trial.slot]: trial.discs },
+            numOfBuilds: trial.numOfBuilds ?? 1,
+          }
+        : args
+      const {
+        characterKey: agent,
+        discsBySlot,
+        wengines,
+        statFilters,
+      } = request
       if (
-        result.value !== undefined &&
-        Number.isFinite(result.value) &&
-        !result.target.recommended &&
-        result.target.hits.length === setup.savedHits.length &&
-        result.target.hits.every((hit) => hit.available)
+        !wengines.length ||
+        allDiscSlotKeys.some((slot) => !discsBySlot[slot].length)
       )
-        builds.push({ ...build, value: result.value })
-    }
-    return {
-      builds,
-      gap: builds.length ? Math.max(0, minimum - builds[0].value) : undefined,
-    }
+        return { builds: [] }
+      let remaining = 0
+      const found = await solver.findBuilds(request, (progress) => {
+        remaining = progress.remaining
+      })
+      signal.throwIfAborted()
+      // An early return cannot establish the best build or rule out a swap.
+      if (remaining > 0) return { builds: [], partial: true }
+      if (
+        !trial &&
+        !found.length &&
+        statFilters.some((limit) => !limit.disabled)
+      ) {
+        const limits = await solver.checkLimits(request)
+        signal.throwIfAborted()
+        return { builds: [], limits }
+      }
+      // Sum in the same order as equipped progress, even at exact equality.
+      const builds: SolvedBuild[] = []
+      for (const build of found) {
+        const wear = (member: SquadMember) =>
+          member.character.key !== agent
+            ? member
+            : {
+                ...member,
+                wengine: wengines.find((w) => w.id === build.wengineId),
+                discs: allDiscSlotKeys.map(
+                  (slot) =>
+                    discsBySlot[slot].find((d) => d.id === build.discIds[slot])!
+                ),
+              }
+        const buildSetup: AgentSetup = {
+          ...setup,
+          agent: wear(setup.agent),
+          teammates: setup.teammates.map(wear),
+        }
+        const result = calculateSetup(buildSetup)
+        if (
+          result.value !== undefined &&
+          Number.isFinite(result.value) &&
+          !result.target.recommended &&
+          result.target.hits.length === setup.savedHits.length &&
+          result.target.hits.every((hit) => hit.available)
+        )
+          builds.push({ ...build, value: result.value })
+      }
+      return { builds }
+    })
   } finally {
     signal.removeEventListener('abort', solver.cancel)
     solver.cancel()
   }
+}
+
+export async function findOwnedBuilds(
+  db: ZzzDatabase,
+  goal: OptimizationGoal,
+  signal: AbortSignal
+): Promise<OwnedBuilds | undefined> {
+  const prepared = await prepareGoalSearch(db, goal, signal)
+  if (!prepared) return
+  const result = await withGoalSolver(prepared, signal, (search) => search())
+  const best = result.builds[0]
+  return best
+    ? { ...result, gap: Math.max(0, goal.minimum - best.value) }
+    : result
 }

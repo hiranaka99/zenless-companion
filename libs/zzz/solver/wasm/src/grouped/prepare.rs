@@ -4,7 +4,7 @@ use crate::{
     bounds::{Range, SlotRanges},
     dominance::Dominance,
     engines::Choice,
-    product::Product,
+    product::Products,
 };
 use std::{collections::HashMap, sync::Arc};
 
@@ -162,17 +162,25 @@ impl Prepared {
                 group.upper = group.upper.min(choice.upper);
             }
             let product = products.entry(group.graph).or_insert_with(|| {
-                if !matches!(graph.nodes[graph.roots[0]], Node::Prod(_)) {
-                    return None;
-                }
                 let mut values = vec![Range::UNKNOWN; graph.nodes.len()];
                 graph.bounds(&global, &mut values, &Default::default());
-                Product::new(graph, &global, &values)
+                // Only the ranking root has a local re-projection allowance.
+                // Check ordinary groups' other products in the worker.
+                let minima = if tables.shared {
+                    &search.minimum[..]
+                } else {
+                    &search.minimum[..1]
+                };
+                Products::new(graph, &global, &values, minima)
             });
-            if let Some(product) = product {
+            if !product.is_empty() {
                 let ids = group.lists.map(|i| buckets[i.0].as_ref().unwrap().list);
                 let items = ids.map(|i| tables[i].as_slice());
-                group.upper = group.upper.min(product.upper(search, &items, Some(&ids)));
+                let Some(bound) = product.upper(search, &items, Some(&ids)) else {
+                    group.count = 0;
+                    continue;
+                };
+                group.upper = group.upper.min(bound);
             }
             if tables.shared && group.upper < cutoff {
                 group.count = 0;

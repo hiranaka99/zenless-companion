@@ -3,9 +3,10 @@ use crate::{
     bounds::{Range, SlotRanges},
     budget::Budgets,
     grouped::Different,
+    product::{Prefix, Products},
 };
 
-pub(crate) const PREFIX_THRESHOLD: u64 = 64;
+pub(crate) const PREFIX_THRESHOLD: u64 = 4;
 
 /// Resumable depth-first traversal of one product. Traversal order is
 /// independent of the order in which the graph sums its stat columns.
@@ -17,6 +18,7 @@ pub(crate) struct Cursor {
     partners: Vec<u64>,
     pair_depths: [usize; 2],
     steps: Vec<usize>,
+    products: Option<Products<Prefix>>,
     check_bounds: bool,
     ranges: SlotRanges,
     original: SlotRanges,
@@ -82,6 +84,10 @@ impl Cursor {
             }
             steps.reverse();
         }
+        let products = check_bounds.then(|| {
+            Products::new(&search.graph, &ranges, values, &search.minimum)
+                .prefixes(search, &work, &order)
+        });
         let positions = vec![0; order.len()];
         let ids = positions.clone();
         Self {
@@ -92,6 +98,7 @@ impl Cursor {
             pair_depths,
             different,
             steps,
+            products,
             check_bounds,
             original: ranges.clone(),
             ranges,
@@ -171,7 +178,14 @@ impl Cursor {
                 self.remaining -= 1;
                 return 0;
             }
-            if count > 2 && slot.len() > 1 && self.check_bounds {
+            if count > 1
+                && let Some(products) = &mut self.products
+                && products.rejects(d, self.positions[d] - 1, cutoff, &search.minimum)
+            {
+                self.remaining -= count;
+                return count;
+            }
+            if count > 1 && slot.len() > 1 && self.check_bounds {
                 for (value, &stat) in self.ranges[i].iter_mut().zip(&search.candidates[i][id]) {
                     *value = Range::point(stat)
                 }

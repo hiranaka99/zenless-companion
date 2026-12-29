@@ -1,9 +1,16 @@
+import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc, ZzzDatabase } from '@zenless-companion/zzz/db'
-import type { SolvedBuild } from '@zenless-companion/zzz/solver'
+import {
+  createGoalDiscScorer,
+  type DiscUpgrade,
+  getEligibleEquipment,
+  type SolvedBuild,
+} from '@zenless-companion/zzz/solver'
+import { companionSetup, finishedVariants } from './discBuilds'
 import { type GoalSearch, withGoalSolver } from './ownedBuilds'
 
 export type PinnedResult =
-  | { status: 'done'; build: SolvedBuild }
+  | { status: 'done'; build: SolvedBuild; projection?: DiscUpgrade }
   | {
       status:
         | 'removed'
@@ -23,7 +30,8 @@ export async function findPinnedBuild(
   db: ZzzDatabase,
   prepared: GoalSearch,
   disc: ICachedDisc,
-  signal: AbortSignal
+  signal: AbortSignal,
+  atMaximum?: { minimum?: number }
 ): Promise<PinnedResult> {
   // Cached records are immutable. Recreating the ID with identical stats
   // still produces a new record, including between dispatch and completion.
@@ -38,7 +46,17 @@ export async function findPinnedBuild(
   if (before) return { status: before }
   const { args, setup, keepsGear } = prepared
   const { slotKey: slot, location } = disc
-  if (!args.discsBySlot[slot].includes(disc)) {
+  const level = atMaximum ? discMaxLevel[disc.rarity] : disc.level
+  const eligible = atMaximum
+    ? getEligibleEquipment(
+        args.characterKey,
+        keepsGear,
+        prepared.filters,
+        [{ ...disc, level }],
+        []
+      ).discsBySlot[slot].length > 0
+    : args.discsBySlot[slot].includes(disc)
+  if (!eligible) {
     if (
       location &&
       location !== args.characterKey &&
@@ -50,18 +68,29 @@ export async function findPinnedBuild(
     const { levelLow, levelHigh, useEquipped } = prepared.filters
     if (location && location !== args.characterKey && !useEquipped)
       return { status: 'equipped' }
-    if (disc.level < levelLow || disc.level > levelHigh)
-      return { status: 'level' }
+    if (level < levelLow || level > levelHigh) return { status: 'level' }
     return { status: 'main' }
   }
   const result = await withGoalSolver(prepared, signal, (search) =>
-    search({ slot, discs: [disc] })
+    search({ slot, discs: atMaximum ? finishedVariants(disc) : [disc] })
   )
   signal.throwIfAborted()
   const after = stale()
   if (after) return { status: after }
-  const build = result.builds[0]
-  return build
-    ? { status: 'done', build }
-    : { status: result.partial ? 'partial' : 'empty' }
+  const best = result.builds[0]
+  if (!best) return { status: result.partial ? 'partial' : 'empty' }
+  if (!atMaximum) return { status: 'done', build: best }
+  const build = { ...best, discIds: { ...best.discIds, [slot]: disc.id } }
+  const worn = db.chars.get(args.characterKey)?.equippedDiscs[slot]
+  const score = createGoalDiscScorer(
+    companionSetup(
+      prepared,
+      build,
+      disc,
+      worn ? db.discs.get(worn) : undefined
+    ),
+    { filters: prepared.filters, minimum: atMaximum.minimum },
+    prepared.value
+  )
+  return { status: 'done', build, projection: score(disc) }
 }

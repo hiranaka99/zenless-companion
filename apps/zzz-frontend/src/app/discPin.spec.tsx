@@ -170,3 +170,84 @@ it('uses a teammate’s Plan Target and minimum, and withdraws a result if the g
   expect(within(dialog).getByText(/watched setup changed/)).toBeTruthy()
   expect(within(dialog).queryByText(/With this copy/)).toBeNull()
 })
+
+it('limits automatic checks, explains the recovered set and lets a skipped twin retry after cancellation', async () => {
+  const { db } = inventory()
+  const companion = db.chars.get('Billy')!.equippedDiscs['5']
+  db.generatedBuildList.saveBuild({
+    agent: 'Billy',
+    name: 'Reserve',
+    gear: { discIds: db.chars.get('Billy')!.equippedDiscs, wengineId: '' },
+  })
+  const before = structuredClone([
+    db.discs.values,
+    db.generatedBuildList.values,
+  ])
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource(
+    'en',
+    'disc',
+    'combinations.now',
+    'With other gear {{value}}'
+  )
+  renderPage(db, {
+    route: '/discs?view=review',
+    element: <PageDiscs />,
+    translations,
+  })
+  const limit = await screen.findByRole('combobox', {
+    name: 'Automatic combination checks',
+  })
+  fireEvent.change(limit, { target: { value: '1' } })
+  await screen.findByText(/With other gear/)
+  const [first, second] = screen.getAllByRole('article')
+  expect(first.textContent).toMatch(/Lock.*Anby.*restores.*Astral Voice/i)
+  expect(first.textContent).toMatch(/Slot 5.*Billy.*Saved builds.*Reserve/)
+  expect(second.textContent).toMatch(/Combinations not checked/)
+  expect(second.textContent).not.toContain('No match')
+  const check = within(second).getByRole('button', {
+    name: 'Check combinations for Anby',
+  })
+  act(() => check.focus())
+  fireEvent.click(check)
+  fireEvent.click(
+    await within(second).findByRole('button', { name: 'Cancel check for Anby' })
+  )
+  expect(second.textContent).toContain('Search canceled')
+  expect(second.textContent).not.toContain('No match')
+  fireEvent.click(
+    within(second).getByRole('button', { name: 'Retry check for Anby' })
+  )
+  await within(second).findByText(/With other gear/)
+  expect(document.activeElement).toBe(check)
+  expect([db.discs.values, db.generatedBuildList.values]).toEqual(before)
+  act(() => db.charMeta.set('Billy', { keepGear: true }))
+  expect(screen.queryByText(/With other gear/)).toBeNull()
+  await within(first).findByText(/No complete build/)
+  expect(db.discs.get(companion)?.location).toBe('Billy')
+})
+
+it('opens the same hypothetical combination in Optimize while keeping the current-level comparison available', async () => {
+  const { db, pin } = inventory()
+  db.discs.set(pin, { level: 12 })
+  const copy = db.discReviews.copyKey(
+    db.discReviews.get().rows.find((row) => row.id === pin)!
+  )
+  renderPage(db, {
+    route: `/discs?view=review&copy=${copy}`,
+    element: <PageDiscs />,
+  })
+  const row = within(await screen.findByRole('article'))
+  await row.findByText(/Hypothetical maximum level/)
+  expect(row.getByText(/held them fixed/)).toBeTruthy()
+  expect(
+    row.getByRole('button', { name: 'Try in Optimize for Anby' })
+  ).toBeTruthy()
+  fireEvent.click(
+    row.getByRole('button', { name: 'Try maximum level in Optimize for Anby' })
+  )
+  const dialog = within(await screen.findByRole('dialog'))
+  await dialog.findByText(/Best eligible roll with this gear/)
+  expect(dialog.getByText('From Billy')).toBeTruthy()
+  expect(db.discs.get(pin)?.level).toBe(12)
+})

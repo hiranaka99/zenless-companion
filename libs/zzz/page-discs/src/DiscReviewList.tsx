@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
+import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
 import {
   discActions,
   pendingDiscActions,
@@ -89,10 +90,12 @@ export function Review({
       preview={children && isCharacterKey(preview) ? preview : undefined}
     >
       <ConnectionStatus />
-      <LockPreferences />
-      <PinProvider farming={!!children}>
-        <DiscReviewList farming={!!children} />
-      </PinProvider>
+      <CombinationProvider controls>
+        <LockPreferences />
+        <PinProvider farming={!!children}>
+          <DiscReviewList farming={!!children} />
+        </PinProvider>
+      </CombinationProvider>
       {children}
     </DiscAdviceProvider>
   )

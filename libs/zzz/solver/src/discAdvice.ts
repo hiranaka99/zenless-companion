@@ -21,10 +21,11 @@ export const balancedChance = lockPresets.balanced.chance / 100
 
 export type { DiscComparison } from './goalUpgrades'
 
-function improvement(chance: number, upgrade?: DiscUpgrade) {
+function improvement(chance: number, upgrade?: DiscUpgrade, projected = false) {
   if (!upgrade) return
   const { current, swap, eligibleBest } = upgrade
-  if (!swap.blocked && isBetter(swap.value, current)) return 'immediate'
+  if (!projected && !swap.blocked && isBetter(swap.value, current))
+    return 'immediate'
   if (eligibleBest === undefined || !isBetter(eligibleBest, current)) return
   if (upgrade.kind === 'rolled' && upgrade.chance >= chance / 100)
     return 'threshold'
@@ -43,6 +44,8 @@ export type WatchEvidence = {
   agent: CharacterKey
   trial: Omit<SubstatAdvice, 'recommended'>
   comparison?: DiscComparison
+  /** Current score only when eligible now. A projected roll is never a current score. */
+  combination?: 'incomplete' | { value?: number; projection?: DiscUpgrade }
   /** A manual keep rule is independent of the measured Swap. */
   lockReason?: 'rule'
 }
@@ -69,9 +72,26 @@ export function getDiscAdvice(
       trial,
       comparison = { status: 'unavailable' },
       lockReason: reason,
+      combination,
     }) => {
       const gain = improvement(criteria.chance, comparison.upgrade)
-      const lockReason = reason ?? (gain === 'possible' ? undefined : gain)
+      const result = combination === 'incomplete' ? undefined : combination
+      const potential = improvement(criteria.chance, result?.projection, true)
+      const better =
+        result?.value !== undefined &&
+        comparison.upgrade &&
+        isBetter(result.value, comparison.upgrade.current)
+      const lockReason =
+        reason ??
+        (gain === 'immediate'
+          ? gain
+          : better
+            ? 'rearranged'
+            : gain === 'threshold'
+              ? gain
+              : potential === 'threshold'
+                ? 'projected'
+                : undefined)
       const picks = getRecommendedDiscs(agent)
       const mains =
         slotKey === '1' || slotKey === '2' || slotKey === '3'
@@ -92,7 +112,7 @@ export function getDiscAdvice(
         useful.length > 0
       const verdict: keyof typeof priority | undefined = lockReason
         ? 'lock'
-        : gain === 'possible' || considerProfile
+        : gain === 'possible' || potential === 'possible' || considerProfile
           ? 'consider'
           : fits || otherSet
             ? 'future'
@@ -103,6 +123,7 @@ export function getDiscAdvice(
         trial.status === 'done' &&
         !substats.some(({ key, upgrades }) => upgrades && key === trial.leftOut)
       const complete =
+        combination !== 'incomplete' &&
         profileComplete &&
         comparison.status === 'done' &&
         comparison.upgrade.kind !== 'unknown'
@@ -113,7 +134,9 @@ export function getDiscAdvice(
         comparison,
         lockReason,
         belowCutoff:
-          gain === 'possible' && comparison.upgrade?.kind === 'rolled'
+          !lockReason &&
+          ((gain === 'possible' && comparison.upgrade?.kind === 'rolled') ||
+            (potential === 'possible' && result?.projection?.kind === 'rolled'))
             ? criteria.chance
             : undefined,
         useful,

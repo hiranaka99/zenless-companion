@@ -1,4 +1,22 @@
 {
+  "combinations": {
+    "limit": "Automatic combination checks",
+    "scope": "Per view, one copy and Agent per check. Prioritize broken sets. Search eligible gear for up to {{seconds}} seconds per check. You can also check a copy yourself.",
+    "check": "Check combinations for {{agent}}",
+    "cancel": "Cancel check for {{agent}}",
+    "retry": "Retry check for {{agent}}",
+    "skipped": "Combinations not checked.",
+    "running": "Checking other gear…",
+    "now": "With other gear now · {{value}}",
+    "same": "Search found the direct Swap · {{value}}",
+    "restored": "This build restores the {{set}} {{bonus}} bonus.",
+    "fixed": "Hypothetical maximum level. Search chose the other discs and W-Engine for the best eligible roll and held them fixed for the estimates.",
+    "score": "Equipped {{current}} → Best eligible roll with this gear {{value}}",
+    "maximum": "Best eligible roll with this gear · {{value}}",
+    "from": "From {{agent}}",
+    "open": "Try maximum level in Optimize for {{agent}}",
+    "hint": "This Search pins the selected copy at maximum level with its best eligible roll. The gear below shows current inventory stats. Nothing is equipped or saved."
+  },
   "pin": {
     "open": "Try in Optimize for {{agent}}",
     "title": "Optimize for {{agent}}",
@@ -163,6 +181,8 @@
     "lock": "Lock",
     "confirmed": "Already locked",
     "immediate": "This Swap improves the equipped build.",
+    "rearranged": "Changing other gear improves the equipped build with this copy.",
+    "projected": "With the other gear shown, the chance of improvement meets your cutoff.",
     "threshold": "The chance of an improvement meets your cutoff.",
     "rule": "This disc matches your keep rule.",
     "noMatch": "No match",

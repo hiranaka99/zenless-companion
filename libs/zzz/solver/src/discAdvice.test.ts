@@ -258,3 +258,26 @@ test('Custom explains near misses without assigning a probability to unknown odd
     primary: { lockReason: 'rule' },
   })
 })
+
+test('keeps untested combinations open and only locks for eligible gains on the watched Target', () => {
+  const miss = { ...piece, mainStatKey: 'hp_' as const }
+  const advice = (combination: WatchEvidence['combination']) =>
+    getDiscAdvice(miss, [{ ...watches[0], combination }])
+  expect(advice('incomplete').verdict).toBeUndefined()
+  expect(advice({ value: 2 }).primary.lockReason).toBe('rearranged')
+  const projection = {
+    ...tied.upgrade,
+    kind: 'rolled' as const,
+    swap: { value: 2 },
+    worst: 1,
+    best: 2,
+    eligibleBest: 2,
+    average: 1.5,
+    chance: 0.25,
+  }
+  // The current level may be outside the Search range.
+  expect(advice({ projection }).verdict).toBe('consider')
+  expect(
+    advice({ projection: { ...projection, chance: 0.5 } }).primary.lockReason
+  ).toBe('projected')
+})

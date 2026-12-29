@@ -1,6 +1,7 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
 import '@zenless-companion/zzz/i18n/routes'
 import {
   type DiscAdvice,
@@ -19,7 +20,9 @@ import { textLink } from './styles'
 export function DiscDecisions() {
   return (
     <DiscAdviceProvider>
-      <Summary />
+      <CombinationProvider>
+        <Summary />
+      </CombinationProvider>
     </DiscAdviceProvider>
   )
 }

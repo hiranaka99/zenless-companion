@@ -16,6 +16,7 @@ import {
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { Combination } from './Combination'
 import { TryInOptimize } from './DiscPin'
 import { GoalWatch } from './GoalWatch'
 
@@ -80,6 +81,16 @@ export function Advice({
             {t(`charNames_gen:${check.agent}`)}
             <Reason check={check} />
           </div>
+        ))}
+      {row &&
+        checks.map(({ agent, comparison }) => (
+          <Combination
+            key={agent}
+            row={row}
+            disc={disc}
+            agent={agent}
+            lostSet={comparison.upgrade?.swap.lostSet}
+          />
         ))}
       {row && (
         <div className="flex flex-wrap gap-x-4">

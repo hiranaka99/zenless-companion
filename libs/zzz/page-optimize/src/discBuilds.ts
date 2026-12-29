@@ -94,17 +94,7 @@ export async function findDiscBuilds(
     for (const { disc } of candidates) {
       signal.throwIfAborted()
       const slot = disc.slotKey
-      // The worker needs distinct IDs to compare different rolls of this
-      // one physical copy. No other disc can compete for its slot.
-      const variants: ICachedDisc[] = []
-      forEachRoll(disc, remainingRolls(disc), (finished) => {
-        variants.push({
-          ...disc,
-          ...finished,
-          id: `trial:${disc.id}:${variants.length}`,
-        })
-      })
-      const result = await search({ slot, discs: variants })
+      const result = await search({ slot, discs: finishedVariants(disc) })
       signal.throwIfAborted()
       if (result.partial) return true
       const best = result.builds[0]
@@ -112,15 +102,7 @@ export async function findDiscBuilds(
       if (!best) continue
       const build = { ...best, discIds: { ...best.discIds, [slot]: disc.id } }
       const score = createGoalDiscScorer(
-        {
-          ...setup,
-          equipped: objKeyMap(allDiscSlotKeys, (key) =>
-            key === slot
-              ? setup.equipped[key]
-              : args.discsBySlot[key].find((d) => d.id === build.discIds[key])
-          ),
-          wengine: args.wengines.find((w) => w.id === build.wengineId),
-        },
+        companionSetup(prepared, build, disc, setup.equipped[slot]),
         goal,
         value
       )
@@ -129,4 +111,37 @@ export async function findDiscBuilds(
     return false
   })
   return { target, fixed, companions, tested, partial, plannedOwned }
+}
+
+// Give each roll a distinct worker ID. Only variants of the selected copy compete.
+export function finishedVariants(disc: ICachedDisc) {
+  const variants: ICachedDisc[] = []
+  forEachRoll(disc, remainingRolls(disc), (finished) => {
+    variants.push({
+      ...disc,
+      ...finished,
+      id: `trial:${disc.id}:${variants.length}`,
+    })
+  })
+  return variants
+}
+
+/** Use the companions of the winning roll for the entire distribution. */
+export function companionSetup(
+  { args }: GoalSearch,
+  build: SolvedBuild,
+  disc: ICachedDisc,
+  equipped?: ICachedDisc
+): UpgradeSetup {
+  return {
+    characterKey: args.characterKey,
+    calc: args.calc,
+    target: args.target,
+    equipped: objKeyMap(allDiscSlotKeys, (key) =>
+      key === disc.slotKey
+        ? equipped
+        : args.discsBySlot[key].find((d) => d.id === build.discIds[key])
+    ),
+    wengine: args.wengines.find((w) => w.id === build.wengineId),
+  }
 }

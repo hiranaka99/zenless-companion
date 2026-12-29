@@ -33,6 +33,7 @@ const Comparison = lazy(() =>
 type Selection = {
   row: DiscReview
   setup: DiscAdviceSetup
+  maximum?: boolean
   trigger: HTMLButtonElement
 }
 const OpenPin = createContext<(pin: Selection) => void>(() => {})
@@ -69,7 +70,9 @@ export function PinProvider({
             <DialogTitle>
               {t('pin.title', { agent: t(`charNames_gen:${pin.setup.agent}`) })}
             </DialogTitle>
-            <DialogDescription>{t('pin.hint')}</DialogDescription>
+            <DialogDescription>
+              {t(pin.maximum ? 'combinations.hint' : 'pin.hint')}
+            </DialogDescription>
             <Suspense fallback={<p role="status">{t('pin.running')}</p>}>
               <CurrentPin {...pin} />
             </Suspense>
@@ -91,7 +94,9 @@ export function PinProvider({
 export function TryInOptimize({
   row,
   agent,
+  maximum,
 }: {
+  maximum?: boolean
   row: DiscReview
   agent: CharacterKey
 }) {
@@ -104,15 +109,17 @@ export function TryInOptimize({
       type="button"
       className="text-primary underline pointer-coarse:min-h-11"
       onClick={(event) =>
-        open({ row, setup: work.setup, trigger: event.currentTarget })
+        open({ row, maximum, setup: work.setup, trigger: event.currentTarget })
       }
     >
-      {t('pin.open', { agent: t(`charNames_gen:${agent}`) })}
+      {t(maximum ? 'combinations.open' : 'pin.open', {
+        agent: t(`charNames_gen:${agent}`),
+      })}
     </button>
   )
 }
 
-function CurrentPin({ row, setup }: Selection) {
+function CurrentPin({ row, setup, maximum }: Selection) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
@@ -123,5 +130,12 @@ function CurrentPin({ row, setup }: Selection) {
     return <p role="status">{t('pin.removed')}</p>
   if (work?.setup !== setup || !work.calculation)
     return <p role="status">{t('pin.setup')}</p>
-  return <Comparison disc={disc} setup={setup} calculation={work.calculation} />
+  return (
+    <Comparison
+      maximum={maximum}
+      disc={disc}
+      setup={setup}
+      calculation={work.calculation}
+    />
+  )
 }

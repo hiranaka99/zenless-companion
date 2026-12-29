@@ -1,0 +1,250 @@
+import {
+  useDataEntryBase,
+  useDataManagerValues,
+} from '@zenless-companion/common/database-ui'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+  discMaxLevel,
+} from '@zenless-companion/zzz/consts'
+import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  CombinationEvidence,
+  type DiscAdviceSetup,
+  useDiscAdvice,
+  useDiscComparisons,
+  useDiscWatches,
+} from '@zenless-companion/zzz/ui/disc-advice'
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react'
+import { useTranslation } from 'react-i18next'
+import { queueGoalWork } from './goalQueue'
+import type { GoalSearch } from './ownedBuilds'
+import type { PinnedResult } from './pinnedBuild'
+
+type Result =
+  | PinnedResult
+  | {
+      status:
+        | 'queued'
+        | 'paused'
+        | 'running'
+        | 'failed'
+        | 'canceled'
+        | 'unavailable'
+    }
+type Check = { result: Result; toggle: () => void }
+type Candidate = { agent: CharacterKey; disc: ICachedDisc; copy: string }
+type Cache = WeakMap<DiscAdviceSetup, GoalSearch>
+const keyOf = (disc: ICachedDisc, agent: CharacterKey) => `${agent}/${disc.id}`
+const Checks = createContext<{
+  results: Map<string, Check>
+  request: (key: string) => void
+} | null>(null)
+
+export function useCombination(
+  row: DiscReview,
+  disc: ICachedDisc,
+  agent: CharacterKey
+) {
+  const { database } = useDatabaseContext()
+  const { results, request } = useContext(Checks)!
+  return (
+    results.get(keyOf(disc, agent)) ?? {
+      result: { status: 'skipped' as const },
+      toggle: () => request(`${agent}/${database.discReviews.copyKey(row)}`),
+    }
+  )
+}
+
+const seconds = 10
+
+/** Share the shortlist between the Review filters, rows, preview and Account.
+ * Only the bounded set mounts workers, regardless of inventory size. */
+export function CombinationProvider({
+  children,
+  controls,
+}: {
+  children: ReactNode
+  controls?: boolean
+}) {
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation('disc')
+  const { agents } = useDiscWatches()
+  const advise = useDiscAdvice()
+  const { rows } = useDataEntryBase(database.discReviews)
+  const discs = useDataManagerValues(database.discs)
+  const engines = useDataManagerValues(database.wengines)
+  const cache = useMemo<Cache>(() => new WeakMap(), [database, discs, engines])
+  const [limit, setLimit] = useState(2)
+  const [selected, request] = useState<string>()
+  const [results, setResults] = useState(new Map<string, Check>())
+  const report = useCallback((key: string, check?: Check) => {
+    setResults((old) => {
+      const next = new Map(old)
+      if (check) next.set(key, check)
+      else next.delete(key)
+      return next
+    })
+  }, [])
+  const slots = new Set(discs.map((d) => d.slotKey))
+  const possible = engines.length && slots.size === allDiscSlotKeys.length
+  const candidates = new Map<string, Candidate>()
+  const broken: string[] = []
+  const others: string[] = []
+  let explicit: string | undefined
+  for (const row of rows) {
+    const disc = database.discs.get(row.id)
+    if (!disc) continue
+    for (const { agent, comparison, verdict } of advise(disc).checks) {
+      const copy = `${agent}/${database.discReviews.copyKey(row)}`
+      const key = keyOf(disc, agent)
+      const swap = comparison.upgrade?.swap
+      if (copy === selected) explicit = key
+      else if (!possible || row.decision || !swap || swap.blocked === 'main')
+        continue
+      else if (swap.lostSet || swap.blocked === 'sets') broken.push(key)
+      else if (verdict || swap.blocked) others.push(key)
+      else continue
+      candidates.set(key, { agent, disc, copy })
+    }
+  }
+  const active = [...broken, ...others].slice(0, limit)
+  if (explicit) active.unshift(explicit)
+  return (
+    <Checks.Provider value={{ results, request }}>
+      {active.map((key) => {
+        const candidate = candidates.get(key)!
+        return (
+          <Search
+            key={candidate.copy}
+            {...candidate}
+            cache={cache}
+            report={report}
+          />
+        )
+      })}
+      <CombinationEvidence.Provider
+        value={(disc, agent) => {
+          const key = keyOf(disc, agent)
+          const result = results.get(key)?.result
+          if (!result) return candidates.has(key) ? 'incomplete' : undefined
+          if (result.status === 'empty') return
+          if (result.status !== 'done') return 'incomplete'
+          const { projection, build } = result
+          return { value: projection ? undefined : build.value, projection }
+        }}
+      >
+        {controls && !!rows.length && !!agents.length && (
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <label className="flex items-center gap-2">
+              {t('combinations.limit')}
+              <select
+                className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
+                value={limit}
+                onChange={(event) => setLimit(Number(event.target.value))}
+              >
+                {[0, 1, 2, 4, 8].map((n) => (
+                  <option value={n} key={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-muted-foreground">
+              {t('combinations.scope', { seconds })}
+            </p>
+          </div>
+        )}
+        {children}
+      </CombinationEvidence.Provider>
+    </Checks.Provider>
+  )
+}
+
+function Search({
+  agent,
+  disc,
+  cache,
+  report,
+}: Candidate & {
+  cache: Cache
+  report: (key: string, check?: Check) => void
+}) {
+  const { database } = useDatabaseContext()
+  const work = useDiscComparisons(agent)
+  const setup = work?.setup
+  const calculation = work?.calculation
+  const [attempt, setAttempt] = useState<number | null>(0)
+  useLayoutEffect(() => {
+    if (!setup || !calculation) return
+    const key = keyOf(disc, agent)
+    function publish(result: Result) {
+      const busy = ['running', 'queued', 'paused'].includes(result.status)
+      report(key, {
+        result,
+        toggle: () => setAttempt(busy ? null : (attempt ?? 0) + 1),
+      })
+    }
+    if (attempt === null) {
+      publish({ status: 'canceled' })
+      return () => report(key)
+    }
+    const remove = queueGoalWork({
+      wait: (status) => publish({ status }),
+      async run(signal) {
+        publish({ status: 'running' })
+        const timer = AbortSignal.timeout(seconds * 1000)
+        const bounded = AbortSignal.any([signal, timer])
+        try {
+          const [{ prepareDiscSearch }, { findPinnedBuild }] =
+            await Promise.all([
+              import('./ownedBuilds.js'),
+              import('./pinnedBuild.js'),
+            ])
+          bounded.throwIfAborted()
+          const prepared =
+            cache.get(setup) ??
+            prepareDiscSearch(
+              setup,
+              calculation,
+              database.discs.values,
+              database.wengines.values
+            )
+          if (!prepared) return publish({ status: 'unavailable' })
+          cache.set(setup, prepared)
+          const maximum = discMaxLevel[disc.rarity]
+          const project =
+            disc.level < maximum &&
+            maximum <= setup.filters.levelHigh &&
+            maximum >= setup.filters.levelLow
+          const result = await findPinnedBuild(
+            database,
+            prepared,
+            disc,
+            bounded,
+            project ? { minimum: setup.minimum } : undefined
+          )
+          bounded.throwIfAborted()
+          publish(result)
+        } catch {
+          if (!signal.aborted)
+            publish({ status: timer.aborted ? 'partial' : 'failed' })
+        }
+      },
+    })
+    return () => {
+      remove()
+      report(key)
+    }
+  }, [database, agent, setup, calculation, disc, cache, report, attempt])
+  return null
+}

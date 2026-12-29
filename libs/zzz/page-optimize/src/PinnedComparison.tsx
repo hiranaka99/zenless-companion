@@ -22,6 +22,7 @@ import { findPinnedBuild, type PinnedResult } from './pinnedBuild'
 registerEnglish({ page_optimize })
 
 type Props = {
+  maximum?: boolean
   disc: ICachedDisc
   setup: DiscAdviceSetup
   calculation: AgentCalculation
@@ -39,7 +40,7 @@ type State =
         | 'canceled'
     }
 
-export function PinnedComparison({ disc, setup, calculation }: Props) {
+export function PinnedComparison({ disc, setup, calculation, maximum }: Props) {
   const { database } = useDatabaseContext()
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const discs = useDataManagerValues(database.discs)
@@ -55,14 +56,20 @@ export function PinnedComparison({ disc, setup, calculation }: Props) {
         try {
           const prepared = prepareDiscSearch(setup, calculation, discs, engines)
           if (!prepared) return setState({ status: 'unavailable' })
-          const result = await findPinnedBuild(database, prepared, disc, signal)
+          const result = await findPinnedBuild(
+            database,
+            prepared,
+            disc,
+            signal,
+            maximum ? { minimum: setup.minimum } : undefined
+          )
           if (!signal.aborted) setState(result)
         } catch {
           if (!signal.aborted) setState({ status: 'failed' })
         }
       },
     })
-  }, [database, setup, calculation, disc, discs, engines, attempt])
+  }, [database, setup, calculation, disc, discs, engines, attempt, maximum])
   const running =
     state.status === 'running' ||
     state.status === 'queued' ||
@@ -100,7 +107,7 @@ export function PinnedComparison({ disc, setup, calculation }: Props) {
       {state.status === 'done' ? (
         <>
           <p role="status">
-            {t('pin.score', {
+            {t(maximum ? 'combinations.score' : 'pin.score', {
               current: format(value),
               value: format(state.build.value),
             })}

@@ -14,6 +14,7 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { findDiscBuilds } from './discBuilds'
+import { findPinnedBuild, prepareGoalSearch } from './goalSearch'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -248,4 +249,36 @@ it('also reconsiders losing a worn set when rainbow rules make that single swap 
     })
   const result = await run()
   expect(result?.tested).toContain(candidate)
+})
+
+it('recovers the required set for one projected copy and excludes protected companions', async () => {
+  const { db, goal, candidate, scores } = await inventory()
+  const disc = db.discs.get(candidate)!
+  const signal = new AbortController().signal
+  async function check() {
+    const prepared = (await prepareGoalSearch(db, goal, signal))!
+    return findPinnedBuild(db, prepared, disc, signal, {
+      minimum: goal.minimum,
+    })
+  }
+  expect(await check()).toMatchObject({
+    status: 'done',
+    build: { discIds: { 1: candidate, 5: scores[1].id } },
+    projection: { kind: 'rolled', goalChance: 0.25, disc: { id: candidate } },
+  })
+  db.chars.getOrCreate('Billy')
+  db.charMeta.set('Billy', { keepGear: true })
+  db.discs.set(scores[1].id, { location: 'Billy' })
+  expect(await check()).toMatchObject({
+    status: 'done',
+    build: { discIds: { 1: candidate, 5: scores[0].id } },
+    projection: { goalChance: 0 },
+  })
+  goal.filters.statFilters.push({
+    tag: { q: 'atk', qt: 'initial' },
+    value: 1,
+    isMax: true,
+    disabled: false,
+  })
+  expect(await check()).toEqual({ status: 'empty' })
 })

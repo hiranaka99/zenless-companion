@@ -14,6 +14,7 @@ import {
   type DiscComparison,
   getDiscAdvice,
   type SubstatAdvice,
+  type WatchEvidence,
 } from '@zenless-companion/zzz/solver/disc-advice'
 import {
   createContext,
@@ -40,6 +41,13 @@ const Trial = lazy(() =>
   import('./Trial.js').then(({ Trial }) => ({ default: Trial }))
 )
 
+type Combination = (
+  disc: ICachedDisc,
+  agent: CharacterKey
+) => WatchEvidence['combination']
+export const CombinationEvidence = createContext<Combination | undefined>(
+  undefined
+)
 type Results = Partial<Record<CharacterKey, AgentComparisons>>
 type Trials = Partial<Record<CharacterKey, SubstatAdvice>>
 const AdviceContext = createContext<{
@@ -47,7 +55,11 @@ const AdviceContext = createContext<{
   missing: ReadonlyMap<CharacterKey, CharacterKey>
   comparisons: Results
   trials: Trials
-  advise: (disc: ICachedDisc, preference?: LockStrictness) => DiscAdvice
+  advise: (
+    disc: ICachedDisc,
+    preference?: LockStrictness,
+    combination?: Combination
+  ) => DiscAdvice
 } | null>(null)
 const working: SubstatAdvice = {
   status: 'working',
@@ -137,11 +149,16 @@ export function DiscAdviceProvider({
       }
     )
   }
-  const advise = (disc: ICachedDisc, preference = strictness) =>
+  const advise = (
+    disc: ICachedDisc,
+    preference = strictness,
+    combination?: Combination
+  ) =>
     getDiscAdvice(
       disc,
       watched.map((agent) => ({
         comparison: comparison(agent, disc.id),
+        combination: combination?.(disc, agent),
         agent,
         trial: trials[agent] ?? noDiscs,
       })),
@@ -186,7 +203,10 @@ export function useDiscTrials(agent: CharacterKey) {
 
 /** Use once under DiscAdviceProvider for a list, including compact summaries. */
 export function useDiscAdvice() {
-  return useAdviceContext().advise
+  const { advise } = useAdviceContext()
+  const combination = useContext(CombinationEvidence)
+  return (disc: ICachedDisc, preference?: LockStrictness) =>
+    advise(disc, preference, combination)
 }
 
 export function useDiscComparisons(agent: CharacterKey) {

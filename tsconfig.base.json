@@ -187,6 +187,9 @@
       "@zenless-companion/zzz/page-optimize/target-picker": [
         "./libs/zzz/page-optimize/src/targetPicker.ts"
       ],
+      "@zenless-companion/zzz/page-optimize/combinations": [
+        "./libs/zzz/page-optimize/src/Combinations.tsx"
+      ],
       "@zenless-companion/zzz/page-optimize/goal-search": [
         "./libs/zzz/page-optimize/src/goalSearch.ts"
       ],

@@ -1,12 +1,23 @@
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
-import { allDiscSlotKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSlotKeys,
+  type DiscSetKey,
+  statKeyTextMap,
+} from '@zenless-companion/zzz/consts'
 import type { BuildEquipPlan, BuildGear } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
+  useDiscSets,
   useDiscs,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
+import {
+  discMainValue,
+  discStatName,
+  discSubstats,
+} from '@zenless-companion/zzz/ui/disc'
+import { wengineStatValues } from '@zenless-companion/zzz/ui/wengine'
 import { cn } from 'cn'
 import { Trans, useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
@@ -60,17 +71,24 @@ const emptyStyle = 'border border-input border-dashed'
 /** The gear as large art. With a plan, it says what changes and from where. */
 export function GearArt({
   plan,
+  detailed = false,
   ...pieces
 }: BuildPieces & {
   /** Missing for the equipped gear itself. */
   plan?: BuildEquipPlan
+  detailed?: boolean
 }) {
   const { t } = useTranslation(pieceNamespaces)
   const { discs, wengine } = pieces
   return (
     <ul
-      aria-label={t('results.gear')}
-      className="grid grid-cols-4 gap-x-2 gap-y-4 @3xl/builds:grid-cols-7 @3xl/builds:gap-x-3"
+      aria-label={t(detailed ? 'results.selectedGear' : 'results.gear')}
+      className={cn(
+        'grid gap-2',
+        detailed
+          ? 'grid-cols-2 @xl/builds:grid-cols-3 @5xl/builds:grid-cols-7'
+          : 'grid-cols-4 gap-y-4 @3xl/builds:grid-cols-7 @3xl/builds:gap-x-3'
+      )}
     >
       {usePieces(pieces).map(({ slot, name }) => {
         const item = slot === 'wengine' ? wengine : discs[slot]
@@ -85,7 +103,13 @@ export function GearArt({
         return (
           <li
             key={slot}
-            className="min-w-0 text-[0.8125rem] [overflow-wrap:anywhere] @3xl/builds:text-sm"
+            className={cn(
+              'min-w-0 text-[0.8125rem] [overflow-wrap:anywhere] @3xl/builds:text-sm',
+              detailed && 'relative rounded-lg border bg-card p-2.5',
+              detailed &&
+                slot === 'wengine' &&
+                'col-span-full @5xl/builds:col-span-1 @max-5xl/builds:flex @max-5xl/builds:items-center @max-5xl/builds:gap-3'
+            )}
           >
             {src ? (
               <img
@@ -93,6 +117,8 @@ export function GearArt({
                 alt={name}
                 className={cn(
                   'mb-2 aspect-square w-full max-w-26 object-contain',
+                  detailed && 'max-w-14',
+                  detailed && slot === 'wengine' && '@max-5xl/builds:mb-0',
                   plan && !swap && 'opacity-50'
                 )}
               />
@@ -102,30 +128,49 @@ export function GearArt({
                 aria-label={name}
                 className={cn(
                   emptyStyle,
-                  'mb-2 aspect-square w-full max-w-26 rounded-lg'
+                  'mb-2 aspect-square w-full max-w-26 rounded-lg',
+                  detailed && 'max-w-14'
                 )}
               />
             )}
-            <p className={cn('font-semibold', swap && 'text-primary')}>
-              {slot === 'wengine'
-                ? t('wengine')
-                : discs[slot]
-                  ? `${slot} · ${shortStat(discs[slot].mainStatKey)}`
-                  : t('discSlot', { slot })}
-            </p>
-            <p className={cn(!swap && 'text-muted-foreground')}>
-              {!item
-                ? t('results.pieceEmpty')
-                : !plan
-                  ? t('searchSettings.level', { range: item.level })
-                  : !swap
-                    ? t('results.pieceSame')
-                    : from
-                      ? t('results.pieceFrom', {
-                          agent: t(`charNames_gen:${from}`),
-                        })
-                      : t('results.pieceUnequipped')}
-            </p>
+            {detailed && plan && item && (
+              <span className="absolute top-3 right-2 text-muted-foreground">
+                {t('searchSettings.level', { range: item.level })}
+              </span>
+            )}
+            <div
+              className={cn(
+                detailed && slot === 'wengine' && '@max-5xl/builds:pr-12'
+              )}
+            >
+              <p className={cn('font-semibold', swap && 'text-primary')}>
+                {slot === 'wengine'
+                  ? detailed && wengine
+                    ? name
+                    : t('wengine')
+                  : discs[slot] && !detailed
+                    ? `${slot} · ${shortStat(discs[slot].mainStatKey)}`
+                    : t('discSlot', { slot })}
+              </p>
+              <p className={cn(!swap && 'text-muted-foreground')}>
+                {!item
+                  ? t('results.pieceEmpty')
+                  : !plan
+                    ? t('searchSettings.level', { range: item.level })
+                    : !swap
+                      ? t('results.pieceSame')
+                      : from
+                        ? t('results.pieceFrom', {
+                            agent: t(`charNames_gen:${from}`),
+                          })
+                        : t('results.pieceUnequipped')}
+              </p>
+            </div>
+            {detailed &&
+              item &&
+              (slot === 'wengine'
+                ? wengine && <EngineValues wengine={wengine} />
+                : discs[slot] && <DiscValues disc={discs[slot]} />)}
           </li>
         )
       })}
@@ -133,66 +178,141 @@ export function GearArt({
   )
 }
 
-/** A line of gear, optionally limited to the slots that differ from a baseline. */
-export function GearCircles({
-  changes,
-  ...pieces
-}: BuildPieces & {
-  changes?: { build: BuildGear; base: BuildGear }
+function EngineValues({
+  wengine,
+}: {
+  wengine: NonNullable<BuildPieces['wengine']>
 }) {
-  const { t } = useTranslation('page_optimize')
-  const { discs, wengine } = pieces
-  const shown = usePieces(pieces).filter(({ slot }) => {
-    if (!changes) return true
-    const { build, base } = changes
-    return slot === 'wengine'
-      ? build.wengineId !== base.wengineId
-      : build.discIds[slot] !== base.discIds[slot]
-  })
-  if (!shown.length) return <p>{t('unchangedSlots')}</p>
+  const { t } = useTranslation('ui')
+  const { mainKey, mainValue, subKey, subValue } = wengineStatValues(wengine)
+  return (
+    <div className="mt-2 hidden space-y-0.5 border-t pt-2 @5xl/builds:block">
+      <dl className="space-y-0.5">
+        <GearValue name={statKeyTextMap[mainKey]} value={mainValue} />
+        <GearValue name={statKeyTextMap[subKey]} value={subValue} />
+      </dl>
+      <p className="text-muted-foreground">
+        {t('phase', { value: wengine.phase })}
+      </p>
+    </div>
+  )
+}
+
+function DiscValues({
+  disc,
+}: {
+  disc: NonNullable<BuildPieces['discs']['1']>
+}) {
+  return (
+    <dl className="mt-2 space-y-0.5 border-t pt-2">
+      <GearValue
+        name={shortStat(disc.mainStatKey)}
+        value={discMainValue(disc)}
+      />
+      {discSubstats(disc).map(({ key, value }) => (
+        <GearValue key={key} name={discStatName(key)} value={value} />
+      ))}
+    </dl>
+  )
+}
+
+function GearValue({
+  name,
+  value,
+}: {
+  name: string | undefined
+  value: string
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-1 first:font-medium">
+      <dt className="min-w-0 text-muted-foreground" title={name}>
+        {name}
+      </dt>
+      <dd className="shrink-0">{value}</dd>
+    </div>
+  )
+}
+
+/** Show each completed set once, even when the discs occupy different slots. */
+export function BuildSets({
+  discs,
+  reference,
+  buttonId,
+}: Pick<BuildPieces, 'discs'> & {
+  reference: BuildPieces['discs']
+  buttonId: string
+}) {
+  const { t } = useTranslation(pieceNamespaces)
+  const sets = Object.entries(useDiscSets(discs)).sort(([, a], [, b]) => b - a)
+  const base = useDiscSets(reference)
   return (
     <ul
-      aria-label={t('results.gear')}
-      className={cn('flex gap-1', changes && 'flex-wrap gap-x-3')}
+      aria-label={t('searchSettings.sets')}
+      className="hidden items-center justify-center gap-2 px-2 @md/builds:flex @4xl/builds:gap-3"
     >
-      {shown.map(({ slot, name }) => {
+      {sets.length ? (
+        sets.map(([key, pieces]) => {
+          const name = t('restrictions.set', {
+            pieces,
+            name: t(`discNames_gen:${key}`),
+          })
+          const changed = base[key] !== pieces
+          return (
+            <li key={key}>
+              {/* Keep the set tooltip above the row button and forward clicks to it. */}
+              <label
+                htmlFor={buttonId}
+                title={name}
+                className={cn(
+                  'relative z-10 flex cursor-pointer items-center gap-1 font-medium',
+                  changed && 'text-primary'
+                )}
+              >
+                <img
+                  src={discDefIcon(key)}
+                  alt={name}
+                  className="size-6 @4xl/builds:size-7"
+                />
+                <span aria-hidden>{pieces}p</span>
+                {changed && (
+                  <span className="sr-only">
+                    {t('results.changedSet', { name })}
+                  </span>
+                )}
+              </label>
+            </li>
+          )
+        })
+      ) : (
+        <li className="text-muted-foreground" title={t('results.noSets')}>
+          —
+        </li>
+      )}
+    </ul>
+  )
+}
+
+/** A saved build's W-Engine and individual discs. */
+export function GearCircles(pieces: BuildPieces) {
+  const { t } = useTranslation('page_optimize')
+  const { discs, wengine } = pieces
+  return (
+    <ul aria-label={t('results.gear')} className="flex gap-1">
+      {usePieces(pieces).map(({ slot, name }) => {
         const src =
           slot === 'wengine'
             ? wengine && wengineAsset(wengine.key, 'icon')
             : discs[slot] && discDefIcon(discs[slot].setKey)
         return (
-          <li
-            key={slot}
-            title={name}
-            className={cn(
-              'size-8.5 shrink',
-              changes && 'flex h-auto w-auto items-center gap-1 text-sm'
-            )}
-          >
-            {changes && slot !== 'wengine' && <strong>{slot}</strong>}
+          <li key={slot} title={name} className="size-8.5 shrink">
             {src ? (
-              <img
-                src={src}
-                alt={name}
-                className={cn('size-full object-contain', changes && 'size-7')}
-              />
+              <img src={src} alt={name} className="size-full object-contain" />
             ) : (
               <div
                 role="img"
                 aria-label={name}
-                className={cn(
-                  emptyStyle,
-                  'size-full rounded-full',
-                  changes && 'size-7'
-                )}
+                className={cn(emptyStyle, 'size-full rounded-full')}
               />
-            )}
-            {changes && (
-              <span className="text-muted-foreground">
-                {slot === 'wengine'
-                  ? name
-                  : discs[slot] && shortStat(discs[slot].mainStatKey)}
-              </span>
             )}
           </li>
         )

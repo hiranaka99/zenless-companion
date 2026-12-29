@@ -25,7 +25,17 @@ const reviewSchema = z.object({
 const section = z.object({ rows: z.array(reviewSchema) })
 export type DiscReview = z.infer<typeof reviewSchema>
 export type ReviewDecision = (typeof reviewDecisions)[number]
-type History = { started: boolean; rows: DiscReview[] }
+const flags = z.object({
+  lock: z.boolean().optional(),
+  trash: z.boolean().optional(),
+})
+// Only slot storage has a verified Live Import link. Never accept these
+// marks from a file, or export them with the portable review decisions.
+const historySchema = section.extend({
+  started: z.boolean(),
+  live: z.record(z.string(), flags).optional(),
+})
+type History = z.infer<typeof historySchema>
 
 // The same rolls can arrive in a different order from a different source.
 function signature(disc: ICachedDisc) {
@@ -45,11 +55,12 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     )
   }
   override validate(value: unknown) {
-    const history = section.extend({ started: z.boolean() }).safeParse(value)
+    const history = historySchema.safeParse(value)
     if (!history.success) return
     return {
       started: history.data.started,
       rows: this.restoreRows(history.data.rows),
+      live: history.data.live,
     }
   }
   private restoreRows(rows: DiscReview[], result?: ImportResult) {
@@ -86,6 +97,31 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
   baseline(rows: DiscReview[]) {
     this.replace({ started: true, rows: this.restoreRows(rows) })
   }
+  /** Last explicit game report for this linked copy, independent of local edits. */
+  liveFlags(id: string) {
+    if (this.database.liveImport.gameId(id)) return this.data.live?.[id]
+    return undefined
+  }
+  // Called on the staged inventory, including for rows where no stored
+  // boolean changed. A replay must not turn a default into a confirmation.
+  recordLiveFlags(
+    discs: ({ id: string } & z.infer<typeof flags>)[],
+    ids: Record<string, string>,
+    consumed?: (id: string) => boolean
+  ) {
+    let live = this.data.live
+    for (const disc of discs) {
+      if (consumed?.(disc.id)) continue
+      const id = ids[disc.id]
+      const old = live?.[id]
+      const lock = disc.lock ?? old?.lock
+      const trash = disc.trash ?? old?.trash
+      if (lock === old?.lock && trash === old?.trash) continue
+      if (!live || live === this.data.live) live = { ...live }
+      live[id] = { lock, trash }
+    }
+    if (live !== this.data.live) this.replace({ ...this.data, live })
+  }
   // Opening Inventory must be read-only. Track subsequent manual additions
   // in this session and persist the baseline on the next committed change.
   private watching = !!this.database.discs.size
@@ -114,6 +150,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     }
     if (rows.length)
       this.replace({
+        ...this.data,
         started: true,
         rows: [
           ...rows,
@@ -167,10 +204,17 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
     this.changes = new Map()
     const rows = new Map(this.data.rows.map((row) => [row.id, row]))
     const incoming: DiscReview[] = []
+    let live = this.data.live
+    const forget = (id: string) => {
+      if (!live?.[id]) return
+      if (live === this.data.live) live = { ...live }
+      delete live[id]
+    }
     for (const [id, before] of changes) {
       const disc = this.database.discs.get(id)
       if (!disc) {
         rows.delete(id)
+        forget(id)
         continue
       }
       const key = signature(disc)
@@ -186,6 +230,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
             (next) => next.key === s.key && next.upgrades >= s.upgrades
           )
         )
+      if (!upgraded) forget(id)
       incoming.push({
         id,
         signature: key,
@@ -193,6 +238,6 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
         lastReviewed: upgraded ? old?.lastReviewed : undefined,
       })
     }
-    this.replace({ started: true, rows: [...incoming, ...rows.values()] })
+    this.replace({ started: true, rows: [...incoming, ...rows.values()], live })
   }
 }

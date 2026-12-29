@@ -6,6 +6,7 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
+  type DiscAdvice,
   getDiscAdvice,
   type SubstatAdvice,
 } from '@zenless-companion/zzz/solver/disc-advice'
@@ -22,7 +23,10 @@ import {
 const Trial = lazy(() => import('./Trial.js'))
 
 type Trials = Partial<Record<CharacterKey, SubstatAdvice>>
-const TrialsContext = createContext<Trials>({})
+const AdviceContext = createContext<{
+  trials: Trials
+  advise: (disc:ICachedDisc) => DiscAdvice
+} | null>(null)
 const working: SubstatAdvice = {
   status: 'working',
   useful: [],
@@ -43,6 +47,8 @@ export function DiscAdviceProvider({
 }) {
   const { database } = useDatabaseContext()
   const { manual } = useDataEntryBase(database.discFarming)
+  // An explicit game mark can change without altering a copy's stats.
+  useDataEntryBase(database.discReviews)
   const roster = useDataManagerValues(database.chars)
   const [results, setResults] = useState<Trials>({})
   const report = useCallback((agent: CharacterKey, result?: SubstatAdvice) => {
@@ -57,30 +63,34 @@ export function DiscAdviceProvider({
   )
   for (const agent of agents) trials[agent] = noDiscs
   for (const { key } of equipped) trials[key] = results[key] ?? working
+  const watches = manual.map((agent) => ({
+    agent,
+    trial: trials[agent] ?? noDiscs,
+  }))
+  const advise = (disc:ICachedDisc) => getDiscAdvice(disc, watches, database.discReviews.liveFlags(disc.id)?.lock)
   return (
-    <TrialsContext.Provider value={trials}>
+    <AdviceContext.Provider value={{trials,advise}}>
       <Suspense fallback={null}>
         {equipped.map(({ key }) => (
           <Trial key={key} agent={key} report={report} />
         ))}
       </Suspense>
       {children}
-    </TrialsContext.Provider>
+    </AdviceContext.Provider>
   )
 }
 
+function useAdviceContext() {
+  const advice = useContext(AdviceContext)
+  if (!advice) throw new Error('DiscAdviceProvider is missing')
+  return advice
+}
+
 export function useDiscTrials(agent: CharacterKey) {
-  return useContext(TrialsContext)[agent] ?? noDiscs
+  return useAdviceContext().trials[agent] ?? noDiscs
 }
 
 /** Use once under DiscAdviceProvider for a list, including compact summaries. */
 export function useDiscAdvice() {
-  const { database } = useDatabaseContext()
-  const { manual } = useDataEntryBase(database.discFarming)
-  const trials = useContext(TrialsContext)
-  const watches = manual.map((agent) => ({
-    agent,
-    trial: trials[agent] ?? noDiscs,
-  }))
-  return (disc: ICachedDisc) => getDiscAdvice(disc, watches)
+  return useAdviceContext().advise
 }

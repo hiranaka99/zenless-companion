@@ -6,10 +6,15 @@ import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { isCharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type DiscReview,
+  type ICachedDisc,
   isSavedBuild,
   reviewDecisions,
 } from '@zenless-companion/zzz/db'
-import { useDatabaseContext, useDisc } from '@zenless-companion/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useDisc,
+  useLiveImportStatus,
+} from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Select,
@@ -34,6 +39,32 @@ const filters = [
   ...reviewDecisions,
 ] as const
 
+function ConnectionStatus() {
+  const status = useLiveImportStatus()
+  const { t } = useTranslation('disc')
+  function message() {
+    switch (status) {
+      case 'live':
+      case 'off':
+      case 'connecting':
+      case 'disconnected':
+      case 'reviewRequired':
+        return t(`review.connection.${status}`)
+      case 'waitingForLogin':
+      case 'waitingForInventory':
+      case 'resyncing':
+        return t('review.connection.waiting')
+      default:
+        return t('review.connection.paused')
+    }
+  }
+  return (
+    <p role="status" className="mb-2 text-sm text-muted-foreground">
+      {message()}
+    </p>
+  )
+}
+
 export function Review({
   preview,
   children,
@@ -45,6 +76,7 @@ export function Review({
     <DiscAdviceProvider
       preview={children && isCharacterKey(preview) ? preview : undefined}
     >
+      <ConnectionStatus />
       <DiscReviewList farming={!!children} />
       {children}
     </DiscAdviceProvider>
@@ -178,6 +210,7 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
                 })
               : t('review.unequipped')}
           </p>
+          <GameMarks disc={disc} />
           <Advice disc={disc} />
           {saved && (
             <p>
@@ -216,5 +249,45 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
         </div>
       </div>
     </article>
+  )
+}
+
+function GameMarks({ disc }: { disc: ICachedDisc }) {
+  const { database } = useDatabaseContext()
+  const { t } = useTranslation('disc')
+  if (!database.liveImport.gameId(disc.id)) {
+    // False may simply be a file default. Only show positive local marks.
+    if (!disc.lock && !disc.trash) return null
+    return (
+      <p className="flex flex-wrap gap-x-2">
+        {disc.lock && <span>{t('review.inventoryLock')}</span>}
+        {disc.trash && (
+          <strong className="text-destructive">
+            {t('review.inventoryDiscard')}
+          </strong>
+        )}
+      </p>
+    )
+  }
+  const flags = database.discReviews.liveFlags(disc.id)
+  return (
+    <p className="flex flex-wrap gap-x-2">
+      <span className="text-muted-foreground">{t('review.reported')} ·</span>
+      <span>
+        {flags?.lock === undefined
+          ? t('review.lockUnknown')
+          : flags.lock
+            ? t('review.locked')
+            : t('review.unlocked')}
+      </span>
+      <span aria-hidden="true">·</span>
+      {flags?.trash === undefined ? (
+        <span>{t('review.discardUnknown')}</span>
+      ) : flags.trash ? (
+        <strong className="text-destructive">{t('review.discarded')}</strong>
+      ) : (
+        <span>{t('review.clear')}</span>
+      )}
+    </p>
   )
 }

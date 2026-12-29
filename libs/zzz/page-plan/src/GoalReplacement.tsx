@@ -1,8 +1,4 @@
 import {
-  type DiscSubStatKey,
-  statKeyTextMap,
-} from '@zenless-companion/zzz/consts'
-import {
   type ICachedDisc,
   type ICachedWengine,
   isDisc,
@@ -14,10 +10,9 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
-import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
+import { DiscComparison, substatName } from './DiscComparison'
 import { useDiscLocations } from './discLocations'
 import { analysisAction } from './goalAnalysis'
 import type { ReplacementExample } from './replacement'
@@ -28,35 +23,6 @@ type Props = { goal: OptimizationGoal }
 
 export function GoalReplacement({ goal }: Props) {
   const { t } = useTranslation('page_plan')
-  const [params] = useSearchParams()
-  const linked =
-    params.get('goal') === goal.agent && params.get('gear') === 'replacement'
-  const [open, setOpen] = useState(linked)
-  const button = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (linked) {
-      setOpen(true)
-      if (!params.has('step')) button.current?.focus()
-    }
-  }, [linked, params])
-  return (
-    <div>
-      <Button
-        ref={button}
-        variant="link"
-        className="px-0 max-md:h-11"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {t(open ? 'replacement.close' : 'replacement.open')}
-      </Button>
-      {open && <Comparison goal={goal} />}
-    </div>
-  )
-}
-
-function Comparison({ goal }: Props) {
-  const { t } = useTranslation('page_plan')
   const { database } = useDatabaseContext()
   const { amount } = useGoalMetric(goal.team)
   const [params] = useSearchParams()
@@ -64,10 +30,9 @@ function Comparison({ goal }: Props) {
   if (!state) return null
   const result = state.result
   const action = analysisAction[state.status]
-  const examples = result?.examples ?? []
+  const examples = result?.examples.filter((ex) => ex.gap === 0) ?? []
   const slot = params.get('goal') === goal.agent && params.get('slot')
-  const first =
-    examples.find((ex) => !ex.gap && ex.disc.slotKey === slot) ?? examples[0]
+  const first = examples.find((ex) => ex.disc.slotKey === slot) ?? examples[0]
   const rest = examples.filter((ex) => ex !== first)
   const planned = result?.plannedBuild
   return (
@@ -76,21 +41,14 @@ function Comparison({ goal }: Props) {
         <strong role="status">
           {state.status === 'done'
             ? state.result.reason === 'examples'
-              ? first.gap
-                ? t('replacement.closest')
-                : first.peak > examples[0].peak
-                  ? t('replacement.alternative', {
-                      peak: first.peak,
-                      lowest: examples[0].peak,
-                    })
-                  : t('replacement.success', { peak: first.peak })
+              ? t(first ? 'replacement.success' : 'replacement.unreachable')
               : t(`replacement.${state.result.reason}`)
             : state.status === 'pending' || state.status === 'running'
               ? t('replacement.checking')
               : t(`ownedGear.${state.status}`)}
         </strong>
         <Button
-          variant="outline"
+          variant={state.status === 'done' ? 'ghost' : 'outline'}
           className="max-md:h-11"
           onClick={action === 'cancel' ? cancel : search}
         >
@@ -130,11 +88,14 @@ function Comparison({ goal }: Props) {
               )}
             </>
           )}
-          {(first ||
-            result.reason === 'none' ||
-            result.reason === 'limits') && (
-            <p className="text-muted-foreground">
-              {t('replacement.scope', { profiles: result.profiles })}
+          {first && (
+            <p>
+              {first.peak > examples[0].peak
+                ? t('replacement.alternative', {
+                    peak: first.peak,
+                    lowest: examples[0].peak,
+                  })
+                : t('replacement.cap', { peak: first.peak })}
             </p>
           )}
         </>
@@ -142,9 +103,6 @@ function Comparison({ goal }: Props) {
     </div>
   )
 }
-
-const substatName = (key: DiscSubStatKey) =>
-  key === 'pen' ? (statKeyTextMap[key] ?? key) : shortStat(key)
 
 function Profile({
   goal,
@@ -155,64 +113,52 @@ function Profile({
 }) {
   const { t, i18n } = useTranslation(['page_plan', 'discNames_gen'])
   const { amount } = useGoalMetric(goal.team)
-  const { disc, companions, wengine, value, gap } = example
+  const { disc, companions, wengine, value } = example
   const { slotKey: slot } = disc
   const set = t(`discNames_gen:${disc.setKey}`)
   const discLocations = useDiscLocations()
   const { version, locations, issue } = discLocations(disc.setKey)
   const character = useCharacterContext()!
+  const { database } = useDatabaseContext()
   const old = character.equippedDiscs[slot]
   return (
     <section
       aria-label={t('replacement.label', { slot })}
-      className="space-y-1 border-l-2 border-primary pl-3 my-2"
+      className="@container my-2 space-y-1 border-t pt-3"
     >
-      <h4 className="font-semibold text-heading">
-        {t('replacement.profile', {
-          slot,
-          set,
-          stat: shortStat(disc.mainStatKey),
-          level: disc.level,
-          rank: disc.rarity,
-        })}
-      </h4>
-      {!!example.useful.length && (
-        <p>
-          {t('replacement.useful', {
-            stats: getListFormat(i18n.language).format(
-              example.useful.map(substatName)
-            ),
-          })}
-        </p>
-      )}
-      <ul className="flex flex-wrap gap-x-4">
-        {disc.substats.map(({ key, upgrades }) => (
-          <li key={key}>
-            {t('replacement.rolls', {
-              stat: key && substatName(key),
-              rolls: upgrades,
+      <div className="grid items-start gap-x-6 gap-y-3 @5xl:grid-cols-[minmax(0,1fr)_minmax(19rem,31%)]">
+        <DiscComparison
+          kind="example"
+          disc={disc}
+          equipped={old ? database.discs.get(old) : undefined}
+        />
+        <div className="space-y-1">
+          <p className="font-semibold text-positive">
+            {t('replacement.meets', { value: amount(value) })}
+          </p>
+          {locations.map(({ id }) => (
+            <p key={id}>
+              {t('discLocations.verified', {
+                stage: t(`discLocations.stages.${id}`),
+                set,
+                version,
+              })}
+            </p>
+          ))}
+          {issue && <p>{t(`discLocations.${issue}`, { set, version })}</p>}
+        </div>
+      </div>
+      <Pieces discs={companions} wengine={wengine}>
+        {!!example.useful.length && (
+          <p>
+            {t('replacement.useful', {
+              stats: getListFormat(i18n.language).format(
+                example.useful.map(substatName)
+              ),
             })}
-          </li>
-        ))}
-      </ul>
-      {locations.map(({ id }) => (
-        <p key={id}>
-          {t('discLocations.verified', {
-            stage: t(`discLocations.stages.${id}`),
-            set,
-            version,
-          })}
-        </p>
-      ))}
-      {issue && <p>{t(`discLocations.${issue}`, { set, version })}</p>}
-      <p className="font-semibold">
-        {t(gap ? 'replacement.short' : 'replacement.meets', {
-          value: amount(value),
-          gap: amount(gap),
-        })}
-      </p>
-      {old && <p>{t('discBuilds.replace', { id: old })}</p>}
-      <Pieces discs={companions} wengine={wengine} />
+          </p>
+        )}
+      </Pieces>
     </section>
   )
 }
@@ -220,11 +166,14 @@ function Profile({
 function Pieces({
   discs,
   wengine,
+  children,
 }: {
+  children?: React.ReactNode
   discs: ICachedDisc[]
   wengine: ICachedWengine
 }) {
   const character = useCharacterContext()!
+  const { database } = useDatabaseContext()
   const { t } = useTranslation([
     'page_plan',
     'charNames_gen',
@@ -236,11 +185,22 @@ function Pieces({
       <summary className="w-fit cursor-pointer py-3 text-primary md:py-1">
         {t('replacement.build')}
       </summary>
+      {children}
       <ul className="space-y-1">
         {[wengine, ...discs].map((piece) => {
           const old = isDisc(piece)
             ? character.equippedDiscs[piece.slotKey]
             : character.equippedWengine
+          if (isDisc(piece) && old !== piece.id)
+            return (
+              <li key={piece.id} className="border-t py-2">
+                <DiscComparison
+                  kind="swap"
+                  disc={piece}
+                  equipped={old ? database.discs.get(old) : undefined}
+                />
+              </li>
+            )
           const title = isDisc(piece)
             ? t('discBuilds.slot', {
                 slot: piece.slotKey,
@@ -258,7 +218,7 @@ function Pieces({
             >
               {[
                 title,
-                piece.id,
+                !isDisc(piece) && piece.id,
                 old === piece.id
                   ? t('replacement.keep')
                   : piece.location

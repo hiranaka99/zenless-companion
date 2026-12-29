@@ -261,16 +261,11 @@ async function openCapture() {
   }
 }
 
-it('closes scan help on Escape and returns to the open disc editor', async () => {
+it('keeps scanning controls in the disc editor without a help dialog', async () => {
   await openEditor()
-  const help = button('How to scan screenshots')
-  await act(async () => help.focus())
-  fireEvent.click(help)
-  const dialog = screen.getByRole('dialog', { name: 'How to scan screenshots' })
-  await act(async () => {
-    fireEvent.keyDown(dialog, { key: 'Escape' })
-  })
-  expect(document.activeElement).toBe(help)
+  expect(
+    screen.queryByRole('button', { name: 'How to scan screenshots' })
+  ).toBeNull()
   expect(screen.getByRole('dialog', { name: 'Disc editor' })).toBeTruthy()
 })
 

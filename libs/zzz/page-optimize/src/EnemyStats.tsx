@@ -1,12 +1,7 @@
 import type { Document } from '@zenless-companion/game-opt/sheet-ui'
 import { DocumentDisplay } from '@zenless-companion/game-opt/sheet-ui'
 import type { EnemyStatsTag } from '@zenless-companion/zzz/db'
-import {
-  enemyStatKeys,
-  getTeamEnemy,
-  getTeamTarget,
-  type Team,
-} from '@zenless-companion/zzz/db'
+import { enemyStatKeys, getTeamEnemy } from '@zenless-companion/zzz/db'
 import {
   isResKey,
   useCharacterContext,
@@ -22,8 +17,6 @@ import { NumberField } from './NumberField'
 import { StatAttributeDropdown } from './StatDropdowns'
 import { AddStatDropdown, StatEditorRow } from './StatEditorControls'
 
-const hasSeveralHits = (team: Team) => getTeamTarget(team).hits.length > 1
-
 export function EnemyStatsSection() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
@@ -32,8 +25,6 @@ export function EnemyStatsSection() {
     characterKey,
     getTeamEnemy
   )
-
-  const several = useTeamSlice(characterKey, hasSeveralHits)
 
   function setStat(tag: EnemyStatsTag, value: number | null, index?: number) {
     database.teams.setEnemyStat(characterKey, tag, value, index)
@@ -56,11 +47,6 @@ export function EnemyStatsSection() {
       <EnemyPresetField />
       <div>
         <DocumentDisplay document={enemyDoc} />
-        {several && (
-          <p className="mt-2 text-muted-foreground text-sm">
-            {t('stunnedFirstHit')}
-          </p>
-        )}
       </div>
       <div className="grid grid-cols-2 items-end gap-3">
         <NumberField

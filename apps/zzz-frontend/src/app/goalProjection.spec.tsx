@@ -54,7 +54,7 @@ it('projects the support’s planned levels in the teammate’s saved stat and u
   db.optimizationGoals.put({ ...goalSetup(db, 'Soukaku', 'Ellen'), minimum })
   db.plans.put({ ...reference.chars.get('Soukaku')!, agent: 'Soukaku' })
   db.teams.setTargetHits('Ellen', [])
-  render(app(db, <PagePlan />, '/plan'))
+  render(app(db, <PagePlan />, '/plan?goal=Soukaku'))
   const expected = new Intl.NumberFormat('en', {
     maximumFractionDigits: 2,
   }).format(minimum)
@@ -98,7 +98,7 @@ it('matches a separately upgraded build at the exact minimum without applying an
     db.wengines.values,
     db.accountData.get(),
   ])
-  render(app(db, <PagePlan />, '/plan'))
+  render(app(db, <PagePlan />, '/plan?goal=Anby'))
   const goal = await row()
   const format = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
     .format
@@ -106,7 +106,7 @@ it('matches a separately upgraded build at the exact minimum without applying an
   expect(goal.getByText(`Equipped ${format(before.value!)} DMG`)).toBeTruthy()
   expect(goal.getByText('The plan would meet your goal.')).toBeTruthy()
   expect(goal.queryByText('Reached')).toBeNull()
-  fireEvent.click(await goal.findByText('Equipped history'))
+  fireEvent.click(await goal.findByRole('button', { name: 'Score history' }))
   const history = within(
     await goal.findByRole('list', { name: 'Equipped history' })
   )
@@ -130,7 +130,7 @@ it('allocates materials in plan order and jumps to an affordable skill even whil
   const levels = { ...db.chars.get('Anby')!, basic: 2 }
   db.plans.put({ ...levels, agent: 'Soldier0Anby', core: 0 })
   db.plans.put({ ...levels, agent: 'Anby', core: 6 })
-  render(app(db, <PagePlan />, '/plan'))
+  render(app(db, <PagePlan />, '/plan?goal=Anby'))
   const goal = await row()
   expect(await goal.findByText('Inventory unknown')).toBeTruthy()
   // Basic Shock Chips for one first skill upgrade, as in costs.test.ts
@@ -172,7 +172,7 @@ it('identifies the assumed swap, withholding the projection when the copy is mis
     agent: 'Anby',
     wengine: initialWengine('SteamOven'),
   })
-  render(app(db, <PagePlan />, '/plan'))
+  render(app(db, <PagePlan />, '/plan?goal=Anby'))
   const goal = await row()
   expect(
     await goal.findByText('No copy of Steam Oven is available for this plan.')
@@ -219,7 +219,7 @@ it('distinguishes a blocked projection from a gap smaller than the displayed pre
       ],
     },
   })
-  render(app(db, <PagePlan />, '/plan'))
+  render(app(db, <PagePlan />, '/plan?goal=Anby'))
   const goal = await row()
   await goal.findByText(/Projected/)
   expect(goal.queryByText('The plan would meet your goal.')).toBeNull()
@@ -254,7 +254,7 @@ it('separates the W-Engine swap from leveling it, then retires the projection af
     agent: 'Anby',
     wengine: initialWengine('SteamOven'),
   })
-  render(app(db, <PagePlan />, '/plan'))
+  render(app(db, <PagePlan />, '/plan?goal=Anby'))
   const goal = await row()
   await goal.findByText(/Projected/)
   const format = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })

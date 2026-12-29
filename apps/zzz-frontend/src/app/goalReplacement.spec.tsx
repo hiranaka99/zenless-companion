@@ -42,9 +42,7 @@ it('distinguishes a linked alternative from the lowest roll cap found across slo
     { timeout: 5000 }
   )
   expect(within(profile).getByText(/PEN × 6/)).toBeTruthy()
-  expect(
-    screen.getByText(/lowest successful cap across the tested slots was 3/)
-  ).toBeTruthy()
+  expect(screen.getByText(/Lowest across slots · 3/)).toBeTruthy()
 })
 
 it('shows a read-only example in Plan and withdraws it when an unequipped copy meets the minimum', async () => {
@@ -73,10 +71,8 @@ it('shows a read-only example in Plan and withdraws it when an unequipped copy m
   db.discs.set(ids[4], { location: 'Anby' })
   db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
   const before = structuredClone(db.discs.values)
-  render(app(db, <PagePlan />, '/plan'))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Check replacement discs' })
-  )
+  render(app(db, <PagePlan />, '/plan?goal=Anby'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Find new discs' }))
   const example = within(
     await screen.findByRole(
       'region',
@@ -84,11 +80,18 @@ it('shows a read-only example in Plan and withdraws it when an unequipped copy m
       { timeout: 5000 }
     )
   )
-  expect(example.getByText(/Astral Voice.*ATK%/)).toBeTruthy()
+  expect(example.getByRole('group', { name: 'Example' }).textContent).toMatch(
+    /Astral Voice.*ATK%/
+  )
   expect(example.getByText(/PEN × 3/)).toBeTruthy()
   expect(example.getByText(/Meets the minimum/)).toBeTruthy()
-  expect(example.getByText(new RegExp(ids[4]))).toBeTruthy()
-  expect(example.getByText(new RegExp(ids[5]))).toBeTruthy()
+  expect(example.getByRole('group', { name: 'Slot 4 · Equipped' })).toBeTruthy()
+  fireEvent.click(example.getByText('Gear and swaps'))
+  expect(
+    example.getByRole('group', { name: 'Slot 5 · Empty slot' }).textContent
+  ).toContain('Bloodwing Nocturne')
+  for (const id of [ids[4], ids[5]])
+    expect(document.body.textContent).not.toContain(id)
   expect(example.getByText(new RegExp(engine))).toBeTruthy()
   expect(example.queryByRole('button', { name: /equip|save/i })).toBeNull()
   expect(db.discs.values).toEqual(before)
@@ -126,13 +129,15 @@ it('withdraws a linked replacement as soon as a new upgrade plan closes the gap'
   db.discs.remove(ids[4])
   const minimum = (await calculateAgent(db, 'Anby'))!.value!
   const plan = { ...db.chars.get('Anby')!, agent: 'Anby' as const }
-  db.chars.set('Anby', { level: 20, promotion: 1, core: 0 })
+  // A new disc or the planned level should each be enough on their own.
+  db.chars.set('Anby', { level: plan.level - 1 })
   db.optimizationGoals.put({ ...hitGoalSetup(db, 'Anby', ref), minimum })
   render(app(db, <PagePlan />, '/plan?goal=Anby&gear=replacement'))
   const example = { name: 'Example disc for slot 4' }
-  await screen.findByRole('region', example, { timeout: 5000 })
+  const profile = await screen.findByRole('region', example, { timeout: 5000 })
+  expect(within(profile).getByText(/Meets the minimum/)).toBeTruthy()
   expect(document.activeElement).toBe(
-    screen.getByRole('button', { name: 'Hide replacement discs' })
+    screen.getByRole('button', { name: 'Find new discs' })
   )
   act(() => {
     db.plans.put(plan)
@@ -142,5 +147,5 @@ it('withdraws a linked replacement as soon as a new upgrade plan closes the gap'
     await screen.findByText(/Planned upgrades and owned gear meet/)
   ).toBeTruthy()
   expect(screen.queryByText('Reached')).toBeNull()
-  expect(db.chars.get('Anby')?.level).toBe(20)
+  expect(db.chars.get('Anby')?.level).toBe(plan.level - 1)
 })

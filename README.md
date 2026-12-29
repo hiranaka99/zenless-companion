@@ -4,6 +4,8 @@ Zenless Companion is a free, ad-free companion website for [Zenless Zone Zero](h
 
 Use it at **https://hiranaka99.github.io/zenless-companion/**. The site always runs the latest [release](https://github.com/hiranaka99/zenless-companion/releases).
 
+[Read the user guide](docs/user-guide.md) for account setup, build comparisons, Plan estimates and pull odds.
+
 Zenless Companion began as a fork of [frzyc/genshin-optimizer](https://github.com/frzyc/genshin-optimizer) and was called Zenless Optimizer until December 2026. It is now developed on its own. See [Credits](#credits).
 
 ## Code structure

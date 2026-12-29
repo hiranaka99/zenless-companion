@@ -62,7 +62,7 @@ export function GoalPriority({
     </Button>
   )
   return (
-    <div className="flex">
+    <div className="relative flex max-md:flex-col">
       {move('up', index - 1, ArrowUpIcon)}
       {move('down', index + 1, ArrowDownIcon)}
       <span role="status" className="sr-only" aria-live="polite">

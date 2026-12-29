@@ -7,6 +7,7 @@ import {
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
 import {
   createContext,
@@ -29,6 +30,7 @@ import {
   pieceKey,
   type Results,
 } from './combinedBuilds'
+import { discStats } from './DiscComparison'
 import { useGoalMetric } from './useGoalMetric'
 
 const Publish = createContext<Dispatch<SetStateAction<Results>> | undefined>(
@@ -96,7 +98,9 @@ function ComparisonPanel({
   ])
   const name = (piece: Equipment) =>
     isDisc(piece)
-      ? t('gearComparison.disc', {
+      ? t('gearComparison.discDetails', {
+          level: piece.level,
+          stat: shortStat(piece.mainStatKey),
           set: t(`discNames_gen:${piece.setKey}`),
           slot: piece.slotKey,
         })
@@ -128,7 +132,7 @@ function ComparisonPanel({
           <li key={pieceKey(piece)}>
             {t('gearComparison.shared', {
               piece: name(piece),
-              id: piece.id,
+              detail: isDisc(piece) ? discStats(piece).join(' · ') : piece.id,
               agents: getListFormat(i18n.language).format(
                 agents.map((agent) => t(`charNames_gen:${agent}`))
               ),
@@ -211,7 +215,9 @@ function CombinedRow({
           {plan.items.map((piece) => (
             <li key={pieceKey(piece)}>
               {name(piece)} ·{' '}
-              <span className="text-muted-foreground">{piece.id}</span>
+              <span className="text-muted-foreground">
+                {isDisc(piece) ? discStats(piece).join(' · ') : piece.id}
+              </span>
               {piece.location && (
                 <>
                   {' '}

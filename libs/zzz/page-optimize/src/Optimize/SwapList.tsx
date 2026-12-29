@@ -113,7 +113,6 @@ export function SwapList({
           {t('swapsPrevious', { search: previous })}
         </p>
       )}
-      {!finished && <p>{t('swapsHelp')}</p>}
       <TargetChanges
         plan={plan}
         targetAgent={targetAgent}

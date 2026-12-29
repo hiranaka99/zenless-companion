@@ -1,4 +1,5 @@
 import {
+  type BuildEquipPlan,
   type OptimizationGoal,
   planBuildEquip,
 } from '@zenless-companion/zzz/db'
@@ -16,6 +17,7 @@ import {
 } from '@zenless-companion/zzz/page-optimize/goal-search'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
+import { RefreshCwIcon } from 'lucide-react'
 import { Suspense, useContext, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -43,6 +45,7 @@ export function OwnedGear(props: Props) {
 
 function OwnedSearch({ goal, account }: Props) {
   const { t } = useTranslation(['page_plan', 'charNames_gen'])
+  const { database } = useDatabaseContext()
   const { team, agent, minimum } = goal
   const { target, calc } = useGoalTarget(team)
   const { amount: format } = useGoalMetric(team)
@@ -60,6 +63,7 @@ function OwnedSearch({ goal, account }: Props) {
   const build = state.result?.builds[0]
   const gap = state.result?.gap
   const ready = gap === 0
+  const plan = build ? planBuildEquip(database, agent, build) : undefined
   const list = comparison?.lists.find(({ agent: key }) => key === agent)
   const pick = comparison?.selection?.find((p) => p.goal === goal)
   // Never send the player to the individual best when the compatible
@@ -68,6 +72,7 @@ function OwnedSearch({ goal, account }: Props) {
     account &&
     !!list &&
     (!pick || pick.plan !== list.options[0]?.plan || pick.value !== pick.best)
+  const worn = !shared && plan?.slots.length === 0
   const running =
     state.status === 'running' ||
     state.status === 'queued' ||
@@ -77,12 +82,19 @@ function OwnedSearch({ goal, account }: Props) {
       {state.status === 'done' && state.result.builds.length > 0 && (
         <ShareBuilds goal={goal} builds={state.result.builds} />
       )}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div
+        className={
+          account
+            ? 'flex items-center justify-between gap-2 text-muted-foreground'
+            : '@container/builds flex flex-wrap items-center gap-x-3 gap-y-1'
+        }
+      >
         <div
           role="status"
           className="flex flex-wrap items-baseline gap-x-3 tabular-nums empty:hidden"
         >
-          {build && gap !== undefined && (
+          {worn && <span>{t('ownedGear.worn')}</span>}
+          {!worn && build && gap !== undefined && (
             <>
               <strong className="text-heading">
                 {t('ownedGear.best', { value: format(build.value) })}
@@ -129,33 +141,56 @@ function OwnedSearch({ goal, account }: Props) {
                   <span className="text-positive">{t('ownedGear.ready')}</span>
                 )
               ) : (
-                <span>{t('ownedGear.remaining', { value: format(gap) })}</span>
+                !account && (
+                  <span>
+                    {t('ownedGear.remaining', { value: format(gap) })}
+                  </span>
+                )
               )}
             </>
           )}
-          {!account &&
-            state.status === 'done' &&
+          {state.status === 'done' &&
             !build &&
-            (state.result.limits ? (
+            (!account && state.result.limits ? (
               <BlockingLimits limits={state.result.limits} />
             ) : (
               t('ownedGear.none')
             ))}
           {state.status !== 'done' && t(`ownedGear.${state.status}`)}
         </div>
+        {!account && plan && build && (
+          <BuildReview
+            plan={plan}
+            goal={goal}
+            build={build}
+            isCurrent={isCurrent}
+          />
+        )}
         <Button
-          variant="outline"
-          className="max-md:h-11"
+          variant={state.status === 'done' ? 'ghost' : 'outline'}
+          title={state.status === 'done' ? t('ownedGear.refresh') : undefined}
+          className={
+            account && state.status === 'done'
+              ? 'size-11 shrink-0 md:size-8'
+              : 'max-md:h-11'
+          }
           onClick={running ? cancel : search}
         >
-          {t(
-            running
-              ? 'ownedGear.cancel'
-              : state.status === 'done'
-                ? 'ownedGear.refresh'
-                : state.status === 'pending' || state.status === 'stale'
-                  ? 'ownedGear.search'
-                  : 'ownedGear.retry'
+          {account && state.status === 'done' ? (
+            <>
+              <RefreshCwIcon aria-hidden className="size-4" />
+              <span className="sr-only">{t('ownedGear.refresh')}</span>
+            </>
+          ) : (
+            t(
+              running
+                ? 'ownedGear.cancel'
+                : state.status === 'done'
+                  ? 'ownedGear.refresh'
+                  : state.status === 'pending' || state.status === 'stale'
+                    ? 'ownedGear.search'
+                    : 'ownedGear.retry'
+            )
           )}
         </Button>
       </div>
@@ -171,26 +206,26 @@ function OwnedSearch({ goal, account }: Props) {
         !(pick && pick.value >= minimum) &&
         state.status === 'done' && (
           <Suspense fallback={<Skeleton className="h-8 w-64 max-w-full" />}>
-            <NextAction goal={goal} equipped={equipped!} />
+            <div className="border-l-2 border-primary pl-3 [&_p]:text-muted-foreground">
+              <NextAction goal={goal} equipped={equipped!} />
+            </div>
           </Suspense>
         )}
-      {!account && build && (
-        <BuildReview goal={goal} build={build} isCurrent={isCurrent} />
-      )}
     </div>
   )
 }
 
 function BuildReview({
   goal,
+  plan,
   build,
   isCurrent,
 }: {
   goal: OptimizationGoal
+  plan: BuildEquipPlan
   build: SolvedBuild
   isCurrent: () => boolean
 }) {
-  const { database } = useDatabaseContext()
   const { t } = useTranslation('page_plan')
   const pieces = useBuildPieces(build)
   const [params] = useSearchParams()
@@ -203,22 +238,22 @@ function BuildReview({
     )
       button.current?.focus()
   }, [params, goal.agent])
-  const plan = planBuildEquip(database, goal.agent, build)
-  if (!plan) return null
   return (
-    <div className="@container/builds space-y-2">
-      <EquipBuild
-        plan={plan}
-        build={build}
-        goalReview={{ team: goal.team, isCurrent, button }}
-        name={t('ownedGear.name')}
-      />
-      <details>
-        <summary className="w-fit cursor-pointer py-3 text-primary md:py-1">
+    <>
+      {plan.slots.length > 0 && (
+        <EquipBuild
+          plan={plan}
+          build={build}
+          goalReview={{ team: goal.team, isCurrent, button }}
+          name={t('ownedGear.name')}
+        />
+      )}
+      <details className="open:order-last open:w-full">
+        <summary className="w-fit cursor-pointer py-3 text-primary text-sm md:py-1">
           {t('ownedGear.pieces')}
         </summary>
         <GearArt {...pieces} detailed plan={plan} />
       </details>
-    </div>
+    </>
   )
 }

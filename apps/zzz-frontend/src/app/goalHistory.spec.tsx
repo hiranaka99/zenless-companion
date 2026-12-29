@@ -9,7 +9,7 @@ import { addDisc } from './gearTestUtils'
 import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
 
 async function openHistory() {
-  fireEvent.click(await screen.findByText('Equipped history'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Score history' }))
   return within(await screen.findByRole('list', { name: 'Equipped history' }))
 }
 
@@ -45,7 +45,7 @@ it('shows dated equipped values from Account in Plan, including a drop after rea
   expect(low).not.toBe(high)
   account.unmount()
   const loaded = new ZzzDatabase(1, database.storage, validation)
-  render(app(loaded, <PagePlan />, '/plan'))
+  render(app(loaded, <PagePlan />, '/plan?goal=Anby'))
   const list = await openHistory()
   const rows = list.getAllByRole('listitem')
   expect(rows).toHaveLength(2)
@@ -69,7 +69,7 @@ it('separates changes of formula, minimum, fight and target and skips an unavail
     unit: 'DMG',
     formulaVersion: 'older',
   })
-  render(app(database, <PagePlan />, '/plan'))
+  render(app(database, <PagePlan />, '/plan?goal=Anby'))
   const list = await openHistory()
   await screen.findByText(/^Equipped .* DMG$/)
   expect(list.getByText('Formula version changed')).toBeTruthy()
@@ -77,7 +77,7 @@ it('separates changes of formula, minimum, fight and target and skips an unavail
     goals.put({ ...setup, minimum: 200 })
   })
   expect(list.getByText('Minimum changed')).toBeTruthy()
-  expect(list.getByText('Minimum was 200 DMG')).toBeTruthy()
+  expect(list.getByText('Goal 200 DMG')).toBeTruthy()
   const missing = {
     ...setup.team,
     teammates: [...setup.team.teammates, { characterKey: 'Ellen' as const }],
@@ -122,7 +122,7 @@ it('shows only the last 50 readings and distinguishes a drop hidden by display r
   for (let i = 1; i <= 49; i++) record(i)
   record(100)
   record(99.999)
-  render(app(database, <PagePlan />, '/plan'))
+  render(app(database, <PagePlan />, '/plan?goal=Anby'))
   await screen.findByText(/^Equipped .* DMG$/)
   const list = await openHistory()
   const rows = list.getAllByRole('listitem')

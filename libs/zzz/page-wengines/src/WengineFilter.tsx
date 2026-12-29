@@ -125,9 +125,10 @@ export default function WengineFilter({
           {t('equippedWengine')}
         </FilterSwitch>
         <p role="status" className="text-muted-foreground text-sm">
-          {!showInventory && !showEquipped && !locations.length
-            ? t('restoreScope')
-            : t('chooseOwners')}
+          {!showInventory &&
+            !showEquipped &&
+            !locations.length &&
+            t('restoreScope')}
         </p>
         <Suspense fallback={null}>
           <LocationFilterMultiAutocomplete

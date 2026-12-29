@@ -9,7 +9,7 @@ import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import '@zenless-companion/zzz/i18n/inventory'
-import { PageHeading } from '@zenless-companion/zzz/kit/page'
+import { PageHeading, SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { PlusIcon } from 'lucide-react'
 import {
@@ -152,9 +152,6 @@ export default function PagePlan() {
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="min-w-0 flex-1 basis-72">
           <PageHeading>{t('title')}</PageHeading>
-          {!views.length && (
-            <p className="mt-2 text-muted-foreground">{t('intro')}</p>
-          )}
         </div>
         {tracked.size < choices.length && (
           <Picker
@@ -206,8 +203,15 @@ export default function PagePlan() {
           }}
         />
       )}
+      {views.length > 0 && goals.length > 0 && (
+        <div className="mt-8">
+          <SectionHeading>{t('levelGoals')}</SectionHeading>
+        </div>
+      )}
       {views.length > 0 && (
-        <div className="mt-6 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <div
+          className={`${goals.length ? 'mt-2' : 'mt-6'} grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]`}
+        >
           <ol aria-label={t('list')} className="border-b">
             {views.map((view, index) => {
               const { agent } = view.plan

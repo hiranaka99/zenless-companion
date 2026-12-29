@@ -57,14 +57,18 @@ it('suggests leveling a shared unfinished copy once, even with unknown odds', as
     })
   }
   render(app(db, pages))
-  await action(/Open Billy’s goal/)
+  await action(/View plan for Billy/)
   await action(/Already suggested for Anby/)
   const link = screen.getByRole('link', { name: /Level an owned disc/ })
-  expect(link.textContent).toContain(id)
+  expect(link.getAttribute('href')).toContain(`copy=${id}`)
+  expect(link.textContent).not.toContain(id)
   expect(screen.getByText(/Odds unknown/)).toBeTruthy()
   fireEvent.click(link)
-  await screen.findByText(/odds for that are unknown/)
-  expect(document.activeElement?.textContent).toContain(id)
+  await screen.findByText('New substat odds unknown')
+  expect(document.activeElement).toBe(
+    screen.getByRole('list', { name: 'Unfinished discs' }).firstElementChild
+  )
+  expect(document.activeElement?.textContent).not.toContain(id)
 })
 
 it('skips an affordable skill that does not change the saved hit', async () => {
@@ -163,7 +167,8 @@ it('recalculates a roll with the planned skill and opens that exact copy in Plan
   })
   render(app(db, pages))
   const link = await action(/Level an owned disc.*Slot 2/)
-  expect(link.textContent).toContain(id)
+  expect(link.getAttribute('href')).toContain(`copy=${id}`)
+  expect(link.textContent).not.toContain(id)
   expect(screen.getByText(/With planned upgrades.*25%/)).toBeTruthy()
   // The skill is now affordable and useful even if the last roll misses.
   act(() => {
@@ -178,7 +183,9 @@ it('recalculates a roll with the planned skill and opens that exact copy in Plan
   expect(screen.getByText(/With planned upgrades.*25%/)).toBeTruthy()
   fireEvent.click(ready)
   expect(await screen.findByText('Goal chance 25%')).toBeTruthy()
-  expect(screen.getByText(new RegExp(`Copy ${id}`))).toBeTruthy()
+  expect(
+    screen.getByRole('group', { name: 'Slot 2 · Equipped' }).textContent
+  ).toContain('Lv. 12/15')
   expect(document.activeElement?.textContent).toContain('Basic Attack')
   expect(db.chars.get('Anby')?.basic).toBe(1)
   expect(db.discs.get(id)?.level).toBe(12)
@@ -217,7 +224,12 @@ it('prefers the planned skill with an owned swap to leveling a second copy', asy
   const link = await action(/Check stock.*Basic Attack/)
   expect(screen.getByText(/Planned upgrades and owned gear meet/)).toBeTruthy()
   fireEvent.click(link)
-  expect(await screen.findByText(new RegExp(ids[2]))).toBeTruthy()
+  await screen.findByText('Gear and swaps')
+  fireEvent.click(screen.getByText('Gear and swaps'))
+  expect(
+    screen.getByRole('group', { name: 'Slot 2 · Empty slot' }).textContent
+  ).toContain('Lv. 15/15')
+  expect(document.body.textContent).not.toContain(ids[2])
   expect(document.activeElement?.textContent).toContain('Basic Attack')
 })
 
@@ -277,8 +289,15 @@ it('opens a replacement profile, withdraws farming for a new copy and reopens af
       minimum: 1e9,
     })
   })
-  await action(/Beyond tested potential/)
+  const review = await action(/Review disc options/)
   expect(screen.queryByRole('link', { name: farm })).toBeNull()
+  fireEvent.click(review)
+  expect(
+    await screen.findByText('No new disc tested can reach this goal.')
+  ).toBeTruthy()
+  expect(
+    screen.queryByRole('region', { name: /Example disc for slot/ })
+  ).toBeNull()
 })
 
 it('requires leveling a proposed W-Engine that only meets the saved level floor after upgrades', async () => {

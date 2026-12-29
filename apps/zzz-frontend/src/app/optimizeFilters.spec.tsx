@@ -404,7 +404,9 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
     fireEvent.click(allOff)
   })
   expect(database.teams.get('Anby')?.frames[0].conditionals).toEqual([])
-  expect(document.activeElement?.textContent).toMatch(/^Every build with/)
+  expect(document.activeElement).toBe(
+    dialog.getByRole('button', { name: 'Show relevant sets' })
+  )
   await closeSetting()
   act(() => {
     database.teams.setConditionals('Anby', [
@@ -460,9 +462,7 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
   }))
   await renderOptimize(database)
   await openSetting('Sets')
-  expect(
-    screen.getByText('Recommended by the game for this agent')
-  ).toBeTruthy()
+  expect(screen.getByText('In-game recommendation')).toBeTruthy()
   expect(
     screen.getByText(
       '4p · King of the Summit, Shockstar Disco, Swing Jazz, or Thunder Metal'

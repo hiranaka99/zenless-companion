@@ -454,7 +454,6 @@ function SearchSummary({
               values={{ total: skipped.toLocaleString() }}
             />
           </p>
-          <p className="text-muted-foreground">{t('searchDetailsHelp')}</p>
         </div>
       )}
     </>

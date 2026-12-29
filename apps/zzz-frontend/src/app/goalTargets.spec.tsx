@@ -155,6 +155,7 @@ it('keeps the teammate’s named total, with both Stunned states, through a miss
   })
   expect(await row.findByText(equipped)).toBeTruthy()
   expect(row.queryByText('Needs review')).toBeNull()
+  click('Optimization goal for Anby')
   click('Archive goal')
   const archive = within(
     screen.getByRole('region', { name: 'Archived goal for Anby' })
@@ -188,6 +189,8 @@ it('can choose a teammate’s own target in Plan without switching the Optimize 
   )
   click('Save goal')
   expect(await screen.findByText('Minimum 100 Final ATK')).toBeTruthy()
+  click('Optimization goal for Anby')
+  click('Fight & filters')
   expect(screen.getByText('Geared Agent Anby · Setup owner Ellen')).toBeTruthy()
   view.unmount()
   await renderOptimize(database, false)
@@ -222,6 +225,8 @@ it('builds a named mixed total in Plan without editing the Optimize target', asy
   enter(await screen.findByRole('spinbutton', { name: 'Minimum DMG' }), '100')
   click('Save goal')
   expect(await screen.findByText('Both states')).toBeTruthy()
+  expect(screen.queryByText('× 2.5')).toBeNull()
+  click('Optimization goal for Anby')
   expect(screen.getByText('× 2.5')).toBeTruthy()
   expect(screen.getByText('(Stunned)')).toBeTruthy()
   expect(screen.getByText('(not Stunned)')).toBeTruthy()
@@ -248,6 +253,7 @@ it('tracks a percentage from Plan and keeps its native minimum after editing and
   const loaded = new ZzzDatabase(1, database.storage, validation)
   render(app(loaded, <PagePlan />))
   await screen.findByText('Minimum 12.5%')
+  click('Optimization goal for Anby')
   click('Edit minimum')
   const edit = screen.getByRole<HTMLInputElement>('spinbutton', {
     name: /Minimum .*%/,

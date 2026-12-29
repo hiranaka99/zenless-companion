@@ -204,7 +204,6 @@ export function GoalEditor({
               {input && !valid && (
                 <p className="text-destructive">{t('optimization.invalid')}</p>
               )}
-              {!goal && <p>{t('optimization.source')}</p>}
               {failed && <p role="alert">{t('goalTarget.failed')}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" className="h-11" disabled={!valid}>

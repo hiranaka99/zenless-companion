@@ -111,7 +111,7 @@ it('names both shared copies and explains the limits of the comparison', async (
   )
   expect(
     comparison.getByText(/Astral Voice.*2.*Anby.*Ellen/).textContent
-  ).toContain(disc)
+  ).not.toContain(disc)
   expect(
     comparison.getByText(/Demara Battery Mark II.*Anby.*Ellen/).textContent
   ).toContain(engine)
@@ -140,11 +140,15 @@ it('keeps a constrained second choice possible and identifies the owner of the s
   await showBuilds(db)
   const first = selection('Anby')
   fireEvent.click(first.getByText('Review pieces'))
-  expect(first.getByText(other)).toBeTruthy()
+  expect(first.getByText(/Astral Voice.*slot 2/).textContent).not.toContain(
+    other
+  )
   expect(first.getByText('Worn by Billy')).toBeTruthy()
   const second = selection('Ellen')
   fireEvent.click(second.getByText('Review pieces'))
-  expect(second.getByText(disc)).toBeTruthy()
+  expect(second.getByText(/Astral Voice.*slot 2/).textContent).not.toContain(
+    disc
+  )
   act(() => {
     db.charMeta.set('Billy', { keepGear: true })
   })
@@ -176,8 +180,10 @@ it('assigns the stronger disc by priority, accepts identical separate engines an
     expect(second.getByText(/DMG short of the goal/)).toBeTruthy()
     fireEvent.click(first.getByText('Review pieces'))
     fireEvent.click(second.getByText('Review pieces'))
-    expect(first.getByText(disc)).toBeTruthy()
-    expect(second.getByText(other)).toBeTruthy()
+    expect(first.getByText(/Astral Voice.*slot 2/).textContent).toContain(
+      'CRIT Rate'
+    )
+    expect(second.getByText(/Astral Voice.*slot 2/).textContent).toContain('HP')
     const [a, b] = first.queryByText(engine) ? [engine, spare] : [spare, engine]
     expect(first.getByText(a)).toBeTruthy()
     expect(second.getByText(b)).toBeTruthy()
@@ -230,6 +236,9 @@ it('recalculates a teammate target with both builds and drops the comparison on 
   expect(selection('Ellen').getByText(expected)).toBeTruthy()
   const ellen = within(
     screen.getByRole('region', { name: 'Optimization goal for Ellen' })
+  )
+  fireEvent.click(
+    ellen.getByRole('button', { name: 'Optimization goal for Ellen' })
   )
   fireEvent.click(ellen.getByRole('button', { name: 'Archive goal' }))
   expect(screen.queryByRole('region', { name: 'Gear across goals' })).toBeNull()
@@ -342,9 +351,9 @@ it('warns when different unfinished discs need the same companion engine and fol
       { timeout: 5000 }
     )
     expect(warning.textContent).toContain(engine)
-    expect(
-      screen.getByRole('link', { name: /Level an owned disc/ }).textContent
-    ).toContain(id)
+    const link = screen.getByRole('link', { name: /Level an owned disc/ })
+    expect(link.getAttribute('href')).toContain(`copy=${id}`)
+    expect(link.textContent).not.toContain(id)
   }
   await check('Anby', disc)
   act(() => {
@@ -364,7 +373,7 @@ it('does not withhold a ready owned build for another goal’s below-minimum com
   db.discs.set(disc, { location: '' })
   db.wengines.set(engine, { location: '' })
   render(app(db, <PageHome />))
-  await screen.findByRole('link', { name: /Open Anby’s goal/ })
+  await screen.findByRole('link', { name: /View plan for Anby/ })
   expect(
     await screen.findByRole(
       'link',

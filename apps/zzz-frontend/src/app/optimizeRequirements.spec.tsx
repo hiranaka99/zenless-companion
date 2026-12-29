@@ -99,7 +99,7 @@ it('leaves squad members’ gear out of the counts and outdates the results when
   const keepGear = await openSetting('Keep gear of')
   expect(
     keepGear.getAllByRole('switch', {
-      description: /Other squad members keep their discs and W-Engines/,
+      name: /Use equipped/,
     })
   ).toHaveLength(2)
   await closeSetting()
@@ -391,7 +391,7 @@ it('explains each missing input and enables Optimize when the last slot is fille
   const { database, configId } = await openOptimize()
   expect(optimizeButton().disabled).toBe(true)
   expect(screen.getByRole('button', { name: 'Edit equipment' })).toBeTruthy()
-  expect(screen.getByText(/complete the requirements above/i)).toBeTruthy()
+  expect(screen.getByText(/requirements incomplete/i)).toBeTruthy()
   expect(screen.queryByText(/ready to search/i)).toBeNull()
   // The recommended target is enough to search with
   expect(currentStatus().textContent).not.toMatch(/target/i)
@@ -409,7 +409,7 @@ it('explains each missing input and enables Optimize when the last slot is fille
   })
   expect(optimizeButton().disabled).toBe(false)
   expect(screen.queryByText(/no eligible Drive Disc/i)).toBeNull()
-  expect(screen.queryByText(/complete the requirements above/i)).toBeNull()
+  expect(screen.queryByText(/requirements incomplete/i)).toBeNull()
   expect(screen.getByText(/ready to search/i)).toBeTruthy()
 })
 
@@ -580,7 +580,7 @@ it('keeps focus when committing a stat limit and distinguishes empty, current an
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(
     screen.queryByText(
-      /ready to search|complete the requirements above|no builds match/i
+      /ready to search|requirements incomplete|no builds match/i
     )
   ).toBeNull()
   expect(screen.queryByText(/over your gear/)).toBeNull()

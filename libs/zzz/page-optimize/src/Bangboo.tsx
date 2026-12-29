@@ -56,12 +56,8 @@ export function BangbooSlot() {
           <Suspense fallback={null}>
             <BangbooEffects bangboo={bangboo} teamKey={teamKey} />
           </Suspense>
-          <p className="text-muted-foreground text-sm">{t('bangboo.ownDmg')}</p>
         </>
       )}
-      <p className="text-muted-foreground text-sm">
-        {t('bangboo.notImported')}
-      </p>
     </div>
   )
 }

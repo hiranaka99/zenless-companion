@@ -31,7 +31,6 @@ export {
   tryChanges,
 } from './trialChanges'
 export { TargetMetric, UpgradeBasis } from './UpgradeBasis'
-export { UpgradeMethod } from './UpgradeMethod'
 export { UpgradeResults } from './UpgradeResults'
 export { UpgradeRow } from './UpgradeRow'
 export { useAgentChecks } from './useAgentChecks'

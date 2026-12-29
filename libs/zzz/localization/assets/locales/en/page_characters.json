@@ -51,9 +51,7 @@
   },
   "characterEditor": {
     "done": "Done",
-    "localSave": "Changes are saved in this browser as you make them.",
     "keepGear": "Keep this Agent’s gear",
-    "keepGearHelp": "Other Agents’ searches leave out their Drive Discs and W-Engine.",
     "skills": "Skills",
     "delete": "Delete Agent",
     "deleteTitle": "Delete {{name}}?",

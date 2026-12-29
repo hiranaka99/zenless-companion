@@ -20,7 +20,6 @@ import {
 import {
   hasGear,
   UpgradeBasis,
-  UpgradeMethod,
   UpgradeResults,
   UpgradeRow,
   useUnchanged,
@@ -35,7 +34,6 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HelpDetails } from '../HelpDetails'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
@@ -123,10 +121,6 @@ function Candidates({ targetRef, openSetup }: Props) {
           />
         </SetupOwnerTag>
       )}
-      <HelpDetails title={t('comparisonDetails')}>
-        <p>{t('intro')}</p>
-        <UpgradeMethod />
-      </HelpDetails>
       <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
     </>
   )

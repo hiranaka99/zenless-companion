@@ -204,7 +204,6 @@ function Today({
         {usesBattery &&
           known !== undefined &&
           `${t('daily.budget', { spend, battery })} `}
-        {goals.length > 0 && `${t('daily.order')} `}
         {!stock && `${t('facts.farmNoStock')} `}
         {planLink()}
       </Fact>

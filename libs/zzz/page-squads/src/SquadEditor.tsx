@@ -15,7 +15,6 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -96,7 +95,6 @@ export function SquadEditorContent({
         <DialogTitle className="font-display font-normal text-3xl text-heading">
           {t(squad ? 'editor.edit' : 'editor.create')}
         </DialogTitle>
-        <DialogDescription>{t('editor.description')}</DialogDescription>
       </DialogHeader>
       <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
         <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-1">
@@ -123,7 +121,6 @@ export function SquadEditorContent({
               >
                 <SelectTrigger
                   aria-labelledby={`${id}bangboo`}
-                  aria-describedby={`${id}hint`}
                   className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
                 >
                   <SelectValue />
@@ -144,12 +141,6 @@ export function SquadEditorContent({
                   ))}
                 </SelectContent>
               </Select>
-              <p
-                id={`${id}hint`}
-                className="text-[.8125rem] text-muted-foreground"
-              >
-                {t('editor.bangbooHint')}
-              </p>
             </div>
           </div>
           <AgentChoice agents={agents} full={full} toggle={toggle} />

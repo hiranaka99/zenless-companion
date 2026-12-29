@@ -74,30 +74,40 @@ it('compares a broken set with the companion swap and withdraws the example if t
     minimum: current + 0.01,
   })
   const before = structuredClone(database.discs.values)
-  render(app(database, <PagePlan />, '/plan'))
+  render(app(database, <PagePlan />, '/plan?goal=Anby'))
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Check unfinished discs' })
+    await screen.findByRole('button', { name: 'Level owned discs' })
   )
-  expect(
-    await screen.findByText('This build misses a set requirement.')
-  ).toBeTruthy()
-  expect(screen.getByText(/Searched other slots for 1 of 1/)).toBeTruthy()
+  expect(await screen.findByText('1 of 1 can reach the goal')).toBeTruthy()
+  expect(screen.queryByText('Set requirement unmet')).toBeNull()
+  expect(screen.queryByText('How estimates work')).toBeNull()
   const example = within(
-    screen.getByRole('region', { name: 'With other gear' })
+    screen.getByRole('region', { name: 'With gear swaps' })
   )
-  expect(example.getByText('Can meet the goal')).toBeTruthy()
-  expect(example.getByText(/Goal chance/)).toBeTruthy()
+  expect(example.getByText(/Goal chance (?!0%)/)).toBeTruthy()
+  expect(example.getByText(/View .* swap/)).toBeTruthy()
   expect(example.getByText(/Average .* DMG/)).toBeTruthy()
   expect(example.getByText(/^\+.*%$/)).toBeTruthy()
   expect(example.getByText(/Range/)).toBeTruthy()
+  fireEvent.click(example.getByText(/View .* swap/))
   expect(
-    example.getByText(new RegExp(`Slot 5.*${other}.*Billy.*${ids[5]}`))
-  ).toBeTruthy()
-  expect(screen.getByText(new RegExp(`Copy ${candidate}`))).toBeTruthy()
+    example.getByRole('group', { name: 'Slot 5 · Equipped' }).textContent
+  ).toContain('Bloodwing Nocturne')
+  const suggestion = example.getByRole('group', { name: 'Suggested' })
+  expect(suggestion.textContent).toContain('Astral Voice')
+  expect(suggestion.textContent).toContain('Worn by Billy')
+  expect(screen.getByRole('group', { name: 'To level' }).textContent).toContain(
+    'Bloodwing Nocturne'
+  )
+  for (const id of [candidate, other, ids[5]])
+    expect(document.body.textContent).not.toContain(id)
   expect(database.discs.values).toEqual(before)
   act(() => {
     database.discs.remove(other)
   })
-  expect(screen.queryByRole('region', { name: 'With other gear' })).toBeNull()
-  expect(await screen.findByText(/No eligible combination/)).toBeTruthy()
+  expect(screen.queryByRole('region', { name: 'With gear swaps' })).toBeNull()
+  expect(
+    await screen.findByText('No tested disc can reach this goal.')
+  ).toBeTruthy()
+  expect(screen.queryByRole('list', { name: 'Unfinished discs' })).toBeNull()
 })

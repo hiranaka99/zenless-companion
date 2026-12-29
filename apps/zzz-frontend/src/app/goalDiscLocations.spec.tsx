@@ -51,7 +51,9 @@ async function openReplacement(slot: 4 | 6 = 4, stages?: DiscStage[]) {
 
 it('opens the full profile with a Routine Cleanup that drops the requested set', async () => {
   const { example } = await openReplacement()
-  expect(example.getByText(/Astral Voice.*ATK%/)).toBeTruthy()
+  expect(
+    example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
+  ).toMatch(/Astral Voice.*ATK%/)
   expect(example.getByText(/PEN ×/)).toBeTruthy()
   expect(
     example.getByText(
@@ -63,7 +65,9 @@ it('opens the full profile with a Routine Cleanup that drops the requested set',
 
 it('keeps the requirements when the requested set has no named destination', async () => {
   const { example } = await openReplacement(6)
-  expect(example.getByText(/Bloodwing Nocturne.*ATK%/)).toBeTruthy()
+  expect(
+    example.getByRole('group', { name: 'Slot 6 · Empty slot' }).textContent
+  ).toMatch(/Bloodwing Nocturne.*ATK%/)
   expect(example.getByText(/PEN ×/)).toBeTruthy()
   expect(
     example.getByText(/No verified farming location for Bloodwing Nocturne/)
@@ -84,7 +88,9 @@ it('withdraws a stale stage as soon as the account reports another game version'
   expect(
     example.getByText(/Astral Voice.*only verified for ZZZ 3\.4/)
   ).toBeTruthy()
-  expect(example.getByText(/Astral Voice.*ATK%/)).toBeTruthy()
+  expect(
+    example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
+  ).toMatch(/Astral Voice.*ATK%/)
 })
 
 // Synthetic drop tables exercise combinations absent from the bundled data.
@@ -113,5 +119,7 @@ it('flags conflicting drop tables and only lists undisputed destinations once', 
   ).toBeTruthy()
   expect(example.queryByText(/Monster and Weirdo/)).toBeNull()
   expect(example.getByText(/Monster Duet can drop Astral Voice/)).toBeTruthy()
-  expect(example.getByText(/Astral Voice.*ATK%/)).toBeTruthy()
+  expect(
+    example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
+  ).toMatch(/Astral Voice.*ATK%/)
 })

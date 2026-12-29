@@ -24,7 +24,6 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { HelpDetails } from '../HelpDetails'
 import { PickerBody, PickerDialog } from '../PickerDialog'
 import { useDraft } from '../useDraft'
 import { HitRow, type RowControl } from './HitRow'
@@ -154,10 +153,6 @@ function HitEditor({
   return (
     <>
       <PickerBody className="space-y-4">
-        <HelpDetails title={t('hitList.howItWorks')}>
-          <p>{t('hitList.help')}</p>
-          <p>{t('severalHitsSlower')}</p>
-        </HelpDetails>
         {several && <NameField />}
         <ol ref={list} aria-label={t('hitList.hits')}>
           {hits.map((hit, i) => (
@@ -179,9 +174,6 @@ function HitEditor({
             aria-label={t('hitList.addHit')}
             className="space-y-3"
           >
-            <p className="text-muted-foreground text-sm">
-              {t('hitList.damageOnly')}
-            </p>
             <Suspense fallback={<Skeleton className="h-16" />}>
               <TargetPicker
                 damageOnly

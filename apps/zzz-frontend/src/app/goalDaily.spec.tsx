@@ -88,7 +88,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
       .map((node) => node.textContent)
   ).toEqual(['Monster Duet', 'Monster and Weirdo'])
   expect(hunts().getByText(/2 goals/)).toBeTruthy()
-  expect(hunts().getByText(/Drops are uncertain/)).toBeTruthy()
+  expect(hunts().getByText(/Routine Cleanup · ZZZ/)).toBeTruthy()
   const profile = /Ellen.*Branch & Blade Song.*Slot 4.*ATK%/
   fireEvent.click(hunts().getByRole('link', { name: profile }))
   expect(
@@ -166,7 +166,7 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   expect(daily().textContent).toContain('80 Battery today')
   expect(daily().textContent).toContain('1 fight')
   expect(daily().textContent).not.toContain('Ellen')
-  fireEvent.click(screen.getByRole('link', { name: /Open Ellen’s goal/ }))
+  fireEvent.click(screen.getByRole('link', { name: /View plan for Ellen/ }))
   fireEvent.click(
     await screen.findByRole('button', { name: 'Move Ellen’s goal up' })
   )

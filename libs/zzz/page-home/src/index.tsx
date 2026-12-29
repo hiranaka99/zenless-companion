@@ -215,9 +215,6 @@ function Intro() {
             <h2 className={factHeading}>
               <Trans t={t} i18nKey="intro.title" components={{ b: strong }} />
             </h2>
-            <p className="mt-4 max-w-prose text-[1.0625rem]">
-              {t('intro.text')}
-            </p>
             <Button asChild size="lg" className="my-6 h-11">
               <Link to="/settings">{t('intro.import')}</Link>
             </Button>

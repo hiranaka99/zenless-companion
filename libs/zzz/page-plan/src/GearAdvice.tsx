@@ -1,6 +1,9 @@
 import { useStableValue } from '@zenless-companion/common/react-util'
 import type { BuildGear, OptimizationGoal } from '@zenless-companion/zzz/db'
-import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import {
+  useCharacterContext,
+  useDatabaseContext,
+} from '@zenless-companion/zzz/db-ui'
 import { type ReactNode, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -45,7 +48,11 @@ export function useProposalGear(goal: OptimizationGoal) {
       const used = copies.get(other)
       const key = used && keys.find((key) => used.includes(key))
       if (key)
-        return { agent: other.agent, id: key.slice(key.indexOf(':') + 1) }
+        return {
+          agent: other.agent,
+          disc: key.startsWith('disc:'),
+          id: key.slice(key.indexOf(':') + 1),
+        }
     }
     return undefined
   }
@@ -65,7 +72,8 @@ export function GearAdvice({
   to: string
   children: ReactNode
 }) {
-  const { t } = useTranslation(['page_plan', 'charNames_gen'])
+  const { t } = useTranslation(['page_plan', 'charNames_gen', 'discNames_gen'])
+  const { database } = useDatabaseContext()
   const { publish } = useContext(ActionContext)!
   const { conflict } = useProposalGear(goal)
   const previous = conflict(keys)
@@ -75,6 +83,7 @@ export function GearAdvice({
     useStableValue(previous || !keys.length ? undefined : keys)
   )
   if (!previous) return children
+  const disc = previous.disc && database.discs.get(previous.id)
   return (
     <Link
       className="inline-flex min-h-11 items-center font-semibold text-primary underline md:min-h-7"
@@ -82,7 +91,14 @@ export function GearAdvice({
     >
       {t('nextAction.reserved', {
         agent: t(`charNames_gen:${previous.agent}`),
-        id: previous.id,
+        piece: disc
+          ? t('gearComparison.disc', {
+              slot: disc.slotKey,
+              set: t(`discNames_gen:${disc.setKey}`),
+            })
+          : previous.disc
+            ? t('discCompare.disc')
+            : previous.id,
       })}
     </Link>
   )

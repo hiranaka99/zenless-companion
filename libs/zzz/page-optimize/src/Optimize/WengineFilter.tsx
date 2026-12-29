@@ -175,9 +175,6 @@ function WengineConditionals({ wengines }: { wengines: ICachedWengine[] }) {
           {t(showAll ? 'showRelevantWengines' : 'showAllWengines')}
         </Button>
       </div>
-      <p className="max-w-[75ch] text-muted-foreground">
-        {t('wenginePreview')}
-      </p>
       <ChangesSetupOf />
       {team && (
         <CharCalcMockCountProvider

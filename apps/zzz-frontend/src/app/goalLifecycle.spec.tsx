@@ -46,11 +46,11 @@ it('keeps focus on a usable move button and shows the new priority on Account af
     name: /Optimization goal for/,
   })
   expect(
-    within(rows[0]).getByRole('link', { name: 'Open Billy’s goal' })
+    within(rows[0]).getByRole('link', { name: 'View plan for Billy' })
   ).toBeTruthy()
   expect(await within(rows[1]).findByText('Reached')).toBeTruthy()
   expect(
-    within(rows[1]).getByRole('link', { name: 'Open Anby’s goal' })
+    within(rows[1]).getByRole('link', { name: 'View plan for Anby' })
   ).toBeTruthy()
 })
 
@@ -66,6 +66,8 @@ it('archives the only goal, hides it on Account, then restores the saved fight a
   const active = within(
     screen.getByRole('region', { name: 'Optimization goal for Anby' })
   )
+  fireEvent.click(button('Optimization goal for Anby'))
+  fireEvent.click(button('Fight & filters'))
   const enemy = active.getByText(/Enemy DEF/).textContent
   fireEvent.click(button('Archive goal'))
   expect(screen.queryByText('Reached')).toBeNull()
@@ -73,7 +75,7 @@ it('archives the only goal, hides it on Account, then restores the saved fight a
   const saved = within(
     screen.getByRole('region', { name: 'Archived goal for Anby' })
   )
-  fireEvent.click(saved.getByText('Fight and Search rules'))
+  fireEvent.click(saved.getByText('Fight & filters'))
   expect(saved.getByText(/Enemy DEF/).textContent).toBe(enemy)
   plan.unmount()
 
@@ -81,7 +83,7 @@ it('archives the only goal, hides it on Account, then restores the saved fight a
   loaded.discs.set(disc, { location: '' })
   loaded.teams.setTargetHits('Anby', [])
   const account = render(app(loaded, <PageHome />))
-  expect(screen.queryByRole('link', { name: 'Open Anby’s goal' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'View plan for Anby' })).toBeNull()
   account.unmount()
   render(app(loaded, <PagePlan />, '/plan'))
   expect(await screen.findByText(/Turbo Volt/)).toBeTruthy()
@@ -136,7 +138,8 @@ it('can cancel removal and delete archived, active and material goals independen
   fireEvent.click(await screen.findByRole('button', { name: 'Plan Anby' }))
   const materials = database.plans.get()
   expect(materials.plans).toHaveLength(1)
-  fireEvent.click(await screen.findByRole('button', { name: 'Archive goal' }))
+  fireEvent.click(button('Optimization goal for Anby'))
+  fireEvent.click(button('Archive goal'))
   expect(database.plans.get()).toEqual(materials)
   act(() => {
     trackAnby(database, 200)
@@ -144,6 +147,7 @@ it('can cancel removal and delete archived, active and material goals independen
   fireEvent.click(button('Remove archived goal'))
   fireEvent.click(button('Delete goal'))
   expect(screen.queryByText('Archived goals')).toBeNull()
+  fireEvent.click(button('Optimization goal for Anby'))
   fireEvent.click(button('Stop tracking'))
   fireEvent.click(button('Cancel'))
   expect(await screen.findByText('Minimum 200 DMG')).toBeTruthy()

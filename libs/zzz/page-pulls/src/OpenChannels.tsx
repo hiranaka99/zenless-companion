@@ -11,7 +11,6 @@ import {
   type ChannelHistory,
   compareChannelTypes,
   lostToUnfeatured,
-  POLYCHROMES_PER_TAPE,
   RANK_S,
   timeLeft,
 } from './pulls'
@@ -40,9 +39,6 @@ export function OpenChannels({
     [...channels].sort(
       (a, b) => compareChannelTypes(a.type, b.type) || a.id - b.id
     )
-  const sharesPolychromes = sorted?.some(
-    (channel) => affordablePulls(channel, items)?.polychromes
-  )
   return (
     <>
       {sorted?.length ? (
@@ -59,11 +55,6 @@ export function OpenChannels({
         </ul>
       ) : (
         <p className="text-muted-foreground">{t('now.missing')}</p>
-      )}
-      {sharesPolychromes && (
-        <p className="mt-3 text-muted-foreground text-sm">
-          {t('now.shared', { cost: POLYCHROMES_PER_TAPE })}
-        </p>
       )}
     </>
   )

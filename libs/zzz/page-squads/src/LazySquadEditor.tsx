@@ -1,7 +1,6 @@
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@zenless-companion/zzz/kit/dialog'
@@ -27,6 +26,7 @@ export function SquadEditor({
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
       <DialogContent
+        aria-describedby={undefined}
         onCloseAutoFocus={returnFocus}
         className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] bg-card p-4 sm:max-w-3xl sm:p-6"
       >
@@ -44,7 +44,6 @@ function LoadingEditor() {
     <>
       <DialogHeader className="text-left">
         <DialogTitle>{t('editor.loading')}</DialogTitle>
-        <DialogDescription>{t('editor.description')}</DialogDescription>
       </DialogHeader>
       <div
         role="status"

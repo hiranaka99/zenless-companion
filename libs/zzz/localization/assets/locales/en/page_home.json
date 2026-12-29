@@ -3,8 +3,7 @@
     "budget": "Planned spend · {{spend}} of {{battery}} Battery Charge.",
     "estimate": "Full-day <b>estimate</b>",
     "estimatedSpend": "{{battery}} Battery in a full day",
-    "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget.",
-    "order": "Farm recommended steps in goal order. Your stock is reserved in Plan order."
+    "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget."
   },
   "title": "Account",
   "facts": {
@@ -14,7 +13,7 @@
     "farmNothing": "Nothing left to <b>farm today</b>",
     "farmReady": "You have <b>everything</b> for your plans",
     "farmBattery": "Up to {{battery}} Battery Charge by midnight.",
-    "farmDay": "Battery Charge unknown. Based on {{battery}} Battery Charge per day.",
+    "farmDay": "Battery Charge unknown · Estimate {{battery}} per day",
     "farmNext": "Too little Battery Charge. Next is {{material}} for {{name}} ({{battery}} Battery total).",
     "farmUpgrade": "Upgrade {{names}} in the game.",
     "farmFor": "{{stage}} · {{names}}",
@@ -29,7 +28,7 @@
     "farmNoStock": "Inventory unknown. Assumes no materials on hand.",
     "hunts": "Notorious Hunt this week",
     "huntsLeft": "{{left}} of {{count}} left.",
-    "huntsUnknown": "Not tracked yet. Tick each fight.",
+    "huntsUnknown": "Not tracked yet",
     "huntsFight": "Fight {{number}}",
     "huntsReset": "Resets {{time}},",
     "server": "Server",
@@ -74,7 +73,6 @@
     "choose": "Choose Agents",
     "skipped": "{{count}} skipped",
     "title": "Gear reminders",
-    "description": "Select who to track for missing gear and disc upgrades. Everyone stays in your roster.",
     "missing": "Missing gear ({{count}})",
     "equipped": "Fully equipped ({{count}})",
     "select": "Select all",
@@ -114,9 +112,8 @@
   },
   "intro": {
     "title": "See what your <b>Agents</b> need",
-    "text": "Bring in your account to see who lacks gear, how close your next S-Rank is, and which discs make the best build. Everything stays in this browser.",
     "import": "Import your account",
-    "fetcher": "<fetcher>ZZZ-Fetcher</fetcher> for Windows reads your Agents, W-Engines and discs from the game. You can also <agents>add Agents yourself</agents>."
+    "fetcher": "<fetcher>ZZZ-Fetcher for Windows</fetcher> · <agents>Add Agents manually</agents>"
   },
   "patchNotes": {
     "loading": "Loading patch notes…",

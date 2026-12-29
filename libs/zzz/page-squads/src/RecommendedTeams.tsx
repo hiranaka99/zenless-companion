@@ -51,7 +51,7 @@ export function RecommendedTeams({
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const { chars, namedSquads } = useDatabaseContext().database
-  const keys = useDataManagerKeys(chars)
+  useDataManagerKeys(chars)
   const [editing, setEditing] = useState<CharacterKey[]>()
   const choices = (result ? teamsFor(place.fight, result) : [])
     .map(({ agents, sources }) => {
@@ -107,9 +107,6 @@ export function RecommendedTeams({
                   {t('endgame.recommendedFor', { place: title })}
                 </DialogTitle>
                 <DialogDescription>
-                  {t(
-                    keys.length ? 'endgame.teamOrder' : 'endgame.teamOrderEmpty'
-                  )}{' '}
                   <a
                     className="text-primary underline underline-offset-2"
                     href={result.url}

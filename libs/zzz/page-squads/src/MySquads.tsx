@@ -61,9 +61,8 @@ export function MySquads({
     return (
       <>
         {undo}
-        <div className="max-w-xl py-16">
+        <div className="max-w-xl space-y-4 py-16">
           <SectionHeading>{t('empty.title')}</SectionHeading>
-          <p className="mt-2 mb-6 text-muted-foreground">{t('empty.text')}</p>
           <Button className="h-11 md:h-9" onClick={onNew}>
             {t('new')}
           </Button>

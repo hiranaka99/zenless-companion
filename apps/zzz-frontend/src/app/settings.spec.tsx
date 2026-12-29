@@ -713,28 +713,24 @@ it('explains each combination of the options, and does that', async () => {
     checked: true,
   })
   const replaces =
-    'Squads, search settings, search results and notes in the file replace those of the same Agents. Other Agents keep theirs. Your saved builds stay, and those in the file are added.'
-  const matching =
-    'Match the discs and W-Engines in the file with yours, and merge upgrades and duplicates.'
-  const adding =
-    'Add the discs and W-Engines in the file without checking for upgrades or duplicates. None of yours will be deleted.'
+    'Replaces imported Agents’ squads, search settings, results and notes. Keeps saved builds.'
+  const matching = 'Merge upgrades and duplicates'
+  const adding = 'Possible duplicates · No gear deleted'
   const partial =
-    'Treat the file as part of your inventory. Nothing will be deleted. Agents keep their squads, search settings, search results and notes. The file only adds squads and notes to Agents without them, and its saved builds.'
+    'No deletions or overwrites of existing squads, settings, results or notes.'
   const removed = () => screen.queryAllByText(/^Removed:/).length
   const replaced = () => previewSection('Squads:').includes('Replaced: 1 / 1')
 
   expect(explanation(dups)).toBe(matching)
   expect(explanation(option)).toBe(
-    `Treat the file as your full inventory. If it contains any valid discs, discs missing from it are deleted. The same applies to W-Engines. ${replaces}`
+    `Deletes missing discs or W-Engines if the file includes valid gear of that type. ${replaces}`
   )
   expect([removed(), replaced()]).toEqual([2, true])
 
   fireEvent.click(dups)
   expect(dups.getAttribute('aria-checked')).toBe('false')
   expect(explanation(dups)).toBe(adding)
-  expect(explanation(option)).toBe(
-    `No discs or W-Engines will be deleted while "Match with your gear" is off. ${replaces}`
-  )
+  expect(explanation(option)).toBe(`No gear deleted. ${replaces}`)
   expect([removed(), replaced()]).toEqual([0, true])
 
   fireEvent.click(option)

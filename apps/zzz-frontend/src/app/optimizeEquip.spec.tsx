@@ -1047,7 +1047,7 @@ it('lists the swaps to make in the game while the inventory is locked, and write
   expect(rows[1]).toMatch(/Slot 2.*In the inventory.*Fills an empty slot/)
   expect(rows[6]).toMatch(/W-Engine.*Worn by Jane.*Steam Oven.*Goes to Jane/)
   expect(dialog.textContent).toMatch(/Previous result · /)
-  expect(dialog.textContent).toMatch(/swaps in the game/)
+  expect(dialog.textContent).not.toMatch(/swaps in the game/)
   expect(dialog.textContent).not.toMatch(/confirm/i)
   expect(dialog.textContent).toMatch(/Billy will have an empty slot: Disc 6/)
   expect(swapStatus()).toEqual(['0 of 7 swaps made.'])
@@ -1252,7 +1252,7 @@ it('follows the swaps that another tab receives, and says that they may be out o
 
 it('says that progress may be out of date for as long as Live Import receives nothing', async () => {
   const { discIds, game } = await openLocked({ connect: false })
-  const stale = /paused or not connected.*out of date/
+  const stale = /paused or disconnected.*out of date/
   showSwaps()
   expect(swapStatus()[0]).toMatch(stale)
   const [warning] = swapDialog().getAllByRole('status')

@@ -253,7 +253,8 @@ function DiscAction({
   const discLabel = t('nextAction.level', {
     slot: disc.slotKey,
     set: t(`discNames_gen:${disc.setKey}`),
-    id: disc.id,
+    level: disc.level,
+    stat: shortStat(disc.mainStatKey),
   })
   const odds =
     upgrade.kind === 'rolled' && formatOdds(i18n.language, upgrade.goalChance)
@@ -382,15 +383,14 @@ function ReplacementAction({
       </GearAdvice>
     )
   if (!example || example.gap) {
-    const beyond = !!example || reason === 'none'
     return (
       <div>
         <Link className={linkStyle} to={to}>
-          {t(beyond ? 'nextAction.beyond' : 'nextAction.review')}
+          {t('nextAction.review')}
         </Link>
         <p>
-          {example
-            ? t('nextAction.short', { gap: amount(example.gap) })
+          {reason === 'examples'
+            ? t('replacement.unreachable')
             : t(`replacement.${reason}`)}
         </p>
       </div>

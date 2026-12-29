@@ -10,7 +10,6 @@ import {
   hasGear,
   TargetMetric,
   UpgradeBasis,
-  UpgradeMethod,
   UpgradeResults,
   UpgradeRow,
   useAgentChecks,
@@ -41,10 +40,6 @@ export function UpgradesModal({
   return (
     <DiscListModal title={t('title')} onClose={onHide}>
       <div className="flex flex-col gap-3">
-        <p>{t('agents.intro')}</p>
-        <div className="[&_ul]:list-disc">
-          <UpgradeMethod />
-        </div>
         <ValidatedTeams>
           <Results discIds={discIds} />
         </ValidatedTeams>

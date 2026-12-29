@@ -24,11 +24,7 @@ export function BuildsSelector({
   }
   return (
     <Select value={String(maxBuildsToShow)} onValueChange={change}>
-      <SelectTrigger
-        aria-label={t('buildLimit')}
-        title={t('buildDropdownDesc')}
-        className="max-md:min-h-11"
-      >
+      <SelectTrigger aria-label={t('buildLimit')} className="max-md:min-h-11">
         <SelectValue />
       </SelectTrigger>
       <SelectContent position="popper" aria-label={t('buildLimit')}>

@@ -11,7 +11,7 @@ import {
   CharIconCircle,
   useCharacterNames,
 } from '@zenless-companion/zzz/ui/character'
-import { memo, useContext, useId, useMemo, useState } from 'react'
+import { memo, useContext, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterSwitch, RestoreDefaults } from './FilterControls'
 import { useSearchedGear } from './useSearchedGear'
@@ -20,14 +20,12 @@ import { useSearchedGear } from './useSearchedGear'
 export function KeepGear() {
   const { t } = useTranslation('page_optimize')
   const { database } = useDatabaseContext()
-  const helpId = useId()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
         <FilterSwitch
           label={t('useEquippedDiscs')}
-          describedBy={helpId}
           checked={optConfig.useEquipped}
           onChange={(useEquipped) =>
             database.optConfigs.set(optConfigId, { useEquipped })
@@ -35,15 +33,11 @@ export function KeepGear() {
         />
         <FilterSwitch
           label={t('useEquippedWengines')}
-          describedBy={helpId}
           checked={optConfig.useEquippedWengine}
           onChange={(useEquippedWengine) =>
             database.optConfigs.set(optConfigId, { useEquippedWengine })
           }
         />
-        <p id={helpId} className="text-muted-foreground text-sm">
-          {t('squadGearLeftOut')}
-        </p>
         <RestoreDefaults fields={['useEquipped', 'useEquippedWengine']} />
       </div>
       <ProtectedAgents />
@@ -94,9 +88,6 @@ function ProtectedAgents() {
       className="flex flex-col gap-3 border-t pt-5"
     >
       <h3 className="font-semibold">{t('protectedAgents.title')}</h3>
-      <p className="max-w-[75ch] text-muted-foreground">
-        {t('protectedAgents.help')}
-      </p>
       <ProtectSquad />
       {agents.length ? (
         <fieldset>
@@ -134,9 +125,6 @@ function ProtectSquad() {
       >
         {t('protectedAgents.squad')}
       </Button>
-      <p className="text-muted-foreground text-sm">
-        {t('protectedAgents.squadHelp')}
-      </p>
       <p role="status" className="basis-full text-sm empty:hidden">
         {done && t('protectedAgents.squadDone')}
       </p>

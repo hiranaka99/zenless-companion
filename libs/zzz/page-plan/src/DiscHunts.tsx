@@ -62,7 +62,6 @@ export function DiscHunts() {
         <strong className="text-heading text-base">
           {t('discHunts.title')}
         </strong>
-        <p className="text-muted-foreground">{t('discHunts.scope')}</p>
         {ranked.length > 0 && (
           <p>{t('discHunts.order', { version: needs[0].version })}</p>
         )}

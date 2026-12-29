@@ -8,9 +8,7 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { targetUnit } from '@zenless-companion/zzz/formula-ui'
 import {
   Gain,
-  TargetMetric,
   UpgradeResults,
-  UpgradeRow,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import type { DiscBuild } from '@zenless-companion/zzz/page-optimize/goal-search'
@@ -21,6 +19,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { DiscComparison } from './DiscComparison'
 import { analysisAction } from './goalAnalysis'
 import { useDiscBuilds } from './useDiscBuilds'
 import { formatOdds, useGoalMetric } from './useGoalMetric'
@@ -38,6 +37,11 @@ export function GoalDiscUpgrades({
 }) {
   const { t } = useTranslation(['page_plan', 'upgrades'])
   const { state, search, cancel } = useDiscBuilds(goal, true, projected)
+  const linkedRow = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    if (focusCopy && copy && state?.status === 'done')
+      linkedRow.current?.focus()
+  }, [focusCopy, copy, state?.status])
   if (!state) return null
   if (state.status !== 'done') {
     const action = analysisAction[state.status]
@@ -60,23 +64,22 @@ export function GoalDiscUpgrades({
       </div>
     )
   }
-  const { fixed, tested, companions, target } = state.result
+  const { fixed, companions, target } = state.result
   if (!fixed.length) return <p role="status">{t('goalDiscs.empty')}</p>
   const unit = targetUnit(target)
   const found = fixed
     .map((single) => ({
       single,
       example: companions.find(
-        (entry) => entry.upgrade.disc.id === single.disc.id
+        ({ upgrade }) => upgrade.meetsGoal && upgrade.disc.id === single.disc.id
       ),
     }))
+    .filter(({ single, example }) => single.meetsGoal || example)
     .sort(
       (a, b) =>
         Number(b.single.disc.id === copy) - Number(a.single.disc.id === copy) ||
-        Number(b.example?.upgrade.meetsGoal || b.single.meetsGoal) -
-          Number(a.example?.upgrade.meetsGoal || a.single.meetsGoal) ||
         Number(!!b.example) - Number(!!a.example) ||
-        Number(!!a.single.blocked) - Number(!!b.single.blocked) ||
+        Number(b.single.meetsGoal) - Number(a.single.meetsGoal) ||
         compareUpgrades(
           a.example?.upgrade ?? a.single,
           b.example?.upgrade ?? b.single
@@ -84,59 +87,66 @@ export function GoalDiscUpgrades({
     )
   return (
     <div className="space-y-2 text-sm">
-      <p>{t(projected ? 'nextAction.plannedBasis' : 'goalDiscs.basis')}</p>
-      <p>
-        {t('discBuilds.scope', { tested: tested.length, total: fixed.length })}
-      </p>
-      <p>{t(companions.length ? 'discBuilds.model' : 'discBuilds.none')}</p>
-      <p className="text-muted-foreground">
-        {t('goalDiscs.scope')} {t('goalDiscs.odds')}
-      </p>
-      <Button variant="outline" className="max-md:h-11" onClick={search}>
+      <Button
+        variant="ghost"
+        className="float-right max-md:h-11"
+        onClick={search}
+      >
         {t('discBuilds.refresh')}
       </Button>
       <UpgradeResults
         label={t('goalDiscs.list')}
         items={found}
-        status={t('upgrades:checked', { count: found.length })}
+        status={
+          <div className="flex min-h-11 flex-wrap items-center gap-x-3 md:min-h-9">
+            <span>
+              {t(projected ? 'nextAction.plannedBasis' : 'goalDiscs.basis')}
+            </span>
+            <span className="font-normal text-muted-foreground">
+              {found.length
+                ? t('goalDiscs.reachable', {
+                    count: found.length,
+                    total: fixed.length,
+                  })
+                : t('goalDiscs.unreachable')}
+            </span>
+          </div>
+        }
         progress={undefined}
       >
         {({ single, example }) => (
-          <UpgradeRow
+          <li
             key={single.disc.id}
-            upgrade={single}
-            unit={unit}
-            details={
-              <Copies
-                upgrade={single}
-                focus={focusCopy && single.disc.id === copy}
+            ref={single.disc.id === copy ? linkedRow : undefined}
+            tabIndex={-1}
+            className="grid items-start gap-x-6 gap-y-3 py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring @5xl:grid-cols-[minmax(0,1fr)_minmax(19rem,31%)]"
+          >
+            <div className="min-w-0">
+              <DiscComparison
+                kind="level"
+                disc={single.disc}
+                equipped={single.equipped}
               />
-            }
-            target={<TargetMetric target={target} />}
-            numbers={
-              <>
-                <p className="font-semibold">{t('discBuilds.single')}</p>
+            </div>
+            <div className="min-w-0">
+              {single.meetsGoal && (
                 <Outcomes
                   upgrade={single}
                   unit={unit}
                   goal={goal}
                   projected={projected}
                 />
-                {example ? (
-                  <Companions
-                    example={example}
-                    goal={goal}
-                    unit={unit}
-                    projected={projected}
-                  />
-                ) : (
-                  tested.includes(single.disc.id) && (
-                    <p>{t('discBuilds.failed')}</p>
-                  )
-                )}
-              </>
-            }
-          />
+              )}
+              {example && (
+                <Companions
+                  example={example}
+                  goal={goal}
+                  unit={unit}
+                  projected={projected}
+                />
+              )}
+            </div>
+          </li>
         )}
       </UpgradeResults>
     </div>
@@ -158,7 +168,6 @@ function Companions({
   const { t } = useTranslation([
     'page_plan',
     'charNames_gen',
-    'discNames_gen',
     'wengineNames_gen',
   ])
   const plan = planBuildEquip(database, goal.agent, build)
@@ -166,78 +175,57 @@ function Companions({
   const changes = plan.slots.filter(
     ({ incoming }) => !isDisc(incoming) || incoming.id !== upgrade.disc.id
   )
-  if (!changes.length) return <p>{t('discBuilds.same')}</p>
+  if (!changes.length) return null
   return (
     <section
       aria-label={t('discBuilds.other')}
-      className="mt-3 space-y-1 border-t pt-2"
+      className="space-y-1 not-first:mt-3 not-first:border-t not-first:pt-2"
     >
       <p className="font-semibold">{t('discBuilds.other')}</p>
-      {changes.map(({ incoming, displaced }) => {
-        const slot = isDisc(incoming)
-          ? t('discBuilds.slot', {
-              slot: incoming.slotKey,
-              name: t(`discNames_gen:${incoming.setKey}`),
-            })
-          : t('discBuilds.engine', {
-              name: t(`wengineNames_gen:${incoming.key}`),
-            })
-        return (
-          <p key={incoming.id} className="text-muted-foreground">
-            {[
-              slot,
-              incoming.id,
-              incoming.location
-                ? t('discBuilds.wearer', {
-                    agent: t(`charNames_gen:${incoming.location}`),
-                  })
-                : t('discBuilds.free'),
-              displaced && t('discBuilds.replace', { id: displaced.id }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )
-      })}
       <Outcomes
         upgrade={upgrade}
         unit={unit}
         goal={goal}
         projected={projected}
       />
-    </section>
-  )
-}
-
-function Copies({
-  upgrade: { disc, equipped },
-  focus,
-}: {
-  upgrade: GoalUpgrade
-  focus: boolean
-}) {
-  const { t } = useTranslation(['page_plan', 'discNames_gen'])
-  const ref = useRef<HTMLParagraphElement>(null)
-  useEffect(() => {
-    if (focus) ref.current?.focus()
-  }, [focus])
-  return (
-    <>
-      <p ref={ref} tabIndex={focus ? -1 : undefined}>
-        {t(disc.location ? 'goalDiscs.copy' : 'goalDiscs.free', {
-          id: disc.id,
+      <details>
+        <summary className="w-fit cursor-pointer py-3 text-primary md:py-1">
+          {t('discBuilds.swaps', { count: changes.length })}
+        </summary>
+        {changes.map(({ incoming, displaced }) => {
+          if (isDisc(incoming))
+            return (
+              <DiscComparison
+                key={incoming.id}
+                kind="swap"
+                disc={incoming}
+                equipped={
+                  displaced && isDisc(displaced) ? displaced : undefined
+                }
+              />
+            )
+          const slot = t('discBuilds.engine', {
+            name: t(`wengineNames_gen:${incoming.key}`),
+          })
+          return (
+            <p key={incoming.id} className="text-muted-foreground">
+              {[
+                slot,
+                incoming.id,
+                incoming.location
+                  ? t('discBuilds.wearer', {
+                      agent: t(`charNames_gen:${incoming.location}`),
+                    })
+                  : t('discBuilds.free'),
+                displaced && t('discBuilds.replace', { id: displaced.id }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )
         })}
-      </p>
-      {equipped && equipped.id !== disc.id && (
-        <p>
-          {t('goalDiscs.replaces', {
-            id: equipped.id,
-            set: t(`discNames_gen:${equipped.setKey}`),
-            level: equipped.level,
-          })}
-        </p>
-      )}
-    </>
+      </details>
+    </section>
   )
 }
 
@@ -253,45 +241,45 @@ function Outcomes({
   goal: OptimizationGoal
 }) {
   const { t, i18n } = useTranslation('page_plan')
-  const { blocked, meetsGoal, eligibleBest, current } = upgrade
+  const { eligibleBest, current } = upgrade
   const { amount: value } = useGoalMetric(goal.team)
   const odds = (n: number) => formatOdds(i18n.language, n)
   const best = upgrade.kind === 'exact' ? upgrade.value : upgrade.best
   const worst = upgrade.kind === 'exact' ? upgrade.value : upgrade.worst
   return (
     <div className="space-y-1 tabular-nums">
-      <strong className={meetsGoal ? 'text-positive' : 'text-heading'}>
-        {blocked
-          ? t(`goalDiscs.${blocked}`)
-          : t(meetsGoal ? 'goalDiscs.possible' : 'goalDiscs.short')}
-      </strong>
-      <p>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <strong className="text-positive">
+          {upgrade.kind === 'rolled'
+            ? t('goalDiscs.goal', { chance: odds(upgrade.goalChance) })
+            : t('goalDiscs.possible')}
+        </strong>
+        {upgrade.kind === 'rolled' && (
+          <span>
+            {t('goalDiscs.improve', { chance: odds(upgrade.chance) })}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-3 text-muted-foreground">
+        {upgrade.kind === 'rolled' && best !== worst && (
+          <span>
+            {t('goalDiscs.average', { value: value(upgrade.average) })}
+          </span>
+        )}
+        {upgrade.kind === 'rolled' && (
+          <span>
+            {t(projected ? 'nextAction.plannedChange' : 'discBuilds.change')}{' '}
+            <Gain value={upgrade.average} current={current} unit={unit} />
+          </span>
+        )}
+      </div>
+      <p className="text-muted-foreground">
         {best === worst
           ? t('goalDiscs.exact', { value: value(best) })
           : t('goalDiscs.range', { worst: value(worst), best: value(best) })}
       </p>
-      {upgrade.kind === 'rolled' && (
-        <>
-          {best !== worst && (
-            <p>{t('goalDiscs.average', { value: value(upgrade.average) })}</p>
-          )}
-          {!blocked && (
-            <p>
-              {t(projected ? 'nextAction.plannedChange' : 'discBuilds.change')}{' '}
-              <Gain value={upgrade.average} current={current} unit={unit} />
-            </p>
-          )}
-          {!blocked && (
-            <div className="flex flex-wrap gap-x-3 font-medium">
-              <span>
-                {t('goalDiscs.goal', { chance: odds(upgrade.goalChance) })}
-              </span>
-              <span>
-                {t('goalDiscs.improve', { chance: odds(upgrade.chance) })}
-              </span>
-            </div>
-          )}
-        </>
+      {upgrade.kind === 'unknown' && (
+        <p className="text-muted-foreground">{t('goalDiscs.unknown')}</p>
       )}
       {eligibleBest !== undefined && eligibleBest < best && (
         <p>{t('goalDiscs.eligible', { value: value(eligibleBest) })}</p>

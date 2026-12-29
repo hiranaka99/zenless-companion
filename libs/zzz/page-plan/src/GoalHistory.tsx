@@ -13,7 +13,7 @@ import {
   getDateTimeFormat,
   getNumberFormat,
 } from '@zenless-companion/zzz/i18n/formatters'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // Increment when calculator or game data changes break score comparability.
@@ -48,7 +48,6 @@ export function EquippedObservation({
 
 export function GoalHistory({ goal }: { goal: OptimizationGoal }) {
   const { t, i18n } = useTranslation('page_plan')
-  const [open, setOpen] = useState(false)
   const entries = goal.history?.entries
   if (!entries?.length) return null
   const date = getDateTimeFormat(i18n.language, {
@@ -61,78 +60,73 @@ export function GoalHistory({ goal }: { goal: OptimizationGoal }) {
     maximumFractionDigits: 2,
   })
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="w-fit cursor-pointer py-3 text-primary md:py-1">
-        {t('goalHistory.title')}
-      </summary>
-      <p className="text-muted-foreground text-sm">
-        {t('goalHistory.retention', { count: goalHistoryLimit })}
-      </p>
-      {open && (
-        <ol
-          aria-label={t('goalHistory.title')}
-          // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the longer histories.
-          tabIndex={0}
-          className="mt-2 max-h-80 divide-y overflow-auto text-sm tabular-nums"
-        >
-          {[...entries].reverse().map((entry, i, rows) => {
-            const { at, unit, value, minimum } = entry
-            const previous = rows[i + 1]
-            const display = (amount: number) => {
-              if (unit === '%') return percent.format(amount)
-              const value = format.format(amount)
-              return unit === 'DMG' ? t('goalHistory.damage', { value }) : value
-            }
-            return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: Two readings can share a millisecond. Rows have no local state.
-              <li key={`${at}-${rows.length - i}`} className="py-2">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <time
-                    dateTime={new Date(at).toISOString()}
-                    className="text-muted-foreground"
-                  >
-                    {date.format(at)}
-                  </time>
-                  <strong className="text-heading">
-                    {unit === 'DMG'
-                      ? t('goalHistory.damage', { value: groupedValue(value) })
-                      : groupedValue(value, unit)}
-                  </strong>
-                  <span className="text-muted-foreground">
-                    {t('goalHistory.minimum', { value: display(minimum) })}
-                  </span>
-                  <span
-                    className={
-                      value >= minimum
-                        ? 'text-positive'
-                        : 'text-muted-foreground'
-                    }
-                  >
-                    {t(
-                      value >= minimum ? 'goalHistory.met' : 'goalHistory.below'
-                    )}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-x-3 font-medium text-heading">
-                  {previous && previous.minimum !== minimum && (
-                    <span>{t('goalHistory.thresholdChanged')}</span>
-                  )}
-                  {entry.targetChanged && (
-                    <span>{t('goalHistory.targetChanged')}</span>
-                  )}
-                  {entry.setupChanged && (
-                    <span>{t('goalHistory.setupChanged')}</span>
-                  )}
-                  {previous &&
-                    previous.formulaVersion !== entry.formulaVersion && (
-                      <span>{t('goalHistory.versionChanged')}</span>
-                    )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
+    <>
+      {entries.length === goalHistoryLimit && (
+        <p className="text-muted-foreground">
+          {t('goalHistory.retention', { count: goalHistoryLimit })}
+        </p>
       )}
-    </details>
+      <ol
+        aria-label={t('goalHistory.title')}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard users need to scroll the longer histories.
+        tabIndex={0}
+        className="max-h-80 max-w-4xl divide-y overflow-auto text-sm tabular-nums"
+      >
+        {[...entries].reverse().map((entry, i, rows) => {
+          const { at, unit, value, minimum } = entry
+          const previous = rows[i + 1]
+          const display = (amount: number) => {
+            if (unit === '%') return percent.format(amount)
+            const value = format.format(amount)
+            return unit === 'DMG' ? t('goalHistory.damage', { value }) : value
+          }
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: Two readings can share a millisecond. Rows have no local state.
+            <li key={`${at}-${rows.length - i}`} className="py-2">
+              <div className="grid grid-cols-2 items-baseline gap-x-4 gap-y-1 md:grid-cols-[1.4fr_1fr_1.2fr_auto]">
+                <time
+                  dateTime={new Date(at).toISOString()}
+                  className="text-muted-foreground"
+                >
+                  {date.format(at)}
+                </time>
+                <strong className="text-heading">
+                  {unit === 'DMG'
+                    ? t('goalHistory.damage', { value: groupedValue(value) })
+                    : groupedValue(value, unit)}
+                </strong>
+                <span className="text-muted-foreground">
+                  {t('goalHistory.minimum', { value: display(minimum) })}
+                </span>
+                <span
+                  className={
+                    value >= minimum ? 'text-positive' : 'text-muted-foreground'
+                  }
+                >
+                  {t(
+                    value >= minimum ? 'goalHistory.met' : 'goalHistory.below'
+                  )}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-3 font-medium text-heading">
+                {previous && previous.minimum !== minimum && (
+                  <span>{t('goalHistory.thresholdChanged')}</span>
+                )}
+                {entry.targetChanged && (
+                  <span>{t('goalHistory.targetChanged')}</span>
+                )}
+                {entry.setupChanged && (
+                  <span>{t('goalHistory.setupChanged')}</span>
+                )}
+                {previous &&
+                  previous.formulaVersion !== entry.formulaVersion && (
+                    <span>{t('goalHistory.versionChanged')}</span>
+                  )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </>
   )
 }

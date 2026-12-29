@@ -94,17 +94,10 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
   expect(changeRow('Slot 6 main stat', 'Impact%')).toMatch(/No gain$/)
   expect(screen.queryByRole('list', { name: 'Slot 5 main stat' })).toBeNull()
 
-  const help = within(panel).getByText('How changes are calculated')
-  expect(help.closest('details')?.open).toBe(false)
-  fireEvent.click(help)
-  expect(help.closest('details')?.open).toBe(true)
+  expect(within(panel).queryByText('How changes are calculated')).toBeNull()
   for (const text of [
-    /Instead of ATK%, at the same rank and level: A-Rank, Lv\. 12/,
-    /already has them as substats: CRIT Rate%, CRIT DMG%, Anomaly Proficiency/,
-    /Your discs stay the same except for the one change/,
-    /A roll as large as on an S-Rank disc/,
-    /relative to the target\u2019s current value/,
-    /“Upgrade candidates” compares the discs you own/,
+    /Current · ATK% · A-Rank · Lv\. 12/,
+    /Existing substats · CRIT Rate%, CRIT DMG%, Anomaly Proficiency/,
     /TargetBasic Attack: Turbo Volt/,
     /SquadAnby/,
     /EnemyDEF \d+.*Not stunned/,
@@ -154,14 +147,12 @@ it('says which substat no equipped disc can have', async () => {
   const panel = await open(database)
   // Nine substats and five main stats
   await changesTried(14)
-  expect(panel.textContent).toContain(
-    'Left out, because it\u2019s the main stat of every equipped disc: ATK%'
-  )
+  expect(panel.textContent).toContain('Main stat on all equipped discs · ATK%')
   expect(changeRow(rolls, 'ATK%')).toBeUndefined()
   await act(async () => void wear('5', { mainStatKey: 'pen_' }))
   await changesTried(24)
   expect(changeRow(rolls, 'ATK%')).toBeTruthy()
-  expect(panel.textContent).not.toContain('main stat of every equipped disc')
+  expect(panel.textContent).not.toContain('Main stat on all equipped discs')
 })
 
 it('drops old numbers at once when the setup changes', async () => {
@@ -241,7 +232,7 @@ it('says what is missing without an active target or discs, and leads there', as
   })
   const panel = within(await open(database))
   expect(panel.getByText(/target is unavailable/)).toBeTruthy()
-  expect(panel.getByText(/wears no Drive Discs/)).toBeTruthy()
+  expect(panel.getByText(/No Drive Discs equipped/)).toBeTruthy()
   expect(panel.queryByLabelText('What the numbers use')).toBeNull()
   fireEvent.click(panel.getByRole('button', { name: 'Choose target' }))
   fireEvent.keyDown(
@@ -251,11 +242,11 @@ it('says what is missing without an active target or discs, and leads there', as
   // With only a W-Engine, the target has a value but no disc to change.
   await act(async () => targetTurboVolt(database))
   expect(panel.queryByRole('button', { name: 'Choose target' })).toBeNull()
-  expect(panel.getByText(/wears no Drive Discs/)).toBeTruthy()
+  expect(panel.getByText(/No Drive Discs equipped/)).toBeTruthy()
   expect(panel.getByRole('button', { name: 'Equip gear' })).toBeTruthy()
   expect(targetNow()).toBeGreaterThan(0)
   expect(panel.queryByRole('list')).toBeNull()
   await act(async () => void wear('2'))
   await changesTried(9)
-  expect(panel.queryByText(/wears no Drive Discs/)).toBeNull()
+  expect(panel.queryByText(/No Drive Discs equipped/)).toBeNull()
 })

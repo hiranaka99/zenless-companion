@@ -9,7 +9,6 @@ import { Trans, useTranslation } from 'react-i18next'
 import { GearAlert } from '../../Components/GearAlert'
 import { ScanDebugModal } from './ScanDebugModal'
 import { ScanImagePreview } from './ScanImagePreview'
-import { ScanInfoModal } from './ScanInfoModal'
 import type { CaptureState } from './useGameCapture'
 import { CAPTURE_INTERVAL_MS } from './useGameCapture'
 import type { ScanPreview } from './useHandleScanningQueue'
@@ -117,7 +116,6 @@ export function DiscScanPanel({
           {isCapturing ? <SquareIcon /> : <MonitorUpIcon />}
           {t(isCapturing ? 'editor.scan.stop' : 'editor.scan.start')}
         </Button>
-        <ScanInfoModal />
         {shouldShowDevComponents && (
           <label className="flex min-h-9 items-center gap-2 text-sm">
             <input

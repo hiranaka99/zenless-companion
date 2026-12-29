@@ -1,28 +1,26 @@
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import '@zenless-companion/zzz/i18n/routes'
-import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
-import { Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
+import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
-import { ArchivedGoals, RemoveGoal } from './ArchivedGoals'
+import { ArchivedGoals } from './ArchivedGoals'
 import { DiscHunts } from './DiscHunts'
 import { GearComparison } from './GearComparison'
-import { GoalPriority, SavedFight } from './GoalControls'
-import { GoalDiscCheck } from './GoalDiscCheck'
+import { GoalPriority } from './GoalControls'
 import { GoalEditor } from './GoalEditor'
-import { GoalHistory } from './GoalHistory'
 import { GoalFight, GoalProgress } from './GoalProgress'
 import { GoalProjection } from './GoalProjection'
-import { GoalReplacement } from './GoalReplacement'
+import { GoalTools } from './GoalTools'
 import { OwnedGear } from './OwnedGear'
 
 registerEnglish({ page_plan, page_optimize })
@@ -42,7 +40,9 @@ export function OptimizationGoals(props: Props) {
   return (
     <ValidatedTeams>
       {props.goals.length > 0 && (
-        <div className={props.account ? 'min-w-0' : 'mt-8 max-w-4xl'}>
+        <div
+          className={props.account ? 'min-w-0' : 'mt-8 border-b [&>h2]:mb-2'}
+        >
           <SectionHeading>{t('optimization.title')}</SectionHeading>
           <GearComparison goals={props.goals} account={props.account}>
             {props.goals.map((goal, index) => (
@@ -79,17 +79,61 @@ function GoalRow({
   index: number
   count: number
 }) {
-  const { database } = useDatabaseContext()
   const { t } = useTranslation(['page_plan', 'charNames_gen'])
   const [params] = useSearchParams()
-  const [editing, setEditing] = useState(false)
   const ref = useRef<HTMLElement>(null)
   const name = t(`charNames_gen:${goal.agent}`)
-  const open = t('optimization.open', { agent: name })
+  const open = t('optimization.viewAgentPlan', { agent: name })
   const focused = !account && params.get('goal') === goal.agent
+  const id = useId()
+  const [expanded, setExpanded] = useState(focused)
   useLayoutEffect(() => {
-    if (focused) ref.current?.focus()
-  }, [focused])
+    if (focused) {
+      setExpanded(true)
+      ref.current?.focus()
+    }
+  }, [focused, params])
+  const heading = account ? (
+    <h3>
+      <Link
+        to={`/plan?goal=${goal.agent}`}
+        aria-label={open}
+        className="flex min-h-11 items-center gap-2 text-primary hover:underline md:min-h-8"
+      >
+        <span className="font-display text-3xl leading-none text-heading">
+          {name}
+        </span>
+        <span className="ml-auto flex items-center gap-1 text-sm">
+          {t('optimization.viewPlan')}
+          <ChevronRightIcon aria-hidden className="size-4" />
+        </span>
+      </Link>
+    </h3>
+  ) : (
+    <h3 className="font-display text-3xl text-heading leading-none">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={expanded ? `${id} ${id}-tools` : id}
+        aria-label={t('optimization.goal', { agent: name })}
+        onClick={() => setExpanded(!expanded)}
+        className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-ring"
+      >
+        {name}
+      </button>
+    </h3>
+  )
+
+  const progress = (
+    <GoalProgress
+      team={goal.team}
+      minimum={goal.minimum}
+      trackedGoal={goal}
+      heading={heading}
+      account={account}
+      compact={!account && !expanded}
+    />
+  )
   return (
     <section
       ref={ref}
@@ -97,64 +141,96 @@ function GoalRow({
       aria-label={t('optimization.goal', { agent: name })}
       className={cn(
         'min-w-0 border-t outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]',
-        account ? 'space-y-1 py-2' : 'mt-2 space-y-2 pt-3 pb-2'
+        account && 'space-y-2 py-3 text-sm'
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h3 className="font-display text-3xl text-heading">{name}</h3>
-        {!account && count > 1 && (
-          <GoalPriority agent={goal.agent} index={index} count={count} />
-        )}
-        {account && (
-          <Button asChild variant="link" className="px-0 max-md:h-11">
-            <Link to={`/plan?goal=${goal.agent}`}>{open}</Link>
-          </Button>
-        )}
-      </div>
-      <Suspense fallback={<Skeleton className="h-14" />}>
-        <GoalFight setup={goal}>
-          <GoalProgress
-            team={goal.team}
-            minimum={goal.minimum}
-            trackedGoal={goal}
-          />
-          <OwnedGear goal={goal} account={account} />
-          {!account && (
-            <Suspense fallback={<Skeleton className="h-8" />}>
-              <GoalProjection goal={goal} />
-            </Suspense>
-          )}
-          {!account && <GoalDiscCheck goal={goal} />}
-          {!account && <GoalReplacement goal={goal} />}
-        </GoalFight>
-      </Suspense>
-      {!account && (
+      {account ? (
+        <Suspense fallback={<Skeleton className="h-20" />}>
+          <GoalFight setup={goal}>
+            {(review) => (
+              <>
+                <div className="grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-3">
+                  <img
+                    src={characterSelections[goal.agent]}
+                    alt=""
+                    className="h-14 w-12 rounded-md object-cover object-top"
+                  />
+                  {review ? (
+                    <div>
+                      {heading}
+                      {review}
+                    </div>
+                  ) : (
+                    progress
+                  )}
+                </div>
+                {!review && <OwnedGear goal={goal} account />}
+              </>
+            )}
+          </GoalFight>
+        </Suspense>
+      ) : (
         <>
-          <SavedFight goal={goal} />
-          <GoalHistory goal={goal} />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              className="max-md:h-11"
-              onClick={() => setEditing(true)}
-            >
-              {t('optimization.edit')}
-            </Button>
-            <Button
-              variant="ghost"
-              className="max-md:h-11"
-              onClick={() => database.optimizationGoals.archive(goal.agent)}
-            >
-              {t('goalActions.archive')}
-            </Button>
-            <RemoveGoal goal={goal} />
-          </div>
-          {editing && (
-            <GoalEditor
-              agent={goal.agent}
-              goal={goal}
-              onClose={() => setEditing(false)}
-            />
+          <Suspense fallback={<Skeleton className="h-20" />}>
+            <GoalFight setup={goal}>
+              {(review) => (
+                <>
+                  <div className="relative grid cursor-pointer grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3 lg:grid-cols-[3.5rem_minmax(0,1fr)_minmax(24rem,32%)_auto]">
+                    <img
+                      src={characterSelections[goal.agent]}
+                      alt=""
+                      className="h-16 w-14 rounded-md object-cover object-top"
+                    />
+                    {review ? (
+                      <div>
+                        {heading}
+                        {review}
+                      </div>
+                    ) : (
+                      progress
+                    )}
+                    <div className="col-start-[-2] row-start-1 flex items-center gap-1">
+                      <ChevronDownIcon
+                        aria-hidden
+                        className={cn(
+                          'size-5 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none',
+                          expanded && 'rotate-180'
+                        )}
+                      />
+                      {count > 1 && (
+                        <GoalPriority
+                          agent={goal.agent}
+                          index={index}
+                          count={count}
+                        />
+                      )}
+                    </div>
+                  </div>
+                  {/* Keep the search mounted for comparisons across collapsed goals. */}
+                  <div
+                    id={id}
+                    hidden={!expanded}
+                    className="space-y-2 lg:pl-18"
+                  >
+                    {!review && (
+                      <>
+                        <OwnedGear goal={goal} account={false} />
+                        {expanded && (
+                          <Suspense fallback={<Skeleton className="h-8" />}>
+                            <GoalProjection goal={goal} />
+                          </Suspense>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </>
+              )}
+            </GoalFight>
+          </Suspense>
+          {expanded && (
+            <div id={`${id}-tools`} className="pt-2 pb-4 lg:pl-18">
+              <GoalTools goal={goal} />
+            </div>
           )}
         </>
       )}

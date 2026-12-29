@@ -109,7 +109,6 @@ export function TargetChanges({
       <h3 id={titleId} className="font-semibold">
         {t('targetChanges.title')}
       </h3>
-      <p className="text-muted-foreground">{t('targetChanges.help')}</p>
       {changes.map((change) => {
         const result = results.get(change)
         return (

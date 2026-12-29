@@ -67,6 +67,45 @@ const pages = (
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }))
 
+it('shows the gap only once when the best owned build is already equipped', async () => {
+  const app = await testApp()
+  const { database, disc } = await setup()
+  database.discs.set(disc, { location: 'Anby' })
+  database.optimizationGoals.put({
+    ...database.optimizationGoals.get().goals[0],
+    minimum: 1e9,
+  })
+  render(app(database, pages, '/plan'))
+  await click('Optimization goal for Anby')
+  await click('Search owned gear')
+  expect(await screen.findByText('Best owned build equipped')).toBeTruthy()
+  expect(screen.getByText(/DMG to go/)).toBeTruthy()
+  expect(screen.queryByText(/short of the goal/)).toBeNull()
+  expect(screen.getByText('View all pieces')).toBeTruthy()
+})
+
+it('shows one equipped gap and a direct Plan link on Account', async () => {
+  const app = await testApp()
+  const { database, disc } = await setup()
+  database.discs.set(disc, { location: 'Anby' })
+  database.optimizationGoals.put({
+    ...database.optimizationGoals.get().goals[0],
+    minimum: 1e9,
+  })
+  render(app(database, pages, '/'))
+  const goal = within(
+    await screen.findByRole('region', { name: 'Optimization goal for Anby' })
+  )
+  expect(await goal.findByText('Best owned build equipped')).toBeTruthy()
+  expect(goal.getByText(/DMG to go/)).toBeTruthy()
+  expect(goal.queryByText(/short of the goal/)).toBeNull()
+  expect(goal.queryByText(/Best owned .* DMG/)).toBeNull()
+  expect(
+    goal.getByRole('link', { name: 'View plan for Anby' }).getAttribute('href')
+  ).toContain('/plan?goal=Anby')
+  expect(goal.getByRole('button', { name: 'Refresh advice' })).toBeTruthy()
+})
+
 it('labels the best owned value and remaining gap in the saved stat', async () => {
   const app = await testApp()
   const { database } = await setup()
@@ -78,7 +117,7 @@ it('labels the best owned value and remaining gap in the saved stat', async () =
     }),
     minimum: 1e9,
   })
-  render(app(database, pages, '/plan'))
+  render(app(database, pages, '/plan?goal=Anby'))
   await click('Search owned gear')
   expect((await screen.findByText(/^Best owned /)).textContent).toMatch(
     / Final ATK$/
@@ -114,7 +153,7 @@ it('only advances equipped progress after reviewing and confirming the owned swa
   })
   expect(screen.queryByRole('dialog')).toBeNull()
   await click('Search owned gear')
-  expect(await screen.findByText(/No build matches/)).toBeTruthy()
+  expect(await screen.findByText(/No owned build matches/)).toBeTruthy()
   act(() => {
     database.charMeta.set('Billy', { keepGear: false })
   })
@@ -145,7 +184,7 @@ it('keeps a below-goal swap checklist open until Live Import reports the change'
     minimum: 1e9,
   })
   const game = await linkGame(database)
-  render(app(database, pages, '/plan'))
+  render(app(database, pages, '/plan?goal=Anby'))
   game.connect()
   await click('Search owned gear')
   expect(await screen.findByText(/DMG short of the goal/)).toBeTruthy()
@@ -178,7 +217,7 @@ it('distinguishes an interrupted Search from a blocking stat limit on retry', as
       ],
     },
   })
-  render(app(database, pages, '/plan'))
+  render(app(database, pages, '/plan?goal=Anby'))
   await click('Search owned gear')
   fireEvent.click(screen.getByRole('button', { name: 'Cancel Search' }))
   expect(screen.getByText(/Search interrupted/)).toBeTruthy()

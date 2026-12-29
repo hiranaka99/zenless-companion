@@ -157,7 +157,11 @@ function sheetScore(label: string) {
 
 /** The score of a result, without the marks between its digits */
 const score = (build: number) =>
-  within(screen.getByRole('group', { name: `Build ${build}` }))
+  within(
+    screen.getByRole('group', {
+      name: build === 1 ? 'Best Result' : `Build ${build}`,
+    })
+  )
     .getByText(/^[\d,]+(\.\d+)?$/, { selector: 'strong' })
     .textContent.replaceAll(',', '')
 
@@ -197,7 +201,7 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   expect(screen.getByRole('note').textContent).toMatch(estimate)
   fireEvent.click(optimizeButton())
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   expect(score(1)).toBe(high)
   expect(score(2)).toBe(low)
   view.unmount()
@@ -219,15 +223,15 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
   expect(screen.queryByRole('note')).toBeNull()
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  expect(screen.queryByText(/(?:Best Result|Build 2):/)).toBeNull()
   act(() => {
     reopened.chars.set('Jane', { level: 60 })
   })
-  expect(screen.getByText(/Build 1:/)).toBeTruthy()
+  expect(screen.getByText(/Best Result:/)).toBeTruthy()
   act(() => reopened.teams.setTeammate('Remielle', null, 1))
   expect(currentStatus().textContent).toMatch(/Jane.*no longer in the squad/)
   expect(optimizeButton().disabled).toBe(true)
-  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  expect(screen.queryByText(/(?:Best Result|Build 2):/)).toBeNull()
   const replace = screen.getByRole('combobox', {
     name: 'Ordinary Voidflare source',
   })
@@ -238,11 +242,16 @@ it('ranks both sheet scores for Jane selected in Optimize and hides them when sh
   expect(
     screen.getByRole('button', { name: /Target Electric · Luminize/ })
   ).toBeTruthy()
-  const restored = screen.getByRole('group', { name: 'Build 1' })
+  const restored = screen.getByRole('group', { name: 'Best Result' })
   expect(screen.getByText(/previous search/i).textContent).toContain(
     `Physical · ${label}`
   )
-  expect(restored.textContent).not.toMatch(/Electric|vs equipped/)
+  // The old score keeps its target. The separate comparison scores both sets of gear now.
+  expect(score(1)).toBe(high)
+  expect(restored.textContent).not.toContain('Electric')
+  expect(
+    restored.querySelector('[data-slot="vs-equipped"]')?.textContent
+  ).toMatch(/^0% vs equipped/)
   expect(optimizeButton().disabled).toBe(false)
 })
 
@@ -289,7 +298,7 @@ it('keeps mixed ordinary hits in Optimize across reload and blocks the cast when
     /Voidflare 2.*Yanagi.*no longer in the squad/
   )
   expect(optimizeButton().disabled).toBe(true)
-  expect(screen.queryByText(/Build [12]:/)).toBeNull()
+  expect(screen.queryByText(/(?:Best Result|Build 2):/)).toBeNull()
   choose(warning, 'Voidflare 2', 'Jane')
   expect(
     screen.getByRole('button', { name: /Target Physical · Luminize/ })
@@ -319,13 +328,13 @@ it('hides saved scores while a Luminize target is unavailable and restores the p
   })
   await renderOptimize(database)
   expect(await screen.findByText(/target is unavailable/i)).toBeTruthy()
-  expect(screen.queryByText(/Build 1:/)).toBeNull()
+  expect(screen.queryByText(/Best Result:/)).toBeNull()
   act(() => {
     database.chars.set(key, { mindscape: 1 })
   })
-  expect(await screen.findByText(/Build 1:/)).toBeTruthy()
+  expect(await screen.findByText(/Best Result:/)).toBeTruthy()
   expect(screen.getByText(/previous search/i)).toBeTruthy()
-  const row = screen.getByRole('group', { name: 'Build 1' })
+  const row = screen.getByRole('group', { name: 'Best Result' })
   expect(row.textContent).toContain('Unknown metric 12,345')
   expect(screen.getByText(/previous search: Unknown target/)).toBeTruthy()
   expect(row.textContent).not.toMatch(/Luminize|DMG|vs equipped/)
@@ -349,7 +358,7 @@ it('keeps saved scores but rejects invalid historical targets and run times on r
   await renderOptimize(reopened)
   expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
   expect(reopened.generatedBuildList.get(id)?.targetLabel).toBeUndefined()
-  const row = screen.getByRole('group', { name: 'Build 1' })
+  const row = screen.getByRole('group', { name: 'Best Result' })
   expect(row.textContent).toContain('Unknown metric 42')
   expect(
     screen.getByText(
@@ -359,7 +368,9 @@ it('keeps saved scores but rejects invalid historical targets and run times on r
   expect(row.textContent).not.toMatch(
     /Turbo Volt|DMG|Unverified hit|vs equipped/
   )
-  expect(screen.queryByRole('button', { name: 'Review build 1' })).toBeNull()
+  expect(
+    screen.queryByRole('button', { name: 'Review the best result' })
+  ).toBeNull()
   expect(screen.getByRole('button', { name: 'Back to search' })).toBeTruthy()
 })
 

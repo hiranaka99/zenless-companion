@@ -419,7 +419,12 @@ export const focusReturned = () =>
 
 /** The button that equips a result or a saved build. It says what changes. */
 export function equipName(build: number | string) {
-  const name = typeof build === 'number' ? `build ${build}` : build
+  const name =
+    build === 1
+      ? 'the best result'
+      : typeof build === 'number'
+        ? `build ${build}`
+        : build
   return new RegExp(
     `^Equip .+ of ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
   )

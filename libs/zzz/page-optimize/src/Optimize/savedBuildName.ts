@@ -8,6 +8,16 @@ import { hitSeparator } from '../OptTargetRow/OptSelector'
 
 type T = TFunction<'page_optimize'>
 
+export function resultName(t: T, index: number) {
+  const number = index + 1
+  return index === 0
+    ? { title: t('results.bestTitle'), name: t('results.bestInText') }
+    : {
+        title: t('buildNumber', { number }),
+        name: t('buildNumberInText', { number }),
+      }
+}
+
 export const savedTime = (t: T, date: number) =>
   date ? new Date(date).toLocaleString() : t('unknownTime')
 

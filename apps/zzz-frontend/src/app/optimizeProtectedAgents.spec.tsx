@@ -178,7 +178,7 @@ it('marks the results as previous, or says why a running search stopped', async 
   const optimize = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   optimize()
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   const previous = () => screen.queryByText(/previous search/i)
   await keepGear()
   // Ben wears nothing, so the search loses nothing.

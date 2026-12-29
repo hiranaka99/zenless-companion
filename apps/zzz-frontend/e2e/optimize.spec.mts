@@ -41,13 +41,15 @@ test('Phone search reveals the winner, comparison and Undo feedback between the 
   ).toBeFocused()
 
   const compare = page.getByRole('button', {
-    name: 'Compare stats for build 1',
+    name: 'Compare stats for the best result',
   })
   await compare.click()
   await betweenBars(page.getByText('Changed stats vs equipped'), tabs, run)
   await compare.click()
-  await page.getByRole('button', { name: /Equip .* of build 1/ }).click()
-  await page.getByRole('button', { name: /Undo build 1/ }).click()
+  await page
+    .getByRole('button', { name: /Equip .* of the best result/ })
+    .click()
+  await page.getByRole('button', { name: /Undo the best result/ }).click()
   await betweenBars(
     page.getByRole('status').filter({ hasText: /Restored equipment/ }),
     tabs,

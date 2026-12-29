@@ -259,7 +259,7 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
     )
   const before = assignments()
   const first = screen.getByRole('button', {
-    name: 'Compare stats for build 1',
+    name: 'Compare stats for the best result',
     expanded: false,
   })
   const second = screen.getByRole('button', { name: 'Expand build 2' })
@@ -267,12 +267,12 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   fireEvent.click(first)
   expect(
     screen.getByRole('button', {
-      name: 'Compare stats for build 1',
+      name: 'Compare stats for the best result',
       expanded: true,
     })
   ).toBe(first)
   expect(document.activeElement).toBe(first)
-  const details = screen.getByRole('region', { name: 'Build 1 details' })
+  const details = screen.getByRole('region', { name: 'Best Result details' })
   expect(within(details).getByRole('status').textContent).toMatch(/loading/i)
   expect(screen.getByRole('button', { name: 'Expand build 2' })).toBe(second)
   fireEvent.click(second)
@@ -283,20 +283,22 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   expect(screen.getByRole('heading', { name: 'Build 2' })).toBeTruthy()
   fireEvent.click(second)
   const compareAgain = screen.getByRole('button', {
-    name: 'Compare stats for build 1',
+    name: 'Compare stats for the best result',
   })
   act(() => compareAgain.focus())
   fireEvent.click(compareAgain)
-  const reopened = screen.getByRole('region', { name: 'Build 1 details' })
+  const reopened = screen.getByRole('region', { name: 'Best Result details' })
   await within(reopened).findByRole('img', { name: 'Steam Oven' })
   expect(within(reopened).queryByRole('status')).toBeNull()
   expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
   fireEvent.click(compareAgain)
-  expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
+  expect(
+    screen.queryByRole('region', { name: 'Best Result details' })
+  ).toBeNull()
   expect(
     screen.getByRole('button', {
-      name: 'Compare stats for build 1',
+      name: 'Compare stats for the best result',
       expanded: false,
     })
   ).toBe(compareAgain)
@@ -328,10 +330,10 @@ it('shows only changed stats alongside equipment before the full calculation she
   saveRemielleBuild(setup)
   await renderOptimize(database)
   fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for build 1' })
+    screen.getByRole('button', { name: 'Compare stats for the best result' })
   )
   const details = within(
-    screen.getByRole('region', { name: 'Build 1 details' })
+    screen.getByRole('region', { name: 'Best Result details' })
   )
   const changes = within(
     await details.findByRole('list', { name: 'Changed stats vs equipped' })
@@ -344,7 +346,7 @@ it('shows only changed stats alongside equipment before the full calculation she
   ).toHaveLength(allDiscSlotKeys.length)
   expect(details.queryByText('Stats')).toBeNull()
   const sheet = details.getByRole('button', {
-    name: 'Full calculation sheet for build 1',
+    name: 'Full calculation sheet for the best result',
     expanded: false,
   })
   fireEvent.click(sheet)
@@ -368,10 +370,10 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
   fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for build 1' })
+    screen.getByRole('button', { name: 'Compare stats for the best result' })
   )
   const details = () =>
-    within(screen.getByRole('region', { name: 'Build 1 details' }))
+    within(screen.getByRole('region', { name: 'Best Result details' }))
   const comparison = { name: 'Changed stats vs equipped' }
   const original = (await details().findByRole('list', comparison)).textContent
   expect(original).toMatch(/Final ATK.*→/)

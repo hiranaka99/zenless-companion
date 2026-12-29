@@ -87,6 +87,12 @@
   },
   "ownedGear": {
     "search": "Search owned gear",
+    "pending": "Owned gear check scheduled.",
+    "queued": "Waiting for another goal check…",
+    "paused": "Paused during Optimize. This check will resume automatically.",
+    "partial": "Partial Search. Retry to check all eligible gear.",
+    "stale": "Advice is out of date. Rechecking shortly…",
+    "refresh": "Refresh advice",
     "running": "Checking owned gear…",
     "cancel": "Cancel Search",
     "interrupted": "Search interrupted. No build was selected.",

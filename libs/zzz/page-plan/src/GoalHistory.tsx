@@ -17,7 +17,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 // Increment when calculator or game data changes break score comparability.
-const formulaVersion = '1'
+export const formulaVersion = '1'
 
 /** Mount only alongside the active goal's actual, available equipped result. */
 export function EquippedObservation({

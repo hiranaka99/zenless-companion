@@ -2,10 +2,29 @@ import {
   type CharacterKey,
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
+import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
-type DiscFarming = { manual: CharacterKey[]; ignoredGoals: CharacterKey[] }
+const strictnessSchema = z.union([
+  z.enum(['generous', 'balanced', 'strict']),
+  z.object({
+    chance: z.number().int().min(1).max(100),
+    useful: z.number().int().min(0).max(4),
+    otherSets: z.boolean(),
+  }),
+])
+export type LockStrictness = z.infer<typeof strictnessSchema>
+
+type DiscFarming = {
+  manual: CharacterKey[]
+  ignoredGoals: CharacterKey[]
+  strictness: LockStrictness
+}
+
+export function readLockStrictness(value: unknown) {
+  return strictnessSchema.safeParse(value).data
+}
 
 /** Manual watches in priority order, independent of the owned roster. */
 export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
@@ -13,7 +32,7 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     super(
       database,
       'discFarming',
-      () => ({ manual: [], ignoredGoals: [] }),
+      () => ({ manual: [], ignoredGoals: [], strictness: 'balanced' }),
       initial
     )
   }
@@ -29,24 +48,34 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     )
     return { agents: [...new Set([...manual, ...goals.keys()])], goals }
   }
-  override validate(value: unknown) {
+  override validate(
+    value: unknown,
+    fallback?: DiscFarming
+  ): DiscFarming | undefined {
     if (!value || typeof value !== 'object' || !('manual' in value)) return
     const { manual } = value
     if (!Array.isArray(manual) || !manual.every(isCharacterKey)) return
-    const ignoredGoals = 'ignoredGoals' in value ? value.ignoredGoals : []
+    const strictness =
+      'strictness' in value ? readLockStrictness(value.strictness) : undefined
+    const ignoredGoals =
+      'ignoredGoals' in value
+        ? value.ignoredGoals
+        : (fallback?.ignoredGoals ?? [])
     if (!Array.isArray(ignoredGoals) || !ignoredGoals.every(isCharacterKey))
       return
     return {
       manual: [...new Set(manual)],
       ignoredGoals: [...new Set(ignoredGoals)],
+      strictness: strictness ?? fallback?.strictness ?? 'balanced',
     }
   }
   receive(value: unknown, keepNotInImport: boolean) {
-    const received = this.validate(value)
+    const received = this.validate(value, this.data)
     if (!received) return false
     return this.replace(
       keepNotInImport
         ? {
+            ...this.data,
             manual: [...new Set([...this.data.manual, ...received.manual])],
             ignoredGoals: [
               ...new Set([...this.data.ignoredGoals, ...received.ignoredGoals]),

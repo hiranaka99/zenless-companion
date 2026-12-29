@@ -3,7 +3,11 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import type { DiscFarmingEntry, ICachedDisc } from '@zenless-companion/zzz/db'
+import type {
+  DiscFarmingEntry,
+  ICachedDisc,
+  LockStrictness,
+} from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type DiscAdvice,
@@ -43,7 +47,7 @@ const AdviceContext = createContext<{
   missing: ReadonlyMap<CharacterKey, CharacterKey>
   comparisons: Results
   trials: Trials
-  advise: (disc: ICachedDisc) => DiscAdvice
+  advise: (disc: ICachedDisc, preference?: LockStrictness) => DiscAdvice
 } | null>(null)
 const working: SubstatAdvice = {
   status: 'working',
@@ -71,6 +75,7 @@ export function DiscAdviceProvider({
     [database, preferences, goals]
   )
   const watched = watches.agents
+  const { strictness } = preferences
   // An explicit game mark can change without altering a copy's stats.
   const { rows } = useDataEntryBase(database.discReviews)
   const [comparisons, setComparisons] = useState<Results>({})
@@ -132,7 +137,7 @@ export function DiscAdviceProvider({
       }
     )
   }
-  const advise = (disc: ICachedDisc) =>
+  const advise = (disc: ICachedDisc, preference = strictness) =>
     getDiscAdvice(
       disc,
       watched.map((agent) => ({
@@ -140,7 +145,8 @@ export function DiscAdviceProvider({
         agent,
         trial: trials[agent] ?? noDiscs,
       })),
-      database.discReviews.liveFlags(disc.id)?.lock
+      database.discReviews.liveFlags(disc.id)?.lock,
+      preference
     )
   return (
     <AdviceContext.Provider

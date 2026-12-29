@@ -1,4 +1,4 @@
-import { objFilterKeys } from '@zenless-companion/common/util'
+import { objFilterKeys, objMap } from '@zenless-companion/common/util'
 import {
   type Desc as BaseDesc,
   createAllBoolConditionals,
@@ -15,8 +15,9 @@ import { flatAndPercentStats, nonFlatAndPercentStats } from './listing'
 import type { Read, Tag } from './read'
 import { reader } from './read'
 
+const percentTag = Object.freeze({ qt: 'misc', q: '_' })
 export function percent(x: number | NumNode): NumNode {
-  return tag(typeof x === 'number' ? constant(x) : x, { qt: 'misc', q: '_' })
+  return tag(typeof x === 'number' ? constant(x) : x, percentTag)
 }
 
 /**
@@ -354,11 +355,14 @@ export const hitDmgMultQs = {
   m4CritDmg: 'hit_crit_dmg_m4_',
   chargeCount: 'hit_charge_count',
 } as const
-for (const q of Object.values(hitDmgMultQs)) reader.register('q', q)
+const hitTags = objMap(hitDmgMultQs, (q) => {
+  reader.register('q', q)
+  return Object.freeze({ qt: 'dmg', q })
+})
 
 /** The share of a hit's scaling stat used to calculate Base DMG. */
 export function hitDmgMult(value: number | NumNode): NumNode {
-  return tag(value, { qt: 'dmg', q: hitDmgMultQs.mult })
+  return tag(value, hitTags.mult)
 }
 
 export function statScaledBaseDmg(
@@ -372,5 +376,5 @@ export function hitDmgPart(
   part: Exclude<keyof typeof hitDmgMultQs, 'mult'>,
   value: number | NumNode
 ): NumNode {
-  return tag(value, { qt: 'dmg', q: hitDmgMultQs[part] })
+  return tag(value, hitTags[part])
 }

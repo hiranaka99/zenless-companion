@@ -95,7 +95,7 @@ export class Read extends BaseRead<Tag> {
         'skillType2',
       ] as const)
         if (tag[key] === null) delete tag[key]
-      entry.tag = tag
+      entry.tag = Object.freeze(tag)
     }
     return entry
   }

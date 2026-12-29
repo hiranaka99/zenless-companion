@@ -206,6 +206,7 @@
     "partial": "Only part of the Search finished. Retry before acting on a result.",
     "closest": "Closest improvement tested. None of these examples meets the minimum.",
     "success": "This example meets the goal with at most {{peak}} rolls per substat. No example we tested worked with a lower cap.",
+    "alternative": "This example meets the goal with at most {{peak}} rolls per substat. The lowest successful cap across the tested slots was {{lowest}}.",
     "useful": "One more roll helped the equipped build · {{stats}}",
     "baseline": "Best comparison without a new disc · {{value}}",
     "label": "Example disc for slot {{slot}}",

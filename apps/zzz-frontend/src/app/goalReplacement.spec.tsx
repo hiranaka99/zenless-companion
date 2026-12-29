@@ -11,6 +11,42 @@ import { setupAnby, testApp } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('distinguishes a linked alternative from the lowest roll cap found across slots', async () => {
+  const app = await testApp()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database: db } = setupAnby({
+    slot4: ['atk_'],
+    setFilter4: ['AstralVoice'],
+    setFilter2: ['BloodwingNocturne'],
+  })
+  db.enableFormulaValidation(validation)
+  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
+  db.teams.setTargetHit('Anby', ref)
+  db.wengines.new({
+    ...initialWengine('DemaraBatteryMarkII'),
+    location: 'Anby',
+  })
+  const ids = addSearchDiscs(db)
+  db.discs.remove(ids[4])
+  const { minimum, original } = await measurePenDisc(db)
+  db.discs.new({ ...original, location: '' })
+  // Replacing slot 4 costs all three existing PEN rolls. Other slots keep them.
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Anby', ref),
+    minimum: minimum * 2,
+  })
+  render(app(db, <PagePlan />, '/plan?goal=Anby&gear=replacement&slot=4'))
+  const profile = await screen.findByRole(
+    'region',
+    { name: 'Example disc for slot 4' },
+    { timeout: 5000 }
+  )
+  expect(within(profile).getByText(/PEN × 6/)).toBeTruthy()
+  expect(
+    screen.getByText(/lowest successful cap across the tested slots was 3/)
+  ).toBeTruthy()
+})
+
 it('shows a read-only example in Plan and withdraws it when an unequipped copy meets the minimum', async () => {
   const app = await testApp()
   vi.stubGlobal('Worker', SolverWorker)

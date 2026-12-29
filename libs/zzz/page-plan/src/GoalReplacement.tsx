@@ -76,9 +76,14 @@ function Comparison({ goal }: Props) {
         <strong role="status">
           {state.status === 'done'
             ? state.result.reason === 'examples'
-              ? t(first.gap ? 'replacement.closest' : 'replacement.success', {
-                  peak: first.peak,
-                })
+              ? first.gap
+                ? t('replacement.closest')
+                : first.peak > examples[0].peak
+                  ? t('replacement.alternative', {
+                      peak: first.peak,
+                      lowest: examples[0].peak,
+                    })
+                  : t('replacement.success', { peak: first.peak })
               : t(`replacement.${state.result.reason}`)
             : state.status === 'pending' || state.status === 'running'
               ? t('replacement.checking')

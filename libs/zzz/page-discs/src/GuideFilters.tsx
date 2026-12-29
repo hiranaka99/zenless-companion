@@ -327,11 +327,11 @@ export function HuntExample({
           {example}
         </strong>
       )}
-      <p className="text-sm text-muted-foreground">
-        {ignored
-          ? t('farming.ignoredGoal', { name })
-          : t('farming.alternatives')}
-      </p>
+      {ignored && (
+        <p className="text-sm text-muted-foreground">
+          {t('farming.ignoredGoal', { name })}
+        </p>
+      )}
     </div>
   )
 }

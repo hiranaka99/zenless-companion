@@ -169,9 +169,6 @@ function Editor({
             )}
           </div>
         )}
-        <p>{t('strictness.criteria')}</p>
-        <p>{t('strictness.profile')}</p>
-        <p className="text-muted-foreground">{t('strictness.odds')}</p>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="outline"

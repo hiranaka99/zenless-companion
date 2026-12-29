@@ -157,7 +157,6 @@ function RuleEditor({
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="min-w-0 space-y-3">
-        <p>{t('rules.help')}</p>
         <label htmlFor={nameId} className="grid gap-1">
           {t('rules.name')}
           <Input
@@ -249,7 +248,6 @@ function RuleEditor({
             />
           )
         })}
-        <p className="text-muted-foreground">{t('rules.statHelp')}</p>
         {(['required', 'preferred'] as const).map((kind) => (
           <Choices
             key={kind}
@@ -305,7 +303,6 @@ function RuleEditor({
             />
           </label>
         </div>
-        <p className="text-muted-foreground">{t('rules.oddsHelp')}</p>
         {issue && (
           <p className="text-destructive" role="alert">
             {t(`rules.${issue}`, { max: maxStartingLines })}

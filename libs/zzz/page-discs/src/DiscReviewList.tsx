@@ -179,19 +179,15 @@ function DiscReviewList({ farming }: { farming: boolean }) {
       {stale}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="text-muted-foreground text-sm">
-          {agents.length ? (
-            <p>{t('advice.preliminary')}</p>
-          ) : (
-            !farming && (
-              <Link
-                to="/discs?view=farming"
-                className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
-              >
-                {t('advice.choose')}
-              </Link>
-            )
+          {!agents.length && !farming && (
+            <Link
+              to="/discs?view=farming"
+              className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
+            >
+              {t('advice.choose')}
+            </Link>
           )}
-          <p>{t('review.hint')}</p>
+          <p>{t('review.localOnly')}</p>
         </div>
         {selected ? (
           <Link
@@ -299,7 +295,7 @@ function ReviewRow({
               : t('review.unequipped')}
           </p>
           {source === 'ambiguous' && !decision && (
-            <p>{t('review.ambiguousHint')}</p>
+            <p>{t('review.ambiguousWarning')}</p>
           )}
           <GameMarks disc={disc} />
           <Advice disc={disc} row={row} references={references} />

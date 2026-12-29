@@ -45,7 +45,7 @@ it('leaves Review alone on cancel and explains which copies need fresh decisions
   translations.addResource(
     'en',
     'disc',
-    'review.ambiguousHint',
+    'review.ambiguousWarning',
     'Check this copy again'
   )
   render(page(savedSlot(1), <PageDiscs />, translations))

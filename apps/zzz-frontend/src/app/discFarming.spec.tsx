@@ -255,7 +255,7 @@ it('shows only rolls that help the equipped build and updates when the Target or
     'Equip a disc to compare substats.'
   )
   expect(await ellen.findByText('PEN')).toBeTruthy()
-  expect(ellen.getByText(/One extra S-Rank roll.*saved Target/)).toBeTruthy()
+  expect(ellen.getByText(/Saved Target · Current gear/)).toBeTruthy()
   act(() => target('atk'))
   expect(ellen.queryByText('PEN')).toBeNull()
   // The only worn disc has flat ATK as its main stat, so the trial skips it.
@@ -281,7 +281,7 @@ it('distinguishes a recommended Target from an unavailable saved one', async () 
   })
   const guide = within(await screen.findByRole('region', { name: 'Ellen' }))
   expect(
-    await guide.findByText(/One extra S-Rank roll.*recommended Target/)
+    await guide.findByText(/Recommended Target · Current gear/)
   ).toBeTruthy()
   // As in whatWouldHelp.spec.tsx, choose a hit outside the squad.
   act(() => {

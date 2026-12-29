@@ -72,7 +72,7 @@ export function PinProvider({
               {t('pin.title', { agent: t(`charNames_gen:${pin.setup.agent}`) })}
             </DialogTitle>
             <DialogDescription>
-              {t(pin.maximum ? 'combinations.hint' : 'pin.hint')}
+              {t(pin.maximum ? 'combinations.preview' : 'pin.preview')}
             </DialogDescription>
             <Suspense
               fallback={

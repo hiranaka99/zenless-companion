@@ -195,9 +195,6 @@ export function Farming() {
       {goals.length > 0 && (
         <fieldset>
           <legend className="font-medium">{t('goalWatch.title')}</legend>
-          <p className="text-sm text-muted-foreground">
-            {t('goalWatch.priority')}
-          </p>
           <div className="flex flex-wrap gap-x-4">
             {goals.map(({ agent }) => (
               <label key={agent} className="flex min-h-11 items-center gap-2">
@@ -218,9 +215,6 @@ export function Farming() {
             ))}
           </div>
         </fieldset>
-      )}
-      {!watched.length && (
-        <p className="text-muted-foreground">{t('farming.intro')}</p>
       )}
       <CharacterSingleSelectionModal
         title={t('farming.add')}

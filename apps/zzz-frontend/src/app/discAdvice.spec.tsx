@@ -188,7 +188,7 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
     element: <PageDiscs />,
     translations,
   })
-  await screen.findByText(/Select discs in Inventory/)
+  await screen.findByText(/No discs to review/)
   let copy = ''
   act(() => {
     copy = addDisc(db, '1', {
@@ -209,7 +209,7 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
     /PEN.*Today (\S+) → \1.*Maximum level.*Best eligible/
   )
   expect(row.textContent).toContain('Consider')
-  expect(screen.getByText(/Balanced.*at least 50%/)).toBeTruthy()
+  expect(screen.getByText(/Balanced · Lock at 50%/)).toBeTruthy()
   act(() => {
     db.discs.set(copy, {
       level: 15,
@@ -239,7 +239,7 @@ it('ignores a late Swap after the Search filters change while keeping focus', as
   db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
   addDisc(db, '1', { location: 'Ellen' })
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
-  await screen.findByText(/Select discs in Inventory/)
+  await screen.findByText(/No discs to review/)
   act(() => {
     db.discs.new(drop)
   })

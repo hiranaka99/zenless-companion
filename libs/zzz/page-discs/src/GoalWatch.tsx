@@ -73,14 +73,11 @@ export function GoalWatch({
       {absent ? (
         <p>{t('goalWatch.missing', { name: t(`charNames_gen:${absent}`) })}</p>
       ) : (
-        <>
-          {owner !== agent && <p>{t('goalWatch.teammate', names)}</p>}
-          <p>
-            {t('goalWatch.current')}{' '}
-            {changes.length > 0 &&
-              t('goalWatch.planned', { changes: changes.join(' · ') })}
-          </p>
-        </>
+        <p>
+          {t('goalWatch.current')}{' '}
+          {changes.length > 0 &&
+            t('goalWatch.planned', { changes: changes.join(' · ') })}
+        </p>
       )}
     </div>
   )

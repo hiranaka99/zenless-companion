@@ -114,7 +114,7 @@ it('separates a reached minimum from improvement and drops a late result when th
     element: <PageDiscs />,
     translations,
   })
-  await screen.findByText(/Select discs in Inventory/)
+  await screen.findByText(/No discs to review/)
   act(() => {
     // Same one-roll fixture as discAdvice.spec.tsx, with a threshold below today's PEN.
     addDisc(db, '1', {

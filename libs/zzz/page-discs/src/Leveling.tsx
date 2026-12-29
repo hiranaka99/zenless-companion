@@ -60,7 +60,6 @@ export function Leveling({
     <div className="space-y-1">
       <OptTargetLabel target={target} inline />
       {note && <p>{t(`leveling.${note}`)}</p>}
-      <p className="text-muted-foreground">{t('leveling.basis')}</p>
       {!preceding || previous === null ? (
         <p>{t('leveling.missing')}</p>
       ) : previous ? (

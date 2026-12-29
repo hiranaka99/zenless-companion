@@ -44,9 +44,7 @@ it('keeps the Farming guide available while waiting for login, drops or a fresh 
   act(() => socket.emit(...login.slice(3, -1)))
   expect(screen.getByText(/Waiting for inventory/)).toBeTruthy()
   act(() => socket.emit(baseline))
-  expect(
-    screen.getByText(/Live Import connected.*after the reward screen/)
-  ).toBeTruthy()
+  expect(screen.getByText(/Live Import connected/)).toBeTruthy()
   expect(screen.getByText(guide)).toBeTruthy()
   expect(screen.queryByRole('article')).toBeNull()
   act(() => socket.emit(gap.steps[3].message))

@@ -241,7 +241,7 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   })
   const row = within(await screen.findByRole('article'))
   await row.findByText(/Hypothetical maximum level/)
-  expect(row.getByText(/held them fixed/)).toBeTruthy()
+  expect(row.queryByText(/held them fixed/)).toBeNull()
   expect(
     row.getByRole('button', { name: 'Try in Optimize for Anby' })
   ).toBeTruthy()

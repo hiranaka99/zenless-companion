@@ -119,7 +119,7 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   const open = (name: string) =>
     fireEvent.click(screen.getByRole('link', { name }))
   open('Review')
-  expect(await screen.findByText(/Select discs in Inventory/)).toBeTruthy()
+  expect(await screen.findByText(/No discs to review/)).toBeTruthy()
   let id = ''
   act(() => {
     id = db.discs.new(disc)

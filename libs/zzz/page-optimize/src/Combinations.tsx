@@ -249,13 +249,13 @@ export function CombinationProvider({
               >
                 {combinationLimits.map((n) => (
                   <option value={n} key={n}>
-                    {n}
+                    {n || t('combinations.manual')}
                   </option>
                 ))}
               </select>
             </label>
             <p className="text-muted-foreground">
-              {t('combinations.scope', { seconds })}
+              {t('combinations.timeLimit', { seconds })}
             </p>
           </div>
         )}

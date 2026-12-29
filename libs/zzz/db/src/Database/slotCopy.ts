@@ -99,7 +99,7 @@ async function encodeSlotCopy(db: ZzzDatabase) {
     numDiscs: db.discs.size,
     numWengines: db.wengines.size,
     numGoals: db.optimizationGoals.size || undefined,
-    numWatchedAgents: db.discFarming.get().manual.length || undefined,
+    numWatchedAgents: db.discFarming.watches.agents.length || undefined,
   }
   const content = JSON.stringify(db.exportZOOD())
   return `${JSON.stringify(summary)}\n${await gzipTextAsync(content)}`

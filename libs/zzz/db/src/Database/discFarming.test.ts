@@ -50,6 +50,29 @@ test('older uploads leave watches alone and merging appends new Agents once in f
   expect(db.discFarming.get().manual).toEqual([])
 })
 
+test('goal opt-outs survive a manual edit, a backup and a merge with older watches', () => {
+  const db = newDatabase()
+  db.discFarming.set({ ignoredGoals: ['Billy'], strictness: 'strict' })
+  db.discFarming.set({ manual: ['Billy'] })
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  importFile(other, file(db))
+  expect(other.discFarming.get().ignoredGoals).toEqual(['Billy'])
+  importFile(other, upload({ discFarming: { manual: ['Ellen'] } }), {
+    keep: true,
+  })
+  expect(other.discFarming.get()).toMatchObject({
+    manual: ['Billy', 'Ellen'],
+    ignoredGoals: ['Billy'],
+  })
+  importFile(other, upload({ discFarming: { manual: ['Ellen'] } }))
+  expect(other.discFarming.get()).toMatchObject({
+    strictness: 'strict',
+    ignoredGoals: ['Billy'],
+  })
+  importFile(other, file(newDatabase()))
+  expect(other.discFarming.get().ignoredGoals).toEqual([])
+})
+
 test('strictness belongs to the database and survives backup and restore on its own', async () => {
   const db = newDatabase()
   const custom = { chance: 35, useful: 2, otherSets: true }
@@ -118,7 +141,7 @@ test('named rules survive reload, restore and older uploads independently of wat
     chance: 35,
   } satisfies import('./DataEntries').DiscRule
   const rules = [rule, { ...rule, name: 'Later', enabled: false }]
-  db.discFarming.set({ rules })
+  db.discFarming.set({ rules, ignoredGoals: ['Billy'] })
   db.discFarming.set({ strictness: 'strict' })
   const reloaded = new ZzzDatabase(1, db.storage)
   expect(reloaded.discFarming.get().rules).toEqual(rules)
@@ -128,6 +151,7 @@ test('named rules survive reload, restore and older uploads independently of wat
   importFile(other, upload({ discFarming: { manual: ['Ellen'] } }))
   expect(other.discFarming.get()).toMatchObject({
     rules,
+    ignoredGoals: ['Billy'],
     strictness: 'strict',
     manual: ['Ellen'],
   })

@@ -65,11 +65,9 @@ function PendingDiscs() {
   const pending = useDataEntryBase(database.discReviews, ({ rows }) =>
     rows.some((row) => !row.decision)
   )
-  const watching = useDataEntryBase(
-    database.discFarming,
-    ({ manual }) => !!manual.length
-  )
-  return pending && watching ? (
+  useDataEntryBase(database.discFarming)
+  useDataEntryBase(database.optimizationGoals)
+  return pending && database.discFarming.watches.agents.length > 0 ? (
     <Suspense fallback={null}>
       <DiscDecisions key={database.dbIndex} />
     </Suspense>

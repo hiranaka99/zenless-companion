@@ -1,5 +1,7 @@
-import { groupedValue } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
+import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import {
+  getTagLabel,
   OptTargetLabel,
   type ResolvedOptTarget,
   targetUnit,
@@ -11,18 +13,24 @@ import { useTranslation } from 'react-i18next'
 export function Outcome({
   target,
   upgrade,
+  minimum,
 }: {
   target: ResolvedOptTarget
   upgrade: DiscUpgrade
+  minimum?: number
 }) {
-  const { t } = useTranslation(['disc', 'discNames_gen'])
+  const { t } = useTranslation(['disc', 'discNames_gen', 'page_optimize'])
   const { equipped, current, swap, eligibleBest } = upgrade
   const format = (n: number) => groupedValue(n, targetUnit(target))
   return (
     <>
       <div>
         {t(
-          target.recommended ? 'advice.recommendedTarget' : 'advice.savedTarget'
+          minimum !== undefined
+            ? 'goalWatch.target'
+            : target.recommended
+              ? 'advice.recommendedTarget'
+              : 'advice.savedTarget'
         )}{' '}
         · <OptTargetLabel target={target} inline />
       </div>
@@ -42,6 +50,36 @@ export function Outcome({
         </p>
       )}
       {swap.blocked && <p>{t(`advice.${swap.blocked}`)}</p>}
+      {!!swap.missedLimits?.length && (
+        <p>
+          {swap.missedLimits
+            .map(({ tag, isMax, value }) =>
+              t(
+                isMax
+                  ? 'page_optimize:searchSettings.atMost'
+                  : 'page_optimize:searchSettings.atLeast',
+                {
+                  stat: [
+                    tag.qt && t(`page_optimize:statLimits.${tag.qt}`),
+                    statKeyTextMap[
+                      getTagLabel({ q: tag.q, attribute: tag.attribute })
+                    ] ?? tag.q,
+                  ]
+                    .filter(Boolean)
+                    .join(' '),
+                  value: `${value}${getUnitStr(tag.q)}`,
+                }
+              )
+            )
+            .join(' · ')}
+        </p>
+      )}
+      {minimum !== undefined && (
+        <p>
+          {t('goalWatch.minimum', { value: format(minimum) })} ·{' '}
+          {t(swap.meetsGoal ? 'goalWatch.met' : 'goalWatch.missed')}
+        </p>
+      )}
       {upgrade.kind !== 'exact' && (
         <>
           {eligibleBest !== undefined ? (
@@ -56,6 +94,22 @@ export function Outcome({
             </p>
           ) : (
             upgrade.blocked === 'limits' && <p>{t('advice.noEligible')}</p>
+          )}
+          {upgrade.goalChance !== undefined && (
+            <p>
+              {t('goalWatch.chance', {
+                chance: chanceText(upgrade.goalChance),
+              })}
+            </p>
+          )}
+          {minimum !== undefined && upgrade.kind === 'unknown' && (
+            <p>
+              {t(
+                upgrade.meetsGoal
+                  ? 'goalWatch.unknown'
+                  : 'goalWatch.unreachable'
+              )}
+            </p>
           )}
           {upgrade.kind === 'unknown' && (
             <p>

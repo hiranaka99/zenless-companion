@@ -36,7 +36,7 @@ export function saveSlotSummary(db: ZzzDatabase) {
     numSquads: db.namedSquads.size || undefined,
     numPlans: db.plans.get().plans.length || undefined,
     numGoals: db.optimizationGoals.size || undefined,
-    numWatchedAgents: db.discFarming.get().manual.length || undefined,
+    numWatchedAgents: db.discFarming.watches.agents.length || undefined,
   }
   const key = slotSummaryKey(db.dbIndex)
   const value = JSON.stringify(summary)

@@ -328,8 +328,8 @@ function ZOODUploadInfo({
       />
       <PlannedInfo
         title={t('uploadCard.watchedAgents')}
-        before={database.discFarming.get().manual.length}
-        after={importedDatabase.discFarming.get().manual.length}
+        before={database.discFarming.watches.agents.length}
+        after={importedDatabase.discFarming.watches.agents.length}
       />
       <GoalInfo
         before={database.optimizationGoals}

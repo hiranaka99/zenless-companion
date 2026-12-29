@@ -2,6 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   createOptConfig,
+  hitGoalSetup,
   initialOptConfig,
   type LiveSnapshot,
   ZzzDatabase,
@@ -273,4 +274,26 @@ it('separates a pending Swap check from a lock, and keeps leveling on game confi
   const leveling = screen.getByRole('link', { name: '1 leveling decision' })
   fireEvent.click(leveling)
   expect(await screen.findByText(/Already locked.*Anby/)).toBeTruthy()
+})
+
+it('shows a pending copy on Account for a Plan goal alone, until the player opts out', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.chars.getOrCreate('Billy')
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Billy', { sheet: 'stat', name: 'pen', dim: 'final' }),
+    minimum: 1,
+  })
+  account(db)
+  act(() => {
+    drop(db)
+  })
+  expect(
+    await screen.findByRole('link', {
+      name: /Woodpecker Electro.*Billy.*Future potential/,
+    })
+  ).toBeTruthy()
+  act(() => {
+    db.discFarming.set({ ignoredGoals: ['Billy'] })
+  })
+  expect(screen.queryByText('Discs to decide on')).toBeNull()
 })

@@ -31,6 +31,7 @@ export function isUntouched(db: ZzzDatabase) {
     !db.plans.isEmpty ||
     db.discFarming.get().manual.length ||
     db.discFarming.get().rules.length ||
+    db.discFarming.get().ignoredGoals.length ||
     db.discFarming.get().strictness !== 'balanced' ||
     !db.optimizationGoals.isEmpty
   )

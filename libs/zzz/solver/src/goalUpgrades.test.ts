@@ -345,3 +345,59 @@ test('unknown substat odds supply eligible bounds but never prove a likely gain'
   expect(advice.verdict).toBe('consider')
   expect(advice.primary.complete).toBe(false)
 })
+
+test('a reached teammate Target cannot promote a tie, and a missed limit identifies the geared stat', async () => {
+  const minimum = targetTotal(squad(build(candidate)), severalHits)
+  const limit = {
+    tag: { q: 'pen', qt: 'final' },
+    value: 0,
+    isMax: true,
+    disabled: false,
+  } as const
+  const compare = (limited: boolean) =>
+    createDiscComparison(
+      { ...setup(), target: severalHits },
+      {
+        minimum,
+        filters: {
+          ...filters,
+          statFilters: limited ? [{ ...limit, disabled: true }, limit] : [],
+        },
+        keepsGear: [],
+      }
+    )
+  // Two extra CRIT rolls on the support cannot improve the dealer's hits.
+  const copy = {
+    ...candidate,
+    id: 'finished',
+    level: 15,
+    substats: candidate.substats.map((s) =>
+      s.key === 'crit_' ? { ...s, upgrades: s.upgrades + 2 } : s
+    ),
+  }
+  const check = async (limited: boolean) => {
+    const { value: batch } = await compare(limited)(
+      [copy],
+      new AbortController().signal
+    ).next()
+    if (!batch) throw new Error('Expected a comparison')
+    return getDiscAdvice(copy, [
+      {
+        agent: support,
+        trial: { status: 'done', useful: [] },
+        comparison: batch[0],
+      },
+    ])
+  }
+  const tied = await check(false)
+  expect(tied.checks[0].comparison.upgrade).toMatchObject({
+    meetsGoal: true,
+    swap: { meetsGoal: true },
+  })
+  expect(tied.pendingLock).toBe(false)
+  const blocked = await check(true)
+  expect(blocked.checks[0].comparison.upgrade).toMatchObject({
+    swap: { blocked: 'limits', missedLimits: [limit], meetsGoal: false },
+  })
+  expect(blocked.pendingLock).toBe(false)
+})

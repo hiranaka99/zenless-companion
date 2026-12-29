@@ -28,6 +28,7 @@ export type LockStrictness = z.infer<typeof strictnessSchema>
 type DiscFarming = {
   manual: CharacterKey[]
   rules: DiscRule[]
+  ignoredGoals: CharacterKey[]
   strictness: LockStrictness
 }
 
@@ -41,9 +42,26 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     super(
       database,
       'discFarming',
-      () => ({ manual: [], rules: [], strictness: 'balanced' }),
+      () => ({
+        manual: [],
+        ignoredGoals: [],
+        rules: [],
+        strictness: 'balanced',
+      }),
       initial
     )
+  }
+  /** Manual priority first. A matching Plan goal supplies the comparison
+   * until it is archived or the player opts out of watching it. */
+  get watches() {
+    const { manual, ignoredGoals } = this.data
+    const goals = new Map(
+      this.database.optimizationGoals
+        .get()
+        .goals.filter(({ agent }) => !ignoredGoals.includes(agent))
+        .map((goal) => [goal.agent, goal])
+    )
+    return { agents: [...new Set([...manual, ...goals.keys()])], goals }
   }
   override validate(
     value: unknown,
@@ -56,8 +74,15 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       'strictness' in value ? readLockStrictness(value.strictness) : undefined
     const rules =
       'rules' in value ? discRules.safeParse(value.rules).data : undefined
+    const ignoredGoals =
+      'ignoredGoals' in value
+        ? value.ignoredGoals
+        : (fallback?.ignoredGoals ?? [])
+    if (!Array.isArray(ignoredGoals) || !ignoredGoals.every(isCharacterKey))
+      return
     return {
       manual: [...new Set(manual)],
+      ignoredGoals: [...new Set(ignoredGoals)],
       rules: rules ?? fallback?.rules ?? [],
       strictness: strictness ?? fallback?.strictness ?? 'balanced',
     }
@@ -77,6 +102,9 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
               ),
             ],
             manual: [...new Set([...this.data.manual, ...received.manual])],
+            ignoredGoals: [
+              ...new Set([...this.data.ignoredGoals, ...received.ignoredGoals]),
+            ],
           }
         : received
     )

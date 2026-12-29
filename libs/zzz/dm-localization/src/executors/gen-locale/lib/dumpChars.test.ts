@@ -82,7 +82,7 @@ it.each<[CharacterKey, string, string[]]>([
     'EX Special Attack: Enlightened Mind - Soaring Light',
     ['1 Qingming Sword Force Consumed', '6 Qingming Sword Force Consumed'],
   ],
-  // The hit table spells this name with U+FFFD instead of the dash.
+  // The header spells this name with U+FFFD instead of the dash.
   [
     'Corin',
     'Defensive Assist: P—Please Allow Me!',

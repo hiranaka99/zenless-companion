@@ -21,7 +21,7 @@
       "desc": {
         "0": "With <ct color=#FFFFFF>Serpentine Shadow</ct>, hold <IconNormal /> to launch:",
         "1": "Cissia leaps into the air and locks onto a target, then slams down, dealing <ct color=#2EB6FF>Electric DMG</ct> to enemies in the area.",
-        "2": "While locking on, continue to hold <IconNormal /> and drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to extend the lock-on duration and freely control the landing position.",
+        "2": "While locking on, continue to hold <IconNormal /> and drag the joystick to extend the lock-on duration and freely control the landing position.",
         "3": "For every 6 points of <ct color=#FFFFFF>Venom</ct> gained, gain 1 stack of <ct color=#FFFFFF>Serpentine Shadow</ct>, stacking up to 3 times.",
         "4": "Upon entering the battlefield, gain 1 stack of <ct color=#FFFFFF>Serpentine Shadow</ct>.",
         "5": "Using this skill consumes 1 stack of <ct color=#FFFFFF>Serpentine Shadow</ct>.",

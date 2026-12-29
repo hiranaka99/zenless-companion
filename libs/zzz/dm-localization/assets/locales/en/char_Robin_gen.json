@@ -56,7 +56,7 @@
         "2": "Manually activating this skill triggers the next character's <ct color=#FFFFFF>Quick Assist</ct>.",
         "3": "If Robin is switched out and is no longer the active Agent after using this skill, or if the skill activates automatically, Robin enters the <tooltip ns=tooltips_gen baseKey18=1000051>Backstage Concerto</tooltip> state for 80s. Repeated triggers reset the duration. All squad members also gain <tooltip ns=tooltips_gen baseKey18=1000056>Harmonic Shield</tooltip> equal to 2% of Robin's Max initial HP for 15s.",
         "4": "While Robin is in the Backstage Concerto state, she can only be actively switched in through Entry Skill: Moment of Starglow, Chain Attack: Booming Beat, Counter Assist: Neverending Harmony, or a Chain Parry. She exits the Backstage Concerto state upon switching in.",
-        "5": "While Backstage Concerto is active, all squad members gain the <tooltip ns=tooltips_gen baseKey18=1000054>Guardian Aria</tooltip> effect, increasing their DEF. When Robin's initial Max HP exceeds 16,000, every additional 1,000 HP increases DEF by <ct color=#2BAD00>{CAL:44+AvatarSkillLevel(1)*3,1,3}</ct>, up to a maximum of <ct color=#2BAD00>{CAL:440+AvatarSkillLevel(1)*30,1,2}</ct>. This effect persists for 15s after Robin exits the Backstage Concerto state. The DEF bonus reaches its maximum when Robin's Max initial HP reaches 26,000.",
+        "5": "While Backstage Concerto is active, all squad members gain the <tooltip ns=tooltips_gen baseKey18=1000054>Guardian Aria</tooltip> effect, increasing their DEF. When Robin's initial Max HP exceeds 16,000, every additional 1,000 HP increases DEF by <ct color=#2BAD00><ByLevel values=47|50|53|56|59|62|65|68|71|74|77|80|83|86|89|92 /></ct>, up to a maximum of <ct color=#2BAD00><ByLevel values=470|500|530|560|590|620|650|680|710|740|770|800|830|860|890|920 /></ct>. This effect persists for 15s after Robin exits the Backstage Concerto state. The DEF bonus reaches its maximum when Robin's Max initial HP reaches 26,000.",
         "6": "Anti-Interrupt Level is increased, and DMG taken is reduced by 40% when this skill is activated manually.",
         "7": "Character is invulnerable when this skill activates automatically."
       },
@@ -82,7 +82,7 @@
       "desc": {
         "0": "When using Special Attack: Songs in Harmony with at least 40 Energy, the skill is upgraded to <ct color=#FFFFFF>EX Special Attack: Seismic Chorus</ct>:",
         "1": "Continuously consumes a total of 40 Energy to unleash a powerful sound wave forward, dealing massive <ct color=#FE437E>Ether DMG</ct>.",
-        "2": "Robin's heavy attack DMG is additionally increased based on <ct color=#2BAD00>{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%</ct> of her Max HP.",
+        "2": "Robin's heavy attack DMG is additionally increased based on <ct color=#2BAD00><ByLevel values=52|60|68|76|84|92|100|108|116|124|132|140|148|156|164|172 />%</ct> of her Max HP.",
         "3": "Upon activation, gains 20 <tooltip ns=tooltips_gen baseKey18=1000052>Starglow</tooltip> and grants all squad members <tooltip ns=tooltips_gen baseKey18=1000056>Harmonic Shield</tooltip> equal to 8% of Robin's Max initial HP for 15s.",
         "4": "EX Special Attack: Seismic Chorus is an Aftershock.",
         "5": "Character is invulnerable while using this skill."

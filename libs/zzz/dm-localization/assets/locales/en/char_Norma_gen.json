@@ -85,7 +85,7 @@
         "2": "When the primary target is not Stunned, launches an Armor-Piercing Warhead, dealing <ct color=#FF5521>Fire DMG</ct> and inflicting a large amount of <ct color=#FFFFFF>Daze</ct>.",
         "3": "When the primary target is Stunned, launches a High-Explosive Warhead, dealing greater <ct color=#FF5521>Fire DMG</ct>.",
         "4": "After using this skill, Norma gains 16% <ct color=#FFFFFF><tooltip ns=tooltips_gen baseKey18=1000011>Preheated Chamber</tooltip></ct> and enters the <ct color=#FFFFFF>En-Nah Barrage</ct> state for 32s. While <ct color=#FFFFFF>En-Nah Barrage</ct> is active, Norma deploys two <ct color=#FFFFFF>En-Nah Turrets</ct> to join the battle.",
-        "5": "Continuing to hold extends the firing time by up to 2s, continuously consuming energy. For each 1 point of energy consumed while holding, Norma gains an additional 0.4% <ct color=#FFFFFF>Preheated Chamber</ct>, and this round of <ct color=#FFFFFF>En-Nah Barrage</ct> lasts 0.8s longer, up to a maximum additional duration of {CAL:2*20*0.8,1,2}s.",
+        "5": "Continuing to hold extends the firing time by up to 2s, continuously consuming energy. For each 1 point of energy consumed while holding, Norma gains an additional 0.4% <ct color=#FFFFFF>Preheated Chamber</ct>, and this round of <ct color=#FFFFFF>En-Nah Barrage</ct> lasts 0.8s longer, up to a maximum additional duration of 32s.",
         "6": "Character is invulnerable while using this skill."
       },
       "params": [

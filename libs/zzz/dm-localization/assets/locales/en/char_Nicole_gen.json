@@ -31,16 +31,16 @@
         "0": "Press <IconEvade /> to activate:",
         "1": "A quick dash dodge.",
         "2": "Character is invulnerable while using this skill.",
-        "3": "Drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to dodge, then hold <IconEvade /> to reload while dodging, enhancing <ct color=#FFFFFF>Basic Attacks</ct> and <ct color=#FFFFFF>Dash Attacks</ct> up to 8 times."
+        "3": "Drag the joystick to dodge, then hold <IconEvade /> to reload while dodging, enhancing <ct color=#FFFFFF>Basic Attacks</ct> and <ct color=#FFFFFF>Dash Attacks</ct> up to 8 times."
       },
       "params": []
     },
     "DashAttackJackInTheBox": {
       "name": "Dash Attack: Jack in the Box",
       "desc": {
-        "0": "When dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} during a dodge, press <IconNormal />:",
+        "0": "When dragging the joystick during a dodge, press <IconNormal />:",
         "1": "Dashes in the target direction and strikes nearby enemies, dealing <ct color=#F0D12B>Physical DMG</ct>.",
-        "2": "When not dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} during a dodge, press <IconNormal />:",
+        "2": "When not dragging the joystick during a dodge, press <IconNormal />:",
         "3": "Vaults backward and launches a ranged strike against enemies in front, dealing <ct color=#F0D12B>Physical DMG</ct>.",
         "4": "Automatically reloads after the attack to enhance her <ct color=#FFFFFF>Basic Attack</ct> and <ct color=#FFFFFF>Dash Attack</ct>, up to 8 times."
       },

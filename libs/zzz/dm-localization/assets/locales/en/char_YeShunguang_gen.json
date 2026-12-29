@@ -114,8 +114,8 @@
     "DodgeWanderingCloud": {
       "name": "Dodge: Wandering Cloud",
       "desc": {
-        "0": "While tilting the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick}, hold <IconEvade /> to activate:",
-        "1": "Enters a high-speed movement state. Steer with the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick}, and release the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to stop."
+        "0": "While tilting the joystick, hold <IconEvade /> to activate:",
+        "1": "Enters a high-speed movement state. Steer with the joystick, and release the joystick to stop."
       },
       "params": []
     },

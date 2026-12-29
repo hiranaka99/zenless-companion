@@ -72,7 +72,7 @@
       "desc": {
         "0": "Press <IconNormal /> during a dodge to activate:",
         "1": "Attack ahead, dealing <ct color=#FE437E>Ether DMG</ct>.",
-        "2": "When triggered, dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} allows movement in the corresponding direction."
+        "2": "When triggered, dragging the joystick allows movement in the corresponding direction."
       },
       "params": [
         " "
@@ -96,7 +96,7 @@
       "desc": {
         "0": "Press <IconSpecial /> to activate:",
         "1": "Quickly move away, then release <ct color=#FFFFFF>Tremolo</ct>, dealing <ct color=#FE437E>Ether DMG</ct>, and enter the <ct color=#FFFFFF>Idyllic Cadenza</ct> state.",
-        "2": "During activation, dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} enables movement in the direction held.",
+        "2": "During activation, dragging the joystick enables movement in the direction held.",
         "3": "Hold <IconSpecial /> to charge during activation, drawing enemies in, and follow up with 1 to 4 <ct color=#FFFFFF>Tremolos</ct> depending on the charge duration.",
         "4": "A <ct color=#FFFFFF>Quick Assist</ct> will be triggered when this skill hits an enemy.",
         "5": "Character is invulnerable when quickly moving away."
@@ -109,7 +109,7 @@
     "IdyllicCadenza": {
       "name": "Idyllic Cadenza",
       "desc": {
-        "0": "After entering the <ct color=#FFFFFF>Idyllic Cadenza</ct> state, Astra Yao increases all squad members' DMG by <ct color=#2BAD00>{CAL:0.08+AvatarSkillLevel(1)*0.01,100,2}%</ct> and CRIT DMG by <ct color=#2BAD00>{CAL:0.07+AvatarSkillLevel(1)*0.015,100,2}%</ct>.",
+        "0": "After entering the <ct color=#FFFFFF>Idyllic Cadenza</ct> state, Astra Yao increases all squad members' DMG by <ct color=#2BAD00><ByLevel values=9|10|11|12|13|14|15|16|17|18|19|20|21|22|23|24 />%</ct> and CRIT DMG by <ct color=#2BAD00><ByLevel values=8.5|10|11.5|13|14.5|16|17.5|19|20.5|22|23.5|25|26.5|28|29.5|31 />%</ct>.",
         "1": "While in the <ct color=#FFFFFF>Idyllic Cadenza</ct> state, Astra Yao cannot move, but pressing <IconNormal /> will activate <ct color=#FFFFFF>Basic Attack: Interlude</ct>, and pressing <IconEvade /> will activate a dodge. After triggering a <ct color=#FFFFFF>Perfect Dodge</ct>, press <IconNormal /> to activate <ct color=#FFFFFF>Basic Attack: Chorus</ct>.",
         "2": "While in this state, Astra Yao's Anti-Interrupt Level is increased, and the DMG she takes is reduced by 40%. After switching to another character, Astra Yao will remain on the field and become Invulnerable. When switching back to her, she will automatically follow up with <ct color=#FFFFFF>Special Attack: \"Windchimes & Oaths\"</ct>.",
         "3": "During this state, hold <IconNormal /> to activate <ct color=#FFFFFF>Basic Attack: Finale</ct>, exiting the <ct color=#FFFFFF>Idyllic Cadenza</ct> state, or hold <IconEvade /> to exit the <ct color=#FFFFFF>Idyllic Cadenza</ct> state directly."
@@ -150,7 +150,7 @@
       "name": "Ultimate: \"Fantasian Sonata\"",
       "desc": {
         "0": "When Decibel Rating is at <ct color=#FFFFFF>Maximum</ct>, press <IconUltimateReady /> to activate:",
-        "1": "Use song to channel energy into a blast, dealing massive <ct color=#FE437E>Ether DMG</ct>, and restoring <ct color=#2BAD00>{CAL:-50+AvatarSkillLevel(3)*250,1,2}</ct> HP to all squad members.",
+        "1": "Use song to channel energy into a blast, dealing massive <ct color=#FE437E>Ether DMG</ct>, and restoring <ct color=#2BAD00><ByLevel values=200|450|700|950|1200|1450|1700|1950|2200|2450|2700|2950|3200|3450|3700|3950 /></ct> HP to all squad members.",
         "2": "Character is invulnerable while using this skill.",
         "3": "A <ct color=#ffffff>Quick Assist</ct> is triggered when this skill hits an enemy.",
         "4": "After the skill, Astra Yao enters the <ct color=#FFFFFF>Idyllic Cadenza</ct> state.",
@@ -259,7 +259,7 @@
       "name": "Proxy and Silk String",
       "desc": "<ct color=#FFFFFF>Basic Attack</ct>, <ct color=#FFFFFF>Dodge</ct>, <ct color=#FFFFFF>Assist</ct>, <ct color=#FFFFFF>Special Attack</ct>, and <ct color=#FFFFFF>Chain Attack</ct> Lv. +2",
       "flavor": {
-        "0": "\"Eve! I've just realized something huge — both you and {M#Wise}{F#Belle} are tall and slim!\"",
+        "0": "\"Eve! I've just realized something huge — both you and Wise/Belle are tall and slim!\"",
         "1": "\"...And your point being...?\"",
         "2": "\"You're both my favorite people!\"",
         "3": "Astra beamed with joy, as if she had uncovered an earth-shattering secret."

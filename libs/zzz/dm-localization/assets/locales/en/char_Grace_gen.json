@@ -7,7 +7,7 @@
       "desc": {
         "0": "Press <IconNormal /> to activate:",
         "1": "Unleashes up to 4 attacks, dealing <ct color=#F0D12B>Physical DMG</ct> and <ct color=#2EB6FF>Electric DMG</ct>.",
-        "2": "While launching <ct color=#FFFFFF>Basic Attacks</ct>, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to move while attacking. This allows Grace to reposition herself and deal <ct color=#F0D12B>Physical DMG</ct>. If used after the 1st or 2nd hit of a <ct color=#FFFFFF>Basic Attack</ct>, pressing <IconNormal /> again resumes the combo from the 3rd or 4th hit of the <ct color=#FFFFFF>Basic Attack</ct>.",
+        "2": "While launching <ct color=#FFFFFF>Basic Attacks</ct>, drag the joystick to move while attacking. This allows Grace to reposition herself and deal <ct color=#F0D12B>Physical DMG</ct>. If used after the 1st or 2nd hit of a <ct color=#FFFFFF>Basic Attack</ct>, pressing <IconNormal /> again resumes the combo from the 3rd or 4th hit of the <ct color=#FFFFFF>Basic Attack</ct>.",
         "3": "While Grace is launching <ct color=#FFFFFF>Basic Attacks</ct>, her <ct color=#FFFFFF>Basic Attack</ct> combo will not be interrupted by her <ct color=#FFFFFF>Special Attacks</ct>, <ct color=#FFFFFF>EX Special Attacks</ct>, <ct color=#FFFFFF>Dodge</ct>, <ct color=#FFFFFF>Dash Attacks</ct>, or <ct color=#FFFFFF>Dodge Counter</ct>."
       },
       "params": [
@@ -57,7 +57,7 @@
       "desc": {
         "0": "Press <IconSpecial /> to activate:",
         "1": "Throws a grenade forward, dealing <ct color=#2EB6FF>Electric DMG</ct>.",
-        "2": "During the skill, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to reposition in that direction.",
+        "2": "During the skill, drag the joystick to reposition in that direction.",
         "3": "When activated via consuming <ct color=#FFFFFF>Zap</ct>, dodge incoming enemy attacks.",
         "4": "Anti-Interrupt level is increased while using this skill."
       },
@@ -70,7 +70,7 @@
       "desc": {
         "0": "With enough Energy, press <IconSpecialReady /> to activate:",
         "1": "Leaps into the air and throws two grenades forward, dealing massive <ct color=#2EB6FF>Electric DMG</ct>.",
-        "2": "During the skill, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to change directions.",
+        "2": "During the skill, drag the joystick to change directions.",
         "3": "If <ct color=#FFFFFF>Zap</ct> reaches max stacks, throws an additional Vortex Cluster Grenade, generating an electromagnetic field at the point of detonation that pulls in enemies and deals <ct color=#2EB6FF>Electric DMG</ct>.",
         "4": "Character is invulnerable while using this skill."
       },
@@ -92,7 +92,7 @@
       "desc": {
         "0": "While in the Pulse state, hold <IconSpecial /> to activate:",
         "1": "Repeatedly hurls grenades forward during the skill, dealing <ct color=#2EB6FF>Electric DMG</ct> and granting 1 <ct color=#FFFFFF>Zap</ct> stack each time grenades are thrown.",
-        "2": "During the skill, tilt the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to reposition and dodge enemy attacks.",
+        "2": "During the skill, tilt the joystick to reposition and dodge enemy attacks.",
         "3": "Anti-Interrupt level is increased while using this skill."
       },
       "params": [

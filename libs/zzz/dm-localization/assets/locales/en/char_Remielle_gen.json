@@ -34,7 +34,7 @@
         "0": "When Remielle has stored <tooltip ns=tooltips_gen baseKey18=1000033>Voidflare</tooltip>, hold <IconNormal /> to activate:",
         "1": "Unleashes a powerful attack across a large area ahead, dealing <ct color=#FFA9DD>Lumiflux DMG</ct>.",
         "2": "Grants a large amount of <ct color=#FFFFFF>Floating Radiance</ct> when the skill ends.",
-        "3": "If the attack hits a target, triggers the <tooltip ns=tooltips_gen baseKey18=1000034>Luminize</tooltip> effect after the skill ends with a <ct color=#2BAD00>{CAL:100+AvatarSkillLevel(0)*5,1,2}%</ct> multiplier.",
+        "3": "If the attack hits a target, triggers the <tooltip ns=tooltips_gen baseKey18=1000034>Luminize</tooltip> effect after the skill ends with a <ct color=#2BAD00><ByLevel values=105|110|115|120|125|130|135|140|145|150|155|160|165|170|175|180 />%</ct> multiplier.",
         "4": "Consumes all stored <ct color=#FFFFFF>Voidflare</ct> upon use."
       },
       "params": [
@@ -47,7 +47,7 @@
         "0": "When Remielle has stored <ct color=#FFFFFF>Voidflare</ct> and is in the <ct color=#FFFFFF>Luminous Reflection</ct> state, hold <IconNormal /> to activate:",
         "1": "Unleashes a powerful attack across a large area ahead, dealing <ct color=#FFA9DD>Lumiflux DMG</ct>.",
         "2": "Grants a large amount of <ct color=#FFFFFF>Floating Radiance</ct> when the skill ends.",
-        "3": "If the attack hits a target, triggers the <ct color=#FFFFFF>Luminize</ct> effect after the skill ends with a <ct color=#2BAD00>{CAL:200+AvatarSkillLevel(0)*10,1,2}%</ct> multiplier.",
+        "3": "If the attack hits a target, triggers the <ct color=#FFFFFF>Luminize</ct> effect after the skill ends with a <ct color=#2BAD00><ByLevel values=210|220|230|240|250|260|270|280|290|300|310|320|330|340|350|360 />%</ct> multiplier.",
         "4": "Consumes all stored <ct color=#FFFFFF>Voidflare</ct> upon use."
       },
       "params": [
@@ -117,7 +117,7 @@
         "0": "When Remielle is in combat and her <ct color=#FFFFFF>Floating Radiance</ct> reaches its maximum of 120, hold <IconSpecial /> after a <ct color=#FFFFFF>Special Attack</ct> or <ct color=#FFFFFF>EX Special Attack</ct> to enter <ct color=#FFFFFF>Stance Shift</ct>. Switching characters while in <ct color=#FFFFFF>Stance Shift</ct> causes Remielle to enter the <ct color=#FFFFFF>Phase Flow</ct> state:",
         "1": "While in the <ct color=#FFFFFF>Phase Flow</ct> state, Remielle acts autonomously to assist in combat. In this state, <ct color=#FFFFFF>Floating Radiance</ct> is consumed over time, and some of her attacks apply <ct color=#FFA9DD>Lumiflux Buildup</ct> to the target. When <ct color=#FFFFFF>Floating Radiance</ct> is fully depleted or upon leaving combat, Remielle exits the <ct color=#FFFFFF>Phase Flow</ct> state. Before exiting the <ct color=#FFFFFF>Phase Flow</ct> state, Remielle cannot be actively switched in except via a <ct color=#FFFFFF>Chain Attack</ct>.",
         "2": "If Remielle triggers 3 <tooltip ns=tooltips_gen baseKey18=1000031>Refringe</tooltip> reactions in one <ct color=#FFFFFF>Phase Flow</ct> state, or has at least 1 stored <tooltip ns=tooltips_gen baseKey18=1000033>Voidflare</tooltip> when <ct color=#FFFFFF>Floating Radiance</ct> is fully depleted, <ct color=#FFFFFF>Assist: Flower & Feather Dance</ct> becomes available, and her normal switch-in is unlocked. <ct color=#FFFFFF>Assist: Flower & Feather Dance</ct> is automatically used on Remielle's next normal switch-in.",
-        "3": "Upon entering the <ct color=#FFFFFF>Phase Flow</ct> state, Remielle increases all squad members's DMG by <ct color=#2BAD00>{CAL:0+AvatarSkillLevel(1)*1.5,1,2}%</ct> for 60s. Repeated triggers reset the duration.",
+        "3": "Upon entering the <ct color=#FFFFFF>Phase Flow</ct> state, Remielle increases all squad members's DMG by <ct color=#2BAD00><ByLevel values=1.5|3|4.5|6|7.5|9|10.5|12|13.5|15|16.5|18|19.5|21|22.5|24 />%</ct> for 60s. Repeated triggers reset the duration.",
         "4": "When Remielle's <ct color=#FFFFFF>Floating Radiance</ct> has reached its maximum of 120 and her <ct color=#FFFFFF>Special Attack</ct> or <ct color=#FFFFFF>EX Special Attack</ct> hits a Stunned enemy, she can also enter the <ct color=#FFFFFF>Phase Flow</ct> state by switching characters during the <ct color=#FFFFFF>Special Attack</ct> or <ct color=#FFFFFF>EX Special Attack</ct>.",
         "5": "If no character is switched in after entering <ct color=#FFFFFF>Stance Shift</ct>, Remielle uses a downward attack to return to the ground instead."
       },
@@ -145,7 +145,7 @@
       "desc": {
         "0": "When Decibel Rating is at <ct color=#FFFFFF>Maximum</ct>, press <IconUltimateReady /> to activate:",
         "1": "Launches an attack across a large area in front, dealing <ct color=#FFA9DD>Lumiflux DMG</ct>.",
-        "2": "If the skill hits, the <tooltip ns=tooltips_gen baseKey18=1000034>Luminize</tooltip> effect can be triggered after the skill ends with a multiplier of <ct color=#2BAD00>{CAL:210+AvatarSkillLevel(3)*10.5,1,2}%</ct>.",
+        "2": "If the skill hits, the <tooltip ns=tooltips_gen baseKey18=1000034>Luminize</tooltip> effect can be triggered after the skill ends with a multiplier of <ct color=#2BAD00><ByLevel values=220.5|231|241.5|252|262.5|273|283.5|294|304.5|315|325.5|336|346.5|357|367.5|378 />%</ct>.",
         "3": "Character is invulnerable while using this skill."
       },
       "params": [
@@ -195,7 +195,7 @@
         "0": "Enters the battlefield and unleashes an attack in a large area, dealing <ct color=#FFA9DD>Lumiflux DMG</ct>.",
         "1": "Consumes 40 <tooltip ns=tooltips_gen baseKey18=1000032>Floating Radiance</tooltip> upon activation. With 90 or fewer <ct color=#FFFFFF>Floating Radiance</ct> remaining upon activation, this <ct color=#FFFFFF>Assist: Flower & Feather Dance</ct> does not consume <ct color=#FFFFFF>Floating Radiance</ct>. Remielle also enters the <ct color=#FFFFFF>Luminous Reflection</ct> state, and the next <ct color=#FFFFFF>Basic Attack: Rainbow's End</ct> is upgraded to <ct color=#FFFFFF>Basic Attack: Fleeting Grace</ct>.",
         "2": "When this skill hits a Stunned enemy, their Stun duration is extended by 3s. Each enemy can be affected by this effect only once per Stun window. This Stun duration increase cannot stack with other effects of the same type.",
-        "3": "If this skill lands a hit, the <tooltip ns=tooltips_gen baseKey18=1000034>Luminize</tooltip> effect can be triggered after the skill ends with a multiplier of <ct color=#2BAD00>{CAL:200+AvatarSkillLevel(6)*10,1,2}%</ct>.",
+        "3": "If this skill lands a hit, the <tooltip ns=tooltips_gen baseKey18=1000034>Luminize</tooltip> effect can be triggered after the skill ends with a multiplier of <ct color=#2BAD00><ByLevel values=210|220|230|240|250|260|270|280|290|300|310|320|330|340|350|360 />%</ct>.",
         "4": "Character is invulnerable while using this skill."
       },
       "params": [

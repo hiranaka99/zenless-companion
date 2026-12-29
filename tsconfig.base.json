@@ -303,6 +303,9 @@
       "@zenless-companion/zzz/ui/wengine-swap": [
         "./libs/zzz/ui/src/Wengine/WengineSwapModal.tsx"
       ],
+      "@zenless-companion/zzz/ui/game-tooltip": [
+        "./libs/zzz/ui/src/GameTooltip/index.ts"
+      ],
       "@zenless-companion/zzz/ui/inventory-grid": [
         "./libs/zzz/ui/src/Components/InventoryGrid.tsx"
       ],

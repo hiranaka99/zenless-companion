@@ -3,23 +3,30 @@ import {
   type DiscSubStatKey,
   discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
+import type { LockStrictness } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 
 import { isBetter } from './discRolls'
 import type { DiscComparison, DiscUpgrade } from './goalUpgrades'
 
-/** Product preference. A tie with the equipped build is never a gain. */
-export const balancedChance = 0.5
+/** Product preferences in whole percentage points, independent of the roll model. */
+export const lockPresets = {
+  generous: { chance: 25, useful: 0, otherSets: true },
+  balanced: { chance: 50, useful: 1, otherSets: false },
+  strict: { chance: 75, useful: 2, otherSets: false },
+} as const
+
+export const balancedChance = lockPresets.balanced.chance / 100
 
 export type { DiscComparison } from './goalUpgrades'
 
-function improvement(upgrade?: DiscUpgrade) {
+function improvement(chance: number, upgrade?: DiscUpgrade) {
   if (!upgrade) return
   const { current, swap, eligibleBest } = upgrade
   if (!swap.blocked && isBetter(swap.value, current)) return 'immediate'
   if (eligibleBest === undefined || !isBetter(eligibleBest, current)) return
-  if (upgrade.kind === 'rolled' && upgrade.chance >= balancedChance)
+  if (upgrade.kind === 'rolled' && upgrade.chance >= chance / 100)
     return 'threshold'
   return 'possible'
 }
@@ -51,8 +58,11 @@ export function getDiscAdvice(
     substats,
   }: Pick<IDisc, 'setKey' | 'slotKey' | 'mainStatKey' | 'substats'>,
   watches: readonly WatchEvidence[],
-  confirmedLock?: boolean
+  confirmedLock?: boolean,
+  strictness: LockStrictness = 'balanced'
 ) {
+  const criteria =
+    typeof strictness === 'string' ? lockPresets[strictness] : strictness
   const checks = watches.map(
     ({
       agent,
@@ -60,7 +70,7 @@ export function getDiscAdvice(
       comparison = { status: 'unavailable' },
       lockReason: reason,
     }) => {
-      const gain = improvement(comparison.upgrade)
+      const gain = improvement(criteria.chance, comparison.upgrade)
       const lockReason = reason ?? (gain === 'possible' ? undefined : gain)
       const picks = getRecommendedDiscs(agent)
       const mains =
@@ -74,15 +84,19 @@ export function getDiscAdvice(
               substats.some(({ key, upgrades }) => key === stat && upgrades)
             )
           : []
+      const considerProfile = fits && useful.length >= criteria.useful
+      const otherSet =
+        criteria.otherSets &&
+        !fits &&
+        mains.includes(mainStatKey) &&
+        useful.length > 0
       const verdict: keyof typeof priority | undefined = lockReason
         ? 'lock'
-        : gain === 'possible'
+        : gain === 'possible' || considerProfile
           ? 'consider'
-          : !fits
-            ? undefined
-            : useful.length
-              ? 'consider'
-              : 'future'
+          : fits || otherSet
+            ? 'future'
+            : undefined
       const profileComplete =
         picks.sets.length > 0 &&
         mains.length > 0 &&
@@ -100,6 +114,7 @@ export function getDiscAdvice(
         lockReason,
         useful,
         fits,
+        otherSet,
         verdict,
         complete,
       }

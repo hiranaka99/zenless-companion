@@ -132,3 +132,68 @@ test('a missing or unfinished comparison leaves a profile miss unresolved', () =
     expect(advice.checks[0].comparison?.status).toBe(status ?? 'unavailable')
   }
 })
+
+test('lock cutoffs are inclusive and ordered without changing the measured chance', () => {
+  for (const [chance, expected] of [
+    [0.2499, ['consider', 'consider', 'consider']],
+    [0.25, ['lock', 'consider', 'consider']],
+    [0.5, ['lock', 'lock', 'consider']],
+    [0.75, ['lock', 'lock', 'lock']],
+  ] as const) {
+    const evidence: WatchEvidence[] = [
+      {
+        ...watches[0],
+        comparison: {
+          status: 'done',
+          upgrade: {
+            ...tied.upgrade,
+            kind: 'rolled',
+            chance,
+            worst: 1,
+            best: 2,
+            eligibleBest: 2,
+            average: 1 + chance,
+            goalChance: 1,
+          },
+        },
+      },
+    ]
+    const presets = ['generous', 'balanced', 'strict'] as const
+    const advice = presets.map((preset) =>
+      getDiscAdvice(piece, evidence, false, preset)
+    )
+    expect(advice.map((a) => a.verdict)).toEqual(expected)
+    for (const a of advice)
+      expect(a.primary.comparison.upgrade).toMatchObject({
+        chance,
+        goalChance: 1,
+      })
+    expect(getDiscAdvice(piece, evidence).verdict).toBe(expected[1])
+  }
+})
+
+test('broader settings include more future needs without promising a gain', () => {
+  const otherSet = { ...piece, setKey: 'SwingJazz' as const }
+  const presets = ['generous', 'balanced', 'strict'] as const
+  const compare = (disc: typeof piece | typeof otherSet) =>
+    presets.map((preset) => getDiscAdvice(disc, watches, false, preset).verdict)
+  expect(compare(piece)).toEqual(['consider', 'consider', 'future'])
+  expect(compare({ ...piece, substats: [] })).toEqual([
+    'consider',
+    'future',
+    'future',
+  ])
+  expect(compare(otherSet)).toEqual(['future', 'noMatch', 'noMatch'])
+  expect(compare({ ...otherSet, substats: [] })).toEqual([
+    'noMatch',
+    'noMatch',
+    'noMatch',
+  ])
+  expect(
+    getDiscAdvice(piece, watches, false, {
+      chance: 80,
+      useful: 1,
+      otherSets: true,
+    }).verdict
+  ).toBe('consider')
+})

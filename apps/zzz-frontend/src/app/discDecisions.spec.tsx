@@ -268,12 +268,14 @@ it('separates a pending Swap check from a lock, and keeps leveling on game confi
   expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
   report(3, true)
   expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
+  // A later snapshot omits the mark. The earlier report is all we know.
+  report(4)
   expect(
-    await screen.findByRole('link', { name: /Already locked/ })
+    await screen.findByRole('link', { name: /Last reported as locked/ })
   ).toBeTruthy()
   const leveling = screen.getByRole('link', { name: '1 leveling decision' })
   fireEvent.click(leveling)
-  expect(await screen.findByText(/Already locked.*Anby/)).toBeTruthy()
+  expect(await screen.findByText(/Last reported as locked.*Anby/)).toBeTruthy()
 })
 
 it('shows a pending copy on Account for a Plan goal alone, until the player opts out', async () => {

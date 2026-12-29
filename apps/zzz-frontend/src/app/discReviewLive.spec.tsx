@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { type LiveSnapshot, ZzzDatabase } from '@zenless-companion/zzz/db'
+import gap from '@zenless-companion/zzz/db/liveImport/examples/06-interrupted-capture-and-resync.json'
 import {
   LiveImportProvider,
   loadLiveImportClient,
@@ -10,7 +11,7 @@ import { onTestFinished } from 'vitest'
 import { i18n, page } from './inventoryTestUtils'
 import { Fetcher, login, stubFetcher } from './liveImportFetcher'
 
-it('follows individual game marks and upgrades in Review through a disconnect and ID reuse', async () => {
+async function linkedInventory() {
   stubFetcher()
   await loadLiveImportClient()
   localStorage.setItem('zzzLiveImportEnabled', 'true')
@@ -20,6 +21,41 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   const review = db.liveImport.preview(baseline, 'auto')
   if (typeof review === 'string') throw Error(review)
   expect(db.liveImport.apply(baseline, review)).toBe('applied')
+  return { db, baseline }
+}
+
+it('keeps the Farming guide available while waiting for login, drops or a fresh inventory', async () => {
+  const { db, baseline } = await linkedInventory()
+  db.discFarming.set({ manual: ['Ellen'] })
+  render(
+    page(
+      db,
+      <LiveImportProvider>
+        <PageDiscs />
+      </LiveImportProvider>
+    )
+  )
+  const socket = Fetcher.sockets[0]
+  act(() => socket.emit(...login.slice(0, 3)))
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  expect(await screen.findByText(/Log in to ZZZ/)).toBeTruthy()
+  const guide = /In-game recommendations · Unranked/
+  expect(await screen.findByText(guide)).toBeTruthy()
+  act(() => socket.emit(...login.slice(3, -1)))
+  expect(screen.getByText(/Waiting for inventory/)).toBeTruthy()
+  act(() => socket.emit(baseline))
+  expect(
+    screen.getByText(/Live Import connected.*after the reward screen/)
+  ).toBeTruthy()
+  expect(screen.getByText(guide)).toBeTruthy()
+  expect(screen.queryByRole('article')).toBeNull()
+  act(() => socket.emit(gap.steps[3].message))
+  expect(screen.getByText(/out of date.*log in to ZZZ again/i)).toBeTruthy()
+  expect(screen.getByText(guide)).toBeTruthy()
+})
+
+it('follows individual game marks and upgrades in Review through a disconnect and ID reuse', async () => {
+  const { db, baseline } = await linkedInventory()
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'review.locked', 'Game lock confirmed')
   render(
@@ -34,7 +70,7 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   const socket = Fetcher.sockets[0]
   act(() => socket.emit(...login))
   fireEvent.click(screen.getByRole('link', { name: 'Review' }))
-  expect(await screen.findByText('Live Import connected')).toBeTruthy()
+  expect(await screen.findByText(/Live Import connected/)).toBeTruthy()
   expect(screen.queryByRole('article')).toBeNull()
 
   const first = {
@@ -104,7 +140,7 @@ it('follows individual game marks and upgrades in Review through a disconnect an
     discs: [...baseline.discs, upgraded, twin],
   }
   act(() => Fetcher.sockets[1].emit(...login.slice(0, -1), latest))
-  expect(screen.getByText('Live Import connected')).toBeTruthy()
+  expect(screen.getByText(/Live Import connected/)).toBeTruthy()
   expect(screen.getAllByRole('article')).toHaveLength(2)
   delta(7, {
     upsert: [

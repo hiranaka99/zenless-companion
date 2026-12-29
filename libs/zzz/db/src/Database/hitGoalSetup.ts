@@ -25,6 +25,7 @@ export function goalSetup(
     enemyStunMultiplier,
     frames,
   } = team
+  const { hits, settings } = getTeamTarget(team)
   const rules = database.optConfigs.get(own.teammates[0].optConfigId)
   const { generatedBuildListId, ...filters } = rules
     ? database.optConfigs.deCache(rules)
@@ -39,10 +40,10 @@ export function goalSetup(
       enemyDef,
       enemyStunMultiplier,
       frames:
-        recommended && frames.length <= 1 && !frames[0]?.ref
+        recommended && frames.length <= 1 && !hits.length
           ? [
               {
-                ...getTeamTarget(team).settings,
+                ...settings,
                 multiplier: 1,
                 ref: recommended,
               },

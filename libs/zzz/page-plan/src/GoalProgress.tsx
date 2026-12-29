@@ -63,14 +63,17 @@ export type GoalSetup = Omit<OptimizationGoal, 'minimum'>
 
 /** Read the saved squad and subscribe to today's gear without mounting Optimize's editors. */
 export function GoalFight({
-  setup: { agent, team, minimum },
+  setup,
+  assumptions,
   children,
   onSelect,
 }: {
   setup: GoalSetup & { minimum?: number }
+  assumptions?: boolean
   children?: ReactNode
   onSelect?: (ref: FormulaRef) => void
 }) {
+  const { agent, team, minimum } = setup
   const first = useCharacter(getMainCharacterKey(team))
   const second = useCharacter(team.teammates[1]?.characterKey)
   const third = useCharacter(team.teammates[2]?.characterKey)
@@ -83,6 +86,7 @@ export function GoalFight({
       <>
         <SavedTargetLabel team={team} />
         <NeedsReview missing={missing} team={team} minimum={minimum} />
+        {assumptions && <GoalAssumptions setup={setup} />}
       </>
     )
   // Only for listing hits. A placeholder never supplies an equipped score.
@@ -110,6 +114,7 @@ export function GoalFight({
           ) : (
             children
           )}
+          {assumptions && <GoalAssumptions setup={setup} />}
         </CharCalcProvider>
       </TagContext.Provider>
     </CharacterContext.Provider>

@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import {
+  getTeamTarget,
   goalSetup,
   hitGoalSetup,
   initialWengine,
@@ -46,7 +47,11 @@ function setup() {
     6: 'Ellen',
   })
   for (const agent of ['Anby', 'Ellen'] as const) {
-    const saved = hitGoalSetup(db, agent, db.teams.get(agent)!.frames[0].ref)
+    const saved = hitGoalSetup(
+      db,
+      agent,
+      getTeamTarget(db.teams.get(agent)!).hits[0].ref
+    )
     db.optimizationGoals.put({
       ...saved,
       minimum: 1e6,

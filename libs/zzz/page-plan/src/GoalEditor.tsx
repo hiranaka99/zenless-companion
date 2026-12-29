@@ -32,7 +32,6 @@ import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import {
-  GoalAssumptions,
   GoalFight,
   GoalProgress,
   type GoalSetup,
@@ -138,16 +137,15 @@ export function GoalEditor({
                       : t('goalTarget.unchanged')}
                   </p>
                   <h3 className="font-semibold">{t('goalTarget.saved')}</h3>
-                  <GoalFight setup={goal}>
+                  <GoalFight setup={goal} assumptions>
                     <GoalProgress team={goal.team} minimum={goal.minimum} />
-                    <GoalAssumptions setup={goal} />
                   </GoalFight>
                   <h3 className="border-t pt-3 font-semibold">
                     {t('goalTarget.proposed')}
                   </h3>
                 </>
               )}
-              <GoalFight setup={setup}>
+              <GoalFight setup={setup} assumptions>
                 <GoalProgress team={setup.team} />
                 {!fromOptimize && complete && (
                   <>
@@ -177,7 +175,6 @@ export function GoalEditor({
                     )}
                   </>
                 )}
-                <GoalAssumptions setup={setup} />
               </GoalFight>
               {!fromOptimize && (
                 <Button

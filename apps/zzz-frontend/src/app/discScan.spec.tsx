@@ -674,3 +674,81 @@ it.each(['recognizeError', 'messageError'] as const)(
     expect(ocrCreated).toBeGreaterThan(before)
   }
 )
+
+it('pauses capture for matching copies and upgrades only the chosen one without changing its wearer or marks', async () => {
+  const { database, startCapture, nextCapture } = await openCapture()
+  const original: IDisc = {
+    ...scannedStats,
+    setKey: 'SwingJazz',
+    slotKey: '4',
+    rarity: 'S',
+    mainStatKey: 'crit_',
+    level: 0,
+    substats: [
+      { key: 'atk_', upgrades: 1 },
+      { key: 'pen', upgrades: 1 },
+      { key: 'hp', upgrades: 1 },
+    ],
+    location: '',
+    lock: false,
+    trash: false,
+  }
+  const spare = database.discs.new(original)
+  const worn = database.discs.new({ ...original, location: 'Anby', lock: true })
+  database.discReviews.select([spare, worn])
+  database.discReviews.decide(worn, 'level')
+  database.discReviews.decide(spare, 'keep')
+  const before = database.discReviews.get()
+  setName = 'Swing Jazz'
+  await startCapture()
+  await nextCapture()
+  await nextCapture()
+  expect(database.discReviews.get()).toEqual(before)
+  expect(screen.queryByRole('button', { name: 'Update disc' })).toBeNull()
+  fireEvent.click(button('Choose a saved copy'))
+  fireEvent.click(screen.getByRole('menuitem', { name: /Anby/ }))
+  const preview = screen.getByRole('heading', { name: 'Disc preview' })
+  expect(preview.closest('section')?.textContent).toContain('Anby')
+  fireEvent.click(button('Update disc'))
+  expect(database.discs.get(spare)).toMatchObject(original)
+  expect(database.discs.get(worn)).toMatchObject({
+    ...scannedStats,
+    lock: true,
+    location: 'Anby',
+  })
+  expect(database.discReviews.get().rows).toMatchObject([
+    { id: worn, source: 'upgraded', lastReviewed: { level: 0 } },
+    { id: spare, decision: 'keep' },
+  ])
+})
+
+it('cancels a screenshot without a review, then adds a copy and keeps its decision on a repeat scan', async () => {
+  const database = await openEditor()
+  setName = 'Swing Jazz'
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  upload()
+  await waitFor(() => expect(button('Add disc').disabled).toBe(false))
+  fireEvent.click(button('Cancel'))
+  expect(database.discs.size).toBe(0)
+  expect(database.discReviews.get().rows).toEqual([])
+
+  upload()
+  await waitFor(() => expect(button('Add disc').disabled).toBe(false))
+  fireEvent.click(button('Add disc'))
+  const [id] = database.discs.keys
+  expect(database.discReviews.get().rows).toMatchObject([{ id, source: 'new' }])
+  database.discReviews.decide(id, 'reviewed')
+  upload()
+  await screen.findByText('Duplicate disc detected')
+  fireEvent.click(button('Update disc'))
+  expect(database.discReviews.get().rows).toMatchObject([
+    { id, decision: 'reviewed' },
+  ])
+  upload()
+  await screen.findByText('Duplicate disc detected')
+  fireEvent.click(button('Add disc'))
+  expect(database.discReviews.get().rows).toMatchObject([
+    { id: database.discs.keys[1], source: 'new' },
+    { id, decision: 'reviewed' },
+  ])
+})

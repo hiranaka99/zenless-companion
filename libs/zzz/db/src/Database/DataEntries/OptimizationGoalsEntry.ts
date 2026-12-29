@@ -206,6 +206,9 @@ export class OptimizationGoalsEntry extends DataEntry<
       metadata: rows.metadata,
     }
   }
+  get isEmpty() {
+    return this.size === 0 && !Object.keys(this.data.metadata).length
+  }
   get size() {
     const { goals, archived, unknown, unknownArchived } = this.data
     return (

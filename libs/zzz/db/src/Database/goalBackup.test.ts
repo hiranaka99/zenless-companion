@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from './Database'
 import { hitGoalSetup } from './hitGoalSetup'
 import { openCopy, replaceWith, slotCopyHeader } from './slotCopy'
+import { isUntouched } from './untouched'
 import { previewZOOD } from './upload'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'
 
@@ -168,6 +170,7 @@ test('future section settings survive edits and merges without becoming active g
   }).optimizationGoals
   importFile(db, upload({ optimizationGoals: { goals: [], ...future } }))
   expect(db.optimizationGoals.get().goals).toEqual([])
+  expect(isUntouched(db)).toBe(false)
   db.optimizationGoals.put(goal('Ellen', 800))
   importFile(db, upload({ optimizationGoals: { goals: [], version: 10 } }), {
     keep: true,

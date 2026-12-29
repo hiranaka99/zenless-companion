@@ -26,7 +26,11 @@ export function isUntouched(db: ZzzDatabase) {
   )
     return false
   if (db.dataManagers.some((manager) => manager.skippedCount > 0)) return false
-  if (!db.accountData.isEmpty || !db.plans.isEmpty || db.optimizationGoals.size)
+  if (
+    !db.accountData.isEmpty ||
+    !db.plans.isEmpty ||
+    !db.optimizationGoals.isEmpty
+  )
     return false
   const { chars, teams, optConfigs } = db
   if (!chars.keys.every((key) => isUntouchedAgent(db, key))) return false

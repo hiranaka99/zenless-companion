@@ -84,6 +84,12 @@
   },
   "addDisc": "Add disc",
   "duplicates": "Duplicates",
+  "advice": {
+    "future": "Future potential",
+    "also": "Also fits {{name}}",
+    "match": "The game recommends this set and main stat for this slot.",
+    "setup": "Set up {{name}}"
+  },
   "review": {
     "title": "Review",
     "send": "Send to Review",

@@ -191,8 +191,8 @@ function DiscViews() {
         <Activity mode={inventory ? 'visible' : 'hidden'}>
           <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
         </Activity>
+        {!inventory && <DiscReviewList farming={view === 'farming'} />}
         {view === 'farming' && <Farming />}
-        {view === 'review' && <DiscReviewList />}
       </div>
     </DiscEditorSnackbarProvider>
   )

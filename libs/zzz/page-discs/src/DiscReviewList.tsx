@@ -21,6 +21,8 @@ import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Advice } from './Advice'
+
 const filters = [
   'all',
   'pending',
@@ -30,7 +32,7 @@ const filters = [
   ...reviewDecisions,
 ] as const
 
-export function DiscReviewList() {
+export function DiscReviewList({ farming }: { farming: boolean }) {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
@@ -55,6 +57,7 @@ export function DiscReviewList() {
     }
     return byDisc
   }, [builds, i18n.language, t])
+  if (farming && !rows.length) return null
   if (!rows.length)
     return <p className="py-6 text-muted-foreground">{t('review.empty')}</p>
   const visible = rows.filter(
@@ -141,6 +144,7 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
                 })
               : t('review.unequipped')}
           </p>
+          <Advice disc={disc} />
           {saved && (
             <p>
               {t('review.saved')} · {saved.join(', ')}

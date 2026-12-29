@@ -172,12 +172,7 @@ export function buildDetachedSolverBase(
     )
       return { q: sheet }
 
-    if (
-      !fixed &&
-      qt === 'wengine' &&
-      (q === 'lvl' || q === 'phase' || q === 'modification')
-    )
-      return { q }
+    if (!fixed && qt === 'wengine' && q) return { q }
 
     return undefined
   }

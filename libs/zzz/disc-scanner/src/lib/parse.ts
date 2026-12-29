@@ -40,19 +40,30 @@ const setNames = allDiscSetKeys.map((key): [DiscSetKey, string] => [
  * between the two most similar names, so a name with this many errors is still
  * closer to its own set than to any other.
  */
-export const maxSetNameErrors = Math.floor(
-  (Math.min(
-    ...setNames.flatMap(([, name], i) =>
-      setNames.slice(i + 1).map(([, other]) => levenshteinDistance(name, other))
-    )
-  ) -
-    1) /
-    2
-)
+let errorLimit: number | undefined
+export function maxSetNameErrors() {
+  if (errorLimit === undefined) {
+    let minDistance = Number.POSITIVE_INFINITY
+    for (let i = 0; i < setNames.length; i++)
+      for (let j = i + 1; j < setNames.length; j++)
+        minDistance = Math.min(
+          minDistance,
+          levenshteinDistance(setNames[i][1], setNames[j][1])
+        )
+    errorLimit = Math.floor((minDistance - 1) / 2)
+  }
+  return errorLimit
+}
+
 function findSetKey(text: string): DiscSetKey | undefined {
   const name = normalizeSetName(text)
+  const exact = setNames.find(([, known]) => name === known)
+  if (exact) return exact[0]
+  const limit = maxSetNameErrors()
   return setNames.find(
-    ([, known]) => levenshteinDistance(name, known) <= maxSetNameErrors
+    ([, known]) =>
+      Math.abs(name.length - known.length) <= limit &&
+      levenshteinDistance(name, known) <= limit
   )?.[0]
 }
 

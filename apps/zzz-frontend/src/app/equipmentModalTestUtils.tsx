@@ -1,7 +1,5 @@
-import { ThemeProvider } from '@mui/material'
 import type { ICachedDisc, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { theme } from '@zenless-companion/zzz/theme'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { createInstance } from 'i18next'
 import type { ReactNode } from 'react'
@@ -42,11 +40,9 @@ beforeAll(async () => {
 export function page(database: ZzzDatabase, children: ReactNode) {
   return (
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <GearMoveProvider>{children}</GearMoveProvider>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
+        <GearMoveProvider>{children}</GearMoveProvider>
+      </DatabaseContext.Provider>
     </I18nextProvider>
   )
 }

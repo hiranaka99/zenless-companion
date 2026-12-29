@@ -37,6 +37,10 @@ async function frame(page, name, width, height, source = full) {
         )
       }
       if (name === 'header-miss') ctx.fillRect(25, 55, 255, 75)
+      // Copy the two zeros from the main value over the level. This deliberately
+      // changes only OCR input, leaving the other rows available for comparison.
+      if (name === 'zero')
+        ctx.drawImage(image, 404, 291, 30, 23, 136, 201, 30, 24)
       return canvas.toDataURL().split(',')[1]
     },
     { width, height, isCard: source === card, url, name }
@@ -80,7 +84,8 @@ function measure() {
   const post = Worker.prototype.postMessage
   Worker.prototype.postMessage = function (message, ...args) {
     if (message.action === 'recognize') {
-      window.ocrInputs.push(message.payload.image)
+      // Capture the bytes before postMessage transfers and detaches them.
+      window.ocrInputs.push(message.payload.image.slice())
       const start = performance.now()
       window.sample.beforeOCR ??= start - window.sample.start
       const done = ({ data }) => {
@@ -120,7 +125,7 @@ async function result(image) {
       String(bounds(svg)) !== String(bounds(image)))
   )
     throw Error('Misaligned OCR overlay')
-  const modal = image.closest('.MuiModal-root')
+  const modal = image.closest('[role=dialog]')
   // biome-ignore lint/performance/useDomNodeTextContent: compare visible lines of the editor
   const text = modal.innerText.split('\n').map((line) => line.trim())
   const canvas = document.createElement('canvas')
@@ -155,16 +160,22 @@ async function result(image) {
     boxes: Array.from(svg?.querySelectorAll('rect') ?? [], (rect) =>
       ['x', 'y', 'width', 'height'].map((key) => rect.getAttribute(key))
     ),
-    inputs: Array.from(
-      modal.querySelectorAll('input:not([type=file])'),
-      (el) => el.value
-    ),
+    inputs: [
+      modal.querySelector('[aria-label="Disc set"]')?.textContent.trim(),
+      modal.querySelector('input[aria-label="Level"]')?.value,
+      modal.querySelector('input[aria-label="Disc owner"]')?.value,
+      ...Array.from(modal.querySelectorAll('[role=slider]'), (el) =>
+        el.getAttribute('aria-valuenow')
+      ),
+    ],
     fields: text.slice(
-      text.findIndex((line) => line.startsWith('Slot ')),
-      text.findIndex((line) => line.startsWith('Upload Screenshot'))
+      text.indexOf('Slot'),
+      text.findIndex((line) => line.startsWith('Upload screenshot'))
     ),
     selected: Array.from(
-      modal.querySelectorAll('button.MuiButton-colorSuccess'),
+      modal.querySelectorAll(
+        'button[aria-pressed=true], button[aria-haspopup=menu]'
+      ),
       (el) => el.textContent.trim()
     ),
     warnings: text.filter((line) => line.startsWith('Could not')),
@@ -212,7 +223,7 @@ async function profile(build) {
             [],
             'Unexpected main-thread PNG encode'
           )
-        const preview = page.locator('.MuiModal-root img[alt$=".png"]')
+        const preview = page.locator('[role=dialog] img[alt$=".png"]')
         const observed = await preview.evaluate(result)
         const name = basename(path)
         if (outputs[name])
@@ -249,9 +260,10 @@ async function profile(build) {
                 'Box outside preview'
               )
             }
+            const level = name === 'zero.png' ? '0' : '15'
             assert.deepEqual(inputs, [
               'Branch & Blade Song',
-              '15',
+              level,
               'Inventory',
               '3',
               '2',
@@ -261,14 +273,16 @@ async function profile(build) {
             assert.deepEqual(selected, [
               '1',
               'S',
-              '15',
+              level,
               'ATK%',
               'ATK',
               'PEN',
               'CRIT Rate%',
             ])
             assert.ok(
-              fields.includes('HP') && fields.includes('2200') && boxes.length
+              fields.includes('HP') &&
+                (level === '0' || fields.includes('2200')) &&
+                boxes.length
             )
             assert.deepEqual(
               warnings,
@@ -309,6 +323,7 @@ async function profile(build) {
         await frame(page, 'ultrawide', 3440, 1440),
         await frame(page, 'large-card', 962, 1726, card),
         await frame(page, 'header-miss', 481, 863, card),
+        await frame(page, 'zero', 481, 863, card),
       ]
       for (const path of fixtures) {
         await scan(path, 'upload')
@@ -322,6 +337,10 @@ async function profile(build) {
       }
       await page.evaluate(() => {
         window.VideoFrame = undefined
+      })
+      // Exercise the cropped ImageBitmap path separately from the canvas fallback.
+      await scan(full, 'capture')
+      await page.evaluate(() => {
         window.OffscreenCanvas = undefined
         window.createImageBitmap = undefined
       })

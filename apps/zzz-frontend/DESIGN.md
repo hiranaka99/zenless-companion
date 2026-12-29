@@ -40,7 +40,7 @@ rounded:
 
 The old look was too bright, too dense and generic. The new one is dark, quiet and spacious, with the character art as its only loud part.
 
-Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix in `libs/zzz/kit`, imported as `@zenless-companion/zzz/kit/<name>`. Style with Tailwind classes and tokens, never raw colours. MUI is being removed: `libs/zzz/theme` gives what is left of it the same colours. Don't add new MUI.
+Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix in `libs/zzz/kit`, imported as `@zenless-companion/zzz/kit/<name>`. Style with Tailwind classes and tokens, never raw colours.
 
 ## Colors
 

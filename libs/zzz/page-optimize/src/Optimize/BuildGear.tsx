@@ -1,5 +1,7 @@
+import { discCase } from '@zenless-companion/zzz/assets/disc-cases'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import wengineIcons from '@zenless-companion/zzz/assets/wengine-icons'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { allDiscSlotKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
 import type { BuildEquipPlan, BuildGear } from '@zenless-companion/zzz/db'
 import {
@@ -10,7 +12,6 @@ import {
 import { cn } from 'cn'
 import { Trans, useTranslation } from 'react-i18next'
 import type { PinnedBuild } from './BuildSummary'
-import { discCaseArt } from './discArt'
 import { shortStat } from './format'
 
 /** The W-Engine and the discs of a build, as far as they still exist. */
@@ -80,8 +81,8 @@ export function GearArt({
         const from = swap?.incoming.location
         const src =
           slot === 'wengine'
-            ? wengine && wengineAsset(wengine.key, 'icon')
-            : discs[slot] && discCaseArt(discs[slot].setKey, discs[slot].rarity)
+            ? wengine && wengineIcons[wengine.key]
+            : discs[slot] && discCase(discs[slot].setKey, discs[slot].rarity)
         return (
           <li
             key={slot}
@@ -158,7 +159,7 @@ export function GearCircles({
       {shown.map(({ slot, name }) => {
         const src =
           slot === 'wengine'
-            ? wengine && wengineAsset(wengine.key, 'icon')
+            ? wengine && wengineThumbnail(wengine.key)
             : discs[slot] && discDefIcon(discs[slot].setKey)
         return (
           <li

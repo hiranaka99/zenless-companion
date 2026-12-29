@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitest/config'
-import { zzzSearch } from '../../../tools/zzzSearch.mjs'
+import { searchTestSetup, zzzSearch } from '../../../tools/zzzSearch.mjs'
 
 export default defineConfig({
   plugins: [zzzSearch()],
@@ -7,6 +7,7 @@ export default defineConfig({
   root: import.meta.dirname,
   cacheDir: '../../../node_modules/.vite/libs/zzz/page-optimize',
   test: {
+    globalSetup: searchTestSetup,
     name: 'zzz-page-optimize',
     watch: false,
     globals: true,

@@ -133,7 +133,7 @@ it.each(['Nicole', 'Anby'] as const)(
     narrowPickerTo(agent)
     expect(database.displayCharacter.getStorage()).toEqual(saved)
     fireEvent.click(screen.getByRole('button', { name: new RegExp(agent) }))
-    agentPage(agent)
+    await agentPage(agent)
     await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
     const keys = agent === 'Nicole' ? ['Anby', 'Nicole'] : ['Anby']
     expect(database.chars.keys).toEqual(keys)

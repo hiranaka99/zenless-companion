@@ -55,7 +55,9 @@ export async function runEditor(build, run) {
     build && existsSync(join(build, 'index.html')),
     'Pass a production build directory'
   )
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+  })
   try {
     const page = await browser.newPage({ locale: 'en-US' })
     page.setDefaultTimeout(20000)
@@ -82,7 +84,7 @@ export async function runEditor(build, run) {
     const button = (name) => page.getByRole('button', { name, exact: true })
     const input = page.locator('#disc-scan-file-input')
     const open = async () => {
-      await button('Add disc').click()
+      await button('Add or scan a disc').click()
       await input.waitFor({ state: 'attached' })
     }
     const close = async () => {
@@ -95,7 +97,7 @@ export async function runEditor(build, run) {
       await page.evaluate((url) => {
         window.fixture = url
       }, url)
-      await button('Capture Screen').click()
+      await button('Capture screen').click()
       await page.getByText(/Next capture in/).waitFor()
       if (tick) await page.evaluate(() => window.tick())
     }

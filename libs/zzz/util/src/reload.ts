@@ -58,13 +58,12 @@ export function assetMissing() {
  */
 export function isDialogOpen() {
   const dialogs = document.querySelectorAll(
-    '[role="dialog"], [role="alertdialog"], dialog[open], .MuiModal-root:not(.MuiPopover-root)'
+    '[role="dialog"], [role="alertdialog"], dialog[open]'
   )
   return [...dialogs].some(
     (dialog) =>
-      !dialog.closest('.MuiDrawer-root') &&
-      (!dialog.querySelector('[data-loading-dialog]') ||
-        dialog.querySelector('input, textarea, select, [contenteditable]'))
+      !dialog.querySelector('[data-loading-dialog]') ||
+      dialog.querySelector('input, textarea, select, [contenteditable]')
   )
 }
 

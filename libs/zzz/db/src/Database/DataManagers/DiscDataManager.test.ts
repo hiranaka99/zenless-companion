@@ -77,7 +77,11 @@ describe('DiscDataManager', () => {
       datedRaw.replace('800000', '800000.0'),
       datedRaw.replace('{', '{"addedDate":1766620800000,'),
     ])
-      expect(parseStoredDisc(changed)).toEqual({ disc: dated, repaired: true })
+      expect(parseStoredDisc(changed)).toEqual({
+        disc: dated,
+        repaired: true,
+        canonical: datedRaw,
+      })
     for (const changed of [
       JSON.stringify({ ...disc, trash: undefined }),
       JSON.stringify({ ...disc, id: 'legacy' }),
@@ -90,7 +94,19 @@ describe('DiscDataManager', () => {
       JSON.stringify({ ...disc, addedDate: null }),
       JSON.stringify({ ...disc, addedDate: 0.5 }),
     ])
-      expect(parseStoredDisc(changed)).toEqual({ disc, repaired: true })
+      expect(parseStoredDisc(changed)).toEqual({
+        disc,
+        repaired: true,
+        canonical: raw,
+      })
+  })
+
+  it('keeps an unknown stored substat even after a malformed substat or a main stat conflict', () => {
+    const unknown = { key: 'futureStat', upgrades: 1 }
+    for (const bad of [null, { key: disc.mainStatKey, upgrades: 1 }]) {
+      const raw = JSON.stringify({ ...disc, substats: [bad, unknown] })
+      expect(parseStoredDisc(raw)).toEqual({ unknown: true })
+    }
   })
 
   it('matches the ZOOD schema and disc rules for malformed, fractional and out-of-range values', () => {

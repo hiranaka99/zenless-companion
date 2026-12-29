@@ -165,6 +165,6 @@ export function tag(
   tag: Tag
 ): TagOverride<AnyNode> {
   return typeof v === 'object' && v.op === 'tag'
-    ? baseTag(v.x[0], { ...v.tag, ...tag }) // Fold nested tag nodes
+    ? baseTag(v.x[0], Object.freeze({ ...v.tag, ...tag })) // Fold nested tag nodes
     : baseTag(v, tag)
 }

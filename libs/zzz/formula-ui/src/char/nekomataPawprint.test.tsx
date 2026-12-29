@@ -1,7 +1,5 @@
-import { ThemeProvider } from '@mui/material'
 import { render } from '@testing-library/react'
 import type { FormulaRef } from '@zenless-companion/zzz/formula'
-import { theme } from '@zenless-companion/zzz/theme'
 import { afterEach, expect, it, vi } from 'vitest'
 import generated from '../../../dm-localization/assets/locales/en/char_Nekomata_gen.json'
 import { refFromJoinedRow } from '../catalogListing'
@@ -54,11 +52,7 @@ it.each([
       ).toBeGreaterThan(0)
     sheet.unmount()
 
-    const targets = render(
-      <ThemeProvider theme={theme}>
-        <Targets potential={potential} />
-      </ThemeProvider>
-    )
+    const targets = render(<Targets potential={potential} />)
     const names = targets.getAllByRole('listitem').map((el) => el.textContent)
     expect(names.length).toBeGreaterThan(10)
     expect(names.filter((name) => /pawprint/i.test(name!))).toEqual(

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   createTestSandboxStorage,
   SandboxStorage,
@@ -5,7 +6,7 @@ import {
 import { ZzzDatabase } from './Database'
 import { getSlotSummary, saveSlotSummary } from './slotSummary'
 import { isUntouched } from './untouched'
-import { importZOOD } from './upload'
+import { importZOOD, prepareZOODPreview } from './upload'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'
 
 afterEach(() => {
@@ -96,6 +97,48 @@ test('a slot without account data exports none, and other files keep it', () => 
   const { accountData } = importZOOD(db, upload({}), false, false)
   expect(accountData).toBeUndefined()
   expect(file(db).accountData).toEqual(account)
+})
+
+test('upload options keep the original Fetcher pulls and merge against current slot data', () => {
+  const db = newDatabase()
+  db.accountData.receive(account)
+  const incoming = upload(
+    {
+      accountData: { version: 1, pullHistory: history(13, 12) },
+    },
+    'zzz-fetcher'
+  )
+  const preview = prepareZOODPreview(db, incoming)
+  incoming.accountData.pullHistory.pulls.length = 0
+
+  const first = preview(false, false)
+  first.importResult.accountData!.newPulls = 0
+  expect(pullIds(first.importedDatabase)).toEqual([13, 12, 11])
+  first.importedDatabase.accountData.receive({
+    version: 1,
+    pullHistory: history(15),
+  })
+  const next = preview(true, false)
+  expect(pullIds(next.importedDatabase)).toEqual([13, 12, 11])
+  expect(next.importResult.accountData).toMatchObject({
+    pullsBefore: 2,
+    newPulls: 1,
+  })
+  expect(next.importedDatabase.accountData.get().items).toEqual(account.items)
+  const restored = new ZzzDatabase(
+    1,
+    new SandboxStorage(next.importedDatabase.snapshot())
+  )
+  expect(pullIds(restored)).toEqual([13, 12, 11])
+
+  db.accountData.receive({ version: 1, pullHistory: history(14) })
+  const updated = preview(true, true)
+  expect(pullIds(updated.importedDatabase)).toEqual([14, 13, 12, 11])
+  expect(updated.importResult.accountData).toMatchObject({
+    pullsBefore: 3,
+    newPulls: 1,
+  })
+  expect(pullIds(db)).toEqual([14, 12, 11])
 })
 
 test('pulls add up, and a part that is left out stays', () => {

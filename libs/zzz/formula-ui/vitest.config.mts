@@ -9,7 +9,7 @@ export default defineConfig({
     watch: false,
     globals: true,
     environment: 'jsdom',
-    // Keep MUI, Emotion, and sheet modules evaluated once per worker; test-setup
+    // Keep sheet modules evaluated once per worker. The test setup
     // resets the DOM, sheet loaders, and i18n namespaces between files.
     isolate: false,
     setupFiles: ['src/test-setup.ts'],

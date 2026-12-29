@@ -5,12 +5,10 @@ import {
   groupJoinedRows,
   liveCatalogRows,
 } from '../catalogListing'
-import { abilityFieldsBySkillFromRows } from '../catalogRowField'
 
 function catalogFromRows(rows: CatalogJoinedRow[]) {
   return {
     rows,
-    abilityFieldsBySkill: abilityFieldsBySkillFromRows(rows),
     ...groupJoinedRows(rows),
   }
 }

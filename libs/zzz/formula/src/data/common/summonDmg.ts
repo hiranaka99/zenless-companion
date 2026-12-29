@@ -1,3 +1,4 @@
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   min,
   type NumNode,
@@ -10,15 +11,19 @@ import { critMult, defMultAgainst, resMult } from './dmg'
 import { isStunned } from './enemy'
 
 /** The factors of `summonDmg` that differ from those of the Agent's own hits */
-type SummonFactor =
-  | 'crit_mult_'
-  | 'direct_res_mult_'
-  | 'direct_stunned_mult_'
-  | 'direct_def_mult_'
+const factorTags = objKeyMap(
+  [
+    'crit_mult_',
+    'direct_res_mult_',
+    'direct_stunned_mult_',
+    'direct_def_mult_',
+  ] as const,
+  (q) => Object.freeze({ et: 'own', qt: 'dmg', q })
+)
 
 /** Names a factor like the Agent's own, so the damage tooltip gives it a row */
-const factor = (q: SummonFactor, value: NumNode): NumNode =>
-  tag(value, { et: 'own', qt: 'dmg', q })
+const factor = (q: keyof typeof factorTags, value: NumNode): NumNode =>
+  tag(value, factorTags[q])
 
 /**
  * CRIT Multiplier of a summon

@@ -1,13 +1,19 @@
 // @vitest-environment node
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { basename, resolve } from 'node:path'
 import sharp from 'sharp'
 import { build } from 'vite'
+import { gameImages } from '../gameImages.mjs'
 
 async function buildImages(entry: string) {
   const result = await build({
-    configFile: resolve(__dirname, '../vite.config.mts'),
+    configFile: false,
+    plugins: [gameImages()],
+    root: resolve(__dirname, '..'),
     logLevel: 'error',
     build: {
+      assetsInlineLimit: 0,
       manifest: true,
       write: false,
       rolldownOptions: {
@@ -76,8 +82,11 @@ it('ships only 2x thumbnails for 80px W-Engine row artwork', {
   )
 })
 
-it('keeps build machine paths out of the image manifest', async () => {
-  const output = await buildImages('gen/wengines/TheVault/index.ts')
+it('keeps build machine paths and editor art out of the icon manifest', {
+  timeout: 60000,
+}, async () => {
+  const output = await buildImages('gen/wengines/icon/index.ts')
+  expect(output.some((file) => file.fileName.includes('/big-'))).toBe(false)
   const manifest = output.find((file) =>
     file.fileName.endsWith('manifest.json')
   )
@@ -101,5 +110,66 @@ it('scales static rarity badges to twice the largest badge height without croppi
       height: 64,
       width: 62,
     })
+  }
+})
+
+it.each(['frzyc.png', 'van.webp'])(
+  'ships the 40px team icon %s at 2x',
+  async (file) => {
+    const output = await buildImages(`../../page-home/src/teamIcons/${file}`)
+    const icon = output.find((file) => file.fileName.endsWith('.webp'))
+    if (icon?.type !== 'asset') throw new Error('Missing team icon')
+    expect(await sharp(icon.source).metadata()).toMatchObject({
+      format: 'webp',
+      height: 80,
+    })
+  }
+)
+
+it('reuses unchanged artwork and picks up new pixels at the same path', async () => {
+  const root = await mkdtemp(resolve(tmpdir(), 'game-images-'))
+  const dir = resolve(root, 'libs/zzz/assets/src')
+  const entry = resolve(dir, 'index.ts')
+  async function render(background: string) {
+    await sharp({
+      create: { width: 200, height: 200, channels: 3, background },
+    })
+      .png()
+      .toFile(resolve(dir, 'badge.png'))
+    const output = await buildImages(entry)
+    const images = await Promise.all(
+      output.flatMap((file) => {
+        if (file.type !== 'asset' || !file.fileName.endsWith('.webp')) return []
+        return [
+          sharp(file.source)
+            .metadata()
+            .then(({ height }) => ({
+              height,
+              bytes: Buffer.from(file.source),
+            })),
+        ]
+      })
+    )
+    return images.sort((a, b) => a.height - b.height)
+  }
+
+  try {
+    await mkdir(dir, { recursive: true })
+    await writeFile(
+      entry,
+      `
+      export { default as normal } from './badge.png'
+      export { default as thumbnail } from './badge.png?thumbnail'
+    `
+    )
+    const first = await render('red')
+    expect(first.map(({ height }) => height)).toEqual([64, 160])
+    expect(await render('red')).toEqual(first)
+    const changed = await render('blue')
+    expect(changed.map(({ height }) => height)).toEqual([64, 160])
+    for (const [i, image] of changed.entries())
+      expect(image.bytes).not.toEqual(first[i].bytes)
+  } finally {
+    await rm(root, { force: true, recursive: true })
   }
 })

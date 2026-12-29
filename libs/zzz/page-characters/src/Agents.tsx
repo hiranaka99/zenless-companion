@@ -8,6 +8,7 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   CharacterSingleSelectionModal,
   useCharacterQuery,
@@ -23,11 +24,13 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { AgentPage } from './AgentPage'
 import { useAgentColumns } from './agentsView'
 import { Roster } from './Roster'
 import { loadValidation } from './validation'
 
+const AgentPage = lazy(() =>
+  import('./AgentPage.js').then(({ AgentPage }) => ({ default: AgentPage }))
+)
 const ValidatedTeams = lazy(() =>
   loadValidation().then(({ ValidatedTeams }) => ({ default: ValidatedTeams }))
 )
@@ -130,11 +133,13 @@ export function Agents({
         newFirst
       />
       {characterKey ? (
-        <AgentPage
-          characterKey={characterKey}
-          // An Agent that the filters hide still has neighbours.
-          order={matches.includes(characterKey) ? matches : charKeys}
-        />
+        <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+          <AgentPage
+            characterKey={characterKey}
+            // An Agent that the filters hide still has neighbours.
+            order={matches.includes(characterKey) ? matches : charKeys}
+          />
+        </Suspense>
       ) : (
         <Roster
           charKeys={charKeys}

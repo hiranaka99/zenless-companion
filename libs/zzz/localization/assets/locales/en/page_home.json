@@ -130,6 +130,11 @@
       }
     }
   },
+  "support": {
+    "title": "Support development",
+    "text": "Zenless Companion is free and ad-free. Tips help me keep it up to date with each game patch.",
+    "link": "Buy Hiranaka a coffee on Ko-fi"
+  },
   "teamCard": {
     "title": "Credits and thanks",
     "origin": "Zenless Companion began as Zenless Optimizer, by <frzyc>frzyc</frzyc> and the <contributors>contributors of genshin-optimizer</contributors>.",

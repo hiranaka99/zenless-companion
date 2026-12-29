@@ -1,4 +1,5 @@
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { koFiUrl } from '@zenless-companion/zzz/util'
 import {
   lazy,
   type ReactNode,
@@ -43,6 +44,7 @@ export function About() {
       <PatchNotes />
       <div className="grid content-start gap-10">
         <QuickLinks />
+        <Support />
         <Credits />
       </div>
     </div>
@@ -114,6 +116,19 @@ function QuickLinks() {
           GitHub
         </ExternalLink>
         <ExternalLink href={fetcherUrl}>ZZZ-Fetcher</ExternalLink>
+      </p>
+    </section>
+  )
+}
+
+function Support() {
+  const { t } = useTranslation('page_home')
+  return (
+    <section>
+      <SectionHeading>{t('support.title')}</SectionHeading>
+      <p className="mt-3 text-muted-foreground">{t('support.text')}</p>
+      <p className="flex lg:mt-3">
+        <ExternalLink href={koFiUrl}>{t('support.link')}</ExternalLink>
       </p>
     </section>
   )

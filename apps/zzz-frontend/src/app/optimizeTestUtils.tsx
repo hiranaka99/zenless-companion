@@ -172,7 +172,7 @@ export async function linkGame(database: ZzzDatabase) {
   }
   const review = database.liveImport.preview(snapshot, 'mirror')
   if (typeof review === 'string') throw Error(review)
-  expect(database.liveImport.apply(snapshot, review)).toBe('applied')
+  expect(await database.liveImport.apply(snapshot, review)).toBe('applied')
   let { seq } = snapshot
   const emit = (...messages: unknown[]) =>
     act(() => {

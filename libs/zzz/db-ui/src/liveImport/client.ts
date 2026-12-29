@@ -10,7 +10,7 @@ import {
   type LiveDelta,
 } from './wire'
 
-/** The latest of each part of the account data that arrived since login. */
+/** Account data for a verified login. */
 export type ReceivedAccountData = {
   accountId: string
   data: LiveAccountData['data']
@@ -53,7 +53,10 @@ export function connectLiveImport(
   origin: string,
   publish: (state: LiveImportState) => void,
   onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean,
-  onAccountData?: (received: ReceivedAccountData) => void
+  onAccountData?: (
+    received: ReceivedAccountData,
+    current: () => ReceivedAccountData | undefined
+  ) => void
 ) {
   // Keep only the run cursor across sockets. Each connection must obtain a
   // lease, ready status and a complete snapshot before publishing inventory.
@@ -61,10 +64,14 @@ export function connectLiveImport(
   let accountId: string | undefined
   let session = 0
   let minimumSeq = 0
-  let accountData: LiveAccountData['data'] | undefined
+  let accountData: ReceivedAccountData | undefined
+  const latestAccount = () => accountData
   let blocked: 'outOfDate' | 'unverifiable' | undefined
   let current: WebSocket | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
+  const initialDelay = 3000
+  let delay = initialDelay
+  let disconnected = false
 
   function resetCapture(id: number) {
     session = id
@@ -74,15 +81,36 @@ export function connectLiveImport(
     accountData = undefined
   }
 
+  function stopRetry() {
+    clearTimeout(timer)
+    document.removeEventListener('visibilitychange', resume)
+    window.removeEventListener('focus', resume)
+  }
+  function resume() {
+    clearTimeout(timer)
+    delay = initialDelay
+    if (!document.hidden) probe()
+  }
+  function probe() {
+    if (document.hidden) return
+    stopRetry()
+    connect()
+  }
   function retry() {
-    timer = setTimeout(connect, 3000)
-    publish({ status: 'disconnected' })
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('focus', resume)
+    if (!document.hidden) {
+      timer = setTimeout(probe, delay)
+      delay = Math.min(delay * 2, 60_000)
+    }
+    if (!disconnected) publish({ status: 'disconnected' })
+    disconnected = true
   }
 
   function connect() {
     // ZZZ-Fetcher serves one tab at a time. Leave it to the newer one.
     if (isOutdated()) return
-    publish({ status: 'connecting' })
+    if (!disconnected) publish({ status: 'connecting' })
     let socket: WebSocket
     try {
       socket = new WebSocket('ws://127.0.0.1:23314/ws')
@@ -154,6 +182,8 @@ export function connectLiveImport(
       }
       if (!clientId || message.runId !== runId) return invalid()
       if (message.type === 'lease') {
+        disconnected = false
+        delay = initialDelay
         active = message.role === 'active'
         if (
           active &&
@@ -213,8 +243,8 @@ export function connectLiveImport(
       if (!active) return
       accountId ??= account.id
       if (account.id !== accountId) return invalid()
-      accountData = { ...accountData, ...data }
-      onAccountData?.({ accountId, data: accountData })
+      accountData = { accountId, data: { ...accountData?.data, ...data } }
+      onAccountData?.({ accountId, data }, latestAccount)
     }
 
     function receiveInventory(message: LiveSnapshot | LiveDelta) {
@@ -254,7 +284,7 @@ export function connectLiveImport(
   }
   connect()
   return () => {
-    clearTimeout(timer)
+    stopRetry()
     const socket = current
     current = undefined
     socket?.close(1000)

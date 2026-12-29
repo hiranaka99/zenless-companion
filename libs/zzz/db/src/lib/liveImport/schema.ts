@@ -16,6 +16,7 @@ import {
   skillByLevel,
 } from '@zenless-companion/zzz/consts'
 import { z } from 'zod'
+import { statBits } from '../../Database/DataManagers/discMatching'
 
 // Strictly reject invalid data. The manual import schemas sanitize it instead.
 // Source and synthetic fixtures: https://github.com/hiranaka99/ZZZ-Fetcher/tree/v1.9.0/contracts/live-import/v1
@@ -58,19 +59,21 @@ export const liveDisc = z
     const rolls = discSubstatRollData[rarity]
     const added = Math.floor(level / 3)
     const low = rolls.low + added
-    const total = substats.reduce((sum, s) => sum + s.upgrades, 0)
+    const max = substats.length < 4 ? 1 : rolls.numUpgrades + 1
+    let mask = 0
+    let total = 0
+    for (const { key, upgrades } of substats) {
+      const bit = statBits[key]
+      if (mask & bit || key === mainStatKey || upgrades > max) return false
+      mask |= bit
+      total += upgrades
+    }
     return (
       level <= discMaxLevel[rarity] &&
       discSlotToMainStatKeys[slotKey].includes(mainStatKey) &&
       substats.length >= Math.min(low, 4) &&
       total >= low &&
-      total <= rolls.high + added &&
-      new Set(substats.map((s) => s.key)).size === substats.length &&
-      substats.every(
-        (s) =>
-          s.key !== mainStatKey &&
-          s.upgrades <= (substats.length < 4 ? 1 : rolls.numUpgrades + 1)
-      )
+      total <= rolls.high + added
     )
   })
 
@@ -124,30 +127,40 @@ type LiveItems = {
   agents: LiveAgent[]
 }
 
-function unique(ids: string[]) {
-  return new Set(ids).size === ids.length
-}
 export function uniqueEquipment({
   discs,
   wengines,
 }: Pick<LiveItems, 'discs' | 'wengines'>) {
-  return (
-    unique(
-      discs.filter((d) => d.location).map((d) => `${d.location}:${d.slotKey}`)
-    ) && unique(wengines.filter((w) => w.location).map((w) => w.location))
-  )
+  const occupied = new Set<string>()
+  for (const { location, slotKey } of discs) {
+    if (!location) continue
+    const slot = `${location}:${slotKey}`
+    if (occupied.has(slot)) return false
+    occupied.add(slot)
+  }
+  occupied.clear()
+  for (const { location } of wengines) {
+    if (!location) continue
+    if (occupied.has(location)) return false
+    occupied.add(location)
+  }
+  return true
 }
 function validInventory(snapshot: LiveItems) {
-  const agents = new Set(snapshot.agents.map((a) => a.key))
-  return (
-    agents.size === snapshot.agents.length &&
-    uniqueEquipment(snapshot) &&
-    [snapshot.discs, snapshot.wengines].every(
-      (items) =>
-        unique(items.map((item) => item.id)) &&
-        items.every((i) => !i.location || agents.has(i.location))
-    )
-  )
+  const agents = new Set<string>()
+  for (const { key } of snapshot.agents) {
+    if (agents.has(key)) return false
+    agents.add(key)
+  }
+  const ids = new Set<string>()
+  // Disc and W-Engine IDs have distinct, required prefixes.
+  for (const items of [snapshot.discs, snapshot.wengines]) {
+    for (const { id, location } of items) {
+      if (ids.has(id) || (location && !agents.has(location))) return false
+      ids.add(id)
+    }
+  }
+  return uniqueEquipment(snapshot)
 }
 
 export const liveSnapshot = z

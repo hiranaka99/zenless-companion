@@ -3,9 +3,12 @@ import { deepFreeze } from '@zenless-companion/common/util'
 import type { IZenlessObjectDescription, IZZZDatabase } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 
+// Hydration, replacements and slot snapshots share immutable entries.
+const serialized = new WeakMap<object, string>()
+
 export class DataEntry<
   Key extends string,
-  Value,
+  Value extends object,
   Stored = Value,
 > extends DataEntryBase<Key, Key, Value, Stored, ZzzDatabase> {
   constructor(
@@ -15,6 +18,13 @@ export class DataEntry<
     initial?: Value
   ) {
     super(database, key, init, key, initial)
+  }
+  protected override serialize(value: Value) {
+    const cached = serialized.get(value)
+    if (cached !== undefined) return cached
+    const raw = super.serialize(value)
+    if (Object.isFrozen(value)) serialized.set(value, raw)
+    return raw
   }
   override set(
     value: Partial<Stored> | ((v: Stored) => Partial<Stored> | undefined)
@@ -29,10 +39,10 @@ export class DataEntry<
   replace(value: Value) {
     if (!this.database.isCurrent()) return false
     const key = this.toStorageKey()
-    const stored = JSON.stringify(this.deCache(value))
-    if (stored === JSON.stringify(this.deCache(this.data))) return false
+    const stored = this.serialize(deepFreeze(value))
+    if (stored === this.serialize(this.data)) return false
     this.database.storage.setString(key, stored)
-    this.data = deepFreeze(value)
+    this.data = value
     this.trigger('update', value)
     return true
   }

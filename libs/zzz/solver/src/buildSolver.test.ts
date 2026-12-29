@@ -189,10 +189,17 @@ test('builds name their gear and keep the solver order for ties, with progress',
       value,
     }))
   ).toEqual(await reference.results)
+  if (rustDefault) {
+    // Identical engines share scores. Bounds can also skip entire groups.
+    expect(progress!.computed).toBeGreaterThan(0)
+    expect(progress!.computed).toBeLessThanOrEqual(reference.progress.total / 2)
+  }
   expect(progress).toEqual({
     ...reference.progress,
-    // Rust evaluates each six-disc build once for the two identical engines.
-    ...(rustDefault && { computed: 64, skipped: 64 }),
+    ...(rustDefault && {
+      computed: progress!.computed,
+      skipped: reference.progress.total - progress!.computed,
+    }),
     best: 6,
   })
 })

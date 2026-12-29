@@ -1,6 +1,7 @@
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
-import { allSkillKeys } from '@zenless-companion/zzz/consts'
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import {
@@ -10,7 +11,7 @@ import {
   ChevronDownIcon,
   Trash2Icon,
 } from 'lucide-react'
-import { useId } from 'react'
+import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { newAgent, newWengine } from './costs'
 import { coreLetter, Goals } from './Goals'
@@ -39,11 +40,11 @@ function useSummary({ plan, character, wengine }: PlanView) {
   )
     parts.push(tWengine(plan.wengine.key))
   return parts.length
-    ? new Intl.ListFormat(i18n.language, { type: 'unit' }).format(parts)
+    ? getListFormat(i18n.language, { type: 'unit' }).format(parts)
     : t('summary.reached')
 }
 
-export function PlanItem({
+export const PlanItem = memo(function PlanItem({
   view,
   index,
   count,
@@ -58,8 +59,8 @@ export function PlanItem({
   count: number
   hasStock: boolean
   open: boolean
-  onToggle: () => void
-  onMove: (direction: Direction) => void
+  onToggle: (agent: CharacterKey) => void
+  onMove: (agent: CharacterKey, index: number, direction: Direction) => void
   onRemove: () => void
 }) {
   const { t } = useTranslation('page_plan')
@@ -79,7 +80,7 @@ export function PlanItem({
       aria-label={t(direction, { agent })}
       data-move={`${plan.agent}-${direction}`}
       disabled={direction === 'up' ? !index : index === count - 1}
-      onClick={() => onMove(direction)}
+      onClick={() => onMove(plan.agent, index, direction)}
     >
       <Icon aria-hidden />
     </Button>
@@ -92,7 +93,7 @@ export function PlanItem({
             type="button"
             aria-expanded={open}
             aria-controls={id}
-            onClick={onToggle}
+            onClick={() => onToggle(plan.agent)}
             className="flex w-full items-center gap-4 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <img
@@ -165,4 +166,4 @@ export function PlanItem({
       </div>
     </li>
   )
-}
+})

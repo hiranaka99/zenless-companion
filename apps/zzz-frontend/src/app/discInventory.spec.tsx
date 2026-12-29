@@ -253,6 +253,60 @@ it('relabels equipped and unequipped discs when the language changes with the in
   expect(discOwners()).toEqual(['ニコ', '所持品', '所持品', 'アンビー'])
 })
 
+it('keeps discs with no lines and excludes malformed extra lines even with every count selected', () => {
+  const db = inventory()
+  const { substats } = db.discs.get('spare')!
+  db.discs.set('spare', { substats: [] })
+  db.discs.set('otherSlot', { substats: [...substats, ...substats] })
+  render(page(db))
+  expect(screen.getByRole('status').textContent).toBe('3 of 4 discs')
+  act(() => {
+    db.displayDisc.set(({ filterOption }) => ({
+      filterOption: { ...filterOption, lines: [] },
+    }))
+  })
+  expect(screen.getByRole('status').textContent).toBe('1 of 4 discs')
+  expect(slot4Pickers()).toHaveLength(1)
+})
+
+it('searches translated word prefixes within filtered discs as the language changes', async () => {
+  const db = inventory()
+  db.displayDisc.set(({ filterOption }) => ({
+    filterOption: {
+      ...filterOption,
+      lines: [3, 4, 3, 4],
+      substats: ['atk_', 'def_'],
+      discSetKeys: ['AstralVoice', 'SwingJazz'],
+    },
+  }))
+  const translations = i18n.cloneInstance({
+    forkResourceStore: true,
+    fallbackLng: 'en',
+  })
+  translations.addResources('en', 'charNames_gen', { Nicole: 'Nicole' })
+  translations.addResources('sv', 'charNames_gen', { Nicole: 'Test Owner' })
+  translations.addResources('sv', 'discNames_gen', { AstralVoice: 'Test Set' })
+  translations.addResources('sv', 'disc', { slotName: 'Spår {{slotKey}}' })
+  render(page(db, undefined, translations))
+  const search = screen.getByRole('textbox')
+  const count = screen.getByRole('status')
+  const find = (value: string) =>
+    fireEvent.change(search, { target: { value } })
+  expect(count.textContent).toBe('3 of 4 discs')
+  find('  VoI  4 hp% NIC ')
+  expect(discOwners()).toEqual(['Nicole'])
+  await act(async () => {
+    await translations.changeLanguage('sv')
+  })
+  expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  find('SET ow spå hp')
+  expect(discOwners()).toEqual(['Test Owner'])
+  find('wner')
+  expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+  find('')
+  expect(screen.getAllByRole('listitem')).toHaveLength(3)
+})
+
 it('activates only the focused picker and equips a disc from the keyboard', () => {
   const db = inventory()
   render(page(db))

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { SandboxStorage } from '@zenless-companion/common/database'
-import { filterFunction } from '@zenless-companion/common/util'
 import { allDiscSetKeys } from '@zenless-companion/zzz/consts'
 import {
   prepareZOODPreview,
@@ -9,7 +8,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import { randomDevDisc } from '@zenless-companion/zzz/db/devData'
 import {
-  discFilterConfigs,
+  discFilter,
   initialDiscFilterOption,
 } from '@zenless-companion/zzz/util'
 
@@ -110,10 +109,7 @@ for (const count of [500, 1000, 2000, 4000, 8500]) {
   })
   const filter = () =>
     db.discs.values.filter(
-      filterFunction(
-        { ...initialDiscFilterOption(), lines: [3] },
-        discFilterConfigs
-      )
+      discFilter({ ...initialDiscFilterOption(), lines: [3] })
     )
   assert.deepEqual(
     filter(),

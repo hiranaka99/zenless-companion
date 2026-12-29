@@ -17,6 +17,7 @@ import {
   useDiscs,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import {
   Table,
   TableBody,
@@ -58,9 +59,11 @@ const textColumns: readonly Column[] = ['agent', 'wengine', 'sets']
 export function AgentTable({
   agents,
   names,
+  limit,
 }: {
   /** In the saved order. */
   agents: CharacterKey[]
+  limit: number
   names: Record<CharacterKey, string>
 }) {
   const { t } = useTranslation([
@@ -160,7 +163,7 @@ export function AgentTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((key) => (
+        {rows.slice(0, limit).map((key) => (
           <AgentRow key={key} characterKey={key} name={names[key]} />
         ))}
       </TableBody>
@@ -331,7 +334,7 @@ function MissingGear({ character }: { character: ICachedCharacter }) {
     parts.push(
       t('table.missingDiscs', {
         count: slots.length,
-        slots: new Intl.ListFormat(i18n.resolvedLanguage).format(slots),
+        slots: getListFormat(i18n.resolvedLanguage).format(slots),
       })
     )
   const text = parts.join(', ')

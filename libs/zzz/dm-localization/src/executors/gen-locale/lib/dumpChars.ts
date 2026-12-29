@@ -16,6 +16,7 @@ import { processText } from './util'
 
 export function dumpChars(fileDir: string) {
   const charNames = {} as Record<CharacterKey, string>
+  const requirements = {} as Record<CharacterKey, string>
   const fullNames = {} as Record<CharacterKey, string>
 
   Object.entries(getCharactersDetailedJSONData()).forEach(
@@ -40,18 +41,24 @@ export function dumpChars(fileDir: string) {
           'Per throw',
         ]
 
+      // The squad picker needs every lineup gate without loading every skill.
+      const ability = getAbilityStrings(charData.cores)
+      const gate =
+        typeof ability.desc === 'string' ? ability.desc : ability.desc[0]
+      requirements[charKey] = (gate ?? '').replace(/<[^>]*>/g, '').trim()
       dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
         name: charData.name,
         fullName: charData.fullname,
         ...skills,
         core: getCoreStrings(charData.cores),
-        ability: getAbilityStrings(charData.cores),
+        ability,
         mindscapes: getMindscapeStrings(charData.mindscapes),
         potential: getPotentialStrings(charData.potential),
       })
     }
   )
   dumpFile(`${fileDir}/charNames_gen.json`, charNames)
+  dumpFile(`${fileDir}/charRequirements_gen.json`, requirements)
   dumpFile(`${fileDir}/charFullNames_gen.json`, fullNames)
 }
 

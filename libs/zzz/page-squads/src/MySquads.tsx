@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from '@zenless-companion/zzz/kit/dropdown-menu'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { SquadSynergy } from '@zenless-companion/zzz/ui/synergy'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -214,6 +215,11 @@ function SquadRow({
         onAdd={onEdit}
         addLabel={t('squad.addAgentTo', { name })}
       />
+      {!!squad.agents.length && (
+        <div className="min-w-0 max-w-4xl lg:col-start-2">
+          <SquadSynergy members={squad.agents} />
+        </div>
+      )}
       {optimizing && (
         <OptimizeDialog squad={squad} onClose={() => setOptimizing(false)} />
       )}

@@ -1,0 +1,69 @@
+{
+  "title": "Squad synergy",
+  "eligibility_one": "{{active}} of {{count}} Additional Ability eligible",
+  "eligibility_other": "{{active}} of {{count}} Additional Abilities eligible",
+  "eligible": "Eligible",
+  "blocked": "Requirement unmet",
+  "unknown": "Unverified",
+  "missing": "No known teammate trigger",
+  "available": "Available",
+  "source": "Game data",
+  "abilitySource": "Read {{name}}’s skill text",
+  "coverage": "Selected interactions verified for ZZZ {{version}}. Eligibility does not guarantee activation or uptime.",
+  "partial": "No additional interactions verified for this lineup.",
+  "outside": "Outside hit calculation",
+  "conditional": "Requires a calculator setting",
+  "modeled": "Included in calculation",
+  "conditionOff": "Off in this calculation",
+  "conditionOn": "On in this calculation",
+  "lostAbility": "{{name}}’s Additional Ability no longer qualifies",
+  "gainedAbility": "{{name}}’s Additional Ability now qualifies",
+  "qualifies": "{{name}}’s Additional Ability",
+  "changes": "Changes from the original squad",
+  "lost": "Lost",
+  "gained": "Gained",
+  "retained": "Still available",
+  "tier": "Changed tier",
+  "try": "Teammates to try",
+  "add": "Add {{name}} for {{benefit}}",
+  "unowned": "Not owned",
+  "via": "{{names}} → {{recipient}}",
+  "effects": {
+    "swordForce": {
+      "title": "Qingming Sword Force",
+      "text": "A teammate activating Ether Veil grants Ye Shunguang 3 Qingming Sword Force, or 3 Bearer stacks during Enlightened Mind. Her own Veil cannot trigger this."
+    },
+    "counterpoint": {
+      "title": "Daydreamer’s Counterpoint",
+      "text": "A hit inside Delusion Reprise raises the enemy’s Stun DMG Multiplier by 30% for 40s. The calculator applies this effect during Stun when enabled."
+    },
+    "ultimate": {
+      "title": "Chain Attack to Ultimate",
+      "text": "With at least 90 Positive Reviews, Dialyn can upgrade the next Agent’s Chain Attack to an Ultimate through specific Chain Attack windows."
+    },
+    "chain": {
+      "title": "Quick Assists to Chain Attacks",
+      "text": "After Astra Yao’s Ultimate, the next two Quick Assists become Chain Attacks."
+    },
+    "wishfire": {
+      "title": "Wishfire from teammates",
+      "text": "Sunbringer gains 40 Wishfire per Gash stack removed by Maim, up to 160. Her own Maim also grants Wishfire. A teammate’s Maim can trigger her Quick Assist when its requirements are met."
+    },
+    "energy": {
+      "title": "Energy from Maim",
+      "text": "Robin restores 15 Energy each time a squad member triggers Maim."
+    },
+    "bloom": {
+      "title": "Invitation to Bloom",
+      "text": "With 1, 2 or 3 Anomaly Agents, the squad gains 6%, 12% or 40% of Remielle’s initial ATK, capped at 1,600 ATK."
+    },
+    "fandom": {
+      "title": "Fandom Power",
+      "text": "Activating Ether Veil generates 4 Fandom Power on the field, up to once per second."
+    }
+  },
+  "anomaly_one": "{{count}} Anomaly Agent",
+  "anomaly_other": "{{count}} Anomaly Agents",
+  "viaEffect": "{{effect}} via {{names}}",
+  "unverified": "{{count}} unverified"
+}

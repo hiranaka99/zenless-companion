@@ -29,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
+import { SquadSynergy } from '@zenless-companion/zzz/ui/synergy'
 import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import { type FormEvent, type RefObject, useId, useMemo, useState } from 'react'
@@ -60,6 +61,9 @@ export function SquadEditor({
   const [agents, setAgents] = useState<readonly CharacterKey[]>(
     squad?.agents ?? initialAgents ?? []
   )
+  const [baseline, setBaseline] = useState<readonly CharacterKey[] | undefined>(
+    squad?.agents ?? initialAgents
+  )
   const [bangboo, setBangboo] = useState<BangbooKey | undefined>(squad?.bangboo)
   const [failed, setFailed] = useState(false)
   const id = useId()
@@ -67,8 +71,10 @@ export function SquadEditor({
   const full = agents.length === maxNamedSquadAgents
 
   function toggle(key: CharacterKey) {
-    if (agents.includes(key)) setAgents(agents.filter((other) => other !== key))
-    else if (!full) setAgents([...agents, key])
+    if (agents.includes(key)) {
+      if (full && !squad && !initialAgents?.length) setBaseline(agents)
+      setAgents(agents.filter((other) => other !== key))
+    } else if (!full) setAgents([...agents, key])
   }
   function save(event: FormEvent) {
     event.preventDefault()
@@ -152,7 +158,12 @@ export function SquadEditor({
                 </p>
               </div>
             </div>
-            <AgentChoice agents={agents} full={full} toggle={toggle} />
+            <AgentChoice
+              previous={baseline}
+              agents={agents}
+              full={full}
+              toggle={toggle}
+            />
           </div>
           {failed && (
             <p role="alert" className="text-destructive text-sm">
@@ -179,10 +190,12 @@ export function SquadEditor({
 }
 
 function AgentChoice({
+  previous,
   agents,
   full,
   toggle,
 }: {
+  previous?: readonly CharacterKey[]
   agents: readonly CharacterKey[]
   full: boolean
   toggle: (key: CharacterKey) => void
@@ -259,6 +272,12 @@ function AgentChoice({
           onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
         />
       </div>
+      <SquadSynergy
+        members={agents}
+        previous={previous}
+        owned={chars.keys}
+        onAdd={full ? undefined : toggle}
+      />
       <div className="-mx-1 min-h-32 flex-1 overflow-y-auto px-1 sm:h-80 sm:flex-none sm:shrink">
         {!matches.length && (
           <p className="py-4 text-muted-foreground">{t('editor.noMatch')}</p>

@@ -1,0 +1,6 @@
+{
+  "name": "zzz-synergy",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "libs/zzz/synergy/src",
+  "projectType": "library"
+}

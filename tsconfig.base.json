@@ -201,6 +201,8 @@
       "@zenless-companion/zzz/stats/wengine/*": [
         "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
+      "@zenless-companion/zzz/synergy": ["./libs/zzz/synergy/src/index.ts"],
+      "@zenless-companion/zzz/ui/synergy": ["./libs/zzz/ui/src/SquadSynergy.tsx"],
       "@zenless-companion/zzz/svgicons/stat": [
         "./libs/zzz/svgicons/src/components/StatIcon.tsx"
       ],

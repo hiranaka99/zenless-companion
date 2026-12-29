@@ -613,3 +613,38 @@ it('matches a Shiyu team by enemy in the last frontier only', async () => {
   )
   within(screen.getByRole('dialog')).getByText('1 source')
 })
+
+it('explains a lost trigger in the draft and keeps the saved lineup on cancel', () => {
+  const { database, open, add } = setup()
+  database.chars.getOrCreate('Sunna')
+  const id = add('Trial', 'YeShunguang', 'Dialyn', 'Sunna')
+  open()
+  fireEvent.click(screen.getByText('Squad synergy'))
+  screen.getByRole('link', { name: 'Sunna → Ye Shunguang' })
+  fireEvent.click(button('Edit Trial'))
+  const dialog = within(screen.getByRole('dialog'))
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove Sunna' }))
+  fireEvent.click(
+    dialog.getByRole('button', { name: 'Add Sunna for Qingming Sword Force' })
+  )
+  expect(dialog.queryByText('Lost')).toBeNull()
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove Sunna' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Astra Yao' }))
+  dialog.getByText('3 of 3 Additional Abilities eligible')
+  dialog.getByText('Qingming Sword Force · No known teammate trigger')
+  const lost = dialog
+    .getAllByText('Lost')
+    .map((el) => el.parentElement?.textContent)
+    .join(' ')
+  expect(lost).toContain('Qingming Sword Force (Sunna)')
+  expect(lost).toContain('Daydreamer’s Counterpoint')
+  expect(dialog.getByText('Gained').parentElement?.textContent).toContain(
+    'Quick Assists to Chain Attacks'
+  )
+  fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }))
+  expect(database.namedSquads.get(id)?.agents).toEqual([
+    'YeShunguang',
+    'Dialyn',
+    'Sunna',
+  ])
+})

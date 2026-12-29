@@ -90,7 +90,7 @@ function comparison(name: string, baseline: string) {
 }
 const percent = (value: number, base: number) => (value / base - 1) * 100
 
-it('distinguishes changing the baseline from expanding the stat comparison', async () => {
+it('always shows the stat comparison and names the button that changes its baseline', async () => {
   const { database, best, good, setResults } = setup()
   setResults(best, good)
   await renderOptimize(database)
@@ -98,23 +98,17 @@ it('distinguishes changing the baseline from expanding the stat comparison', asy
   const pin = first.getByRole('button', {
     name: 'Use as baseline (the best result)',
   })
-  const compare = first.getByRole('button', {
-    name: 'Compare stats for the best result',
-  })
   expect(pin.textContent).toBe('Use as baseline')
-  expect(compare.textContent).toBe('Compare stats')
+  const comparison = () =>
+    within(
+      screen.getByRole('region', { name: 'Best Result details' })
+    ).getByRole('list', { name: 'Changed stats vs equipped' })
+  expect(comparison()).toBeTruthy()
   fireEvent.click(pin)
   expect(pin.textContent).toBe('Clear baseline')
-  expect(compare.getAttribute('aria-expanded')).toBe('false')
-  expect(
-    first.getByRole('button', { name: 'Review the best result' }).dataset
-      .variant
-  ).toBe('outline')
-  fireEvent.click(compare)
+  expect(comparison()).toBeTruthy()
   expect(pin.getAttribute('aria-pressed')).toBe('true')
-  expect(
-    screen.getByRole('region', { name: 'Best Result details' })
-  ).toBeTruthy()
+  expect(first.queryByRole('button', { name: /^(Compare|Review)/ })).toBeNull()
 })
 
 it('marks a different copy in Disc 4 against equipped gear even when the baseline changes', async () => {
@@ -329,7 +323,6 @@ it('follows a baseline that is renamed or loses a piece, but not to another Agen
   save('Twin', best)
   await renderOptimize(database)
   compareWith('Mine')
-  click('Compare stats for the best result')
   const details = within(
     await screen.findByRole('region', { name: 'Best Result details' })
   )
@@ -382,6 +375,13 @@ it('keeps the saved calculation sheet open as its comparison changes', async () 
   const expanded = () =>
     screen.getByRole('button', { name }).getAttribute('aria-expanded')
   await waitFor(() => expect(expanded()).toBe('true'))
+  // The row itself only has icons of the gear.
+  expect(
+    within(screen.getByRole('region', { name: 'Best details' })).getAllByRole(
+      'img',
+      { name: 'Disc Piece Image' }
+    )
+  ).toHaveLength(6)
 
   click('Use as baseline (Good)')
   expect(

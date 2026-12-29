@@ -116,7 +116,7 @@ export function GearArt({
                 'border-primary bg-primary/10 ring-1 ring-primary',
               detailed &&
                 slot === 'wengine' &&
-                'col-span-full @5xl/builds:col-span-1 @max-5xl/builds:flex @max-5xl/builds:items-center @max-5xl/builds:gap-3'
+                'col-span-full @5xl/builds:col-span-1 @max-5xl/builds:flex @max-5xl/builds:flex-wrap @max-5xl/builds:items-center @max-5xl/builds:gap-x-3'
             )}
           >
             {src ? (
@@ -160,7 +160,9 @@ export function GearArt({
             )}
             <div
               className={cn(
-                detailed && slot === 'wengine' && '@max-5xl/builds:pr-16'
+                detailed &&
+                  slot === 'wengine' &&
+                  '@max-5xl/builds:min-w-0 @max-5xl/builds:flex-1 @max-5xl/builds:pr-16'
               )}
             >
               <p className={cn('font-semibold', swap && 'text-primary')}>
@@ -206,8 +208,8 @@ function EngineValues({
   const { t } = useTranslation('ui')
   const { mainKey, mainValue, subKey, subValue } = wengineStatValues(wengine)
   return (
-    <div className="mt-2 hidden space-y-0.5 border-t pt-2 @5xl/builds:block">
-      <dl className="space-y-0.5">
+    <div className="mt-2 w-full space-y-0.5 border-t pt-2">
+      <dl className="grid gap-x-6 gap-y-0.5 @xl/builds:grid-cols-2 @5xl/builds:grid-cols-1">
         <GearValue name={statKeyTextMap[mainKey]} value={mainValue} />
         <GearValue name={statKeyTextMap[subKey]} value={subValue} />
       </dl>
@@ -229,8 +231,13 @@ function DiscValues({
         name={shortStat(disc.mainStatKey)}
         value={discMainValue(disc)}
       />
-      {discSubstats(disc).map(({ key, value }) => (
-        <GearValue key={key} name={discStatName(key)} value={value} />
+      {discSubstats(disc).map(({ key, value, upgrades }) => (
+        <GearValue
+          key={key}
+          name={discStatName(key)}
+          value={value}
+          upgrades={upgrades}
+        />
       ))}
     </dl>
   )
@@ -239,16 +246,22 @@ function DiscValues({
 function GearValue({
   name,
   value,
+  upgrades = 0,
 }: {
   name: string | undefined
   value: string
+  /** How many times a substat went up. */
+  upgrades?: number
 }) {
   return (
     <div className="flex items-baseline justify-between gap-1 first:font-medium">
       <dt className="min-w-0 text-muted-foreground" title={name}>
         {name}
       </dt>
-      <dd className="shrink-0">{value}</dd>
+      <dd className="shrink-0">
+        {value}
+        {upgrades > 0 && <span className="text-positive"> +{upgrades}</span>}
+      </dd>
     </div>
   )
 }

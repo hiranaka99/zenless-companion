@@ -12,6 +12,7 @@ import {
   useCharacterContext,
   useDatabaseContext,
   useDiscs,
+  useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import {
   largestHit,
@@ -31,7 +32,6 @@ import {
   type ComponentProps,
   type CSSProperties,
   memo,
-  type ReactNode,
   useContext,
   useId,
   useMemo,
@@ -44,7 +44,6 @@ import {
   idleFourPiece,
   stunnedText,
 } from '../assumptions'
-import { revealSearchFeedback, searchFeedbackClass } from '../optimizeSections'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
 import { BuildDetails } from './BuildDetails'
@@ -67,7 +66,6 @@ import {
 } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, useChangeTexts } from './EquipBuild'
-import type { PreviousSearch } from './EquipReview'
 import { shortStat } from './format'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { IconButton } from './IconButton'
@@ -81,6 +79,9 @@ import {
 import { resultName, savedTime, targetBuildName } from './savedBuildName'
 import { openSetting } from './settings'
 import { TakenGear } from './TakenGear'
+
+/** Describes the search that builds came from, if its inputs changed since. */
+type PreviousSearch = string
 
 type ListProps = {
   current: boolean
@@ -342,13 +343,10 @@ function ResultActions({
   pinned,
   onPin,
   result: { title, name, plan },
-  children,
-}: ResultProps & {
-  result: Result
-  children?: ReactNode
-}) {
+}: ResultProps & { result: Result }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { targetAgent } = list
+  const locked = useInventoryLocked()
   return (
     <>
       {onPin && (
@@ -375,13 +373,14 @@ function ResultActions({
           </IconButton>
         )}
       />
-      {children}
       <EquipBuild
         plan={plan}
         build={build}
         name={name}
         main={!previous && !list.partial}
-        previous={previous}
+        // The gear above already shows the swaps. Older results have to be
+        // searched again, and Live Import equips nothing here.
+        noSwaps={locked || !!previous}
         gainAgent={targetAgent}
         gain={
           baseValue === undefined
@@ -436,11 +435,6 @@ function VsPinned({
   )
 }
 
-/** Keep focus on Compare while bringing the first changed stats into view. */
-function revealComparison(panel: HTMLDivElement | null) {
-  if (panel) revealSearchFeedback(panel, false, 160)
-}
-
 /** The selected build owns the actions, hit breakdown and stat comparison. */
 function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
   const {
@@ -458,8 +452,6 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
   const worn = wornGear(useCharacterContext()!)
   const { title, name, pieces, plan, idleSet, other } = result
   const { change } = useChangeTexts(plan)
-  const detailsId = useId()
-  const [expanded, setExpanded] = useState(false)
   const multi = list.builds.length > 1
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -533,21 +525,7 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ResultActions {...props} result={result}>
-            <Button
-              variant="outline"
-              aria-label={t('results.compareBuild', { name })}
-              aria-expanded={expanded}
-              aria-controls={expanded ? detailsId : undefined}
-              onClick={() => setExpanded(!expanded)}
-              className="h-11 grow @3xl/builds:h-10 @3xl/builds:grow-0"
-            >
-              {t('results.compare')}
-              <ChevronDownIcon
-                className={cn('transition-transform', expanded && 'rotate-180')}
-              />
-            </Button>
-          </ResultActions>
+          <ResultActions {...props} result={result} />
         </div>
       </div>
       <GearArt {...pieces} plan={plan} detailed />
@@ -568,16 +546,10 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
       >
         <Hits {...props} />
       </BuildCalculation>
-      {expanded && (
-        <div
-          ref={revealComparison}
-          className={cn(
-            searchFeedbackClass,
-            'border-t pt-3 max-lg:scroll-mt-[40dvh]'
-          )}
-        >
+      {/* Without a plan, a piece is gone and its stats are unknown. */}
+      {plan && (
+        <div className="border-t pt-3">
           <BuildDetails
-            id={detailsId}
             build={build}
             title={title}
             name={name}

@@ -33,7 +33,6 @@ import App from './App'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
-  confirmEquip,
   openBuildsTab,
   openSetupRow,
   shownAgent,
@@ -684,6 +683,11 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
     target,
     builds: [{ value: 100, wengineId, discIds }],
   })
+  db.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Mine',
+    gear: { wengineId, discIds },
+  })
   // Billy has never been opened in Optimize yet (no saved team).
   expect(db.teams.get('Billy')).toBeUndefined()
 
@@ -711,12 +715,10 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
 
   // Equip the saved build so Undo is available, then start a search.
   fireEvent.click(
-    await screen.findByRole('button', { name: /Review the best result/i })
+    await screen.findByRole('button', { name: /^Equip .* of Mine$/ })
   )
-  await screen.findByRole('dialog')
-  fireEvent.click(confirmEquip())
   await settle()
-  const undoButton = { name: /undo.*the best result.*Anby/i }
+  const undoButton = { name: /undo.*Mine.*Anby/i }
   expect(await screen.findByRole('button', undoButton)).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))

@@ -47,9 +47,6 @@ function setupComparison() {
 
 it('opens the formulas of both the generated and the equipped build', async () => {
   await renderOptimize(setupComparison())
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for the best result' })
-  )
   // The build's W-Engine isn't equipped, so its sheet is only imported now.
   fireEvent.click(
     await screen.findByRole('button', {

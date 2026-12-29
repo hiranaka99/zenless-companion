@@ -11,7 +11,7 @@ import { CheckIcon } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSelectedTab } from '../optimizeSections'
-import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
+import { EquipReview, SwapRows } from './EquipReview'
 import { Notice } from './Notice'
 import { TargetChanges } from './TargetChanges'
 
@@ -20,7 +20,6 @@ export type SwapListProps = {
   plan: BuildEquipPlan
   /** The build within a sentence, such as "build 1" or its saved name. */
   name: string
-  previous?: PreviousSearch
   /** Whose target the page used then, if not the Agent's own. */
   targetAgent?: CharacterKey
   savedTeam?: Team
@@ -33,7 +32,6 @@ export type SwapListProps = {
 export function SwapList({
   plan,
   name,
-  previous,
   targetAgent,
   savedTeam,
   gameIds,
@@ -108,11 +106,6 @@ export function SwapList({
           </Notice>
         )}
       </div>
-      {previous && (
-        <p className="[overflow-wrap:anywhere]">
-          {t('swapsPrevious', { search: previous })}
-        </p>
-      )}
       <TargetChanges
         plan={plan}
         targetAgent={targetAgent}

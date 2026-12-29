@@ -9,9 +9,10 @@ import {
 import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PageHome from '@zenless-companion/zzz/page-home'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
@@ -23,9 +24,22 @@ afterEach(() => {
   localStorage.clear()
 })
 
+function FarmingPage() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+      <PageDiscs />
+    </>
+  )
+}
+
 const pages = (
   <Routes>
     <Route path="/" element={<PageHome />} />
+    <Route path="/discs" element={<FarmingPage />} />
     <Route
       path="/plan"
       element={
@@ -41,7 +55,7 @@ const back = () =>
   fireEvent.click(screen.getByRole('link', { name: 'Back to Account' }))
 const daily = () => screen.getByRole('list', { name: 'To farm today' })
 
-it('groups only actionable disc profiles by verified stage and removes stale or met needs', async () => {
+async function openHunts() {
   const app = await testApp()
   vi.stubGlobal('Worker', SolverWorker)
   const { database: db } = setupAnby({})
@@ -79,9 +93,62 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
   render(app(db, pages))
   const hunts = () =>
     within(screen.getByRole('region', { name: 'Optional disc hunting' }))
-  await waitFor(() => expect(hunts().getAllByRole('link')).toHaveLength(3), {
-    timeout: 10000,
+  await waitFor(
+    () =>
+      expect(hunts().getAllByRole('link', { name: /Slot 4/ })).toHaveLength(3),
+    {
+      timeout: 10000,
+    }
+  )
+  return { db, hunts }
+}
+
+it('opens both Plan sets from an Account hunt and narrows the guide without changing priority', async () => {
+  const { db, hunts } = await openHunts()
+  const preferences = db.discFarming.get()
+  const order = () => db.optimizationGoals.get().goals.map(({ agent }) => agent)
+  const priority = order()
+  fireEvent.click(
+    hunts().getByRole('link', {
+      name: 'Open Farming at Monster Duet for Ellen',
+    })
+  )
+  const goal = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Goal',
   })
+  expect(goal.value).toBe('')
+  const profile = (name: string) => screen.queryByRole('region', { name })
+  expect(profile('Ellen')?.textContent).toContain('Branch & Blade Song')
+  expect(profile('Anby')?.textContent).toContain('Astral Voice')
+  expect(
+    screen.getByText(/Ellen’s Plan goal.*Branch & Blade Song/)
+  ).toBeTruthy()
+  fireEvent.change(goal, { target: { value: 'Anby' } })
+  expect(profile('Ellen')).toBeNull()
+  expect(profile('Anby')).toBeTruthy()
+  const previous = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+  previous()
+  await screen.findByRole('region', { name: 'Ellen' })
+  fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+  expect(screen.queryByText(/Ellen’s Plan goal/)).toBeNull()
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Stage' }).value
+  ).toBe('')
+  previous()
+  await screen.findByText(/Ellen’s Plan goal/)
+  previous()
+  await screen.findByRole(
+    'region',
+    { name: 'Optional disc hunting' },
+    { timeout: 5000 }
+  )
+  expect(db.discFarming.get()).toEqual(preferences)
+  expect(order()).toEqual(priority)
+})
+
+it('groups only actionable disc profiles by verified stage and removes stale or met needs', async () => {
+  const { db, hunts } = await openHunts()
   expect(
     hunts()
       .getAllByRole('heading')
@@ -120,7 +187,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
   await screen.findByText('Reached')
   await screen.findByText('Monster Duet', {}, { timeout: 5000 })
   expect(hunts().queryByRole('link', { name: profile })).toBeNull()
-  expect(hunts().getAllByRole('link')).toHaveLength(1)
+  expect(hunts().getAllByRole('link', { name: /Slot 4/ })).toHaveLength(1)
 })
 
 it('shares Battery and remaining claims in goal order while Plan keeps its stock order', async () => {
@@ -341,4 +408,27 @@ it('distinguishes untracked, partial and exhausted weekly claims for a planned C
   expect(
     await screen.findByText(/0 of 4 claims available this week/)
   ).toBeTruthy()
+})
+
+it('opens an unverified Account hunt without re-enabling an opted-out goal', async () => {
+  const { db, hunts } = await openHunts()
+  act(() => {
+    db.accountData.receive({ version: 1, gameVersion: '3.5' })
+    db.discFarming.set({ manual: ['Billy', 'Anby'], ignoredGoals: ['Ellen'] })
+  })
+  const preferences = db.discFarming.get()
+  fireEvent.click(hunts().getByRole('link', { name: 'Open Farming for Ellen' }))
+  expect(
+    await screen.findByText(
+      /Ellen’s Plan goal.*Branch & Blade Song.*Slot 4.*ATK%/
+    )
+  ).toBeTruthy()
+  expect(screen.getByText(/Ellen’s goal isn’t watched/)).toBeTruthy()
+  expect(
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Watch Ellen’s goal',
+    }).checked
+  ).toBe(false)
+  expect(screen.queryByRole('option', { name: 'Monster Duet' })).toBeNull()
+  expect(db.discFarming.get()).toEqual(preferences)
 })

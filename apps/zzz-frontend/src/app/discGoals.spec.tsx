@@ -263,3 +263,47 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   expect(db.chars.get('Soukaku')!.level).toBe(20)
   expect(db.discFarming.get().manual).toEqual([])
 })
+
+it('opens a localized hunt directly and checks a different set and slot against the current goal', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.chars.getOrCreate('Anby')
+  addDisc(db, '1', { location: 'Anby' })
+  const saved = goal(db, 'Anby')
+  db.optimizationGoals.put(saved)
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource('en', 'disc', 'farming.goal', 'Tracked goal')
+  translations.addResource(
+    'en',
+    'disc',
+    'farming.example',
+    'Plan example for {{name}} · {{set}}'
+  )
+  // Monster Duet and its sets are verified in db-ui/src/discLocations.ts.
+  renderPage(db, {
+    route:
+      '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&stage=12251008&goal=Anby',
+    element: <PageDiscs />,
+    translations,
+    width: 320,
+  })
+  const filter = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Tracked goal',
+  })
+  expect(filter.selectedOptions[0].textContent).toBe('Anby')
+  expect(screen.getByText('Plan example for Anby · Astral Voice')).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Anby' })).toBeTruthy()
+  act(() => {
+    addDisc(db, '1', { setKey: 'BranchBladeSong', level: 15 })
+  })
+  const drop = within(await screen.findByRole('article'))
+  await drop.findByText(/Minimum 1 ·/)
+  act(() => {
+    db.optimizationGoals.put({ ...saved, minimum: 500 })
+  })
+  await drop.findByText(/Minimum 500 ·/)
+  act(() => {
+    db.optimizationGoals.stop('Anby')
+  })
+  expect(screen.getByText(/This Plan goal is no longer active/)).toBeTruthy()
+  expect(screen.queryByText(/Plan example for/)).toBeNull()
+})

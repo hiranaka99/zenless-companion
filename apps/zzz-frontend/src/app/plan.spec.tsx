@@ -124,6 +124,34 @@ it('plans an Agent outside the roster at the full cost, without known items', ()
   expect(screen.queryByText('Missing')).toBeNull()
 })
 
+it('shows a decorative icon for each material in both tables', () => {
+  const { show } = setup([])
+  show()
+  addAgent('Anby')
+  for (const name of ['Materials for Anby', 'Materials for all plans']) {
+    const table = screen.getByRole('table', { name })
+    const rows = table.querySelectorAll('tbody tr')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows)
+      expect(row.querySelector('img[alt=""]')?.getAttribute('src')).toBeTruthy()
+  }
+})
+
+it('keeps farming estimates visible and expands the explanation on request', () => {
+  const { show } = setup([])
+  show()
+  addAgent('Anby')
+  const details = button('How estimates work')
+  expect(details.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByText(/days of recovery/)).toBeTruthy()
+  expect(screen.queryByText(/highest difficulty/)).toBeNull()
+
+  fireEvent.click(details)
+  expect(details.getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByText(/highest difficulty/)).toBeTruthy()
+  expect(screen.getByText(/shared items/)).toBeTruthy()
+})
+
 it('changes the goals of an Agent and a W-Engine', () => {
   const { database, own, show } = setup([])
   own('Anby', { ...high, basic: 9 })

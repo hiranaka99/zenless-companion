@@ -1,3 +1,9 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@zenless-companion/zzz/kit/accordion'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -35,7 +41,7 @@ export function Total({
   const missing = materials.filter(({ missing }) => missing)
   return (
     <>
-      <p className="text-muted-foreground">
+      <p className="text-muted-foreground text-sm">
         {!stock ? (
           <>
             {t('total.noStock')}{' '}
@@ -60,6 +66,7 @@ export function Total({
       {missing.length > 0 ? (
         <>
           <FarmingSection
+            hasStock={!!stock}
             farm={farming(
               Object.fromEntries(
                 missing.map(({ id, missing }) => [id, missing])
@@ -87,7 +94,13 @@ export function Total({
   )
 }
 
-function FarmingSection({ farm }: { farm: Farming }) {
+function FarmingSection({
+  farm,
+  hasStock,
+}: {
+  farm: Farming
+  hasStock: boolean
+}) {
   const { t, i18n } = useTranslation('page_plan')
   const range = useRange()
   const name = useMaterialName()
@@ -110,7 +123,7 @@ function FarmingSection({ farm }: { farm: Farming }) {
           </span>
         </p>
       )}
-      <dl>
+      <dl className="border-b">
         {allStageKeys.map((key) => {
           const cost = stages[key]
           return (
@@ -132,21 +145,31 @@ function FarmingSection({ farm }: { farm: Farming }) {
           </div>
         )}
       </dl>
-      <div className="space-y-2 border-t pt-3 text-muted-foreground text-sm">
-        {battery.max > 0 && (
-          <p>{t('farming.note', { perDay: batteryPerDay })}</p>
-        )}
-        {fights > 0 && <p>{t('farming.noteHunt')}</p>}
-        {uncounted.length > 0 && (
-          <p>
-            {t('farming.uncounted', {
-              items: new Intl.ListFormat(i18n.language).format(
-                uncounted.map(name)
-              ),
-            })}
-          </p>
-        )}
-      </div>
+      {uncounted.length > 0 && (
+        <p className="pt-3 text-muted-foreground text-sm">
+          {t('farming.uncounted', {
+            items: new Intl.ListFormat(i18n.language).format(
+              uncounted.map(name)
+            ),
+          })}
+        </p>
+      )}
+      {(battery.max > 0 || fights > 0) && (
+        <Accordion type="single" collapsible className="text-muted-foreground">
+          <AccordionItem value="estimate">
+            <AccordionTrigger className="py-3">
+              {t('farming.details')}
+            </AccordionTrigger>
+            <AccordionContent className="space-y-2 pb-0">
+              {hasStock && <p>{t('farming.priority')}</p>}
+              {battery.max > 0 && (
+                <p>{t('farming.note', { perDay: batteryPerDay })}</p>
+              )}
+              {fights > 0 && <p>{t('farming.noteHunt')}</p>}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      )}
     </section>
   )
 }

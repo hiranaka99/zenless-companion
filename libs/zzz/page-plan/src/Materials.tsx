@@ -8,18 +8,11 @@ import {
   TableRow,
 } from '@zenless-companion/zzz/kit/table'
 import { upgradeItems } from '@zenless-companion/zzz/stats/upgrades'
-import { cn } from 'cn'
 import { CheckIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { largestExpItem, type Material } from './costs'
-import { isExp, materialRank, useMaterialName, useNumberFormat } from './names'
-
-const rankColor = {
-  S: 'bg-rank-s',
-  A: 'bg-rank-a',
-  B: 'bg-rank-b',
-  C: 'bg-muted-foreground',
-}
+import { materialIcon } from './materialIcon'
+import { isExp, useMaterialName, useNumberFormat } from './names'
 
 /** Without a known stock there is only a cost, and nothing to subtract. */
 export function Materials({
@@ -38,7 +31,7 @@ export function Materials({
   const number = useNumberFormat()
   const name = useMaterialName()
   return (
-    <Table className="text-[0.9375rem]">
+    <Table className="text-[0.9375rem] max-[22rem]:text-sm">
       <TableCaption className="sr-only">{caption}</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
@@ -64,18 +57,15 @@ export function Materials({
       </TableHeader>
       <TableBody>
         {materials.map(({ id, needed, owned, missing }) => {
-          const rank = materialRank(id)
           const amount = hasStock ? missing : needed
           return (
             <TableRow key={id} className="hover:bg-transparent">
-              <TableCell className="py-2.5 pl-0 align-baseline whitespace-normal">
-                <div className="flex items-baseline gap-2.5">
-                  <span
-                    aria-hidden
-                    className={cn(
-                      'size-2 shrink-0 rounded-full',
-                      rank && rankColor[rank]
-                    )}
+              <TableCell className="py-1 pl-0 whitespace-normal">
+                <div className="flex items-center gap-2 max-[22rem]:gap-1">
+                  <img
+                    src={materialIcon(id)}
+                    alt=""
+                    className="size-8 shrink-0 object-contain max-[22rem]:size-6"
                   />
                   <div>
                     {name(id)}
@@ -93,17 +83,17 @@ export function Materials({
                 </div>
               </TableCell>
               {!(compact && hasStock) && (
-                <TableCell className="text-right align-baseline last:pr-0">
+                <TableCell className="text-right last:pr-0">
                   {number(needed)}
                 </TableCell>
               )}
               {hasStock && !compact && (
-                <TableCell className="text-right align-baseline text-muted-foreground max-sm:hidden">
+                <TableCell className="text-right text-muted-foreground max-sm:hidden">
                   {number(owned)}
                 </TableCell>
               )}
               {hasStock && (
-                <TableCell className="pr-0 text-right align-baseline">
+                <TableCell className="pr-0 text-right">
                   {missing ? (
                     <span className="font-semibold text-heading">
                       {number(missing)}

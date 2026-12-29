@@ -139,7 +139,7 @@ export function PlanItem({
       </div>
       <div id={id} hidden={!open} className="pt-2 pb-8">
         {open && (
-          <div className="grid gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          <div className="grid gap-x-10 gap-y-8 min-[84rem]:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             <div>
               <Goals view={view} />
               <Button

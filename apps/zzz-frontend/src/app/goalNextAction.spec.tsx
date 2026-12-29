@@ -293,3 +293,31 @@ it('opens a replacement profile, withdraws farming for a new copy and reopens af
   await action(/Beyond tested potential/)
   expect(screen.queryByRole('link', { name: farm })).toBeNull()
 })
+
+it('requires leveling a proposed W-Engine that only meets the saved level floor after upgrades', async () => {
+  const app = await testApp()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database: db } = setupAnby({ optWengine: true, wlevelLow: 60 })
+  db.enableFormulaValidation(validation)
+  targetTurboVolt(db)
+  const { value, target } = (await calculateAgent(db, 'Anby'))!
+  db.wengines.new({
+    ...initialWengine('SteamOven'),
+    level: 50,
+    modification: 4,
+  })
+  db.plans.put({
+    ...db.chars.get('Anby')!,
+    agent: 'Anby',
+    wengine: initialWengine('SteamOven'),
+  })
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Anby', target.ref),
+    minimum: value! + 1,
+  })
+  render(app(db, pages))
+  const link = await action(/Check stock.*W-Engine/)
+  fireEvent.click(link)
+  expect(await screen.findByText('The plan would meet your goal.')).toBeTruthy()
+  expect(screen.queryByText(/Swap alone/)).toBeNull()
+})

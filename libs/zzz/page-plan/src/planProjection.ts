@@ -38,6 +38,7 @@ export function plannedInputs(
     character[key] = Math.max(character[key], plan[key])
   if (plan.promotion > character.promotion) character.promotion = plan.promotion
   const next = { ...geared, character }
+  let swap: CalculatorInputs | undefined
   let projectedWengine: PlanView['wengine']
   if (plan.wengine && wengine) {
     const copy = {
@@ -51,23 +52,22 @@ export function plannedInputs(
         return { issue: 'protected' } as const
       if (copy.location && squad.members.includes(copy.location))
         return { issue: 'squad' } as const
-      const { wengines } = getEligibleEquipment(
-        goal.agent,
-        [...squad.members, ...protectedAgents],
-        goal.filters,
-        [],
-        [copy]
-      )
-      if (!wengines.length) return { issue: 'excluded' } as const
+      const eligible = (engine: typeof copy) =>
+        getEligibleEquipment(
+          goal.agent,
+          [...squad.members, ...protectedAgents],
+          goal.filters,
+          [],
+          [engine]
+        ).wengines.length > 0
+      if (!eligible(copy)) return { issue: 'excluded' } as const
+      // An upgrade can bring the copy into the saved level range.
+      if (materials.length && eligible(wengine))
+        swap = squadInputs([{ ...geared, wengine }, ...teammates], squad)
     }
     next.wengine = copy
     projectedWengine = copy
   }
-  // Isolate the effect of swapping in this exact copy at today's levels.
-  const swap =
-    wengine && wengine.location !== goal.agent && materials.length
-      ? squadInputs([{ ...geared, wengine }, ...teammates], squad)
-      : undefined
   return {
     inputs: squadInputs([next, ...teammates], squad),
     swap,

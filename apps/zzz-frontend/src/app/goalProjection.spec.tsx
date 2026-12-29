@@ -247,7 +247,7 @@ it('separates the W-Engine swap from leveling it, then retires the projection af
   db.optimizationGoals.put({
     ...saved,
     minimum: swapped.value! + 1,
-    filters: { ...saved.filters, optWengine: true },
+    filters: { ...saved.filters, optWengine: true, wlevelLow: 50 },
   })
   db.plans.put({
     ...db.chars.get('Anby')!,

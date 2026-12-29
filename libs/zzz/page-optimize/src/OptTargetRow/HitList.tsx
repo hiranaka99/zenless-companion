@@ -4,7 +4,7 @@ import {
   maxTargetNameLength,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
-import { isDamageRef } from '@zenless-companion/zzz/formula'
+import { isDamageRef } from '@zenless-companion/zzz/formula/persistence'
 import {
   useResolvedOptTarget,
   useSetupOwner,

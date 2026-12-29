@@ -118,22 +118,27 @@ export type WengineConfig = Pick<
   'key' | 'level' | 'modification' | 'phase'
 >
 
-export type CandidateWengines = {
+export type CandidateEquipment = {
   keys: readonly WengineKey[]
-  fixed: WengineConfig | undefined
+  fixed?: WengineConfig
+  discSets: readonly DiscSetKey[]
 }
 
-/** Previews use the whole catalog. Solver requests bind just the eligible
- * sheets, in catalog order, and can supply the stats of a fixed candidate. */
+/** Bind only the requested gear. Keep Search's dynamic stats between
+ * W-Engine stats and set bonuses, in the original summation order. */
 export function candidateEquipmentEntries(
-  scope?: CandidateWengines
+  { keys, fixed, discSets }: CandidateEquipment,
+  withDiscStats = false
 ): TagMapNodeEntries {
-  const engines = !scope
-    ? [equipment.wengine]
-    : scope.fixed
-      ? wengineTagMapNodeEntries(scope.fixed)
-      : scope.keys.map((key) => equipment[key])
-  return [...engines, equipment.disc]
+  return [
+    ...(fixed
+      ? wengineTagMapNodeEntries(fixed)
+      : keys.map((key) => equipment[key])),
+    // Use the same wildcard tag as the sets. A more specific initial-stat
+    // entry would be visited after the sets, changing rounding.
+    ...(withDiscStats ? [equipment.dyn] : []),
+    ...discSets.map((key) => equipment[key]),
+  ]
 }
 
 /** Previews can equip several W-Engines at once, each with its own stats. */

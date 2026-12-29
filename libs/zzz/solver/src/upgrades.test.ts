@@ -1,5 +1,6 @@
 import { compile } from '@zenless-companion/pando/engine'
 import {
+  allDiscSetKeys,
   allDiscSlotKeys,
   type DiscSetKey,
   type DiscSlotKey,
@@ -53,7 +54,7 @@ const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
 const target = Ellen.formulas.standardDmgInst.tag
 
 beforeAll(async () => {
-  await loadFormulaSheets([key], [engine.key])
+  await loadFormulaSheets([key], [engine.key], [], allDiscSetKeys)
 })
 
 let ids = 0
@@ -129,6 +130,7 @@ function checkAgainstFullTarget(
       calc,
       frames: target,
       statFilters: [],
+      discSets: allDiscSetKeys,
       setFilter2: [],
       setFilter4: [],
       wengines: wengine ? [wengine] : [],
@@ -338,6 +340,19 @@ test('the unfinished disc that the Agent wears is compared with itself as it is 
   // Slot 1 is HP, which this hit doesn't use: CRIT and PEN rolls help it, but
   // Anomaly Proficiency doesn't.
   expect(result.chance).toBe(0.75)
+})
+
+test('an upgrade in an empty slot can complete an equipped pair', async () => {
+  const equipped = wear('PolarMetal')
+  const candidate = disc('2', 'PolarMetal')
+  const work = findUpgrades(
+    { ...setup(equipped), equipped: { ...equipped, '2': undefined } },
+    [candidate],
+    new AbortController().signal
+  )
+  const [result] = (await work.next()).value!
+  if (result.kind !== 'exact') throw new Error('Expected a finished disc')
+  close(result.value, equippedValue({ ...equipped, '2': candidate }))
 })
 
 describe('which discs are candidates', () => {

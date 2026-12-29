@@ -2,6 +2,7 @@ import type { UISheetElement } from '@zenless-companion/game-opt/sheet-ui'
 import type {
   BangbooKey,
   CharacterKey,
+  DiscSetKey,
   WengineKey,
 } from '@zenless-companion/zzz/consts'
 import {
@@ -58,9 +59,15 @@ export const loadedDiscs = discs.sheets
 export function loadTeamSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[],
-  bangbooKeys: readonly BangbooKey[] = []
+  bangbooKeys: readonly BangbooKey[] = [],
+  discSetKeys: readonly DiscSetKey[] = []
 ) {
-  const members = loadMembers(characterKeys, wengineKeys, bangbooKeys)
+  const members = loadMembers(
+    characterKeys,
+    wengineKeys,
+    bangbooKeys,
+    discSetKeys
+  )
   const documents = discs.request('disc')
   return documents ? Promise.all([members, documents]) : members
 }
@@ -78,9 +85,15 @@ export function resetTeamSheets() {
 function loadMembers(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[],
-  bangbooKeys: readonly BangbooKey[] = []
+  bangbooKeys: readonly BangbooKey[] = [],
+  discSetKeys: readonly DiscSetKey[] = []
 ) {
-  const pending = loadSheets(characterKeys, wengineKeys, bangbooKeys)
+  const pending = loadSheets(
+    characterKeys,
+    wengineKeys,
+    bangbooKeys,
+    discSetKeys
+  )
   // Start the whole squad's text alongside the imports. Let useTranslation
   // suspend only consumers that actually need an outstanding response.
   if (pending)
@@ -96,9 +109,15 @@ function loadMembers(
 export function readTeamSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[],
-  bangbooKeys?: readonly BangbooKey[]
+  bangbooKeys?: readonly BangbooKey[],
+  discSetKeys?: readonly DiscSetKey[]
 ) {
-  const pending = loadTeamSheets(characterKeys, wengineKeys, bangbooKeys)
+  const pending = loadTeamSheets(
+    characterKeys,
+    wengineKeys,
+    bangbooKeys,
+    discSetKeys
+  )
   if (pending) throw pending
 }
 
@@ -108,11 +127,12 @@ export function readTeamSheets(
 export function loadRosterSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[],
-  bangbooKeys?: readonly BangbooKey[]
+  bangbooKeys?: readonly BangbooKey[],
+  discSetKeys?: readonly DiscSetKey[]
 ) {
   const main = loadMembers(characterKeys.slice(0, 1), [])
   const teammates = loadSheets(characterKeys.slice(1), [])
-  const engines = loadFormulaSheets([], wengineKeys, bangbooKeys)
+  const engines = loadFormulaSheets([], wengineKeys, bangbooKeys, discSetKeys)
   return main || teammates || engines
     ? Promise.all([main, teammates, engines])
     : undefined
@@ -122,8 +142,14 @@ export function loadRosterSheets(
 export function readRosterSheets(
   characterKeys: readonly CharacterKey[],
   wengineKeys: readonly WengineKey[],
-  bangbooKeys?: readonly BangbooKey[]
+  bangbooKeys?: readonly BangbooKey[],
+  discSetKeys?: readonly DiscSetKey[]
 ) {
-  const pending = loadRosterSheets(characterKeys, wengineKeys, bangbooKeys)
+  const pending = loadRosterSheets(
+    characterKeys,
+    wengineKeys,
+    bangbooKeys,
+    discSetKeys
+  )
   if (pending) throw pending
 }

@@ -30,12 +30,13 @@ function collectMap(
   }
 
   if (map_type === 'wengine') {
-    const { phase } = readJson<WengineDatum>(
+    const { phase, type } = readJson<WengineDatum>(
       tree,
       `libs/zzz/stats/Data/Wengine/${map}.json`
     )
     generateFiles(tree, join(__dirname, 'wengine'), dir, {
       map,
+      specialty: type,
       params: phase[0].params,
     })
     return

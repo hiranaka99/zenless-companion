@@ -139,7 +139,7 @@ describe('wengine test', () => {
       const wengine0 = convert(ownTag, {
         et: 'own',
         src: 'Anby',
-        sheet: 'wengine',
+        sheet: key,
       })
       expect(calc.compute(wengine0.base.atk).val).toBe(atk)
       expect(calc.compute(wengine0.initial.enerRegen_).val).toBeCloseTo(substat)
@@ -452,9 +452,7 @@ describe('sheet', () => {
   test('buff entries', () => {
     const sheets = new Set([
       ...allCharacterKeys,
-      'wengine',
       ...allWengineKeys,
-      'disc',
       ...allDiscSetKeys,
       'anomaly',
     ])

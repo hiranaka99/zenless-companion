@@ -25,6 +25,7 @@ import {
 import type { FormulaRef } from '@zenless-companion/zzz/formula'
 import {
   enemy,
+  loadedSheetEntries,
   nextMember,
   own,
   prevMember,
@@ -149,6 +150,17 @@ async function shownOnOptimize(database: ZzzDatabase, key: CharacterKey) {
   unmount()
   return { value, ref: target.ref, tag: target.tag }
 }
+
+it('loads set bonuses per wearer and skips singles shared between teammates', async () => {
+  const { database } = roster()
+  equipDisc(database, 'Anby', '3', 'FreedomBlues')
+  equipDisc(database, 'Anby', '1', 'SwingJazz')
+  equipDisc(database, 'Anby', '2', 'SwingJazz')
+  await shownOnOptimize(database, 'Billy')
+  expect(loadedSheetEntries('PufferElectro')).toBeDefined()
+  expect(loadedSheetEntries('SwingJazz')).toBeDefined()
+  expect(loadedSheetEntries('FreedomBlues')).toBeUndefined()
+})
 
 /** Three Agents who share teammates, but have their own gear and settings */
 function roster() {

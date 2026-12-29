@@ -5,6 +5,7 @@ import {
   type Range,
 } from '@zenless-companion/pando/engine'
 import {
+  allDiscSetKeys,
   allDiscSlotKeys,
   type CharacterKey,
   type DiscSlotKey,
@@ -15,7 +16,10 @@ import type {
   ICachedWengine,
   OptConfig,
 } from '@zenless-companion/zzz/db'
-import type { Calculator } from '@zenless-companion/zzz/formula'
+import {
+  type Calculator,
+  loadFormulaSheets,
+} from '@zenless-companion/zzz/formula'
 import { buildDetachedSolverBase, type TargetFrame } from './config'
 import {
   type DiscStats,
@@ -83,6 +87,12 @@ export type Upgrade = RollResult & {
   current: number
 }
 
+// A single swap can only complete a set the Agent already wears.
+function upgradeSets(equipped: UpgradeSetup['equipped']) {
+  const worn = new Set(allDiscSlotKeys.map((slot) => equipped[slot]?.setKey))
+  return allDiscSetKeys.filter((key) => worn.has(key))
+}
+
 /**
  * Prepares an Agent's target once, as a search does, so that it can be scored
  * for many discs without a new calculator for each result.
@@ -100,6 +110,7 @@ export function createDiscScorer({
       calc,
       frames: target,
       statFilters: [],
+      discSets: upgradeSets(equipped),
       setFilter2: [],
       setFilter4: [],
       wengines: wengine ? [wengine] : [],
@@ -169,6 +180,8 @@ export async function* findUpgrades(
     return !signal.aborted
   }
   if (!discs.length || !(await nextStep())) return
+  await loadFormulaSheets([], [], [], upgradeSets(setup.equipped))
+  if (signal.aborted) return
   const score = createDiscScorer(setup)
   let next = 0
   while (next < discs.length && (await nextStep())) {

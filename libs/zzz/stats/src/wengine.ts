@@ -49,7 +49,3 @@ export function getWengineStats(
     [second_statkey]: getWengineSecondStat(key, modification),
   }
 }
-
-export function getWengineParams(wk: WengineKey) {
-  return getWengineStat(wk).phaseParams
-}

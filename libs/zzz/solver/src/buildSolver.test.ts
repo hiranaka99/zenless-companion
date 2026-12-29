@@ -20,11 +20,11 @@ import {
 } from '@zenless-companion/zzz/db'
 import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
-  calculatorForWengines,
   charTagMapNodeEntries,
   conditionalEntries,
   discsToTagMapNodeEntries,
   enemy,
+  loadedSheetEntries,
   loadFormulaSheets,
   own,
   teamData,
@@ -49,7 +49,7 @@ vi.mock('@zenless-companion/zzz/formula', async (original) => {
     await original<typeof import('@zenless-companion/zzz/formula')>()
   return {
     ...formula,
-    calculatorForWengines: vi.fn(formula.calculatorForWengines),
+    loadFormulaSheets: vi.fn(formula.loadFormulaSheets),
   }
 })
 
@@ -127,6 +127,26 @@ function fakeWorker(...values: (number | undefined)[]) {
   solver = createBuildSolver()
   return { requests, workers }
 }
+
+test('Search loads only sets allowed by the filters that can form a pair', async () => {
+  fakeWorker(3)
+  const query = args({
+    allowRainbow: false,
+    setFilter4: ['AstralVoice'],
+    setFilter2: ['SwingJazz', 'PolarMetal'],
+    discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+      disc(slot, 'AstralVoice'),
+      disc(slot, 'SwingJazz'),
+      disc(slot, 'WoodpeckerElectro'),
+      ...(slot === '1' ? [disc(slot, 'PolarMetal')] : []),
+    ]),
+  })
+  await solver.findBuilds(query, () => {})
+  expect(loadedSheetEntries('SwingJazz')).toBeDefined()
+  expect(loadedSheetEntries('AstralVoice')).toBeDefined()
+  expect(loadedSheetEntries('PolarMetal')).toBeUndefined()
+  expect(loadedSheetEntries('WoodpeckerElectro')).toBeUndefined()
+})
 
 test('the configured coordinator starts lazily on the first search', async () => {
   const { workers } = fakeWorker(3)
@@ -331,10 +351,10 @@ test.each(['findBuilds', 'checkLimits'] as const)(
   async (method) => {
     const { workers } = fakeWorker()
     let loaded!: () => void
-    vi.mocked(calculatorForWengines).mockImplementationOnce(
-      (calc) =>
-        new Promise((resolve) => {
-          loaded = () => resolve(calc)
+    vi.mocked(loadFormulaSheets).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          loaded = resolve
         })
     )
     const query = args({ statFilters: [limit(atk, 1)] })
@@ -1009,10 +1029,10 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
   async () => {
     const events = observedSolver()
     let release!: () => void
-    vi.mocked(calculatorForWengines).mockImplementationOnce(
-      (calc) =>
-        new Promise((resolve) => {
-          release = () => resolve(calc)
+    vi.mocked(loadFormulaSheets).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          release = resolve
         })
     )
     const call = solver.findBuilds(args(), () => {})

@@ -1,8 +1,4 @@
-import type { WengineKey } from '@zenless-companion/zzz/consts'
-import { getWengineParams } from '../../../wengine'
-
-const key: WengineKey = 'ReelProjector'
-const data_gen = getWengineParams(key)
+import { ReelProjector as data_gen } from '../../../wengineParams_defense_gen.json'
 
 let o = 0
 

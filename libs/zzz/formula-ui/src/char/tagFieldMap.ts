@@ -1,5 +1,5 @@
 import type { Tag } from '@zenless-companion/zzz/formula'
-import { stripCalcContextTag } from '@zenless-companion/zzz/formula'
+import { stripCalcContextTag } from '@zenless-companion/zzz/formula/hit'
 import { sheetRevision } from '../teamSheets'
 import { buildTagFieldMaps } from './buildTagFieldMaps'
 

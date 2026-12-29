@@ -1,7 +1,10 @@
 import type { Tag } from '@zenless-companion/game-opt/engine'
 import { TagRowIdContext } from '@zenless-companion/game-opt/sheet-ui'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
-import { isFormulaSheet, STAT_SHEET } from '@zenless-companion/zzz/formula'
+import {
+  isFormulaSheet,
+  STAT_SHEET,
+} from '@zenless-companion/zzz/formula/persistence'
 import { type ReactNode, useId } from 'react'
 import { useResolvedOptTarget } from './hooks'
 

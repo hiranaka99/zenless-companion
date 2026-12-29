@@ -14,7 +14,11 @@ import type {
   DiscSetKey,
   DiscSlotKey,
 } from '@zenless-companion/zzz/consts'
-import { allDiscSetKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSetKeys,
+  allDiscSlotKeys,
+  allWengineKeys,
+} from '@zenless-companion/zzz/consts'
 import type { StatFilter, StatFilterTag } from '@zenless-companion/zzz/db'
 import {
   type ICachedDisc,
@@ -24,9 +28,12 @@ import {
 import {
   type Calculator,
   calculatorForCandidates,
+  formulaSheetIdentity,
+  loadFormulaSheets,
   Read,
   type Tag,
 } from '@zenless-companion/zzz/formula'
+import { setsInBuilds } from './filters'
 import type { OptimizeRequest } from './request'
 import { limitMinimum } from './tolerance'
 
@@ -67,6 +74,35 @@ export type OptimizeRequestArgs = FormulaInputs & {
   numOfBuilds: number
 }
 
+type DiscSelection = Pick<
+  OptimizeRequestArgs,
+  'allowRainbow' | 'discsBySlot' | 'setFilter2' | 'setFilter4'
+>
+
+/** Two copies for one slot cannot activate a set together. */
+function candidateDiscSets(args: DiscSelection) {
+  const allowed = setsInBuilds(args)
+  const firstSlot = new Map<DiscSetKey, DiscSlotKey>()
+  const pairs = new Set<DiscSetKey>()
+  for (const slot of allDiscSlotKeys)
+    for (const { setKey } of args.discsBySlot[slot]) {
+      const first = firstSlot.get(setKey)
+      if (!first) firstSlot.set(setKey, slot)
+      else if (first !== slot) pairs.add(setKey)
+    }
+  return allDiscSetKeys.filter((key) => pairs.has(key) && allowed.has(key))
+}
+
+/** Share the same set selection across scoring, limits and both Search passes. */
+export async function loadSearchSheets<
+  T extends DiscSelection & Pick<FormulaInputs, 'wengines'>,
+>(args: T) {
+  const discSets = candidateDiscSets(args)
+  const keys = new Set(args.wengines.map(({ key }) => key))
+  await loadFormulaSheets([], [...keys], [], discSets)
+  return { ...args, discSets }
+}
+
 type DetachedSolverBase = {
   nodes: NumTagFree[]
   minimum: number[]
@@ -83,13 +119,16 @@ const discSetKeys = new Set<string>(allDiscSetKeys)
 // by database validation, even when saving a result leaves them unchanged.
 const lastFormula = new WeakMap<
   Calculator,
-  { key: string; base: DetachedSolverBase }
+  { key: string; sheets: object; base: DetachedSolverBase }
 >()
 
 export function buildDetachedSolverBase(
-  {
+  args: FormulaInputs & (DiscSelection | { discSets: readonly DiscSetKey[] }),
+  grouped: boolean
+): DetachedSolverBase {
+  const {
     characterKey,
-    calc: teamCalc,
+    calc,
     frames,
     hitFrames,
     secondStat,
@@ -97,10 +136,9 @@ export function buildDetachedSolverBase(
     wengines,
     setFilter2,
     setFilter4,
-  }: FormulaInputs,
-  grouped: boolean
-): DetachedSolverBase {
-  const calc = calculatorForCandidates(teamCalc, characterKey)
+  } = args
+  const discSets = 'discSets' in args ? args.discSets : candidateDiscSets(args)
+  const sheets = formulaSheetIdentity()
   const wengineKeys = new Set<string>(wengines.map(({ key }) => key))
   const keys = allWengineKeys.filter((key) => wengineKeys.has(key))
   const first = wengines[0]
@@ -118,6 +156,7 @@ export function buildDetachedSolverBase(
   const key = JSON.stringify([
     characterKey,
     keys,
+    discSets,
     fixed && [fixed.key, fixed.level, fixed.modification, fixed.phase],
     frames,
     hitFrames,
@@ -126,7 +165,7 @@ export function buildDetachedSolverBase(
     grouped ? null : [setFilter2, setFilter4],
   ])
   const cached = lastFormula.get(calc)
-  if (cached?.key === key) return cached.base
+  if (cached?.key === key && cached.sheets === sheets) return cached.base
 
   const term = (frame: TargetFrame) =>
     prod(
@@ -156,7 +195,11 @@ export function buildDetachedSolverBase(
 
   // converts game-specific calc into a more general representation usable by solver.
   // This will be reused across any number of builds
-  const search = calculatorForCandidates(calc, characterKey, { keys, fixed })
+  const search = calculatorForCandidates(calc, characterKey, {
+    keys,
+    fixed,
+    discSets,
+  })
   const dynamicTag = ({ src, et, sheet, qt, q, attribute }: Tag) => {
     if (src !== characterKey || et !== 'own') return undefined
 
@@ -218,7 +261,7 @@ export function buildDetachedSolverBase(
       ...(grouped ? [] : [2, 4]),
     ],
   }
-  lastFormula.set(calc, { key, base })
+  lastFormula.set(calc, { key, sheets, base })
   return base
 }
 

@@ -10,7 +10,7 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { TeamBangboo } from '@zenless-companion/zzz/db'
-import { bangbooReach } from '@zenless-companion/zzz/formula'
+import { bangbooReach } from '@zenless-companion/zzz/formula/bangboo-reach'
 import {
   CharacterName,
   useCharacterNames,

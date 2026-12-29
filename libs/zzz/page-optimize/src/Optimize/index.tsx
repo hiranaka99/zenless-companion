@@ -11,11 +11,8 @@ import {
   useTargetSetting,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
-import {
-  hasConditionals,
-  isAbilityDim,
-  isDmgQ,
-} from '@zenless-companion/zzz/formula'
+import { hasConditionals } from '@zenless-companion/zzz/formula/conditionals'
+import { isAbilityDim, isDmgQ } from '@zenless-companion/zzz/formula/meta'
 import {
   AriaAbloomStatus,
   hitFrames,

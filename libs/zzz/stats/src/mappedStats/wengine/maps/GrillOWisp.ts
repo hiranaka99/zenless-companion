@@ -1,8 +1,4 @@
-import type { WengineKey } from '@zenless-companion/zzz/consts'
-import { getWengineParams } from '../../../wengine'
-
-const key: WengineKey = 'GrillOWisp'
-const data_gen = getWengineParams(key)
+import { GrillOWisp as data_gen } from '../../../wengineParams_rupture_gen.json'
 
 let o = 0
 

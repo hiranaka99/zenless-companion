@@ -16,8 +16,8 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
-  allDiscSetKeys,
   allDiscSlotKeys,
+  type DiscSetKey,
   type WengineKey,
 } from '@zenless-companion/zzz/consts'
 import type { DiscIds, ICachedCharacter, Team } from '@zenless-companion/zzz/db'
@@ -51,6 +51,7 @@ import type { ReactNode } from 'react'
 import { useContext, useMemo, useState } from 'react'
 import {
   agentCalculator,
+  equippedDiscSets,
   equippedEngines,
   memberEntries,
   type SquadMember,
@@ -64,6 +65,7 @@ import { type TeamEntries, TeamEntriesContext } from '../hooks/useSetupOwner'
 import { nestedStats } from '../nestedStats'
 import { readTeamSheets } from '../teamSheets'
 
+const EMPTY_SETS: readonly DiscSetKey[] = []
 const EMPTY_WENGINES: readonly WengineKey[] = []
 const EMPTY_DISC_IDS: DiscIds = objKeyMap(allDiscSlotKeys, () => undefined)
 
@@ -133,7 +135,8 @@ export function BuildCalcProvider({
   readSheets(
     shared.members,
     equippedEngines([agent, ...shared.teammates]),
-    squadBangboos(shared.squad)
+    squadBangboos(shared.squad),
+    equippedDiscSets([agent, ...shared.teammates])
   )
   const calc = useMemo(
     () =>
@@ -288,25 +291,33 @@ const previewConditionals = (team: Team) =>
   getTeamTarget(team).settings.conditionals
 
 /**
- * Previews every Drive Disc set and the given W-Engines as if the Agent had them
+ * Previews the given Drive Disc sets and W-Engines as if the Agent had them
  * equipped, in the squad of `team`. The other squad members keep their own gear.
  */
 export function CharCalcMockCountProvider({
   character: agent,
   team,
   wengineKeys = EMPTY_WENGINES,
+  discSetKeys = EMPTY_SETS,
   children,
 }: {
   character: ICachedCharacter
   team: Team
   wengineKeys?: readonly WengineKey[]
+  discSetKeys?: readonly DiscSetKey[]
   children: ReactNode
 }) {
   const character = useStableValue(characterStats(agent))
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const conditionals = useStableTeamSlice(team, previewConditionals)
   const teammates = useTeammates(team, character.key)
-  readTeamSheets(members, [...wengineKeys, ...equippedEngines(teammates)])
+  const discSets = useStableValue(discSetKeys)
+  readTeamSheets(
+    members,
+    [...wengineKeys, ...equippedEngines(teammates)],
+    [],
+    [...discSets, ...equippedDiscSets(teammates)]
+  )
   const entries = useMemo(
     () => [
       // Of several wearers of an effect that doesn't stack, the last one gives
@@ -324,8 +335,8 @@ export function CharCalcMockCountProvider({
       ...withMember(
         character.key,
         ...charTagMapNodeEntries(character),
-        ...candidateEquipmentEntries(),
-        ...allDiscSetKeys.map((key) => own.common.count.sheet(key).add(4)),
+        ...candidateEquipmentEntries({ keys: wengineKeys, discSets }),
+        ...discSets.map((key) => own.common.count.sheet(key).add(4)),
         // mock wengine
         own.wengine.lvl.add(60),
         own.wengine.modification.add(5),
@@ -342,7 +353,7 @@ export function CharCalcMockCountProvider({
       enemy.common.stun_.add(1.5),
       enemy.common.unstun_.add(1),
     ],
-    [character, members, teammates, wengineKeys]
+    [character, members, teammates, wengineKeys, discSets]
   )
   const calc = useMemo(
     () =>

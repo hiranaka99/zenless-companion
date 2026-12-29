@@ -1811,3 +1811,43 @@ it('keeps verified locks separate from file defaults until copy identity is lost
   expect(current.liveImport.gameId(id)).toBeUndefined()
   expect(current.discReviews.liveFlags(id)).toBeUndefined()
 })
+
+it('reopens only the enhanced live copy and preserves its lock across review and reload', () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices, {
+    ...snapshot,
+    discs: [{ ...disc, lock: true }, snapshot.discs[1]],
+  })
+  db.discReviews.select([first.discId, second.discId])
+  for (const id of [first.discId, second.discId])
+    db.discReviews.decide(id, 'reviewed')
+  const link = db.discReviews.copyKey(db.discReviews.get().rows[1])
+  function enhancement(seq: number, level: number) {
+    return {
+      ...snapshot,
+      seq,
+      discs: [
+        {
+          ...disc,
+          level,
+          substats: [...disc.substats, { key: 'pen', upgrades: level / 3 }],
+        },
+        snapshot.discs[1],
+      ],
+    }
+  }
+  expect(db.liveImport.apply(enhancement(2, 3))).toBe('applied')
+  db.discReviews.decide(second.discId, 'keep')
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.liveImport.apply(enhancement(3, 6))).toBe('applied')
+  const [changed, untouched] = reloaded.discReviews.get().rows
+  expect(changed).toMatchObject({
+    id: second.discId,
+    source: 'upgraded',
+    preceding: { level: 3 },
+  })
+  expect(changed.decision).toBeUndefined()
+  expect(reloaded.discReviews.copyKey(changed)).toBe(link)
+  expect(reloaded.discReviews.liveFlags(second.discId)?.lock).toBe(true)
+  expect(untouched).toMatchObject({ id: first.discId, decision: 'reviewed' })
+})

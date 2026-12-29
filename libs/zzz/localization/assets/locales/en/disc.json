@@ -188,6 +188,23 @@
     "stale": "This copy is no longer available. Showing the current review queue.",
     "farming": "Open Farming"
   },
+  "leveling": {
+    "compare": "Compare leveling options for {{name}}",
+    "unknownSetup": "The setup used at the previous level is unknown.",
+    "unavailable": "Waiting for a complete Swap comparison.",
+    "changed": "The setup changed. Earlier figures may differ even without a roll.",
+    "basis": "Estimates use the current Target, equipment and filters. The best eligible result assumes favorable rolls.",
+    "previous": "Previous · Level {{level}}",
+    "now": "Now · Level {{level}}",
+    "best": "Best eligible result {{value}}",
+    "odds": "Estimated chance to improve {{chance}}",
+    "actual": "Finished result {{value}}",
+    "alternative": "Owned alternative",
+    "checking": "Checking other owned discs…",
+    "none": "No other owned disc could improve this Target in a direct Swap at maximum level.",
+    "partial": "Some owned discs could not be checked. Close and reopen to retry.",
+    "missing": "The previous observation is unavailable."
+  },
   "review": {
     "title": "Review",
     "connection": {

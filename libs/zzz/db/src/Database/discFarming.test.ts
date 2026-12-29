@@ -202,3 +202,18 @@ test('merging keeps local edits by Agent and name and never broadens invalid rul
     receive([{ ...rule, ...invalid }])
   expect(db.discFarming.get().rules).toEqual([rule, another])
 })
+
+test('keeps the automatic Search limit local to the database through reload and older imports', () => {
+  const db = newDatabase()
+  db.discFarming.set({ combinationLimit: 0 })
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  expect(other.discFarming.get().combinationLimit).toBe(2)
+  importFile(other, file(new ZzzDatabase(1, db.storage)))
+  importFile(other, upload({}, 'ZZZ-Fetcher'))
+  importFile(other, upload({ discFarming: { manual: ['Billy'] } }))
+  importFile(
+    other,
+    upload({ discFarming: { manual: [], combinationLimit: 100000 } })
+  )
+  expect(other.discFarming.get().combinationLimit).toBe(0)
+})

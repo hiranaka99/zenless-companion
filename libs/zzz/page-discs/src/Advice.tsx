@@ -16,13 +16,18 @@ import {
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { Combination } from './Combination'
 import { TryInOptimize } from './DiscPin'
 import { GoalWatch } from './GoalWatch'
 import { RuleResult } from './RuleDetails'
 
 const Outcome = lazy(() =>
   import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
+)
+
+const Combination = lazy(() =>
+  import('./Combination.js').then(({ Combination }) => ({
+    default: Combination,
+  }))
 )
 
 const Leveling = lazy(() =>
@@ -33,7 +38,9 @@ export function Advice({
   disc,
   row,
   preference,
+  references,
 }: {
+  references?: ReadonlyMap<string, string[]>
   disc: ICachedDisc
   row?: DiscReview
   preference?: LockStrictness
@@ -84,15 +91,22 @@ export function Advice({
           </div>
         ))}
       {row &&
-        checks.map(({ agent, comparison }) => (
-          <Combination
-            key={agent}
-            row={row}
-            disc={disc}
-            agent={agent}
-            lostSet={comparison.upgrade?.swap.lostSet}
-          />
-        ))}
+        references &&
+        checks.map(
+          ({ agent, comparison }) =>
+            (comparison.status === 'done' ||
+              comparison.status === 'reserved') && (
+              <Suspense key={agent} fallback={null}>
+                <Combination
+                  references={references}
+                  row={row}
+                  disc={disc}
+                  agent={agent}
+                  lostSet={comparison.upgrade?.swap.lostSet}
+                />
+              </Suspense>
+            )
+        )}
       {row && (
         <div className="flex flex-wrap gap-x-4">
           {checks.map(({ agent }) => (

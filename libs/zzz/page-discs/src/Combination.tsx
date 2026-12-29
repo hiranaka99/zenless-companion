@@ -1,10 +1,8 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { groupedValue } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type DiscReview,
   type ICachedDisc,
-  isSavedBuild,
   planBuildEquip,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
@@ -21,29 +19,30 @@ export function Combination({
   disc,
   agent,
   lostSet,
+  references,
 }: {
+  references: ReadonlyMap<string, string[]>
   row: DiscReview
   disc: ICachedDisc
   agent: CharacterKey
   lostSet?: DiscUpgrade['swap']['lostSet']
 }) {
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'disc',
     'charNames_gen',
     'discNames_gen',
     'wengineNames_gen',
   ])
   const { database } = useDatabaseContext()
-  const saved = useDataManagerValues(database.generatedBuildList)
   const { result, toggle } = useCombination(row, disc, agent)
   const work = useDiscComparisons(agent)
   if (!work?.calculation) return null
+  const { target } = work.calculation
   const { status } = result
   const name = t(`charNames_gen:${agent}`)
   const busy =
     status === 'running' || status === 'queued' || status === 'paused'
-  const format = (score: number) =>
-    groupedValue(score, targetUnit(work.calculation!.target))
+  const format = (score: number) => groupedValue(score, targetUnit(target))
   const plan =
     status === 'done' && planBuildEquip(database, agent, result.build)
   const changes = plan
@@ -97,6 +96,13 @@ export function Combination({
               { value: format(result.build.value) }
             )}
           </p>
+          {projection &&
+            result.eligibleNow !== undefined &&
+            changes.length > 0 && (
+              <p>
+                {t('combinations.now', { value: format(result.eligibleNow) })}
+              </p>
+            )}
           {restored && (
             <p>
               {t('combinations.restored', {
@@ -106,23 +112,12 @@ export function Combination({
             </p>
           )}
           {changes.map(({ incoming, displaced }) => {
-            const refs = saved.flatMap((item) => {
-              if (!isSavedBuild(item)) return []
-              const gear = item.builds[0]
-              const id =
-                'slotKey' in incoming
-                  ? gear.discIds[incoming.slotKey]
-                  : gear.wengineId
-              if (!id || (id !== incoming.id && id !== displaced?.id)) return []
-              const label = item.automatic
-                ? t('review.before', {
-                    date: new Date(item.savedDate).toLocaleString(
-                      i18n.language
-                    ),
-                  })
-                : item.name || t('review.unnamed')
-              return [`${t(`charNames_gen:${item.agent}`)} · ${label}`]
-            })
+            const refs = [
+              ...new Set([
+                ...(references.get(incoming.id) ?? []),
+                ...((displaced && references.get(displaced.id)) || []),
+              ]),
+            ]
             return (
               <p key={incoming.id}>
                 {'slotKey' in incoming
@@ -133,7 +128,12 @@ export function Combination({
                         number: incoming.id.replace(/^zzz_disc_/, ''),
                       }),
                     ].join(' · ')
-                  : t(`wengineNames_gen:${incoming.key}`)}
+                  : [
+                      t(`wengineNames_gen:${incoming.key}`),
+                      t('duplicateCopy', {
+                        number: incoming.id.replace(/^zzz_wengine_/, ''),
+                      }),
+                    ].join(' · ')}
                 {' · '}
                 {incoming.location
                   ? t('combinations.from', {

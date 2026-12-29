@@ -24,7 +24,11 @@ const strictnessSchema = z.union([
 ])
 export type LockStrictness = z.infer<typeof strictnessSchema>
 
+export const combinationLimits: readonly number[] = [0, 1, 2, 4, 8]
+export const defaultCombinationLimit = 2
+
 type DiscFarming = {
+  combinationLimit: number
   manual: CharacterKey[]
   rules: DiscRule[]
   ignoredGoals: CharacterKey[]
@@ -42,6 +46,7 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       database,
       'discFarming',
       () => ({
+        combinationLimit: defaultCombinationLimit,
         manual: [],
         ignoredGoals: [],
         rules: [],
@@ -83,6 +88,12 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     if (!Array.isArray(ignoredGoals) || !ignoredGoals.every(isCharacterKey))
       return
     return {
+      combinationLimit:
+        'combinationLimit' in value &&
+        typeof value.combinationLimit === 'number' &&
+        combinationLimits.includes(value.combinationLimit)
+          ? value.combinationLimit
+          : (fallback?.combinationLimit ?? defaultCombinationLimit),
       manual: [...new Set(manual)],
       ignoredGoals: [...new Set(ignoredGoals)],
       rules: rules ?? fallback?.rules ?? [],

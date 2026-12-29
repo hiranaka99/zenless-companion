@@ -13,4 +13,4 @@ export {
   withGoalSolver,
 } from './ownedBuilds'
 export { PinnedComparison } from './PinnedComparison'
-export { findPinnedBuild, type PinnedResult } from './pinnedBuild'
+export { findPinnedBuild } from './pinnedBuild'

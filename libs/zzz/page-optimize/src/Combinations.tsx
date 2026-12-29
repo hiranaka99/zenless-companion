@@ -7,7 +7,11 @@ import {
   type CharacterKey,
   discMaxLevel,
 } from '@zenless-companion/zzz/consts'
-import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
+import {
+  combinationLimits,
+  type DiscReview,
+  type ICachedDisc,
+} from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   CombinationEvidence,
@@ -84,7 +88,7 @@ export function CombinationProvider({
   const discs = useDataManagerValues(database.discs)
   const engines = useDataManagerValues(database.wengines)
   const cache = useMemo<Cache>(() => new WeakMap(), [database, discs, engines])
-  const [limit, setLimit] = useState(2)
+  const { combinationLimit: limit } = useDataEntryBase(database.discFarming)
   const [selected, request] = useState<string>()
   const [results, setResults] = useState(new Map<string, Check>())
   const report = useCallback((key: string, check?: Check) => {
@@ -95,30 +99,42 @@ export function CombinationProvider({
       return next
     })
   }, [])
-  const slots = new Set(discs.map((d) => d.slotKey))
-  const possible = engines.length && slots.size === allDiscSlotKeys.length
-  const candidates = new Map<string, Candidate>()
-  const broken: string[] = []
-  const others: string[] = []
-  let explicit: string | undefined
-  for (const row of rows) {
-    const disc = database.discs.get(row.id)
-    if (!disc) continue
-    for (const { agent, comparison, verdict } of advise(disc).checks) {
-      const copy = `${agent}/${database.discReviews.copyKey(row)}`
-      const key = keyOf(disc, agent)
-      const swap = comparison.upgrade?.swap
-      if (copy === selected) explicit = key
-      else if (!possible || row.decision || !swap || swap.blocked === 'main')
-        continue
-      else if (swap.lostSet || swap.blocked === 'sets') broken.push(key)
-      else if (verdict || swap.blocked) others.push(key)
-      else continue
-      candidates.set(key, { agent, disc, copy })
+  // New drops precede manual selections. Within each group, check broken
+  // sets first and keep watch order for ties. Never rank different Targets by score.
+  const { candidates, active } = useMemo(() => {
+    const slots = new Set(discs.map((d) => d.slotKey))
+    const possible = engines.length && slots.size === allDiscSlotKeys.length
+    const candidates = new Map<string, Candidate>()
+    const fresh = { broken: [] as string[], others: [] as string[] }
+    const manual = { broken: [] as string[], others: [] as string[] }
+    let explicit: string | undefined
+    for (const row of rows) {
+      if ((!possible || row.decision) && !selected) continue
+      const disc = database.discs.get(row.id)
+      if (!disc) continue
+      const group = row.source === 'selected' ? manual : fresh
+      for (const { agent, comparison, verdict } of advise(disc).checks) {
+        const copy = `${agent}/${database.discReviews.copyKey(row)}`
+        const key = keyOf(disc, agent)
+        const swap = comparison.upgrade?.swap
+        if (copy === selected) explicit = key
+        else if (!possible || row.decision || !swap || swap.blocked === 'main')
+          continue
+        else if (swap.lostSet || swap.blocked === 'sets') group.broken.push(key)
+        else if (verdict || swap.blocked) group.others.push(key)
+        else continue
+        candidates.set(key, { agent, disc, copy })
+      }
     }
-  }
-  const active = [...broken, ...others].slice(0, limit)
-  if (explicit) active.unshift(explicit)
+    const active = [
+      ...fresh.broken,
+      ...fresh.others,
+      ...manual.broken,
+      ...manual.others,
+    ].slice(0, limit)
+    if (explicit) active.unshift(explicit)
+    return { candidates, active }
+  }, [database, discs, engines, rows, selected, limit, advise])
   return (
     <Checks.Provider value={{ results, request }}>
       {active.map((key) => {
@@ -139,8 +155,7 @@ export function CombinationProvider({
           if (!result) return candidates.has(key) ? 'incomplete' : undefined
           if (result.status === 'empty') return
           if (result.status !== 'done') return 'incomplete'
-          const { projection, build } = result
-          return { value: projection ? undefined : build.value, projection }
+          return { value: result.eligibleNow, projection: result.projection }
         }}
       >
         {controls && !!rows.length && !!agents.length && (
@@ -150,9 +165,13 @@ export function CombinationProvider({
               <select
                 className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
                 value={limit}
-                onChange={(event) => setLimit(Number(event.target.value))}
+                onChange={(event) =>
+                  database.discFarming.set({
+                    combinationLimit: Number(event.target.value),
+                  })
+                }
               >
-                {[0, 1, 2, 4, 8].map((n) => (
+                {combinationLimits.map((n) => (
                   <option value={n} key={n}>
                     {n}
                   </option>

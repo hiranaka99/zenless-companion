@@ -125,7 +125,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
   }
   const builds = useDataManagerValues(database.generatedBuildList)
   const references = useMemo(() => {
-    const byDisc = new Map<string, string[]>()
+    const byPiece = new Map<string, string[]>()
     for (const build of builds) {
       if (!isSavedBuild(build)) continue
       const name = build.automatic
@@ -134,14 +134,17 @@ function DiscReviewList({ farming }: { farming: boolean }) {
           })
         : build.name || t('review.unnamed')
       const label = `${t(`charNames_gen:${build.agent}`)} · ${name}`
-      for (const id of Object.values(build.builds[0].discIds)) {
+      for (const id of [
+        ...Object.values(build.builds[0].discIds),
+        build.builds[0].wengineId,
+      ]) {
         if (!id) continue
-        const names = byDisc.get(id) ?? []
+        const names = byPiece.get(id) ?? []
         names.push(label)
-        byDisc.set(id, names)
+        byPiece.set(id, names)
       }
     }
-    return byDisc
+    return byPiece
   }, [builds, i18n.language, t])
   if (farming && !rows.length) return null
   const stale = copy !== null && !selected && (
@@ -214,7 +217,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
           <ReviewRow
             key={database.discReviews.copyKey(row)}
             row={row}
-            saved={references.get(row.id)}
+            references={references}
           />
         ))
       ) : (
@@ -224,7 +227,14 @@ function DiscReviewList({ farming }: { farming: boolean }) {
   )
 }
 
-function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
+function ReviewRow({
+  row,
+  references,
+}: {
+  row: DiscReview
+  references: ReadonlyMap<string, string[]>
+}) {
+  const saved = references.get(row.id)
   const { database } = useDatabaseContext()
   const { t } = useTranslation([
     'disc',
@@ -275,7 +285,7 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
             <p>{t('review.ambiguousHint')}</p>
           )}
           <GameMarks disc={disc} />
-          <Advice disc={disc} row={row} />
+          <Advice disc={disc} row={row} references={references} />
           {saved && (
             <p>
               {t('review.saved')} · {saved.join(', ')}

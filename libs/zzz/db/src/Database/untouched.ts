@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ICachedCharacter } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
+import { defaultCombinationLimit } from './DataEntries/DiscFarmingEntry'
 import { initialCharacterData } from './DataManagers/CharacterDataManager'
 import { configIds, isUntouchedSquad } from './squadImport'
 
@@ -29,6 +30,7 @@ export function isUntouched(db: ZzzDatabase) {
   if (
     !db.accountData.isEmpty ||
     !db.plans.isEmpty ||
+    db.discFarming.get().combinationLimit !== defaultCombinationLimit ||
     db.discFarming.get().manual.length ||
     db.discFarming.get().rules.length ||
     db.discFarming.get().ignoredGoals.length ||

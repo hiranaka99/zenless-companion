@@ -211,8 +211,11 @@ export function useDiscTrials(agent: CharacterKey) {
 export function useDiscAdvice() {
   const { advise } = useAdviceContext()
   const combination = useContext(CombinationEvidence)
-  return (disc: ICachedDisc, preference?: LockStrictness) =>
-    advise(disc, preference, combination)
+  return useCallback(
+    (disc: ICachedDisc, preference?: LockStrictness) =>
+      advise(disc, preference, combination),
+    [advise, combination]
+  )
 }
 
 export function useDiscComparisons(agent: CharacterKey) {

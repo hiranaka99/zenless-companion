@@ -10,7 +10,12 @@ import { companionSetup, finishedVariants } from './discBuilds'
 import { type GoalSearch, withGoalSolver } from './ownedBuilds'
 
 export type PinnedResult =
-  | { status: 'done'; build: SolvedBuild; projection?: DiscUpgrade }
+  | {
+      status: 'done'
+      build: SolvedBuild
+      eligibleNow?: number
+      projection?: DiscUpgrade
+    }
   | {
       status:
         | 'removed'
@@ -79,7 +84,8 @@ export async function findPinnedBuild(
   if (after) return { status: after }
   const best = result.builds[0]
   if (!best) return { status: result.partial ? 'partial' : 'empty' }
-  if (!atMaximum) return { status: 'done', build: best }
+  if (!atMaximum)
+    return { status: 'done', build: best, eligibleNow: best.value }
   const build = { ...best, discIds: { ...best.discIds, [slot]: disc.id } }
   const worn = db.chars.get(args.characterKey)?.equippedDiscs[slot]
   const score = createGoalDiscScorer(
@@ -92,5 +98,12 @@ export async function findPinnedBuild(
     { filters: prepared.filters, minimum: atMaximum.minimum },
     prepared.value
   )
-  return { status: 'done', build, projection: score(disc) }
+  const projection = score(disc)
+  const now = args.discsBySlot[slot].includes(disc) && !projection.swap.blocked
+  return {
+    status: 'done',
+    build,
+    projection,
+    ...(now && { eligibleNow: projection.swap.value }),
+  }
 }

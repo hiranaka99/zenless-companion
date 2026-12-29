@@ -208,7 +208,7 @@ it('screens out sets that cannot be completed before spending the shortlist on t
 })
 
 it('withholds an interrupted search instead of treating it as no eligible companion build', async () => {
-  const { run } = await inventory()
+  const { run, db, goal, candidate } = await inventory()
   vi.stubGlobal(
     'Worker',
     class {
@@ -230,6 +230,13 @@ it('withholds an interrupted search instead of treating it as no eligible compan
     }
   )
   expect(await run()).toMatchObject({ partial: true })
+  const signal = new AbortController().signal
+  const prepared = (await prepareGoalSearch(db, goal, signal))!
+  expect(
+    await findPinnedBuild(db, prepared, db.discs.get(candidate)!, signal, {
+      minimum: goal.minimum,
+    })
+  ).toEqual({ status: 'partial' })
 })
 
 it('also reconsiders losing a worn set when rainbow rules make that single swap legal', async () => {
@@ -261,11 +268,15 @@ it('recovers the required set for one projected copy and excludes protected comp
       minimum: goal.minimum,
     })
   }
-  expect(await check()).toMatchObject({
+  const projected = await check()
+  expect(projected).not.toHaveProperty('eligibleNow')
+  expect(projected).toMatchObject({
     status: 'done',
     build: { discIds: { 1: candidate, 5: scores[1].id } },
     projection: { kind: 'rolled', goalChance: 0.25, disc: { id: candidate } },
   })
+  goal.filters.levelLow = disc.level
+  expect(await check()).toMatchObject({ eligibleNow: expect.any(Number) })
   db.chars.getOrCreate('Billy')
   db.charMeta.set('Billy', { keepGear: true })
   db.discs.set(scores[1].id, { location: 'Billy' })

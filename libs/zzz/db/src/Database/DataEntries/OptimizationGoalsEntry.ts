@@ -36,6 +36,7 @@ type OptimizationGoals = {
   archived: OptimizationGoal[]
   unknown: unknown[]
   unknownArchived: unknown[]
+  metadata: Record<string, unknown>
 }
 const goalIdentity = z.object({
   agent: z.string().trim().min(1),
@@ -117,7 +118,13 @@ export class OptimizationGoalsEntry extends DataEntry<
     super(
       database,
       'optimizationGoals',
-      () => ({ goals: [], archived: [], unknown: [], unknownArchived: [] }),
+      () => ({
+        goals: [],
+        archived: [],
+        unknown: [],
+        unknownArchived: [],
+        metadata: {},
+      }),
       initial
     )
   }
@@ -167,6 +174,12 @@ export class OptimizationGoalsEntry extends DataEntry<
         archived: z.array(z.unknown()).default([]),
         unknown: z.array(z.unknown()).default([]),
         unknownArchived: z.array(z.unknown()).default([]),
+        metadata: z
+          .custom<Record<string, unknown>>(
+            (value) =>
+              !!value && typeof value === 'object' && !Array.isArray(value)
+          )
+          .default({}),
       })
       .safeParse(raw).data
     if (!rows) return
@@ -190,6 +203,7 @@ export class OptimizationGoalsEntry extends DataEntry<
       archived: archived.known,
       unknown: active.unknown,
       unknownArchived: archived.unknown,
+      metadata: rows.metadata,
     }
   }
   get size() {
@@ -262,7 +276,15 @@ export class OptimizationGoalsEntry extends DataEntry<
     })
   }
   receive(raw: unknown, keepNotInImport: boolean) {
-    const incoming = this.validate(raw)
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+    // Backup extensions are opaque. Even names used by local storage must
+    // never be interpreted as internal goal lists on import.
+    const {
+      goals: active,
+      archived,
+      ...metadata
+    } = raw as Record<string, unknown>
+    const incoming = this.validate({ goals: active, archived, metadata })
     if (!incoming) return false
     if (!keepNotInImport) return this.replace(incoming)
     const goals = new Map(this.data.goals.map((goal) => [goal.agent, goal]))
@@ -275,11 +297,13 @@ export class OptimizationGoalsEntry extends DataEntry<
         this.data.unknownArchived,
         incoming.unknownArchived
       ),
+      metadata: { ...this.data.metadata, ...incoming.metadata },
     })
   }
   override exportZOOD(zoodDb: IZZZDatabase) {
     const { goals, archived, unknown, unknownArchived } = this.data
     zoodDb[this.dataKey] = {
+      ...this.data.metadata,
       goals: [...goals, ...unknown],
       archived: [...archived, ...unknownArchived],
     }

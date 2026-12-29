@@ -156,3 +156,30 @@ test('a damaged goal section cannot clear a tracked goal while an older inventor
     expect(file(db).optimizationGoals).toEqual(original)
   }
 })
+
+test('future section settings survive edits and merges without becoming active goals', () => {
+  const db = newDatabase()
+  const future = upload({
+    optimizationGoals: {
+      version: 9,
+      settings: { next: [false, null] },
+      unknown: [goal('Billy', 1)],
+    },
+  }).optimizationGoals
+  importFile(db, upload({ optimizationGoals: { goals: [], ...future } }))
+  expect(db.optimizationGoals.get().goals).toEqual([])
+  db.optimizationGoals.put(goal('Ellen', 800))
+  importFile(db, upload({ optimizationGoals: { goals: [], version: 10 } }), {
+    keep: true,
+  })
+  importFile(db, upload({}))
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(file(reloaded).optimizationGoals).toMatchObject({
+    ...future,
+    version: 10,
+    goals: [{ agent: 'Ellen' }],
+    archived: [],
+  })
+  importFile(db, upload({ optimizationGoals: { goals: [] } }))
+  expect(file(db).optimizationGoals).toEqual({ goals: [], archived: [] })
+})

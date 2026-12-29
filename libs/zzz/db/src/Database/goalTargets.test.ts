@@ -5,7 +5,7 @@ import { getTeamTarget } from './DataManagers'
 import { goalSetup, hitGoalSetup } from './hitGoalSetup'
 import { file, importFile } from './uploadTestUtils'
 
-test('a stat is a single target, and invalid frames never replace it with a partial total', () => {
+test('a stat is a single target, and invalid hits never replace it with a partial total', () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const stat = { sheet: 'stat', name: 'crit_', dim: 'final' } as const
   const setup = hitGoalSetup(db, 'Anby', stat)

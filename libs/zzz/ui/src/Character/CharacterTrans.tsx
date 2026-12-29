@@ -5,6 +5,7 @@ import {
   type CharacterKey,
   elementalData,
 } from '@zenless-companion/zzz/consts'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 // use client due to hydration difference between client rendering and server in translation
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useMemo } from 'react'
@@ -14,7 +15,7 @@ export function useCharacterNames() {
   const { t, i18n } = useTranslation('charNames_gen')
   return useMemo(() => {
     const names = objKeyMap(allCharacterKeys, (key) => t(key))
-    const collator = new Intl.Collator(i18n.language)
+    const collator = getCollator(i18n.language)
     const alphabetical = [...allCharacterKeys].sort((a, b) =>
       collator.compare(names[a], names[b])
     )

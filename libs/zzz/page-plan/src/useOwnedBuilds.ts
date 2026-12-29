@@ -2,7 +2,7 @@ import type { OptimizationGoal } from '@zenless-companion/zzz/db'
 import { findOwnedBuilds } from '@zenless-companion/zzz/page-optimize/goal-search'
 import { createGoalAnalysis, useGoalAnalysis } from './goalAnalysis'
 
-const ownedBuilds = createGoalAnalysis(findOwnedBuilds, {
+export const ownedBuilds = createGoalAnalysis(findOwnedBuilds, {
   isPartial: (result) => !!result.partial,
 })
 

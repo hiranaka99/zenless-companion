@@ -7,6 +7,7 @@ import {
 } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import PageHome from '@zenless-companion/zzz/page-home'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
@@ -67,6 +68,35 @@ async function showBuilds(db: ZzzDatabase) {
   render(app(db, <PagePlan />, '/plan'))
   await screen.findByRole('region', { name: 'Gear across goals' })
 }
+
+it('reserves the only usable gear for the first goal on Account and follows priority changes', async () => {
+  const app = await testApp()
+  const { db, disc, engine } = setup()
+  for (const goal of db.optimizationGoals.get().goals) {
+    db.discs.set(disc, { location: goal.agent })
+    db.wengines.set(engine, { location: goal.agent })
+    const minimum = (await calculateAgent(db, goal.agent))!.value!
+    db.optimizationGoals.put({ ...goal, minimum })
+    db.discs.set(disc, { location: '' })
+    db.wengines.set(engine, { location: '' })
+  }
+  render(app(db, <PageHome />))
+  const check = async (first: string, second: string) => {
+    await screen.findByRole(
+      'link',
+      { name: `Review shared gear for ${second}` },
+      { timeout: 5000 }
+    )
+    expect(
+      screen.getByRole('link', { name: /Ready to equip/ }).textContent
+    ).toContain(first)
+  }
+  await check('Anby', 'Ellen')
+  act(() => {
+    db.optimizationGoals.move('Ellen', 0)
+  })
+  await check('Ellen', 'Anby')
+})
 
 it('names both shared copies and explains the limits of the comparison', async () => {
   const { db, engine, disc } = setup()

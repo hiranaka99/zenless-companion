@@ -1,7 +1,8 @@
 import { getLevelString } from '@zenless-companion/zzz/consts'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
-import { useContext } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import { coreLetter } from './Goals'
 import { useMaterialName, useNumberFormat } from './names'
 import { ProjectionContext } from './ProjectionContext'
@@ -20,6 +21,12 @@ export function ProjectionSteps({
   const number = useNumberFormat()
   const name = useMaterialName()
   const { plan, character, wengine } = view
+  const [params] = useSearchParams()
+  const linked = params.get('goal') === plan.agent && params.get('step')
+  const step = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    step.current?.focus()
+  }, [linked])
   const steps = planSteps(view, !!stock).filter(
     ({ key }) => !blocked || key !== 'wengineLevel'
   )
@@ -52,6 +59,7 @@ export function ProjectionSteps({
         {steps.map(({ key, status, missing }) => (
           <li key={key} className="flex flex-wrap items-baseline gap-x-3">
             <button
+              ref={key === linked ? step : undefined}
               type="button"
               className="min-h-11 text-left text-primary underline underline-offset-4 md:min-h-7"
               onClick={() => openStep(plan.agent, key)}

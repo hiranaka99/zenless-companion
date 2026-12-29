@@ -16,6 +16,7 @@ import type {
 import { tryChanges } from '@zenless-companion/zzz/formula-ui/upgrades'
 import {
   type GoalSearch,
+  type OwnedBuilds,
   prepareGoalSearch,
   withGoalSolver,
 } from '@zenless-companion/zzz/page-optimize/goal-search'
@@ -136,7 +137,7 @@ export type ReplacementResult = {
   examples: ReplacementExample[]
 }
 
-function projection(
+export function projection(
   db: ZzzDatabase,
   goal: OptimizationGoal,
   { setup }: GoalSearch
@@ -169,7 +170,9 @@ function projection(
 export async function findReplacement(
   db: ZzzDatabase,
   goal: OptimizationGoal,
-  signal: AbortSignal
+  signal: AbortSignal,
+  completed?: OwnedBuilds,
+  plannedOwned?: OwnedBuilds
 ): Promise<ReplacementResult | undefined> {
   const current = await prepareGoalSearch(db, goal, signal)
   if (!current) return
@@ -184,8 +187,9 @@ export async function findReplacement(
   if (current.value >= minimum) return result
   current.args.numOfBuilds = 1
   const plan = projection(db, goal, current)
-  if (!plan) return compare(current, goal, signal, result)
-  const owned = await withGoalSolver(current, signal, (search) => search())
+  if (!plan) return compare(current, goal, signal, result, completed)
+  const owned =
+    completed ?? (await withGoalSolver(current, signal, (search) => search()))
   signal.throwIfAborted()
   if (owned.partial) return { ...result, reason: 'partial' }
   result.baseline = Math.max(
@@ -210,20 +214,21 @@ export async function findReplacement(
     result.baseline = Math.max(result.baseline, projected.value)
   if (projected.meets) return { ...result, reason: 'planned' }
   prepared.args.numOfBuilds = 1
-  return compare(prepared, goal, signal, result)
+  return compare(prepared, goal, signal, result, plannedOwned)
 }
 
 function compare(
   prepared: GoalSearch,
   goal: OptimizationGoal,
   signal: AbortSignal,
-  comparison: ReplacementResult
+  comparison: ReplacementResult,
+  completed?: OwnedBuilds
 ) {
   const { args } = prepared
   const { minimum } = goal
   const examples: ReplacementExample[] = []
   return withGoalSolver<ReplacementResult>(prepared, signal, async (search) => {
-    const owned = await search()
+    const owned = completed ?? (await search())
     signal.throwIfAborted()
     if (owned.partial) return { ...comparison, reason: 'partial' }
     const bestOwned = owned.builds[0]

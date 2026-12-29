@@ -34,9 +34,9 @@ export function GoalReplacement({ goal }: Props) {
   useEffect(() => {
     if (linked) {
       setOpen(true)
-      button.current?.focus()
+      if (!params.has('step')) button.current?.focus()
     }
-  }, [linked])
+  }, [linked, params])
   return (
     <div>
       <Button

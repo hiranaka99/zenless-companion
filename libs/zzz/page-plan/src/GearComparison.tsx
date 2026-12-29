@@ -14,11 +14,15 @@ import {
   type SetStateAction,
   Suspense,
   useContext,
+  useEffect,
   useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import { AccountActions } from './AccountActions'
 import {
   combinedBuilds,
   type PickedBuild,
@@ -30,6 +34,9 @@ import { useGoalMetric } from './useGoalMetric'
 const Publish = createContext<Dispatch<SetStateAction<Results>> | undefined>(
   undefined
 )
+
+export const GearChoices =
+  createContext<ReturnType<typeof combinedBuilds>>(undefined)
 
 /** Only the currently visible, completed owned Searches contribute candidates. */
 export function ShareBuilds({
@@ -70,15 +77,19 @@ export function GearComparison({
     [database, goals, results]
   )
   return (
-    <Publish.Provider
-      value={!account && goals.length > 1 ? publish : undefined}
-    >
-      {comparison && (
+    <Publish.Provider value={goals.length > 1 ? publish : undefined}>
+      {!account && comparison && (
         <Suspense fallback={null}>
           <ComparisonPanel comparison={comparison} />
         </Suspense>
       )}
-      {children}
+      <GearChoices.Provider value={comparison}>
+        {account ? (
+          <AccountActions goals={goals}>{children}</AccountActions>
+        ) : (
+          children
+        )}
+      </GearChoices.Provider>
     </Publish.Provider>
   )
 }
@@ -88,6 +99,11 @@ function ComparisonPanel({
 }: {
   comparison: NonNullable<ReturnType<typeof combinedBuilds>>
 }) {
+  const [params] = useSearchParams()
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (params.get('gear') === 'shared') panel.current?.focus()
+  }, [params])
   const { t, i18n } = useTranslation([
     'page_plan',
     'charNames_gen',
@@ -103,6 +119,8 @@ function ComparisonPanel({
       : t(`wengineNames_gen:${piece.key}`)
   return (
     <section
+      ref={panel}
+      tabIndex={-1}
       aria-label={t('gearComparison.title')}
       className="my-3 space-y-2 rounded-lg border p-3 [overflow-wrap:anywhere]"
     >

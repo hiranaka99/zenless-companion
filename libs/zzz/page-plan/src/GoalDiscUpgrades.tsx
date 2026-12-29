@@ -20,13 +20,22 @@ import {
   type GoalUpgrade,
   isBetter,
 } from '@zenless-companion/zzz/solver'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDiscBuilds } from './useDiscBuilds'
 import { useGoalMetric } from './useGoalMetric'
 
-export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
+export function GoalDiscUpgrades({
+  goal,
+  projected,
+  copy,
+}: {
+  goal: OptimizationGoal
+  projected: boolean
+  copy: string | null
+}) {
   const { t } = useTranslation(['page_plan', 'upgrades'])
-  const { state, search, cancel } = useDiscBuilds(goal)
+  const { state, search, cancel } = useDiscBuilds(goal, true, projected)
   if (!state) return null
   if (state.status !== 'done') {
     const retry = ['failed', 'interrupted', 'partial', 'unavailable'].includes(
@@ -63,6 +72,7 @@ export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
     }))
     .sort(
       (a, b) =>
+        Number(b.single.disc.id === copy) - Number(a.single.disc.id === copy) ||
         Number(b.example?.upgrade.meetsGoal || b.single.meetsGoal) -
           Number(a.example?.upgrade.meetsGoal || a.single.meetsGoal) ||
         Number(!!b.example) - Number(!!a.example) ||
@@ -74,7 +84,7 @@ export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
     )
   return (
     <div className="space-y-2 text-sm">
-      <p>{t('goalDiscs.basis')}</p>
+      <p>{t(projected ? 'nextAction.plannedBasis' : 'goalDiscs.basis')}</p>
       <p>
         {t('discBuilds.scope', { tested: tested.length, total: fixed.length })}
       </p>
@@ -96,14 +106,26 @@ export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
             key={single.disc.id}
             upgrade={single}
             unit={unit}
-            details={<Copies upgrade={single} />}
+            details={
+              <Copies upgrade={single} linked={single.disc.id === copy} />
+            }
             target={<TargetMetric target={target} />}
             numbers={
               <>
                 <p className="font-semibold">{t('discBuilds.single')}</p>
-                <Outcomes upgrade={single} unit={unit} goal={goal} />
+                <Outcomes
+                  upgrade={single}
+                  unit={unit}
+                  goal={goal}
+                  projected={projected}
+                />
                 {example ? (
-                  <Companions example={example} goal={goal} unit={unit} />
+                  <Companions
+                    example={example}
+                    goal={goal}
+                    unit={unit}
+                    projected={projected}
+                  />
                 ) : (
                   tested.includes(single.disc.id) && (
                     <p>{t('discBuilds.failed')}</p>
@@ -120,10 +142,12 @@ export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
 
 function Companions({
   example: { build, upgrade },
+  projected,
   goal,
   unit,
 }: {
   example: DiscBuild
+  projected: boolean
   goal: OptimizationGoal
   unit: Unit
 }) {
@@ -172,16 +196,31 @@ function Companions({
           </p>
         )
       })}
-      <Outcomes upgrade={upgrade} unit={unit} goal={goal} />
+      <Outcomes
+        upgrade={upgrade}
+        unit={unit}
+        goal={goal}
+        projected={projected}
+      />
     </section>
   )
 }
 
-function Copies({ upgrade: { disc, equipped } }: { upgrade: GoalUpgrade }) {
+function Copies({
+  upgrade: { disc, equipped },
+  linked,
+}: {
+  upgrade: GoalUpgrade
+  linked: boolean
+}) {
   const { t } = useTranslation(['page_plan', 'discNames_gen'])
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (linked) ref.current?.focus()
+  }, [linked])
   return (
     <>
-      <p>
+      <p ref={ref} tabIndex={linked ? -1 : undefined}>
         {t(disc.location ? 'goalDiscs.copy' : 'goalDiscs.free', {
           id: disc.id,
         })}
@@ -201,10 +240,12 @@ function Copies({ upgrade: { disc, equipped } }: { upgrade: GoalUpgrade }) {
 
 function Outcomes({
   upgrade,
+  projected,
   unit,
   goal,
 }: {
   upgrade: GoalUpgrade
+  projected: boolean
   unit: Unit
   goal: OptimizationGoal
 }) {
@@ -238,7 +279,7 @@ function Outcomes({
           )}
           {!blocked && (
             <p>
-              {t('discBuilds.change')}{' '}
+              {t(projected ? 'nextAction.plannedChange' : 'discBuilds.change')}{' '}
               <Gain value={upgrade.average} current={current} unit={unit} />
             </p>
           )}

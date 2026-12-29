@@ -1,0 +1,287 @@
+import type { OptimizationGoal } from '@zenless-companion/zzz/db'
+import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
+import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
+import { useContext, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { ActionContext, useDiscPriority } from './AccountActions'
+import { usePlanProjection } from './GoalProjection'
+import { planSteps } from './planSteps'
+import { useDiscBuilds } from './useDiscBuilds'
+import { useGoalMetric } from './useGoalMetric'
+import { useReplacement } from './useReplacement'
+
+export function NextAction({
+  goal,
+  equipped,
+}: {
+  goal: OptimizationGoal
+  equipped: number
+}) {
+  const { t } = useTranslation('page_plan')
+  const { views, stock } = useContext(ActionContext)!.plans
+  const view = views.find(({ plan }) => plan.agent === goal.agent)
+  const { result, swapOnly, scoreStep } = usePlanProjection(goal, view)
+  const step = useMemo(() => {
+    if (!view || !scoreStep) return
+    const steps = planSteps(view, !!stock)
+    if (steps.length < 2) return steps[0]
+    // Keep Plan's allocation. Among useful steps prefer those already
+    // paid for, then the one that closes more of this goal's gap.
+    const ranked = steps
+      .flatMap((step) => {
+        if (step.needsLevel) return []
+        const score = scoreStep(step.key)
+        return score && !score.violations.length && score.value > equipped
+          ? [{ step, gap: score.gap }]
+          : []
+      })
+      .sort(
+        (a, b) =>
+          Number(b.step.status === 'ready') -
+            Number(a.step.status === 'ready') || a.gap - b.gap
+      )
+    // A combination may need its first prerequisite before it has an effect.
+    return ranked[0]?.step ?? steps[0]
+  }, [view, stock, scoreStep, equipped])
+  const planned =
+    !!result &&
+    (!!step || (!!view?.plan.wengine && view.wengine?.location !== goal.agent))
+  if (swapOnly?.meets || (result?.meets && !step))
+    return (
+      <Link className={linkStyle} to={`/plan?goal=${goal.agent}&step=wengine`}>
+        {t('nextAction.gear')}
+      </Link>
+    )
+  if (!result?.meets || !step)
+    return (
+      <DiscAction
+        goal={goal}
+        planned={planned}
+        step={step}
+        improves={
+          !!result && !result.violations.length && result.value > equipped
+        }
+      />
+    )
+  return (
+    <div>
+      <Link
+        className={linkStyle}
+        to={`/plan?goal=${goal.agent}&step=${step.key}`}
+      >
+        {t(`nextAction.${step.status}`, { step: t(`goals.${step.key}`) })}
+      </Link>
+      <p>{t('projection.meets')}</p>
+    </div>
+  )
+}
+
+type DiscResult = NonNullable<
+  NonNullable<ReturnType<typeof useDiscBuilds>['state']>['result']
+>
+
+function bestRoll(result: DiscResult) {
+  const chance = (u: GoalUpgrade) =>
+    u.kind === 'exact' ? 1 : u.kind === 'rolled' ? u.goalChance : 0
+  return [
+    ...result.fixed.map((upgrade) => ({ upgrade, changes: false })),
+    ...result.companions.map(({ upgrade }) => ({ upgrade, changes: true })),
+  ]
+    .filter(({ upgrade }) => upgrade.meetsGoal)
+    .sort((a, b) => chance(b.upgrade) - chance(a.upgrade))[0]
+}
+
+type Step = ReturnType<typeof planSteps>[number]
+const linkStyle =
+  'inline-flex max-w-full items-center min-h-11 font-semibold text-primary underline md:min-h-7'
+
+function DiscAction({
+  goal,
+  planned,
+  step,
+  improves,
+}: {
+  goal: OptimizationGoal
+  planned: boolean
+  step?: Step
+  improves: boolean
+}) {
+  const { t, i18n } = useTranslation([
+    'page_plan',
+    'discNames_gen',
+    'charNames_gen',
+  ])
+  const current = useDiscBuilds(goal)
+  const projected = useDiscBuilds(goal, planned, true)
+  const now = current.state?.result && bestRoll(current.state.result)
+  const pick =
+    now ?? (projected.state?.result && bestRoll(projected.state.result))
+  const plannedBuild = projected.state?.result?.plannedOwned?.builds[0]
+  const meetsWithSwap = plannedBuild && plannedBuild.value >= goal.minimum
+  const previous = useDiscPriority(
+    goal,
+    meetsWithSwap ? undefined : pick?.upgrade.disc.id
+  )
+  if (!current.state?.result) return <Checking job={current} />
+  if (planned && !projected.state?.result) return <Checking job={projected} />
+  const ready = !now && improves && step?.status === 'ready' ? step : undefined
+  if (!pick || meetsWithSwap)
+    return <ReplacementAction goal={goal} step={step} ready={ready} />
+  const { upgrade, changes } = pick
+  const { disc } = upgrade
+  const link = `/plan?goal=${goal.agent}&gear=disc&copy=${encodeURIComponent(disc.id)}${now ? '' : '&planned=1'}`
+  if (previous)
+    return (
+      <Link className={linkStyle} to={link}>
+        {t('nextAction.reserved', {
+          agent: t(`charNames_gen:${previous.agent}`),
+          id: disc.id,
+        })}
+      </Link>
+    )
+  const percent = getNumberFormat(i18n.language, {
+    style: 'percent',
+    maximumSignificantDigits: 3,
+  }).format
+  const discLabel = t('nextAction.level', {
+    slot: disc.slotKey,
+    set: t(`discNames_gen:${disc.setKey}`),
+    id: disc.id,
+  })
+  const odds =
+    upgrade.kind === 'rolled' &&
+    (upgrade.goalChance > 0.999 && upgrade.goalChance < 1
+      ? `>${percent(0.999)}`
+      : percent(upgrade.goalChance))
+  return (
+    <div>
+      <Link
+        className={linkStyle}
+        to={ready ? `${link}&step=${ready.key}` : link}
+      >
+        {ready
+          ? t('nextAction.ready', { step: t(`goals.${ready.key}`) })
+          : discLabel}
+      </Link>
+      <p>
+        {ready && `${discLabel} · `}
+        {t(now ? 'nextAction.current' : 'nextAction.planned')} ·{' '}
+        {odds
+          ? t('nextAction.odds', { chance: odds })
+          : t(
+              upgrade.kind === 'unknown'
+                ? 'nextAction.unknownOdds'
+                : 'nextAction.exact'
+            )}{' '}
+        {changes && t('nextAction.changes')}
+      </p>
+    </div>
+  )
+}
+
+function Checking({
+  job,
+}: {
+  job: ReturnType<typeof useDiscBuilds> | ReturnType<typeof useReplacement>
+}) {
+  const { t } = useTranslation('page_plan')
+  const status = job.state?.status
+  if (!status || status === 'done') return null
+  const retry = ['interrupted', 'partial', 'failed', 'unavailable'].includes(
+    status
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm">
+      <span role="status">
+        {t(
+          status === 'pending' || status === 'running'
+            ? 'nextAction.working'
+            : `ownedGear.${status}`
+        )}
+      </span>
+      <Button
+        className="max-md:h-11"
+        variant="outline"
+        onClick={retry ? job.search : job.cancel}
+      >
+        {t(retry ? 'discBuilds.retry' : 'discBuilds.cancel')}
+      </Button>
+    </div>
+  )
+}
+
+function ReplacementAction({
+  goal,
+  step,
+  ready,
+}: {
+  goal: OptimizationGoal
+  step?: Step
+  ready?: Step
+}) {
+  const { t } = useTranslation(['page_plan', 'discNames_gen'])
+  const { amount } = useGoalMetric(goal.team)
+  const job = useReplacement(goal)
+  const result = job.state?.result
+  if (!result) return <Checking job={job} />
+  const { reason, examples, projected } = result
+  const example = examples[0]
+  const to = `/plan?goal=${goal.agent}&gear=replacement`
+  if (reason === 'planned')
+    return (
+      <div>
+        <Link className={linkStyle} to={to + (step ? `&step=${step.key}` : '')}>
+          {step
+            ? t(`nextAction.${step.status}`, { step: t(`goals.${step.key}`) })
+            : t('nextAction.gear')}
+        </Link>
+        <p>
+          {t('replacement.planned')}{' '}
+          {result.plannedBuild && t('nextAction.swaps')}
+        </p>
+      </div>
+    )
+  if (!example || example.gap) {
+    const beyond = !!example || reason === 'none'
+    return (
+      <div>
+        <Link className={linkStyle} to={to}>
+          {t(beyond ? 'nextAction.beyond' : 'nextAction.review')}
+        </Link>
+        <p>
+          {example
+            ? t('nextAction.short', { gap: amount(example.gap) })
+            : t(`replacement.${reason}`)}
+        </p>
+      </div>
+    )
+  }
+  const { disc } = example
+  if (ready)
+    return (
+      <div>
+        <Link className={linkStyle} to={`${to}&step=${ready.key}`}>
+          {t('nextAction.ready', { step: t(`goals.${ready.key}`) })}
+        </Link>
+        <p>{t('nextAction.first', { value: amount(result.baseline) })}</p>
+      </div>
+    )
+  return (
+    <div>
+      <Link className={linkStyle} to={to}>
+        {t('nextAction.farm', {
+          set: t(`discNames_gen:${disc.setKey}`),
+          slot: disc.slotKey,
+          stat: shortStat(disc.mainStatKey),
+        })}
+      </Link>
+      <p>
+        {projected && `${t('nextAction.planned')} · `}
+        {t('nextAction.example', { value: amount(example.value) })}
+      </p>
+    </div>
+  )
+}

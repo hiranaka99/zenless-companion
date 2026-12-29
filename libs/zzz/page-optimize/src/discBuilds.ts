@@ -2,6 +2,7 @@ import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import type {
   ICachedDisc,
+  ICachedWengine,
   OptimizationGoal,
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
@@ -17,7 +18,12 @@ import {
   type SolvedBuild,
   type UpgradeSetup,
 } from '@zenless-companion/zzz/solver'
-import { prepareGoalSearch, withGoalSolver } from './ownedBuilds'
+import {
+  type GoalSearch,
+  type OwnedBuilds,
+  prepareGoalSearch,
+  withGoalSolver,
+} from './ownedBuilds'
 
 export type DiscBuild = { build: SolvedBuild; upgrade: GoalUpgrade }
 
@@ -42,9 +48,11 @@ function shortlist(fixed: GoalUpgrade[], equipped: UpgradeSetup['equipped']) {
 export async function findDiscBuilds(
   db: ZzzDatabase,
   goal: OptimizationGoal,
-  signal: AbortSignal
+  signal: AbortSignal,
+  projection?: { prepared: GoalSearch; engine?: ICachedWengine }
 ) {
-  const prepared = await prepareGoalSearch(db, goal, signal)
+  const prepared =
+    projection?.prepared ?? (await prepareGoalSearch(db, goal, signal))
   if (!prepared) return
   const { agent, filters } = goal
   const { target, keepsGear, args, value } = prepared
@@ -56,7 +64,7 @@ export async function findDiscBuilds(
     equipped: objKeyMap(allDiscSlotKeys, (slot) =>
       db.discs.get(character.equippedDiscs[slot])
     ),
-    wengine: db.wengines.get(character.equippedWengine),
+    wengine: projection?.engine ?? db.wengines.get(character.equippedWengine),
   }
   const discs = getUpgradeDiscs(
     agent,
@@ -75,7 +83,14 @@ export async function findDiscBuilds(
     fixed.filter(({ disc }) => eligible.has(disc.id)),
     setup.equipped
   )
+  // An existing combination at planned levels can remove the need for
+  // any rolls. Use this same worker and baseline for the replacement check.
+  let plannedOwned: OwnedBuilds | undefined
   const partial = await withGoalSolver(prepared, signal, async (search) => {
+    if (projection) {
+      plannedOwned = await search()
+      if (plannedOwned.partial) return true
+    }
     for (const { disc } of candidates) {
       signal.throwIfAborted()
       const slot = disc.slotKey
@@ -113,5 +128,5 @@ export async function findDiscBuilds(
     }
     return false
   })
-  return { target, fixed, companions, tested, partial }
+  return { target, fixed, companions, tested, partial, plannedOwned }
 }

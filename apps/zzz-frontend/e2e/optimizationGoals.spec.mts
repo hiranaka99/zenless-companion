@@ -29,7 +29,7 @@ test('A phone shows the hit, equipped progress and gap on Plan and Account', asy
     await expect(goal.getByText('Minimum 1,234,567 DMG')).toBeVisible()
     await expect(goal.getByText(/DMG to go/)).toBeVisible()
     // A small positive score should still show progress.
-    const progress = goal.getByText(/^[\d.]+%$/)
+    const progress = goal.getByText(/^[\d.]+%$/).filter({ visible: true })
     await expect(progress).toBeVisible()
     expect(await progress.textContent()).not.toBe('0%')
     expect(
@@ -41,7 +41,16 @@ test('A phone shows the hit, equipped progress and gap on Plan and Account', asy
   await expectProgress()
   await page.goto(`${site.url}#/`)
   await goal.getByRole('link', { name: 'Open Anby’s goal' }).waitFor()
+  const action = goal.getByRole('link', { name: /Beyond tested potential/ })
+  await expect(action).toBeVisible()
   await expectProgress()
+  await action.focus()
+  await page.keyboard.press('Enter')
+  const details = goal.getByRole('button', { name: 'Hide replacement discs' })
+  await expect(details).toBeFocused()
+  await expect(details).toBeInViewport()
+  await expectProgress()
+  await page.goBack()
   await goal.getByRole('link', { name: 'Open Anby’s goal' }).click()
   await expect(goal).toBeFocused()
   await expect(

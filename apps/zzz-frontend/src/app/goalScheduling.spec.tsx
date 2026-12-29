@@ -118,8 +118,17 @@ it('updates equipped progress immediately and refreshes once after a Live Import
     )
   })
   expect(screen.getByText(/Best owned/)).toBeTruthy()
+  // A gap starts a separate replacement check. The owned result stays
+  // visible and an incomplete disc trial cannot justify farming.
   await advance(1000)
-  expect(replies).toHaveLength(2)
+  expect(replies).toHaveLength(3)
+  await act(async () => replies[2](ids, 1))
+  expect(screen.getByText(/Partial Search/)).toBeTruthy()
+  expect(screen.getByText(/Best owned/)).toBeTruthy()
+  expect(screen.queryByText(/Farm discs/)).toBeNull()
+  expect(screen.getByRole('button', { name: 'Retry disc check' })).toBeTruthy()
+  await advance(1000)
+  expect(replies).toHaveLength(3)
   expect(screen.getByRole('button', { name: 'Refresh advice' })).toBeTruthy()
 })
 

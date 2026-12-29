@@ -15,11 +15,12 @@ import {
 } from '@zenless-companion/zzz/page-optimize/goal-search'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
-import { useEffect, useRef } from 'react'
+import { Suspense, useContext, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ShareBuilds } from './GearComparison'
+import { GearChoices, ShareBuilds } from './GearComparison'
 import { useGoalTarget } from './GoalProgress'
+import { NextAction } from './NextAction'
 import { useGoalMetric } from './useGoalMetric'
 import { useOwnedBuilds } from './useOwnedBuilds'
 
@@ -52,21 +53,30 @@ function OwnedSearch({ goal, account }: Props) {
   const needed =
     equipped !== undefined && Number.isFinite(equipped) && equipped < minimum
   const { state, search, cancel, isCurrent } = useOwnedBuilds(goal, needed)
+  const comparison = useContext(GearChoices)
   if (!state) return null
   const build = state.result?.builds[0]
   const gap = state.result?.gap
   const ready = gap === 0
+  const list = comparison?.lists.find(({ agent: key }) => key === agent)
+  const pick = comparison?.selection?.find((p) => p.goal === goal)
+  // Never send the player to the individual best when the compatible
+  // combination needs a different copy or a teammate's gear change.
+  const shared =
+    account &&
+    !!list &&
+    (pick
+      ? pick.plan !== list.options[0]?.plan || pick.value !== pick.best
+      : comparison?.lists[0] !== list || !!comparison?.partial)
   const running =
     state.status === 'running' ||
     state.status === 'queued' ||
     state.status === 'paused'
   return (
     <div className="space-y-2">
-      {!account &&
-        state.status === 'done' &&
-        state.result.builds.length > 0 && (
-          <ShareBuilds goal={goal} builds={state.result.builds} />
-        )}
+      {state.status === 'done' && state.result.builds.length > 0 && (
+        <ShareBuilds goal={goal} builds={state.result.builds} />
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <div
           role="status"
@@ -77,7 +87,19 @@ function OwnedSearch({ goal, account }: Props) {
               <strong className="text-heading">
                 {t('ownedGear.best', { value: format(build.value) })}
               </strong>
-              {ready ? (
+              {shared ? (
+                <Link
+                  className="py-3 font-semibold text-primary underline md:py-1"
+                  to={`/plan?goal=${agent}&gear=shared`}
+                >
+                  {t(
+                    pick && pick.value >= minimum
+                      ? 'nextAction.together'
+                      : 'nextAction.shared',
+                    { agent: t(`charNames_gen:${agent}`) }
+                  )}
+                </Link>
+              ) : ready ? (
                 account ? (
                   <Link
                     className="py-3 font-semibold text-primary underline md:py-1"
@@ -95,7 +117,8 @@ function OwnedSearch({ goal, account }: Props) {
               )}
             </>
           )}
-          {state.status === 'done' &&
+          {!account &&
+            state.status === 'done' &&
             !build &&
             (state.result.limits ? (
               <BlockingLimits limits={state.result.limits} />
@@ -120,6 +143,18 @@ function OwnedSearch({ goal, account }: Props) {
           )}
         </Button>
       </div>
+      {shared && (
+        <p>
+          {pick
+            ? t('gearComparison.score', { value: format(pick.value) })
+            : t('nextAction.conflict')}
+        </p>
+      )}
+      {account && !shared && !ready && state.status === 'done' && (
+        <Suspense fallback={null}>
+          <NextAction goal={goal} equipped={equipped!} />
+        </Suspense>
+      )}
       {!account && build && (
         <BuildReview goal={goal} build={build} isCurrent={isCurrent} />
       )}

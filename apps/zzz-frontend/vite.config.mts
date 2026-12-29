@@ -10,6 +10,7 @@ import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { zzzSearch } from '../../tools/zzzSearch.mjs'
 import { gameImages } from './gameImages.mjs'
+import { ocrWorker } from './ocrWorker.mjs'
 import pkg from './package.json' with { type: 'json' }
 
 // Use the generated specialty data at build time. Group the stat maps too,
@@ -98,6 +99,7 @@ export default defineConfig(({ mode }) => ({
       // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
       targets: [
+        ocrWorker,
         {
           // Tesseract selects the LSTM build matching the browser's SIMD support.
           src: normalizePath(

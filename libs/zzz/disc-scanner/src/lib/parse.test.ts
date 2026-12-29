@@ -47,7 +47,7 @@ describe('known set names', () => {
   // If a new set fails this, its name is too close to another one for a scan
   // with two wrong characters to tell them apart.
   it('leaves room for two errors between every two names', () => {
-    expect(maxSetNameErrors).toBeGreaterThanOrEqual(2)
+    expect(maxSetNameErrors()).toBeGreaterThanOrEqual(2)
     const names = allDiscSetKeys.map((key) =>
       discNames[key].replace(/\W/g, '').toLowerCase()
     )
@@ -56,7 +56,7 @@ describe('known set names', () => {
         expect(
           levenshteinDistance(name, other),
           `${name} and ${other}`
-        ).toBeGreaterThan(2 * maxSetNameErrors)
+        ).toBeGreaterThan(2 * maxSetNameErrors())
     })
   })
 })

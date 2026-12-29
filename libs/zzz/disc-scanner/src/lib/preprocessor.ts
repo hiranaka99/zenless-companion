@@ -9,7 +9,7 @@ export class Preprocessor {
   private pending = new Map<
     number,
     {
-      onInput: (png: ArrayBuffer) => void
+      onInput: (bmp: ArrayBuffer) => void
       resolve: (result?: Prepared) => void
     }
   >()
@@ -44,7 +44,7 @@ export class Preprocessor {
   private dispatch(
     source: ScanSource,
     debug: boolean,
-    onInput: (png: ArrayBuffer) => void
+    onInput: (bmp: ArrayBuffer) => void
   ) {
     const worker = (this.worker ??= this.start())
     const id = this.nextId++
@@ -60,7 +60,7 @@ export class Preprocessor {
     source: ScanSource,
     debug: boolean,
     signal: AbortSignal,
-    onInput: (png: ArrayBuffer) => void
+    onInput: (bmp: ArrayBuffer) => void
   ) {
     clearTimeout(this.timer)
     try {

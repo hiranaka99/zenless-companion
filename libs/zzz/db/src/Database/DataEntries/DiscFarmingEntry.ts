@@ -6,6 +6,15 @@ import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
+import { type DiscRule, discRules, sameRule } from './discRules'
+
+export {
+  type DiscRule,
+  maxStartingLines,
+  ruleIssue,
+  sameRule,
+} from './discRules'
+
 const strictnessSchema = z.union([
   z.enum(['generous', 'balanced', 'strict']),
   z.object({
@@ -16,7 +25,11 @@ const strictnessSchema = z.union([
 ])
 export type LockStrictness = z.infer<typeof strictnessSchema>
 
-type DiscFarming = { manual: CharacterKey[]; strictness: LockStrictness }
+type DiscFarming = {
+  manual: CharacterKey[]
+  rules: DiscRule[]
+  strictness: LockStrictness
+}
 
 export function readLockStrictness(value: unknown) {
   return strictnessSchema.safeParse(value).data
@@ -28,28 +41,41 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     super(
       database,
       'discFarming',
-      () => ({ manual: [], strictness: 'balanced' }),
+      () => ({ manual: [], rules: [], strictness: 'balanced' }),
       initial
     )
   }
   override validate(
     value: unknown,
-    fallback: LockStrictness = 'balanced'
+    fallback?: DiscFarming
   ): DiscFarming | undefined {
     if (!value || typeof value !== 'object' || !('manual' in value)) return
     const { manual } = value
     if (!Array.isArray(manual) || !manual.every(isCharacterKey)) return
     const strictness =
       'strictness' in value ? readLockStrictness(value.strictness) : undefined
-    return { manual: [...new Set(manual)], strictness: strictness ?? fallback }
+    const rules =
+      'rules' in value ? discRules.safeParse(value.rules).data : undefined
+    return {
+      manual: [...new Set(manual)],
+      rules: rules ?? fallback?.rules ?? [],
+      strictness: strictness ?? fallback?.strictness ?? 'balanced',
+    }
   }
   receive(value: unknown, keepNotInImport: boolean) {
-    const received = this.validate(value, this.data.strictness)
+    const received = this.validate(value, this.data)
     if (!received) return false
     return this.replace(
       keepNotInImport
         ? {
             ...this.data,
+            rules: [
+              ...this.data.rules,
+              ...received.rules.filter(
+                (rule) =>
+                  !this.data.rules.some((local) => sameRule(local, rule))
+              ),
+            ],
             manual: [...new Set([...this.data.manual, ...received.manual])],
           }
         : received

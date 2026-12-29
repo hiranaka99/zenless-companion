@@ -38,6 +38,7 @@ export function plannedInputs(
     character[key] = Math.max(character[key], plan[key])
   if (plan.promotion > character.promotion) character.promotion = plan.promotion
   const next = { ...geared, character }
+  let projectedWengine: PlanView['wengine']
   if (plan.wengine && wengine) {
     const copy = {
       ...wengine,
@@ -60,13 +61,18 @@ export function plannedInputs(
       if (!wengines.length) return { issue: 'excluded' } as const
     }
     next.wengine = copy
+    projectedWengine = copy
   }
   // Isolate the effect of swapping in this exact copy at today's levels.
   const swap =
     wengine && wengine.location !== goal.agent && materials.length
       ? squadInputs([{ ...geared, wengine }, ...teammates], squad)
       : undefined
-  return { inputs: squadInputs([next, ...teammates], squad), swap }
+  return {
+    inputs: squadInputs([next, ...teammates], squad),
+    swap,
+    projectedWengine,
+  }
 }
 
 export function projectPlan(goal: OptimizationGoal, inputs: CalculatorInputs) {

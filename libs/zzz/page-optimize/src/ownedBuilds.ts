@@ -39,7 +39,9 @@ export async function prepareGoalSearch(
   db: ZzzDatabase,
   { agent, team, filters }: OptimizationGoal,
   signal: AbortSignal,
-  setup = readAgentSetup(db, getMainCharacterKey(team), team)
+  setup = readAgentSetup(db, getMainCharacterKey(team), team),
+  // A plan can raise a copy into (or out of) the saved level range.
+  inventory = db.wengines.values
 ) {
   signal.throwIfAborted()
   const owner = getMainCharacterKey(team)
@@ -59,7 +61,7 @@ export async function prepareGoalSearch(
     keepsGear,
     filters,
     db.discs.values,
-    db.wengines.values
+    inventory
   )
   await loadCalculatorSheets(setup)
   signal.throwIfAborted()

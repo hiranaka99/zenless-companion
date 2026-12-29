@@ -21,6 +21,7 @@ import { GoalEditor } from './GoalEditor'
 import { GoalHistory } from './GoalHistory'
 import { GoalFight, GoalProgress } from './GoalProgress'
 import { GoalProjection } from './GoalProjection'
+import { GoalReplacement } from './GoalReplacement'
 import { OwnedGear } from './OwnedGear'
 
 registerEnglish({ page_plan, page_optimize })
@@ -122,6 +123,7 @@ function GoalRow({
             </Suspense>
           )}
           {!account && <GoalDiscCheck goal={goal} />}
+          {!account && <GoalReplacement goal={goal} />}
         </GoalFight>
       </Suspense>
       {!account && (

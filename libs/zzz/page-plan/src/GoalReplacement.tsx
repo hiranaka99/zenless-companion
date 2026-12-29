@@ -7,13 +7,13 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
+  useDiscLocations,
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { DiscComparison, substatName } from './DiscComparison'
-import { useDiscLocations } from './discLocations'
 import { analysisAction } from './goalAnalysis'
 import type { ReplacementExample } from './replacement'
 import { useGoalMetric } from './useGoalMetric'

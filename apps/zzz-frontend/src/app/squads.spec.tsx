@@ -195,9 +195,11 @@ it('creates a squad and shows what its Agents lack', async () => {
   open()
   screen.getByText('No squads yet')
   fireEvent.click(button('New squad'))
+  const loading = screen.getByRole('status', { name: 'Loading squad editor…' })
   const dialog = within(
     await screen.findByRole('dialog', { name: 'New squad' })
   )
+  expect(loading.isConnected).toBe(false)
   enter(dialog.getByLabelText('Name'), 'Bosses')
   enter(dialog.getByRole('searchbox', { name: 'Find an Agent' }), 'mi')
   fireEvent.click(dialog.getByRole('button', { name: 'Miyabi' }))

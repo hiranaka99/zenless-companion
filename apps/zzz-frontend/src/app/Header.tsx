@@ -121,7 +121,20 @@ function HeaderContent() {
           <MenuIcon />
         </Button>
         {open !== undefined && (
-          <Suspense fallback={null}>
+          <Suspense
+            fallback={
+              <div
+                role="status"
+                aria-label={t('header:loadingMenu')}
+                className="fixed inset-y-0 right-0 z-50 flex w-72 max-w-full flex-col gap-2 border-l bg-background p-4 shadow-lg"
+              >
+                <Skeleton className="mb-4 h-6 w-24" />
+                {entries.map(({ name }) => (
+                  <Skeleton key={name} className="h-10 w-full" />
+                ))}
+              </div>
+            }
+          >
             <MobileMenu
               open={open}
               onOpenChange={setOpen}

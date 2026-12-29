@@ -1,3 +1,4 @@
+export { queueGoalWork } from './goalQueue'
 export { GearArt, useBuildPieces } from './Optimize/BuildGear'
 export { EquipBuild } from './Optimize/EquipBuild'
 export { EquipSession, UndoEquip } from './Optimize/EquipSession'

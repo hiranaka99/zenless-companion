@@ -22,6 +22,7 @@ import {
 
 export type OwnedBuilds = {
   builds: SolvedBuild[]
+  partial?: true
   limits?: LimitCheck[]
   /** No gap can be measured without a legal build. */
   gap?: number
@@ -97,8 +98,13 @@ export async function findOwnedBuilds(
       numWorkers: 1,
       numOfBuilds: filters.maxBuildsToShow,
     }
-    const found = await solver.findBuilds(args, () => {})
+    let remaining = 0
+    const found = await solver.findBuilds(args, (progress) => {
+      remaining = progress.remaining
+    })
     signal.throwIfAborted()
+    // An early return cannot establish the best build or rule out a swap.
+    if (remaining > 0) return { builds: [], partial: true }
     if (!found.length && filters.statFilters.some((limit) => !limit.disabled)) {
       const limits = await solver.checkLimits(args)
       signal.throwIfAborted()

@@ -54,7 +54,6 @@ function OwnedSearch({ goal, account }: Props) {
   ])
   const { team, agent, minimum } = goal
   const calc = useZzzCalcContext()!
-  const { state, search, cancel, isCurrent } = useOwnedBuilds(goal)
   const target = useMemo(() => {
     const owner = getMainCharacterKey(team)
     const { hits, settings } = getTeamTarget(team)
@@ -66,16 +65,15 @@ function OwnedSearch({ goal, account }: Props) {
       presetRows(owner, calc)
     )
   }, [calc, team])
-  if (!target?.hits.every((hit) => hit.available)) return null
-  const equipped = targetValue(calc, target.agent, target)
-  if (
-    equipped === undefined ||
-    !Number.isFinite(equipped) ||
-    equipped >= minimum
-  )
-    return null
-  const build = state?.result?.builds[0]
-  const gap = state?.result?.gap
+  const equipped = target?.hits.every((hit) => hit.available)
+    ? targetValue(calc, target.agent, target)
+    : undefined
+  const needed =
+    equipped !== undefined && Number.isFinite(equipped) && equipped < minimum
+  const { state, search, cancel, isCurrent } = useOwnedBuilds(goal, needed)
+  if (!target || !state) return null
+  const build = state.result?.builds[0]
+  const gap = state.result?.gap
   const ready = gap === 0
   const unit = targetUnit(target)
   const metric =
@@ -94,7 +92,10 @@ function OwnedSearch({ goal, account }: Props) {
     }).format(value)
     return [number, metric].filter(Boolean).join(' ')
   }
-  const running = state?.status === 'running'
+  const running =
+    state.status === 'running' ||
+    state.status === 'queued' ||
+    state.status === 'paused'
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -125,30 +126,30 @@ function OwnedSearch({ goal, account }: Props) {
               )}
             </>
           )}
-          {state?.status === 'done' &&
+          {state.status === 'done' &&
             !build &&
             (state.result?.limits ? (
               <BlockingLimits limits={state.result.limits} />
             ) : (
               t('ownedGear.none')
             ))}
-          {state && state.status !== 'done' && t(`ownedGear.${state.status}`)}
+          {state.status !== 'done' && t(`ownedGear.${state.status}`)}
         </div>
-        {!state?.result && (
-          <Button
-            variant="outline"
-            className="max-md:h-11"
-            onClick={running ? cancel : search}
-          >
-            {t(
-              running
-                ? 'ownedGear.cancel'
-                : state
-                  ? 'ownedGear.retry'
-                  : 'ownedGear.search'
-            )}
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          className="max-md:h-11"
+          onClick={running ? cancel : search}
+        >
+          {t(
+            running
+              ? 'ownedGear.cancel'
+              : state.status === 'done'
+                ? 'ownedGear.refresh'
+                : state.status === 'pending' || state.status === 'stale'
+                  ? 'ownedGear.search'
+                  : 'ownedGear.retry'
+          )}
+        </Button>
       </div>
       {!account && build && (
         <BuildReview goal={goal} build={build} isCurrent={isCurrent} />

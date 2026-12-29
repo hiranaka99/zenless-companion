@@ -54,6 +54,25 @@
     "borrow": "Allow equipped discs",
     "own": "Exclude other Agents’ discs"
   },
+  "goalActions": {
+    "archive": "Archive goal",
+    "archived": "Archived goals",
+    "savedGoal": "Archived goal for {{agent}}",
+    "restore": "Restore goal",
+    "conflict": "Restore {{agent}}’s archived goal?",
+    "swap": "Archive current and restore",
+    "explainSwap": "Only one goal can be active for this Agent. The restored goal will take the current goal’s place in the list.",
+    "current": "Move to archive",
+    "incoming": "Start tracking again",
+    "cancel": "Cancel",
+    "removeArchived": "Remove archived goal",
+    "deleteTitle": "Delete this goal for {{agent}}?",
+    "deleteDescription": "This permanently removes the goal and its history. Your upgrade plan, gear and saved builds stay unchanged.",
+    "delete": "Delete goal",
+    "up": "Move {{agent}}’s goal up",
+    "down": "Move {{agent}}’s goal down",
+    "position": "{{agent}}’s goal is {{position}} of {{count}}"
+  },
   "goalHistory": {
     "title": "Equipped history",
     "retention": "Latest {{count}} changes, newest first. Only equipped values are recorded.",

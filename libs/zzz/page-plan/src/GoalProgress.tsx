@@ -27,6 +27,7 @@ import {
   agentTag,
   CharCalcProvider,
   getTagLabel,
+  HitStunned,
   OptTargetLabel,
   presetRows,
   resolveOptTarget,
@@ -69,12 +70,7 @@ export function GoalFight({
   if (missing && !onSelect)
     return (
       <>
-        {team.frames.length > 1 && <strong>{hit.description}</strong>}
-        {team.frames.map((frame, i) => (
-          <div key={i}>
-            <TargetHitLabel hit={frame} inline />
-          </div>
-        ))}
+        <SavedTargetLabel team={team} />
         <NeedsReview missing={missing} team={team} minimum={minimum} />
       </>
     )
@@ -106,6 +102,29 @@ export function GoalFight({
         </CharCalcProvider>
       </TagContext.Provider>
     </CharacterContext.Provider>
+  )
+}
+
+/** The frozen selection, without requiring the roster or a running calculator. */
+export function SavedTargetLabel({ team }: { team: Team }) {
+  const { t } = useTranslation('page_optimize')
+  const { name, hits } = getTeamTarget(team)
+  if (hits.length === 1) return <TargetHitLabel hit={hits[0]} inline />
+  return (
+    <>
+      {name && <strong>{name}</strong>}
+      <ul>
+        {hits.map((hit, i) => (
+          <li key={i} className="flex flex-wrap items-center gap-1.5 text-sm">
+            <TargetHitLabel hit={hit} inline />
+            <strong>{t('hitCount', { value: hit.count })}</strong>
+            <span className="text-muted-foreground">
+              <HitStunned hit={hit} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 

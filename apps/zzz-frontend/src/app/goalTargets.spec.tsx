@@ -155,6 +155,17 @@ it('keeps the teammate’s named total, with both Stunned states, through a miss
   })
   expect(await row.findByText(equipped)).toBeTruthy()
   expect(row.queryByText('Needs review')).toBeNull()
+  click('Archive goal')
+  const archive = within(
+    screen.getByRole('region', { name: 'Archived goal for Anby' })
+  )
+  expect(archive.getByText('Ice combo')).toBeTruthy()
+  expect(archive.getByText('× 3')).toBeTruthy()
+  expect(archive.getByText('(Stunned)')).toBeTruthy()
+  expect(archive.getByText('× 1.5')).toBeTruthy()
+  expect(archive.getByText('(not Stunned)')).toBeTruthy()
+  expect(archive.getByText('Minimum 123 DMG')).toBeTruthy()
+  expect(archive.queryByText(equipped)).toBeNull()
 })
 
 it('can choose a teammate’s own target in Plan without switching the Optimize setup', async () => {
@@ -246,4 +257,9 @@ it('tracks a percentage from Plan and keeps its native minimum after editing and
   click('Save goal')
   expect(await screen.findByText('Reached')).toBeTruthy()
   expect(screen.getByText('Minimum 0.1%')).toBeTruthy()
+  click('Archive goal')
+  const archive = within(
+    screen.getByRole('region', { name: 'Archived goal for Anby' })
+  )
+  expect(archive.getByText('Minimum 0.1%')).toBeTruthy()
 })

@@ -25,10 +25,10 @@ export function goalSetup(
     enemyStunMultiplier,
     frames,
   } = team
-  const { generatedBuildListId, ...filters } =
-    database.optConfigs.validate(
-      database.optConfigs.get(own.teammates[0].optConfigId)
-    ) ?? defaultOptConfig(agent)
+  const rules = database.optConfigs.get(own.teammates[0].optConfigId)
+  const { generatedBuildListId, ...filters } = rules
+    ? database.optConfigs.deCache(rules)
+    : defaultOptConfig(agent)
   return {
     agent,
     filters,

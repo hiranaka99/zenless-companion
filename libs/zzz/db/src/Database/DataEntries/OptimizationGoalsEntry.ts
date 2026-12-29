@@ -207,6 +207,43 @@ export class OptimizationGoalsEntry extends DataEntry<
     goals[index < 0 ? goals.length : index] = goal
     return this.replace({ ...this.data, goals })
   }
+  move(agent: CharacterKey, index: number) {
+    const goals = [...this.data.goals]
+    const from = goals.findIndex((goal) => goal.agent === agent)
+    if (from < 0 || index < 0 || index >= goals.length) return false
+    goals.splice(index, 0, ...goals.splice(from, 1))
+    return this.replace({ ...this.data, goals })
+  }
+  archive(agent: CharacterKey) {
+    const { goals, archived } = this.data
+    const goal = goals.find((row) => row.agent === agent)
+    if (!goal) return false
+    return this.replace({
+      ...this.data,
+      goals: goals.filter((row) => row !== goal),
+      archived: [goal, ...archived],
+    })
+  }
+  /** Swap only the exact frozen rows reviewed by the player. */
+  restore(goal: OptimizationGoal, replace?: OptimizationGoal) {
+    const { goals, archived } = this.data
+    const current = goals.find((row) => row.agent === goal.agent)
+    if (!archived.includes(goal) || current !== replace) return false
+    const remaining = archived.filter((row) => row !== goal)
+    return this.replace({
+      ...this.data,
+      goals: current
+        ? goals.map((row) => (row === current ? goal : row))
+        : [...goals, goal],
+      archived: current ? [current, ...remaining] : remaining,
+    })
+  }
+  removeArchived(goal: OptimizationGoal) {
+    return this.replace({
+      ...this.data,
+      archived: this.data.archived.filter((row) => row !== goal),
+    })
+  }
   recordEquipped(goal: OptimizationGoal, reading: EquippedReading) {
     if (this.database.isStaging) return false
     // The exact row must still be active in this slot after React commits.

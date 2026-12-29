@@ -1,22 +1,18 @@
 import { getLevelString, statKeyTextMap } from '@zenless-companion/zzz/consts'
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
 import { useProtectedAgents, useWengine } from '@zenless-companion/zzz/db-ui'
-import { isDamageRef } from '@zenless-companion/zzz/formula/persistence'
 import {
   getTagLabel,
   loadCalculatorSheets,
-  targetUnit,
   useBuildInputs,
 } from '@zenless-companion/zzz/formula-ui'
-import {
-  getListFormat,
-  getNumberFormat,
-} from '@zenless-companion/zzz/i18n/formatters'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ProjectionContext } from './ProjectionContext'
 import { ProjectionSteps } from './ProjectionSteps'
 import { plannedInputs, projectPlan } from './planProjection'
+import { useGoalMetric } from './useGoalMetric'
 import type { PlanView } from './usePlans'
 
 export function GoalProjection({ goal }: { goal: OptimizationGoal }) {
@@ -55,24 +51,18 @@ export function usePlanProjection(goal: OptimizationGoal, view: PlanView) {
 }
 
 function ProjectionScore({
+  team,
   result,
   swapOnly,
 }: {
+  team: OptimizationGoal['team']
   result: NonNullable<ReturnType<typeof projectPlan>>
   swapOnly?: number
 }) {
   const { t, i18n } = useTranslation('page_plan')
-  const { target, value, gap, violations, meets } = result
-  const percent = targetUnit(target) === '%'
-  const format = getNumberFormat(i18n.language, {
-    maximumFractionDigits: 2,
-    style: percent ? 'percent' : 'decimal',
-  }).format
-  const display = (amount: number) =>
-    target.several || (target.ref && isDamageRef(target.ref))
-      ? t('projection.damage', { value: format(amount) })
-      : format(amount)
-  const smallest = percent ? 0.0001 : 0.01
+  const { value, gap, violations, meets } = result
+  const { amount: display, scale } = useGoalMetric(team)
+  const smallest = 0.01 / scale
   return (
     <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
       {swapOnly !== undefined && (
@@ -125,7 +115,13 @@ function Projection({
   const engine = plan.wengine && t(`wengineNames_gen:${plan.wengine.key}`)
   return (
     <>
-      {result && <ProjectionScore result={result} swapOnly={swapOnly?.value} />}
+      {result && (
+        <ProjectionScore
+          team={goal.team}
+          result={result}
+          swapOnly={swapOnly?.value}
+        />
+      )}
       {!result && !issue && <p>{t('projection.unavailable')}</p>}
       {engine && (
         <div className="text-sm">

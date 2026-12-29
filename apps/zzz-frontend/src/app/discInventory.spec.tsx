@@ -38,7 +38,13 @@ import {
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
-import { i18n, inventoryGrid, page, rowPitch } from './inventoryTestUtils'
+import {
+  i18n,
+  inventoryGrid,
+  nextFrame,
+  page,
+  rowPitch,
+} from './inventoryTestUtils'
 import { stubPhone } from './stubPhone'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -358,7 +364,7 @@ it('opens an idle duplicate picker with one click and assigns the selected agent
   expect(slot4Pickers().some((input) => input.value === 'Billy')).toBe(true)
 })
 
-it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', () => {
+it('keeps focus and adjacent controls mounted across a long scroll and updates lock and edit actions', async () => {
   const db = inventory()
   for (let i = 0; i < 96; i++) db.discs.new(db.discs.get('spare')!)
   const onEdit = vi.fn()
@@ -374,6 +380,7 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
     new DOMRect(0, -95 * pitch)
   )
   fireEvent.scroll(window)
+  await nextFrame()
   expect(card(100)).toBeTruthy()
   expect(card(4)).toBeNull()
   expect(card(1)).toBeTruthy()

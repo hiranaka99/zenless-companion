@@ -12,8 +12,11 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
+import { GoalDiscCheck } from './GoalDiscCheck'
 import GoalEditor from './GoalEditor'
 import { GoalAssumptions, GoalFight, GoalProgress } from './GoalProgress'
+import { GoalProjection } from './GoalProjection'
+import { OwnedGear } from './OwnedGear'
 
 registerEnglish({ page_plan, page_optimize })
 
@@ -77,6 +80,13 @@ function GoalRow({
       <Suspense fallback={<Skeleton className="h-14" />}>
         <GoalFight setup={goal}>
           <GoalProgress team={goal.team} minimum={goal.minimum} />
+          <OwnedGear goal={goal} account={account} />
+          {!account && (
+            <Suspense fallback={<Skeleton className="h-8" />}>
+              <GoalProjection goal={goal} />
+            </Suspense>
+          )}
+          {!account && <GoalDiscCheck goal={goal} />}
         </GoalFight>
       </Suspense>
       {!account && (

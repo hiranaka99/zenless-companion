@@ -86,53 +86,60 @@ export function scoreRolls(
   score: (disc: FinishedDisc) => number,
   current: number
 ): RollResult {
-  const known: Substat[] = []
-  for (const { key, upgrades } of disc.substats)
-    if (key && upgrades) known.push({ key, upgrades })
-  const finish = (substats: Substat[]) =>
-    score({ ...disc, level: discMaxLevel[disc.rarity], substats })
-  if (!rolls) return { kind: 'exact', value: finish(known) }
-
   let worst = Number.POSITIVE_INFINITY
   let best = Number.NEGATIVE_INFINITY
   let chance = 0
   let average = 0
   let canFail = false
-  function add(substats: Substat[], left: number) {
-    forEachSpread(substats, left, (raised, probability) => {
-      const value = finish(raised)
-      worst = Math.min(worst, value)
-      best = Math.max(best, value)
-      average += probability * value
-      if (isBetter(value, current)) chance += probability
-      else canFail = true
-    })
+  const kind = forEachRoll(disc, rolls, (finished, probability) => {
+    const value = score(finished)
+    worst = Math.min(worst, value)
+    best = Math.max(best, value)
+    if (probability === undefined) return
+    average += probability * value
+    if (isBetter(value, current)) chance += probability
+    else canFail = true
+  })
+  if (kind === 'exact') return { kind, value: best }
+  if (kind === 'unknown') return { kind, worst, best }
+  // Added up, the probabilities can miss 1 by a rounding error.
+  return { kind, chance: canFail ? chance : 1, average, worst, best }
+}
+
+/** Visit each legal finished disc once. Missing substats have no known odds. */
+export function forEachRoll(
+  disc: DiscStats,
+  rolls: number,
+  visit: (disc: FinishedDisc, probability: number | undefined) => void
+): RollResult['kind'] {
+  const known: Substat[] = []
+  for (const { key, upgrades } of disc.substats)
+    if (key && upgrades) known.push({ key, upgrades })
+  const finish = (substats: Substat[], probability?: number) =>
+    visit({ ...disc, level: discMaxLevel[disc.rarity], substats }, probability)
+  if (!rolls) {
+    finish(known, 1)
+    return 'exact'
   }
 
   // Missing substats come first, see `maxSubstats`.
   const gained = Math.min(rolls, Math.max(0, maxSubstats - known.length))
   if (!gained) {
-    add(known, rolls)
-    // Added up, the probabilities can miss 1 by a rounding error.
-    return {
-      kind: 'rolled',
-      chance: canFail ? chance : 1,
-      average,
-      worst,
-      best,
-    }
+    forEachSpread(known, rolls, finish)
+    return 'rolled'
   }
   const pool = allDiscSubStatKeys.filter(
     (key) =>
       key !== disc.mainStatKey && !known.some((substat) => substat.key === key)
   )
   forEachChoice(pool, gained, (keys) =>
-    add(
+    forEachSpread(
       [...known, ...keys.map((key) => ({ key, upgrades: 1 }))],
-      rolls - gained
+      rolls - gained,
+      (raised) => finish(raised)
     )
   )
-  return { kind: 'unknown', worst, best }
+  return 'unknown'
 }
 
 /** Every way to spread the rolls over the substats, with its probability. */

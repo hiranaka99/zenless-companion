@@ -5,6 +5,7 @@ import {
   type BuildGear,
   isDisc,
   planBuildEquip,
+  type Team,
 } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
@@ -15,7 +16,7 @@ import {
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import { CheckIcon } from 'lucide-react'
-import { useContext, useRef, useState } from 'react'
+import { type RefObject, useContext, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
@@ -103,6 +104,7 @@ export function EquipBuild({
   saved = false,
   main = false,
   previous,
+  goalReview,
   gain,
   gainAgent,
 }: {
@@ -115,6 +117,12 @@ export function EquipBuild({
   /** The one filled button of the page. */
   main?: boolean
   previous?: PreviousSearch
+  /** Always review a goal build, including when every piece is unequipped. */
+  goalReview?: {
+    team: Team
+    isCurrent: () => boolean
+    button: RefObject<HTMLButtonElement | null>
+  }
   /** How much better it scores than the gear that it would replace. */
   gain?: string
   /** Whose target that is for, if not the Agent's own. */
@@ -140,7 +148,7 @@ export function EquipBuild({
     ? 'equipped'
     : locked
       ? 'showSwaps'
-      : previous && 'review'
+      : (previous || goalReview) && 'review'
   const { action } = useChangeTexts(plan)
   const reviewed = useChangeTexts(preview)
   const cancel = useRef<HTMLButtonElement>(null)
@@ -148,7 +156,9 @@ export function EquipBuild({
   function confirm(change: BuildEquipPlan) {
     setPreview(undefined)
     const result =
-      change.build === build ? applyBuildEquip(database, change) : 'conflict'
+      change.build === build && (!goalReview || goalReview.isCurrent())
+        ? applyBuildEquip(database, change)
+        : 'conflict'
     setLastAction({ build, result })
     if (typeof result === 'object')
       record({
@@ -165,9 +175,18 @@ export function EquipBuild({
     const current = planBuildEquip(database, key, build, {
       allowEmptySlots: saved,
     })
-    if (!current?.slots.length) return
-    if (locked) showSwaps({ plan: current, name, previous, targetAgent })
+    if (!current?.slots.length || (goalReview && !goalReview.isCurrent()))
+      return
+    if (locked)
+      showSwaps({
+        plan: current,
+        name,
+        previous,
+        targetAgent,
+        savedTeam: goalReview?.team,
+      })
     else if (
+      goalReview ||
       previous ||
       current.kept.length ||
       current.slots.some(({ incoming }) => incoming.location)
@@ -194,6 +213,7 @@ export function EquipBuild({
         )
       ) : (
         <Button
+          ref={goalReview?.button}
           variant={equipped ? 'ghost' : main ? 'default' : 'outline'}
           aria-disabled={equipped}
           aria-label={
@@ -252,7 +272,11 @@ export function EquipBuild({
               {t('reviewPrevious', { search: previous })}
             </p>
           )}
-          <TargetChanges plan={preview} targetAgent={targetAgent} />
+          <TargetChanges
+            plan={preview}
+            targetAgent={targetAgent}
+            savedTeam={goalReview?.team}
+          />
           <SwapRows {...preview} />
         </EquipReview>
       )}

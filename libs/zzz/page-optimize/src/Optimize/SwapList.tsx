@@ -1,6 +1,10 @@
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { type BuildEquipPlan, buildSwaps } from '@zenless-companion/zzz/db'
+import {
+  type BuildEquipPlan,
+  buildSwaps,
+  type Team,
+} from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useLiveImport } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { CheckIcon } from 'lucide-react'
@@ -19,6 +23,7 @@ export type SwapListProps = {
   previous?: PreviousSearch
   /** Whose target the page used then, if not the Agent's own. */
   targetAgent?: CharacterKey
+  savedTeam?: Team
 }
 
 /**
@@ -30,6 +35,7 @@ export function SwapList({
   name,
   previous,
   targetAgent,
+  savedTeam,
   gameIds,
   onClose,
 }: SwapListProps & {
@@ -108,7 +114,11 @@ export function SwapList({
         </p>
       )}
       {!finished && <p>{t('swapsHelp')}</p>}
-      <TargetChanges plan={plan} targetAgent={targetAgent} />
+      <TargetChanges
+        plan={plan}
+        targetAgent={targetAgent}
+        savedTeam={savedTeam}
+      />
       <SwapRows
         agent={plan.agent}
         kept={plan.kept}

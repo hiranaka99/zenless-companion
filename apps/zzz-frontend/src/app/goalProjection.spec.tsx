@@ -63,6 +63,13 @@ it('matches a separately upgraded build at the exact minimum without applying an
   expect(goal.getByText(`Equipped ${format(before.value!)} DMG`)).toBeTruthy()
   expect(goal.getByText('The plan would meet your goal.')).toBeTruthy()
   expect(goal.queryByText('Reached')).toBeNull()
+  fireEvent.click(await goal.findByText('Equipped history'))
+  const history = within(
+    await goal.findByRole('list', { name: 'Equipped history' })
+  )
+  expect(history.getAllByRole('listitem')).toHaveLength(1)
+  expect(history.getByText(`${format(before.value!)} DMG`)).toBeTruthy()
+  expect(history.getByText('Below minimum')).toBeTruthy()
   expect([db.chars.values, db.wengines.values, db.accountData.get()]).toEqual(
     original
   )

@@ -6,7 +6,7 @@ test('A phone shows the hit, equipped progress and gap on Plan and Account', asy
   const { page } = site
   await page.setViewportSize({ width: 390, height: 844 })
   await site.open('Plan')
-  await page.getByRole('button', { name: 'Track a hit' }).click()
+  await page.getByRole('button', { name: 'Track a target' }).click()
   const agent = page.getByRole('combobox', {
     name: 'Choose an Agent for a goal',
   })

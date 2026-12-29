@@ -1,3 +1,4 @@
+import { groupedValue } from '@zenless-companion/common/util'
 import {
   goalHistoryLimit,
   type OptimizationGoal,
@@ -32,7 +33,7 @@ export function EquippedObservation({
   const unit =
     targetUnit(target) === '%'
       ? '%'
-      : target.ref && isDamageRef(target.ref)
+      : target.several || (target.ref && isDamageRef(target.ref))
         ? 'DMG'
         : ''
   useEffect(() => {
@@ -92,7 +93,11 @@ export function GoalHistory({ goal }: { goal: OptimizationGoal }) {
                   >
                     {date.format(at)}
                   </time>
-                  <strong className="text-heading">{display(value)}</strong>
+                  <strong className="text-heading">
+                    {unit === 'DMG'
+                      ? t('goalHistory.damage', { value: groupedValue(value) })
+                      : groupedValue(value, unit)}
+                  </strong>
                   <span className="text-muted-foreground">
                     {t('goalHistory.minimum', { value: display(minimum) })}
                   </span>

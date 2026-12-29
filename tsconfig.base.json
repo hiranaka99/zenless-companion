@@ -163,6 +163,9 @@
       "@zenless-companion/zzz/page-plan/goals": [
         "./libs/zzz/page-plan/src/OptimizationGoals.tsx"
       ],
+      "@zenless-companion/zzz/page-plan/goal-editor": [
+        "./libs/zzz/page-plan/src/GoalEditor.tsx"
+      ],
       "@zenless-companion/zzz/page-pulls": [
         "./libs/zzz/page-pulls/src/index.tsx"
       ],

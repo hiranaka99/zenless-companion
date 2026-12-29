@@ -36,7 +36,7 @@ it('tracks an own hit independently of Optimize, reaches the exact minimum and r
   const score = (await calculateAgent(database, 'Anby'))!.value!
   database.teams.setTargetHits('Anby', [])
   const plan = render(app(database, pages, '/plan'))
-  fireEvent.click(button('Track a hit'))
+  fireEvent.click(button('Track a target'))
   const search = screen.getByRole('combobox', {
     name: 'Choose an Agent for a goal',
   })
@@ -85,6 +85,7 @@ it('tracks an own hit independently of Optimize, reaches the exact minimum and r
   expect(goal.contains(document.activeElement)).toBe(true)
   expect(within(goal).getByText(/DMG to go/)).toBeTruthy()
   fireEvent.click(button('Stop tracking'))
+  fireEvent.click(button('Delete goal'))
   expect(screen.queryByText(/DMG to go/)).toBeNull()
 })
 
@@ -100,7 +101,7 @@ it('adds a hit to an existing plan without claiming ownership, then follows rest
   fireEvent.change(search, { target: { value: 'Anby' } })
   fireEvent.keyDown(search, { key: 'Enter' })
   const materialPlan = database.plans.get()
-  fireEvent.click(button('Track a hit for Anby'))
+  fireEvent.click(button('Track a target for Anby'))
   const hit = await screen.findByRole('combobox', { name: 'Search targets' })
   fireEvent.change(hit, { target: { value: 'turbo volt' } })
   fireEvent.keyDown(hit, { key: 'Home' })

@@ -2,16 +2,18 @@ import {
   allCharacterKeys,
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
-import {
-  isDamageRef,
-  parseFormulaRef,
-} from '@zenless-companion/zzz/formula/persistence'
 import { z } from 'zod'
 import type { IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { OptConfig } from '../DataManagers/OptConfigDataManager'
-import type { Team } from '../DataManagers/TeamDataManager'
+import {
+  getTeamEnemy,
+  getTeamTarget,
+  goalFrameSchema,
+  maxTargetHits,
+  type Team,
+} from '../DataManagers/TeamDataManager'
 import {
   type EquippedReading,
   type GoalHistory,
@@ -43,8 +45,11 @@ const goalRow = z.object({
   agent: z.enum(allCharacterKeys),
   minimum: z.number().positive(),
   team: z.object({
-    teammates: z.array(z.unknown()),
-    frames: z.tuple([z.looseObject({ ref: z.unknown() })]),
+    teammates: z
+      .array(z.object({ characterKey: z.enum(allCharacterKeys) }))
+      .min(1),
+    frames: z.array(goalFrameSchema).min(1).max(maxTargetHits),
+    targetAgent: z.undefined().optional(),
     enemyDef: z.number(),
     enemyStunMultiplier: z.number(),
     enemyPreset: z.unknown().optional(),
@@ -73,6 +78,29 @@ function sameData(a: unknown, b: unknown): boolean {
   )
 }
 
+/** Compare only what the player would replace, ignoring live values and history. */
+export function changedGoalSettings(
+  before: Pick<OptimizationGoal, 'team' | 'filters'>,
+  after: Pick<OptimizationGoal, 'team' | 'filters'>
+) {
+  function settings({ team, filters }: typeof before) {
+    const { hits, name, settings } = getTeamTarget(team)
+    return {
+      target: { hits, name },
+      squad: team.teammates,
+      bangboo: team.bangboo,
+      mode: settings.critMode,
+      conditionals: settings.conditionals,
+      bonus: settings.bonusStats,
+      enemy: getTeamEnemy(team),
+      rules: filters,
+    }
+  }
+  const saved = settings(before)
+  const next = settings(after)
+  return Object.keys(saved).filter((key) => !sameData(saved[key], next[key]))
+}
+
 function mergeRows<T>(stored: T[], incoming: T[]) {
   const seen = new Set(stored.map((row) => JSON.stringify(row)))
   return [
@@ -97,19 +125,18 @@ export class OptimizationGoalsEntry extends DataEntry<
     const row = goalRow.safeParse(raw).data
     if (!row) return
     const { agent, minimum } = row
-    const team = this.database.teams.validate(row.team, agent)
+    const owner = row.team.teammates[0].characterKey
+    const team = this.database.teams.validateGoal(row.team, owner)
     const rules = this.database.optConfigs.validate(row.filters)
     if (
       !team ||
       !rules ||
       team.teammates.length !== row.team.teammates.length ||
-      team.frames.length !== 1
+      !team.teammates.some((member) => member.characterKey === agent) ||
+      !sameData(team.frames, row.team.frames)
     )
       return
-    // A hit absent from today's catalog must never become Recommended.
-    const ref = parseFormulaRef(row.team.frames[0].ref)
-    if (!ref || !isDamageRef(ref)) return
-    team.frames[0].ref = ref
+    if (getTeamTarget(team).hits.length !== team.frames.length) return
     const { generatedBuildListId, ...filters } = rules
     const history = readGoalHistory(row.history)
     return { agent, minimum, team, filters, ...(history && { history }) }
@@ -179,6 +206,43 @@ export class OptimizationGoalsEntry extends DataEntry<
     if (goals[index]?.history) goal.history = goals[index].history
     goals[index < 0 ? goals.length : index] = goal
     return this.replace({ ...this.data, goals })
+  }
+  move(agent: CharacterKey, index: number) {
+    const goals = [...this.data.goals]
+    const from = goals.findIndex((goal) => goal.agent === agent)
+    if (from < 0 || index < 0 || index >= goals.length) return false
+    goals.splice(index, 0, ...goals.splice(from, 1))
+    return this.replace({ ...this.data, goals })
+  }
+  archive(agent: CharacterKey) {
+    const { goals, archived } = this.data
+    const goal = goals.find((row) => row.agent === agent)
+    if (!goal) return false
+    return this.replace({
+      ...this.data,
+      goals: goals.filter((row) => row !== goal),
+      archived: [goal, ...archived],
+    })
+  }
+  /** Swap only the exact frozen rows reviewed by the player. */
+  restore(goal: OptimizationGoal, replace?: OptimizationGoal) {
+    const { goals, archived } = this.data
+    const current = goals.find((row) => row.agent === goal.agent)
+    if (!archived.includes(goal) || current !== replace) return false
+    const remaining = archived.filter((row) => row !== goal)
+    return this.replace({
+      ...this.data,
+      goals: current
+        ? goals.map((row) => (row === current ? goal : row))
+        : [...goals, goal],
+      archived: current ? [current, ...remaining] : remaining,
+    })
+  }
+  removeArchived(goal: OptimizationGoal) {
+    return this.replace({
+      ...this.data,
+      archived: this.data.archived.filter((row) => row !== goal),
+    })
   }
   recordEquipped(goal: OptimizationGoal, reading: EquippedReading) {
     if (this.database.isStaging) return false

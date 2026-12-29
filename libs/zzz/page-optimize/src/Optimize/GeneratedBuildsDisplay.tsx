@@ -158,12 +158,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       numbers: others.map((j) => String(j + 1)),
     })
   })
-  const baseline = pinned?.name ?? t('results.bestInText')
   const comparisonLabel =
     pinned &&
     (pinned.build === builds[0]
       ? t('results.vsBest')
-      : t('vsBuild', { name: baseline }))
+      : t('vsBuild', { name: pinned.name }))
   // The stats of this Agent say little about a hit of another one.
   const dims = builds.map((build) =>
     targetAgent ? undefined : scoredDim(generatedBuildList, build)
@@ -199,7 +198,6 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         key={buildDate}
         rows={rows}
         rounded={rounded}
-        baseline={baseline}
         comparisonLabel={comparisonLabel}
         stats={columns.map((stat) => statKeyTextMap[stat])}
         secondLabel={
@@ -661,14 +659,12 @@ const line =
 function Results({
   rows,
   rounded,
-  baseline,
   comparisonLabel,
   stats,
   secondLabel,
 }: {
   rows: ResultProps[]
   rounded: number[]
-  baseline: string
   comparisonLabel?: string
   stats: (string | undefined)[]
   secondLabel?: string
@@ -738,15 +734,6 @@ function Results({
           heat={high === low ? 0 : (2 * (rounded[i] - low)) / (high - low) - 1}
         />
       ))}
-      {multi && (
-        <p className="col-span-full hidden items-center gap-2 py-2 text-muted-foreground text-sm @md/builds:flex">
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-full bg-primary"
-          />
-          {t('results.differences', { name: baseline })}
-        </p>
-      )}
     </div>
   )
 }

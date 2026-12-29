@@ -676,7 +676,6 @@
     "build": "Build",
     "changedSet": "Changed set · {{name}}",
     "noSets": "No completed sets",
-    "differences": "Changes vs {{name}}",
     "yourGear": "Your gear now",
     "over": "{{gain}} over your gear",
     "under": "{{gain}} vs your gear",

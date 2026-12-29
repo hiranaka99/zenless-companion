@@ -3,7 +3,11 @@ import {
   type CharacterKey,
   type DiscSetKey,
 } from '@zenless-companion/zzz/consts'
-import type { ICachedDisc, OptimizationGoal } from '@zenless-companion/zzz/db'
+import type {
+  ICachedDisc,
+  OptimizationGoal,
+  StatFilter,
+} from '@zenless-companion/zzz/db'
 import { forEachRoll, isBetter, remainingRolls } from './discRolls'
 import { getEligibleEquipment, mayUseDisc, mayUseGearOf } from './eligibility'
 import { scoreTolerance } from './tolerance'
@@ -30,6 +34,7 @@ export type DiscUpgrade = Upgrade & {
   swap: {
     value: number
     blocked?: DiscUpgrade['blocked']
+    missedLimits?: StatFilter[]
     lostSet?: { key: DiscSetKey; count: number }
     meetsGoal?: boolean
   }
@@ -93,7 +98,8 @@ export function createGoalDiscScorer(
   { filters, minimum }: { filters: DiscGoal['filters']; minimum?: number },
   baseline?: number
 ): (disc: ICachedDisc) => DiscUpgrade {
-  const slot = createSlotEvaluator(setup, filters.statFilters)
+  const limits = filters.statFilters.filter(({ disabled }) => !disabled)
+  const slot = createSlotEvaluator(setup, limits)
   const engineBlocked =
     filters.optWengine &&
     !getEligibleEquipment(
@@ -124,6 +130,11 @@ export function createGoalDiscScorer(
         : 0
     const swap = {
       value: today[0],
+      // Column zero is the Target. The remaining columns are the enabled
+      // limits in Search order, already signed for maximum constraints.
+      missedLimits: limits.filter(
+        (_, i) => !(today[i + 1] >= evaluator.minimum[i + 1])
+      ),
       lostSet: key && (count === 2 || count === 4) ? { key, count } : undefined,
       blocked:
         restriction ?? (eligible(today) ? undefined : ('limits' as const)),

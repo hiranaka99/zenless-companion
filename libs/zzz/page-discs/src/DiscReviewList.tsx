@@ -32,6 +32,7 @@ import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscAdviceProvider,
   useDiscAdvice,
+  useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { type ReactNode, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -97,7 +98,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
-  const { manual } = useDataEntryBase(database.discFarming)
+  const { agents } = useDiscWatches()
   const advise = useDiscAdvice()
   const [params, setParams] = useSearchParams()
   const copy = farming ? null : params.get('copy')
@@ -161,7 +162,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
       {stale}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="text-muted-foreground text-sm">
-          {manual.length ? (
+          {agents.length ? (
             <>
               <p>{t('advice.preliminary')}</p>
               <p>{t('advice.balanced', { chance: balancedChance * 100 })}</p>

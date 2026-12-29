@@ -49,3 +49,21 @@ test('older uploads leave watches alone and merging appends new Agents once in f
   importFile(db, file(newDatabase()))
   expect(db.discFarming.get().manual).toEqual([])
 })
+
+test('goal opt-outs survive a manual edit, a backup and a merge with older watches', () => {
+  const db = newDatabase()
+  db.discFarming.set({ ignoredGoals: ['Billy'] })
+  db.discFarming.set({ manual: ['Billy'] })
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  importFile(other, file(db))
+  expect(other.discFarming.get().ignoredGoals).toEqual(['Billy'])
+  importFile(other, upload({ discFarming: { manual: ['Ellen'] } }), {
+    keep: true,
+  })
+  expect(other.discFarming.get()).toMatchObject({
+    manual: ['Billy', 'Ellen'],
+    ignoredGoals: ['Billy'],
+  })
+  importFile(other, file(newDatabase()))
+  expect(other.discFarming.get().ignoredGoals).toEqual([])
+})

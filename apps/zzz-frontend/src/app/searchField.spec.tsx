@@ -76,7 +76,7 @@ it.each([
     ).toBeTruthy()
     expect(names()[0]).toMatch(/^Anby/)
     expect(names().slice(1)).toEqual([
-      'Account',
+      'Home',
       'Agents',
       'Optimize',
       'Discs',

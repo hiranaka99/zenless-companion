@@ -1,12 +1,12 @@
 # Zenless Companion user guide
 
-[Account](#account) · [Agents](#agents) · [Drive Discs and W-Engines](#drive-discs-and-w-engines) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
+[Home](#home) · [Agents](#agents) · [Drive Discs and W-Engines](#drive-discs-and-w-engines) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
 
-## Account
+## Home
 
 Start with **Import your account** to load a backup or an export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher). You can also add Agents manually. Your data stays in this browser. Download a backup in Settings before clearing site data or switching browsers.
 
-- **Choose Agents** controls whose missing gear and disc upgrades appear on Account. Everyone stays in your roster.
+- **Choose Agents** controls whose missing gear and disc upgrades appear on Home. Everyone stays in your roster.
 - **Optimization goals** shows the equipped value and your minimum. Select a recommendation to open the corresponding comparison in Plan.
 - **Farming** follows goal priority. Plan reserves shared stock in plan order. If the current Battery Charge is unknown, the daily budget uses one day of recovery. Check off your weekly hunts so Plan can show the remaining claims.
 
@@ -104,7 +104,7 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 
 Set the desired levels and skills. Plans consume shared items from top to bottom. Move the most important plan up if two Agents need the same material.
 
-Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Account and Plan share the choice for the current session. Changing it leaves your inventory untouched.
+Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Home and Plan share the choice for the current session. Changing it leaves your inventory untouched.
 
 The [farming calculator](../libs/zzz/page-plan/src/farming.ts) uses the highest difficulty and natural daily Battery recovery. It includes rank conversions for chips, seals and components and excludes incidental Dennies from other stages. Weekly hunts are tracked separately. Disc hunting reserves no Battery Charge. Routine Cleanup prioritizes the highest unmet goal and breaks ties by the number of goals a stage helps.
 

@@ -4,7 +4,7 @@
     "estimatedSpend": "{{battery}} Battery in a full day",
     "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget."
   },
-  "title": "Account",
+  "title": "Home",
   "loadingDecisions": "Loading Drive Disc decisions…",
   "facts": {
     "title": "What to do next",

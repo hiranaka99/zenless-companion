@@ -48,7 +48,7 @@ function drop(db: ZzzDatabase) {
   })
 }
 
-it('counts arriving copies once across watches and hides the idle Account summary', async () => {
+it('counts arriving copies once across watches and hides the idle Home summary', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   account(db)
@@ -273,7 +273,7 @@ it('separates a pending Swap check from a lock, and keeps leveling on game confi
   expect(await screen.findByText(/Last reported as locked.*Anby/)).toBeTruthy()
 })
 
-it('shows a pending copy on Account for a Plan goal alone, until the player opts out', async () => {
+it('shows a pending copy on Home for a Plan goal alone, until the player opts out', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.chars.getOrCreate('Billy')
   db.optimizationGoals.put({

@@ -81,7 +81,7 @@ async function showBuilds(db: ZzzDatabase) {
   await screen.findByRole('region', { name: 'Gear across goals' })
 }
 
-it('reserves the only usable gear for the first goal on Account and follows priority changes', async () => {
+it('reserves the only usable gear for the first goal on Home and follows priority changes', async () => {
   const app = await testApp()
   const { db, disc, engine } = setup()
   for (const goal of db.optimizationGoals.get().goals) {

@@ -4,13 +4,13 @@
 
 Zenless Companion is a free, ad-free build optimizer and planner for [Zenless Zone Zero](https://zenless.hoyoverse.com/). Find better builds with the Drive Discs and W-Engines you already own, decide what to farm next, and estimate your odds of pulling an Agent and their W-Engine.
 
-![Account overview showing today’s farming plan, Agents missing gear, available pulls, and Battery Charge](docs/screenshots/account.webp)
+![Home page showing today’s farming plan, Agents missing gear, available pulls, and Battery Charge](docs/screenshots/home.webp)
 
 *All screenshots use a [fictional account](tools/scripts/sample-account.mjs).*
 
 ## Get started
 
-On **Account**, choose **Import your account** to load a Zenless Companion backup or a JSON export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory). You can also choose **Add Agents manually** and enter gear as you go. To add a Drive Disc, [paste a screenshot](docs/user-guide.md#scan-a-disc) into the disc editor and check the stats before saving.
+On **Home**, choose **Import your account** to load a Zenless Companion backup or a JSON export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory). You can also choose **Add Agents manually** and enter gear as you go. To add a Drive Disc, [paste a screenshot](docs/user-guide.md#scan-a-disc) into the disc editor and check the stats before saving.
 
 Your inventory, plans, and saved builds stay in this browser. Use **Settings → Download** before clearing site data or switching browsers. Restore the backup with **Settings → Upload**.
 

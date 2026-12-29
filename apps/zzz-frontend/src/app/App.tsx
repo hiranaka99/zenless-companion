@@ -148,7 +148,7 @@ function Content() {
   return (
     <div className="relative flex min-h-screen flex-col">
       <Header />
-      {/* Account reaches the edges of the window and sets its own margins. */}
+      {/* Home reaches the edges of the window and sets its own margins. */}
       <main className={pathname === '/' ? '' : 'px-4 pt-6 pb-12 md:px-8'}>
         <ErrorBoundary
           resetKeys={[location, database]}

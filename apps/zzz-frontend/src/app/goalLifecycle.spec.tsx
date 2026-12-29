@@ -19,7 +19,7 @@ const trackAnby = (db: ZzzDatabase, minimum: number) =>
     minimum,
   })
 
-it('keeps focus on a usable move button and shows the new priority on Account after reload', async () => {
+it('keeps focus on a usable move button and shows the new priority on Home after reload', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   trackAnby(database, 1)
@@ -54,7 +54,7 @@ it('keeps focus on a usable move button and shows the new priority on Account af
   ).toBeTruthy()
 })
 
-it('archives the only goal, hides it on Account, then restores the saved fight against today’s gear', async () => {
+it('archives the only goal, hides it on Home, then restores the saved fight against today’s gear', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   database.enableFormulaValidation(validation)

@@ -118,6 +118,9 @@
         "./libs/zzz/formula-ui/src/upgrades/index.tsx"
       ],
       "@zenless-companion/zzz/i18n": ["./libs/zzz/i18n/src/index.ts"],
+      "@zenless-companion/zzz/i18n/formatters": [
+        "./libs/zzz/i18n/src/formatters.ts"
+      ],
       "@zenless-companion/zzz/i18n/inventory": [
         "./libs/zzz/i18n/src/inventory.ts"
       ],

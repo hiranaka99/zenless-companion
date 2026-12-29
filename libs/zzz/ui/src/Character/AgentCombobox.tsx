@@ -9,7 +9,9 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
+  useCallback,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -41,7 +43,8 @@ const ownScroll = {
 
 /** A field to search and pick Agents, with one value or with `chips`. */
 export function AgentCombobox<Key extends string>({
-  options,
+  getOptions,
+  pickedLabel,
   picked,
   onPick,
   toImg,
@@ -56,7 +59,8 @@ export function AgentCombobox<Key extends string>({
   style,
   'aria-label': ariaLabel,
 }: {
-  options: readonly ComboboxOption<Key>[]
+  getOptions: () => readonly ComboboxOption<Key>[]
+  pickedLabel?: string
   picked: readonly Key[]
   onPick: (key: Key) => void
   toImg: (key: Key) => ReactNode
@@ -79,34 +83,47 @@ export function AgentCombobox<Key extends string>({
   const inputRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(defaultOpen && !disabled)
   const [query, setQuery] = useState<string>()
-  const value = multiple
-    ? undefined
-    : options.find(({ key }) => key === picked[0])
-  const shown = matching(options, query ?? '')
-  const start = shown.findIndex(({ key }) => key === value?.key)
   const [moved, setMoved] = useState<number>()
-  const active = Math.min(moved ?? Math.max(start, 0), shown.length - 1)
-  const optionId = (index: number) => `${id}-${index}`
+  const value = multiple ? undefined : picked[0]
+  const options = useMemo(() => (open ? getOptions() : []), [open, getOptions])
+  const shown = useMemo(
+    () => (query ? matching(options, query) : options),
+    [options, query]
+  )
+  const start = useMemo(
+    () =>
+      value === undefined
+        ? 0
+        : Math.max(
+            0,
+            shown.findIndex(({ key }) => key === value)
+          ),
+    [shown, value]
+  )
+  const active = Math.min(moved ?? start, shown.length - 1)
 
   function show() {
     if (disabled || open) return
     setMoved(undefined)
     setOpen(true)
   }
-  function hide() {
+  const hide = useCallback(() => {
     setOpen(false)
     setQuery(undefined)
     setMoved(undefined)
-  }
-  function pick(key: Key) {
-    if (multiple) setQuery(undefined)
-    else hide()
-    onPick(key)
-  }
+  }, [])
+  const pick = useCallback(
+    (key: Key) => {
+      if (multiple) setQuery(undefined)
+      else hide()
+      onPick(key)
+    },
+    [multiple, hide, onPick]
+  )
   function move(index: number) {
     const next = (index + shown.length) % shown.length
     setMoved(next)
-    document.getElementById(optionId(next))?.scrollIntoView?.({
+    document.getElementById(`${id}-${next}`)?.scrollIntoView?.({
       block: 'nearest',
     })
   }
@@ -128,6 +145,40 @@ export function AgentCombobox<Key extends string>({
     }
   }
 
+  // Keep the occupied-gear previews mounted as the highlight moves.
+  const entries = useMemo(
+    () =>
+      shown.map(({ key, label }, index) => {
+        const selected = picked.includes(key)
+        return (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the field has the keys
+          <div
+            key={key}
+            id={`${id}-${index}`}
+            role="option"
+            tabIndex={-1}
+            aria-selected={selected}
+            onMouseDown={(event) => event.preventDefault()}
+            onPointerMove={(event) => {
+              if (event.pointerType !== 'touch') setMoved(index)
+            }}
+            onClick={() => pick(key)}
+            className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1 text-[0.9375rem] data-active:bg-accent pointer-coarse:min-h-11"
+          >
+            {toImg(key)}
+            <span className="min-w-0 flex-1">
+              <span className={selected ? 'font-semibold' : undefined}>
+                {label}
+              </span>{' '}
+              {detail?.(key)}
+            </span>
+            {selected && <CheckIcon className="size-4 shrink-0" />}
+          </div>
+        )
+      }),
+    [shown, picked, id, pick, toImg, detail]
+  )
+
   return (
     <Popover open={open} onOpenChange={(open) => !open && hide()}>
       <PopoverAnchor asChild>
@@ -148,7 +199,7 @@ export function AgentCombobox<Key extends string>({
             className
           )}
         >
-          {value && toImg(value.key)}
+          {value !== undefined && toImg(value)}
           {chips}
           <input
             ref={inputRef}
@@ -158,14 +209,14 @@ export function AgentCombobox<Key extends string>({
             aria-controls={open ? id : undefined}
             aria-autocomplete="list"
             aria-activedescendant={
-              open && shown.length ? optionId(active) : undefined
+              open && shown.length ? `${id}-${active}` : undefined
             }
             autoComplete="off"
             spellCheck={false}
             // biome-ignore lint/a11y/noAutofocus: replaces the field that had it
             autoFocus={autoFocus}
             disabled={disabled}
-            value={query ?? value?.label ?? ''}
+            value={query ?? pickedLabel ?? ''}
             onFocus={(event) => event.target.select()}
             onBlur={() => {
               hide()
@@ -182,53 +233,37 @@ export function AgentCombobox<Key extends string>({
           <ChevronDownIcon aria-hidden className="size-4 shrink-0 opacity-60" />
         </div>
       </PopoverAnchor>
-      <PopoverContent
-        align="start"
-        onOpenAutoFocus={(event) => event.preventDefault()}
-        onCloseAutoFocus={(event) => event.preventDefault()}
-        onInteractOutside={(event) => {
-          if (fieldRef.current?.contains(event.target as Node))
-            event.preventDefault()
-        }}
-        {...ownScroll}
-        // Above what is left of the MUI dialogs.
-        className="z-[1500] max-h-[min(22rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) min-w-[min(18.75rem,calc(100vw-1.5rem))] overflow-y-auto p-1"
-      >
-        <div
-          id={id}
-          role="listbox"
-          aria-label={ariaLabel}
-          aria-multiselectable={multiple || undefined}
+      {open && (
+        <PopoverContent
+          align="start"
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onInteractOutside={(event) => {
+            if (fieldRef.current?.contains(event.target as Node))
+              event.preventDefault()
+          }}
+          {...ownScroll}
+          // Above what is left of the MUI dialogs.
+          className="z-[1500] max-h-[min(22rem,var(--radix-popover-content-available-height))] w-(--radix-popover-trigger-width) min-w-[min(18.75rem,calc(100vw-1.5rem))] overflow-y-auto p-1"
         >
-          {shown.map(({ key, label }, index) => {
-            const selected = picked.includes(key)
-            return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents: the field has the keys
-              <div
-                key={key}
-                id={optionId(index)}
-                role="option"
-                tabIndex={-1}
-                aria-selected={selected}
-                data-active={index === active || undefined}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseMove={() => index !== active && setMoved(index)}
-                onClick={() => pick(key)}
-                className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1 text-[0.9375rem] data-active:bg-accent pointer-coarse:min-h-11"
-              >
-                {toImg(key)}
-                <span className="min-w-0 flex-1">
-                  <span className={selected ? 'font-semibold' : undefined}>
-                    {label}
-                  </span>{' '}
-                  {detail?.(key)}
-                </span>
-                {selected && <CheckIcon className="size-4 shrink-0" />}
-              </div>
-            )
-          })}
-        </div>
-      </PopoverContent>
+          <div
+            id={id}
+            role="listbox"
+            ref={(list) => {
+              // Only touch the previous and current option, including when
+              // the portal first mounts with an already-selected owner.
+              const option = list?.children[active]
+              if (!option) return
+              option.setAttribute('data-active', 'true')
+              return () => option.removeAttribute('data-active')
+            }}
+            aria-label={ariaLabel}
+            aria-multiselectable={multiple || undefined}
+          >
+            {entries}
+          </div>
+        </PopoverContent>
+      )}
     </Popover>
   )
 }

@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { theme } from '@zenless-companion/zzz/theme'
@@ -49,6 +49,12 @@ export function page(
         </DatabaseContext.Provider>
       </ThemeProvider>
     </I18nextProvider>
+  )
+}
+
+export async function nextFrame() {
+  await act(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
   )
 }
 

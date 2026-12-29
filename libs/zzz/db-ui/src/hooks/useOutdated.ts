@@ -1,4 +1,4 @@
-import { followOutdated, isOutdated } from '@zenless-companion/zzz/db'
+import { followOutdated, outdatedSnapshot } from '@zenless-companion/zzz/db'
 import { useSyncExternalStore } from 'react'
 
 /**
@@ -6,5 +6,5 @@ import { useSyncExternalStore } from 'react'
  * already says so, so show no other error for it.
  */
 export function useOutdated() {
-  return useSyncExternalStore(followOutdated, isOutdated)
+  return useSyncExternalStore(followOutdated, outdatedSnapshot)
 }

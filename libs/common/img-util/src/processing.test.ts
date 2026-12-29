@@ -21,6 +21,10 @@ it('keeps the longest border run per column and row inside inclusive scan bounds
   expect(
     histogramContAnalysis(image, dark, light, false, [0.07, 0.93])
   ).toEqual(new Uint32Array([0, 3, 3, 2]))
+  // A row run stops at either edge of the card, even if the border continues.
+  expect(
+    histogramContAnalysis(image, dark, light, false, [0, 1], [1, 4])
+  ).toEqual(new Uint32Array([1, 3, 2, 1]))
 })
 
 it('skips short peaks on both sides and stops at the first sustained peaks', () => {

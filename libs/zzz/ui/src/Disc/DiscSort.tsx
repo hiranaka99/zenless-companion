@@ -10,6 +10,7 @@ import {
   useDatabaseContext,
   useDisplayDisc,
 } from '@zenless-companion/zzz/db-ui'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SortControl } from '../Components/SortControl'
@@ -22,7 +23,7 @@ export function useDiscSort({
   const { t, i18n } = useTranslation('discNames_gen')
   const setOrder = useMemo(() => {
     const names = objKeyMap(allDiscSetKeys, (key) => t(key))
-    const { compare } = new Intl.Collator(i18n.language)
+    const { compare } = getCollator(i18n.language)
     const sorted = [...allDiscSetKeys].sort((a, b) =>
       compare(names[a], names[b])
     )

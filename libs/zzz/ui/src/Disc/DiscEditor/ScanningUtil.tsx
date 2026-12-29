@@ -43,14 +43,13 @@ let idle:
   | undefined
 
 function createBatch({ createOcrWorker }: OcrModule) {
-  const controller = new AbortController()
+  const workers = new Map<OcrWorker, AbortController>()
   const capacity = Math.max(1, (navigator.hardwareConcurrency || 2) - 1)
   const available: OcrWorker[] = []
   const waiting: {
     resolve: (worker: OcrWorker) => void
     reject: (error: unknown) => void
   }[] = []
-  let workers = 0
   let loading = 0
   function release(worker: OcrWorker) {
     const next = waiting.shift()
@@ -58,21 +57,24 @@ function createBatch({ createOcrWorker }: OcrModule) {
     else available.push(worker)
   }
   async function start() {
-    workers++
+    const controller = new AbortController()
+    let worker: OcrWorker | undefined
     loading++
     try {
-      const worker = createOcrWorker(controller.signal)
+      worker = createOcrWorker(controller.signal)
+      workers.set(worker, controller)
       await worker.ready
+      if (worker.dead) return
       release(worker)
       // Only the first worker hydrates the cold language cache. Start
       // peers for remaining requests after that first worker is ready.
-      if (workers === 1) {
+      if (workers.size === 1) {
         const peers = Math.min(capacity - 1, waiting.length)
         for (let i = 0; i < peers; i++) void start()
       }
     } catch (error) {
-      workers--
-      if (!workers) for (const job of waiting.splice(0)) job.reject(error)
+      if (worker) workers.delete(worker)
+      if (!workers.size) for (const job of waiting.splice(0)) job.reject(error)
     } finally {
       loading--
     }
@@ -81,39 +83,53 @@ function createBatch({ createOcrWorker }: OcrModule) {
     while (available.length) {
       const worker = available.pop()!
       if (!worker.dead) return worker
-      workers--
+      workers.delete(worker)
     }
     return undefined
   }
   void start()
   return {
     pending: 0,
-    signal: controller.signal,
     get alive() {
-      return workers > 0 && !controller.signal.aborted
+      return workers.size > 0
     },
     get loading() {
       return loading
     },
-    close() {
-      controller.abort()
-      for (const job of waiting.splice(0)) job.reject(controller.signal.reason)
+    trim() {
+      // A late-starting peer may still be loading when the last job finishes.
+      const warm = takeAvailable()
+      for (const [worker, controller] of workers) {
+        if (worker === warm) continue
+        workers.delete(worker)
+        controller.abort()
+      }
+      available.length = 0
+      if (warm) available.push(warm)
     },
-    async recognize(png: ArrayBuffer) {
+    close() {
+      for (const controller of workers.values()) controller.abort()
+      workers.clear()
+      for (const job of waiting.splice(0))
+        job.reject(new DOMException('Cancelled', 'AbortError'))
+    },
+    async recognize(bmp: ArrayBuffer) {
       const worker =
         takeAvailable() ??
         (await new Promise<OcrWorker>((resolve, reject) => {
           waiting.push({ resolve, reject })
-          if (!workers || (workers > loading && workers < capacity))
+          if (
+            !workers.size ||
+            (workers.size > loading && workers.size < capacity)
+          )
             void start()
         }))
       try {
-        return await worker.recognize(png)
+        return await worker.recognize(bmp)
       } finally {
         if (worker.dead) {
-          workers--
-          if (!workers && waiting.length && !controller.signal.aborted)
-            void start()
+          workers.delete(worker)
+          if (!workers.size && waiting.length) void start()
         } else {
           release(worker)
         }
@@ -163,7 +179,7 @@ export function prewarmOcr(signal: AbortSignal) {
 }
 
 export async function linesFromImage(
-  png: ArrayBuffer,
+  bmp: ArrayBuffer,
   signal: AbortSignal
 ): Promise<OcrTextLine[]> {
   const ocr = await import('./ocrWorker.js')
@@ -175,7 +191,7 @@ export async function linesFromImage(
   }
   batch.pending++
   try {
-    const rec = await batch.recognize(png)
+    const rec = await batch.recognize(bmp)
     return pageLines(rec.blocks)
       .map(toLine)
       .filter((line) => line.text.length > 0)
@@ -183,6 +199,7 @@ export async function linesFromImage(
     if (--batch.pending === 0) {
       signal.removeEventListener('abort', batch.close)
       batches.delete(signal)
+      batch.trim()
       if (batch.alive) keepWarm(batch, signal)
     }
   }

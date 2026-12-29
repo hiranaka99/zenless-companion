@@ -17,6 +17,10 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ICharacter, IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import {
+  getWengineBaseStat,
+  getWengineSecondStat,
+} from '@zenless-companion/zzz/stats/wengine'
 import { bangbooReach } from './bangbooReach'
 import type { Calculator } from './calculator'
 import { abloomSourceTeamData } from './data/char/abloomSource'
@@ -132,6 +136,22 @@ export function candidateEquipmentEntries(
   return [...engines, equipment.disc]
 }
 
+/** Previews can equip several W-Engines at once, each with its own stats. */
+export function wengineStatEntries(
+  key: WengineKey,
+  level: number,
+  modification: WengineConfig['modification']
+): TagMapNodeEntries {
+  return [
+    own.wengine.wengineBase
+      .sheet(key)
+      .add(getWengineBaseStat(key, level, modification)),
+    own.wengine.wengineSecond
+      .sheet(key)
+      .add(getWengineSecondStat(key, modification)),
+  ]
+}
+
 export function wengineTagMapNodeEntries(
   wengInfo: WengineConfig | undefined
 ): TagMapNodeEntries {
@@ -142,6 +162,7 @@ export function wengineTagMapNodeEntries(
     own.wengine.lvl.add(wengInfo.level),
     own.wengine.modification.add(wengInfo.modification),
     own.wengine.phase.add(wengInfo.phase),
+    ...wengineStatEntries(wengInfo.key, wengInfo.level, wengInfo.modification),
   ]
 }
 

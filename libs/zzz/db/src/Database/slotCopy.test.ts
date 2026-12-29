@@ -15,6 +15,8 @@ import { ZzzDatabase } from './Database'
 import { createOptConfig } from './defaultOptConfig'
 import {
   deleteData,
+  deleteSlotCopy,
+  followSlotCopies,
   openCopy,
   parseSlotCopyHeader,
   replaceWith,
@@ -444,4 +446,29 @@ it('keeps the copy of Live Import and brings back no account link', async () => 
   expect(Object.keys(localStorage)).not.toContain('zzz_liveImport')
   expect(Object.keys(localStorage)).not.toContain('zzz_liveImport_ids')
   expect(localStorage.getItem('zzzLiveImportBackup_1')).toBe('"original"')
+})
+
+it('publishes the new Saved copy after a local save and protects a newer copy before its storage event', async () => {
+  const db = newActive()
+  db.wengines.new(engine)
+  let header: string | undefined
+  const stop = followSlotCopies(() => {
+    header = slotCopyHeader(1)
+  })
+  try {
+    expect(slotCopyHeader(1)).toBeUndefined()
+    await deleteData(db)
+    expect(parseSlotCopyHeader(header!)).toMatchObject({ numWengines: 1 })
+    const old = header!
+    const key = 'zzz_extraDatabaseCopy_1'
+    localStorage.setItem(key, 'replacement\npayload')
+    expect(await openCopy(db, old)).toBeUndefined()
+    expect(deleteSlotCopy(1, old)).toBe(false)
+    expect(header).toBe('replacement')
+    localStorage.removeItem(key)
+    window.dispatchEvent(new StorageEvent('storage', { key }))
+    expect(header).toBeUndefined()
+  } finally {
+    stop()
+  }
 })

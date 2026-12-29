@@ -191,19 +191,20 @@ export function listAbloomShares(
   )
 }
 
+const agg = reader.withTag({ sheet: 'agg', et: 'own' })
+const abloomSources = reader
+  .with('et', 'squad')
+  .withAll('sheet', [], (source) => [
+    agg.withTag({ qt: 'listing', q: 'formulas' }).reread(source),
+    // Only Abloom hits have these bonuses. Spare every other stat the lookup
+    agg.withTag({ qt: 'combat', damageType2: 'abloom' }).reread(source),
+  ])
+
 /** Applies the `squadBuff` entries of each member's Abloom sources squad-wide */
 export function abloomSourceTeamData(
   members: readonly Member[]
 ): TagMapNodeEntries {
-  const agg = reader.withTag({ sheet: 'agg', et: 'own' })
-  return members.flatMap((sheet) => {
-    const source = reader.withTag({ sheet, et: 'squad' })
-    return [
-      agg.withTag({ qt: 'listing', q: 'formulas' }).reread(source),
-      // Only Abloom hits have these bonuses. Spare every other stat the lookup
-      agg.withTag({ qt: 'combat', damageType2: 'abloom' }).reread(source),
-    ]
-  })
+  return members.flatMap((sheet) => abloomSources[sheet])
 }
 
 /**

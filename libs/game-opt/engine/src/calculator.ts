@@ -3,9 +3,9 @@ import type {
   AnyNode,
   CalcOperands,
   CalcResult,
+  DedupTag,
   RawTagMapKeys,
   ReRead,
-  TagCache,
   TagMapEntries,
   TagMapEntry,
 } from '@zenless-companion/pando/engine'
@@ -51,16 +51,80 @@ const emptyConds = Object.freeze({})
 // Keep the reduction order and share subtrees. Building a parent never
 // copies a child's four-level condition map.
 const conditions = Symbol('conditions')
+type Condition = {
+  dst: string
+  src: string
+  sheet: string
+  q: string
+  val: number | string
+}
 type Provenance = {
   resolved?: CondInfo<string, string>
-} & (
-  | { left: Provenance; right: Provenance }
-  | { dst: string; src: string; sheet: string; q: string; val: number | string }
-)
+} & ({ left: Provenance; right: Provenance } | Condition)
 
 function join(a?: Provenance, b?: Provenance) {
   if (!a || a === b) return b
   return b ? { left: a, right: b } : a
+}
+
+/** Walk shared dependencies once across several results. A conditional can
+ * have different values in different presets, even with the same key. */
+export function conditionVisitor(
+  visit: (src: string, sheet: string, q: string) => void
+) {
+  const seen = new Set<Provenance>()
+  function walk(tree: Provenance) {
+    if (seen.has(tree)) return
+    seen.add(tree)
+    if ('left' in tree) {
+      walk(tree.left)
+      walk(tree.right)
+    } else visit(tree.src, tree.sheet, tree.q)
+  }
+  return (meta: CalcMeta<Tag, string>) => {
+    const tree = meta[conditions]
+    if (tree) walk(tree)
+  }
+}
+
+// A collapsed operand keeps its qualifiers when merge would reuse its
+// condition map. Compare flat leaves instead, so only the debug getter ever
+// needs that map. As in merge, prefer the left input on equal destination counts.
+const flatConditions = new WeakMap<Provenance, Condition[]>()
+function flat(tree: Provenance): Condition[] {
+  const cached = flatConditions.get(tree)
+  if (cached) return cached
+  const result =
+    'left' in tree ? combine(flat(tree.left), flat(tree.right)) : [tree]
+  flatConditions.set(tree, result)
+  return result
+}
+
+function combine(left: Condition[], right: Condition[]) {
+  if (left === right) return left
+  let merged: Condition[] | undefined
+  let newDestination = false
+  for (const leaf of right) {
+    let found = false
+    let knownDestination = false
+    for (const old of left) {
+      if (old.dst !== leaf.dst) continue
+      knownDestination = true
+      if (
+        old.src === leaf.src &&
+        old.sheet === leaf.sheet &&
+        old.q === leaf.q &&
+        old.val === leaf.val
+      ) {
+        found = true
+        break
+      }
+    }
+    if (!knownDestination) newDestination = true
+    if (!found) (merged ??= left.slice()).push(leaf)
+  }
+  if (!merged) return left
+  return newDestination && merged.length === right.length ? right : merged
 }
 
 function resolve(tree?: Provenance): CondInfo<string, string> {
@@ -110,12 +174,28 @@ function categoryBits(data: object) {
   return bits
 }
 
+// A frozen tag can be reused by calculators with different category layouts.
+// Null clears qualify a tag override, but do not qualify an empty read.
+const tagMasks = new WeakMap<
+  Tag,
+  {
+    bits: Readonly<Record<string, number>>
+    all: number
+    present: number
+  }
+>()
 function mask(bits: Record<string, number>, tag: Tag, skipNull = false) {
-  let used = 0
-  for (const key in tag)
-    if (Object.hasOwn(tag, key) && (!skipNull || tag[key] != null))
-      used |= bits[key]
-  return used
+  const cached = tagMasks.get(tag)
+  if (cached?.bits === bits) return skipNull ? cached.present : cached.all
+  let all = 0
+  let present = 0
+  for (const key in tag) {
+    if (!Object.hasOwn(tag, key)) continue
+    all |= bits[key]
+    if (tag[key] != null) present |= bits[key]
+  }
+  if (Object.isFrozen(tag)) tagMasks.set(tag, { bits, all, present })
+  return skipNull ? present : all
 }
 
 type FormulaIndex = TagMapSubsetValues<AnyNode | ReRead>
@@ -158,7 +238,7 @@ export class Calculator<
   private readonly statNames = statNames.get(this.nodes)
   private readonly nameKey = this.cache.keys.data['name']
 
-  protected override gatherCache<M>(cache: TagCache<M>): TagCache<M> {
+  override gatherCache<T>(cache: DedupTag<T>): DedupTag<T> {
     const { tag } = cache
     if (
       !tag['name'] ||
@@ -286,7 +366,8 @@ export class Calculator<
           original &&
           (original === conds ||
             (usedCats !== meta.usedCats &&
-              resolve(original) === resolve(conds)))
+              conds &&
+              flat(original) === flat(conds)))
         )
           usedCats = meta.usedCats
         if (n.op === 'tag') usedCats |= mask(bits, n.tag)
@@ -370,42 +451,38 @@ export class Calculator<
     return tracer.compute(read(tag)).meta as TraceStat
   }
 
-  private readonly listings = new WeakMap<
-    TagCache<CalcMeta<Tag_, COp>>,
-    Read<Tag_>[]
-  >()
-  // Listings wrap their visibility expression in a tag naming the target.
-  // Evaluate with a separate cache so condition checks neither build tooltip
-  // trees nor leave incomplete metadata behind for a later gather.
-  private readonly visibility = new ListingCalculator<Tag_>(
-    this.cache.keys,
-    this.nodes,
-    (tag) => this.defaultAccu(tag)
-  )
+  // Tagged views share this holder even if the first listing happens after
+  // withTag. Calculators used only for scoring never need a visibility cache.
+  private readonly listings: { visibility?: ListingCalculator<Tag_> } = {}
 
   listFormulas(read: Read<Tag_>): Read<Tag_>[] {
-    const cache = this.cache.with(read.tag)
-    const cached = this.listings.get(cache)
-    if (cached) return cached
-    const formulas: Read<Tag_>[] = []
-    for (const { val, meta } of this.visibility.gather(cache.tag))
-      if (val)
-        formulas.push(
-          (reader as Read<Tag_>).withTag(meta!)[val as Read['accu']]
-        )
-    this.listings.set(cache, formulas)
-    return formulas
+    const visibility = (this.listings.visibility ??=
+      new ListingCalculator<Tag_>(this))
+    return visibility.list(this.gatherCache(this.cache.with(read.tag)).tag)
   }
 }
 
+// Listings wrap their visibility expression in a tag naming the target.
+// Use the same gathering rules with a separate cache so condition checks
+// neither build tooltip trees nor leave incomplete metadata for later reads.
 class ListingCalculator<T extends Tag> extends BaseCalculator<T | undefined> {
-  constructor(
-    keys: TagMapKeys,
-    nodes: FormulaIndex,
-    defaultAccu: BaseCalculator['defaultAccu']
-  ) {
-    super(keys, nodes)
-    this.defaultAccu = defaultAccu
+  private readonly results = new WeakMap<Tag, Read<T>[]>()
+
+  constructor(calc: BaseCalculator) {
+    super(calc.cache.keys, calc.nodes)
+    this.defaultAccu = (tag) => calc.defaultAccu(tag)
+    this.gatherCache = (cache) => calc.gatherCache(cache)
+  }
+
+  list(tag: Tag): Read<T>[] {
+    const cached = this.results.get(tag)
+    if (cached) return cached
+    const formulas: Read<T>[] = []
+    for (const { val, meta } of this.gather(tag))
+      if (val)
+        formulas.push((reader as Read<T>).withTag(meta!)[val as Read['accu']])
+    this.results.set(tag, formulas)
+    return formulas
   }
 
   override computeMeta(

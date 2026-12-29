@@ -3,6 +3,16 @@ import { type TagId, TagMapKeys } from './keys'
 
 type EntryOrder<V> = (a: TagMapEntry<V>, b: TagMapEntry<V>) => number
 
+type Visitor<V, A, B, C> = (entry: TagMapEntry<V>, a: A, b: B, c: C) => void
+
+function appendValue<V>(entry: TagMapEntry<V>, values: V[]) {
+  values.push(entry.value)
+}
+
+function appendEntry<V>(entry: TagMapEntry<V>, entries: TagMapEntries<V>) {
+  entries.push(entry)
+}
+
 /** Immutable subset index. An optional base uses the same compiled keys. */
 export class TagMapSubsetValues<V> {
   readonly #root: Internal<V>
@@ -41,17 +51,23 @@ export class TagMapSubsetValues<V> {
     if (order) for (const leaf of mergedLeaves) leaf.sort(order)
   }
 
+  /** Visit matching entries in reduction order. Pass the caller's state
+   * directly to avoid allocating a closure or a result array per read. */
+  visit<A, B, C>(id: TagId, visit: Visitor<V, A, B, C>, a: A, b: B, c: C) {
+    this.#root.visit(id, 0, visit, a, b, c)
+  }
+
   /** All matching values, ignoring categories absent from the entry tag. */
   subset(id: TagId): V[] {
     const result: V[] = []
-    this.#root.collect(id, 0, result)
+    this.visit(id, appendValue, result, undefined, undefined)
     return result
   }
 
   /** All matching entries, in the same order as subset. */
   entries(id: TagId): TagMapEntries<V> {
     const result: TagMapEntries<V> = []
-    this.#root.collect(id, 0, undefined, result)
+    this.visit(id, appendEntry, result, undefined, undefined)
     return result
   }
 }
@@ -61,12 +77,14 @@ class Branch<V> {
   private readonly children?: Map<number, Internal<V>>
   wildcard: Internal<V> | undefined
   private readonly depth: number
+  private hasZero: boolean
 
   constructor(
     readonly mask: number,
     private readonly base: Branch<V> | undefined,
     catalog: boolean
   ) {
+    this.hasZero = base?.hasZero ?? false
     if (!mask) {
       this.base = undefined
       this.depth = 1
@@ -75,7 +93,7 @@ class Branch<V> {
     this.children = new Map()
     // Bound fallback work on long-lived catalogs. Never copy a large branch
     // for the short-lived team overlay layered on top of a catalog.
-    if (catalog && base && base.depth >= 8) {
+    if (catalog && base && base.depth >= 4) {
       for (let layer: Branch<V> | undefined = base; layer; layer = layer.base)
         for (const [id, child] of layer.children!)
           if (!this.children.has(id)) this.children.set(id, child)
@@ -85,14 +103,21 @@ class Branch<V> {
   }
 
   get(id: number): Internal<V> | undefined {
-    return this.mask
-      ? (this.children!.get(id) ?? this.base?.get(id))
-      : this.wildcard
+    if (!this.mask) return this.wildcard
+    // An unregistered value can encode as zero even with a nonzero mask.
+    if (!id && !this.hasZero) return undefined
+    for (let layer: Branch<V> | undefined = this; layer; layer = layer.base) {
+      const child = layer.children!.get(id)
+      if (child) return child
+    }
+    return undefined
   }
 
   set(id: number, child: Internal<V>) {
-    if (this.mask) this.children!.set(id, child)
-    else this.wildcard = child
+    if (this.mask) {
+      if (!id) this.hasZero = true
+      this.children!.set(id, child)
+    } else this.wildcard = child
   }
 }
 
@@ -140,21 +165,23 @@ class Internal<V> {
     entries.push(...this.entries!)
   }
 
-  collect(id: TagId, index: number, values?: V[], entries?: TagMapEntries<V>) {
+  visit<A, B, C>(
+    id: TagId,
+    index: number,
+    visit: Visitor<V, A, B, C>,
+    a: A,
+    b: B,
+    c: C
+  ) {
     if (this.branches) {
+      const word = id[index]
       for (const branch of this.branches) {
-        const child =
-          branch.mask === 0
-            ? branch.wildcard
-            : branch.get(id[index] & branch.mask)
-        if (child) child.collect(id, index + 1, values, entries)
+        const child = branch.get(word & branch.mask)
+        if (child) child.visit(id, index + 1, visit, a, b, c)
       }
     } else {
-      this.baseLeaf?.collect(id, index, values, entries)
-      for (const entry of this.entries!) {
-        if (values) values.push(entry.value)
-        else entries!.push(entry)
-      }
+      this.baseLeaf?.visit(id, index, visit, a, b, c)
+      for (const entry of this.entries!) visit(entry, a, b, c)
     }
   }
 }

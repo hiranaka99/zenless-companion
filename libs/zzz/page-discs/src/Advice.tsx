@@ -1,12 +1,14 @@
-import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import { type CharacterKey, discMaxLevel } from '@zenless-companion/zzz/consts'
+import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import {
+  type DiscAdviceSetup,
   useDiscAdvice,
   useDiscComparisons,
 } from '@zenless-companion/zzz/ui/disc-advice'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -14,7 +16,11 @@ const Outcome = lazy(() =>
   import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
 )
 
-export function Advice({ disc }: { disc: ICachedDisc }) {
+const Leveling = lazy(() =>
+  import('./Leveling.js').then(({ Leveling }) => ({ default: Leveling }))
+)
+
+export function Advice({ disc, row }: { disc: ICachedDisc; row: DiscReview }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const advise = useDiscAdvice()
   const { primary, alternatives, checks, verdict, pendingLock } = advise(disc)
@@ -57,6 +63,66 @@ export function Advice({ disc }: { disc: ICachedDisc }) {
             <Reason check={check} />
           </div>
         ))}
+      {disc.level < discMaxLevel[disc.rarity] &&
+        checks.map(({ agent }) => (
+          <CompareLevels key={agent} row={row} agent={agent} />
+        ))}
+    </div>
+  )
+}
+
+function CompareLevels({
+  row,
+  agent,
+}: {
+  row: DiscReview
+  agent: CharacterKey
+}) {
+  const { t } = useTranslation(['disc', 'charNames_gen'])
+  const work = useDiscComparisons(agent)
+  const [open, setOpen] = useState(false)
+  // A prepared setup is stable across flag changes. Keep only the last
+  // measurement seen here. After a reload we know the stats, not the setup.
+  const [seen, setSeen] = useState<{
+    level: number
+    setup: DiscAdviceSetup
+    note?: 'unknownSetup' | 'changed'
+  }>()
+  const level = work?.results.get(row.id)?.upgrade?.disc.level
+  if (
+    work &&
+    level !== undefined &&
+    (level !== seen?.level || work.setup !== seen.setup)
+  ) {
+    const known =
+      seen && (level === seen.level || row.preceding?.level === seen.level)
+    setSeen({
+      level,
+      setup: work.setup,
+      note: !known
+        ? 'unknownSetup'
+        : work.setup !== seen.setup
+          ? 'changed'
+          : undefined,
+    })
+  }
+  if (row.source !== 'upgraded' || !work || (!open && level === undefined))
+    return null
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={open}
+        className="text-primary underline pointer-coarse:min-h-11"
+        onClick={() => setOpen(!open)}
+      >
+        {t('leveling.compare', { name: t(`charNames_gen:${agent}`) })}
+      </button>
+      {open && (
+        <Suspense fallback={<p>{t('advice.working')}</p>}>
+          <Leveling row={row} work={work} note={seen?.note} />
+        </Suspense>
+      )}
     </div>
   )
 }

@@ -9,6 +9,7 @@ import { getEligibleEquipment, mayUseDisc, mayUseGearOf } from './eligibility'
 import { scoreTolerance } from './tolerance'
 import {
   createSlotEvaluator,
+  getUpgradeDiscs,
   scoreInBatches,
   type Upgrade,
   type UpgradeSetup,
@@ -238,4 +239,52 @@ export function createDiscComparison(
   }
   return (discs: readonly ICachedDisc[], signal: AbortSignal) =>
     scoreInBatches(setup, discs, signal, () => compare)
+}
+
+/** One other eligible Upgrade candidate, preferring a direct alternative in
+ * the same slot. Reuse reviewed results and stop at the first viable Swap. */
+export async function findDiscAlternative(
+  disc: ICachedDisc,
+  inventory: readonly ICachedDisc[],
+  { agent, filters, keepsGear }: ComparisonRules & { agent: CharacterKey },
+  compare: ReturnType<typeof createDiscComparison>,
+  results: ReadonlyMap<string, DiscComparison>,
+  signal: AbortSignal
+): Promise<DiscUpgrade | 'none' | 'partial'> {
+  const candidates = getUpgradeDiscs(agent, keepsGear, filters, inventory)
+  let incomplete = false
+  function improvement(result: DiscComparison) {
+    const upgrade = result.upgrade
+    if (!upgrade) {
+      if (result.status !== 'reserved') incomplete = true
+      return
+    }
+    if (
+      upgrade.eligibleBest !== undefined &&
+      isBetter(upgrade.eligibleBest, upgrade.current)
+    )
+      return upgrade
+    return
+  }
+  for (const sameSlot of [true, false]) {
+    const pending: ICachedDisc[] = []
+    for (const other of candidates) {
+      if (other.id === disc.id || (other.slotKey === disc.slotKey) !== sameSlot)
+        continue
+      const cached = results.get(other.id)
+      if (!cached) pending.push(other)
+      else {
+        const upgrade = improvement(cached)
+        if (upgrade) return upgrade
+      }
+    }
+    for await (const batch of compare(pending, signal)) {
+      for (const result of batch) {
+        const upgrade = improvement(result)
+        if (upgrade) return upgrade
+      }
+    }
+    signal.throwIfAborted()
+  }
+  return incomplete ? 'partial' : 'none'
 }

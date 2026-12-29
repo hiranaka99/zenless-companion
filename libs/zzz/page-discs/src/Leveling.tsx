@@ -1,0 +1,186 @@
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import { groupedValue } from '@zenless-companion/common/util'
+import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  OptTargetLabel,
+  type ResolvedOptTarget,
+  targetUnit,
+} from '@zenless-companion/zzz/formula-ui'
+import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
+import {
+  type DiscUpgrade,
+  findDiscAlternative,
+} from '@zenless-companion/zzz/solver'
+import type { AgentComparisons } from '@zenless-companion/zzz/ui/disc-advice'
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+export function Leveling({
+  row,
+  work,
+  note,
+}: {
+  row: DiscReview
+  work: AgentComparisons
+  note?: 'unknownSetup' | 'changed'
+}) {
+  const { t } = useTranslation('disc')
+  const { compare, target } = work
+  const upgrade = work.results.get(row.id)?.upgrade
+  const { preceding } = row
+  const [history, setHistory] = useState<{
+    current: DiscUpgrade
+    result: DiscUpgrade | null
+  }>()
+  const previous =
+    history && history.current === upgrade ? history.result : undefined
+  useEffect(() => {
+    if (!compare || !upgrade || !preceding) return
+    const controller = new AbortController()
+    const { signal } = controller
+    async function run() {
+      if (!compare || !upgrade) return
+      try {
+        for await (const [result] of compare(
+          [{ ...upgrade.disc, ...preceding }],
+          signal
+        )) {
+          if (!signal.aborted)
+            setHistory({ current: upgrade, result: result.upgrade ?? null })
+        }
+      } catch {
+        if (!signal.aborted) setHistory({ current: upgrade, result: null })
+      }
+    }
+    void run()
+    return () => controller.abort()
+  }, [compare, upgrade, preceding])
+  if (!target || !upgrade) return <p>{t('leveling.unavailable')}</p>
+  return (
+    <div className="space-y-1">
+      <OptTargetLabel target={target} inline />
+      {note && <p>{t(`leveling.${note}`)}</p>}
+      <p className="text-muted-foreground">{t('leveling.basis')}</p>
+      {!preceding || previous === null ? (
+        <p>{t('leveling.missing')}</p>
+      ) : previous ? (
+        <Estimate
+          label={t('leveling.previous', { level: previous.disc.level })}
+          upgrade={previous}
+          target={target}
+        />
+      ) : (
+        <p>{t('advice.working')}</p>
+      )}
+      <Estimate
+        label={t('leveling.now', { level: upgrade.disc.level })}
+        upgrade={upgrade}
+        target={target}
+      />
+      <Alternative work={work} disc={upgrade.disc} target={target} />
+    </div>
+  )
+}
+
+function Estimate({
+  label,
+  upgrade,
+  target,
+}: {
+  label: string
+  upgrade: DiscUpgrade
+  target: ResolvedOptTarget
+}) {
+  const { t } = useTranslation('disc')
+  const format = (n: number) => groupedValue(n, targetUnit(target))
+  return (
+    <p>
+      {label} ·{' '}
+      {upgrade.kind === 'exact'
+        ? t('leveling.actual', { value: format(upgrade.value) })
+        : upgrade.eligibleBest === undefined
+          ? upgrade.blocked && t(`advice.${upgrade.blocked}`)
+          : t('leveling.best', { value: format(upgrade.eligibleBest) })}
+      {upgrade.kind === 'rolled' && (
+        <> · {t('leveling.odds', { chance: chanceText(upgrade.chance) })}</>
+      )}
+      {upgrade.kind === 'unknown' && (
+        <>
+          {' '}
+          ·{' '}
+          {t('advice.unknown', {
+            worst: format(upgrade.worst),
+            best: format(upgrade.best),
+          })}
+        </>
+      )}
+    </p>
+  )
+}
+
+function Alternative({
+  work,
+  disc,
+  target,
+}: {
+  work: AgentComparisons
+  disc: ICachedDisc
+  target: ResolvedOptTarget
+}) {
+  const { t } = useTranslation([
+    'disc',
+    'discNames_gen',
+    'charNames_gen',
+    'statKey_gen',
+  ])
+  const { database } = useDatabaseContext()
+  const inventory = useDataManagerValues(database.discs)
+  const [found, setFound] = useState<{
+    work: AgentComparisons
+    inventory: typeof inventory
+    result: Awaited<ReturnType<typeof findDiscAlternative>>
+  }>()
+  useEffect(() => {
+    if (!work.compare || work.status === 'working') return
+    const controller = new AbortController()
+    const { signal } = controller
+    void findDiscAlternative(
+      disc,
+      inventory,
+      work.setup,
+      work.compare,
+      work.results,
+      signal
+    )
+      .then((result) => {
+        if (!signal.aborted) setFound({ work, inventory, result })
+      })
+      .catch(() => {
+        if (!signal.aborted) setFound({ work, inventory, result: 'partial' })
+      })
+    return () => controller.abort()
+  }, [disc, inventory, work])
+
+  const result =
+    found?.work === work && found.inventory === inventory
+      ? found.result
+      : undefined
+  if (!result) return <p role="status">{t('leveling.checking')}</p>
+  if (typeof result === 'string') return <p>{t(`leveling.${result}`)}</p>
+  const { id, setKey, slotKey, rarity, level, location, mainStatKey } =
+    result.disc
+  const label = [
+    t('leveling.alternative'),
+    t(`discNames_gen:${setKey}`),
+    t('slotName', { slotKey }),
+    t('review.stats', { rank: rarity, level }),
+    t('duplicateCopy', { number: id.replace(/^zzz_disc_/, '') }),
+    t(`statKey_gen:${mainStatKey}`),
+    location &&
+      t('editor.equippedBy', { owner: t(`charNames_gen:${location}`) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return <Estimate label={label} upgrade={result} target={target} />
+}

@@ -5,6 +5,7 @@ import { beforeAll, expect, test } from 'vitest'
 import {
   createDiscComparison,
   createGoalDiscScorer,
+  findDiscAlternative,
   findGoalUpgrades,
   type GoalUpgrade,
   getDiscAdvice,
@@ -344,4 +345,49 @@ test('unknown substat odds supply eligible bounds but never prove a likely gain'
   expect(advice.pendingLock).toBe(false)
   expect(advice.verdict).toBe('consider')
   expect(advice.primary.complete).toBe(false)
+})
+
+test('uses the same equipped PEN for both observations and an eligible alternative with rolls left', async () => {
+  const rules = {
+    agent: support,
+    filters: { ...filters, useEquipped: true },
+    keepsGear: ['Billy' as const],
+  }
+  const compare = createDiscComparison(setup(), rules)
+  const signal = new AbortController().signal
+  const after = {
+    ...candidate,
+    level: 12,
+    substats: candidate.substats.map((s) =>
+      s.key === 'atk' ? { ...s, upgrades: 3 } : s
+    ),
+  }
+  const outcomes = []
+  for await (const batch of compare([candidate, after], signal))
+    outcomes.push(...batch)
+  // Under the existing uniform roll model, PEN must be raised at least
+  // once out of two rolls before the miss, then on the only roll left.
+  expect(outcomes.map((o) => o.upgrade)).toMatchObject([
+    { kind: 'rolled', chance: 7 / 16 },
+    { kind: 'rolled', chance: 1 / 4 },
+  ])
+  const spare = { ...candidate, id: 'spare', location: '' as const }
+  const alternative = await findDiscAlternative(
+    after,
+    [
+      after,
+      { ...spare, id: 'reserved', location: 'Billy' },
+      { ...spare, id: 'tie', level: 15 },
+      spare,
+    ],
+    rules,
+    compare,
+    new Map(),
+    signal
+  )
+  expect(alternative).toMatchObject({
+    disc: spare,
+    kind: 'rolled',
+    chance: 7 / 16,
+  })
 })

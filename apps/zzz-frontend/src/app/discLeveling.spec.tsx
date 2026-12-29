@@ -1,0 +1,132 @@
+import { act, fireEvent, screen } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { discMaxLevel } from '@zenless-companion/zzz/consts'
+import {
+  createOptConfig,
+  initialOptConfig,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { i18n, renderPage } from './characterTestUtils'
+import { addDisc } from './gearTestUtils'
+
+// Synthetic PEN comparison as in discAdvice.spec. The four known substats
+// follow the equal-weight assumption in solver/src/discRolls.ts.
+function observation(level: number) {
+  return {
+    level,
+    substats: [
+      { key: 'atk' as const, upgrades: 2 },
+      { key: 'atk_' as const, upgrades: 2 },
+      { key: 'pen' as const, upgrades: level === discMaxLevel.S ? 2 : 1 },
+      { key: 'crit_' as const, upgrades: level === 9 ? 2 : 3 },
+    ],
+  }
+}
+
+function inventory(withSpare = false) {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const config = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', {
+    location: 'Ellen',
+    ...observation(discMaxLevel.S),
+    substats: [
+      { key: 'atk', upgrades: 2 },
+      { key: 'atk_', upgrades: 2 },
+      { key: 'pen', upgrades: 1 },
+      { key: 'crit_', upgrades: 4 },
+    ],
+  })
+  const id = addDisc(db, '1', { ...observation(9), lock: true })
+  const spare = withSpare
+    ? addDisc(db, '1', { ...observation(9), setKey: 'AstralVoice' })
+    : ''
+  db.discReviews.select([id])
+  const copy = db.discReviews.copyKey(db.discReviews.get().rows[0])
+  return { db, id, spare, route: `/discs?view=review&copy=${copy}` }
+}
+
+it('keeps the locked copy open through a decision, undo and the final roll, with no leveling prompts left', async () => {
+  const { db, id, route } = inventory()
+  renderPage(db, { route, element: <PageDiscs /> })
+  fireEvent.click(await screen.findByRole('button', { name: 'Try leveling' }))
+  act(() => {
+    db.discs.set(id, observation(12))
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByText(/25% chance to beat/)).toBeTruthy()
+  act(() => {
+    db.discs.set(id, observation(discMaxLevel.S))
+  })
+  expect(await screen.findByText(/This Swap improves/)).toBeTruthy()
+  expect(screen.getByText('Locked in Inventory')).toBeTruthy()
+  expect(screen.getByText('Upgraded')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /leveling/i })).toBeNull()
+  expect(screen.queryByText(/chance to beat/)).toBeNull()
+})
+
+it('compares consecutive estimates after reload, and recalculates both if the Target changes', async () => {
+  const { db, id, route } = inventory()
+  db.discReviews.decide(id, 'reviewed')
+  db.discs.set(id, observation(12))
+  const reloaded = new ZzzDatabase(1, db.storage, validation)
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource(
+    'en',
+    'disc',
+    'leveling.unknownSetup',
+    'Past setup unavailable'
+  )
+  renderPage(reloaded, { route, element: <PageDiscs />, translations })
+  expect(await screen.findByText(/25% chance to beat/)).toBeTruthy()
+  const compare = screen.getByRole('button', {
+    name: /Compare leveling options for Ellen/,
+  })
+  act(() => compare.focus())
+  fireEvent.click(compare)
+  // Two independent chances of hitting PEN, then one after a miss.
+  expect(await screen.findByText(/Level 9.*44%/)).toBeTruthy()
+  expect(screen.getByText(/Level 12.*25%/)).toBeTruthy()
+  expect(screen.getByText(/current Target, equipment and filters/)).toBeTruthy()
+  expect(screen.getByText('Past setup unavailable')).toBeTruthy()
+  act(() => {
+    reloaded.teams.setTargetHit('Ellen', {
+      sheet: 'stat',
+      name: 'atk',
+      dim: 'final',
+    })
+  })
+  expect(screen.queryByText(/Level 9.*44%/)).toBeNull()
+  // Either of the two ATK lines improves this Target.
+  expect(await screen.findByText(/Level 9.*75%/)).toBeTruthy()
+  expect(screen.getByText(/Level 12.*50%/)).toBeTruthy()
+  expect(screen.getByText(/setup changed/i)).toBeTruthy()
+  expect(document.activeElement).toBe(compare)
+})
+
+it('compares another owned candidate outside Review and refreshes when it leaves the inventory', async () => {
+  const { db, id, route, spare } = inventory(true)
+  db.discs.set(id, observation(12))
+  renderPage(db, { route, element: <PageDiscs /> })
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: /Compare leveling options for Ellen/,
+    })
+  )
+  expect(
+    await screen.findByText(/Astral Voice.*Slot 1.*Level 9.*44%/)
+  ).toBeTruthy()
+  act(() => {
+    db.discs.remove(spare)
+  })
+  expect(screen.queryByText(/Astral Voice/)).toBeNull()
+  expect(await screen.findByText(/No other owned disc/)).toBeTruthy()
+  expect(screen.getByText(/Level 12.*25%/)).toBeTruthy()
+})

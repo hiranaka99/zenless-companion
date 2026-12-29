@@ -41,9 +41,12 @@ export function getDiscAdvice(
         ? discSlotToMainStatKeys[slotKey]
         : picks[`slot${slotKey}`]
     const fits = picks.sets.includes(setKey) && mains.includes(mainStatKey)
-    const useful = trial.useful.filter((stat) =>
-      substats.some(({ key, upgrades }) => key === stat && upgrades)
-    )
+    const useful =
+      trial.status === 'done' || trial.status === 'partial'
+        ? trial.useful.filter((stat) =>
+            substats.some(({ key, upgrades }) => key === stat && upgrades)
+          )
+        : []
     const verdict: keyof typeof priority | undefined = lockReason
       ? 'lock'
       : !fits

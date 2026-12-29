@@ -58,3 +58,20 @@ test('limits No match to completed checks and preserves each gap alongside a fit
     })
   }
 })
+
+test('checks the set on fixed slots and ignores unverified rolls', () => {
+  // Fixed main stats come from discSlotToMainStatKeys in libs/zzz/consts/src/disc.ts.
+  const fixed = { ...piece, slotKey: '1' as const, mainStatKey: 'hp' as const }
+  expect(getDiscAdvice(fixed, watches).verdict).toBe('consider')
+  expect(
+    getDiscAdvice({ ...fixed, setKey: 'SwingJazz' }, watches).verdict
+  ).toBe('noMatch')
+  expect(
+    getDiscAdvice(fixed, [
+      { agent: 'Billy', trial: { status: 'failed', useful: ['atk_'] } },
+    ])
+  ).toMatchObject({
+    verdict: 'future',
+    primary: { complete: false, useful: [] },
+  })
+})

@@ -99,7 +99,7 @@
     "consider": "Consider",
     "useful": "Trial rolls that helped the Target include {{stats}}.",
     "also": "Also fits {{name}}",
-    "match": "The game recommends this set and main stat for this slot.",
+    "match": "The set and main stat fit the in-game guide for this slot.",
     "setup": "Set up {{name}}"
   },
   "review": {

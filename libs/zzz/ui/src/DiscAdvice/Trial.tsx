@@ -12,7 +12,7 @@ type Props = {
   report: (agent: CharacterKey, result?: SubstatAdvice) => void
 }
 
-export default function Trial(props: Props) {
+export function Trial(props: Props) {
   return (
     <ValidatedTeams>
       <Check {...props} />

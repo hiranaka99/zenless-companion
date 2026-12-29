@@ -20,12 +20,14 @@ import {
   useState,
 } from 'react'
 
-const Trial = lazy(() => import('./Trial.js'))
+const Trial = lazy(() =>
+  import('./Trial.js').then(({ Trial }) => ({ default: Trial }))
+)
 
 type Trials = Partial<Record<CharacterKey, SubstatAdvice>>
 const AdviceContext = createContext<{
   trials: Trials
-  advise: (disc:ICachedDisc) => DiscAdvice
+  advise: (disc: ICachedDisc) => DiscAdvice
 } | null>(null)
 const working: SubstatAdvice = {
   status: 'working',
@@ -67,9 +69,10 @@ export function DiscAdviceProvider({
     agent,
     trial: trials[agent] ?? noDiscs,
   }))
-  const advise = (disc:ICachedDisc) => getDiscAdvice(disc, watches, database.discReviews.liveFlags(disc.id)?.lock)
+  const advise = (disc: ICachedDisc) =>
+    getDiscAdvice(disc, watches, database.discReviews.liveFlags(disc.id)?.lock)
   return (
-    <AdviceContext.Provider value={{trials,advise}}>
+    <AdviceContext.Provider value={{ trials, advise }}>
       <Suspense fallback={null}>
         {equipped.map(({ key }) => (
           <Trial key={key} agent={key} report={report} />

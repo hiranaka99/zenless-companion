@@ -264,7 +264,7 @@
     "ready": "Ready now",
     "needsLevel": "Raise the Agent’s level first",
     "estimate": "Estimated farming cost · {{amount}} Battery Charge",
-    "untracked": "Weekly claims untracked. Check Account before farming.",
+    "untracked": "Weekly claims untracked. Check Home before farming.",
     "claims": "{{available}} of {{fights}} claims available this week",
     "weekly": "Weekly Notorious Hunt · {{fights}}",
     "engine": "Planned W-Engine · {{engine}}",

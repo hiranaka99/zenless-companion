@@ -55,7 +55,7 @@ for (const width of [390, 1024, 1500]) {
   })
 }
 
-test('A phone shows the hit and equipped progress on Plan and Account', async ({
+test('A phone shows the hit and equipped progress on Plan and Home', async ({
   site,
 }) => {
   const { page } = site

@@ -44,7 +44,7 @@ const pages = (
       path="/plan"
       element={
         <>
-          <Link to="/">Back to Account</Link>
+          <Link to="/">Back to Home</Link>
           <PagePlan />
         </>
       }
@@ -52,7 +52,7 @@ const pages = (
   </Routes>
 )
 const back = () =>
-  fireEvent.click(screen.getByRole('link', { name: 'Back to Account' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Home' }))
 const daily = () => screen.getByRole('list', { name: 'To farm today' })
 /** The Battery Charge that today's tasks take together. */
 const spend = () =>
@@ -110,7 +110,7 @@ async function openHunts() {
   return { db, hunts }
 }
 
-it('opens both Plan sets from an Account hunt and narrows the guide without changing priority', async () => {
+it('opens both Plan sets from a Home hunt and narrows the guide without changing priority', async () => {
   const { db, hunts } = await openHunts()
   act(() => {
     db.discFarming.set({
@@ -440,7 +440,7 @@ it('distinguishes untracked, partial and exhausted weekly claims for a planned C
   ).toBeTruthy()
 })
 
-it('opens an unverified Account hunt without re-enabling an opted-out goal', async () => {
+it('opens an unverified Home hunt without re-enabling an opted-out goal', async () => {
   const { db, hunts } = await openHunts()
   act(() => {
     db.accountData.receive({ version: 1, gameVersion: '3.5' })

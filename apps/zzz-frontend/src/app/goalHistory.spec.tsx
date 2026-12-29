@@ -20,7 +20,7 @@ async function openHistory() {
   return within(await screen.findByRole('list', { name: 'Equipped history' }))
 }
 
-it('shows dated equipped values from Account in Plan, including a drop after reaching the goal', async () => {
+it('shows dated equipped values from Home in Plan, including a drop after reaching the goal', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   database.enableFormulaValidation(validation)

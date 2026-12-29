@@ -66,7 +66,7 @@ Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix 
 
 - **Never put an Agent in a box.** No lighter rectangle, card or frame behind the full art. The Agent stands on the page, with their name behind them and light that fades out before any edge: `AgentFigure` and `attributeLight` in `kit/agent-figure`.
 - The name behind the Agent is decoration. Say it as text too.
-- Full art on Account and an Agent's own page, a cut-out bust on Optimize, and `select` portraits in lists.
+- Full art on Home and an Agent's own page, a cut-out bust on Optimize, and `select` portraits in lists.
 
 ## Components
 
@@ -78,7 +78,7 @@ Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix 
 
 ## Motion
 
-State changes take 150 to 250 ms. The one larger movement is the change of Agent on Account. Everything stops for `prefers-reduced-motion`.
+State changes take 150 to 250 ms. The one larger movement is the change of Agent on Home. Everything stops for `prefers-reduced-motion`.
 
 ## Do's and Don'ts
 

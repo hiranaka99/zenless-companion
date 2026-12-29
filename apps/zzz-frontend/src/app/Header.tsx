@@ -15,7 +15,7 @@ import { SearchField } from './SearchField'
 
 /** The menu, in order. `pages` are the addresses that belong to an entry. */
 const entries = [
-  { name: 'account', pages: ['/'] },
+  { name: 'home', pages: ['/'] },
   { name: 'characters', pages: ['/characters'] },
   { name: 'optimize', pages: ['/optimize'] },
   { name: 'gear', pages: ['/discs', '/wengines'] },
@@ -25,7 +25,7 @@ const entries = [
   { name: 'pulls', pages: ['/pulls'] },
 ] as const
 
-/** Pages that the browser tab names. Account goes by the name of the app. */
+/** Pages that the browser tab names. Home goes by the name of the app. */
 export const titledPages = [
   'characters',
   'optimize',

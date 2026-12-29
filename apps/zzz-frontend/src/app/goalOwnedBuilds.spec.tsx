@@ -90,7 +90,7 @@ it('shows no second gap when the best owned build is already equipped', async ()
   expect(screen.getByText('View all pieces')).toBeTruthy()
 })
 
-it('shows the equipped value once and a direct Plan link on Account', async () => {
+it('shows the equipped value once and a direct Plan link on Home', async () => {
   const app = await testApp()
   const { database, disc } = await setup()
   database.discs.set(disc, { location: 'Anby' })

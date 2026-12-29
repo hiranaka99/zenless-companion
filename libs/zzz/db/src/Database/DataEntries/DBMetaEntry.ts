@@ -24,7 +24,7 @@ export type IDBMeta = {
   name: string
   lastEdit: number
   optCharKey?: CharacterKey
-  /** Agents left out of gear reminders on Account. */
+  /** Agents left out of gear reminders on Home. */
   skippedGearAgents?: CharacterKey[]
   /** The game server, for its reset times. */
   server?: ServerKey

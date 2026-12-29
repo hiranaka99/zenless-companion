@@ -240,7 +240,7 @@ function analysisStore<T>(
 
 const inactive = () => () => {}
 
-/** Define once per analysis so Account and Plan share the same live result. */
+/** Define once per analysis so Home and Plan share the same live result. */
 export function createGoalAnalysis<T>(
   analyze: Analysis<T>,
   options: Options<T> = {}

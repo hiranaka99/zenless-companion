@@ -60,7 +60,7 @@ function rate(_id: string, search: string, [name = ''] = [] as string[]) {
 }
 
 const pages = [
-  ['account', '/'],
+  ['home', '/'],
   ['characters', '/characters'],
   ['optimize', '/optimize'],
   ['discs', '/discs'],

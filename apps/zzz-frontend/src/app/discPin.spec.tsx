@@ -298,7 +298,7 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   expect(db.discs.get(pin)?.level).toBe(12)
 })
 
-it('keeps both manual checks across Review and Account only for the same equipment and setup', async () => {
+it('keeps both manual checks across Review and Home only for the same equipment and setup', async () => {
   const { db, pin, config } = inventory()
   db.discFarming.set({ combinationLimit: 0 })
   const { router } = renderPage(db, {

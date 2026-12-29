@@ -103,7 +103,7 @@ function signature(setup: DiscAdviceSetup) {
 
 export const combinationSeconds = 10
 
-/** Share the shortlist between the Review filters, rows, preview and Account.
+/** Share the shortlist between the Review filters, rows, preview and Home.
  * Only the bounded set mounts workers, regardless of inventory size. */
 export function CombinationProvider({ children }: { children: ReactNode }) {
   const { database } = useDatabaseContext()

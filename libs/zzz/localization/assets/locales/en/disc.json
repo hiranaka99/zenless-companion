@@ -1,4 +1,28 @@
 {
+  "pin": {
+    "open": "Try in Optimize for {{agent}}",
+    "title": "Optimize for {{agent}}",
+    "hint": "This Search pins the selected copy at its current level. Your equipment, setup and Search results stay unchanged.",
+    "farming": "Back to Farming",
+    "review": "Back to Review",
+    "running": "Searching with this copy…",
+    "cancel": "Cancel Search",
+    "canceled": "Search canceled.",
+    "retry": "Retry",
+    "queued": "Waiting for another Search to finish.",
+    "paused": "Paused while Optimize is running.",
+    "score": "Equipped {{current}} → With this copy {{value}}",
+    "removed": "This copy was removed or replaced. Return to choose a current copy.",
+    "changed": "This copy changed during Search. Select it again to compare.",
+    "setup": "The watched setup changed. Return to check the current Target and try again.",
+    "protected": "{{wearer}} is a Protected Agent and keeps this copy.",
+    "squad": "{{wearer}} wears this copy in the same squad. Their gear stays fixed for this Target.",
+    "filters": "This copy falls outside the Search filters for level, main stat or equipped gear.",
+    "empty": "No complete build with this copy meets the Search requirements. Check the available W-Engines, other slots, sets and stat limits.",
+    "unavailable": "This Target or squad is unavailable. Check the setup before comparing.",
+    "failed": "Search failed. Try again.",
+    "partial": "Search stopped before it could check all eligible builds."
+  },
   "editor": {
     "title": "Disc editor",
     "close": "Close disc editor",

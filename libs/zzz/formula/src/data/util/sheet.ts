@@ -145,21 +145,26 @@ export function namedEntries(
   })
 }
 
+const ignoreSheetAndName = ['sheet', 'name']
+
 /** The name that `namedEntries` gave to an entry that is now on a sheet. */
 export function givenName(tag: Tag, value: AnyNode): string | undefined {
   // The hit that an entry is for can be added to it after it was named.
-  const name = named
-    .get(value)
-    ?.find((entry) => isSameTag(entry.tag, tag, ['sheet', 'name']))?.name
+  const names = named.get(value)
+  if (names)
+    for (const entry of names)
+      if (isSameTag(entry.tag, tag, ignoreSheetAndName)) return entry.name
   // `registerEquipment` wraps the value in a tag.
-  return name ?? (value.op === 'tag' ? givenName(tag, value.x[0]) : undefined)
+  return value.op === 'tag' ? givenName(tag, value.x[0]) : undefined
 }
 
 /** Whether two tags are the same, apart from the `ignored` categories. */
 export function isSameTag(a: Tag, b: Tag, ignored: readonly string[]) {
-  return Object.keys({ ...a, ...b }).every(
-    (key) => ignored.includes(key) || a[key] === b[key]
-  )
+  for (const key in a)
+    if (a[key] !== b[key] && !ignored.includes(key)) return false
+  for (const key in b)
+    if (b[key] !== a[key] && !ignored.includes(key)) return false
+  return true
 }
 
 export function listingItem(t: Read, cond?: string | StrNode) {

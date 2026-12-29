@@ -157,7 +157,13 @@ export const ownTag = {
     assist: agg,
     core: agg,
   },
-  wengine: { lvl: iso, modification: iso, phase: isoSum },
+  wengine: {
+    lvl: iso,
+    modification: iso,
+    phase: isoSum,
+    wengineBase: prep,
+    wengineSecond: prep,
+  },
   /** The squad's Bangboo. Every member reads the same levels. */
   bangboo: {
     lvl: isoSum,

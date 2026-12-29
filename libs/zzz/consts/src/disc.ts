@@ -1,4 +1,3 @@
-import { isIn } from '@zenless-companion/common/util'
 import type { PandoStatKey } from './common'
 
 export const allDiscSlotKeys = ['1', '2', '3', '4', '5', '6'] as const
@@ -40,8 +39,10 @@ export const allDiscSetKeys = [
 ] as const
 export type DiscSetKey = (typeof allDiscSetKeys)[number]
 
+const discKeys = new Set<unknown>(allDiscSetKeys)
+
 export function isDiscSetKey(key: unknown): key is DiscSetKey {
-  return isIn(allDiscSetKeys, key)
+  return discKeys.has(key)
 }
 
 export const allDiscSubStatKeys = [

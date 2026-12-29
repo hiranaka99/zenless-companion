@@ -7,9 +7,28 @@ import {
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
 import { data } from './data'
-import { loadFormulaSheets } from './data/runtime'
+import { loadFormulaSheets, resetFormulaSheets } from './data/runtime'
 import { coreSkillStats, isMember } from './data/util'
 import { registeredBuffEntryType, registeredBuffName } from './registeredBuff'
+
+it('only resolves a listed buff while its sheet is loaded', async () => {
+  await loadFormulaSheets([], ['JoyauDore'])
+  const { tag, value } = data.find(
+    ({ tag }) =>
+      tag.sheet === 'JoyauDore' &&
+      tag.et === 'display' &&
+      tag.name === 'passive_anomProf'
+  )!
+  const buff = { tag, value: value as AnyNode }
+  expect(registeredBuffEntryType(tag)).toBe('own')
+  expect(registeredBuffName(buff)).toBe(tag.name)
+  resetFormulaSheets()
+  expect(registeredBuffEntryType(tag)).toBeUndefined()
+  expect(registeredBuffName(buff)).toBeUndefined()
+  await loadFormulaSheets([], ['JoyauDore'])
+  expect(registeredBuffEntryType(tag)).toBe('own')
+  expect(registeredBuffName(buff)).toBe(tag.name)
+})
 
 it('tells every listed buff from the others on its sheet', async () => {
   await loadFormulaSheets(allCharacterKeys, allWengineKeys, allBangbooKeys)

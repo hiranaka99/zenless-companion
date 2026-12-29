@@ -87,7 +87,8 @@ it('compares a broken set with the companion swap and withdraws the example if t
   )
   expect(example.getByText('Can meet the goal')).toBeTruthy()
   expect(example.getByText(/Goal chance/)).toBeTruthy()
-  expect(example.getByText(/Average/)).toBeTruthy()
+  expect(example.getByText(/Average .* DMG/)).toBeTruthy()
+  expect(example.getByText(/^\+.*%$/)).toBeTruthy()
   expect(example.getByText(/Range/)).toBeTruthy()
   expect(
     example.getByText(new RegExp(`Slot 5.*${other}.*Billy.*${ids[5]}`))

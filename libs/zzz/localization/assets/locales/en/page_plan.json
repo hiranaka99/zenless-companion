@@ -108,9 +108,10 @@
     "pieces": "View all pieces"
   },
   "discBuilds": {
-    "scope": "Searched other slots for {{tested}} of {{total}} unfinished discs. We favor high single-swap scores and include a set-breaking swap when the set can be completed.",
+    "scope": "Searched other slots for {{tested}} of {{total}}. The shortlist favors high single-swap scores and reserves a place for a disc that breaks a set.",
     "model": "Each example uses the gear that gave the best result within your limits. We keep that gear fixed across all rolls. These estimates apply only to the combinations shown.",
-    "none": "No eligible combination found for these discs. Check the available W-Engines, other slots and saved rules.",
+    "none": "No eligible combination found in this check. Review the available W-Engines, other slots and saved rules.",
+    "change": "Average change from equipped gear",
     "single": "Single swap",
     "other": "With other gear",
     "same": "Search kept the same gear in every other slot.",

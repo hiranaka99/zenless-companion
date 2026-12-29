@@ -7,6 +7,7 @@ import {
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { targetUnit } from '@zenless-companion/zzz/formula-ui'
 import {
+  Gain,
   TargetMetric,
   UpgradeResults,
   UpgradeRow,
@@ -21,6 +22,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { useTranslation } from 'react-i18next'
 import { useDiscBuilds } from './useDiscBuilds'
+import { useGoalMetric } from './useGoalMetric'
 
 export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
   const { t } = useTranslation(['page_plan', 'upgrades'])
@@ -99,7 +101,7 @@ export function GoalDiscUpgrades({ goal }: { goal: OptimizationGoal }) {
             numbers={
               <>
                 <p className="font-semibold">{t('discBuilds.single')}</p>
-                <Outcomes upgrade={single} unit={unit} />
+                <Outcomes upgrade={single} unit={unit} goal={goal} />
                 {example ? (
                   <Companions example={example} goal={goal} unit={unit} />
                 ) : (
@@ -170,7 +172,7 @@ function Companions({
           </p>
         )
       })}
-      <Outcomes upgrade={upgrade} unit={unit} />
+      <Outcomes upgrade={upgrade} unit={unit} goal={goal} />
     </section>
   )
 }
@@ -197,14 +199,18 @@ function Copies({ upgrade: { disc, equipped } }: { upgrade: GoalUpgrade }) {
   )
 }
 
-function Outcomes({ upgrade, unit }: { upgrade: GoalUpgrade; unit: Unit }) {
+function Outcomes({
+  upgrade,
+  unit,
+  goal,
+}: {
+  upgrade: GoalUpgrade
+  unit: Unit
+  goal: OptimizationGoal
+}) {
   const { t, i18n } = useTranslation('page_plan')
   const { blocked, meetsGoal, eligibleBest, current } = upgrade
-  const format = getNumberFormat(i18n.language, {
-    maximumFractionDigits: 2,
-    style: unit === '%' ? 'percent' : 'decimal',
-  })
-  const value = (n: number) => format.format(n) + (unit === '%' ? '' : unit)
+  const { amount: value } = useGoalMetric(goal.team)
   const percent = getNumberFormat(i18n.language, {
     style: 'percent',
     maximumSignificantDigits: 3,
@@ -229,6 +235,12 @@ function Outcomes({ upgrade, unit }: { upgrade: GoalUpgrade; unit: Unit }) {
         <>
           {best !== worst && (
             <p>{t('goalDiscs.average', { value: value(upgrade.average) })}</p>
+          )}
+          {!blocked && (
+            <p>
+              {t('discBuilds.change')}{' '}
+              <Gain value={upgrade.average} current={current} unit={unit} />
+            </p>
           )}
           {!blocked && (
             <div className="flex flex-wrap gap-x-3 font-medium">

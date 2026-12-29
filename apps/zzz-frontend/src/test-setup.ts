@@ -1,6 +1,6 @@
 import '../../../tools/testing/dom'
 import '../../../tools/testing/localeFetch'
-import { cleanup, configure } from '@testing-library/react'
+import { act, cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, vi } from 'vitest'
 
 // Testing Library's automatic hooks register only on the first import in a
@@ -14,10 +14,11 @@ if (typeof window !== 'undefined') {
   window.cancelAnimationFrame = (handle) => window.clearTimeout(handle)
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
   afterEach(cleanup)
-  afterAll(() => {
+  afterAll(async () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
+    await act(async () => vi.dynamicImportSettled())
     localStorage.clear()
     sessionStorage.clear()
     history.replaceState(null, '', '/')

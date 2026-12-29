@@ -67,12 +67,11 @@ export function SearchedGearProvider({
 }) {
   const running = useSearchState((state) => state.status === 'running')
   const { issue } = useContext(TargetChoiceContext)
-  const id = useOptConfigId(active || running)
+  const following = active || running
+  const id = useOptConfigId(following)
   return (
-    <OptConfigProvider optConfigId={id ?? ''}>
-      <Inventory active={!!id && !issue && (active || running)}>
-        {children}
-      </Inventory>
+    <OptConfigProvider optConfigId={id ?? ''} active={following}>
+      <Inventory active={!!id && !issue && following}>{children}</Inventory>
     </OptConfigProvider>
   )
 }

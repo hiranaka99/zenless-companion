@@ -711,12 +711,12 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
 
   // Equip the saved build so Undo is available, then start a search.
   fireEvent.click(
-    await screen.findByRole('button', { name: /Review build 1/i })
+    await screen.findByRole('button', { name: /Review the best result/i })
   )
   await screen.findByRole('dialog')
   fireEvent.click(confirmEquip())
   await settle()
-  const undoButton = { name: /undo.*build 1.*Anby/i }
+  const undoButton = { name: /undo.*the best result.*Anby/i }
   expect(await screen.findByRole('button', undoButton)).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))

@@ -22,6 +22,7 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import {
+  ArrowLeftRightIcon,
   BookmarkPlusIcon,
   ChevronDownIcon,
   TriangleAlertIcon,
@@ -77,7 +78,7 @@ import {
   secondStatText,
   useSecondStatLabel,
 } from './SecondStat'
-import { savedTime, targetBuildName } from './savedBuildName'
+import { resultName, savedTime, targetBuildName } from './savedBuildName'
 import { openSetting } from './settings'
 import { TakenGear } from './TakenGear'
 
@@ -101,7 +102,8 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     'bangbooNames_gen',
   ])
   const agentMetric = useAgentMetric()
-  const equippedValue = useEquippedOptTargetValue()
+  const equipped = useEquippedOptTargetValue()
+  const equippedValue = Number.isFinite(equipped) ? equipped : undefined
   const running = useSearchState((state) => state.status === 'running')
   const {
     builds,
@@ -125,8 +127,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   )
   const search = usePreviousSearch(generatedBuildList, metric)
   const previous = current ? undefined : search
-  const baseValue =
-    current && Number.isFinite(equippedValue) ? equippedValue : undefined
+  const baseValue = current ? equippedValue : undefined
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = builds.map(({ value }) => Number(valueString(value)))
   const seconds = builds.map(({ secondValue }) =>
@@ -148,19 +149,21 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         builds[i].value === builds[j].value &&
         (!secondStat || builds[i].secondValue === builds[j].secondValue)
     )
+    if (others[0] === 0)
+      return t(exact ? 'results.tiedWithBest' : 'results.roundedTieWithBest')
     return t(exact ? 'tiedBuilds' : 'roundedTie', {
       count: others.length,
       numbers: others.map((j) => String(j + 1)),
     })
   })
-  const baseline = pinned?.name ?? t('buildNumberInText', { number: 1 })
-  // Saved builds are scored for today's target, separately below each row.
-  const comparisonValue = pinned ? pinned.value : (baseValue ?? builds[0].value)
-  const gainLabel = comparisonValue
-    ? !pinned && baseValue !== undefined
-      ? t('results.vsEquipped')
-      : t('vsBuild', { name: baseline })
-    : undefined
+  const baseline = pinned?.name ?? t('results.bestInText')
+  // Saved builds have no score from this search. Compare those separately below.
+  const comparisonLabel =
+    !pinned || pinned.build === builds[0]
+      ? t('results.vsBest')
+      : pinned.value !== undefined
+        ? t('vsBuild', { name: baseline })
+        : undefined
   // The stats of this Agent say little about a hit of another one.
   const dims = builds.map((build) =>
     targetAgent ? undefined : scoredDim(generatedBuildList, build)
@@ -177,6 +180,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       previous,
       list: generatedBuildList,
       baseValue,
+      equippedValue,
       hits: currentHits?.hits ?? hits,
       baseHits: currentHits?.equipped,
       valueLabel,
@@ -192,6 +196,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         <p role="status" className="text-muted-foreground">
           {t('previousSearch', { search: previous })}
           {!running && ` ${t('updatePrevious')}`}
+          {builds.length > 1 && ` ${t('results.liveComparison')}`}
         </p>
       )}
       {partial && <p>{t('partialSearch')}</p>}
@@ -200,7 +205,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         rows={rows}
         rounded={rounded}
         baseline={baseline}
-        gainLabel={gainLabel}
+        comparisonLabel={comparisonLabel}
         stats={columns.map((stat) => statKeyTextMap[stat])}
         secondLabel={
           secondStat && seconds.some(Boolean)
@@ -288,6 +293,8 @@ type ResultProps = {
   tie?: string
   /** The equipped build's value, while the results still apply to it. */
   baseValue?: number
+  /** Today's equipped score, also for recalculating previous results. */
+  equippedValue?: number
   best: GeneratedBuild
   pinned?: PinnedBuild
   previous?: PreviousSearch
@@ -315,10 +322,8 @@ function useResult({ build, index, list, pinned }: ResultProps) {
     () => idleFourPiece(character.key, Object.values(discs), list),
     [character.key, discs, list]
   )
-  const number = index + 1
   return {
-    title: t('buildNumber', { number }),
-    name: t('buildNumberInText', { number }),
+    ...resultName(t, index),
     pieces,
     plan,
     idleSet,
@@ -366,10 +371,7 @@ function ResultActions({
           ) ?? title
         }
         button={(open) => (
-          <IconButton
-            label={t('saveBuild.result', { number: index + 1 })}
-            onClick={open}
-          >
+          <IconButton label={t('saveBuild.result', { name })} onClick={open}>
             <BookmarkPlusIcon />
           </IconButton>
         )}
@@ -500,12 +502,24 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
                   value={build.value}
                   base={best.value}
                   label={t('vsBuild', {
-                    name: t('buildNumberInText', { number: 1 }),
+                    name: t('results.bestInText'),
                   })}
                   muted
                 />
               )}
-            {change && <p>{change}</p>}
+            {change && (
+              <p
+                className={cn(
+                  plan?.slots.length &&
+                    'flex items-center gap-1.5 font-semibold text-primary'
+                )}
+              >
+                {!!plan?.slots.length && (
+                  <ArrowLeftRightIcon aria-hidden className="size-4 shrink-0" />
+                )}
+                {change}
+              </p>
+            )}
             <TakenGear plan={plan} />
             {idleSet && (
               <Button
@@ -615,31 +629,58 @@ function BuildStats({ dim, columns = 0 }: { dim?: string; columns?: number }) {
   )
 }
 
+/** Read the row calculator so old scores are never divided by today's equipped score. */
+function LiveComparison({ base }: { base: number }) {
+  return <ComparisonCell value={useEquippedOptTargetValue()} base={base} />
+}
+
+function ComparisonCell({
+  value,
+  base,
+  label,
+}: {
+  value?: number
+  base?: number
+  label?: string
+}) {
+  const { t } = useTranslation('page_optimize')
+  if (value === undefined || !Number.isFinite(value) || !base)
+    return <span className="text-muted-foreground">—</span>
+  return (
+    <Comparison
+      value={value}
+      base={base}
+      label={label ?? t('vsEquipped', { score: groupedValue(base) })}
+      labelClass="sr-only"
+    />
+  )
+}
+
 const mainSlots = ['4', '5', '6'] as const
 const statCell = 'hidden @2xl/builds:block'
 const mainCell = 'hidden @4xl/builds:block'
 const line =
-  'col-span-full grid grid-cols-subgrid items-center text-center text-sm [overflow-wrap:anywhere]'
+  'col-span-full grid grid-cols-subgrid items-center text-center text-sm [overflow-wrap:anywhere] @max-md/builds:text-xs'
 
 /** One shared set of columns. Keep the score, comparison and swap count on phones. */
 function Results({
   rows,
   rounded,
   baseline,
-  gainLabel,
+  comparisonLabel,
   stats,
   secondLabel,
 }: {
   rows: ResultProps[]
   rounded: number[]
   baseline: string
-  gainLabel?: string
+  comparisonLabel?: string
   stats: (string | undefined)[]
   secondLabel?: string
 }) {
   const { t } = useTranslation('page_optimize')
   const [selected, setSelected] = useState(0)
-  const mobile = gainLabel ? 3 : 2
+  const mobile = comparisonLabel ? 4 : 3
   const desktop = mobile + stats.length + Number(!!secondLabel)
   const multi = rows.length > 1
   const reference = useDiscs((rows[0].pinned?.build ?? rows[0].best).discIds)
@@ -679,7 +720,8 @@ function Results({
           ))}
           {secondLabel && <span className={statCell}>{secondLabel}</span>}
           <span>{t('results.changes')}</span>
-          {gainLabel && <span>{gainLabel}</span>}
+          {comparisonLabel && <span>{comparisonLabel}</span>}
+          <span>{t('results.vsEquipped')}</span>
           <span className="px-1 text-heading">{rows[0].valueLabel}</span>
         </div>
       )}
@@ -690,7 +732,7 @@ function Results({
           reference={reference}
           columns={stats.length}
           secondLabel={secondLabel}
-          showGain={!!gainLabel}
+          showComparison={!!comparisonLabel}
           selected={!multi || selected === i}
           onSelect={() => setSelected(selected === i ? (i === 0 ? -1 : 0) : i)}
           heat={high === low ? 0 : (2 * (rounded[i] - low)) / (high - low) - 1}
@@ -715,7 +757,7 @@ function ResultRow({
   onSelect,
   columns,
   secondLabel,
-  showGain,
+  showComparison,
   heat,
   ...props
 }: ResultProps & {
@@ -724,7 +766,7 @@ function ResultRow({
   onSelect: () => void
   columns: number
   secondLabel?: string
-  showGain: boolean
+  showComparison: boolean
   heat: number
 }) {
   const { t } = useTranslation('page_optimize')
@@ -734,7 +776,7 @@ function ResultRow({
     best,
     pinned,
     valueLabel,
-    baseValue,
+    equippedValue,
     list,
     previous,
     tie,
@@ -744,13 +786,8 @@ function ResultRow({
   const multi = list.builds.length > 1
   const detailsId = useId()
   const count = plan?.slots.length
-  const base = pinned ? other?.value : (baseValue ?? best.value)
-  const label =
-    !pinned && baseValue !== undefined
-      ? t('vsEquipped', { score: groupedValue(baseValue) })
-      : t('vsBuild', {
-          name: pinned?.name ?? t('buildNumberInText', { number: 1 }),
-        })
+  const baseline = pinned?.build ?? best
+  const recalculate = multi && !!previous && !!plan && !!equippedValue
   const content = (
     // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot participate in the parent grid.
     <div role="group" aria-label={title} data-slot="build" className="contents">
@@ -764,14 +801,14 @@ function ResultRow({
         >
           <div
             className={cn(
-              'flex items-center gap-1 px-2 font-semibold',
+              'flex items-center gap-1 px-2 font-semibold @max-md/builds:max-w-19 @max-md/builds:px-1 @max-md/builds:text-left',
               selected && 'text-primary'
             )}
           >
             <ChevronDownIcon
               aria-hidden
               className={cn(
-                'size-4 transition-transform',
+                'size-4 shrink-0 transition-transform',
                 !selected && '-rotate-90'
               )}
             />
@@ -829,23 +866,37 @@ function ResultRow({
               </>
             )}
           </p>
-          {showGain &&
-            (base === undefined ||
-            (!pinned && baseValue === undefined && build === best) ? (
-              <span className="text-muted-foreground">
-                {pinned ? t('results.baseline') : '—'}
-              </span>
+          {showComparison && (
+            <ComparisonCell
+              value={build === baseline ? undefined : build.value}
+              base={pinned?.value ?? best.value}
+              label={t('vsBuild', {
+                name: pinned?.name ?? t('results.bestInText'),
+              })}
+            />
+          )}
+          <div data-slot="vs-equipped">
+            {recalculate ? (
+              <BuildCalculation
+                fallback={
+                  <Skeleton
+                    aria-busy="true"
+                    className="mx-auto h-4 w-12 max-w-full"
+                  />
+                }
+              >
+                <LiveComparison base={equippedValue} />
+              </BuildCalculation>
             ) : (
-              <Comparison
-                value={build.value}
-                base={base}
-                label={label}
-                labelClass="sr-only"
+              <ComparisonCell
+                value={plan && !previous ? build.value : undefined}
+                base={equippedValue}
               />
-            ))}
+            )}
+          </div>
           <p
             id={`${detailsId}-score`}
-            className="flex items-center justify-center self-stretch px-1 text-base text-heading"
+            className="flex items-center justify-center self-stretch px-1 text-base text-heading @max-md/builds:text-xs"
             style={{
               backgroundColor: `color-mix(in srgb, var(--${heat > 0 ? 'positive' : 'destructive'}) ${Math.abs(heat) * 26}%, transparent)`,
             }}
@@ -888,7 +939,12 @@ function ResultRow({
     </div>
   )
   return (
-    <BuildRow build={build} dim={dim} collapsed={!selected} pinned={pinned}>
+    <BuildRow
+      build={build}
+      dim={dim}
+      collapsed={!selected && !recalculate}
+      pinned={pinned}
+    >
       {content}
     </BuildRow>
   )

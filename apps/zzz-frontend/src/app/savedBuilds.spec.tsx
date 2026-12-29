@@ -105,9 +105,9 @@ it('keeps a result under the suggested name through another search and a reload'
   const optimize = () =>
     fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
   optimize()
-  await screen.findByText(/Build 1:/)
+  await screen.findByText(/Best Result:/)
   const results = database.optConfigs.values[0].generatedBuildListId!
-  click('Save build 1')
+  click('Save the best result')
   await save()
   const [name] = names()
   expect(name).toMatch(/Turbo Volt/)
@@ -152,7 +152,7 @@ it('keeps the equip buttons idle during filter edits and reviews the current own
   act(() => {
     database.discs.set(better[1], { location: 'Billy' })
   })
-  click('Review build 1')
+  click('Review the best result')
   expect(
     within(await screen.findByRole('dialog')).getByText('Worn by Billy')
   ).toBeTruthy()
@@ -423,7 +423,7 @@ it('renames and deletes one build, and empties the slot of a deleted disc', asyn
   for (const name of ['One', 'Two'])
     database.generatedBuildList.saveBuild({ agent: 'Anby', name, gear })
   await renderOptimize(database)
-  const result = screen.getByRole('group', { name: 'Build 1' }).textContent
+  const result = screen.getByRole('group', { name: 'Best Result' }).textContent
   click('Rename One')
   await save('First')
   expect(names().sort()).toEqual(['First', 'Two'])
@@ -443,7 +443,7 @@ it('renames and deletes one build, and empties the slot of a deleted disc', asyn
   expect(document.activeElement).toBe(
     screen.getByRole('region', { name: 'Saved builds' })
   )
-  expect(screen.getByRole('group', { name: 'Build 1' }).textContent).toBe(
+  expect(screen.getByRole('group', { name: 'Best Result' }).textContent).toBe(
     result
   )
   expect(database.discs.get(better[1])).toBeDefined()
@@ -715,7 +715,7 @@ it('saves the gear that a result replaces, to equip again after leaving the page
     throw Error('full')
   })
   const equip = () => {
-    click('Review build 1')
+    click('Review the best result')
     fireEvent.click(confirmEquip())
   }
   equip()

@@ -150,7 +150,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   const [{ builds }] = database.generatedBuildList.values
   for (const { value, hitValues } of builds)
     expect(hitValues!.reduce((sum, hit) => sum + hit) / value).toBeCloseTo(1, 9)
-  const found = ['Build 1', 'Build 2', 'Build 3'].map(shares)
+  const found = ['Best Result', 'Build 2', 'Build 3'].map(shares)
   for (const hits of found) {
     expect(hits.map(({ label }) => label.replace(/.*×/, '×'))).toEqual([
       '× 12',
@@ -166,19 +166,19 @@ it('says what each hit adds to every result and the equipped gear, also after th
   await act(async () => {
     database.teams.setTargetHits('Anby', [anomaly, turboVolt, chain])
   })
-  expect(shares('Build 1')).toEqual(found[0])
+  expect(shares('Best Result')).toEqual(found[0])
   await act(async () => {
     database.teams.setTargetHits('Anby', [turboVolt, chain, anomaly])
   })
 
   // The same gear has the same shares, whether found, compared or worn.
-  click('Use as baseline (build 1)')
+  click('Use as baseline (the best result)')
   const vsBest = shares('Build 2').map(({ change }) => change)
-  expect(shares('Build 1').every(({ change }) => !change)).toBe(true)
+  expect(shares('Best Result').every(({ change }) => !change)).toBe(true)
   click('Compare with equipped')
   click(equipName(1))
-  await screen.findByText(/Equipped build 1 on Anby/)
-  expect(shares('Build 1').map(({ change }) => change)).toEqual([
+  await screen.findByText(/Equipped the best result on Anby/)
+  expect(shares('Best Result').map(({ change }) => change)).toEqual([
     '0%',
     '0%',
     '0%',
@@ -196,7 +196,7 @@ it('says what each hit adds to every result and the equipped gear, also after th
   reloaded.teams.set('Anby', { enemyDef: 2000 })
   await renderOptimize(reloaded)
   expect(screen.getByText(/From a previous search/)).toBeTruthy()
-  expect(shares('Build 1')).toEqual(
+  expect(shares('Best Result')).toEqual(
     found[0].map(({ label, share }) => ({ label, share, change: undefined }))
   )
 })
@@ -226,11 +226,11 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
     expect(hits[0].change).toMatch(/^\+[\d.]+%$/)
     expect(hits[1].change).toBe(hits[0].change)
   }
-  check('Build 1')
+  check('Best Result')
   check('Crit')
   click('Expand build 3')
   click('Use as baseline (build 3)')
-  check('Build 1')
+  check('Best Result')
   check('Crit')
   click('Compare with equipped')
 
@@ -239,8 +239,8 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
     database.teams.setTargetHits('Anby', [on, off, chainOff])
   })
   click('Optimize')
-  await waitFor(() => expect(shares('Build 1')).toHaveLength(3))
-  const found = shares('Build 1')
+  await waitFor(() => expect(shares('Best Result')).toHaveLength(3))
+  const found = shares('Best Result')
   expect(states(found)).toEqual([
     '× 1 (Stunned)',
     '× 1 (not Stunned)',
@@ -250,7 +250,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
     database.teams.setTargetHits('Anby', [on, chainOff, off])
   })
   expect(screen.queryByText(/From a previous search/)).toBeNull()
-  expect(shares('Build 1')).toEqual(found)
+  expect(shares('Best Result')).toEqual(found)
   expect(states(shares('Crit'))).toEqual([
     '× 1 (Stunned)',
     '× 1.5 (not Stunned)',
@@ -262,7 +262,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
     database.teams.setTargetHits('Anby', [on, { ...off, stunned: true }])
   })
   expect(screen.getByText(/From a previous search/)).toBeTruthy()
-  expect(shares('Build 1')).toEqual(
+  expect(shares('Best Result')).toEqual(
     found.map((hit) => ({ ...hit, change: undefined }))
   )
   expect(shares('Crit').map(({ share }) => share)).toEqual(['50.0%', '50.0%'])
@@ -280,13 +280,15 @@ it('compares each hit of results with a pinned one, without impossible numbers',
   await renderOptimize(database)
   const text = (name: string) =>
     shares(name).map(({ share, change }) => [share, change])
-  expect(text('Build 1')).toEqual([
+  expect(text('Best Result')).toEqual([
     ['75.0%', undefined],
     ['0%', undefined],
     ['25.0%', undefined],
   ])
-  click('Use as baseline (build 1)')
-  expect(shareLists('Build 1')[0].getAttribute('aria-labelledby')).toBeTruthy()
+  click('Use as baseline (the best result)')
+  expect(
+    shareLists('Best Result')[0].getAttribute('aria-labelledby')
+  ).toBeTruthy()
   // From nothing, a hit has no change in percent.
   expect(text('Build 2')).toEqual([
     ['46.2%', '-50%'],
@@ -312,10 +314,10 @@ it('takes the key stats of a result from the hit that adds the most to it', asyn
   )
   await renderOptimize(database)
   // The biggest hit no longer exists, so nobody knows its stats.
-  expect(row('Build 1').textContent).toMatch(/CRIT Rate/)
+  expect(row('Best Result').textContent).toMatch(/CRIT Rate/)
   expect(row('Build 2').textContent).toMatch(/Anomaly Proficiency/)
   expect(row('Build 2').textContent).not.toMatch(/CRIT Rate/)
-  expect(shares('Build 1')[0]).toMatchObject({ label: 'Unknown hit × 1' })
+  expect(shares('Best Result')[0]).toMatchObject({ label: 'Unknown hit × 1' })
   // Saved without what its hits added
   expect(shareLists('Build 3')).toEqual([])
   expect(row('Build 3').textContent).toMatch(/CRIT Rate/)
@@ -348,7 +350,7 @@ it('scores the hits of saved builds for the target of now, against the equipped 
   )
 
   // An older result has the hits of its search, and those of now to compare.
-  const [old, now] = shareLists('Build 1')
+  const [old, now] = shareLists('Best Result')
   expect(read(old)).toMatchObject([{ share: '80.0%' }, { share: '20.0%' }])
   expect(read(old).every(({ change }) => !change)).toBe(true)
   expect(read(now)).toEqual(
@@ -356,7 +358,7 @@ it('scores the hits of saved builds for the target of now, against the equipped 
   )
 
   // One that is pinned counts for the target of now too.
-  click('Use as baseline (build 1)')
+  click('Use as baseline (the best result)')
   expect(changes(shares('Prof'))).toEqual([hit, anomalyHit])
 
   // Key stats follow each build, and so do the shares.
@@ -449,7 +451,7 @@ it('names the target in its row and in older results, without outdating current 
     )!
   expect(list()).toMatchObject({ targetName: 'Stun window' })
   expect(list().targetLabel).toMatch(/Turbo Volt.* \+ /)
-  click('Save build 1')
+  click('Save the best result')
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
   await screen.findByText(/From a search: Stun window · Total DMG/)
 
@@ -489,7 +491,7 @@ it('suggests a short name for a build of a target without one', async () => {
       database.generatedBuildList.set(listId, { targetLabel })
     })
   const suggestion = async (save = false) => {
-    click('Save build 1')
+    click('Save the best result')
     const dialog = within(await screen.findByRole('dialog'))
     const { value, maxLength } = dialog.getByRole<HTMLInputElement>('textbox', {
       name: 'Name',

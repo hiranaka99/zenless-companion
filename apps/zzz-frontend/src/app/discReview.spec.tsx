@@ -61,10 +61,10 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
   expect(checks).toHaveLength(2)
   for (const check of checks) fireEvent.click(check)
   fireEvent.click(screen.getByRole('button', { name: 'Send to Review' }))
+  const rows = await screen.findAllByRole('article')
   expect(document.activeElement).toBe(
     screen.getByRole('link', { name: 'Review', current: 'page' })
   )
-  const rows = screen.getAllByRole('article')
   expect(rows).toHaveLength(2)
   const worn = rows.find((row) => row.textContent?.includes('Anby'))!
   const spare = rows.find((row) => row !== worn)!
@@ -112,14 +112,14 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
   ).toHaveLength(2)
 })
 
-it('resumes in the right database and reopens only a real upgrade while Review is closed', () => {
+it('resumes in the right database and reopens only a real upgrade while Review is closed', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   const { rerender } = render(page(db, <PageDiscs />))
   const open = (name: string) =>
     fireEvent.click(screen.getByRole('link', { name }))
   open('Review')
-  expect(screen.getByText(/Select discs in Inventory/)).toBeTruthy()
+  expect(await screen.findByText(/Select discs in Inventory/)).toBeTruthy()
   let id = ''
   act(() => {
     id = db.discs.new(disc)

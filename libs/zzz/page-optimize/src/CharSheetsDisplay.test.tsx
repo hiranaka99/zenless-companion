@@ -1,10 +1,8 @@
-import { ThemeProvider } from '@mui/material'
 import { render, screen, within } from '@testing-library/react'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { initialCharacterData } from '@zenless-companion/zzz/db'
 import { CharacterContext } from '@zenless-companion/zzz/db-ui'
 import { incompleteCharSheets } from '@zenless-companion/zzz/formula-ui'
-import { theme } from '@zenless-companion/zzz/theme'
 import { expect, it, vi } from 'vitest'
 import { CharSheetSection } from './CharSheetsDisplay'
 
@@ -16,13 +14,11 @@ vi.mock('@zenless-companion/zzz/formula-ui', async (load) => ({
 
 const renderSheet = (key: CharacterKey) =>
   render(
-    <ThemeProvider theme={theme}>
-      <CharacterContext.Provider
-        value={{ ...initialCharacterData(key), key } as never}
-      >
-        <CharSheetSection />
-      </CharacterContext.Provider>
-    </ThemeProvider>
+    <CharacterContext.Provider
+      value={{ ...initialCharacterData(key), key } as never}
+    >
+      <CharSheetSection />
+    </CharacterContext.Provider>
   )
 
 it('shows Norma’s note with links to its issues', () => {

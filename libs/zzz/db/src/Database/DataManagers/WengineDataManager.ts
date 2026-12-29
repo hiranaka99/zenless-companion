@@ -88,47 +88,41 @@ export class WengineDataManager extends EquipmentDataManager<
     this.set(id, value)
     return id
   }
-  override remove(id: string, notify?: boolean): ICachedWengine | undefined {
-    if (!this.database.canEditInventory()) return
+  protected override removeCurrent(
+    id: string,
+    notify: boolean
+  ): ICachedWengine | undefined {
     if (this.get(id))
       this.database.generatedBuildList.removeGear('wengines', id)
-    const wengine = super.remove(id, notify)
+    const wengine = super.removeCurrent(id, notify)
     if (wengine?.location)
       this.database.chars.setEquippedWengine(wengine.location, '')
     return wengine
+  }
+
+  matchCandidate(gear: IWengine, id: string) {
+    const copy = this.get(id)
+    return copy &&
+      copy.key === gear.key &&
+      copy.level <= gear.level &&
+      copy.modification <= gear.modification &&
+      copy.phase <= gear.phase
+      ? copy
+      : undefined
   }
 
   findDups(
     wengine: IWengine,
     idList = this.keys
   ): { duplicated: ICachedWengine[]; upgraded: ICachedWengine[] } {
-    const { key, level, modification, phase } = wengine
-
-    const wengines = idList
-      .map((id) => this.get(id))
-      .filter((a) => a) as ICachedWengine[]
-    const candidates = wengines.filter(
-      (candidate) =>
-        key === candidate.key &&
-        level >= candidate.level &&
-        modification >= candidate.modification &&
-        phase >= candidate.phase
-    )
-
-    // Strictly upgraded wengines
-    const upgraded = candidates.filter(
-      (candidate) =>
-        level > candidate.level ||
-        modification > candidate.modification ||
-        phase > candidate.phase
-    )
-    // Strictly duplicated wengines
-    const duplicated = candidates.filter(
-      (candidate) =>
-        level === candidate.level &&
-        modification === candidate.modification &&
-        phase === candidate.phase
-    )
+    const duplicated: ICachedWengine[] = []
+    const upgraded: ICachedWengine[] = []
+    for (const id of idList) {
+      const copy = this.matchCandidate(wengine, id)
+      if (!copy) continue
+      if (wengineStatsChanged(copy, wengine)) upgraded.push(copy)
+      else duplicated.push(copy)
+    }
     return {
       duplicated: prioritizeLocation(duplicated, wengine.location),
       upgraded: prioritizeLocation(upgraded, wengine.location),

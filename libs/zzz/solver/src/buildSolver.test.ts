@@ -736,6 +736,41 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
 )
 
 test.runIf(process.env['ZZZ_WASM'] === '1')(
+  'Rust WASM keeps exact mixed stat and set-count hits across modes and worker counts',
+  async () => {
+    const { ts, rust } = await pairedSolvers()
+    const target = [
+      { tag: own.common.count.sheet('BloodwingNocturne').tag, multiplier: 2 },
+      { tag: own.final.atk.tag, multiplier: 1 },
+      { tag: own.common.count.sheet('AstralVoice').tag, multiplier: 3 },
+    ]
+    const inventory = args({
+      target,
+      hitFrames: target,
+      numOfBuilds: 9,
+      discsBySlot: objKeyMap(allDiscSlotKeys, (slot) => [
+        disc(slot, 'BloodwingNocturne'),
+        disc(slot, 'AstralVoice'),
+        disc(slot, 'ChaoticMetal'),
+      ]),
+    })
+    for (const mode of [
+      { allowRainbow: false },
+      { allowRainbow: true, setFilter4: ['AstralVoice' as const] },
+      { allowRainbow: true },
+    ]) {
+      const query = { ...inventory, ...mode }
+      const expected = await ts.findBuilds(query, () => {})
+      expect(expected[0].hitValues).toHaveLength(3)
+      for (const numWorkers of [1, 8]) {
+        const actual = await rust.findBuilds({ ...query, numWorkers }, () => {})
+        expect(actual).toStrictEqual(expected)
+      }
+    }
+  }
+)
+
+test.runIf(process.env['ZZZ_WASM'] === '1')(
   'Rust WASM scores separated W-Engine copies once and returns tied builds in inventory order',
   async () => {
     const { ts, rust } = await pairedSolvers()
@@ -1018,7 +1053,13 @@ test.runIf(process.env['ZZZ_WASM'] === '1')(
     await vi.waitFor(() =>
       expect(events.filter((e) => e === 'stopped')).toHaveLength(3)
     )
-    const next = await solver.findBuilds(args({ numWorkers: 3 }), () => {})
+    const resumed: Progress[] = []
+    const next = await solver.findBuilds(args({ numWorkers: 3 }), (p) =>
+      resumed.push(p)
+    )
+    expect(resumed.at(-1)).toMatchObject({ total: 64, remaining: 0 })
+    for (const p of resumed)
+      expect(p.computed + p.skipped + p.remaining).toBe(64)
     expect(next).toMatchObject([
       { value: 6, discIds: { '1': 'AstralVoice-1' } },
     ])

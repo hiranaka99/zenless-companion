@@ -62,7 +62,7 @@ test('Scans the example disc and presents the remaining files in order', async (
   expect(models).toEqual([
     new URL('ocr/4.0.0_fast/eng.traineddata.gz', site.url).href,
   ])
-  expect(ocr(page).length).toBeGreaterThan(0)
+  await expect.poll(() => ocr(page).length).toBe(1)
   await page.evaluate(() =>
     window.dispatchEvent(new PageTransitionEvent('pagehide'))
   )

@@ -76,13 +76,32 @@ For products of nonnegative factors, the coordinator uses AM-GM with
 midpoint anchors. It maximizes the resulting linear combination once per
 shared bucket and formula, so competing main stats must come from the same
 disc. A secant bounds positive fractions and a McCormick envelope bounds
-bilinear terms. Unsupported shapes retain interval bounds. Workers retain
-the original scoring graph and reject only bounds strictly below the cutoff.
+bilinear terms. For a sum of hits, Rust bounds each product separately,
+including the rounding of every multiplication and any outer hit count.
+It adds the upper bounds in scoring order, rounding outward. Affine terms
+and unsupported products keep their interval maxima. Negative factors,
+nonfinite ranges, unsafe anchors and oversized expressions can disable a
+projection. The original scorer decides all surviving builds.
+
+Workers check these bounds on grouped, shared and unrestricted subtrees.
+A finite minimum on a later root can reject work independently of the
+ranking cutoff, including the score minimum in a Second stat Search.
+Shared groups can check those products before dispatch. Ordinary groups
+wait until the worker has chosen its local affine columns for these checks.
+
+For cursor prefixes, each projected hit stores a scalar contribution per
+candidate, a running prefix sum and a suffix of slot maxima. One lookup
+and two outward-rounded additions update the linear bound per hit. Unfixed
+set bonuses are charged in full here. The subtree check can use the tighter
+subset calculation. Donating a suffix leaves conservative maxima for the
+donor. Only bounds strictly below the relevant minimum reject a prefix.
 
 ## Rust WASM Search
 
-Install [rustup](https://rustup.rs/). The Vite plugin runs Cargo at the start
-of the development server, production build and relevant Vitest projects.
+Install [rustup](https://rustup.rs/). The development server, production build
+and Search tests share the cached `zzz-solver:build-wasm` Nx target.
+Standalone Vitest runs also request this target. Before running Vite directly,
+run `yarn nx run zzz-solver:build-wasm` from the repository root.
 The first run installs the pinned toolchain and WASM target. Cargo uses the
 crate's lockfile and SIMD flags. Restart the server after changing Rust.
 The generated release module stays in the ignored crate target directory.
@@ -133,12 +152,16 @@ original slot order.
 
 For grouped Searches the coordinator constructs legal products from numeric
 set IDs. Each assignment references shared slot lists and graphs specialized
-by set counts. Stat limits filter the union once. Dominance decisions are
-cached per list and direction signature, excluding distinct off-slots.
-Ordinary 4+2 groups choose affine columns using their original ranges before
-pruning. Rainbow partitions and multiple W-Engine configurations share a
-basis chosen across the eligible union. Workers count only compatible partners
-when skipping a prefix, regardless of traversal order.
+by set counts. Stat limits filter the union once. Dominance compares
+positive weighted sums together and requires exact input bits for stats
+with conflicting directions. A later disc can replace an earlier one only
+when its score gain survives rounding. Cached decisions include directions,
+weights and rounding margins. Distinct rainbow off-slots use a separate
+cache and compare only discs from the same set, preserving every legal
+partner. Ordinary 4+2 groups choose affine columns using their original
+ranges before pruning. Rainbow partitions and multiple W-Engine configurations
+share a basis chosen across the eligible union. Workers count only compatible
+partners when skipping a prefix, regardless of traversal order.
 
 The Rust coordinator bounds each W-Engine configuration over the eligible
 union and expands the most promising one when a worker requests work.
@@ -147,8 +170,10 @@ inventory ranks before updating the cutoff, counting the saved evaluations
 as skipped. Each assignment carries that cutoff and any new graphs or lists
 the worker needs.
 
-The coordinator divides unrestricted products after normalization and queues
-groups in descending bound order. Idle workers take queued work first, then
+The coordinator splits normalized unrestricted products into up to four
+partitions per worker. In parallel grouped Searches each worker first takes
+one of the highest-bound groups. Later batches follow the same order and
+target a budget of combinations. Idle workers take queued work first, then
 request a donation from the busiest worker. A worker can give up pending
 groups, split branches or an unvisited suffix of a live traversal. A stolen
 subtree retains its original group so the receiving worker reconstructs the
@@ -158,17 +183,22 @@ the score bounds for each W-Engine configuration and the reachable cells of
 integer-indexed tables. If NaN is still possible, one traversal preserves
 JavaScript insertion order.
 
-Children check a six-millisecond deadline between bounded chunks and yield
-to control messages. The coordinator reports progress at 50 ms intervals
-and sends a final snapshot on completion or Stop. During compilation, Stop
-reports zero progress and returns immediately. The next Search shares the
-pending compilation or retries if it failed. After preparation, Stop freezes
-assignments and collects each started child's last scores. Children still loading
-rejoin the pool only after acknowledging Stop. Cancel and replacement
-terminate the coordinator and its children.
-The coordinator caches the compiled module, tags child messages by Search
-and starts fresh Rust state on reuse. Both the coordinator and surplus
-children expire after 30 seconds idle.
+Children check a six-millisecond deadline between 2,048-step chunks and
+yield to control messages. They send progress when idle, on a new best
+score, after about 30 ms or when draining Stop. The coordinator reports
+progress at 50 ms intervals and sends a final snapshot on completion or
+Stop. During compilation, Stop reports zero progress and returns immediately.
+The next Search shares the pending compilation or retries if it failed.
+After preparation, Stop freezes assignments and collects each started
+child's last scores. Children still loading rejoin the pool only after
+acknowledging Stop. Cancel and replacement terminate the coordinator and
+its children.
+
+The coordinator reuses its compiled module and instance, tags child messages
+by Search and starts fresh Rust state on reuse. It starts cold child scripts
+during preparation. Switching Geared Agents keeps idle workers available in
+the same Optimize session. The coordinator and surplus children expire after
+30 seconds idle.
 
 For ordinary 4+2 groups, the coordinator rounds the tighter of the interval
 and product bounds outward before using it to skip work. The allowance uses
@@ -182,13 +212,17 @@ for comparison.
 
 The coordinator converts gear with the same stat helpers as TypeScript. It
 keeps string IDs in inventory order and sends numeric columns and a detached
-graph to the Rust coordinator. The Postcard encoding in `src/wasm/codec.ts`
-follows the Rust field and variant order and preserves f64 bits. Keep both
-ends in sync when changing `Search`, `SetRules`, `Node`, `Progress` or `Build`.
-The coordinator transfers assignment and update buffers between workers.
-It uses structured cloning to share the compiled module and copy the same
-initialization buffer to each child. No shared memory or special hosting
-headers are required.
+graph to the Rust coordinator. For grouped Searches Rust restores one-hot
+set columns from the disc set IDs before normalization. The Postcard
+encoding in `src/wasm/codec.ts` follows the Rust field and variant order
+and preserves f64 bits. Keep both ends in sync when changing `Search`,
+`SetRules`, `Node`, `Progress` or `Build`.
+The coordinator sends each worker only the graphs and lists it references,
+once per Search. Only rainbow workers need disc set IDs. Assignment and
+update buffers transfer between workers. The coordinator uses structured
+cloning to share the compiled module and copy the same initialization
+buffer to each child. No shared memory or special hosting headers are
+required.
 
 ## Benchmarking whole searches (#756)
 

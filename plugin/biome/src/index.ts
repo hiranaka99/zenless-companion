@@ -3,18 +3,17 @@ import { type CreateNodes, createNodesFromFiles } from '@nx/devkit'
 
 const inputs = [
   'default',
-  '^default',
   '{workspaceRoot}/biome.json',
   { externalDependencies: ['@biomejs/biome'] },
 ]
 const targets = {
   lint: {
-    command: 'yarn biome lint --diagnostic-level=warn {projectRoot}',
+    command: 'biome lint --diagnostic-level=warn {projectRoot}',
     cache: true,
     inputs: [...inputs, '{workspaceRoot}/plugin/biome/*.grit'],
   },
   format: {
-    command: 'yarn biome format {projectRoot}',
+    command: 'biome format {projectRoot}',
     cache: true,
     inputs,
   },

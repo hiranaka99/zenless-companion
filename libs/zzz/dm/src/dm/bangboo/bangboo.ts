@@ -31,6 +31,15 @@ const skillLevels = ({ Level }: SkillRaw): SkillData =>
     param: Param,
   }))
 
+export function getBangbooIcons() {
+  const index: Record<string, { icon: string }> = JSON.parse(
+    readHakushinJSON('bangboo.json')
+  )
+  return Object.fromEntries(
+    Object.entries(BangbooIdMap).map(([id, key]) => [key, index[id].icon])
+  )
+}
+
 export const getBangbooDetailedJSONData = cached(
   () =>
     Object.fromEntries(

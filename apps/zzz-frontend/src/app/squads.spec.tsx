@@ -158,7 +158,9 @@ it('creates a squad and shows what its Agents lack', async () => {
   open()
   screen.getByText('No squads yet')
   fireEvent.click(button('New squad'))
-  const dialog = within(screen.getByRole('dialog', { name: 'New squad' }))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
   enter(dialog.getByLabelText('Name'), 'Bosses')
   enter(dialog.getByRole('searchbox', { name: 'Find an Agent' }), 'mi')
   fireEvent.click(dialog.getByRole('button', { name: 'Miyabi' }))
@@ -193,7 +195,9 @@ it('renames and changes a squad', async () => {
   const id = add('Old', 'Miyabi', 'Nicole')
   open()
   fireEvent.click(button('Edit Old'))
-  const dialog = within(screen.getByRole('dialog', { name: 'Edit squad' }))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Edit squad' })
+  )
   enter(dialog.getByLabelText('Name'), '')
   fireEvent.click(dialog.getByRole('button', { name: 'Remove Nicole' }))
   fireEvent.click(dialog.getByRole('button', { name: 'Billy' }))
@@ -309,7 +313,7 @@ it('creates a squad right for a fight', async () => {
   await screen.findByRole('heading', { name: 'Girtablullu' })
   fireEvent.click(button('Choose a squad for Ye Shiyuan the Thrall'))
   fireEvent.click(button('New squad'))
-  fireEvent.click(button('Miyabi'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Miyabi' }))
   fireEvent.click(button('Save squad'))
   expect(database.namedSquads.inRoom(thrall)?.agents).toEqual(['Miyabi'])
   await waitFor(() =>

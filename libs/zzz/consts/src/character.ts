@@ -69,8 +69,10 @@ export const allCharacterKeys = [
 ] as const
 export type CharacterKey = (typeof allCharacterKeys)[number]
 
+const characterKeys = new Set<unknown>(allCharacterKeys)
+
 export function isCharacterKey(key: unknown): key is CharacterKey {
-  return isIn(allCharacterKeys, key)
+  return characterKeys.has(key)
 }
 
 export const allLocationKeys = [...allCharacterKeys, ''] as const

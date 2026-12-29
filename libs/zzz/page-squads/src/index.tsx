@@ -5,22 +5,26 @@ import type { ICachedNamedSquad } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from '@zenless-companion/zzz/kit/tabs'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import bangbooNames_gen from '../../dm-localization/assets/locales/en/bangbooNames_gen.json'
 import page_squads from '../../localization/assets/locales/en/page_squads.json'
-import { Endgame } from './Endgame'
+import { SquadEditor } from './LazySquadEditor'
 import { MySquads } from './MySquads'
-import { SquadEditor } from './SquadEditor'
 
 registerEnglish({ page_squads, bangbooNames_gen })
+
+const Endgame = lazy(() =>
+  import('./Endgame.js').then(({ Endgame }) => ({ default: Endgame }))
+)
 
 const views = ['squads', 'endgame'] as const
 
@@ -69,7 +73,9 @@ export default function PageSquads() {
         <MySquads onNew={() => setEditing('new')} onEdit={setEditing} />
       </TabsContent>
       <TabsContent value="endgame">
-        <Endgame />
+        <Suspense fallback={<Skeleton className="mt-8 h-48 w-full" />}>
+          <Endgame />
+        </Suspense>
       </TabsContent>
       {editing && (
         <SquadEditor

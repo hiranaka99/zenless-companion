@@ -4,12 +4,14 @@ import { currentDBVersion } from './migrate'
 // For the whole tab, not per database: a newer version of the app has taken
 // over every slot. Final until a reload, even if the stored version drops
 // again, since only a reload can bring this tab the newer version.
-let outdated = false
+let storage: DBLocalStorage | undefined
+let outdated: boolean | undefined
 const listeners = new Set<() => void>()
 
 function storedVersion() {
   try {
-    return new DBLocalStorage(localStorage).getDBVersion()
+    storage ??= new DBLocalStorage(localStorage)
+    return storage.getDBVersion()
   } catch {
     // The browser blocks the storage. Opening the database reports that.
     return 0
@@ -25,14 +27,20 @@ function storedVersion() {
  * app already says why nothing is saved.
  */
 export function isOutdated() {
-  if (!outdated && storedVersion() > currentDBVersion) {
-    outdated = true
+  if (outdated) return true
+  outdated = storedVersion() > currentDBVersion
+  if (outdated) {
     // A write can be refused while React renders.
     queueMicrotask(() => {
       for (const notify of listeners) notify()
     })
   }
   return outdated
+}
+
+/** React reads the last check. Storage events and write guards check again. */
+export function outdatedSnapshot() {
+  return outdated ?? isOutdated()
 }
 
 export function followOutdated(callback: () => void) {

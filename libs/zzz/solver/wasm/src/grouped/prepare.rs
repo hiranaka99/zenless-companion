@@ -4,15 +4,17 @@ use crate::{
     bounds::{Range, SlotRanges},
     dominance::Dominance,
     engines::Choice,
-    product::Product,
+    product::Products,
 };
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 /// A bucket may participate in many groups with different active stats.
 struct Bucket {
     list: ListId,
     ranges: Vec<Range>,
-    pruned: HashMap<Dominance, ListId>,
+    // A rainbow list can also supply the sixth piece of a 5+1 group.
+    // Only the distinct pair needs replacements to preserve the set.
+    pruned: [HashMap<Dominance, ListId>; 2],
 }
 
 impl Tables {
@@ -31,7 +33,6 @@ pub(crate) struct Prepared {
     global: SlotRanges,
     keys: Vec<usize>,
     plans: Plans,
-    initial_lists: usize,
 }
 
 impl Prepared {
@@ -61,7 +62,7 @@ impl Prepared {
                     Bucket {
                         list,
                         ranges,
-                        pruned: HashMap::new(),
+                        pruned: Default::default(),
                     }
                 });
             }
@@ -87,7 +88,6 @@ impl Prepared {
                     ..Default::default()
                 },
                 global,
-                initial_lists: tables.lists.len(),
             },
             candidates,
         )
@@ -162,17 +162,25 @@ impl Prepared {
                 group.upper = group.upper.min(choice.upper);
             }
             let product = products.entry(group.graph).or_insert_with(|| {
-                if !matches!(graph.nodes[graph.roots[0]], Node::Prod(_)) {
-                    return None;
-                }
                 let mut values = vec![Range::UNKNOWN; graph.nodes.len()];
                 graph.bounds(&global, &mut values, &Default::default());
-                Product::new(graph, &global, &values)
+                // Only the ranking root has a local re-projection allowance.
+                // Check ordinary groups' other products in the worker.
+                let minima = if tables.shared {
+                    &search.minimum[..]
+                } else {
+                    &search.minimum[..1]
+                };
+                Products::new(graph, &global, &values, minima)
             });
-            if let Some(product) = product {
+            if !product.is_empty() {
                 let ids = group.lists.map(|i| buckets[i.0].as_ref().unwrap().list);
                 let items = ids.map(|i| tables[i].as_slice());
-                group.upper = group.upper.min(product.upper(search, &items, Some(&ids)));
+                let Some(bound) = product.upper(search, &items, Some(&ids)) else {
+                    group.count = 0;
+                    continue;
+                };
+                group.upper = group.upper.min(bound);
             }
             if tables.shared && group.upper < cutoff {
                 group.count = 0;
@@ -181,19 +189,20 @@ impl Prepared {
             for (slot, list) in group.lists.iter_mut().enumerate() {
                 let bucket = buckets[list.0].as_mut().unwrap();
                 *list = bucket.list;
-                if group.different.is_some_and(|pair| pair.contains(&slot))
-                    || tables[*list].len() <= search.top_n
-                {
+                if tables[*list].len() <= search.top_n {
                     continue;
                 }
                 if let Some(proof) = &cache.proofs[group.graph.0] {
-                    if let Some(&cached) = bucket.pruned.get(proof) {
+                    let distinct = group.different.is_some_and(|pair| pair.contains(&slot));
+                    let pruned = &mut bucket.pruned[usize::from(distinct)];
+                    if let Some(&cached) = pruned.get(proof) {
                         *list = cached;
                     } else {
                         let mut kept = tables[bucket.list].clone();
-                        proof.prune(&mut kept, &search.candidates[slot], search.top_n);
+                        let sets = distinct.then(|| tables.sets[slot - 1].as_slice());
+                        proof.prune(&mut kept, &search.candidates[slot], search.top_n, sets);
                         *list = tables.subset(bucket.list, kept);
-                        bucket.pruned.insert(proof.clone(), *list);
+                        pruned.insert(proof.clone(), *list);
                     }
                 }
             }
@@ -225,31 +234,14 @@ impl Prepared {
             ..Default::default()
         }
     }
-
-    pub(crate) fn attach(&self, assignment: &mut Assignment, tables: &Tables) {
-        // A batch can go to any worker, including one that never saw the
-        // earlier configurations. Only send the referenced dynamic entries.
-        let mut lists = std::collections::BTreeSet::new();
-        let mut graphs = std::collections::BTreeSet::new();
-        for group in &assignment.groups {
-            graphs.insert(group.graph);
-            lists.extend(
-                group
-                    .lists
-                    .into_iter()
-                    .filter(|&i| i.0 >= self.initial_lists),
-            );
-        }
-        assignment.lists = lists.into_iter().map(|i| (i, tables[i].clone())).collect();
-        assignment.graphs = graphs.into_iter().map(|i| (i, tables[i].clone())).collect();
-    }
 }
 
 #[derive(Default)]
 struct Plans {
     union: SlotRanges,
     counts: HashMap<Vec<(u8, u8)>, GraphId>,
-    graphs: HashMap<Vec<u8>, GraphId>,
+    scratch: Vec<(u8, u8)>,
+    graphs: HashMap<Arc<Graph>, GraphId>,
     proofs: Vec<Option<Dominance>>,
     slack: Vec<f64>,
 }
@@ -266,7 +258,8 @@ impl Plans {
         // A set can contribute at most once across a distinct pair, even
         // when both lists contain it. Keep ordinary stats wide so the same
         // proof applies to every allocation with these count endpoints.
-        let mut counts = Vec::with_capacity(keys.len());
+        let counts = &mut self.scratch;
+        counts.clear();
         for &key in keys {
             let mut lo = 0;
             let mut hi = 0;
@@ -282,13 +275,13 @@ impl Plans {
             }
             counts.push((lo, hi));
         }
-        if let Some(&id) = self.counts.get(&counts) {
+        if let Some(&id) = self.counts.get(counts) {
             return id;
         }
         let mut graph = base.clone();
         if !keys.is_empty() {
             let mut local = global.clone();
-            for (&key, &(lo, hi)) in keys.iter().zip(&counts) {
+            for (&key, &(lo, hi)) in keys.iter().zip(counts.iter()) {
                 for slot in &mut local {
                     slot[key] = Range::point(0.)
                 }
@@ -301,24 +294,29 @@ impl Plans {
         }
         // Different counts can fold to the same branches. Include the
         // exact constant bits, operand order and lookup tables in identity.
-        let key = postcard::to_allocvec(&graph).unwrap();
-        let id = *self.graphs.entry(key).or_insert_with(|| {
+        let graph = Arc::new(graph);
+        let id = *self.graphs.entry(graph.clone()).or_insert_with(|| {
             let mut values = vec![Range::UNKNOWN; graph.nodes.len()];
             graph.bounds(&self.union, &mut values, &Default::default());
-            if !tables.shared {
-                self.slack
-                    .push(crate::affine::projection_slack(&graph, global, &values));
-            }
+            // Each score can shift when the worker chooses a local basis.
+            // A later rank must beat both projection errors to win strictly.
+            let score_gap = if tables.shared {
+                0.
+            } else {
+                let slack = crate::affine::projection_slack(&graph, global, &values);
+                self.slack.push(slack);
+                2. * slack
+            };
             self.proofs.push(
                 values[graph.roots[0]]
                     .lo
                     .is_finite()
-                    .then(|| graph.dominance(&values, global[0].len())),
+                    .then(|| graph.dominance(&values, &self.union, score_gap)),
             );
             tables.graphs.push(graph);
             GraphId(tables.graphs.len() - 1)
         });
-        self.counts.insert(counts, id);
+        self.counts.insert(counts.clone(), id);
         id
     }
 }

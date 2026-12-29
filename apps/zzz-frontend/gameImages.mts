@@ -1,4 +1,6 @@
-import { basename, relative } from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { basename, extname, relative, resolve } from 'node:path'
 import { normalizePath, type Plugin } from 'vite'
 
 // CSS pixels at the largest use of each asset. The encoder keeps the original
@@ -26,8 +28,41 @@ function displayHeight(id: string) {
   if (id.endsWith('/common/drive.png')) return 129 * 1.96
   if (id.endsWith('/full-sc.png')) return 300
   if (id.endsWith('/card-sc.png')) return 400
-  if (id.includes('/teamIcons/')) return 256
+  if (id.includes('/teamIcons/')) return 40
   return 32
+}
+
+const cache = resolve(import.meta.dirname, '../../tmp/game-images')
+
+async function webp(path: string, height: number) {
+  const [{ default: sharp }, input] = await Promise.all([
+    import('sharp'),
+    readFile(path),
+  ])
+  const resize = { height, withoutEnlargement: true }
+  const options = { quality: 82 }
+  const key = createHash('sha256')
+    .update(JSON.stringify([sharp.versions, resize, options]))
+    .update(input)
+    .digest('hex')
+  const file = resolve(cache, `${key}.webp`)
+  try {
+    return await readFile(file)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+
+  const bytes = await sharp(input).resize(resize).webp(options).toBuffer()
+  // Separate Vite builds can encode the same source concurrently. Only make
+  // a complete file visible to the other readers.
+  const temporary = `${file}.${randomUUID()}`
+  try {
+    await writeFile(temporary, bytes)
+    await rename(temporary, file)
+  } finally {
+    await rm(temporary, { force: true })
+  }
+  return bytes
 }
 
 export function gameImages(): Plugin {
@@ -35,24 +70,23 @@ export function gameImages(): Plugin {
     name: 'zzz-game-images',
     apply: 'build',
     enforce: 'pre',
+    async buildStart() {
+      await mkdir(cache, { recursive: true })
+    },
     load: {
       filter: {
-        id: /\/libs\/zzz\/(assets\/src|page-home\/src\/teamIcons|ui\/src\/Disc\/DiscEditor)\/.*\.png(?:\?thumbnail)?$/,
+        id: /\/libs\/zzz\/(?:(?:assets\/src|ui\/src\/Disc\/DiscEditor)\/.*\.png|page-home\/src\/teamIcons\/.*\.(?:png|webp))(?:\?thumbnail)?$/,
       },
       async handler(id) {
-        const { default: sharp } = await import('sharp')
         const [path, variant] = id.split('?')
         const thumbnail = variant === 'thumbnail'
-        const source = await sharp(path)
-          .resize({
-            height: Math.ceil(2 * (thumbnail ? 80 : displayHeight(path))),
-            withoutEnlargement: true,
-          })
-          .webp({ quality: 82 })
-          .toBuffer()
+        const source = await webp(
+          path,
+          Math.ceil(2 * (thumbnail ? 80 : displayHeight(path)))
+        )
         const ref = this.emitFile({
           type: 'asset',
-          name: `${basename(path, '.png')}${thumbnail ? '-thumbnail' : ''}.webp`,
+          name: `${basename(path, extname(path))}${thumbnail ? '-thumbnail' : ''}.webp`,
           originalFileName: normalizePath(relative(import.meta.dirname, id)),
           source,
         })

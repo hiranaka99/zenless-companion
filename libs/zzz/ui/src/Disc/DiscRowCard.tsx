@@ -1,4 +1,5 @@
-import { discCase, discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { discCase } from '@zenless-companion/zzz/assets/disc-cases'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import type { LocationKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useDisc } from '@zenless-companion/zzz/db-ui'

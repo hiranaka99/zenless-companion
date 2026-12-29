@@ -2,12 +2,13 @@ import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDiscSets } from '@zenless-companion/zzz/db-ui'
+import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscSetTooltip } from '../GameTooltip'
 import { EmptyCompactCard } from '../util'
 import { DiscSetName } from './DiscTrans'
 
-export function DiscSetCardCompact({
+export const DiscSetCardCompact = memo(function DiscSetCardCompact({
   discs,
 }: {
   discs: Record<DiscSlotKey, ICachedDisc | undefined>
@@ -36,4 +37,4 @@ export function DiscSetCardCompact({
       ))}
     </div>
   )
-}
+})

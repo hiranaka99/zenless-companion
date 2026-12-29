@@ -41,9 +41,53 @@ fn coordinator<R>(f: impl FnOnce(&mut CoordinatorState) -> R) -> R {
     COORDINATOR.with_borrow_mut(|state| f(state.as_mut().unwrap()))
 }
 
+// The JS codec sends only ordinary stats for grouped Searches. Reinsert
+// the set reads without changing the order used by projection and bounds.
+fn restore_sets(search: &mut crate::Search, rules: &crate::SetRules, ids: &[usize]) {
+    let Some(&last) = ids.iter().max() else {
+        return;
+    };
+    let mut columns = vec![None; last + 1];
+    for (&id, &key) in ids.iter().zip(&search.set_keys) {
+        columns[id] = Some(key);
+    }
+    let Some(row) = search.candidates.iter().flatten().next() else {
+        return;
+    };
+    let width = row.len() + ids.len();
+    let stats: Vec<_> = (0..width)
+        .filter(|i| !search.set_keys.contains(i))
+        .collect();
+    for (slot, rows) in search.candidates.iter_mut().enumerate() {
+        for (rank, row) in rows.iter_mut().enumerate() {
+            row.resize(width, 0.);
+            for (i, &key) in stats.iter().enumerate().rev() {
+                row[key] = row[i];
+            }
+            for &key in &search.set_keys {
+                row[key] = 0.;
+            }
+            if slot > 0
+                && let Some(&Some(key)) = columns.get(rules.sets[slot - 1][rank])
+            {
+                row[key] = 1.;
+            }
+        }
+    }
+}
+
 #[unsafe(no_mangle)]
 pub fn prepare(count: usize) -> isize {
-    let (search, groups, rules): (_, Vec<Vec<usize>>, _) = receive();
+    COORDINATOR.set(None);
+    let (mut search, groups, rules): (
+        crate::Search,
+        Vec<Vec<usize>>,
+        Option<(crate::SetRules, Vec<usize>)>,
+    ) = receive();
+    let rules = rules.map(|(rules, ids)| {
+        restore_sets(&mut search, &rules, &ids);
+        rules
+    });
     let result = if !groups.is_empty() {
         CoordinatorState::prepare_engines(search, rules, groups)
     } else if let Some(rules) = rules {
@@ -76,8 +120,11 @@ pub fn next_assignment(id: usize) -> bool {
 }
 
 #[unsafe(no_mangle)]
-pub fn on_worker_progress(id: usize) {
-    coordinator(|state| state.on_worker_progress(id, receive()));
+pub fn on_worker_progress(id: usize) -> bool {
+    let update: crate::Update = receive();
+    let idle = update.idle;
+    coordinator(|state| state.on_worker_progress(id, update));
+    idle
 }
 
 #[unsafe(no_mangle)]
@@ -87,6 +134,8 @@ pub fn snapshot() {
 
 #[unsafe(no_mangle)]
 pub fn init() {
+    WORKER.set(None);
+    UPDATE.set(crate::Update::default());
     WORKER.set(Some(WorkerState::init(receive::<crate::WorkerInit>())));
 }
 
@@ -101,10 +150,20 @@ pub fn add_work() {
 }
 
 #[unsafe(no_mangle)]
-pub fn step_slice(budget: usize) -> bool {
+pub fn step_slice(budget: usize) -> u8 {
     UPDATE.with_borrow_mut(|update| {
-        WORKER.with_borrow_mut(|state| state.as_mut().unwrap().advance(budget, update));
-        update.idle
+        WORKER.with_borrow_mut(|state| {
+            let worker = state.as_mut().unwrap();
+            let best = worker.best_score_bits();
+            worker.advance(budget, update);
+            if update.idle {
+                1
+            } else if worker.best_score_bits() != best {
+                2
+            } else {
+                0
+            }
+        })
     })
 }
 

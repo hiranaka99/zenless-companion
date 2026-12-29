@@ -8,7 +8,7 @@ export default defineConfig({
     name: 'zzz-page-squads',
     watch: false,
     globals: true,
-    environment: 'jsdom',
+    environment: 'node',
     coverage: {
       reportsDirectory: '../../../coverage/libs/zzz/page-squads',
     },

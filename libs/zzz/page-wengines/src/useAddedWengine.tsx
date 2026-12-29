@@ -79,7 +79,7 @@ export function useAddedWengine(
     <div aria-live="polite" aria-atomic="true" style={{ position: 'fixed' }}>
       {added && !target?.reveal && (
         <NoticeSnackbar
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          align="right"
           autoHideDuration={hidden || movement.undo ? null : 4000}
           role="presentation"
           severity={movement.severity}

@@ -1,4 +1,5 @@
 import type { SlotSummary } from '@zenless-companion/zzz/db'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useTranslation } from 'react-i18next'
 
 type Counts = Omit<SlotSummary, 'accountId' | 'name' | 'lastEdit'>
@@ -17,7 +18,7 @@ export function useContents() {
       ['squads', counts.numSquads],
       ['plans', counts.numPlans],
     ] as const
-    return new Intl.ListFormat(i18n.resolvedLanguage, { type: 'unit' }).format(
+    return getListFormat(i18n.resolvedLanguage, { type: 'unit' }).format(
       parts
         .filter(([, count]) => count)
         .map(([key, count]) => t(`contents.${key}`, { count }))

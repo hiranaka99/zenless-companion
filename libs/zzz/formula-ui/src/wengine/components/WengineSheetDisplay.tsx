@@ -1,7 +1,8 @@
+import { useStableValue } from '@zenless-companion/common/react-util'
 import { statValueString } from '@zenless-companion/common/util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { ConditionalValuesContext } from '@zenless-companion/game-opt/sheet-ui'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type { IWengine } from '@zenless-companion/zzz/schema'
 import {
   getWengineStat,
@@ -9,7 +10,7 @@ import {
 } from '@zenless-companion/zzz/stats/wengine'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { WengineName } from '@zenless-companion/zzz/ui/wengine'
-import { type ReactNode, use } from 'react'
+import { type ReactNode, use, useMemo } from 'react'
 import {
   GearSheetCard,
   GearSheetSection,
@@ -36,7 +37,7 @@ export function WengineSheetDisplay({
   const sheet = <GearSheetSection {...wengineSheet} collapse />
   return (
     <GearSheetCard
-      iconSrc={wengineAsset(wengineKey, 'icon')}
+      iconSrc={wengineThumbnail(wengineKey)}
       title={<WengineName wKey={wengineKey} />}
       action={headerAction}
     >
@@ -68,10 +69,11 @@ export function WengineSheetDisplay({
 function OwnConditionalValues({ children }: { children: ReactNode }) {
   const { src } = use(TagContext)
   const values = use(ConditionalValuesContext)
+  const own = useStableValue(
+    useMemo(() => values.filter((row) => row.src === src), [values, src])
+  )
   return (
-    <ConditionalValuesContext.Provider
-      value={values.filter((row) => row.src === src)}
-    >
+    <ConditionalValuesContext.Provider value={own}>
       {children}
     </ConditionalValuesContext.Provider>
   )

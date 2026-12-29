@@ -5,17 +5,20 @@ import {
   type DiscSetKey,
 } from '@zenless-companion/zzz/consts'
 import {
-  candidateConfig,
   type OptimizeRequest,
   readStats,
+  slotCandidates,
   wengineGroups,
 } from '../request'
 
-// The JS side only encodes (Search, first-slot groups, SetRules?) and decodes (Progress, Build[]).
+// JS encodes (Search, first-slot groups, (SetRules, set IDs)?) and decodes (Progress, Build[]).
 // Postcard uses unsigned varints for lengths/indices and little-endian f64
 // for every stat, constant, minimum and score, including infinities.
 class Writer {
-  view = new DataView(new ArrayBuffer(4096))
+  view: DataView
+  constructor(size: number) {
+    this.view = new DataView(new ArrayBuffer(size))
+  }
   offset = 0
 
   ensure(size: number) {
@@ -41,6 +44,8 @@ class Writer {
   }
 }
 
+const setIndex = new Map(allDiscSetKeys.map((key, i) => [key, i]))
+
 // Variant order in wasm/src/graph.rs.
 const operations = {
   const: 0,
@@ -65,12 +70,30 @@ export function encode(request: OptimizeRequest) {
     request.numWorkers > 0x7fff_ffff
   )
     throw new RangeError('Worker count must be a positive 32-bit integer')
-  const { nodes, minimum, topN, candidates } = candidateConfig(
-    request,
-    () => {}
-  )
-  const keys = [...readStats(nodes)]
-  const out = new Writer()
+  const { nodes, minimum, numOfBuilds } = request
+  const grouped = !request.allowRainbow || !!request.setFilter4.length
+  const reads = readStats(nodes)
+  const columns = new Map([...reads].map((key, index) => [key, index]))
+  const sets = allDiscSetKeys.filter((key) => reads.has(key))
+  // SetRules already identifies every grouped disc. Rust restores the
+  // one-hot columns at their original positions before normalization.
+  if (grouped) for (const key of sets) reads.delete(key)
+  const candidates = slotCandidates(request, reads)
+  const keys = [...reads]
+  const ids = new Map<AnyTagFree, number>()
+  let graphSize = 0
+  traverse(nodes, (node, visit) => {
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+    ids.set(node, ids.size)
+    graphSize +=
+      10 +
+      (node.op === 'subscript'
+        ? 9 * node.ex.length
+        : 2 * (node.x.length + node.br.length))
+  })
+  const rows = candidates.reduce((n, slot) => n + slot.length, 0)
+  const out = new Writer(256 + graphSize + rows * (3 + 8 * keys.length))
   out.uint(candidates.length)
   for (const slot of candidates) {
     out.uint(slot.length)
@@ -79,12 +102,6 @@ export function encode(request: OptimizeRequest) {
       for (const key of keys) out.float(candidate[key] ?? 0)
     }
   }
-  const ids = new Map<AnyTagFree, number>()
-  traverse(nodes, (node, visit) => {
-    node.x.forEach(visit)
-    node.br.forEach(visit)
-    ids.set(node, ids.size)
-  })
   const refs = (nodes: AnyTagFree[]) => {
     out.uint(nodes.length)
     for (const node of nodes) out.uint(ids.get(node)!)
@@ -129,7 +146,7 @@ export function encode(request: OptimizeRequest) {
       }
       case 'read':
         out.uint(operations.read)
-        out.uint(keys.indexOf(node.tag['q']!))
+        out.uint(columns.get(node.tag['q']!)!)
         break
       case 'sum':
       case 'prod':
@@ -152,12 +169,9 @@ export function encode(request: OptimizeRequest) {
   refs(nodes)
   out.uint(minimum.length)
   for (const value of minimum) out.float(value)
-  out.uint(topN)
-  const sets = allDiscSetKeys
-    .map((key) => keys.indexOf(key))
-    .filter((i) => i >= 0)
+  out.uint(numOfBuilds)
   out.uint(sets.length)
-  for (const key of sets) out.uint(key)
+  for (const key of sets) out.uint(columns.get(key)!)
   const groups = wengineGroups(request.wengines)
   out.uint(request.wengines.length > 1 ? groups.length : 0)
   if (request.wengines.length > 1)
@@ -165,12 +179,11 @@ export function encode(request: OptimizeRequest) {
       out.uint(ranks.length)
       for (const rank of ranks) out.uint(rank)
     }
-  const grouped = !request.allowRainbow || !!request.setFilter4.length
   out.uint(Number(grouped))
   if (grouped) {
     const setIds = (sets: DiscSetKey[]) => {
       out.uint(sets.length)
-      for (const set of sets) out.uint(allDiscSetKeys.indexOf(set))
+      for (const set of sets) out.uint(setIndex.get(set)!)
     }
     out.uint(allDiscSlotKeys.length)
     for (const slot of allDiscSlotKeys)
@@ -178,6 +191,7 @@ export function encode(request: OptimizeRequest) {
     setIds(request.setFilter4)
     setIds(request.setFilter2)
     out.uint(Number(request.allowRainbow))
+    setIds(sets)
   }
   return {
     bytes: new Uint8Array(out.view.buffer, 0, out.offset),

@@ -10,6 +10,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { workspaceRoot } from '@nx/devkit'
+import { createTree } from '@nx/devkit/testing'
 import { formatAndWriteFiles } from './util'
 
 const tmp = join(workspaceRoot, 'tmp')
@@ -37,5 +38,19 @@ it('writes nothing and reports the error if a file can’t be formatted', async 
     formatAndWriteFiles({ [good]: 'let a', [bad]: 'let = {' })
   ).rejects.toThrow(/exited with code 1/)
   expect(existsSync(good)).toBe(false)
+  expect(readdirSync(dir)).toEqual([])
+})
+
+it('stages formatted generator changes in the Nx tree without publishing them to disk', async () => {
+  const tree = createTree()
+  const a = join(dir, 'first.ts')
+  const b = join(dir, 'second.ts')
+  await formatAndWriteFiles(
+    { [a]: 'let a;', [b]: 'let b;' },
+    '// Generated\n',
+    tree
+  )
+  expect(tree.read(a, 'utf8')).toBe('// Generated\nlet a\n')
+  expect(tree.read(b, 'utf8')).toBe('// Generated\nlet b\n')
   expect(readdirSync(dir)).toEqual([])
 })

@@ -2,6 +2,7 @@ import type { FilterConfigs, SortConfigs } from '@zenless-companion/common/util'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allWengineKeys, type WengineKey } from '@zenless-companion/zzz/consts'
 import type { IDisplayWengine, WengineSortKey } from '@zenless-companion/zzz/db'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import type { IWengine } from '@zenless-companion/zzz/schema'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 
@@ -14,7 +15,7 @@ export function wengineSortConfigs(
 ): SortConfigs<WengineSortKey, IWengine> {
   // Explicit Name sort uses the active language. Level and rarity break
   // ties in the default locale, in the original string sort direction.
-  const { compare } = new Intl.Collator(nameLocale)
+  const { compare } = getCollator(nameLocale)
   const sorted = [...allWengineKeys].sort((a, b) => compare(names[a], names[b]))
   let rank = 0
   const nameOrder = objKeyMap(sorted, (key, i) => {

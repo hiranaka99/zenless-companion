@@ -1,5 +1,4 @@
-import { bulkCatTotal } from '@zenless-companion/common/util'
-import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscMainStatKeys,
   allDiscRarityKeys,
@@ -37,73 +36,43 @@ interface DiscFilterPanelProps {
   barFilters?: boolean
 }
 
-/**
- * Per-category disc counts ("current" = among the filtered discs) used to label
- * every filter control.
- */
+/** How many of the shown discs each filter value has. */
 export function useDiscFilterTotals({
   allDiscs,
   filteredIds,
-  slotKeys,
-  disableSlotFilter = false,
 }: {
   allDiscs: readonly ICachedDisc[]
   filteredIds: string[]
-  slotKeys: DiscSlotKey[]
-  disableSlotFilter?: boolean
 }) {
-  const swapSlot = disableSlotFilter ? slotKeys[0] : undefined
-  const filtered = useMemo(() => new Set(filteredIds), [filteredIds])
   return useMemo(() => {
-    const catKeys = {
-      rarityTotal: allDiscRarityKeys,
-      slotTotal: allDiscSlotKeys,
-      lockedTotal: ['locked', 'unlocked'],
-      linesTotal: [0, 1, 2, 3, 4],
-      equippedTotal: ['equipped', 'unequipped'],
-      setTotal: allDiscSetKeys,
-      mainStatTotal: allDiscMainStatKeys,
-      subStatTotal: allDiscSubStatKeys,
-      locationTotal: allLocationKeys,
-    } as const
-    return bulkCatTotal(catKeys, (ctMap) =>
-      allDiscs.forEach((disc) => {
-        // A swap counts only discs that fit the fixed slot.
-        if (disableSlotFilter && disc.slotKey !== swapSlot) return
-        const { id, rarity, slotKey, location, setKey, mainStatKey, substats } =
-          disc
-        const lock = disc.lock ? 'locked' : 'unlocked'
-        const lns = disc.substats.length
-        const equipped = location ? 'equipped' : 'unequipped'
-        const current = filtered.has(id)
-        ctMap['rarityTotal'][rarity].total++
-        ctMap['slotTotal'][slotKey].total++
-        ctMap['lockedTotal'][lock].total++
-        ctMap['linesTotal'][lns] && ctMap['linesTotal'][lns].total++
-        ctMap['equippedTotal'][equipped].total++
-        ctMap['setTotal'][setKey].total++
-        ctMap['mainStatTotal'][mainStatKey].total++
-        substats.forEach((sub) => {
-          const subKey = sub.key
-          if (!subKey) return
-          ctMap['subStatTotal'][subKey].total++
-          if (current) ctMap['subStatTotal'][subKey].current++
-        })
-        if (location) ctMap['locationTotal'][location].total++
-
-        if (current) {
-          ctMap['rarityTotal'][rarity].current++
-          ctMap['slotTotal'][slotKey].current++
-          ctMap['lockedTotal'][lock].current++
-          ctMap['linesTotal'][lns].current++
-          ctMap['equippedTotal'][equipped].current++
-          ctMap['setTotal'][setKey].current++
-          ctMap['mainStatTotal'][mainStatKey].current++
-          if (location) ctMap['locationTotal'][location].current++
-        }
-      })
-    )
-  }, [allDiscs, disableSlotFilter, swapSlot, filtered])
+    const totals = {
+      rarityTotal: objKeyMap(allDiscRarityKeys, () => 0),
+      slotTotal: objKeyMap(allDiscSlotKeys, () => 0),
+      lockedTotal: { locked: 0, unlocked: 0 },
+      linesTotal: objKeyMap(lineValues, () => 0),
+      equippedTotal: { equipped: 0, unequipped: 0 },
+      setTotal: objKeyMap(allDiscSetKeys, () => 0),
+      mainStatTotal: objKeyMap(allDiscMainStatKeys, () => 0),
+      subStatTotal: objKeyMap(allDiscSubStatKeys, () => 0),
+      locationTotal: objKeyMap(allLocationKeys, () => 0),
+    }
+    const shown = new Set(filteredIds)
+    for (const disc of allDiscs) {
+      if (!shown.has(disc.id)) continue
+      const { location, substats } = disc
+      totals.rarityTotal[disc.rarity]++
+      totals.slotTotal[disc.slotKey]++
+      totals.lockedTotal[disc.lock ? 'locked' : 'unlocked']++
+      totals.equippedTotal[location ? 'equipped' : 'unequipped']++
+      totals.setTotal[disc.setKey]++
+      totals.mainStatTotal[disc.mainStatKey]++
+      totals.locationTotal[location]++
+      const lines = lineValues.find((value) => value === substats.length)
+      if (lines) totals.linesTotal[lines]++
+      for (const { key } of substats) if (key) totals.subStatTotal[key]++
+    }
+    return totals
+  }, [allDiscs, filteredIds])
 }
 
 export function DiscFilterPanel({
@@ -111,12 +80,7 @@ export function DiscFilterPanel({
   filteredIds,
   ...props
 }: DiscFilterPanelProps & { allDiscs: readonly ICachedDisc[] }) {
-  const totals = useDiscFilterTotals({
-    allDiscs,
-    filteredIds,
-    slotKeys: props.filterOption.slotKeys,
-    disableSlotFilter: props.disableSlotFilter,
-  })
+  const totals = useDiscFilterTotals({ allDiscs, filteredIds })
   return <DiscFilterControls {...props} totals={totals} />
 }
 
@@ -192,6 +156,10 @@ export const DiscFilterControls = memo(function DiscFilterControls({
     lines,
   } = filterOption
   const { equippedTotal } = totals
+  // Every disc in slots 1 to 3 has the same main stat.
+  const hasMainStatChoice =
+    !disableSlotFilter ||
+    discSlotToMainStatKeys[filterOption.slotKeys[0]].length > 1
   const control = { filterOption, filterOptionDispatch, totals }
   return (
     <div className="flex flex-col gap-5">
@@ -214,9 +182,11 @@ export const DiscFilterControls = memo(function DiscFilterControls({
               }
             />
           </FilterPopover>
-          <FilterField label={t('mainStat')}>
-            <DiscMainStatFilter {...control} />
-          </FilterField>
+          {hasMainStatChoice && (
+            <FilterField label={t('mainStat')}>
+              <DiscMainStatFilter {...control} />
+            </FilterField>
+          )}
         </>
       )}
       <FilterField label={t('filterSubstats')}>
@@ -231,7 +201,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
           {discStatName}
         </FilterToggles>
       </FilterField>
-      <FilterField label={t('inventory.level')}>
+      <FilterField label={t('editor.level')}>
         <LevelRangeSlider
           gear="disc"
           low={levelLow}

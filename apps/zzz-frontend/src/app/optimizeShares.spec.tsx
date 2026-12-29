@@ -216,10 +216,10 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   await screen.findByText('3 builds found')
 
   const states = (hits: Share[]) =>
-    hits.map(({ label }) => label.replace(/.*×/, '×'))
+    hits.map(({ label }) => label.match(/(× [\d.]+ )?\([^)]*\)$/)?.[0])
   const check = (name: string) => {
     const hits = shares(name)
-    expect(states(hits)).toEqual(['× 1 (Stunned)', '× 1 (not Stunned)'])
+    expect(states(hits)).toEqual(['(Stunned)', '(not Stunned)'])
     // The enemy takes 150% DMG while Stunned, and nothing else depends on it.
     expect(hits.map(({ share }) => share)).toEqual(['60.0%', '40.0%'])
     // Better discs add as much to both, if each is compared with itself.
@@ -242,8 +242,8 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   await waitFor(() => expect(shares('Best Result')).toHaveLength(3))
   const found = shares('Best Result')
   expect(states(found)).toEqual([
-    '× 1 (Stunned)',
-    '× 1 (not Stunned)',
+    '(Stunned)',
+    '(not Stunned)',
     '× 1.5 (not Stunned)',
   ])
   await act(async () => {
@@ -252,9 +252,9 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
   expect(screen.queryByText(/From a previous search/)).toBeNull()
   expect(shares('Best Result')).toEqual(found)
   expect(states(shares('Crit'))).toEqual([
-    '× 1 (Stunned)',
+    '(Stunned)',
     '× 1.5 (not Stunned)',
-    '× 1 (not Stunned)',
+    '(not Stunned)',
   ])
 
   // One state for all of them needs no name, and is another target.
@@ -266,7 +266,7 @@ it('tells the same hit with a Stunned enemy and without apart, in its share and 
     found.map((hit) => ({ ...hit, change: undefined }))
   )
   expect(shares('Crit').map(({ share }) => share)).toEqual(['50.0%', '50.0%'])
-  expect(states(shares('Crit'))).toEqual(['× 1', '× 1'])
+  expect(states(shares('Crit'))).toEqual([undefined, undefined])
 })
 
 it('compares each hit of results with a pinned one, without impossible numbers', async () => {
@@ -317,7 +317,7 @@ it('takes the key stats of a result from the hit that adds the most to it', asyn
   expect(row('Best Result').textContent).toMatch(/CRIT Rate/)
   expect(row('Build 2').textContent).toMatch(/Anomaly Proficiency/)
   expect(row('Build 2').textContent).not.toMatch(/CRIT Rate/)
-  expect(shares('Best Result')[0]).toMatchObject({ label: 'Unknown hit × 1' })
+  expect(shares('Best Result')[0]).toMatchObject({ label: 'Unknown hit' })
   // Saved without what its hits added
   expect(shareLists('Build 3')).toEqual([])
   expect(row('Build 3').textContent).toMatch(/CRIT Rate/)
@@ -420,7 +420,7 @@ it('names the target in its row and in older results, without outdating current 
   const { database, configId } = setup(turboVolt, chain)
   const view = await renderOptimize(database)
   const rename = async (name: string) => {
-    click('Edit hits')
+    click(/^Target /)
     const dialog = within(
       await screen.findByRole('dialog', { name: 'Target hits' })
     )
@@ -434,13 +434,11 @@ it('names the target in its row and in older results, without outdating current 
     fireEvent.click(dialog.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   }
-  expect(
-    screen.getByRole('button', { name: /^Target .*Turbo Volt.* \+1 more hit$/ })
-  ).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Target 2 hits$/ })).toBeTruthy()
   await rename('  Stun window ')
   expect(target(database).name).toBe('Stun window')
   expect(
-    screen.getByRole('button', { name: /^Target Stun window 2 hits$/ })
+    screen.getByRole('button', { name: /^Target Stun window$/ })
   ).toBeTruthy()
 
   click('Optimize')
@@ -453,7 +451,10 @@ it('names the target in its row and in older results, without outdating current 
   expect(list().targetLabel).toMatch(/Turbo Volt.* \+ /)
   click('Save the best result')
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
-  await screen.findByText(/From a search: Stun window · Total DMG/)
+  // The build is named after the target, so its search doesn't repeat it.
+  expect(
+    (await screen.findByRole('group', { name: 'Stun window' })).textContent
+  ).toMatch(/Saved [^·]+ · Total DMG/)
 
   await rename('Outside of Stun')
   expect(screen.queryByText(/From a previous search/)).toBeNull()
@@ -463,18 +464,23 @@ it('names the target in its row and in older results, without outdating current 
   const reloaded = new ZzzDatabase(1, database.storage, validation)
   await renderOptimize(reloaded)
   expect(
-    screen.getByRole('button', { name: /^Target Outside of Stun 2 hits$/ })
+    screen.getByRole('button', { name: /^Target Outside of Stun$/ })
   ).toBeTruthy()
-  expect(screen.getByText(/From a previous search/).textContent).toMatch(
-    /From a previous search: Stun window · Total DMG/
+  // Its hits are still the same, so the results don't name it.
+  expect(screen.getByText(/From a previous search/).textContent).not.toMatch(
+    /Stun window/
   )
 
   // Without a name, the hits describe the target again.
   await rename(' ')
   expect(target(reloaded)).not.toHaveProperty('name')
-  expect(
-    screen.getByRole('button', { name: /^Target .*Turbo Volt.* \+1 more hit$/ })
-  ).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Target 2 hits$/ })).toBeTruthy()
+  await act(async () => {
+    reloaded.teams.setTargetHits('Anby', [chain])
+  })
+  expect(screen.getByText(/From a previous search/).textContent).toMatch(
+    /From a previous search: Stun window · Total DMG/
+  )
 })
 
 it('suggests a short name for a build of a target without one', async () => {

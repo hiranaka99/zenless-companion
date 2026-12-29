@@ -18,7 +18,7 @@ import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { type ReactNode, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { Advice } from './Advice'
+import { AdvicePreview } from './Advice'
 
 export function LockPreferences() {
   const { t } = useTranslation('disc')
@@ -226,7 +226,7 @@ function Editor({
         </div>
       </div>
       <CopyPreview>
-        {(disc) => draft && <Advice disc={disc} preference={draft} />}
+        {(disc) => draft && <AdvicePreview disc={disc} preference={draft} />}
       </CopyPreview>
     </div>
   )
@@ -252,10 +252,6 @@ export function CopyPreview({
   if (!disc) return <p>{t('review.empty')}</p>
   const saved = advise(disc)
   if (!saved.checks.length) return <p>{t('advice.choose')}</p>
-  const verdict =
-    saved.verdict === 'lock' && !saved.pendingLock
-      ? 'confirmed'
-      : (saved.verdict ?? 'incomplete')
   return (
     <section className="min-w-0 space-y-3" aria-label={t('strictness.preview')}>
       <h3 className="font-semibold text-heading">{t('strictness.preview')}</h3>
@@ -283,7 +279,6 @@ export function CopyPreview({
           })}
         </select>
       </label>
-      <p>{t('strictness.current', { verdict: t(`advice.${verdict}`) })}</p>
       <div aria-live="polite">{children(disc, saved)}</div>
     </section>
   )

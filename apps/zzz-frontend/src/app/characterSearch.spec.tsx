@@ -7,9 +7,10 @@ import { i18n, renderPage } from './characterTestUtils'
 function openCharacters(view: 'Agents' | 'Add Agent', translations = i18n) {
   const storage = new SandboxStorage()
   const database = new ZzzDatabase(1, storage)
-  database.chars.getOrCreate('Anby')
-  database.chars.getOrCreate('Soldier0Anby')
-  database.chars.getOrCreate('Soldier11')
+  // Add lists only the Agents that the player doesn't own.
+  if (view === 'Agents')
+    for (const key of ['Anby', 'Soldier0Anby', 'Soldier11'] as const)
+      database.chars.getOrCreate(key)
   renderPage(database, { translations })
   if (view === 'Add Agent')
     fireEvent.click(screen.getByRole('button', { name: 'Add Agent' }))
@@ -65,17 +66,15 @@ describe.each(['Agents', 'Add Agent'] as const)('%s', (view) => {
     }
   })
 
-  it('sorts by the displayed names in both directions and keeps new agents first', async () => {
+  it('sorts by the displayed names in both directions', async () => {
     const translations = i18n.cloneInstance({ forkResourceStore: true })
     translations.addResources('en', 'charNames_gen', {
       Anby: 'Agent Bravo',
       Soldier0Anby: 'Agent Zulu',
       Soldier11: 'Agent Alpha',
-      Nicole: 'Agent Charlie',
     })
-    const { search, storage } = openCharacters(view, translations)
+    const { search } = openCharacters(view, translations)
     search('agent')
-    const newAgents = view === 'Add Agent' ? ['Agent Charlie'] : []
     const names = () =>
       screen
         .getAllByRole(role, { name: named('Agent ') })
@@ -84,24 +83,9 @@ describe.each(['Agents', 'Add Agent'] as const)('%s', (view) => {
     await act(async () => {
       fireEvent.click(screen.getByRole('menuitem', { name: 'Name' }))
     })
-    expect(names()).toEqual([
-      ...newAgents,
-      'Agent Zulu',
-      'Agent Bravo',
-      'Agent Alpha',
-    ])
+    expect(names()).toEqual(['Agent Zulu', 'Agent Bravo', 'Agent Alpha'])
     fireEvent.click(screen.getByRole('button', { name: 'Descending' }))
-    expect(names()).toEqual([
-      ...newAgents,
-      'Agent Alpha',
-      'Agent Bravo',
-      'Agent Zulu',
-    ])
-    expect([...new ZzzDatabase(1, storage).chars.keys].sort()).toEqual([
-      'Anby',
-      'Soldier0Anby',
-      'Soldier11',
-    ])
+    expect(names()).toEqual(['Agent Alpha', 'Agent Bravo', 'Agent Zulu'])
   })
 })
 

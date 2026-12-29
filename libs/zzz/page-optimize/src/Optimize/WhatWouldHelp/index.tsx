@@ -1,29 +1,23 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { useCharacterContext, useTeam } from '@zenless-companion/zzz/db-ui'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import {
   type AgentSetup,
-  SetupOwnerTag,
   type SquadMember,
   targetUnit,
-  useEquippedOptTargetValue,
   useResolvedOptTarget,
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
-import {
-  UpgradeBasis,
-  useAgentSetup,
-} from '@zenless-companion/zzz/formula-ui/upgrades'
+import { useAgentSetup } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { Progress } from '@zenless-companion/zzz/kit/progress'
+import { cn } from 'cn'
 import { type RefObject, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../../OptTargetRow'
-import { useTargetAgent } from '../../targetChoice'
 import {
   ExpandablePanel,
   MissingInput,
   MissingTarget,
 } from '../ExpandablePanel'
-import { useBangbooEffect } from '../useBangbooEffect'
 import { agentGroups } from './agentGroups'
 import { type ChangeGroup, ChangeGroups } from './ChangeGroups'
 import { discGroups } from './discGroups'
@@ -52,14 +46,9 @@ function Content({ targetRef, openSetup }: Props) {
   const { t } = useTranslation('whatWouldHelp')
   const { key } = useCharacterContext()!
   const target = useResolvedOptTarget()
-  const current = useEquippedOptTargetValue()
-  const agent = useTargetAgent()
-  const owner = useSetupOwner()!
-  const team = useTeam(owner)
-  const setup = useAgentSetup(owner)
-  const bangboo = useBangbooEffect()
+  const setup = useAgentSetup(useSetupOwner()!)
   const geared = setup && squadMember(setup, key)
-  if (!geared || !team) return null
+  if (!geared) return null
   const { discs, wengine } = geared
   const missingGear = !(discs.length && wengine) && (
     <MissingInput
@@ -86,15 +75,6 @@ function Content({ targetRef, openSetup }: Props) {
     )
   return (
     <>
-      <SetupOwnerTag>
-        <UpgradeBasis
-          agent={agent}
-          target={target}
-          current={current}
-          team={team}
-          bangboo={bangboo}
-        />
-      </SetupOwnerTag>
       {missingGear}
       <Changes setup={setup} geared={geared} />
       <TrialWengine setup={setup} geared={geared} />
@@ -135,7 +115,10 @@ function Changes({
   if (!count) return null
   return (
     <>
-      <p role="status" className="font-semibold">
+      <p
+        role="status"
+        className={cn('font-semibold', state === 'done' && 'sr-only')}
+      >
         {state === 'working'
           ? t('calculating')
           : state === 'failed'

@@ -9,9 +9,18 @@ import {
 } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { vi } from 'vitest'
 import { i18n, renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
+
+/** The row in Review while the guide stays the current view. */
+function reviewed() {
+  fireEvent.click(screen.getByRole('link', { name: /^Review/ }))
+  const text = screen.getByRole('article').textContent
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  return text
+}
 
 function goal(
   db: ZzzDatabase,
@@ -58,14 +67,17 @@ it('follows Plan priority once per Agent and restores automatic watches independ
       ],
     })
   })
-  const row = screen.getByRole('article')
-  expect(row.textContent).toMatch(/Future potential.*Billy.*Also fits Ellen/)
+  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  expect((await screen.findByRole('article')).textContent).toMatch(
+    /Future potential.*Billy.*Also fits Ellen/
+  )
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
   act(() => {
     db.optimizationGoals.move('Ellen', 0)
   })
-  expect(row.textContent).toMatch(/Future potential.*Ellen.*Also fits Billy/)
+  expect(reviewed()).toMatch(/Future potential.*Ellen.*Also fits Billy/)
   fireEvent.click(toggle())
-  expect(row.textContent).not.toContain('Ellen')
+  expect(reviewed()).not.toContain('Ellen')
   expect(screen.queryByRole('region', { name: 'Ellen' })).toBeNull()
   act(() => {
     db.optimizationGoals.archive('Ellen')
@@ -76,23 +88,43 @@ it('follows Plan priority once per Agent and restores automatic watches independ
   expect(toggle().checked).toBe(false)
   fireEvent.click(toggle())
   fireEvent.click(
-    screen.getByRole('button', { name: 'Also watch Ellen manually' })
+    screen.getByRole('button', { name: 'Also watch manually · Ellen' })
   )
   expect(screen.getAllByRole('region', { name: 'Ellen' })).toHaveLength(1)
-  expect(row.textContent).not.toContain('Also fits Ellen')
+  expect(reviewed()).not.toContain('Also fits Ellen')
   act(() => {
     db.optimizationGoals.archive('Ellen')
   })
-  expect(row.textContent).toMatch(/Future potential.*Ellen.*Also fits Billy/)
+  expect(reviewed()).toMatch(/Future potential.*Ellen.*Also fits Billy/)
   act(() => {
     db.optimizationGoals.restore(db.optimizationGoals.get().archived[0])
   })
   fireEvent.click(toggle())
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
-  expect(screen.getByRole('article').textContent).toMatch(
-    /Future potential.*Ellen.*Also fits Billy/
-  )
+  expect(reviewed()).toMatch(/Future potential.*Ellen.*Also fits Billy/)
   expect(db.discFarming.get().manual).toEqual(['Ellen'])
+})
+
+it('lists the sets in the Plan filters once and adds only the other recommendations', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  const saved = goal(db, 'Ellen')
+  const filter = (setFilter4: typeof saved.filters.setFilter4) =>
+    db.optimizationGoals.put({
+      ...saved,
+      filters: { ...saved.filters, setFilter4 },
+    })
+  filter(['PolarMetal', 'AstralVoice'])
+  renderPage(db, { route: '/discs?view=farming', element: <PageDiscs /> })
+  const profile = await screen.findByRole('region', { name: 'Ellen' })
+  // Ellen’s game recommendations are verified in discFarming.spec.tsx.
+  expect(profile.textContent).toMatch(
+    /Plan set filters.*Polar Metal.*Astral Voice.*Other recommended sets.*Woodpecker Electro/
+  )
+  expect(within(profile).getAllByText(/Polar Metal/)).toHaveLength(1)
+  act(() => {
+    filter(['AstralVoice', ...getRecommendedDiscs('Ellen').sets])
+  })
+  expect(profile.textContent).toContain('Woodpecker Electro')
+  expect(profile.textContent).not.toContain('Other recommended sets')
 })
 
 it('separates a reached minimum from improvement and drops a late result when the goal changes', async () => {
@@ -225,8 +257,8 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   translations.addResource(
     'en',
     'disc',
-    'goalWatch.roles',
-    'Gear {{agent}} for {{owner}}'
+    'goalWatch.owner',
+    'Gear for {{owner}}'
   )
   renderPage(db, {
     route: '/discs?view=farming',
@@ -234,6 +266,16 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
     translations,
   })
   const profile = await screen.findByRole('region', { name: 'Soukaku' })
+  expect(
+    within(profile).getByRole('link', {
+      name: 'Plan goal · Gear for Ellen · Soukaku',
+    })
+  ).toBeTruthy()
+  expect(profile.textContent).toContain('Level 20 → 40')
+  await within(profile).findByText(/ATK, ATK%/)
+  expect(profile.textContent).not.toContain('PEN')
+  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+  await screen.findByText(/No discs to review/)
   let copy = ''
   act(() => {
     copy = addDisc(db, '2', {
@@ -247,13 +289,8 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   const row = screen.getByRole('article')
   await within(row).findByText(/New substat odds are unknown/)
   expect(row.textContent).toMatch(/Lock.*Soukaku/)
-  expect(row.textContent).toContain('Gear Soukaku for Ellen')
-  expect(row.textContent).toContain('Level 20 → 40')
   expect(row.textContent).toContain('Chance to reach the minimum is unknown')
   expect(row.textContent).not.toContain('% chance')
-  expect(profile.textContent).toContain('Gear Soukaku for Ellen')
-  await within(profile).findByText(/ATK, ATK%/)
-  expect(profile.textContent).not.toContain('PEN')
   act(() => {
     db.discs.set(copy, { location: 'Ellen' })
   })
@@ -274,7 +311,10 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   })
   await within(row).findByText(/Missing squad member/)
   expect(row.textContent).not.toContain('Checking this Swap')
-  expect(profile.textContent).not.toContain('Equip a disc')
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  expect(
+    screen.getByRole('region', { name: 'Soukaku' }).textContent
+  ).not.toContain('Equip a disc')
   expect(db.chars.get('Soukaku')!.level).toBe(20)
   expect(db.discFarming.get().manual).toEqual([])
 })
@@ -286,7 +326,6 @@ it('opens a localized hunt directly and checks a different set and slot against 
   const saved = goal(db, 'Anby')
   db.optimizationGoals.put(saved)
   const translations = i18n.cloneInstance({ forkResourceStore: true })
-  translations.addResource('en', 'disc', 'farming.goal', 'Tracked goal')
   translations.addResource('en', 'disc', 'farming.filters', 'Filter the guide')
   translations.addResource(
     'en',
@@ -295,9 +334,9 @@ it('opens a localized hunt directly and checks a different set and slot against 
     'Plan example for {{name}} · {{set}}'
   )
   // Monster Duet and its sets are verified in db-ui/src/discLocations.ts.
-  renderPage(db, {
+  const { router } = renderPage(db, {
     route:
-      '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&stage=12251008&goal=Anby',
+      '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&stage=12251008&agent=Anby',
     element: <PageDiscs />,
     translations,
     width: 320,
@@ -306,7 +345,7 @@ it('opens a localized hunt directly and checks a different set and slot against 
     await screen.findByRole('button', { name: 'Filter the guide' })
   )
   const filter = await screen.findByRole<HTMLSelectElement>('combobox', {
-    name: 'Tracked goal',
+    name: 'Agent',
   })
   expect(filter.selectedOptions[0].textContent).toBe('Anby')
   fireEvent.click(screen.getByRole('button', { name: 'Show guide' }))
@@ -315,12 +354,14 @@ it('opens a localized hunt directly and checks a different set and slot against 
   act(() => {
     addDisc(db, '1', { setKey: 'BranchBladeSong', level: 15 })
   })
+  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
   const drop = within(await screen.findByRole('article'))
-  await drop.findByText(/Minimum 1 ·/)
+  await drop.findByText('Minimum 1 · This Swap meets the goal now.')
   act(() => {
     db.optimizationGoals.put({ ...saved, minimum: 500 })
   })
-  await drop.findByText(/Minimum 500 ·/)
+  await drop.findByText('Minimum 500')
+  await act(() => router.navigate(-1))
   act(() => {
     db.optimizationGoals.stop('Anby')
   })

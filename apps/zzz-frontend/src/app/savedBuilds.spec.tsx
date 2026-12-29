@@ -112,7 +112,10 @@ it('keeps a result under the suggested name through another search and a reload'
   const [name] = names()
   expect(name).toMatch(/Turbo Volt/)
   expect(score(name!)).toMatch(/DMG [\d.,]+\+[\d.,]+% vs equipped/)
-  expect(score(name!)).toMatch(/From a search: .*Turbo Volt.* · DMG · /)
+  // The name already is the target.
+  expect(score(name!)).toContain(
+    `Saved ${new Date().toLocaleDateString()} · DMG`
+  )
 
   // Leaves only the worn discs for the next search.
   const run = database.generatedBuildList.get(results)
@@ -311,7 +314,6 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
 
   click('Use as baseline (Weak)')
   await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.,]+% vs Weak/))
-  expect(score('Strong')).toContain(`vs Weak (${weak.toLocaleString('en')})`)
   expect(score('Unable')).not.toMatch(/DMG|% vs /)
   click('Use as baseline (Unable)')
   await waitFor(() => expect(score('Strong')).not.toMatch(/% vs /))
@@ -412,7 +414,6 @@ it('still shows DMG 0 and key stats when an available target genuinely deals 0 D
   })
   await renderOptimize(database)
   expect(score('Zero')).toMatch(/DMG 0/)
-  expect(score('Zero')).toContain('vs equipped (0)')
   expect(score('Zero')).toMatch(/CRIT Rate/)
   expect(score('Zero')).not.toMatch(/unavailable/i)
 })
@@ -574,7 +575,7 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   click(equipName('Part'))
   const dialog = screen.getByRole('dialog', { name: 'Equip Part on Anby?' })
   expect(dialog.textContent).toMatch(
-    /Slot 1.*Lv\. 15.*Worn by Billy.*Lv\. 0.*Goes to Billy/
+    /Slot 1.*Worn by Billy.*Level 15.*Goes to Billy.*Level 0/
   )
   expect(dialog.textContent).toMatch(
     /keep their current gear: Disc 5, Disc 6, W-Engine/
@@ -759,6 +760,6 @@ it('keeps a copy for good once its suggested name is confirmed', async () => {
   click(`Rename ${before}`)
   await save()
   expect(names().sort()).toEqual([before, 'New'])
-  expect(score(before)).toMatch(/Saved: /)
+  expect(score(before)).toMatch(/Saved /)
   expect(list().queryByText(/last 5/)).toBeNull()
 })

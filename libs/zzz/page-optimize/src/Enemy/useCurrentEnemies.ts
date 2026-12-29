@@ -17,18 +17,25 @@ function toSection(
   mode: EndgameMode,
   title: string,
   { fights }: Period,
-  { getEnemy }: Enemies
+  { getEnemy }: Enemies,
+  levelText: (level: number) => string
 ): EnemySection {
   // Fights share enemies, and some enemies have several IDs.
   const options = new Map<string, EnemyOption>()
   const unknown = new Map<string, UnknownEnemy>()
   const sorted = [...fights].sort((a, b) => b.level - a.level)
+  const top = sorted[0]?.level
+  const sameLevel = sorted.every(({ level }) => level === top)
   for (const { name, level, enemies } of sorted)
     for (const id of enemies) {
       const enemy = getEnemy(id, level)
       const key = `${enemy?.key ?? id.name}:${level}`
       const known = options.get(key) ?? unknown.get(key)
-      const fight = known?.fight ?? { level, names: [], portrait: id.portrait }
+      const fight = known?.fight ?? {
+        ...(!sameLevel && { level }),
+        names: [],
+        portrait: id.portrait,
+      }
       if (name && name !== id.name && !fight.names.includes(name))
         fight.names.push(name)
       if (known) continue
@@ -42,10 +49,12 @@ function toSection(
   const all = [...options.values()]
   return {
     id: mode,
-    title,
+    title: sameLevel && fights.length ? `${title} · ${levelText(top)}` : title,
     options: all,
     unknown: [...unknown.values()],
-    shown: all.filter(({ fight }) => fight?.level === sorted[0].level).length,
+    shown: sameLevel
+      ? all.length
+      : all.filter(({ fight }) => fight?.level === top).length,
   }
 }
 
@@ -80,7 +89,8 @@ export function useCurrentEnemies(open: boolean): CurrentEnemies {
             mode,
             `${nameOf(mode)} · ${dates.formatRange(period.begin, period.end)}`,
             period,
-            enemies
+            enemies,
+            (level) => t('enemyPicker.level', { level })
           )
         ),
       modeBuffs: current

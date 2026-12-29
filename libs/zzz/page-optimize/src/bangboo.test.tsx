@@ -40,7 +40,7 @@ async function openSquad(database: ZzzDatabase) {
 }
 
 const effectOf = (agent: string) =>
-  screen.getByRole('button', { name: new RegExp(`Dodge Counter.*${agent}`) })
+  screen.getByRole('button', { name: new RegExp(`${agent}.*Dodge Counter`) })
 const field = (name: string) =>
   screen.getByRole<HTMLInputElement>('textbox', { name })
 function type(name: string, value: number) {
@@ -65,7 +65,7 @@ it('counts a chosen Snap for each Agent who has its effect on, also after a relo
   expect(screen.queryByRole('textbox', { name: 'Bangboo level' })).toBeNull()
 
   await pick('Add Bangboo', 'Snap')
-  await screen.findByRole('button', { name: /Dodge Counter.*Billy/ })
+  await screen.findByRole('button', { name: /Billy.*Dodge Counter/ })
   expect(score()).toBe(none)
   expect(screen.queryByText(/The Bangboo’s own DMG/)).toBeNull()
   expect(
@@ -120,8 +120,8 @@ it('says who the squad lacks for a Bangboo, and counts it once they join', async
   const none = score()
   await pick('Add Bangboo', 'Knightboo')
   const star = (agent: string) =>
-    screen.getByRole('button', { name: new RegExp(`Knight.s Star.*${agent}`) })
-  await screen.findByRole('button', { name: /Knight.s Star.*Billy/ })
+    screen.getByRole('button', { name: new RegExp(`${agent}.*Knight.s Star`) })
+  await screen.findByRole('button', { name: /Billy.*Knight.s Star/ })
   expect(missing()).toBeUndefined()
   fireEvent.click(star('Billy'))
   const knightboo = score()

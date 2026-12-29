@@ -89,7 +89,7 @@ it('changes who is protected from the row that names them, also Agents who wear 
   const { protect, keepsGear } = await openPage()
   expect(kept()).toBe('Keep gear of Nobody')
   protect('Ben')
-  expect(kept()).toBe('Keep gear of 1 Agent Ben')
+  expect(kept()).toBe('Keep gear of Ben')
   await keepGear()
   // Anby wears nothing. Ben doesn't either, but his switch is on.
   expect(agentsOn()).toEqual(['Ben: on', 'Billy: off', 'Nicole: off'])
@@ -103,14 +103,14 @@ it('changes who is protected from the row that names them, also Agents who wear 
   await waitFor(() =>
     expect(document.activeElement).toBe(settingRow('Keep gear of'))
   )
-  expect(kept()).toBe('Keep gear of 1 Agent Billy')
+  expect(kept()).toBe('Keep gear of Billy')
   await keepGear()
   expect(agentsOn()).toEqual(['Billy: on', 'Nicole: off'])
   toggle('Billy')
   expect(agentsOn()).toEqual(['Billy: off', 'Nicole: off'])
   expect(kept()).toBe('Keep gear of Nobody')
   toggle('Billy')
-  expect(kept()).toBe('Keep gear of 1 Agent Billy')
+  expect(kept()).toBe('Keep gear of Billy')
 })
 
 it('updates the counts of the filters right away', async () => {
@@ -128,7 +128,7 @@ it('updates the counts of the filters right away', async () => {
   expect(stun.textContent).toMatch(/2$/)
   protect('Billy')
   expect(stun.textContent).toMatch(/1$/)
-  expect(kept()).toBe('Keep gear of 2 Agents Billy, Nicole')
+  expect(kept()).toBe('Keep gear of Billy, Nicole')
 })
 
 const protectSquad = () =>

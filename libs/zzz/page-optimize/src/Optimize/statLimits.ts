@@ -1,10 +1,11 @@
 import { getUnitStr } from '@zenless-companion/common/util'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
-import type { StatFilterTag } from '@zenless-companion/zzz/db'
+import type { BonusStatTag, StatFilterTag } from '@zenless-companion/zzz/db'
 import { getTagLabel } from '@zenless-companion/zzz/formula-ui'
 import { LIMIT_TOLERANCE, type LimitCheck } from '@zenless-companion/zzz/solver'
 
-export function statLimitLabel({ q, attribute }: StatFilterTag) {
+/** The name of a stat without whether it is initial or in combat. */
+export function statLimitLabel({ q, attribute }: StatFilterTag | BonusStatTag) {
   return statKeyTextMap[getTagLabel({ q, attribute })] ?? q
 }
 

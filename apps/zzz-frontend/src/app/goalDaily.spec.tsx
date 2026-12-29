@@ -54,6 +54,17 @@ const pages = (
 const back = () =>
   fireEvent.click(screen.getByRole('link', { name: 'Back to Account' }))
 const daily = () => screen.getByRole('list', { name: 'To farm today' })
+/** The Battery Charge that today's tasks take together. */
+const spend = () =>
+  within(daily())
+    .getAllByRole('listitem')
+    .reduce((sum, { textContent }) => {
+      const [, amount = 0] =
+        textContent.match(/(\d+) Battery today/) ??
+        textContent.match(/(\d+) Battery(?! total)/) ??
+        []
+      return sum + Number(amount)
+    }, 0)
 
 async function openHunts() {
   const app = await testApp()
@@ -93,13 +104,9 @@ async function openHunts() {
   render(app(db, pages))
   const hunts = () =>
     within(screen.getByRole('region', { name: 'Optional disc hunting' }))
-  await waitFor(
-    () =>
-      expect(hunts().getAllByRole('link', { name: /Slot 4/ })).toHaveLength(3),
-    {
-      timeout: 10000,
-    }
-  )
+  await waitFor(() => expect(hunts().getAllByRole('link')).toHaveLength(3), {
+    timeout: 10000,
+  })
   return { db, hunts }
 }
 
@@ -132,10 +139,10 @@ it('opens both Plan sets from an Account hunt and narrows the guide without chan
       name: 'Open Farming at Monster Duet for Ellen',
     })
   )
-  const goal = await screen.findByRole<HTMLSelectElement>('combobox', {
-    name: 'Goal',
+  const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Agent',
   })
-  expect(goal.value).toBe('')
+  expect(agent.value).toBe('')
   const profile = (name: string) => screen.queryByRole('region', { name })
   expect(profile('Grace')?.textContent).toContain('Spare build')
   expect(profile('Ellen')?.textContent).toContain('Branch & Blade Song')
@@ -143,7 +150,7 @@ it('opens both Plan sets from an Account hunt and narrows the guide without chan
   expect(
     screen.getByText(/Ellen’s Plan goal.*Branch & Blade Song/)
   ).toBeTruthy()
-  fireEvent.change(goal, { target: { value: 'Anby' } })
+  fireEvent.change(agent, { target: { value: 'Anby' } })
   expect(profile('Grace')).toBeNull()
   expect(profile('Ellen')).toBeNull()
   expect(profile('Anby')).toBeTruthy()
@@ -175,14 +182,17 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
       .getAllByRole('heading')
       .map((node) => node.textContent)
   ).toEqual(['Monster Duet', 'Monster and Weirdo'])
-  expect(hunts().getByText(/2 goals/)).toBeTruthy()
+  // Each stage only names its Agents. The goals above describe the discs.
+  const agents = () =>
+    hunts()
+      .getAllByRole('link')
+      .map((a) => a.textContent)
+  expect(agents()).toEqual(['Anby', 'Ellen', 'Billy'])
   expect(hunts().getByText(/Routine Cleanup · ZZZ/)).toBeTruthy()
-  const profile = /Ellen.*Branch & Blade Song.*Slot 4.*ATK%/
-  fireEvent.click(hunts().getByRole('link', { name: profile }))
-  expect(
-    await screen.findByRole('region', { name: 'Example disc for slot 4' })
-  ).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
+  fireEvent.click(screen.getByRole('link', { name: 'View plan for Billy' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Move Billy’s goal up' })
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
   back()
   await screen.findByText('Monster Duet')
@@ -193,7 +203,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
     db.accountData.receive({ version: 1, gameVersion: '3.5' })
   })
   expect(hunts().queryByText('Monster Duet')).toBeNull()
-  expect(hunts().getByRole('link', { name: profile })).toBeTruthy()
+  expect(agents()).toEqual(['Billy', 'Anby', 'Ellen'])
   act(() => {
     db.accountData.receive({ version: 1, gameVersion: '3.4' })
     db.optimizationGoals.archive('Billy')
@@ -207,8 +217,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
   expect(screen.queryByText('Monster and Weirdo')).toBeNull()
   await screen.findByText('Reached')
   await screen.findByText('Monster Duet', {}, { timeout: 5000 })
-  expect(hunts().queryByRole('link', { name: profile })).toBeNull()
-  expect(hunts().getAllByRole('link', { name: /Slot 4/ })).toHaveLength(1)
+  expect(agents()).toEqual(['Anby'])
 })
 
 it('shares Battery and remaining claims in goal order while Plan keeps its stock order', async () => {
@@ -261,7 +270,8 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   )
   back()
   await screen.findByRole('link', { name: /Agent Skill.*Ellen/ })
-  await screen.findByText(/80 of 90 Battery Charge/)
+  await screen.findByText(/Up to 90 Battery Charge/)
+  expect(spend()).toBe(80)
   expect(within(daily()).getAllByRole('listitem')).toHaveLength(2)
   expect(daily().textContent).toContain('Agent Skill · Ellen')
   expect(daily().textContent).toContain('Notorious Hunt · Ellen')
@@ -272,14 +282,14 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
     name: 'Ether Batteries to include',
   })
   fireEvent.change(include, { target: { value: '1' } })
-  expect(screen.getByText(/140 of 150 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(140)
   expect(daily().textContent).toContain(
     'Basic Material · Ellen20 Battery today'
   )
   expect(daily().textContent).not.toContain('Anby')
   expect(daily().textContent).toContain('1 fight')
   fireEvent.change(include, { target: { value: '0' } })
-  expect(screen.getByText(/80 of 90 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(80)
   expect(daily().textContent).not.toContain('Basic Material · Ellen')
   fireEvent.click(
     within(daily()).getByRole('link', { name: /Agent Skill.*Ellen/ })
@@ -320,7 +330,6 @@ it('separates estimates and unpriced needs from scheduled spend as stock arrives
   const facts = screen.getByLabelText('What to do next')
   await within(facts).findByText(/Battery Charge unknown/)
   expect(facts.textContent).toContain('Inventory unknown')
-  expect(facts.textContent).not.toContain('Planned spend')
   expect(facts.textContent).toMatch(
     /No verified Battery cost.*Hamster Cage Pass/
   )
@@ -367,7 +376,7 @@ it('shows the spend for each material and links both plans sharing the last two 
   })
   render(app(db, pages))
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Fight 1' }))
-  expect(screen.getByText(/180 of 190 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(180)
   const list = within(daily())
   expect(list.getAllByRole('listitem')).toHaveLength(3)
   expect(list.getByText('120 Battery')).toBeTruthy()
@@ -386,7 +395,7 @@ it('shows the spend for each material and links both plans sharing the last two 
       ],
     })
   })
-  expect(screen.getByText(/100 of 190 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(100)
   expect(list.getAllByRole('listitem')).toHaveLength(5)
   fireEvent.click(list.getByRole('link', { name: 'Notorious Hunt · Ellen' }))
   expect(

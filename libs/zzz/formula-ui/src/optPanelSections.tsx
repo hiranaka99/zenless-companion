@@ -65,7 +65,7 @@ export function OptCollapsibleSectionHeader({
     // biome-ignore lint/a11y/useKeyWithClickEvents: the button inside takes the keyboard
     <li
       className={cn(
-        'flex min-h-9 items-center gap-2 pt-2 font-semibold text-heading text-sm',
+        '@container flex min-h-9 items-center gap-2 pt-2 font-semibold text-heading text-sm',
         collapse
           ? 'cursor-pointer pointer-coarse:min-h-11'
           : 'sticky top-0 z-[1] bg-background'

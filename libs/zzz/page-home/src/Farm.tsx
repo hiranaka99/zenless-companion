@@ -21,7 +21,7 @@ import {
   weeklyFights,
 } from '@zenless-companion/zzz/page-plan/today'
 import { cn } from 'cn'
-import { type ReactNode, useContext, useMemo } from 'react'
+import { type ReactNode, useContext, useLayoutEffect, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
@@ -38,12 +38,15 @@ export function Farm({
   now,
   goals,
   hasPlans,
+  onBatteryInput,
   children,
 }: {
   account: AccountData
   now: number
   goals: OptimizationGoal[]
   hasPlans: boolean
+  /** Whether the input for Ether Batteries, with the number owned, is shown. */
+  onBatteryInput: (shown: boolean) => void
   children: ReactNode
 }) {
   const { database } = useDatabaseContext()
@@ -56,7 +59,7 @@ export function Farm({
       {children}
       {hasPlans && (
         <div className="min-w-0">
-          <Today account={account} now={now} />
+          <Today account={account} now={now} onBatteryInput={onBatteryInput} />
           <Unpriced />
           <Hunts done={done} now={now} />
         </div>
@@ -66,37 +69,46 @@ export function Farm({
 }
 
 function Unpriced() {
-  const { t, i18n } = useTranslation(['page_home', 'charNames_gen'])
+  const { t, i18n } = useTranslation('page_home')
   const name = useMaterialName()
   const {
-    plans: { views },
+    plans: { total },
   } = useContext(ActionContext)!
-  return views.map(({ plan, materials }) => {
-    const items = unpricedMaterials(materials)
-    if (!items.length) return null
-    return (
-      <p className="mt-2 text-sm text-muted-foreground" key={plan.agent}>
-        <Link className={textLink} to={`/plan?agent=${plan.agent}`}>
-          {t(`charNames_gen:${plan.agent}`)}
-        </Link>
-        {' · '}
-        {t('daily.unpriced', {
-          items: getListFormat(i18n.language).format(
-            items.map(({ id }) => name(id))
-          ),
-        })}
-      </p>
-    )
-  })
+  const items = unpricedMaterials(total)
+  if (!items.length) return null
+  return (
+    <p className="mt-2 text-sm text-muted-foreground">
+      {t('daily.unpriced', {
+        items: getListFormat(i18n.language).format(
+          items.map(({ id }) => name(id))
+        ),
+      })}
+    </p>
+  )
 }
 
 /** What to spend the Battery on today. */
-function Today({ account, now }: { account: AccountData; now: number }) {
+function Today({
+  account,
+  now,
+  onBatteryInput,
+}: {
+  account: AccountData
+  now: number
+  onBatteryInput: (shown: boolean) => void
+}) {
   const {
     plans: { total },
     claims,
   } = useContext(ActionContext)!
   const batteries = useEtherBatteries()
+  const hasInput =
+    batteries.owned > 0 &&
+    total.some(({ id, missing }) => missing && sourceOf(id))
+  useLayoutEffect(() => {
+    onBatteryInput(hasInput)
+    return () => onBatteryInput(false)
+  }, [hasInput, onBatteryInput])
   return (
     <>
       <Tasks
@@ -105,9 +117,7 @@ function Today({ account, now }: { account: AccountData; now: number }) {
         fights={claims ?? weeklyFights}
         extraCharge={batteries.charge}
       />
-      {total.some(({ id, missing }) => missing && sourceOf(id)) && (
-        <EtherBatteryInput {...batteries} />
-      )}
+      {hasInput && <EtherBatteryInput {...batteries} />}
     </>
   )
 }
@@ -210,10 +220,6 @@ function Tasks({
             perDay: batteryPerDay,
           })
         : t('facts.farmDay', { battery: batteryPerDay })
-  const spend = tasks.reduce(
-    (sum, task) => sum + (task.stage === 'hunt' ? 0 : task.batteryToday),
-    0
-  )
   return (
     <div>
       <Fact
@@ -235,9 +241,6 @@ function Tasks({
         }
       >
         {usesBattery && `${budget} `}
-        {usesBattery &&
-          known !== undefined &&
-          `${t('daily.budget', { spend, battery })} `}
         {!stock && `${t('facts.farmNoStock')} `}
         {planLink()}
       </Fact>

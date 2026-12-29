@@ -38,13 +38,13 @@ it('saves skill changes at once and retains them on reopening', async () => {
   }
   expect(screen.queryByText(/Changes are saved in this browser/)).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
-  const next = await screen.findByRole('menuitem', { name: 'Basic Lv. 2' })
+  const next = await screen.findByRole('menuitem', { name: '2' })
   const { level } = database.chars.get('Soldier0Anby')!
   expect(screen.getAllByRole('menuitem')).toHaveLength(skillByLevel(level))
   expect(document.activeElement).toBe(next)
   fireEvent.click(next)
   fireEvent.click(skills.getByRole('button', { name: 'Core Lv. 6' }))
-  const firstCore = await screen.findByRole('menuitem', { name: 'Core Lv. 0' })
+  const firstCore = await screen.findByRole('menuitem', { name: '0' })
   expect(screen.getAllByRole('menuitem')).toHaveLength(coreByLevel(level) + 1)
   fireEvent.click(firstCore)
   expect(new ZzzDatabase(1, storage).chars.get('Soldier0Anby')).toMatchObject({
@@ -162,18 +162,14 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
       name: 'Choose a Drive Disc for slot 4',
     })
   )
-  expect(
-    picker.queryByRole('button', { name: /Astral Voice Slot 6/ })
-  ).toBeNull()
-  fireEvent.click(
-    await picker.findByRole('button', { name: /Astral Voice Slot 4/ })
-  )
+  // The disc for slot 6 has the same set, and only one is offered.
+  fireEvent.click(await picker.findByRole('button', { name: /Astral Voice/ }))
   expect(database.chars.get('Soldier0Anby')?.equippedDiscs).toMatchObject({
     4: 'spare4',
     6: '',
   })
   fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: 'Basic Lv. 2' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '2' }))
   fireEvent.click(
     screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
   )

@@ -72,23 +72,18 @@ it('offers one Clear all for a hidden addition, revealing the saved agent in the
   expect(new ZzzDatabase(1, storage).chars.get('Nicole')).toEqual(saved)
 })
 
-it('does not repeat a previous addition after canceling Add or opening the now owned agent', async () => {
+it('does not repeat a previous addition after canceling Add', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.chars.getOrCreate('Anby')
   renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
-  async function closeEditor() {
-    await selectAgent('Nicole')
-    await backToRoster()
-  }
-  await closeEditor()
+  await selectAgent('Nicole')
+  await backToRoster()
   expect(screen.getByRole('alert').textContent).toContain('Added Nicole')
   const picker = openPicker()
   await act(async () => {
     fireEvent.keyDown(picker, { key: 'Escape' })
   })
-  expect(screen.queryByRole('alert')).toBeNull()
-  await closeEditor()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.getByRole('status').textContent).toBe('1 of 2 Agents')
 })
@@ -141,7 +136,6 @@ it('clears the notice when a filter changes even if search still hides the agent
   })
   expect(screen.getByRole('status').textContent).toBe('1 of 2 Agents')
   expect(screen.queryByRole('alert')).toBeNull()
-  expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
 })
 
 it('does not announce an addition deleted before leaving the editor', async () => {

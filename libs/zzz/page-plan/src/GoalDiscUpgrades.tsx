@@ -19,7 +19,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DiscComparison } from './DiscComparison'
+import { DiscComparison, SwapColumns } from './DiscComparison'
 import { analysisAction } from './goalAnalysis'
 import { useDiscBuilds } from './useDiscBuilds'
 import { formatOdds, useGoalMetric } from './useGoalMetric'
@@ -192,6 +192,9 @@ function Companions({
         <summary className="w-fit cursor-pointer py-3 text-primary md:py-1">
           {t('discBuilds.swaps', { count: changes.length })}
         </summary>
+        {changes.some(
+          ({ incoming, displaced }) => isDisc(incoming) && displaced
+        ) && <SwapColumns />}
         {changes.map(({ incoming, displaced }) => {
           if (isDisc(incoming))
             return (
@@ -254,11 +257,12 @@ function Outcomes({
             ? t('goalDiscs.goal', { chance: odds(upgrade.goalChance) })
             : t('goalDiscs.possible')}
         </strong>
-        {upgrade.kind === 'rolled' && (
-          <span>
-            {t('goalDiscs.improve', { chance: odds(upgrade.chance) })}
-          </span>
-        )}
+        {upgrade.kind === 'rolled' &&
+          odds(upgrade.chance) !== odds(upgrade.goalChance) && (
+            <span>
+              {t('goalDiscs.improve', { chance: odds(upgrade.chance) })}
+            </span>
+          )}
       </div>
       <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {upgrade.kind === 'rolled' && best !== worst && (

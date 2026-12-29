@@ -87,7 +87,6 @@ export function AgentPage({
           <AgentFigure
             key={`figure-${characterKey}`}
             src={characterPortraits[characterKey]}
-            name={name}
             attribute={attribute}
             className="h-[min(56vh,34rem)]"
           />

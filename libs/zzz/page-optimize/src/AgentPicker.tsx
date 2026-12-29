@@ -341,6 +341,7 @@ const AgentOption = memo(function AgentOption({
               t(`sheet:attributes.${attribute}`),
               t(`page_wengine:specialty.${specialty}`),
               character &&
+                character.level < milestoneMaxLevel[5] &&
                 `${t('page_characters:charLevel', { level: character.level })}/${milestoneMaxLevel[character.promotion]}`,
               character &&
                 t('page_characters:mindscape', { level: character.mindscape }),

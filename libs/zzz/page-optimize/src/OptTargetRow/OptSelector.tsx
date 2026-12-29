@@ -70,7 +70,7 @@ export function OptSelector({
     () => ({
       focus: () => button.current?.focus(),
       click: () => button.current?.click(),
-      getLabel: () => label.current?.textContent.trim(),
+      getLabel: () => label.current?.textContent.replace(/\s+/g, ' ').trim(),
     }),
     []
   )
@@ -134,35 +134,14 @@ export function OptSelector({
                 )}
                 {lost ? null : several ? (
                   <>
-                    {name ? (
-                      <>
-                        <span>{name}</span>{' '}
-                        <span className={detail}>
-                          {t('hits', { count: hits.length })}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className={hitLabel}>
-                          <TargetHitLabel hit={target} inline />
-                        </span>{' '}
-                        <span className={detail}>
-                          {t('hitCount', { value: target.count })}{' '}
-                          {target.stunned !== undefined && (
-                            <>
-                              <HitStunned hit={target} />{' '}
-                            </>
-                          )}
-                          {t('moreHits', { count: hits.length - 1 })}
-                        </span>
-                      </>
-                    )}
+                    {name ?? t('hits', { count: hits.length })}
                     <span ref={label} hidden>
                       {hits.map((hit, i) => (
                         <Fragment key={i}>
                           {!!i && hitSeparator}
-                          <TargetHitLabel hit={hit} inline />{' '}
-                          {t('hitCount', { value: hit.count })}
+                          <TargetHitLabel hit={hit} inline />
+                          {hit.count !== 1 &&
+                            ` ${t('hitCount', { value: hit.count })}`}
                           {hit.stunned !== undefined && ' '}
                           <HitStunned hit={hit} />
                         </Fragment>
@@ -223,4 +202,3 @@ export function OptSelector({
 // The label is made for one line. Here, a long one goes on in the next.
 const hitLabel =
   '[&>div]:block! [&_img]:mr-1.5 [&_img]:inline-block! [&_img]:align-[-0.25em] [&_span]:inline! [&_span]:max-w-none! [&_span]:whitespace-normal!'
-const detail = 'block font-normal text-muted-foreground text-sm'

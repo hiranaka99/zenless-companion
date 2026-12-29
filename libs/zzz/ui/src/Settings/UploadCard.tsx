@@ -291,9 +291,15 @@ function ZOODUploadInfo({
   const { t } = useTranslation('page_settings')
   return (
     <div>
-      <p className="wrap-anywhere pb-4">
-        {t('uploadCard.dbSource')} <strong>{source}</strong>
-      </p>
+      <div className="flex flex-wrap justify-between gap-x-6 gap-y-1 pb-4">
+        <p className="wrap-anywhere">
+          {t('uploadCard.dbSource')} <strong>{source}</strong>
+        </p>
+        {/* Each section reads it out with its own numbers. */}
+        <p aria-hidden className="ml-auto text-muted-foreground">
+          {t('count.dbTotal')}
+        </p>
+      </div>
       <MergeResult
         result={discs}
         dbTotal={importedDatabase.discs.size}
@@ -366,8 +372,11 @@ function GoalInfo({
       keys.map((key) => t(`charNames_gen:${key}`))
     )
   return (
-    <PreviewSection title={t('goalUpload.title')}>
-      <MergedTotal before={before.size} after={after.size} />
+    <PreviewSection
+      title={t('goalUpload.title')}
+      before={before.size}
+      after={after.size}
+    >
       {!!next.goals.length && (
         <p className="basis-full">
           {t('goalUpload.active')}{' '}
@@ -415,11 +424,7 @@ function PlannedInfo({
   after: number
 }) {
   if (!before && !after) return null
-  return (
-    <PreviewSection title={title}>
-      <MergedTotal before={before} after={after} />
-    </PreviewSection>
-  )
+  return <PreviewSection title={title} before={before} after={after} />
 }
 
 const maxNameLength = 60
@@ -477,21 +482,35 @@ function Reasons({ reasons }: { reasons: RejectReason[][] }) {
 /** One kind of record in the file. Its counts share a line where they fit. */
 function PreviewSection({
   title,
+  before,
+  after,
   children,
 }: {
   title: string
-  children: ReactNode
+  /** How many the database has now, if the upload can change that. */
+  before?: number
+  after?: number
+  children?: ReactNode
 }) {
+  const { t } = useTranslation('page_settings')
   const titleId = useId()
   return (
     <section
       aria-labelledby={titleId}
-      className="grid gap-x-6 gap-y-1 border-t py-4 last:pb-0 md:grid-cols-[11rem_1fr]"
+      className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 border-t py-4 last:pb-0 md:grid-cols-[11rem_1fr_auto]"
     >
       <h3 id={titleId} className="font-semibold">
         {title}
       </h3>
-      <div className="flex min-w-0 flex-wrap gap-x-5 gap-y-1">{children}</div>
+      {before !== undefined && (
+        <p className="col-start-2 md:col-start-3">
+          <span className="sr-only">{t('count.dbTotal')} </span>
+          <strong>{before}</strong> → <strong>{after}</strong>
+        </p>
+      )}
+      <div className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 empty:hidden max-md:col-span-2 md:col-start-2 md:row-start-1">
+        {children}
+      </div>
     </section>
   )
 }
@@ -502,15 +521,10 @@ function RowCounts({
 }: {
   result: ImportResultCounter<unknown> | SquadImportResult
 }) {
-  const total = result.import
   return (
     <>
-      <CountRow label="new" count={result.new.length} total={total} />
-      <CountRow
-        label="unchanged"
-        count={result.unchanged.length}
-        total={total}
-      />
+      <CountRow label="new" count={result.new.length} />
+      <CountRow label="unchanged" count={result.unchanged.length} />
     </>
   )
 }
@@ -520,29 +534,17 @@ const warningStyle = 'text-rank-s'
 function CountRow({
   label,
   count,
-  total,
   className,
 }: {
   label: string
   count: number
-  /** Only for counts of rows in the file. */
-  total?: number
   className?: string
 }) {
   const { t } = useTranslation('page_settings')
+  if (!count) return null
   return (
     <p className={className}>
       {t(`count.${label}`)} <strong>{count}</strong>
-      {total !== undefined && ` / ${total}`}
-    </p>
-  )
-}
-
-function MergedTotal({ before, after }: { before: number; after: number }) {
-  const { t } = useTranslation('page_settings')
-  return (
-    <p>
-      {t('count.dbTotal')} <strong>{before}</strong> → <strong>{after}</strong>
     </p>
   )
 }
@@ -569,46 +571,39 @@ function MergeResult({
         : '',
     [result.invalid]
   )
-  const total = result.import
   // Agents take their values from the file, even lower ones, and always stay.
   const isAgents = type === 'chars'
   return (
-    <PreviewSection title={`${t(`count.${type}`)} ${total}`}>
+    <PreviewSection
+      title={`${t(`count.${type}`)} ${result.import}`}
+      before={result.beforeMerge}
+      after={dbTotal}
+    >
       <RowCounts result={result} />
       {isAgents ? (
-        <CountRow label="updated" count={result.update.length} total={total} />
+        <CountRow label="updated" count={result.update.length} />
       ) : (
-        <CountRow
-          label="upgraded"
-          count={result.upgraded.length}
-          total={total}
-        />
+        <CountRow label="upgraded" count={result.upgraded.length} />
       )}
-      {!!result.remove.length && (
-        <CountRow
-          label="removed"
-          count={result.remove.length}
-          className={warningStyle}
-        />
-      )}
+      <CountRow
+        label="removed"
+        count={result.remove.length}
+        className={warningStyle}
+      />
       {!!result.remove.length && !!result.invalid.length && (
         <p className={cn('basis-full', warningStyle)}>
           {t(`uploadCard.rejected.removed.${type}`)}
         </p>
       )}
-      {!!result.notInImport && (
-        <CountRow
-          label={isAgents ? 'notInImportKept' : 'notInImport'}
-          count={result.notInImport}
-        />
-      )}
-      <MergedTotal before={result.beforeMerge} after={dbTotal} />
+      <CountRow
+        label={isAgents ? 'notInImportKept' : 'notInImport'}
+        count={result.notInImport}
+      />
       {!!result.invalid.length && (
-        <div className="flex basis-full flex-col gap-2">
+        <div className="grid basis-full gap-2">
           <CountRow
             label="invalid"
             count={result.invalid.length}
-            total={total}
             className="text-destructive"
           />
           <Reasons reasons={result.invalidReasons} />
@@ -633,7 +628,6 @@ function SquadResult({
 }) {
   const { t, i18n } = useTranslation(['page_settings', 'charNames_gen'])
   const omittedId = useId()
-  const total = result.import
   function agents(label: string, keys: CharacterKey[], warn = true) {
     if (!keys.length) return null
     return (
@@ -648,25 +642,19 @@ function SquadResult({
     )
   }
   return (
-    <PreviewSection title={`${t('count.squads')} ${total}`}>
+    <PreviewSection
+      title={`${t('count.squads')} ${result.import}`}
+      before={result.beforeMerge}
+      after={dbTotal}
+    >
       <RowCounts result={result} />
       <CountRow
         label="replaced"
         count={result.replaced.length}
-        total={total}
-        className={result.replaced.length ? warningStyle : undefined}
+        className={warningStyle}
       />
-      {!!result.kept.length && (
-        <CountRow
-          label="differentKept"
-          count={result.kept.length}
-          total={total}
-        />
-      )}
-      {!!result.notInImport && (
-        <CountRow label="notInImportKept" count={result.notInImport} />
-      )}
-      <MergedTotal before={result.beforeMerge} after={dbTotal} />
+      <CountRow label="differentKept" count={result.kept.length} />
+      <CountRow label="notInImportKept" count={result.notInImport} />
       {agents(t('uploadCard.replacedSquads'), result.replaced)}
       {agents(t('uploadCard.replacedNotes'), result.replacedNotes)}
       {agents(t('uploadCard.keepGearOn'), result.keepGearOn, false)}
@@ -707,36 +695,35 @@ function AccountDataInfo({
 }) {
   const { t } = useTranslation('page_settings')
   const { bangboo, items, channels, pullHistory } = received
-  const counts = [
-    ['bangboo', bangboo?.length],
-    ['items', items?.length],
-    ['channels', channels?.length],
-  ] as const
   return (
-    <PreviewSection title={t('uploadCard.accountData.title')}>
-      {counts.map(
-        ([key, count]) =>
-          count !== undefined && (
-            <CountRow key={key} label={key} count={count} />
-          )
+    <>
+      {!!(
+        bangboo?.length ||
+        items?.length ||
+        channels?.length ||
+        otherAccount
+      ) && (
+        <PreviewSection title={t('uploadCard.accountData.title')}>
+          <CountRow label="bangboo" count={bangboo?.length ?? 0} />
+          <CountRow label="items" count={items?.length ?? 0} />
+          <CountRow label="channels" count={channels?.length ?? 0} />
+          {otherAccount && (
+            <p className={cn('basis-full', warningStyle)}>
+              {t('uploadCard.accountData.otherAccount')}
+            </p>
+          )}
+        </PreviewSection>
       )}
       {pullHistory && (
-        <>
-          <CountRow label="pulls" count={pullHistory.pulls.length} />
-          <CountRow
-            label="new"
-            count={newPulls}
-            total={pullHistory.pulls.length}
-          />
-          <MergedTotal before={pullsBefore} after={numPulls} />
-        </>
+        <PreviewSection
+          title={`${t('count.pulls')} ${pullHistory.pulls.length}`}
+          before={pullsBefore}
+          after={numPulls}
+        >
+          <CountRow label="new" count={newPulls} />
+        </PreviewSection>
       )}
-      {otherAccount && (
-        <p className={cn('basis-full', warningStyle)}>
-          {t('uploadCard.accountData.otherAccount')}
-        </p>
-      )}
-    </PreviewSection>
+    </>
   )
 }
 

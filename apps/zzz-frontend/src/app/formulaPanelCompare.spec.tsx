@@ -56,6 +56,8 @@ it('opens the formulas of both the generated and the equipped build', async () =
   const details = within(
     screen.getByRole('region', { name: 'Best Result details' })
   )
+  // The stats start closed.
+  fireEvent.click(details.getByRole('button', { name: 'Expand section' }))
   const open = (row: string) => {
     const help = details
       .getAllByRole('listitem')
@@ -70,8 +72,6 @@ it('opens the formulas of both the generated and the equipped build', async () =
     )
     return {
       shown: () => dialog.getByRole('tabpanel'),
-      openStat: (name: RegExp) =>
-        fireEvent.click(dialog.getAllByRole('button', { name })[0]),
       switchTo: (name: string) =>
         fireEvent.click(dialog.getByRole('tab', { name })),
       close: async () => {
@@ -82,7 +82,6 @@ it('opens the formulas of both the generated and the equipped build', async () =
   }
 
   const crit = open('CRIT Rate')
-  crit.openStat(/CRIT Rate/)
   expect(crit.shown().textContent).toContain('Cannon Rotor')
   expect(crit.shown().textContent).not.toContain('Woodpecker Electro')
   crit.switchTo('Equipped build')

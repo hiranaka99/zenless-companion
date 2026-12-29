@@ -18,13 +18,7 @@ import {
 import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
-import {
-  LockIcon,
-  LockOpenIcon,
-  MinusIcon,
-  PlusIcon,
-  RotateCcwIcon,
-} from 'lucide-react'
+import { LockIcon, LockOpenIcon, RotateCcwIcon } from 'lucide-react'
 import type { ChangeEvent, RefObject } from 'react'
 import {
   Suspense,
@@ -537,39 +531,17 @@ export function DiscEditorBody({
                   </FilterField>
                   <FilterField label={t('editor.level')}>
                     <div className="flex flex-wrap gap-2">
-                      <div className="flex gap-1">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          aria-label={t('editor.decreaseLevel')}
-                          onClick={() => setDisc({ level: level - 1 })}
-                          disabled={level === 0}
-                          className="pointer-coarse:size-11"
-                        >
-                          <MinusIcon />
-                        </Button>
-                        <Input
-                          aria-label={t('editor.level')}
-                          inputMode="numeric"
-                          value={level}
-                          onChange={(event) =>
-                            setDisc({
-                              level: Number.parseInt(event.target.value) || 0,
-                            })
-                          }
-                          className="w-14 text-center text-base md:text-[0.9375rem] pointer-coarse:h-11"
-                        />
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          aria-label={t('editor.increaseLevel')}
-                          onClick={() => setDisc({ level: level + 1 })}
-                          disabled={level === discMaxLevel[rarity]}
-                          className="pointer-coarse:size-11"
-                        >
-                          <PlusIcon />
-                        </Button>
-                      </div>
+                      <Input
+                        aria-label={t('editor.level')}
+                        inputMode="numeric"
+                        value={level}
+                        onChange={(event) =>
+                          setDisc({
+                            level: Number.parseInt(event.target.value) || 0,
+                          })
+                        }
+                        className="w-14 text-center text-base md:text-[0.9375rem] pointer-coarse:h-11"
+                      />
                       <fieldset
                         aria-label={t('editor.level')}
                         className="flex flex-wrap gap-1"
@@ -594,8 +566,13 @@ export function DiscEditorBody({
                 <FilterField label={t('mainStat')}>
                   {disc.mainStatKey && (
                     <div className="flex items-center gap-2 font-semibold text-heading text-lg">
-                      <StatIcon statKey={disc.mainStatKey} />
-                      <span>{discStatName(disc.mainStatKey)}</span>
+                      {/* The pressed button below names it. */}
+                      {mainStatKeys.length === 1 && (
+                        <>
+                          <StatIcon statKey={disc.mainStatKey} />
+                          <span>{discStatName(disc.mainStatKey)}</span>
+                        </>
+                      )}
                       <span className="tabular-nums">
                         {discMainValue({
                           rarity,
@@ -749,39 +726,22 @@ export function DiscEditorBody({
           )}
         </div>
 
-        {prev && (
-          <div className="mt-6 grid gap-4 border-t pt-6 sm:grid-cols-2">
-            <ComparedDisc
-              title={
-                prevEditType === 'edit'
-                  ? t('editor.beforeEdit')
-                  : prevEditType === 'duplicate'
-                    ? t('editor.dupeDisc')
-                    : t('editor.updateDisc')
-              }
-              disc={prev}
-            />
-            <ComparedDisc
-              title={t('editor.preview')}
-              disc={
-                validatedDisc && scanUpdate
-                  ? { ...validatedDisc, ...scanUpdate }
-                  : validatedDisc
-              }
-            />
-          </div>
+        {prev && (prevEditType !== 'edit' || dirty) && (
+          <section className="mt-6 border-t pt-6">
+            <h3 className="mb-2 font-semibold text-heading">
+              {prevEditType === 'edit'
+                ? t('editor.beforeEdit')
+                : prevEditType === 'duplicate'
+                  ? t('editor.dupeDisc')
+                  : t('editor.updateDisc')}
+            </h3>
+            <div className="max-w-md">
+              <DiscCardObj disc={prev} />
+            </div>
+          </section>
         )}
         <GearMoveOutlet />
       </GearDialog>
     </Suspense>
-  )
-}
-
-function ComparedDisc({ title, disc }: { title: string; disc?: IDisc }) {
-  return (
-    <section>
-      <h3 className="mb-2 font-semibold text-heading">{title}</h3>
-      {disc && <DiscCardObj disc={disc} />}
-    </section>
   )
 }

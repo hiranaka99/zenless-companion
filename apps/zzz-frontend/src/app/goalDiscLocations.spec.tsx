@@ -161,10 +161,10 @@ it('opens Farming for the Plan example without restricting drops to its set or s
 it('keeps a locationless Plan profile readable and offers a way out after archiving', async () => {
   const { db, example } = await openReplacement(6)
   fireEvent.click(example.getByRole('link', { name: 'Open Farming for Anby' }))
-  const goal = await screen.findByRole<HTMLSelectElement>('combobox', {
-    name: 'Goal',
+  const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Agent',
   })
-  expect(goal.value).toBe('Anby')
+  expect(agent.value).toBe('Anby')
   expect(
     screen.getByRole<HTMLSelectElement>('combobox', { name: 'Stage' }).value
   ).toBe('')

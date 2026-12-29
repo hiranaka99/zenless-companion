@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import type {
   CharacterKey,
@@ -8,7 +8,7 @@ import type {
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import { expect, it, vi } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { openSetting, renderOptimize } from './optimizeTestUtils'
+import { openSetting, openSetupRow, renderOptimize } from './optimizeTestUtils'
 import { watchGearCards } from './watchElements'
 
 vi.mock('react/jsx-dev-runtime', async (original) =>
@@ -38,8 +38,14 @@ function setup(main: CharacterKey, teammate: CharacterKey) {
 }
 
 /** Opens a dialog, and reads the bonuses on one of its cards */
-async function openPreview(setting: string, title: string, showAll: boolean) {
-  const dialog = await openSetting(setting)
+async function openPreview(
+  setting: 'Conditionals' | 'W-Engine',
+  title: string,
+  showAll: boolean
+) {
+  const inSetup = setting === 'Conditionals'
+  if (inSetup) fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  const dialog = inSetup ? openSetupRow(setting) : await openSetting(setting)
   // Without waiting: the page has loaded the squad's sheets, so opening the set
   // effects suspends nothing
   if (showAll)
@@ -69,7 +75,7 @@ it('previews White Water Ballad in a squad member’s Ether Veil', async () => {
   saveSetting('Lucia', 'WhiteWaterBallad', 'activateExtendVeil', 1)
   await renderOptimize(database)
   const { card, rows } = await openPreview(
-    'Set conditionals',
+    'Conditionals',
     'White Water Ballad',
     true
   )
@@ -105,23 +111,21 @@ it('previews Joyau Dore on Remielle next to a Wind Agent who wears it too', asyn
   saveSetting('Velina', 'JoyauDore', 'windExSpecialUsed', 2)
   await renderOptimize(database)
   const { rows } = await openPreview('W-Engine', 'Joyau Dore', false)
-  const passive = expect.stringMatching(/^Anomaly Proficiency ?70/)
   // Velina's copy is hers alone
-  await waitFor(() => expect(rows()).toEqual([passive]))
+  expect(rows()).toEqual([])
   act(() => saveSetting('Remielle', 'JoyauDore', 'windExSpecialUsed', 2))
   expect(rows()).toEqual([
-    passive,
     expect.stringMatching(/^Vortex and Windswept DMG Bonus ?14/),
     expect.stringMatching(/^Squad Anomaly Proficiency ?60/),
     // The shares of buildup that get the squad bonus, for both of them
     expect.stringMatching(/^Share of Remielle.*Share of Velina/),
   ])
   act(() => database.teams.setTeammate('Remielle', null, 0))
-  expect(rows()).toEqual([passive])
+  expect(rows()).toEqual([])
 })
 
 it.each([
-  ['set effects', 'Set conditionals', 'White Water Ballad', true],
+  ['set effects', 'Conditionals', 'White Water Ballad', true],
   ['W-Engine', 'W-Engine', 'Starlight Engine', false],
 ] as const)(
   'leaves the other %s cards alone on switching one effect',

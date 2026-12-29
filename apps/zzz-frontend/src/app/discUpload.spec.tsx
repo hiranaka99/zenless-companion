@@ -13,7 +13,7 @@ afterEach(() => localStorage.clear())
 
 async function preview(discs: object[]) {
   fireEvent.click(screen.getAllByText('Upload')[0])
-  const text = await screen.findByRole('textbox')
+  const text = await screen.findByRole('textbox', { name: 'Or paste its text' })
   fireEvent.change(text, {
     target: {
       value: JSON.stringify({ format: 'ZOD', source: 'ZZZ-Fetcher', discs }),

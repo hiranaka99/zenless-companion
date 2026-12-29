@@ -3,6 +3,7 @@ import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
   allCharacterKeys,
   type CharacterKey,
+  maxLevel,
 } from '@zenless-companion/zzz/consts'
 import { huntsDone } from '@zenless-companion/zzz/db'
 import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
@@ -125,7 +126,10 @@ export default function PagePlan() {
           key,
           name: tName(key),
           image: characterSelections[key],
-          detail: level ? t('suggestions.level', { level }) : undefined,
+          detail:
+            level && level < maxLevel
+              ? t('suggestions.level', { level })
+              : undefined,
         }
       })
       .sort((a, b) => collator.compare(a.name, b.name))
@@ -245,7 +249,11 @@ export default function PagePlan() {
         </div>
         {views.length > 0 && (
           <div className="mt-6 max-lg:order-first">
-            <Total materials={total} stock={stock} />
+            <Total
+              materials={total}
+              stock={stock}
+              listed={views.length === 1 && openAgent === views[0].plan.agent}
+            />
           </div>
         )}
       </div>

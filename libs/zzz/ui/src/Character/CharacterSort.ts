@@ -3,7 +3,7 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 
-const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
+const characterSortKeys = ['level', 'rarity', 'name'] as const
 export type CharacterSortKey = (typeof characterSortKeys)[number]
 
 // sortFunction subtracts numeric values in the opposite order to strings.
@@ -14,7 +14,6 @@ export function characterSortConfigs(
   nameOrder: Record<CharacterKey, number>
 ): SortConfigs<CharacterSortKey, CharacterKey> {
   return {
-    new: (ck) => (database.chars.get(ck) ? 0 : 1),
     name: (ck) => nameOrder[ck],
     level: (ck) => {
       const char = database.chars.get(ck)
@@ -24,9 +23,7 @@ export function characterSortConfigs(
   }
 }
 
-export const characterSortMap: Partial<
-  Record<CharacterSortKey, CharacterSortKey[]>
-> = {
+export const characterSortMap: Record<CharacterSortKey, CharacterSortKey[]> = {
   name: ['name'],
   level: ['level', 'rarity', 'name'],
   rarity: ['rarity', 'level', 'name'],

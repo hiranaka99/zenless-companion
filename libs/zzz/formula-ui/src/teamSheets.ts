@@ -78,12 +78,16 @@ function loadMembers(request: TeamSheetRequest) {
   const pending = loadSheets(...request)
   // Start the whole squad's text alongside the imports. Let useTranslation
   // suspend only consumers that actually need an outstanding response.
-  if (pending)
+  if (pending) {
+    // The formulas of a Drive Disc set arrive without a document of their own,
+    // and the map of titles only knows the names that were there when it was made.
+    void pending.then(onLoad, () => {})
     void i18n.loadNamespaces([
       ...characterKeys.map((key) => `char_${key}_gen`),
       ...wengineKeys.map((key) => `wengine_${key}_gen`),
       ...bangbooKeys.map((key) => `bangboo_${key}_gen`),
     ])
+  }
   return pending
 }
 

@@ -14,6 +14,23 @@ import { EquippedContext } from './BuildRow'
 import { Comparison, type PinnedBuild } from './BuildSummary'
 import { EquippedSecondStat } from './SecondStat'
 
+/** What the value of the current target is: its metric, or the stat itself. */
+export function CurrentMetric() {
+  const { t } = useTranslation('page_optimize')
+  const target = useResolvedOptTarget()
+  const agent = useTargetAgent()
+  const agentMetric = useAgentMetric()
+  const { ref, several } = target
+  if (several || ref?.sheet !== 'stat')
+    return agentMetric(t([targetMetricKey(target), 'unknownMetric']), agent)
+  return (
+    <SetupOwnerTag>
+      {agentMetric('', agent)}
+      <OptTargetSelectedLabel formulaRef={ref} inline />
+    </SetupOwnerTag>
+  )
+}
+
 /** The row’s calculator scores it for the current target. */
 export function CurrentScore({
   show = 'value',
@@ -32,7 +49,6 @@ export function CurrentScore({
   const { t } = useTranslation('page_optimize')
   const target = useResolvedOptTarget()
   const agent = useTargetAgent()
-  const agentMetric = useAgentMetric()
   const value = useEquippedOptTargetValue()
   if (value === undefined || !Number.isFinite(value)) {
     if (
@@ -48,23 +64,13 @@ export function CurrentScore({
       )
     return null
   }
-  const { ref, several } = target
   const unit = targetUnit(target)
-  const score = base !== undefined && groupedValue(base, unit)
   return (
     <>
       {show !== 'change' && (
         <div>
           {show === 'now' && `${t('scoreNow')} `}
-          {!several && ref?.sheet === 'stat' ? (
-            <SetupOwnerTag>
-              {agentMetric('', agent)}
-              <OptTargetSelectedLabel formulaRef={ref} inline />
-            </SetupOwnerTag>
-          ) : (
-            agentMetric(t([targetMetricKey(target), 'unknownMetric']), agent)
-          )}{' '}
-          <strong>{groupedValue(value, unit)}</strong>
+          <CurrentMetric /> <strong>{groupedValue(value, unit)}</strong>
         </div>
       )}
       {show !== 'change' && agent && <EquippedSecondStat />}
@@ -72,11 +78,7 @@ export function CurrentScore({
         <Comparison
           value={value}
           base={base}
-          label={
-            name
-              ? t('vsBuildScore', { name, score })
-              : t('vsEquipped', { score })
-          }
+          label={name ? t('vsBuild', { name }) : t('results.vsEquipped')}
         />
       )}
     </>

@@ -36,6 +36,7 @@ import {
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
+import { CheckIcon } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -93,29 +94,35 @@ export function Review({
       preview={children && isCharacterKey(preview) ? preview : undefined}
     >
       <div className="@container max-w-7xl space-y-5">
-        <CombinationProvider>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+        {children ? (
+          <>
             <ConnectionStatus />
-            <LockPreferences />
-          </div>
-          <PinProvider farming={!!children}>
-            <DiscReviewList farming={!!children} />
-          </PinProvider>
-        </CombinationProvider>
-        {children}
+            {children}
+          </>
+        ) : (
+          <CombinationProvider>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <ConnectionStatus />
+              <LockPreferences />
+            </div>
+            <PinProvider>
+              <DiscReviewList />
+            </PinProvider>
+          </CombinationProvider>
+        )}
       </div>
     </DiscAdviceProvider>
   )
 }
 
-function DiscReviewList({ farming }: { farming: boolean }) {
+function DiscReviewList() {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
   const { agents } = useDiscWatches()
   const advise = useDiscAdvice()
   const [params, setParams] = useSearchParams()
-  const copy = farming ? null : params.get('copy')
+  const copy = params.get('copy')
   const selected =
     copy === null
       ? undefined
@@ -153,7 +160,6 @@ function DiscReviewList({ farming }: { farming: boolean }) {
     }
     return byPiece
   }, [builds, i18n.language, t])
-  if (farming && !rows.length) return null
   const stale = copy !== null && !selected && (
     <p role="status" className="py-2">
       {t('queue.stale')}
@@ -186,7 +192,7 @@ function DiscReviewList({ farming }: { farming: boolean }) {
           <h2 className="font-display text-3xl text-heading">
             {t('review.title')} · {visible.length}
           </h2>
-          {!agents.length && !farming && (
+          {!agents.length && (
             <Link
               to="/discs?view=farming"
               className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
@@ -317,9 +323,9 @@ function ReviewRow({
       </div>
       <Advice disc={disc} row={row} references={references} />
       <div className="space-y-2 @2xl:col-span-full @5xl:col-span-1 @5xl:col-start-3">
-        <p className="text-muted-foreground">
-          {t(`review.${decision ?? source}`)}
-        </p>
+        {!decision && source !== 'ambiguous' && (
+          <p className="text-muted-foreground">{t(`review.${source}`)}</p>
+        )}
         <div className="grid grid-cols-2 gap-1.5 @sm:flex @sm:flex-wrap">
           {reviewDecisions
             .filter(
@@ -334,6 +340,7 @@ function ReviewRow({
                 aria-pressed={decision === value}
                 onClick={() => database.discReviews.decide(id, value)}
               >
+                {value === decision && <CheckIcon />}
                 {t(`review.${value}`)}
               </Button>
             ))}
@@ -381,13 +388,17 @@ function GameMarks({ disc }: { disc: ICachedDisc }) {
             ? t('review.locked')
             : t('review.unlocked')}
       </span>
-      <span aria-hidden="true">·</span>
-      {flags?.trash === undefined ? (
-        <span>{t('review.discardUnknown')}</span>
-      ) : flags.trash ? (
-        <strong className="text-destructive">{t('review.discarded')}</strong>
-      ) : (
-        <span>{t('review.clear')}</span>
+      {flags?.trash !== false && (
+        <>
+          <span aria-hidden="true">·</span>
+          {flags?.trash ? (
+            <strong className="text-destructive">
+              {t('review.discarded')}
+            </strong>
+          ) : (
+            <span>{t('review.discardUnknown')}</span>
+          )}
+        </>
       )}
     </p>
   )

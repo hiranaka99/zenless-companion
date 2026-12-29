@@ -8,6 +8,7 @@ import {
   TableRow,
 } from '@zenless-companion/zzz/kit/table'
 import { upgradeItems } from '@zenless-companion/zzz/stats/upgrades'
+import { cn } from 'cn'
 import { CheckIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { largestExpItem, type Material } from './costs'
@@ -30,27 +31,34 @@ export function Materials({
   const { t } = useTranslation('page_plan')
   const number = useNumberFormat()
   const name = useMaterialName()
+  // The section's heading already says what a compact table counts.
+  const head = compact ? 'h-0 p-0' : 'text-muted-foreground'
+  const heading = (key: 'material' | 'needed' | 'owned' | 'missing') => (
+    <span className={compact ? 'sr-only' : undefined}>
+      {t(`materials.${key}`)}
+    </span>
+  )
   return (
     <Table className="text-[0.9375rem] max-[22rem]:text-sm">
       <TableCaption className="sr-only">{caption}</TableCaption>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead className="pl-0 text-muted-foreground">
-            {t('materials.material')}
+          <TableHead className={cn('pl-0', head)}>
+            {heading('material')}
           </TableHead>
           {!(compact && hasStock) && (
-            <TableHead className="text-right text-muted-foreground last:pr-0">
-              {t('materials.needed')}
+            <TableHead className={cn('text-right last:pr-0', head)}>
+              {heading('needed')}
             </TableHead>
           )}
           {hasStock && !compact && (
-            <TableHead className="text-right text-muted-foreground max-sm:hidden">
-              {t('materials.owned')}
+            <TableHead className={cn('text-right max-sm:hidden', head)}>
+              {heading('owned')}
             </TableHead>
           )}
           {hasStock && (
-            <TableHead className="pr-0 text-right text-muted-foreground">
-              {t('materials.missing')}
+            <TableHead className={cn('pr-0 text-right', head)}>
+              {heading('missing')}
             </TableHead>
           )}
         </TableRow>

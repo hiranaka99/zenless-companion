@@ -16,7 +16,6 @@ import {
   SetupOwnerTag,
 } from '@zenless-companion/zzz/formula-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
-import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
@@ -31,6 +30,7 @@ import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
+import { ChangedSettings } from './GoalControls'
 import {
   GoalFight,
   GoalProgress,
@@ -53,7 +53,7 @@ export function GoalEditor({
   onClose: () => void
 }) {
   const { database } = useDatabaseContext()
-  const { t, i18n } = useTranslation([
+  const { t } = useTranslation([
     'page_plan',
     'charNames_gen',
     'ui',
@@ -123,21 +123,13 @@ export function GoalEditor({
                 onClose()
               }}
             >
+              {goal && (replacing || changes.length > 0) && (
+                <ChangedSettings goal={goal} setup={setup} />
+              )}
               {replacing && (
                 <>
-                  <p>
-                    {changes.length
-                      ? t('goalTarget.changed', {
-                          settings: getListFormat(i18n.language).format(
-                            changes.map((key) =>
-                              t(`goalTarget.settings.${key}`)
-                            )
-                          ),
-                        })
-                      : t('goalTarget.unchanged')}
-                  </p>
                   <h3 className="font-semibold">{t('goalTarget.saved')}</h3>
-                  <GoalFight setup={goal} assumptions>
+                  <GoalFight setup={goal} assumptions compare={setup}>
                     <GoalProgress team={goal.team} minimum={goal.minimum} />
                   </GoalFight>
                   <h3 className="border-t pt-3 font-semibold">
@@ -145,7 +137,7 @@ export function GoalEditor({
                   </h3>
                 </>
               )}
-              <GoalFight setup={setup} assumptions>
+              <GoalFight setup={setup} assumptions compare={goal}>
                 <GoalProgress team={setup.team} />
                 {!fromOptimize && complete && (
                   <>
@@ -179,7 +171,7 @@ export function GoalEditor({
               {!fromOptimize && (
                 <Button
                   type="button"
-                  className="max-md:h-11"
+                  className="flex w-fit max-md:h-11"
                   variant="outline"
                   onClick={() => setPicking(true)}
                 >

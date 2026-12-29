@@ -69,7 +69,7 @@ it('keeps picker search and compact sorting available after filtering in the dra
   const drawer = within(screen.getByRole('dialog', { name: 'Filters' }))
   const specialty = within(drawer.getByRole('group', { name: 'Specialty' }))
   const status = drawer.getByRole('status')
-  expect(status.textContent).toMatch(/^2 of \d+ Agents$/)
+  expect(status.textContent).toMatch(/^1 of \d+ Agents$/)
   const attribute = within(drawer.getByRole('group', { name: 'Attribute' }))
   expect(
     attribute.getByRole('button', { name: /^Electric, \d+/, pressed: true })
@@ -80,7 +80,7 @@ it('keeps picker search and compact sorting available after filtering in the dra
     specialty.getByRole('button', { name: /^Stun, \d+/, pressed: false })
   ).toBeTruthy()
   fireEvent.click(drawer.getByRole('button', { name: 'Reset' }))
-  expect(status.textContent).toMatch(/^2 of \d+ Agents$/)
+  expect(status.textContent).toMatch(/^1 of \d+ Agents$/)
   fireEvent.click(drawer.getByRole('button', { name: 'Close' }))
   expect(await screen.findByRole('textbox', { name: 'Agent name' })).toBe(
     search

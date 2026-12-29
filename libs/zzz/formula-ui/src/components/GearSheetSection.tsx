@@ -2,6 +2,7 @@ import { ImgIcon } from '@zenless-companion/common/ui'
 import {
   type Document,
   DocumentDisplay,
+  isTagField,
   type UISheetElement,
 } from '@zenless-companion/game-opt/sheet-ui'
 import type { ReactNode } from 'react'
@@ -49,6 +50,25 @@ export function DocumentStack({ documents, collapse }: DocumentStackProps) {
         />
       ))}
     </div>
+  )
+}
+
+/**
+ * Leaves out stats that are always on, as the text of the gear has them. They
+ * stay next to a switch without stats of its own, as it changes theirs.
+ */
+export function withoutPermanentStats(documents: Document[]) {
+  const change = documents.some(
+    (document) =>
+      document.type === 'conditional' && !document.conditional.fields?.length
+  )
+  return documents.filter(
+    (document) =>
+      change ||
+      document.type !== 'fields' ||
+      document.fields.some(
+        (field) => isTagField(field) && field.fieldRef['qt'] === 'formula'
+      )
   )
 }
 

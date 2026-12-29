@@ -24,6 +24,7 @@ import {
   openMenu,
   openOptimize,
   openSetting,
+  openSetupRow,
   optimizeButton,
   renderOptimize,
   settingRow,
@@ -41,14 +42,9 @@ vi.mock('react/jsx-dev-runtime', async (original) =>
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('jumps from Setup to the active gear filters in the desktop column', async () => {
+it('jumps from Setup to the gear filters in the desktop column, and counts the changed ones', async () => {
   stubWide()
-  const { database, configId } = setupAnby({
-    allowRainbow: true,
-    levelLow: 0,
-    useEquipped: true,
-    slot4: ['atk_'],
-  })
+  const { database, configId } = setupAnby(defaultOptConfig('Anby'))
   const app = await testApp()
   render(app(database, <PageOptimize />))
   const controls = await screen.findByRole('region', {
@@ -56,19 +52,14 @@ it('jumps from Setup to the active gear filters in the desktop column', async ()
   })
   const jump = screen.getByRole('button', { name: /Gear filters/ })
   expect(jump.getAttribute('aria-controls')).toBe(controls.id)
-  expect(jump.title).toBe('Main stats · W-Engine')
-  expect(jump.textContent).toContain('2 active')
+  // What a new Agent starts with isn't a change.
+  expect(jump.textContent).toBe('Gear filters')
+  expect(jump.title).toBe('')
   act(() => {
-    database.optConfigs.set(configId, { levelLow: 1 })
+    database.optConfigs.set(configId, { levelLow: 1, slot4: ['atk_'] })
   })
-  expect(jump.textContent).toContain('3 active')
-  expect(jump.title).toContain('Disc levels')
-  act(() => {
-    database.chars.getOrCreate('Billy')
-    database.charMeta.set('Billy', { keepGear: true })
-  })
-  expect(jump.textContent).toContain('4 active')
-  expect(jump.title).toContain('Protected gear')
+  expect(jump.textContent).toContain('2 changed')
+  expect(jump.title).toBe('Main stats · Disc levels')
   const column = controls.closest('[data-opt-settings]')!
   column.scrollTop = 90
   controls.getBoundingClientRect = () => new DOMRect(0, 620, 400, 580)
@@ -123,7 +114,6 @@ it('sums up every setting in its row', async () => {
   expect(text('Limits')).toBe('Limits None')
   expect(text('Keep gear of')).toContain('All other Agents')
   expect(text('W-Engine')).toContain('Equipped one')
-  expect(text('Set conditionals')).toContain('None on')
   expect(text('Disc levels')).toContain('Lv. 10 to 15')
   expect(text('Results')).toContain('10 builds')
   act(() => {
@@ -181,12 +171,12 @@ it('distinguishes main stats by slot and keeps disc choices after dismissal', as
   expect(eligible()).toMatch(/Disc 41Disc 51Disc 60/)
   const choice = (name: string, pressed: boolean) =>
     screen.getByRole('button', { name, pressed })
-  expect(choice('Slot 4 main stat HP%', true)).toBeTruthy()
-  fireEvent.click(choice('Slot 4 main stat HP%', true))
-  expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
-  expect(choice('Slot 4 main stat ATK% Recommended', true)).toBeTruthy()
-  expect(choice('Slot 5 main stat HP%', true)).toBeTruthy()
-  const slot4 = within(screen.getByRole('group', { name: 'Slot 4 main stat' }))
+  expect(choice('Slot 4 HP%', true)).toBeTruthy()
+  fireEvent.click(choice('Slot 4 HP%', true))
+  expect(choice('Slot 4 HP%', false)).toBeTruthy()
+  expect(choice('Slot 4 ATK% Recommended', true)).toBeTruthy()
+  expect(choice('Slot 5 HP%', true)).toBeTruthy()
+  const slot4 = within(screen.getByRole('group', { name: 'Slot 4' }))
   const allowed = () =>
     slot4.getAllByRole('button', { pressed: true }).map((b) => b.textContent)
   fireEvent.click(slot4.getByRole('button', { name: 'All' }))
@@ -208,7 +198,7 @@ it('distinguishes main stats by slot and keeps disc choices after dismissal', as
   await closeSetting()
   await openSetting('Main stats')
   expect(eligible()).toMatch(/Disc 40Disc 51Disc 61/)
-  expect(choice('Slot 4 main stat HP%', false)).toBeTruthy()
+  expect(choice('Slot 4 HP%', false)).toBeTruthy()
   await closeSetting()
   expect(
     (await openSetting('Keep gear of')).getByRole('switch', {
@@ -234,7 +224,6 @@ it('enables W-Engine filters with optimization and preserves the selected option
   })
   const levels = () => screen.queryByRole('slider', { name: /W-Engine level/ })
   expect(levels()).toBeNull()
-  expect(screen.getByText(/uses the equipped W-Engine/i)).toBeTruthy()
   fireEvent.click(optimize)
   expect(optimize.getAttribute('aria-checked')).toBe('true')
   for (const name of ['Minimum W-Engine level', 'Maximum W-Engine level']) {
@@ -344,6 +333,10 @@ it('finds disc sets by name, also those without eligible discs', async () => {
   )
 })
 
+// In the other tab
+const conditionalsRow = () =>
+  screen.getByRole('button', { name: /^Conditionals/, hidden: true })
+
 it('counts distinct slots and keeps active sets visible when a slot is lost', async () => {
   const { database } = setupAnby({ levelLow: 0 })
   // HakushinData c89ce79a, equipment/33200.json, Desc4
@@ -352,21 +345,20 @@ it('counts distinct slots and keeps active sets visible when a slot is lost', as
     addDisc(database, slot, disc)
   await renderOptimize(database)
   const shortcut = { name: '0 disc conditionals on' }
-  const warning = () =>
-    within(settingRow('Set conditionals')).queryByRole('img')
+  const warning = () => within(conditionalsRow()).queryByRole('img')
   expect(screen.queryByRole('button', shortcut)).toBeNull()
   expect(warning()).toBeNull()
   let fourth: string
   await act(async () => {
     fourth = addDisc(database, '4', disc)
   })
-  expect(warning()).toBeTruthy()
   // The note at the results opens the setting.
   await act(async () => {
     fireEvent.click(screen.getByRole('button', shortcut))
   })
+  await waitFor(() => expect(warning()).toBeTruthy())
   const dialog = within(
-    screen.getByRole('dialog', { name: 'Set conditionals' })
+    await screen.findByRole('dialog', { name: 'Conditionals' })
   )
   const [toggle] = await dialog.findAllByRole('button', { pressed: false })
   await act(async () => {
@@ -387,8 +379,12 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
   watchGearCards(renderCard)
   const { database } = await openOptimize({ levelLow: 0, useEquipped: true })
   const assumed = () =>
-    screen.getByRole('button', { name: /disc conditionals? on$/ })
-  const dialog = await openSetting('Set conditionals')
+    screen.getByRole('button', {
+      name: /disc conditionals? on$/,
+      hidden: true,
+    })
+  fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  const dialog = openSetupRow('Conditionals')
   fireEvent.click(await dialog.findByRole('button', { name: 'Show all sets' }))
   await dialog.findByRole('button', { name: 'Show relevant sets' })
   const off = dialog.getAllByRole('button', { pressed: false })
@@ -420,9 +416,7 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
     ])
   })
   expect(assumed().textContent).toBe('1 disc conditional on')
-  expect(settingText('Set conditionals')).toBe(
-    'Set conditionals 1 conditional on'
-  )
+  expect(conditionalsRow().textContent).toBe('Conditionals 1 on ')
 })
 
 it('warns before a search without set rules gets huge, and offers the 4p + 2p layout', async () => {
@@ -498,12 +492,12 @@ it('starts a new Agent on the discs the game recommends, and marks them even whe
 
   await closeSetting()
   await openSetting('Main stats')
-  const impact = 'Slot 6 main stat Impact% Recommended'
+  const impact = 'Slot 6 Impact% Recommended'
   expect(
     screen.getByRole('button', { name: impact, pressed: true })
   ).toBeTruthy()
   expect(
-    screen.getByRole('button', { name: 'Slot 6 main stat HP%', pressed: false })
+    screen.getByRole('button', { name: 'Slot 6 HP%', pressed: false })
   ).toBeTruthy()
 
   fireEvent.click(screen.getByRole('button', { name: impact }))
@@ -690,9 +684,10 @@ it('reopens saved disc filters with only the chosen restrictions cleared', async
   expect(text('Main stats')).toContain('Slot 4 ATK%Slot 5 HP%')
   const mainStats = await openSetting('Main stats')
   fireEvent.click(
-    within(
-      mainStats.getByRole('group', { name: 'Slot 4 main stat' })
-    ).getByRole('button', { name: 'All' })
+    within(mainStats.getByRole('group', { name: 'Slot 4' })).getByRole(
+      'button',
+      { name: 'All' }
+    )
   )
   expect(
     mainStats.getByLabelText('Eligible discs by slot').textContent

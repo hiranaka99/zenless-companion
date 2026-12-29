@@ -31,7 +31,7 @@ function DiscSetCommand({
   label: string
   picked: readonly DiscSetKey[]
   onPick: (key: DiscSetKey) => void
-  totals?: Record<DiscSetKey, string>
+  totals?: Record<DiscSetKey, number>
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen'])
   const sets = useMemo(
@@ -102,7 +102,7 @@ export function DiscSetFilter({
 }: {
   discSetKeys: DiscSetKey[]
   setDiscSetKeys: (keys: DiscSetKey[]) => void
-  totals: Record<DiscSetKey, string>
+  totals: Record<DiscSetKey, number>
 }) {
   const { t } = useTranslation('disc')
   return (

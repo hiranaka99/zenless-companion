@@ -357,11 +357,14 @@ it.each([
     database.teams.setTargetHits(dealer, hits)
     const metric = hits.length > 1 ? 'Total DMG' : 'DMG'
     await renderOptimize(database)
-    const tile = screen.getByRole('group', {
-      name: 'Ellen’s target with Soukaku’s equipped gear',
-    })
+    const gear = screen.getByRole('region', { name: 'Your gear now' })
     const equipped = await dealt(database)
-    expect(tile.textContent).toContain(groupedText(equipped))
+    expect(gear.textContent).toContain(
+      `${groupedText(equipped)} Ellen’s ${metric}`
+    )
+    // Only results leave no room for the value in the gear.
+    const tile = { name: 'Ellen’s target with Soukaku’s equipped gear' }
+    expect(screen.queryByRole('group', tile)).toBeNull()
     expect(
       screen.getByText('Target and setup · Ellen · Gear · Soukaku')
     ).toBeTruthy()
@@ -376,11 +379,13 @@ it.each([
     expect(first.textContent).toContain(
       `Best Result: Ellen’s ${metric} ${groupedText(best.value)}`
     )
-    expect(first.textContent).toContain(`Your gear: ${groupedText(equipped)}`)
+    expect(screen.getByRole('group', tile).textContent).toContain(
+      groupedText(equipped)
+    )
     // Soukaku's CRIT Rate says nothing about Ellen's hit.
     expect(first.querySelector('[data-slot="key-stats"]')).toBeNull()
 
-    const gear = () =>
+    const othersGear = () =>
       JSON.stringify(
         [dealer, third].map((key) => {
           const { equippedDiscs, equippedWengine } = database.chars.get(
@@ -389,7 +394,7 @@ it.each([
           return [equippedDiscs, equippedWengine]
         })
       )
-    const others = gear()
+    const others = othersGear()
     click(equipName(1))
     await waitFor(() =>
       expect(
@@ -400,17 +405,21 @@ it.each([
         )
       )
     )
-    expect(gear()).toBe(others)
+    expect(othersGear()).toBe(others)
     expect((await dealt(database)) / best.value).toBeCloseTo(1, 9)
     await waitFor(() =>
-      expect(tile.textContent).toContain(groupedText(best.value))
+      expect(screen.getByRole('group', tile).textContent).toContain(
+        groupedText(best.value)
+      )
     )
     expect(isPrevious()).toBe(false)
 
     click(/^Undo/)
     expect(database.chars.get(geared)!.equippedDiscs).toEqual(worn)
     await waitFor(() =>
-      expect(tile.textContent).toContain(groupedText(equipped))
+      expect(screen.getByRole('group', tile).textContent).toContain(
+        groupedText(equipped)
+      )
     )
   }
 )
@@ -439,7 +448,7 @@ it('reviews what an equip does to Ellen’s hit, and to who loses gear', async (
   expect(ellen.textContent).toContain(`Before${groupedText(before)}`)
   // Soukaku's own target isn't what the player searches for.
   expect(review.queryByRole('group', { name: 'Soukaku' })).toBeNull()
-  expect(review.getByRole('group', { name: 'Billy' })).toBeTruthy()
+  expect(review.getByText(/^No target chosen: Billy/)).toBeTruthy()
   fireEvent.click(confirmEquip())
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect((await dealt(database)) / builds[0].value).toBeCloseTo(1, 9)
@@ -496,9 +505,6 @@ it('marks results as previous, and stops a search, for what changes on Ellen’s
   for (const [name, [first, second], stopped] of changes) {
     await change(first)
     expect(isPrevious(), name).toBe(true)
-    expect(screen.getByText(/^From a previous search/).textContent).toMatch(
-      /^From a previous search: Ellen · /
-    )
     click('Optimize')
     await change(second)
     expect(
@@ -631,7 +637,8 @@ it('keeps the choice, results and the own target through a reload', async () => 
   const next = reload(database)
   await renderOptimize(next)
   expect(targetButton().textContent).toMatch(/^Ellen’s target/)
-  expect(screen.getByText(/^From a previous search: Ellen · /)).toBeTruthy()
+  // The search was for the same as now, so only its date tells.
+  expect(screen.getByText(/^From a previous search: \d/)).toBeTruthy()
   expect(screen.getByText(/^Best Result: Ellen’s DMG/)).toBeTruthy()
 
   // Back to the own target, which is as it was.
@@ -669,7 +676,7 @@ it('shows the own setup on the Setup tab, and says that the search doesn’t use
   const defense = openSetupRow('enemyStats').getByRole<HTMLInputElement>(
     'textbox',
     {
-      name: /^Enemy DEF/,
+      name: /^DEF/,
     }
   )
   defense.focus()
@@ -712,8 +719,8 @@ it('says whose hit a saved or pinned build was found for', async () => {
   expect(name.value).toMatch(/^Ellen · /)
   fireEvent.change(name, { target: { value: 'For Ellen' } })
   click('Save')
-  const from = await screen.findByText(/From a search: Ellen · .*DMG/)
-  expect(from).toBeTruthy()
+  // Its new name doesn't say whose target it was for.
+  await screen.findByText(/^Saved .* · Ellen · .* · DMG$/)
   const saved = screen.getByRole('group', { name: 'For Ellen' })
   const [{ builds }] = database.generatedBuildList.values
   expect(saved.textContent).toContain(
@@ -728,7 +735,7 @@ it('says whose hit a saved or pinned build was found for', async () => {
 
   // The label stays with the own target, for which the values then are.
   await change(() => database.teams.setTargetAgent(geared, undefined))
-  await screen.findByText(/From a search: Ellen · .*DMG/)
+  await screen.findByText(/^Saved .* · Ellen · .* · DMG$/)
   expect(
     screen.getByRole('group', { name: 'For Ellen' }).textContent
   ).not.toContain('Ellen’s')
@@ -762,9 +769,6 @@ it('compares upgrade candidates by Ellen’s hit', async () => {
   const count = database.discs.keys.length - squads.length
   await upgradesChecked(new RegExp(`^${count} discs checked`))
   const now = await dealt(database)
-  const basis = screen.getByLabelText('What the numbers use').textContent
-  expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
-  expect(basis).toContain(`now ${groupedText(now)}`)
 
   // What the hit gains once Soukaku wears each of the finished discs
   const gains: number[] = []
@@ -805,9 +809,6 @@ it('says what changes to Soukaku’s build would do for Ellen’s hit', async ()
   await clickWhatWouldHelp()
   await screen.findByText(/^\d+ changes calculated/)
   const now = await dealt(database)
-  const basis = screen.getByLabelText('What the numbers use').textContent
-  expect(basis).toMatch(/TargetEllen.*Flash Freeze Trimming/)
-  expect(basis).toContain(`now ${groupedText(now)}`)
 
   /** What the hit gains once Soukaku really has the change */
   async function gainOf(change: (copy: ZzzDatabase) => void) {
@@ -1002,7 +1003,12 @@ async function pickSecondStat(current: string, name: string) {
 }
 const group = (name: string | RegExp) =>
   screen.getByRole('group', { name }).textContent
-const equippedNow = () => group('Ellen’s target with Soukaku’s equipped gear')
+const equippedNow = () =>
+  (
+    screen.queryByRole('group', {
+      name: 'Ellen’s target with Soukaku’s equipped gear',
+    }) ?? screen.getByRole('region', { name: 'Your gear now' })
+  ).textContent
 /** Some builds deal the same and only differ in their Anomaly Proficiency. */
 function setupTie() {
   const test = setup({ chosen: true })
@@ -1024,7 +1030,7 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   const { database, configId, twin } = setupTie()
   const results = () => database.generatedBuildList.values[0]
   const first = await renderOptimize(database)
-  const energy = equippedNow().match(/Energy Regen ([\d.]+)$/)![1]
+  const energy = equippedNow().match(/Energy Regen ([\d.]+)/)![1]
   expect(Number(energy)).toBeGreaterThan(0)
 
   await search()
@@ -1105,7 +1111,7 @@ it('takes a value type and an attribute for the second stat', async () => {
     qt: 'initial',
     attribute: 'ice',
   })
-  expect(equippedNow()).toMatch(/Initial Ice DMG Bonus [\d.]+%$/)
+  expect(equippedNow()).toMatch(/Initial Ice DMG Bonus [\d.]+%/)
 })
 
 it('stops a search for another second stat, and leaves the own target without one', async () => {
@@ -1208,11 +1214,14 @@ it('forgets that no gear matters once another target is used', async () => {
 })
 
 it('compares the value of a target only with that of the same Agent', async () => {
+  vi.stubGlobal('Worker', SolverWorker)
   const { database } = setup({ chosen: true })
   const { teams } = database
   teams.setTargetHit(dealer, atkTarget)
   addThirdTarget(database)
   await renderOptimize(database)
+  // The tile is next to results.
+  await search()
   const tile = () => group(/’s target with Soukaku’s equipped gear$/)
   await change(() => setFlag(teams, 0))
   expect(tile()).toMatch(/^Ellen’s.*since the last change/)
@@ -1229,9 +1238,7 @@ it('warns when no gear can raise a stat of Ellen from 0', async () => {
     dim: 'final',
   })
   await renderOptimize(database)
-  expect(group('Ellen’s target with Soukaku’s equipped gear')).toMatch(
-    /PEN Ratio0(\.0)?%/
-  )
+  expect(equippedNow()).toMatch(/0(\.0)?% Ellen’s\s+PEN Ratio/)
   await screen.findByText(/^All eligible builds tie/)
 })
 

@@ -707,8 +707,11 @@ it('pauses capture for matching copies and upgrades only the chosen one without 
   expect(screen.queryByRole('button', { name: 'Update disc' })).toBeNull()
   fireEvent.click(button('Choose a disc from Inventory'))
   fireEvent.click(screen.getByRole('menuitem', { name: /Anby/ }))
-  const preview = screen.getByRole('heading', { name: 'Disc preview' })
-  expect(preview.closest('section')?.textContent).toContain('Anby')
+  const copy = screen.getByRole('heading', { name: 'Upgraded disc detected' })
+  expect(copy.closest('section')?.textContent).toContain('Anby')
+  expect(
+    screen.getByRole<HTMLInputElement>('combobox', { name: 'Disc owner' }).value
+  ).toBe('Anby')
   fireEvent.click(button('Update disc'))
   expect(database.discs.get(spare)).toMatchObject(original)
   expect(database.discs.get(worn)).toMatchObject({

@@ -2,22 +2,18 @@ import { getUnitStr, valueString } from '@zenless-companion/common/util'
 import type { CalcMeta, Tag } from '@zenless-companion/game-opt/engine'
 import type { CalcResult } from '@zenless-companion/pando/engine'
 import { useContext, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   FormulaTextCacheContext,
   FormulaTextContext,
   FullTagDisplayContext,
 } from '../context'
 import type { FormulaText } from '../types'
-import { StatRows } from './StatRows'
+import { ExpandableRow, StatRows, StatSourceList } from './StatRows'
 
 export type FormulaResult = CalcResult<number, CalcMeta<Tag, string>>
 
-/** The stats to open below the headline: the value's own, and its formula's. */
-function statsOf({ stat, stats = [] }: FormulaText) {
-  return stat ? [stat, ...stats] : stats
-}
-
-/** The value, its formula and a row for each factor. */
+/** The value, its formula and a row for each factor that changes it. */
 export function FormulaDetails({
   computed,
   expandable = false,
@@ -26,6 +22,7 @@ export function FormulaDetails({
   /** Below each formula, let its stats be opened to list their sources. */
   expandable?: boolean
 }) {
+  const { t } = useTranslation('ui')
   const FullTagDisplay = useContext(FullTagDisplayContext)
   const formulaText = useContext(FormulaTextContext)
   const formulaTextCache = useContext(FormulaTextCacheContext)
@@ -36,6 +33,7 @@ export function FormulaDetails({
     () => formulaText(computed as any, formulaTextCache),
     [computed, formulaText, formulaTextCache]
   )
+  const neutral = fText.deps.filter((dep) => dep.isNeutral)
   return (
     <div className="text-sm tabular-nums [&_svg]:mr-0.5 [&_svg]:inline">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-heading">
@@ -43,14 +41,47 @@ export function FormulaDetails({
         <span className="ml-auto text-base">{valDisplay}</span>
       </div>
       <div className="mt-1">{fText.formula}</div>
-      {expandable && <StatRows stats={statsOf(fText)} />}
-      {fText.deps.map((dep, i) => (
-        <div key={i} className="mt-2 border-t pt-2">
-          <div className="font-medium text-heading">{dep.name}</div>
-          <div className="text-muted-foreground"> {dep.formula}</div>
-          {expandable && dep.stats && <StatRows stats={dep.stats} />}
+      {expandable &&
+        (fText.stat ? (
+          <StatSourceList stat={fText.stat} />
+        ) : (
+          fText.stats && <StatRows stats={fText.stats} />
+        ))}
+      {fText.deps.map(
+        (dep, i) =>
+          !dep.isNeutral && (
+            <div key={i} className="mt-2 border-t pt-2">
+              <Factor text={dep} expandable={expandable} />
+            </div>
+          )
+      )}
+      {expandable && !!neutral.length && (
+        <div className="mt-2 border-t pt-2">
+          <ExpandableRow label={t('neutralFactors', { count: neutral.length })}>
+            {neutral.map((dep, i) => (
+              <li key={i} className="py-1.5">
+                <Factor text={dep} expandable />
+              </li>
+            ))}
+          </ExpandableRow>
         </div>
-      ))}
+      )}
     </div>
+  )
+}
+
+function Factor({
+  text: { name, formula, stats },
+  expandable,
+}: {
+  text: FormulaText
+  expandable: boolean
+}) {
+  return (
+    <>
+      <div className="font-medium text-heading">{name}</div>
+      <div className="text-muted-foreground"> {formula}</div>
+      {expandable && stats && <StatRows stats={stats} />}
+    </>
   )
 }

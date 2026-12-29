@@ -5,7 +5,6 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
@@ -32,7 +31,7 @@ export function GearPicker({ agents, skipped, tracked }: GearSelection) {
       </DialogTrigger>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 p-4 sm:max-w-xl sm:p-6"
+        className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)] gap-3 p-4 sm:max-w-xl sm:p-6"
       >
         <DialogHeader className="pr-6 text-left">
           <DialogTitle className="font-display text-4xl font-normal text-heading">
@@ -40,14 +39,9 @@ export function GearPicker({ agents, skipped, tracked }: GearSelection) {
           </DialogTitle>
         </DialogHeader>
         <AgentGroups agents={agents} skipped={skipped} />
-        <div className="flex items-center justify-between gap-2">
-          <span aria-live="polite" className="text-sm text-muted-foreground">
-            {t('gear.selected', { tracked, count: agents.length })}
-          </span>
-          <DialogClose asChild>
-            <Button className="h-11 sm:h-9">{t('gear.done')}</Button>
-          </DialogClose>
-        </div>
+        <span aria-live="polite" className="sr-only">
+          {t('gear.selected', { tracked, count: agents.length })}
+        </span>
       </DialogContent>
     </Dialog>
   )
@@ -69,7 +63,7 @@ function AgentGroups({
     groups[group].push(agent.key)
   }
   return (
-    <div className="overflow-y-auto overscroll-contain border-y">
+    <div className="overflow-y-auto overscroll-contain border-t">
       {Object.entries(groups).map(([group, keys]) => {
         if (!keys.length) return null
         const all = keys.every((key) => !skipped.has(key))

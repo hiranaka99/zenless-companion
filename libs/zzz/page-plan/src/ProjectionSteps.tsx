@@ -1,10 +1,9 @@
 import { getLevelString } from '@zenless-companion/zzz/consts'
-import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useContext, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { coreLetter } from './Goals'
-import { useMaterialName, useNumberFormat } from './names'
+import { useNumberFormat } from './names'
 import { ProjectionContext } from './ProjectionContext'
 import { planFarming, planSteps, type StepKey } from './planSteps'
 import type { PlanView } from './usePlans'
@@ -17,9 +16,8 @@ export function ProjectionSteps({
   blocked: boolean
 }) {
   const { stock, openStep, claims } = useContext(ProjectionContext)!
-  const { t, i18n } = useTranslation('page_plan')
+  const { t } = useTranslation('page_plan')
   const number = useNumberFormat()
-  const name = useMaterialName()
   const { plan, character, wengine } = view
   const [params] = useSearchParams()
   const linked = params.get('goal') === plan.agent && params.get('step')
@@ -55,9 +53,9 @@ export function ProjectionSteps({
   return (
     <div className="text-sm">
       {!stock && <p>{t('projection.unknown')}</p>}
-      <ul>
-        {steps.map(({ key, status, missing }) => (
-          <li key={key} className="flex flex-wrap items-baseline gap-x-3">
+      <ul className="flex flex-wrap gap-x-4">
+        {steps.map(({ key, status }) => (
+          <li key={key} className="flex flex-wrap items-baseline gap-x-2">
             <button
               ref={key === linked ? step : undefined}
               type="button"
@@ -66,18 +64,8 @@ export function ProjectionSteps({
             >
               {t(`goals.${key}`)} {change(key).join(' → ')}
             </button>
-            {status === 'missing' ? (
-              <span>
-                {t('projection.missing', {
-                  items: getListFormat(i18n.language).format(
-                    missing.map(
-                      ({ id, missing }) => `${number(missing)} × ${name(id)}`
-                    )
-                  ),
-                })}
-              </span>
-            ) : (
-              status !== 'unknown' && <span>{t(`projection.${status}`)}</span>
+            {(status === 'ready' || status === 'needsLevel') && (
+              <span>{t(`projection.${status}`)}</span>
             )}
           </li>
         ))}

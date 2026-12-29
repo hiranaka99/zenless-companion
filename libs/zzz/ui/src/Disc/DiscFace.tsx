@@ -1,4 +1,5 @@
 import { discCase } from '@zenless-companion/zzz/assets/disc-cases'
+import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -26,12 +27,17 @@ export function DiscStats({
 /** A disc on a card that is not in the inventory grid. */
 export function DiscFace({
   disc,
+  hideSlot = false,
+  hideMaxLevel = false,
   meta,
 }: {
   disc: Pick<
     IDisc,
     'slotKey' | 'setKey' | 'rarity' | 'level' | 'mainStatKey' | 'substats'
   >
+  /** For a place that names the slot of all its discs. */
+  hideSlot?: boolean
+  hideMaxLevel?: boolean
   /** Follows the slot. */
   meta?: ReactNode
 }) {
@@ -43,6 +49,7 @@ export function DiscFace({
         art={{ src: discCase(setKey, rarity), alt: 'Disc Piece Image' }}
         level={level}
         levelLabel={t('editor.level')}
+        hideLevel={hideMaxLevel && level === discMaxLevel[rarity]}
         name={
           <span className="line-clamp-2">
             <span className="sr-only">
@@ -53,7 +60,7 @@ export function DiscFace({
         }
         meta={
           <>
-            {t('slotName', { slotKey })}
+            {!hideSlot && t('slotName', { slotKey })}
             {meta}
           </>
         }

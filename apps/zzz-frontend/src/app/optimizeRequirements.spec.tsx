@@ -182,11 +182,11 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
   })
   // Anby uses her own gear, Nicole has none and Ellen isn't in the roster.
   for (const key of ['Anby', 'Nicole', 'Ellen'] as const) keepGear(key, true)
-  expect(kept()).toBe('Keep gear of 1 Agent Nicole')
+  expect(kept()).toBe('Keep gear of Nicole')
   expect(screen.queryByText(/previous search/i)).toBeNull()
 
   keepGear('Billy', true)
-  expect(kept()).toBe('Keep gear of 2 Agents No disc for slot 6 Billy, Nicole')
+  expect(kept()).toBe('Keep gear of Billy, Nicole No disc for slot 6')
   expect(screen.getByText(/previous search/i)).toBeTruthy()
   expect(start.disabled).toBe(true)
   const editor = await openSetting('W-Engine')
@@ -203,14 +203,12 @@ it('names the protected Agents while equipped gear is allowed, and outdates the 
     })
   filters({ useEquipped: false })
   expect(kept()).toBe(
-    'Keep gear of 1 Agent No disc for slot 6 Nicole All other Agents’ discs too'
+    'Keep gear of Nicole No disc for slot 6 All other Agents’ discs too'
   )
   filters({ useEquippedWengine: false })
   expect(kept()).toBe('Keep gear of All other Agents No disc for slot 6')
   filters({ useEquipped: true })
-  expect(kept()).toBe(
-    'Keep gear of 1 Agent Nicole All other Agents’ W-Engines too'
-  )
+  expect(kept()).toBe('Keep gear of Nicole All other Agents’ W-Engines too')
   filters({ useEquippedWengine: true })
   keepGear('Nicole', false)
   expect(kept()).toBe('Keep gear of Nobody')

@@ -94,7 +94,7 @@ it('suggests unfinished Agents of the roster, and plans all of them', () => {
   own('Billy', high)
   show()
   expect(screen.getByText('Lv. 50')).toBeTruthy()
-  expect(screen.getByText('Lv. 60, lowest skill 3')).toBeTruthy()
+  expect(screen.getByText('Lowest skill 3')).toBeTruthy()
   expect(screen.queryByRole('button', { name: 'Plan Billy' })).toBeNull()
 
   click('Plan all 2')
@@ -135,6 +135,22 @@ it('shows a decorative icon for each material in both tables', () => {
     for (const row of rows)
       expect(row.querySelector('img[alt=""]')?.getAttribute('src')).toBeTruthy()
   }
+})
+
+it('lists the missing materials once on wide windows while the only plan is open', () => {
+  const { show } = setup([])
+  show()
+  addAgent('Anby')
+  const total = () =>
+    screen
+      .getByRole('table', { name: 'Materials for all plans' })
+      .closest('section')!
+  expect(total().className).toContain('lg:hidden')
+  click(/^Anby/)
+  expect(total().className).not.toContain('hidden')
+  click(/^Anby/)
+  addAgent('Orphie')
+  expect(total().className).not.toContain('hidden')
 })
 
 it('shows farming estimates without a methodology panel', () => {

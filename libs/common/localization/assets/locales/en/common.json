@@ -2,7 +2,7 @@
   "inventory": "Inventory",
   "storage": {
     "title": "Storage",
-    "info": "Your databases are stored in this browser, which has room for about 5 MB. The database in use needs extra space for a working copy. Near the limit, changes may not be saved.",
+    "info": "Your databases are stored in this browser. The database in use needs extra space for a working copy.",
     "warning": "Storage is almost full. Changes may not be saved. Download your databases, then delete one you no longer need.",
     "category": "Database",
     "size": "Size",

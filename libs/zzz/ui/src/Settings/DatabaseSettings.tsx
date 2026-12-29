@@ -36,7 +36,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { actionStyle, SettingsSection } from './SettingsSection'
 import { type PendingEdits, SlotCopyInfo, useSlotChanges } from './SlotCopy'
 import { formatDate, useContents } from './useContents'
@@ -47,7 +47,6 @@ const UploadDialog = lazy(() =>
   }))
 )
 
-/** Upload and download for the database in use, then the four databases. */
 export function DatabaseSettings() {
   const { t } = useTranslation('page_settings')
   const { database, databases } = useDatabaseContext()
@@ -74,22 +73,6 @@ export function DatabaseSettings() {
           <UploadDialog index={uploadIndex} onClose={closeUpload} />
         </Suspense>
       )}
-      <SettingsSection title={t('files.title')}>
-        <p className="wrap-anywhere">
-          <Trans
-            t={t}
-            i18nKey="files.current"
-            values={{ name: active.name }}
-            tOptions={{ interpolation: { skipOnVariables: true } }}
-          />
-        </p>
-        <FileActions
-          index={activeIndex}
-          summary={active}
-          saving={saving}
-          onUpload={() => setUploadIndex(activeIndex)}
-        />
-      </SettingsSection>
       <SettingsSection title={t('DatabaseCard.title')}>
         <div>
           {range(0, 3).map((i) => (
@@ -201,7 +184,6 @@ function FileActions({
     const JSONStr = mainDB.liveImport.backupJSON()
     if (JSONStr) downloadJSON(`${summary.name.trim()}_before-sync`, JSONStr)
   }
-  const Action = current ? FileButton : RowButton
 
   return (
     <>
@@ -210,10 +192,8 @@ function FileActions({
           {t('ui:liveImport.lockedInventory')}
         </p>
       )}
-      <div
-        className={current ? 'flex flex-wrap gap-2' : '-mx-2.5 flex flex-wrap'}
-      >
-        <Action
+      <div className="-mx-2.5 flex flex-wrap">
+        <RowButton
           disabled={locked || saving || outdated}
           onClick={() => {
             if (!isOutdated()) onUpload()
@@ -221,35 +201,31 @@ function FileActions({
         >
           <UploadIcon aria-hidden />
           {t('DatabaseCard.button.upload')}
-        </Action>
+        </RowButton>
         {filled && (
           <>
-            <Action disabled={!canCopy} onClick={download}>
+            <RowButton disabled={!canCopy} onClick={download}>
               <DownloadIcon aria-hidden />
               {t('DatabaseCard.button.download')}
-            </Action>
-            <Action disabled={!canCopy} onClick={copyToClipboard}>
+            </RowButton>
+            <RowButton disabled={!canCopy} onClick={copyToClipboard}>
               {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
               <span aria-live="polite">
                 {t(`DatabaseCard.button.${copied ? 'copied' : 'copy'}`)}
               </span>
-            </Action>
+            </RowButton>
           </>
         )}
         {current && mainDB.liveImport.hasBackup && (
-          <Action disabled={outdated} onClick={downloadBackup}>
+          <RowButton disabled={outdated} onClick={downloadBackup}>
             <DownloadIcon aria-hidden />
             {t('liveImport.downloadBackup')}
-          </Action>
+          </RowButton>
         )}
         {children}
       </div>
     </>
   )
-}
-
-function FileButton(props: ComponentProps<typeof Button>) {
-  return <Button variant="outline" {...props} className={actionStyle} />
 }
 
 function DatabaseRow({
@@ -341,8 +317,13 @@ function DatabaseRow({
     alert(t('DatabaseCard.addedDevData', { discsAdded, wenginesAdded }))
   }
 
-  const deleteAndDevActions = (
-    <>
+  const fileActions = (
+    <FileActions
+      index={index}
+      summary={summary}
+      saving={saving}
+      onUpload={onUpload}
+    >
       {filled && (
         <RowButton disabled={blocked} onClick={onDelete}>
           <Trash2Icon aria-hidden />
@@ -354,8 +335,10 @@ function DatabaseRow({
           Add Dev Data
         </RowButton>
       )}
-    </>
+    </FileActions>
   )
+  // An empty slot fits on one line. Its default name only repeats the number.
+  const bare = !filled && !accountId && name === `Database ${slot}`
 
   return (
     <fieldset
@@ -366,19 +349,23 @@ function DatabaseRow({
         <span aria-hidden className="w-12 text-muted-foreground">
           {t('DatabaseCard.slot', { slot })}
         </span>
-        <LazyInput
-          key={reset}
-          disabled={blocked}
-          aria-label={t('DatabaseCard.name', { slot })}
-          value={name}
-          className="min-w-40 max-w-80 flex-1 font-semibold max-md:h-11"
-          onChange={(nextName) => {
-            if (!mainDB.isCurrent()) return void failed()
-            if (databases[index].dbMeta.get().name === nextName) return
-            databases[index].dbMeta.set({ name: nextName })
-            save()
-          }}
-        />
+        {bare ? (
+          <span>{t('DatabaseCard.empty')}</span>
+        ) : (
+          <LazyInput
+            key={reset}
+            disabled={blocked}
+            aria-label={t('DatabaseCard.name', { slot })}
+            value={name}
+            className="min-w-40 max-w-80 flex-1 font-semibold max-md:h-11"
+            onChange={(nextName) => {
+              if (!mainDB.isCurrent()) return void failed()
+              if (databases[index].dbMeta.get().name === nextName) return
+              databases[index].dbMeta.set({ name: nextName })
+              save()
+            }}
+          />
+        )}
         {current ? (
           <span className="flex items-center gap-1.5 font-semibold text-heading">
             <CheckIcon className="size-4" aria-hidden />
@@ -395,18 +382,21 @@ function DatabaseRow({
             {t('DatabaseCard.button.swap')}
           </Button>
         )}
+        {bare && fileActions}
       </div>
-      <div className="flex flex-col gap-2 sm:pl-16">
-        <p>
-          {filled ? contents(summary) : t('DatabaseCard.empty')}
-          {!!lastEdit && (
-            <span className="block text-muted-foreground">
-              {t('DatabaseCard.changed', {
-                date: formatDate(lastEdit),
-              })}
-            </span>
-          )}
-        </p>
+      <div className="flex flex-col gap-2 empty:hidden sm:pl-16">
+        {!bare && (
+          <p>
+            {filled ? contents(summary) : t('DatabaseCard.empty')}
+            {!!lastEdit && (
+              <span className="block text-muted-foreground">
+                {t('DatabaseCard.changed', {
+                  date: formatDate(lastEdit),
+                })}
+              </span>
+            )}
+          </p>
+        )}
         {accountId && (
           <div className="flex flex-wrap items-center gap-x-2">
             <span className="wrap-anywhere">
@@ -417,18 +407,7 @@ function DatabaseRow({
             </RowButton>
           </div>
         )}
-        {current ? (
-          <div className="-mx-2.5 flex flex-wrap">{deleteAndDevActions}</div>
-        ) : (
-          <FileActions
-            index={index}
-            summary={summary}
-            saving={saving}
-            onUpload={onUpload}
-          >
-            {deleteAndDevActions}
-          </FileActions>
-        )}
+        {!bare && fileActions}
         <SlotCopyInfo
           slot={slot}
           name={name}

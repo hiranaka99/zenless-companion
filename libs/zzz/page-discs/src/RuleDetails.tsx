@@ -54,7 +54,8 @@ export function RuleResult({ result }: { result: Result }) {
   } = result
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
   const required = rule.required.filter((stat) => !missing.includes(stat))
-  const parts = [
+  // A match passes every requirement by definition.
+  const requirements = [
     set ? t('rules.setPass') : t('rules.setFail'),
     slot ? t('rules.slotPass') : t('rules.slotFail'),
     slot && (main ? t('rules.mainPass') : t('rules.mainFail')),
@@ -62,6 +63,9 @@ export function RuleResult({ result }: { result: Result }) {
       t('rules.present', { stats: list.format(required.map(discStatName)) }),
     missing.length > 0 &&
       t('rules.missing', { stats: list.format(missing.map(discStatName)) }),
+  ]
+  const parts = [
+    ...(matched ? [] : requirements),
     preferred.length > 0 &&
       t('rules.preferredFound', {
         stats: list.format(preferred.map(discStatName)),
@@ -80,14 +84,14 @@ export function RuleResult({ result }: { result: Result }) {
             }).format(chance),
             chance: rule.chance,
           })),
-  ]
+  ].filter(Boolean)
   return (
     <div className="wrap-anywhere">
       <strong className="text-foreground">
         {t(matched ? 'rules.matched' : 'rules.unmet', { name: rule.name })}
         {rule.future && <> · {t('rules.future')}</>}
       </strong>
-      <p>{parts.filter(Boolean).join(' · ')}</p>
+      {parts.length > 0 && <p>{parts.join(' · ')}</p>}
     </div>
   )
 }

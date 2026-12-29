@@ -43,7 +43,6 @@ export function settings() {
   )
 }
 
-/** The row of a slot. The slot in use has its file actions above the rows. */
 export const slotRow = (slot: number) =>
   within(screen.getByRole('group', { name: `Slot ${slot}` }))
 
@@ -65,7 +64,7 @@ export async function openUpload(
   fill = (source: ZzzDatabase): unknown => source.discs.new(disc)
 ) {
   fireEvent.click(screen.getAllByText('Upload')[slot - 1])
-  await screen.findByRole('textbox')
+  await screen.findByRole('textbox', { name: 'Or paste its text' })
   const source = new ZzzDatabase(1, new SandboxStorage())
   source.dbMeta.set({ name: 'Uploaded' })
   fill(source)

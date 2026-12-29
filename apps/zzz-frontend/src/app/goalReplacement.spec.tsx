@@ -11,7 +11,7 @@ import { setupAnby, testApp } from './optimizeTestUtils'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('distinguishes a linked alternative from the lowest roll cap found across slots', async () => {
+it('shows the linked slot first, even if another slot needs fewer rolls', async () => {
   const app = await testApp()
   vi.stubGlobal('Worker', SolverWorker)
   const { database: db } = setupAnby({
@@ -42,7 +42,9 @@ it('distinguishes a linked alternative from the lowest roll cap found across slo
     { timeout: 5000 }
   )
   expect(within(profile).getByText(/PEN × 6/)).toBeTruthy()
-  expect(screen.getByText(/Lowest across slots · 3/)).toBeTruthy()
+  expect(screen.getAllByRole('region', { name: /Example disc for/ })[0]).toBe(
+    profile
+  )
 })
 
 it('shows a read-only example in Plan and withdraws it when an unequipped copy meets the minimum', async () => {
@@ -84,7 +86,7 @@ it('shows a read-only example in Plan and withdraws it when an unequipped copy m
     /Astral Voice.*ATK%/
   )
   expect(example.getByText(/PEN × 3/)).toBeTruthy()
-  expect(example.getByText(/Meets the minimum/)).toBeTruthy()
+  expect(example.getByText(/^[\d,.]+ .*PEN$/)).toBeTruthy()
   expect(example.getByRole('group', { name: 'Slot 4 · Equipped' })).toBeTruthy()
   fireEvent.click(example.getByText('Gear and swaps'))
   expect(
@@ -135,7 +137,7 @@ it('withdraws a linked replacement as soon as a new upgrade plan closes the gap'
   render(app(db, <PagePlan />, '/plan?goal=Anby&gear=replacement'))
   const example = { name: 'Example disc for slot 4' }
   const profile = await screen.findByRole('region', example, { timeout: 5000 })
-  expect(within(profile).getByText(/Meets the minimum/)).toBeTruthy()
+  expect(within(profile).getByText(/^[\d,.]+ Final ATK$/)).toBeTruthy()
   expect(document.activeElement).toBe(
     screen.getByRole('button', { name: 'Find new discs' })
   )

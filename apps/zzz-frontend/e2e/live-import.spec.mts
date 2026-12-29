@@ -168,9 +168,9 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     const uploads = second.getByRole('button', { name: 'Upload', exact: true })
     await button(second, 'Switch').click()
     await status(first, /Switch to slot 1/)
-    // The first is for the database in use, slot 2. The next is in slot 1's row.
-    await expect(uploads.first()).toBeEnabled()
-    await expect(uploads.nth(1)).toBeDisabled()
+    // Live Import manages slot 1. Slot 2 is in use.
+    await expect(uploads.first()).toBeDisabled()
+    await expect(uploads.nth(1)).toBeEnabled()
     send(active, delta)
     await button(second, 'Switch').click()
     await status(first, /^Live\./)

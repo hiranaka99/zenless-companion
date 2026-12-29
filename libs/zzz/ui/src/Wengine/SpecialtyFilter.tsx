@@ -20,7 +20,7 @@ export function SpecialtyFilter({
   value: SpecialtyKey[]
   onChange: (value: SpecialtyKey[]) => void
   totals: Record<SpecialtyKey, Total>
-  /** Shows the totals as well as reading them out. */
+  /** Shows the matching count as well as reading it out. */
   showTotals?: boolean
   allButtonRef?: Ref<HTMLButtonElement>
 }) {
@@ -43,21 +43,18 @@ export function SpecialtyFilter({
       }
       itemClassName="px-2"
     >
-      {(key) => {
-        const { current, total } = totals[key]
-        return (
-          <>
-            <img
-              alt=""
-              loading="lazy"
-              decoding="async"
-              src={specialtyDefIcon(key)}
-              style={{ width: 22, height: 22 }}
-            />
-            {showTotals && (current === total ? total : `${current}/${total}`)}
-          </>
-        )
-      }}
+      {(key) => (
+        <>
+          <img
+            alt=""
+            loading="lazy"
+            decoding="async"
+            src={specialtyDefIcon(key)}
+            style={{ width: 22, height: 22 }}
+          />
+          {showTotals && totals[key].current}
+        </>
+      )}
     </FilterToggles>
   )
 }

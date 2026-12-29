@@ -177,18 +177,7 @@ function Credits() {
   return (
     <section>
       <SectionHeading>{t('teamCard.title')}</SectionHeading>
-      <p className="mt-3 text-muted-foreground">
-        <Trans
-          t={t}
-          i18nKey="teamCard.origin"
-          components={{
-            frzyc: <ExternalLink href="https://github.com/frzyc" />,
-            contributors: (
-              <ExternalLink href="https://github.com/frzyc/genshin-optimizer/graphs/contributors" />
-            ),
-          }}
-        />
-      </p>
+      <p className="mt-3 text-muted-foreground">{t('teamCard.origin')}</p>
       <ul className="my-4 border-b">
         {team.map(({ name, img, job, subtitle, url }) => (
           <li key={name} className="flex items-center gap-3 border-t py-2.5">

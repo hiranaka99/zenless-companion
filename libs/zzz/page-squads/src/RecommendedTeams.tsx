@@ -6,7 +6,6 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -71,17 +70,31 @@ export function RecommendedTeams({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-1">
-        <p className="text-sm text-muted-foreground">
-          {t(assigned ? 'endgame.assigned' : 'endgame.recommended')}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        {assigned ? (
+          <p className="text-sm text-muted-foreground">
+            {t('endgame.assigned')}
+          </p>
+        ) : (
+          <button
+            type="button"
+            className="flex min-h-11 min-w-[min(100%,18rem)] flex-1 items-center gap-3 rounded-sm text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('endgame.review', {
+              agents: names.list(first.agents.map(names.agent)),
+              place: title,
+            })}
+            onClick={() => setEditing(first.agents)}
+          >
+            <TeamSummary choice={first} preview />
+          </button>
+        )}
         {first && result && (
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button
                 ref={listTrigger}
                 variant="ghost"
-                className="-mr-2 h-11 gap-1 text-primary has-[>svg]:px-2 md:h-8"
+                className="-mr-2 ml-auto h-11 gap-1 text-primary has-[>svg]:px-2 md:h-8"
                 aria-label={t('endgame.viewAllFor', { place: title })}
               >
                 {t('endgame.viewAll')}
@@ -89,6 +102,7 @@ export function RecommendedTeams({
               </Button>
             </DialogTrigger>
             <DialogContent
+              aria-describedby={undefined}
               onOpenAutoFocus={(event) => {
                 // Leave the list visible above the fold on touch screens.
                 if (window.matchMedia?.('(pointer: coarse)').matches) {
@@ -106,35 +120,13 @@ export function RecommendedTeams({
                 >
                   {t('endgame.recommendedFor', { place: title })}
                 </DialogTitle>
-                <DialogDescription>
-                  <a
-                    className="text-primary underline underline-offset-2"
-                    href={result.url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Labz55 Performance Explorer
-                  </a>
-                </DialogDescription>
               </DialogHeader>
               <TeamList choices={choices} onReview={setEditing} />
             </DialogContent>
           </Dialog>
         )}
       </div>
-      {assigned ?? (
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center gap-3 rounded-sm text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={t('endgame.review', {
-            agents: names.list(first.agents.map(names.agent)),
-            place: title,
-          })}
-          onClick={() => setEditing(first.agents)}
-        >
-          <TeamSummary choice={first} preview />
-        </button>
-      )}
+      {assigned}
       {editing && (
         <SquadEditor
           initialAgents={editing}
@@ -224,6 +216,7 @@ function TeamSummary({
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const { chars } = useDatabaseContext().database
+  const noneOwned = !!chars.keys.length && missing.length === agents.length
   return (
     <>
       <span className="flex shrink-0 gap-1">
@@ -241,15 +234,16 @@ function TeamSummary({
           {names.list(agents.map(names.agent))}
         </span>
         <span className="block">
-          {t('endgame.sources', { count: sources })}
+          {t(preview ? 'endgame.recommendedBy' : 'endgame.sources', {
+            count: sources,
+          })}
+          {noneOwned && ` · ${t('endgame.noneOwned')}`}
         </span>
-        {!!chars.keys.length && !!missing.length && (
+        {!!chars.keys.length && !!missing.length && !noneOwned && (
           <span className="block">
-            {missing.length === agents.length
-              ? t('endgame.missingAll')
-              : t('endgame.missingAgents', {
-                  agents: names.list(missing.map(names.agent)),
-                })}
+            {t('endgame.missingAgents', {
+              agents: names.list(missing.map(names.agent)),
+            })}
           </span>
         )}
         {!!used.length && (

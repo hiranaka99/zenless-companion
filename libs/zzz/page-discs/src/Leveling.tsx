@@ -3,7 +3,6 @@ import { groupedValue } from '@zenless-companion/common/util'
 import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
-  OptTargetLabel,
   type ResolvedOptTarget,
   targetUnit,
 } from '@zenless-companion/zzz/formula-ui'
@@ -58,7 +57,6 @@ export function Leveling({
   if (!target || !upgrade) return <p>{t('leveling.unavailable')}</p>
   return (
     <div className="space-y-1">
-      <OptTargetLabel target={target} inline />
       {note && <p>{t(`leveling.${note}`)}</p>}
       {!preceding || previous === null ? (
         <p>{t('leveling.missing')}</p>
@@ -93,23 +91,23 @@ function Estimate({
   const { t } = useTranslation('disc')
   const format = (n: number) => groupedValue(n, targetUnit(target))
   const details = [label]
+  const blocked =
+    upgrade.blocked &&
+    t(
+      upgrade.blocked === 'limits'
+        ? 'advice.noEligible'
+        : upgrade.blocked === 'level'
+          ? 'advice.maximumLevel'
+          : `advice.${upgrade.blocked}`
+    )
   if (upgrade.kind === 'exact') {
     details.push(t('leveling.actual', { value: format(upgrade.value) }))
-    if (upgrade.meetsGoal !== undefined)
-      details.push(t(upgrade.meetsGoal ? 'goalWatch.met' : 'goalWatch.missed'))
+    if (upgrade.meetsGoal) details.push(t('goalWatch.met'))
+    else if (blocked) details.push(blocked)
   } else {
     if (upgrade.eligibleBest !== undefined)
       details.push(t('leveling.best', { value: format(upgrade.eligibleBest) }))
-    else if (upgrade.blocked)
-      details.push(
-        t(
-          upgrade.blocked === 'limits'
-            ? 'advice.noEligible'
-            : upgrade.blocked === 'level'
-              ? 'advice.maximumLevel'
-              : `advice.${upgrade.blocked}`
-        )
-      )
+    else if (blocked) details.push(blocked)
     if (upgrade.kind === 'rolled') {
       details.push(t('leveling.odds', { chance: chanceText(upgrade.chance) }))
       if (upgrade.goalChance !== undefined)

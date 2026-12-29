@@ -179,7 +179,8 @@ function PickedWengine({
             t('wengine.failed')
           ) : (
             <div className="flex flex-wrap gap-x-2">
-              <span>{names[wengine.key]}</span>{' '}
+              {/* The card below names it. */}
+              <span className="sr-only">{names[wengine.key]}</span>{' '}
               {result ? (
                 <ResultGain result={result} unit={unit} />
               ) : (

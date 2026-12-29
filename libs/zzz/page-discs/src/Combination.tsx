@@ -41,7 +41,6 @@ export function Combination({
   if (!work?.calculation) return null
   const { target } = work.calculation
   const { status } = result
-  const name = t(`charNames_gen:${agent}`)
   const busy =
     status === 'running' || status === 'queued' || status === 'paused'
   const format = (score: number) => groupedValue(score, targetUnit(target))
@@ -57,28 +56,41 @@ export function Combination({
       (item) => 'slotKey' in item && item.setKey === lostSet.key
     ).length >= lostSet.count
   const projection = status === 'done' ? result.projection : undefined
+  const rows = changes.map(({ incoming, displaced }) => ({
+    incoming,
+    saved: getListFormat(i18n.language, { type: 'unit' }).format(
+      new Set([
+        ...(references.get(incoming.id) ?? []),
+        ...((displaced && references.get(displaced.id)) || []),
+      ])
+    ),
+  }))
+  // Most checks only touch gear from the same saved builds. Name them once.
+  const shared = rows.every(({ saved }) => saved === rows[0].saved)
+  const label = t(
+    busy
+      ? 'combinations.cancel'
+      : status === 'skipped'
+        ? 'combinations.check'
+        : 'combinations.retry'
+  )
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-x-3">
         <button
           type="button"
+          aria-label={`${label} · ${t(`charNames_gen:${agent}`)}`}
           className="text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
           onClick={toggle}
         >
-          {t(
-            busy
-              ? 'combinations.cancel'
-              : status === 'skipped'
-                ? 'combinations.check'
-                : 'combinations.retry',
-            { agent: name }
-          )}
+          {label}
         </button>
         {status !== 'done' && (
           <span role="status" className="text-muted-foreground">
-            {status === 'skipped' || status === 'running'
-              ? t(`combinations.${status}`)
-              : t(`pin.${status}`, {
+            {status === 'running'
+              ? t('combinations.running')
+              : status !== 'skipped' &&
+                t(`pin.${status}`, {
                   low: work.setup.filters.levelLow,
                   high: work.setup.filters.levelHigh,
                   wearer: disc.location && t(`charNames_gen:${disc.location}`),
@@ -113,47 +125,41 @@ export function Combination({
               })}
             </p>
           )}
-          {changes.map(({ incoming, displaced }) => {
-            const refs = [
-              ...new Set([
-                ...(references.get(incoming.id) ?? []),
-                ...((displaced && references.get(displaced.id)) || []),
-              ]),
-            ]
-            return (
-              <p key={incoming.id}>
-                {'slotKey' in incoming
-                  ? [
-                      t('slotName', { slotKey: incoming.slotKey }),
-                      t(`discNames_gen:${incoming.setKey}`),
-                      t('duplicateCopy', {
-                        number: gearCopyNumber(incoming.id),
-                      }),
-                    ].join(' · ')
-                  : [
-                      t(`wengineNames_gen:${incoming.key}`),
-                      t('duplicateCopy', {
-                        number: gearCopyNumber(incoming.id),
-                      }),
-                    ].join(' · ')}
-                {' · '}
-                {incoming.location
-                  ? t('combinations.from', {
-                      agent: t(`charNames_gen:${incoming.location}`),
-                    })
-                  : t('review.unequipped')}
-                {!!refs.length && (
-                  <>
-                    {' '}
-                    · {t('review.saved')} ·{' '}
-                    {getListFormat(i18n.language, { type: 'unit' }).format(
-                      refs
-                    )}
-                  </>
-                )}
-              </p>
-            )
-          })}
+          {rows.map(({ incoming, saved }) => (
+            <p key={incoming.id}>
+              {'slotKey' in incoming
+                ? [
+                    t('slotName', { slotKey: incoming.slotKey }),
+                    t(`discNames_gen:${incoming.setKey}`),
+                    t('duplicateCopy', {
+                      number: gearCopyNumber(incoming.id),
+                    }),
+                  ].join(' · ')
+                : [
+                    t(`wengineNames_gen:${incoming.key}`),
+                    t('duplicateCopy', {
+                      number: gearCopyNumber(incoming.id),
+                    }),
+                  ].join(' · ')}
+              {' · '}
+              {incoming.location
+                ? t('combinations.from', {
+                    agent: t(`charNames_gen:${incoming.location}`),
+                  })
+                : t('review.unequipped')}
+              {!shared && saved && (
+                <>
+                  {' '}
+                  · {t('review.saved')} · {saved}
+                </>
+              )}
+            </p>
+          ))}
+          {shared && rows[0]?.saved && (
+            <p>
+              {t('review.saved')} · {rows[0].saved}
+            </p>
+          )}
           {projection && (
             <>
               <p className="text-muted-foreground">{t('combinations.fixed')}</p>

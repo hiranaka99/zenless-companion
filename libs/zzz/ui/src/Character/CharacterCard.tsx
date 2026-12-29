@@ -133,10 +133,12 @@ export const CharacterCard = memo(function CharacterCard({
           imagePriority={imagePriority}
         />
         <span className="mt-0.5 flex items-center gap-2 text-sm">
-          <span>{t('charLevel', { level })}</span>
           {level < maxLevel && (
-            <span className="-ml-1.5 text-muted-foreground">
-              / {milestoneMaxLevel[promotion]}
+            <span>
+              {t('charLevel', { level })}{' '}
+              <span className="text-muted-foreground">
+                / {milestoneMaxLevel[promotion]}
+              </span>
             </span>
           )}
           <span>{t('mindscape', { level: mindscape })}</span>

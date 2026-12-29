@@ -12,10 +12,12 @@ export const WengineCard = memo(function WengineCard({
   wengineId,
   onEdit,
   onClick,
+  hideOwner = false,
 }: {
   wengineId: string
   onEdit?: (id: string) => void
   onClick?: (id: string) => void
+  hideOwner?: boolean
 }) {
   const { moveWengine } = useGearMoves()
   const wengine = useWengine(wengineId)
@@ -24,7 +26,9 @@ export const WengineCard = memo(function WengineCard({
     <WengineCardObj
       wengine={wengine}
       onEdit={onEdit && (() => onEdit(wengineId))}
-      setLocation={(location) => moveWengine(wengineId, location)}
+      setLocation={
+        hideOwner ? undefined : (location) => moveWengine(wengineId, location)
+      }
       onClick={onClick && (() => onClick(wengineId))}
     />
   )
@@ -48,7 +52,7 @@ export function WengineCardObj({
 
   return (
     <GearCard
-      location={location}
+      location={setLocation ? location : ''}
       onClick={onClick}
       ownerControl={
         setLocation && (

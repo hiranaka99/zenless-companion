@@ -34,8 +34,6 @@ import { plannedInputs, projectPlan } from './planProjection'
 
 export type ReplacementExample = {
   disc: IDisc
-  /** Lines that benefited the saved Target in the one-roll screen. */
-  useful: DiscSubStatKey[]
   companions: ICachedDisc[]
   wengine: ICachedWengine
   value: number
@@ -250,9 +248,6 @@ function compare(
       goal,
       ranked.map(({ key }) => key)
     )
-    const useful = ranked
-      .filter(({ value }) => isBetter(value, prepared.value))
-      .map(({ key }) => key)
     if (!candidates.length) return { ...comparison, reason: 'blocked' }
     let eligible = false
     for (const slot of allDiscSlotKeys) {
@@ -269,9 +264,6 @@ function compare(
         const { id, ...disc } = discs.find((d) => d.id === build.discIds[slot])!
         best = {
           disc,
-          useful: useful.filter((key) =>
-            disc.substats.some((s) => s.key === key)
-          ),
           companions: allDiscSlotKeys
             .filter((s) => s !== slot)
             .map(

@@ -71,9 +71,11 @@ const saved = (database: ZzzDatabase) =>
 const button = (name: string | RegExp) =>
   screen.getByRole<HTMLButtonElement>('button', { name })
 const click = (name: string | RegExp) => fireEvent.click(button(name))
-async function openList(name: 'Add hits' | 'Edit hits') {
+/** With several hits, the target itself opens the list. */
+async function openList(opener: 'Add hits' | 'Target') {
+  const name = opener === 'Target' ? /^Target / : opener
   // As in a browser, so that closing the list has a place for the focus.
-  act(() => screen.getByRole('button', { name }).focus())
+  act(() => button(name).focus())
   click(name)
   return within(await screen.findByRole('dialog', { name: 'Target hits' }))
 }
@@ -141,7 +143,7 @@ it('starts a list with the recommended target or a chosen hit, and keeps the sha
 it('edits counts and order, and keeps the focus on the control that was used', async () => {
   const { database } = setup(turboVolt, chain, anomaly)
   await renderOptimize(database, false)
-  const list = await openList('Edit hits')
+  const list = await openList('Target')
   const total = equippedTotal()
   const control = (name: string) =>
     list.getByRole<HTMLButtonElement>('button', { name })
@@ -206,7 +208,7 @@ it('closes the entire hit list from the close button while adding a hit', async 
 it('says why an eleventh hit, or one that isn’t DMG, can’t be added', async () => {
   const { database } = setup(...Array(9).fill(turboVolt))
   await renderOptimize(database, false)
-  const list = await openList('Edit hits')
+  const list = await openList('Target')
   fireEvent.click(list.getByRole('button', { name: 'Add a hit' }))
   expect(list.queryByText(/Only DMG can be added up/)).toBeNull()
   const options = within(await list.findByRole('listbox')).getAllByRole(
@@ -274,8 +276,11 @@ it('has the same total in the tile, results and saved builds before and after eq
 
   click('Save the best result')
   fireEvent.click(await screen.findByRole('button', { name: 'Save' }))
-  const from = await screen.findByText(/From a search:.*Total DMG/)
-  expect(from.textContent).toContain(list.targetLabel)
+  // The suggested name is the first hit, which is not what the list is called.
+  const from = await screen.findByText(/^Saved .* · Total DMG$/)
+  expect(from.textContent).toBe(
+    `Saved ${new Date().toLocaleDateString()} · Total DMG`
+  )
 
   click(equipName(1))
   await screen.findByText(/Equipped the best result on Anby/)
@@ -299,7 +304,7 @@ it('has the same total in the tile, results and saved builds before and after eq
   expect(screen.queryByText(/From a previous search/)).toBeNull()
   await change([{ ...hits[0], count: 13 }, ...hits.slice(1)])
   expect(screen.getByText(/From a previous search/).textContent).toContain(
-    `${list.targetLabel} · Total DMG · Hit mode: Crit Hit`
+    `search: ${list.targetLabel} · Total DMG · `
   )
   view.unmount()
 
@@ -323,8 +328,8 @@ it('names the hits that add nothing, and searches while any other is available',
     .find(({ textContent }) => /unavailable/.test(textContent))!
   expect(warning.textContent).toMatch(/^This hit is unavailable/)
   expect(within(warning).getAllByRole('listitem')).toHaveLength(1)
-  expect(button(/^Target 1 hit adds nothing/).textContent).toContain(
-    '+1 more hit'
+  expect(button(/^Target 1 hit adds nothing/).textContent).toMatch(
+    /^Target 2 hits/
   )
   expect(screen.queryByText(/This target is unavailable/)).toBeNull()
 
@@ -364,7 +369,7 @@ it('counts an old combined Abloom hit without an equivalent as missing', async (
   expect(screen.getByText(/1 saved hit no longer exists/)).toBeTruthy()
   // It stays until the player agrees or edits the list.
   expect(saved(reloaded)).toHaveLength(3)
-  const list = await openList('Edit hits')
+  const list = await openList('Target')
   setCount(count(list, 2), '4')
   expect(saved(reloaded)).toEqual([
     ['BasicAttackTurboVolt_0', 12],
@@ -479,11 +484,7 @@ it('edits the list at phone width, from the target and its options', async () =>
     ['ChainAttackElectroEngine_0', 2],
     ['BasicAttackTurboVolt_0', 12],
   ])
-  // With several hits, the target itself opens the list.
-  click(/^Target .*× 2 \+1 more hit$/)
-  expect(
-    await screen.findByRole('dialog', { name: 'Target hits' })
-  ).toBeTruthy()
+  expect(rows(await openList('Target'))).toHaveLength(2)
 })
 
 describe('hits with a Stunned enemy and without', () => {
@@ -502,7 +503,7 @@ describe('hits with a Stunned enemy and without', () => {
     within(screen.getByRole('group', { name: 'Search assumes', hidden: true }))
   const enemySwitch = () =>
     openSetupRow('enemyStats').getByRole<HTMLButtonElement>('button', {
-      name: 'Enemy is Stunned',
+      name: 'Stunned',
     })
 
   it('adds the same hit once for each state, and keeps the first one the same as the enemy settings', async () => {
@@ -533,7 +534,7 @@ describe('hits with a Stunned enemy and without', () => {
         name: 'Target with equipped gear',
         hidden: true,
       }).textContent
-    ).toMatch(/× 1\(Stunned\).*× 1\(not Stunned\)/)
+    ).toMatch(/\(Stunned\).*\(not Stunned\)/)
 
     // Another first hit brings its state, but the total stays.
     fireEvent.click(list.getByRole('button', { name: 'Move hit 2 up' }))
@@ -550,7 +551,7 @@ describe('hits with a Stunned enemy and without', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     fireEvent.click(enemySwitch())
     expect(screen.queryByText(/applies to the first one/)).toBeNull()
-    list = await openList('Edit hits')
+    list = await openList('Target')
     expect(stunned(list, 1).ariaChecked).toBe('false')
     expect(stunned(list, 2).ariaChecked).toBe('true')
     expect(equippedTotal()).toBe(both)
@@ -590,12 +591,6 @@ describe('hits with a Stunned enemy and without', () => {
     fireEvent.click(list.getByRole('button', { name: 'Done' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    click('Upgrade candidates')
-    expect(
-      screen.getByText(/Stunned for 1 of 3 hits, with a/).textContent
-    ).toContain('150% Stun DMG Multiplier')
-    click('Upgrade candidates')
-
     click('Optimize')
     await screen.findByText('1 build found')
     const [found] = database.generatedBuildList.values
@@ -620,15 +615,13 @@ describe('hits with a Stunned enemy and without', () => {
     expect(screen.queryByText(/From a previous search/)).toBeNull()
     // The first hit now has the other state, which stats and limits use.
     await change(([a, b, c]) => [b, a, c])
-    expect(screen.getByText(/From a previous search/).textContent).toContain(
-      `${found.targetLabel} · Total DMG · Hit mode: Crit Hit · Enemy stunned for 1 of 3 hits`
-    )
+    expect(screen.getByText(/From a previous search: \d/)).toBeTruthy()
     await change((hits) => hits.map((hit) => ({ ...hit, stunned: false })))
     expect(
       assumes().getByRole('button', { name: 'Enemy not stunned' })
     ).toBeTruthy()
     expect(screen.getByText(/From a previous search/).textContent).toContain(
-      'Enemy stunned for 1 of 3 hits'
+      `search: ${found.targetLabel} · Total DMG · Enemy stunned for 1 of 3 hits · `
     )
   })
 })

@@ -88,7 +88,7 @@ export function TargetChanges({
   /** Whose target the page uses, if not that of the plan's Agent. */
   targetAgent?: CharacterKey
 }) {
-  const { t } = useTranslation('page_optimize')
+  const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const titleId = useId()
   const [{ changes, work, used }] = useState(() => {
@@ -102,6 +102,7 @@ export function TargetChanges({
     return { changes, work, used }
   })
   const results = useUpgradeWork(work, calculateChange)
+  const targetless = changes.filter((change) => !work.includes(change))
   const states = work.map((change) => results.get(change)?.state)
   const done = states.every((state) => state === 'done' || state === 'failed')
   return (
@@ -109,19 +110,25 @@ export function TargetChanges({
       <h3 id={titleId} className="font-semibold">
         {t('targetChanges.title')}
       </h3>
-      {changes.map((change) => {
+      {work.map((change) => {
         const result = results.get(change)
         return (
           <AgentRow
             key={change.key}
             change={change}
-            chosen={work.includes(change)}
             named={change.key === used && used !== plan.agent}
             result={result?.found[0]}
             failed={result?.state === 'failed'}
           />
         )
       })}
+      {!!targetless.length && (
+        <p className="mt-3 border-t pt-2">
+          {t('targetChanges.noTarget', {
+            names: targetless.map(({ key }) => t(`charNames_gen:${key}`)),
+          })}
+        </p>
+      )}
       {/* Announces all values at once, and not as a second `status`. */}
       <div aria-live="polite" className="sr-only">
         {done &&
@@ -137,13 +144,11 @@ export function TargetChanges({
 
 function AgentRow({
   change: { key, setup },
-  chosen,
   named,
   result,
   failed,
 }: {
   change: AgentChange
-  chosen: boolean
   /** Say that it is this Agent's target. They may not lose any gear. */
   named: boolean
   result: SideOf<AgentCalculation> | undefined
@@ -171,50 +176,46 @@ function AgentRow({
           </span>
         )}
       </div>
-      {!chosen ? (
-        t('targetChanges.noTarget')
-      ) : (
-        // Its room from the start, so that values don't move the buttons. The
-        // names of hits take up to two lines on phones.
-        <div
-          style={
-            {
-              '--hits': Math.max(1, setup.before.savedHits.length),
-            } as CSSProperties
-          }
-          className="grid min-h-[calc((2*var(--hits)+2)*1.5em)] content-start sm:min-h-[calc((var(--hits)+2)*1.5em)]"
-        >
-          {failed ? (
-            t('targetChanges.failed')
-          ) : (
-            <>
-              {/* An inline name would add to the height of its line. */}
-              <div className="grid">
-                {target ? (
-                  <Suspense fallback="…">
-                    <AgentTargetProvider
-                      agent={{
-                        check: { key },
-                        target,
-                        calc: result.after.calc,
-                      }}
-                    >
-                      <OptTargetLabel target={target} inline />
-                    </AgentTargetProvider>
-                  </Suspense>
-                ) : (
-                  '…'
-                )}
-              </div>
-              <Values
-                // Here the gear that changes is a teammate's.
-                setup={named ? undefined : setup}
-                result={result}
-              />
-            </>
-          )}
-        </div>
-      )}
+      {/* Its room from the start, so that values don't move the buttons. The
+          names of hits take up to two lines on phones. */}
+      <div
+        style={
+          {
+            '--hits': Math.max(1, setup.before.savedHits.length),
+          } as CSSProperties
+        }
+        className="grid min-h-[calc((2*var(--hits)+2)*1.5em)] content-start sm:min-h-[calc((var(--hits)+2)*1.5em)]"
+      >
+        {failed ? (
+          t('targetChanges.failed')
+        ) : (
+          <>
+            {/* An inline name would add to the height of its line. */}
+            <div className="grid">
+              {target ? (
+                <Suspense fallback="…">
+                  <AgentTargetProvider
+                    agent={{
+                      check: { key },
+                      target,
+                      calc: result.after.calc,
+                    }}
+                  >
+                    <OptTargetLabel target={target} inline />
+                  </AgentTargetProvider>
+                </Suspense>
+              ) : (
+                '…'
+              )}
+            </div>
+            <Values
+              // Here the gear that changes is a teammate's.
+              setup={named ? undefined : setup}
+              result={result}
+            />
+          </>
+        )}
+      </div>
     </fieldset>
   )
 }

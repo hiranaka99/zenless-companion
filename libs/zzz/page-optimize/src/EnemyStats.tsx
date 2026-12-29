@@ -50,13 +50,13 @@ export function EnemyStatsSection() {
       </div>
       <div className="grid grid-cols-2 items-end gap-3">
         <NumberField
-          label="Enemy DEF"
+          label={t('enemyPicker.def')}
           value={enemyDef}
           min={0}
           onChange={(v) => database.teams.set(characterKey, { enemyDef: v })}
         />
         <NumberField
-          label="Enemy Stun DMG Multiplier"
+          label={t('enemyPicker.stunMultiplier')}
           value={enemyStunMultiplier}
           min={0}
           unit="%"
@@ -119,7 +119,7 @@ export function EnemyStatsSection() {
 const enemyDoc: Document = {
   type: 'conditional',
   conditional: {
-    label: 'Enemy is Stunned',
+    label: 'Stunned',
     metadata: enemyMeta.conditionals.isStunned,
   },
 }

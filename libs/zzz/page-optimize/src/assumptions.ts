@@ -54,16 +54,18 @@ export function countConditionals(
 /**
  * Whether the enemy is Stunned, or for how many of the hits if they differ
  * @param shared The state of the hits that don't say so themselves
+ * @param texts Those of a row about the enemy leave out that it is the enemy.
  */
 export function stunnedText(
   t: TFunction<'page_optimize'>,
   hits: readonly Pick<TargetHit, 'stunned'>[],
-  shared: boolean
+  shared: boolean,
+  texts: 'assumptions' | 'setupRows' = 'assumptions'
 ) {
   const stunned = countStunned(hits, shared)
   if (stunned && stunned < hits.length)
-    return t('assumptions.stunnedForSome', { stunned, total: hits.length })
-  return t(stunned ? 'assumptions.stunned' : 'assumptions.notStunned')
+    return t(`${texts}.stunnedForSome`, { stunned, total: hits.length })
+  return t(`${texts}.${stunned ? 'stunned' : 'notStunned'}`)
 }
 
 export const bangbooText = (

@@ -55,7 +55,7 @@ for (const width of [390, 1024, 1500]) {
   })
 }
 
-test('A phone shows the hit, equipped progress and gap on Plan and Account', async ({
+test('A phone shows the hit and equipped progress on Plan and Account', async ({
   site,
 }) => {
   const { page } = site
@@ -67,11 +67,6 @@ test('A phone shows the hit, equipped progress and gap on Plan and Account', asy
     await expect(goal.getByText(/Turbo Volt/)).toBeVisible()
     await expect(goal.getByText(/Equipped .* DMG/)).toBeVisible()
     await expect(goal.getByText('Minimum 1,234,567 DMG')).toBeVisible()
-    await expect(goal.getByText(/DMG to go/)).toBeVisible()
-    // A small positive score should still show progress.
-    const progress = goal.getByText(/^[\d.]+%$/).filter({ visible: true })
-    await expect(progress).toBeVisible()
-    expect(await progress.textContent()).not.toBe('0%')
     expect(
       await goal.evaluate(
         (element) => element.scrollWidth <= element.clientWidth

@@ -15,7 +15,8 @@ export function SortControl<Key extends string>({
   value: Key
   onChange: (value: Key) => void
   ascending: boolean
-  onChangeAsc: (value: boolean) => void
+  /** Leaves out the direction where the table's heading shows it. */
+  onChangeAsc?: (value: boolean) => void
 }) {
   const { t } = useTranslation(['ui', 'disc'])
   const direction = ascending
@@ -33,16 +34,18 @@ export function SortControl<Key extends string>({
       >
         {label(value)}
       </GearMenu>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={direction}
-        title={direction}
-        onClick={() => onChangeAsc(!ascending)}
-        className="pointer-coarse:size-11"
-      >
-        <Icon />
-      </Button>
+      {onChangeAsc && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={direction}
+          title={direction}
+          onClick={() => onChangeAsc(!ascending)}
+          className="pointer-coarse:size-11"
+        >
+          <Icon />
+        </Button>
+      )}
     </fieldset>
   )
 }

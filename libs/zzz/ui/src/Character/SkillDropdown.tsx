@@ -34,7 +34,7 @@ export function SkillDropdown({ skillKey }: { skillKey: SkillKey | 'core' }) {
       }
       choices={levels.map((level) => ({
         value: level,
-        label: t(skillKey, { level }),
+        label: level,
       }))}
     >
       <span className="mr-auto">{t(skillKey, { level })}</span>

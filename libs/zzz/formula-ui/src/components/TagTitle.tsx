@@ -3,7 +3,7 @@ import { elementalData } from '@zenless-companion/zzz/consts'
 import { Read, type Tag } from '@zenless-companion/zzz/formula'
 import { isValidElement, type ReactNode, useMemo } from 'react'
 import { isAbilityFormulaTag } from '../abilityTag'
-import { AbilityRowTitle } from '../char/abilityFormulaLabels'
+import { AbilityRowTitle, MoveTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
 import { isLuminize, useDynamicAttribute } from '../hooks/useDynamicAttribute'
 import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
@@ -37,10 +37,12 @@ function TagTitleContent({
   tag,
   showPercent,
   includeCond = false,
+  belowSkill,
 }: {
   tag: Tag
   showPercent?: boolean
   includeCond?: boolean
+  belowSkill?: boolean
 }) {
   const calc = useZzzCalcContext(includeCond && tag.qt === 'cond')
   const revision = sheetRevision
@@ -50,7 +52,8 @@ function TagTitleContent({
     () => (ability ? undefined : authoredSheetTitle(tag)),
     [ability, tag, revision]
   )
-  if (ability) return <AbilityRowTitle tag={tag} />
+  if (ability)
+    return belowSkill ? <MoveTitle tag={tag} /> : <AbilityRowTitle tag={tag} />
   if (ownedTitle) return ownedTitle
 
   if (includeCond && tag.qt === 'cond' && tag.q && tag.sheet && calc) {
@@ -71,10 +74,13 @@ export function TagTitle({
   tag,
   showPercent,
   includeCond = false,
+  belowSkill,
 }: {
   tag: Tag
   showPercent?: boolean
   includeCond?: boolean
+  /** Whether a heading above names the skill, which the title then leaves out. */
+  belowSkill?: boolean
 }) {
   const dynamic = useDynamicAttribute(tag)
   // The sheet title resolves and colors the stored hits. The catalog's
@@ -89,6 +95,7 @@ export function TagTitle({
         tag={generic ? { ...tag, et: 'own', attribute: dynamic } : tag}
         showPercent={showPercent}
         includeCond={includeCond}
+        belowSkill={belowSkill}
       />
     </AttributeText>
   )

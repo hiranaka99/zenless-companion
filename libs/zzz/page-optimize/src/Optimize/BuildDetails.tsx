@@ -1,4 +1,5 @@
-import type { BuildGear } from '@zenless-companion/zzz/db'
+import { type BuildGear, isSameGear, wornGear } from '@zenless-companion/zzz/db'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { EquipGrid } from '@zenless-companion/zzz/ui/character'
 import type { ReactNode } from 'react'
@@ -29,6 +30,8 @@ export function BuildDetails({
   children?: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
+  const worn = wornGear(useCharacterContext()!)
+  const other = pinned?.build === build ? undefined : pinned
   return (
     <section
       id={id}
@@ -48,7 +51,8 @@ export function BuildDetails({
         <GeneratedBuildDetails
           title={title}
           name={name}
-          pinned={pinned?.build === build ? undefined : pinned}
+          pinned={other}
+          equipped={!other && isSameGear(build, worn)}
         />
         {showGear && (
           <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />

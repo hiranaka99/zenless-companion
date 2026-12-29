@@ -81,6 +81,8 @@ export function Farming() {
     const index = manual.indexOf(agent)
     const goal = active.get(agent)
     const name = t(`charNames_gen:${agent}`)
+    const add = t(agent === preview ? 'farming.watch' : 'goalWatch.manual')
+    const remove = t(goal ? 'goalWatch.removeManual' : 'farming.remove')
     return (
       <section
         key={agent}
@@ -100,12 +102,11 @@ export function Farming() {
           {index < 0 ? (
             <Button
               variant="outline"
+              aria-label={`${add} · ${name}`}
               className="ml-auto max-md:h-11 pointer-coarse:h-11"
               onClick={() => watch(agent)}
             >
-              {t(agent === preview ? 'farming.watch' : 'goalWatch.manual', {
-                name,
-              })}
+              {add}
             </Button>
           ) : (
             <div className="ml-auto flex flex-wrap items-center gap-1">
@@ -135,10 +136,7 @@ export function Farming() {
               )}
               <Button
                 variant="ghost"
-                aria-label={t(
-                  active.has(agent) ? 'goalWatch.removeManual' : 'farming.stop',
-                  { name }
-                )}
+                aria-label={`${remove} · ${name}`}
                 className="max-md:h-11 pointer-coarse:h-11"
                 onClick={() => {
                   focusAfterEdit.current =
@@ -148,25 +146,12 @@ export function Farming() {
                   })
                 }}
               >
-                {t(
-                  active.has(agent)
-                    ? 'goalWatch.removeManual'
-                    : 'farming.remove',
-                  { name }
-                )}
+                {remove}
               </Button>
             </div>
           )}
         </div>
         {goal && <GoalWatch goal={goal} />}
-        {!!profile.planSets.length && (
-          <p className="mt-2">
-            {t('farming.planSets')} ·{' '}
-            {profile.planSets
-              .map((key) => t(`discNames_gen:${key}`))
-              .join(' · ')}
-          </p>
-        )}
         {(profile.sets.length > 0 ||
           profile.planSets.length > 0 ||
           profile.issues.length > 0 ||
@@ -192,6 +177,11 @@ export function Farming() {
           <PlusIcon /> {t('farming.add')}
         </Button>
       </div>
+      {agents.length > 0 && (
+        <p className="text-muted-foreground text-sm">
+          {t('farming.source', { version: discLocationVersion })}
+        </p>
+      )}
       {goals.length > 0 && (
         <fieldset>
           <legend className="font-medium">{t('goalWatch.title')}</legend>
@@ -200,6 +190,9 @@ export function Farming() {
               <label key={agent} className="flex min-h-11 items-center gap-2">
                 <input
                   type="checkbox"
+                  aria-label={t('goalWatch.toggle', {
+                    name: t(`charNames_gen:${agent}`),
+                  })}
                   className="size-4 accent-primary"
                   checked={active.has(agent)}
                   onChange={(event) =>
@@ -210,7 +203,7 @@ export function Farming() {
                     })
                   }
                 />
-                {t('goalWatch.toggle', { name: t(`charNames_gen:${agent}`) })}
+                {t(`charNames_gen:${agent}`)}
               </label>
             ))}
           </div>
@@ -255,58 +248,63 @@ function Recommendations({
   const mains = slot && recommendedMainStats(picks, slot).stats
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
   const missing = t('farming.missing')
+  const others = sets.filter((key) => !planSets.includes(key))
+  const setRows = [
+    planSets.length > 0 && { label: t('farming.planSets'), keys: planSets },
+    (others.length > 0 || (!planSets.length && !issues.length)) && {
+      label: t(
+        planSets.length ? 'farming.otherSets' : 'autocompleteLabels.sets'
+      ),
+      keys: others,
+    },
+  ].filter((row) => !!row)
   return (
-    <>
-      <p className="mt-2 text-muted-foreground text-sm">
-        {t('farming.source', { version: discLocationVersion })}
-      </p>
-      <dl className="mt-3 grid gap-3 sm:grid-cols-3">
-        {(sets.length > 0 || (!planSets.length && !issues.length)) && (
-          <div className="sm:col-span-3">
-            <dt className="text-muted-foreground text-sm">
-              {t('autocompleteLabels.sets')}
-              {stageName && <> · {stageName}</>}
-            </dt>
-            <dd>
-              {list.format(sets.map((key) => t(`discNames_gen:${key}`))) ||
-                missing}
-            </dd>
-          </div>
-        )}
-        {issues.length > 0 && (
-          <div className="sm:col-span-3">
-            <dt className="text-sm text-muted-foreground">
-              {t('farming.unavailable')}
-            </dt>
-            {issues.map((issue) => (
-              <dd key={issue}>{issue}</dd>
-            ))}
-          </div>
-        )}
-        {(slot ? [slot] : allDiscSlotKeys).map((slotKey) => {
-          const { fixed, stats } = recommendedMainStats(picks, slotKey)
-          return (
-            <div key={slotKey}>
-              <dt className="text-muted-foreground text-sm">
-                {t('slotName', { slotKey })} ·{' '}
-                {fixed ? t('farming.fixed') : t('mainStat')}
-              </dt>
-              <dd>{list.format(stats.map(discStatName)) || missing}</dd>
-            </div>
-          )
-        })}
-        <div className="sm:col-span-3">
+    <dl className="mt-3 grid gap-3 sm:grid-cols-3">
+      {setRows.map(({ label, keys }, index) => (
+        <div key={label} className="sm:col-span-3">
           <dt className="text-muted-foreground text-sm">
-            {t('farming.rolls.title')}
+            {label}
+            {index === 0 && stageName && <> · {stageName}</>}
           </dt>
           <dd>
-            <TrialSubstats
-              agent={agent}
-              main={mains?.length === 1 ? mains[0] : undefined}
-            />
+            {list.format(keys.map((key) => t(`discNames_gen:${key}`))) ||
+              missing}
           </dd>
         </div>
-      </dl>
-    </>
+      ))}
+      {issues.length > 0 && (
+        <div className="sm:col-span-3">
+          <dt className="text-sm text-muted-foreground">
+            {t('farming.unavailable')}
+          </dt>
+          {issues.map((issue) => (
+            <dd key={issue}>{issue}</dd>
+          ))}
+        </div>
+      )}
+      {(slot ? [slot] : allDiscSlotKeys).map((slotKey) => {
+        const { fixed, stats } = recommendedMainStats(picks, slotKey)
+        if (fixed) return null
+        return (
+          <div key={slotKey}>
+            <dt className="text-muted-foreground text-sm">
+              {t('slotName', { slotKey })} · {t('mainStat')}
+            </dt>
+            <dd>{list.format(stats.map(discStatName)) || missing}</dd>
+          </div>
+        )
+      })}
+      <div className="sm:col-span-3">
+        <dt className="text-muted-foreground text-sm">
+          {t('farming.rolls.title')}
+        </dt>
+        <dd>
+          <TrialSubstats
+            agent={agent}
+            main={mains?.length === 1 ? mains[0] : undefined}
+          />
+        </dd>
+      </div>
+    </dl>
   )
 }

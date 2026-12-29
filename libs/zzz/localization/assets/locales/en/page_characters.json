@@ -5,6 +5,7 @@
   "farmDiscs": "Farm discs",
   "catalog": {
     "owned": "Owned",
+    "allOwned": "You have every Agent",
     "agents_one": "Agent",
     "agents_other": "Agents"
   },
@@ -66,7 +67,7 @@
     "new": "New",
     "none": "None",
     "gear": "Gear",
-    "stats": "Stats",
+    "stats": "Stats and damage",
     "previous": "Previous Agent: {{name}}",
     "next": "Next Agent: {{name}}",
     "others": "Other Agents"
@@ -84,7 +85,8 @@
     "chooseWengine": "Choose a W-Engine",
     "chooseDisc": "Choose a Drive Disc for slot {{slotKey}}",
     "swapDisc": "Swap Drive Disc in slot {{slotKey}}",
-    "swapWengine": "Swap W-Engine"
+    "swapWengine": "Swap W-Engine",
+    "editWengine": "Edit W-Engine"
   },
   "mindscapeTitle": "Mindscape",
   "mindscape": "M{{level}}",

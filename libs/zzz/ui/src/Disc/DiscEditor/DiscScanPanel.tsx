@@ -46,12 +46,7 @@ function CaptureCountdownAlert({ deadlineAt }: { deadlineAt: number }) {
 function CapturePausedAlert() {
   const { t } = useTranslation('disc')
   return (
-    <GearAlert tone="warning">
-      <p>{t('editor.captureActiveHint')}</p>
-      <p className="mt-1 font-medium text-heading">
-        {t('editor.capturePausedInvalid')}
-      </p>
-    </GearAlert>
+    <GearAlert tone="warning">{t('editor.capturePausedInvalid')}</GearAlert>
   )
 }
 

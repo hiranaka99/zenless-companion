@@ -37,6 +37,17 @@ export function StatRows({ stats }: { stats: readonly FormulaStat[] }) {
   ))
 }
 
+/** What one stat is made of, for where the stat itself is already shown. */
+export function StatSourceList({ stat }: { stat: FormulaStat }) {
+  return (
+    <ul className="mt-1">
+      <TracedStat tag={stat.tag}>
+        {(trace) => <StatSources trace={trace} format={stat.format} />}
+      </TracedStat>
+    </ul>
+  )
+}
+
 /**
  * A row that opens into a list. Its children are list items, and only render
  * while it is open. They can hold further rows.

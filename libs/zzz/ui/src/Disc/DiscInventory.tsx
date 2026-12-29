@@ -20,6 +20,7 @@ import {
   discFilter,
   initialDiscFilterOption,
 } from '@zenless-companion/zzz/util'
+import { cn } from 'cn'
 import {
   memo,
   type ReactNode,
@@ -204,7 +205,6 @@ export const DiscInventory = memo(function DiscInventory({
   const filterInput = {
     allDiscs,
     filteredIds: discIds,
-    slotKeys: deferredFilterOption.slotKeys,
   }
   const control = { filterOption, filterOptionDispatch }
 
@@ -216,8 +216,8 @@ export const DiscInventory = memo(function DiscInventory({
     },
     [filterOptionDispatch]
   )
-  const chips = useActiveDiscFilterChips(filterOption, removeFilter)
-  const { discSetKeys, mainStatKeys } = filterOption
+  const chips = useActiveDiscFilterChips(filterOption, removeFilter, phone)
+  const { discSetKeys } = filterOption
   const count = (
     <CommandBarCount
       count={discIds.length}
@@ -243,7 +243,10 @@ export const DiscInventory = memo(function DiscInventory({
       <CommandBar
         chips={
           <>
-            <ActiveFilterChips chips={chips} onClearAll={clearAll} />
+            <ActiveFilterChips
+              chips={chips}
+              onClearAll={discIds.length ? clearAll : undefined}
+            />
             {selectionBar}
           </>
         }
@@ -271,10 +274,7 @@ export const DiscInventory = memo(function DiscInventory({
               </span>
               <DiscSlotFilter {...control} />
             </div>
-            <FilterPopover
-              label={t('filterSet')}
-              activeCount={discSetKeys.length}
-            >
+            <FilterPopover label={t('filterSet')}>
               <FilterTotals {...filterInput}>
                 {({ setTotal }) => (
                   <DiscSetFilter
@@ -287,11 +287,7 @@ export const DiscInventory = memo(function DiscInventory({
                 )}
               </FilterTotals>
             </FilterPopover>
-            <FilterPopover
-              label={t('mainStat')}
-              activeCount={mainStatKeys.length}
-              className="p-4"
-            >
+            <FilterPopover label={t('mainStat')} className="p-4">
               <FilterTotals {...filterInput}>
                 {(totals) => (
                   <DiscMainStatFilter {...control} totals={totals} />
@@ -301,9 +297,6 @@ export const DiscInventory = memo(function DiscInventory({
           </>
         )}
         <FilterDrawerButton
-          activeCount={
-            chips.filter(({ key }) => phone || key.startsWith('more:')).length
-          }
           title={t('discFilter')}
           count={count}
           onReset={onReset}
@@ -317,9 +310,17 @@ export const DiscInventory = memo(function DiscInventory({
             />
           </Suspense>
         </FilterDrawerButton>
-        <div className="flex items-center gap-2 max-md:w-full md:ml-auto">
-          <div className="mr-auto md:mr-1">{count}</div>
-          <DiscSortButton />
+        <div className="flex items-center justify-end gap-2 max-md:w-full md:ml-auto">
+          <div
+            className={cn(
+              'mr-auto md:mr-1',
+              // The tab above has the total.
+              discIds.length === totalDiscsNum && 'sr-only'
+            )}
+          >
+            {count}
+          </div>
+          <DiscSortButton table={view === 'table'} />
           <GearViewToggle />
         </div>
       </CommandBar>
@@ -406,13 +407,11 @@ export const DiscInventory = memo(function DiscInventory({
   )
 })
 
-/**
- * One removable chip per active disc filter. Keys of filters that only the
- * drawer can change start with `more:`, so the drawer button can count them.
- */
+/** One removable chip per active disc filter. */
 function useActiveDiscFilterChips(
   filterOption: DiscFilterOption,
-  dispatch: (option: Partial<DiscFilterOption>) => void
+  dispatch: (option: Partial<DiscFilterOption>) => void,
+  phone: boolean
 ): ActiveFilterChip[] {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   return useMemo(() => {
@@ -432,7 +431,8 @@ function useActiveDiscFilterChips(
       locations,
     } = filterOption
     const chips: ActiveFilterChip[] = []
-    if (slotKeys.length !== init.slotKeys.length)
+    // On wide screens the slot buttons are in the bar.
+    if (phone && slotKeys.length !== init.slotKeys.length)
       chips.push({
         key: 'slots',
         label:
@@ -459,7 +459,7 @@ function useActiveDiscFilterChips(
     )
     substats.forEach((key) =>
       chips.push({
-        key: `more:sub:${key}`,
+        key: `sub:${key}`,
         label: t('chips.sub', { value: discStatName(key) }),
         onDelete: () =>
           dispatch({ substats: substats.filter((k) => k !== key) }),
@@ -467,26 +467,26 @@ function useActiveDiscFilterChips(
     )
     if (rarity.length !== allDiscRarityKeys.length)
       chips.push({
-        key: 'more:rarity',
+        key: 'rarity',
         label: t('chips.rarity', { value: rarity.join(', ') }),
         onDelete: () => dispatch({ rarity: init.rarity }),
       })
     if (levelLow !== init.levelLow || levelHigh !== init.levelHigh)
       chips.push({
-        key: 'more:level',
+        key: 'level',
         label: t('chips.level', { low: levelLow, high: levelHigh }),
         onDelete: () =>
           dispatch({ levelLow: init.levelLow, levelHigh: init.levelHigh }),
       })
     if (lines.length !== init.lines.length)
       chips.push({
-        key: 'more:lines',
+        key: 'lines',
         label: t('chips.substatCount', { value: lines.join(', ') }),
         onDelete: () => dispatch({ lines: init.lines }),
       })
     if (locked.length === 1)
       chips.push({
-        key: 'more:locked',
+        key: 'locked',
         label: t(
           locked[0] === 'locked' ? 'chips.lockedOnly' : 'chips.unlockedOnly'
         ),
@@ -504,12 +504,12 @@ function useActiveDiscFilterChips(
             })
           : t(showInventory ? 'inventory.unequipped' : 'inventory.neither')
       chips.push({
-        key: 'more:owners',
+        key: 'owners',
         label,
         onDelete: () =>
           dispatch({ showEquipped: true, showInventory: true, locations: [] }),
       })
     }
     return chips
-  }, [filterOption, dispatch, t])
+  }, [filterOption, dispatch, t, phone])
 }

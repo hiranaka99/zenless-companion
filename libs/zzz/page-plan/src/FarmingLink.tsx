@@ -8,10 +8,12 @@ export function FarmingLink({
   agent,
   disc,
   stage,
+  children,
 }: {
   agent: CharacterKey
   disc: IDisc
   stage?: DiscStage['id']
+  children?: string
 }) {
   const { t } = useTranslation(['page_plan', 'charNames_gen'])
   // Keep the example separate from the guide filters. Other slots, sets and
@@ -22,7 +24,7 @@ export function FarmingLink({
     example: [disc.setKey, disc.slotKey, disc.mainStatKey].join('.'),
   })
   if (stage) params.set('stage', stage)
-  else params.set('goal', agent)
+  else params.set('agent', agent)
   const name = t(`charNames_gen:${agent}`)
   return (
     <Link
@@ -37,7 +39,7 @@ export function FarmingLink({
           : t('discHunts.forAgent', { name })
       }
     >
-      {t('discHunts.open')}
+      {children ?? t('discHunts.open')}
     </Link>
   )
 }

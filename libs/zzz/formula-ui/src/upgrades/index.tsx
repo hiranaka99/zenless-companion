@@ -31,8 +31,8 @@ export {
   tryChanges,
 } from './trialChanges'
 export { TargetMetric, UpgradeBasis } from './UpgradeBasis'
-export { UpgradeResults } from './UpgradeResults'
-export { chanceText, UpgradeRow } from './UpgradeRow'
+export { UpgradeList, UpgradeResults, UpgradeStatus } from './UpgradeResults'
+export { chanceText, UpgradeHeading, UpgradeRow } from './UpgradeRow'
 export { useAgentChecks } from './useAgentChecks'
 export { useAgentSetup } from './useAgentSetup'
 export { type AgentTargetState, useAgentTargets } from './useAgentTargets'

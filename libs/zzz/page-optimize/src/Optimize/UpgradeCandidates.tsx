@@ -5,21 +5,17 @@ import {
   OptConfigContext,
   useCharacterContext,
   useDiscs,
-  useTeam,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  SetupOwnerTag,
   targetFrames,
   targetUnit,
-  useEquippedOptTargetValue,
   useResolvedOptTarget,
-  useSetupOwner,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
 import {
   hasGear,
-  UpgradeBasis,
+  UpgradeHeading,
   UpgradeResults,
   UpgradeRow,
   useUnchanged,
@@ -35,9 +31,7 @@ import {
 import { type RefObject, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { OptTargetHandle } from '../OptTargetRow'
-import { useTargetAgent } from '../targetChoice'
 import { ExpandablePanel, MissingInput, MissingTarget } from './ExpandablePanel'
-import { useBangbooEffect } from './useBangbooEffect'
 import { useSearchedGear } from './useSearchedGear'
 
 type Props = {
@@ -63,11 +57,7 @@ function Candidates({ targetRef, openSetup }: Props) {
     () => targetFrames(resolved, undefined, key),
     [resolved, key]
   )
-  const agent = useTargetAgent()
-  const team = useTeam(useSetupOwner())
   const calc = useZzzCalcContext()
-  const bangboo = useBangbooEffect()
-  const current = useEquippedOptTargetValue()
   const equipped = useDiscs(equippedDiscs)
   const wengine = useWengine(equippedWengine)
   const discs = useUpgradeDiscs()
@@ -109,20 +99,7 @@ function Candidates({ targetRef, openSetup }: Props) {
       </div>
     )
   return (
-    <>
-      {team && (
-        <SetupOwnerTag>
-          <UpgradeBasis
-            agent={agent}
-            target={resolved}
-            current={current}
-            team={team}
-            bangboo={bangboo}
-          />
-        </SetupOwnerTag>
-      )}
-      <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
-    </>
+    <Results setup={setup} discs={build.discs} unit={targetUnit(resolved)} />
   )
 }
 
@@ -176,6 +153,7 @@ function Results({ setup, discs, unit }: Work & { unit: Unit }) {
       }
       progress={done || failed ? undefined : checked / discs.length}
       items={upgrades}
+      heading={<UpgradeHeading upgrades={upgrades} />}
     >
       {(upgrade) => (
         <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} unit={unit} />

@@ -13,7 +13,7 @@ import {
   etherCharge,
 } from '@zenless-companion/zzz/page-plan/batteries'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { lazy, type ReactNode, Suspense } from 'react'
+import { lazy, type ReactNode, Suspense, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import {
@@ -57,8 +57,9 @@ export function Facts({
   )
   const pulls = pullFact(account, now)
   const battery = batteryFact(account, now)
-  const owned = etherBatteries(account)
-  const reserve = owned !== undefined && (
+  const owned = etherBatteries(account) ?? 0
+  const [hasBatteryInput, setHasBatteryInput] = useState(false)
+  const reserve = owned > 0 && !hasBatteryInput && (
     <p className="text-[1.0625rem]">
       {t('facts.etherBatteries', {
         count: owned,
@@ -80,7 +81,13 @@ export function Facts({
     >
       {(hasPlans || goals.length > 0) && (
         <Suspense fallback={<Skeleton className="h-56 max-w-md" />}>
-          <Farm account={account} now={now} goals={goals} hasPlans={hasPlans}>
+          <Farm
+            account={account}
+            now={now}
+            goals={goals}
+            hasPlans={hasPlans}
+            onBatteryInput={setHasBatteryInput}
+          >
             {goals.length > 0 && (
               <Suspense fallback={<Skeleton className="h-32 max-w-md" />}>
                 <OptimizationGoals goals={goals} account />
@@ -99,7 +106,7 @@ export function Facts({
       ) : (
         reserve
       )}
-      {isOld && (pulls || battery || owned !== undefined) && (
+      {isOld && (pulls || battery || owned > 0) && (
         <p className="text-muted-foreground text-sm">
           {t('facts.age', {
             time: formatDuration(durationBetween(updatedAt, now)),
@@ -119,12 +126,12 @@ export function Fact({
   children,
 }: {
   line: ReactNode
-  children: ReactNode
+  children?: ReactNode
 }) {
   return (
     <div>
       <h2 className={factHeading}>{line}</h2>
-      <p className="mt-2 text-[1.0625rem]">{children}</p>
+      {children && <p className="mt-2 text-[1.0625rem]">{children}</p>}
     </div>
   )
 }
@@ -173,7 +180,9 @@ function GearDetail({ fact }: { fact: GearFact }) {
   const needsGear = kind === 'needGear'
   return (
     <>
-      {t(needsGear ? 'facts.names' : 'facts.equippedBy', { names })}{' '}
+      {/* The link already names a single Agent that needs gear. */}
+      {!(needsGear && agents.length === 1) &&
+        `${t(needsGear ? 'facts.names' : 'facts.equippedBy', { names })} `}
       <Link
         to={needsGear ? optimizeAddress(first) : `/characters/${first}`}
         className={textLink}
@@ -237,11 +246,10 @@ function Battery({ fact, now }: { fact: BatteryFact; now: number }) {
         <Trans t={t} i18nKey="facts.batteryFull" components={{ b: strong }} />
       }
     >
-      {fact.kind === 'full'
-        ? t('facts.batterySince', {
-            time: formatTime(fact.fullAt, now, i18n.language),
-          })
-        : t('facts.batteryRead', { charge: fact.charge, cap: batteryCap })}
+      {fact.kind === 'full' &&
+        t('facts.batterySince', {
+          time: formatTime(fact.fullAt, now, i18n.language),
+        })}
     </Fact>
   )
 }

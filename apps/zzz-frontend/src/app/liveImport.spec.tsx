@@ -588,6 +588,9 @@ it('reviews the verified account, active slot and changes before linking, with a
   expect(
     slotRow(4).getByText(/^2 Agents, 4 Drive Discs, 4 W-Engines/)
   ).toBeTruthy()
+  // The slot names the account now.
+  expect(screen.queryByText(/Verified account/)).toBeNull()
+  expect(slotRow(4).getByText('Linked to America:10000001')).toBeTruthy()
 })
 
 it.each([
@@ -909,6 +912,9 @@ it('distinguishes lookalikes by gear details, local ID and flags and requires on
     /Woodpecker Electro.*slot 1.*Lv. 15.*Nekomata.*disc:100/i
   )
   expect(first.getByText(/Marked as trash/i).textContent).toContain(trash)
+  // The heading names what all candidates share.
+  expect(first.queryByText(/Woodpecker Electro|slot 1/i)).toBeNull()
+  expect(first.getAllByText(/^Lv\. 15 · /)).toHaveLength(2)
   const pick = first.getByRole('radio', { name: /Locked/ })
   expect(first.getByText(/Locked/).textContent).toContain(locked)
   fireEvent.click(pick)
@@ -1320,11 +1326,14 @@ it('withdraws a pending manual import when another tab enables the linked slot a
   fireEvent.click(screen.getByRole('switch', { name: 'Live Import' }))
   const before = activeDatabase().exportZOOD()
   fireEvent.click(screen.getAllByText('Upload')[0])
-  fireEvent.change(await screen.findByRole('textbox'), {
-    target: {
-      value: JSON.stringify({ ...before, discs: before.discs?.slice(1) }),
-    },
-  })
+  fireEvent.change(
+    await screen.findByRole('textbox', { name: 'Or paste its text' }),
+    {
+      target: {
+        value: JSON.stringify({ ...before, discs: before.discs?.slice(1) }),
+      },
+    }
+  )
   const confirm = screen.getByText('Update database')
   await waitFor(() => expect(confirm.closest('button')?.disabled).toBe(false))
   // Storage is shared before the browser delivers the storage event.

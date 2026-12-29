@@ -70,6 +70,7 @@ export function GearFace({
   art,
   level,
   levelLabel,
+  hideLevel = false,
   name,
   meta,
   mainStatKey,
@@ -80,6 +81,8 @@ export function GearFace({
   level: ReactNode
   /** Names the level where only its number shows. */
   levelLabel?: string
+  /** Leaves the level to screen readers, for gear at its maximum. */
+  hideLevel?: boolean
   name: ReactNode
   meta: ReactNode
   mainStatKey: StatKey
@@ -92,7 +95,13 @@ export function GearFace({
       <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
         <div className="row-span-2 @max-[16rem]:row-span-1">
           <GearArt {...art}>
-            <span className="absolute bottom-0 left-0 rounded-sm bg-strip px-1.5 font-semibold text-[0.8125rem] text-heading tabular-nums leading-5">
+            <span
+              className={
+                hideLevel
+                  ? 'sr-only'
+                  : 'absolute bottom-0 left-0 rounded-sm bg-strip px-1.5 font-semibold text-[0.8125rem] text-heading tabular-nums leading-5'
+              }
+            >
               {levelLabel && <span className="sr-only">{levelLabel} </span>}
               {level}
             </span>

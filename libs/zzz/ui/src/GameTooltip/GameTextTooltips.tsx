@@ -1,7 +1,4 @@
-import {
-  commonDefIcon,
-  mindscapeDefIcon,
-} from '@zenless-companion/zzz/assets/common'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +48,6 @@ function MindscapeTooltipContent({
   return (
     <>
       <GameTooltipHeader
-        icon={mindscapeDefIcon(mindscape)}
         title={<Translate ns={ns} key18={`mindscapes.${mindscape}.name`} />}
         meta={t('mindscape', { level: mindscape })}
       />

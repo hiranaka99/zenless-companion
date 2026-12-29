@@ -104,6 +104,10 @@ export function Agents({
     }
   }, [isRoster])
 
+  const isNew = useCallback(
+    (key: CharacterKey) => !database.chars.get(key),
+    [database]
+  )
   const openAgent = useCallback(
     (key: CharacterKey | null) => {
       if (key === null) return
@@ -135,7 +139,7 @@ export function Agents({
               }
             : openAgent
         }
-        newFirst={picker === 'add'}
+        characterFilter={picker === 'add' ? isNew : undefined}
       />
       {characterKey ? (
         <Suspense fallback={<Skeleton className="h-96 w-full" />}>

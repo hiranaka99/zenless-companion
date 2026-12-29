@@ -237,7 +237,7 @@ const AgentChoice = memo(function AgentChoice({
             )
           })}
         </ul>
-        <p aria-live="polite" className="text-muted-foreground text-sm">
+        <p aria-live="polite" className="sr-only">
           {t('editor.chosen', {
             count: agents.length,
             max: maxNamedSquadAgents,

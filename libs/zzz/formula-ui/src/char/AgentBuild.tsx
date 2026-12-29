@@ -42,22 +42,7 @@ export function AgentBuild({
             </SectionHeading>
             <EquippedGrid />
           </section>
-          <section>
-            <SectionHeading className="mb-3">
-              {t('characterEditor.skills')}
-            </SectionHeading>
-            {/* biome-ignore lint/a11y/useSemanticElements: already in a fieldset */}
-            <div
-              role="group"
-              aria-label={t('characterEditor.skills')}
-              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-            >
-              {allSkillKeys.map((key) => (
-                <SkillDropdown key={key} skillKey={key} />
-              ))}
-              <SkillDropdown skillKey="core" />
-            </div>
-          </section>
+          <AgentSkills />
         </fieldset>
         <section className="max-w-3xl [&_svg]:inline-block">
           <SectionHeading className="mb-3">
@@ -69,5 +54,28 @@ export function AgentBuild({
         </section>
       </div>
     </CharacterContext.Provider>
+  )
+}
+
+/** Needs a `CharacterContext`, and a fieldset that locks it. */
+export function AgentSkills() {
+  const { t } = useTranslation('page_characters')
+  return (
+    <section>
+      <SectionHeading className="mb-3">
+        {t('characterEditor.skills')}
+      </SectionHeading>
+      {/* biome-ignore lint/a11y/useSemanticElements: already in a fieldset */}
+      <div
+        role="group"
+        aria-label={t('characterEditor.skills')}
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+      >
+        {allSkillKeys.map((key) => (
+          <SkillDropdown key={key} skillKey={key} />
+        ))}
+        <SkillDropdown skillKey="core" />
+      </div>
+    </section>
   )
 }

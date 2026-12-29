@@ -5,17 +5,16 @@
     "open": "Open Farming",
     "atStage": "Open Farming at {{stage}} for {{name}}",
     "forAgent": "Open Farming for {{name}}",
-    "order": "Routine Cleanup · ZZZ {{version}}",
-    "benefit_one": "Priority {{priority}} · {{count}} goal",
-    "benefit_other": "Priority {{priority}} · {{count}} goals",
-    "profile": "{{agent}} · {{set}} · Slot {{slot}} · {{stat}}"
+    "order": "Routine Cleanup · ZZZ {{version}}"
   },
   "nextAction": {
     "reserved": "Already suggested for {{agent}} · {{piece}}. No separate option found.",
     "plannedChange": "vs. plan",
     "first": "Upgrade first to reach {{value}} with owned gear.",
-    "shared": "Review shared gear for {{agent}}",
-    "together": "Ready to equip together · {{agent}}",
+    "shared": "Review shared gear",
+    "sharedFor": "Review shared gear for {{agent}}",
+    "together": "Ready to equip together",
+    "togetherFor": "Ready to equip together · {{agent}}",
     "conflict": "Another goal needs this gear. Check the combinations tested in Plan.",
     "farm": "Farm discs · {{set}} · Slot {{slot}} · {{stat}}",
     "example": "Example build · {{value}}. Drops aren’t guaranteed.",
@@ -95,22 +94,23 @@
     "missing": "Add {{agent}} to your roster to see the equipped value.",
     "unavailable": "Part of this target is unavailable. Restore its gear or choose another target.",
     "fight": "Fight & filters",
-    "enemy": "Enemy DEF {{def}} · Stun DMG Multiplier {{stun}}%",
+    "enemy": "Enemy DEF {{def}}",
+    "enemyStun": "Stun DMG Multiplier {{stun}}%",
+    "sets4": "4p {{sets}}",
+    "sets2": "2p {{sets}}",
+    "setsBoth": "4p and 2p {{sets}}",
+    "setsAlso": "2p also {{sets}}",
     "rules": "Disc levels {{low}}–{{high}}",
     "engine": "W-Engine levels {{low}}–{{high}}",
     "currentEngine": "Keep equipped W-Engine",
     "borrow": "Allow equipped discs",
     "own": "Exclude other Agents’ discs",
-    "viewPlan": "View plan",
     "fightSetup": "Fight",
     "filters": "Gear filters",
     "fixedLevel": "Disc level {{level}}"
   },
   "gearComparison": {
     "title": "Gear across goals",
-    "scope": "Build priority · {{lists}}",
-    "list_one": "{{agent}} ({{count}} build)",
-    "list_other": "{{agent}} ({{count}} builds)",
     "shared": "{{piece}} ({{detail}}) is in the individual picks for {{agents}}.",
     "disc": "{{set}} · slot {{slot}}",
     "build": "Combined build for {{agent}}",
@@ -123,8 +123,7 @@
     "limits": "A gear change breaks a stat limit for {{agent}}.",
     "review": "Review pieces",
     "partial": "No compatible combination found before the comparison limit. Some combinations remain untested.",
-    "none": "No compatible combination among these builds. Try widening the Search rules or showing more builds.",
-    "discDetails": "{{set}} · slot {{slot}} · {{stat}} · Lv. {{level}}"
+    "none": "No compatible combination among these builds. Try widening the Search rules or showing more builds."
   },
   "goalActions": {
     "archive": "Archive goal",
@@ -148,10 +147,8 @@
   "goalHistory": {
     "title": "Equipped history",
     "damage": "{{value}} DMG",
-    "minimum": "Goal {{value}}",
     "met": "Met minimum",
-    "below": "Below minimum",
-    "thresholdChanged": "Minimum changed",
+    "thresholdChanged": "Minimum {{from}} → {{to}}",
     "targetChanged": "Target changed",
     "setupChanged": "Fight changed",
     "versionChanged": "Formula version changed",
@@ -215,17 +212,12 @@
     "none": "No new disc tested beat your current options.",
     "partial": "Search incomplete. Retry to check all examples.",
     "success": "New disc example",
-    "alternative": "Roll cap · {{peak}} per substat · Lowest across slots · {{lowest}}",
-    "useful": "One more roll helped the equipped build · {{stats}}",
-    "baseline": "Without a new disc · {{value}}",
     "label": "Example disc for slot {{slot}}",
     "rolls": "{{stat}} × {{rolls}}",
-    "meets": "{{value}} · Meets the minimum",
     "keep": "Keep equipped",
     "build": "Gear and swaps",
     "more": "Other slots",
     "rollLabel": "Total rolls",
-    "cap": "Lowest roll cap · {{peak}} per substat",
     "unreachable": "No new disc tested can reach this goal."
   },
   "discBuilds": {
@@ -271,16 +263,14 @@
     "unknown": "Inventory unknown",
     "ready": "Ready now",
     "needsLevel": "Raise the Agent’s level first",
-    "missing": "Missing {{items}}",
     "estimate": "Estimated farming cost · {{amount}} Battery Charge",
     "untracked": "Weekly claims untracked. Check Account before farming.",
     "claims": "{{available}} of {{fights}} claims available this week",
     "weekly": "Weekly Notorious Hunt · {{fights}}",
     "engine": "Planned W-Engine · {{engine}}",
-    "keep": "Keep {{engine}} equipped",
     "borrow": "Borrow {{engine}} from {{owner}}",
     "equip": "Equip {{engine}} from inventory",
-    "copy": "Lv. {{level}} · Phase {{phase}} · {{id}}",
+    "copy": "Phase {{phase}} · {{id}}",
     "replaces": "Replaces {{engine}}",
     "noCopy": "No copy of {{engine}} is available for this plan.",
     "protected": "{{owner}}’s gear is protected.",
@@ -297,7 +287,7 @@
   "suggestions": {
     "title": "Agents to finish",
     "level": "Lv. {{level}}",
-    "skill": "Lv. {{level}}, lowest skill {{skill}}",
+    "skill": "Lowest skill {{skill}}",
     "plan": "Plan",
     "planAgent": "Plan {{agent}}",
     "planAll": "Plan all {{count}}"
@@ -392,6 +382,7 @@
     "swap": "Suggested",
     "example": "Example",
     "disc": "Drive Disc",
-    "stats": "{{rank}}-Rank · Lv. {{level}}/{{max}} · {{stat}}"
+    "rank": "{{rank}}-Rank",
+    "unfinished": "Lv. {{level}}/{{max}}"
   }
 }

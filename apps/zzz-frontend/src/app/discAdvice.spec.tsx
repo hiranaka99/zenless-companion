@@ -30,18 +30,18 @@ const drop: IDisc = {
   trash: false,
 }
 
-it('matches arriving copies across watches, keeps focus and follows priority in both views', async () => {
+it('matches arriving copies across watches, keeps focus and follows the priority set in Farming', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'advice.future', 'For a future build')
   renderPage(db, {
-    route: '/discs?view=farming',
+    route: '/discs?view=review',
     element: <PageDiscs />,
     translations,
     width: 320,
   })
-  await screen.findByRole('region', { name: 'Billy' })
+  await screen.findByText(/No discs to review/)
   let first = ''
   act(() => {
     first = db.discs.new(drop)
@@ -68,35 +68,32 @@ it('matches arriving copies across watches, keeps focus and follows priority in 
     db.discs.new(drop)
   })
   expect(document.activeElement).toBe(keep)
-  fireEvent.click(screen.getByRole('button', { name: 'Move Ellen up' }))
-  const checkPriority = () => {
-    const copies = screen.getAllByRole('article')
-    expect(copies).toHaveLength(2)
-    for (const copy of copies)
-      expect(copy.textContent).toMatch(
-        /For a future build.*Ellen.*Also fits Billy/
-      )
-    expect(
-      screen.getAllByRole('button', { name: 'Keep', pressed: true })
-    ).toHaveLength(1)
-  }
-  checkPriority()
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
-  checkPriority()
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Move Ellen up' }))
+  expect(screen.queryByRole('article')).toBeNull()
+  fireEvent.click(screen.getByRole('link', { name: 'Review · 2' }))
+  const copies = screen.getAllByRole('article')
+  expect(copies).toHaveLength(2)
+  for (const copy of copies)
+    expect(copy.textContent).toMatch(
+      /For a future build.*Ellen.*Also fits Billy/
+    )
+  expect(
+    screen.getAllByRole('button', { name: 'Keep', pressed: true })
+  ).toHaveLength(1)
   act(() => {
     db.discs.set(first, {
       level: 3,
       substats: [...drop.substats, { key: 'pen', upgrades: 1 }],
     })
   })
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
   expect(screen.getAllByRole('article')).toHaveLength(2)
   expect(screen.getAllByRole('article')[0].textContent).toMatch(
     /Level 3.*For a future build.*Ellen.*Upgraded/
   )
 })
 
-it('uses supported Trial changes across all watches even when the guide is filtered', async () => {
+it('uses supported Trial changes across all watches', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   db.chars.getOrCreate('Ellen')
@@ -107,10 +104,10 @@ it('uses supported Trial changes across all watches even when the guide is filte
   target('atk')
   addDisc(db, '2', { location: 'Ellen' })
   renderPage(db, {
-    route: '/discs?view=farming&agent=Billy',
+    route: '/discs?view=review',
     element: <PageDiscs />,
   })
-  await screen.findByRole('region', { name: 'Billy' })
+  await screen.findByText(/No discs to review/)
   act(() => {
     db.discs.new(drop)
   })

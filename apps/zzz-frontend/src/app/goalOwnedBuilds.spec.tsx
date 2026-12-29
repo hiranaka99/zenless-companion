@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import {
   hitGoalSetup,
   initialWengine,
@@ -67,7 +74,7 @@ const pages = (
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }))
 
-it('shows the gap only once when the best owned build is already equipped', async () => {
+it('shows no second gap when the best owned build is already equipped', async () => {
   const app = await testApp()
   const { database, disc } = await setup()
   database.discs.set(disc, { location: 'Anby' })
@@ -79,12 +86,11 @@ it('shows the gap only once when the best owned build is already equipped', asyn
   await click('Optimization goal for Anby')
   await click('Search owned gear')
   expect(await screen.findByText('Best owned build equipped')).toBeTruthy()
-  expect(screen.getByText(/DMG to go/)).toBeTruthy()
   expect(screen.queryByText(/short of the goal/)).toBeNull()
   expect(screen.getByText('View all pieces')).toBeTruthy()
 })
 
-it('shows one equipped gap and a direct Plan link on Account', async () => {
+it('shows the equipped value once and a direct Plan link on Account', async () => {
   const app = await testApp()
   const { database, disc } = await setup()
   database.discs.set(disc, { location: 'Anby' })
@@ -97,7 +103,7 @@ it('shows one equipped gap and a direct Plan link on Account', async () => {
     await screen.findByRole('region', { name: 'Optimization goal for Anby' })
   )
   expect(await goal.findByText('Best owned build equipped')).toBeTruthy()
-  expect(goal.getByText(/DMG to go/)).toBeTruthy()
+  expect(goal.getByText(/^Equipped .* DMG$/)).toBeTruthy()
   expect(goal.queryByText(/short of the goal/)).toBeNull()
   expect(goal.queryByText(/Best owned .* DMG/)).toBeNull()
   expect(
@@ -164,7 +170,7 @@ it('only advances equipped progress after reviewing and confirming the owned swa
   expect(database.discs.get(disc)?.location).toBe('Anby')
   expect(database.discs.get(old)?.location).toBe('Billy')
   await click('Undo goal build on Anby')
-  expect(await screen.findByText(/DMG to go/)).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('Reached')).toBeNull())
   expect(database.discs.get(disc)?.location).toBe('Billy')
   // Confirming also keeps a Before copy. The linked Optimize list stays intact.
   const config = database.optConfigs.get(

@@ -37,6 +37,7 @@ export function SearchAssumptions({
   wengineConditionals,
   setConditionals,
   openSetup,
+  openSetConditionals,
   openHits,
 }: {
   critMode: critModeKey
@@ -47,6 +48,7 @@ export function SearchAssumptions({
   /** Whether the eligible discs can complete a 4p set with some. */
   setConditionals: boolean
   openSetup: (section: string) => void
+  openSetConditionals: () => void
   /** Opens the list of several hits, where each one has its Stunned state. */
   openHits: () => void
 }) {
@@ -100,10 +102,7 @@ export function SearchAssumptions({
         </Part>
       )}
       {(setConditionals || counts.disc > 0) && (
-        <Part
-          warn={!counts.disc}
-          onClick={() => openSetting('setConditionals')}
-        >
+        <Part warn={!counts.disc} onClick={openSetConditionals}>
           {t('assumptions.disc', { count: counts.disc })}
         </Part>
       )}

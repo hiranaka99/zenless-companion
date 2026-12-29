@@ -7,7 +7,7 @@ import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import { LockIcon, LockOpenIcon } from 'lucide-react'
-import { type JSX, Suspense, useId, useState } from 'react'
+import { Suspense, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../Character/LocationAutocomplete'
 import { ChoiceButton } from '../Components/ChoiceButton'
@@ -28,7 +28,6 @@ import { wengineLevelLabel } from './wengineLevelLabel'
 type LiveEditorProps = {
   wengineId: string
   onClose: () => void
-  extraButtons?: JSX.Element
 }
 type DraftEditorProps = {
   initial: ICachedWengine
@@ -99,7 +98,6 @@ function WengineEditorBody({
   onMove = (location) => wengineDispatch({ location }),
   onSave,
   onClose,
-  extraButtons,
   levelDraft,
 }: Omit<LiveEditorProps, 'wengineId'> & {
   wengine: ICachedWengine
@@ -231,16 +229,13 @@ function WengineEditorBody({
               </div>
             ))}
           </dl>
-          <div className="mt-1 flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setShowModal(true)}
-              className="pointer-coarse:h-11"
-            >
-              {t('editor.change')}
-            </Button>
-            {extraButtons}
-          </div>
+          <Button
+            variant="outline"
+            onClick={() => setShowModal(true)}
+            className="mt-1 pointer-coarse:h-11"
+          >
+            {t('editor.change')}
+          </Button>
         </div>
         <div className="col-span-2 flex flex-col gap-5">
           <div className="flex flex-wrap items-start gap-3">

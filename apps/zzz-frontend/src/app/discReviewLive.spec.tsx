@@ -93,7 +93,7 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   }
   delta(2, { upsert: [first] })
   const row = screen.getByRole('article')
-  expect(row.textContent).toContain('Lock unknown')
+  expect(row.textContent).toMatch(/Lock unknown.*Discard status unknown/)
   const level = within(row).getByRole('button', { name: 'Try leveling' })
   act(() => level.focus())
   delta(3, { upsert: [{ ...first, lock: false }] })
@@ -147,7 +147,7 @@ it('follows individual game marks and upgrades in Review through a disconnect an
     ],
   })
   expect(row.textContent).toContain('Unlocked')
-  expect(other.textContent).not.toContain('Marked for discard')
+  expect(other.textContent).not.toMatch(/discard/i)
   expect(level.getAttribute('aria-pressed')).toBe('true')
   delta(8, { remove: [first.id] })
   expect(screen.getAllByRole('article')).toEqual([other])

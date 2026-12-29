@@ -9,7 +9,6 @@ import {
   durationBetween,
   gearFact,
   huntsDone,
-  isReady,
   likelyServer,
   nextWeeklyReset,
   orderRoster,
@@ -75,12 +74,6 @@ describe('gear', () => {
   })
   it('says nothing without Agents', () => {
     expect(gearFact([], [])).toBeUndefined()
-  })
-  it('only calls an Agent ready at Lv. 60 with everything', () => {
-    expect(isReady(agent('Anby'))).toBe(true)
-    expect(isReady(agent('Anby', { level: 59 }))).toBe(false)
-    expect(isReady(agent('Anby', { discs: 5 }))).toBe(false)
-    expect(isReady(agent('Anby', { wengine: false }))).toBe(false)
   })
   it('orders the last used Agent, the ones that need gear, and the others', () => {
     const roster = [

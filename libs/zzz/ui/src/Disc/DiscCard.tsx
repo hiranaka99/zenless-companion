@@ -10,9 +10,13 @@ export const DiscCardObj = memo(function DiscCardObj({
   onClick,
   onEdit,
   extraButtons,
+  hideOwner = false,
+  hideSlot = false,
 }: {
   onEdit?: () => void
   extraButtons?: JSX.Element
+  hideOwner?: boolean
+  hideSlot?: boolean
 } & (
   | { disc: IDisc; onClick?: undefined }
   | { disc: ICachedDisc; onClick: (id: string) => void }
@@ -21,7 +25,7 @@ export const DiscCardObj = memo(function DiscCardObj({
   const { t } = useTranslation('disc')
   return (
     <GearCard
-      location={disc.location}
+      location={hideOwner ? '' : disc.location}
       onClick={onClick && (() => onClick((disc as ICachedDisc).id))}
       actions={
         (onEdit || extraButtons) && (
@@ -32,7 +36,7 @@ export const DiscCardObj = memo(function DiscCardObj({
         )
       }
     >
-      <DiscFace disc={disc} />
+      <DiscFace disc={disc} hideSlot={hideSlot} />
     </GearCard>
   )
 })

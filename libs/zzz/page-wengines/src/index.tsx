@@ -58,6 +58,7 @@ import {
   WengineEditor,
   WengineSelectionModal,
 } from '@zenless-companion/zzz/ui/wengine-modals'
+import { cn } from 'cn'
 import {
   Suspense,
   useCallback,
@@ -94,7 +95,7 @@ export default function PageWengine() {
       rank: t('disc:rank'),
       specialties: objKeyMap(allSpecialtyKeys, (key) => t(`specialty.${key}`)),
       // Resolve the templates once per locale, outside synchronous scrolling.
-      level: t('card.level', { skipInterpolation: true }),
+      level: t('ui:sortMap.level'),
       phase: t('ui:phase', { skipInterpolation: true }),
       owner: t('card.owner', { skipInterpolation: true }),
       locked: t('card.unlock', { skipInterpolation: true }),
@@ -278,7 +279,7 @@ export default function PageWengine() {
       reset: () => Partial<IDisplayWengine>
     ) {
       chips.push({
-        key: `more:${key}`,
+        key,
         label,
         removeLabel: t('inventory.removeFilter', { label }),
         onDelete: () => {
@@ -323,9 +324,6 @@ export default function PageWengine() {
       )
     return chips
   }, [database, displayWengine, t])
-  const drawerOnlyCount = chips.filter(
-    ({ key }) => phone || key.startsWith('more:')
-  ).length
   const noMatches = totalWengineNum > 0 && wengines.length === 0
   const countProps = {
     count: wengines.length,
@@ -353,6 +351,8 @@ export default function PageWengine() {
     onEdit: editWengine,
     onMove: moveWengine,
   }
+  const sortedByHeading =
+    view === 'table' && ['name', 'level'].includes(displayWengine.sortType)
   const heading = {
     value: displayWengine.sortType,
     ascending: displayWengine.ascending,
@@ -453,13 +453,11 @@ export default function PageWengine() {
           />
         )}
         <FilterDrawerButton
-          activeCount={drawerOnlyCount}
           title={t('wengineFilterTitle')}
           count={<CommandBarCount {...countProps} />}
           onReset={resetFilters}
-          resetLabel={t('disc:resetFilters')}
         >
-          {searchTerm && (
+          {phone && searchTerm && (
             <div className="mb-4 flex items-center gap-2">
               <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                 {t('wengineName')} <strong>{searchTerm}</strong>
@@ -473,7 +471,7 @@ export default function PageWengine() {
               </Button>
             </div>
           )}
-          <WengineFilter allWengines={allWengines} wengines={wengines}>
+          <WengineFilter wengines={wengines}>
             {phone && (
               <FilterField label={t('specialty.label')}>
                 <SpecialtyFilter {...specialtyFilter} showTotals />
@@ -481,8 +479,14 @@ export default function PageWengine() {
             )}
           </WengineFilter>
         </FilterDrawerButton>
-        <div className="flex items-center gap-2 max-md:w-full md:ml-auto">
-          <div className="mr-auto md:mr-1">
+        <div className="flex items-center justify-end gap-2 max-md:w-full md:ml-auto">
+          <div
+            className={cn(
+              'mr-auto md:mr-1',
+              // The tab above has the total.
+              wengines.length === totalWengineNum && 'sr-only'
+            )}
+          >
             <CommandBarCount {...countProps} />
           </div>
           <SortControl
@@ -490,8 +494,10 @@ export default function PageWengine() {
             value={displayWengine.sortType}
             onChange={(sortType) => database.displayWengine.set({ sortType })}
             ascending={displayWengine.ascending}
-            onChangeAsc={(ascending) =>
-              database.displayWengine.set({ ascending })
+            onChangeAsc={
+              sortedByHeading
+                ? undefined
+                : (ascending) => database.displayWengine.set({ ascending })
             }
           />
           <GearViewToggle />

@@ -2,7 +2,6 @@ import {
   allDiscSlotKeys,
   type CharacterKey,
   discMaxLevel,
-  maxLevel,
 } from '@zenless-companion/zzz/consts'
 import type {
   AccountData,
@@ -26,9 +25,6 @@ export function gearOf({ equippedDiscs, equippedWengine }: Gear) {
     complete: hasWengine && discs === allDiscSlotKeys.length,
   }
 }
-
-export const isReady = (agent: RosterAgent) =>
-  agent.level === maxLevel && gearOf(agent).complete
 
 /** The Agent used last, then the ones with gear reminders, then the others. */
 export function orderRoster<Agent extends RosterAgent>(

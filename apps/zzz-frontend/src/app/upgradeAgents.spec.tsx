@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
 import {
@@ -15,13 +22,24 @@ import { heavyStriker } from './enemyPickerTestUtils'
 import { addDisc } from './gearTestUtils'
 import { linkEmptyInventory } from './liveImportTestUtils'
 import {
+  upgradeRows as optimizeRows,
   renderOptimize,
   testApp,
-  upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
 
 const waitOptions = { timeout: 30000 }
+
+/** Every row, after the name of the Agent it is listed for */
+const upgradeRows = () =>
+  screen
+    .getAllByRole('list', { name: 'Discs by average gain' })
+    .flatMap((list) => {
+      const agent = list.closest('section')!.querySelector('h3')!.textContent
+      return within(list)
+        .getAllByRole('listitem')
+        .map((row) => `${agent}, ${row.textContent}`)
+    })
 
 /** Agents with a W-Engine and their own squad, whose search allows any disc. */
 function setup(...agents: CharacterKey[]) {
@@ -83,7 +101,7 @@ beforeAll(async () => {
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('checks the selected discs against every Agent, and ranks all rows together', async () => {
+it('checks the selected discs against every Agent, and starts with the one who gains most', async () => {
   // Their recommended targets are hits that scale with ATK.
   const { database, add } = setup('Miyabi', 'Billy')
   add('2', { level: 15 })
@@ -96,10 +114,18 @@ it('checks the selected discs against every Agent, and ranks all rows together',
   expect(list).toHaveLength(4)
   for (const row of ['Miyabi, Slot 2', 'Miyabi, Slot 4', 'Billy, Slot 2'])
     expect(list.filter((text) => text.includes(row))).toHaveLength(1)
-  const gains = list.map((row) =>
-    Number(row.match(/(?:Gain|Average gain)\+([\d.]+)%/)![1])
-  )
-  expect(gains).toEqual([...gains].sort((a, b) => b - a))
+  const gains = new Map<string, number[]>()
+  for (const row of list) {
+    const agent = row.split(',')[0]
+    const gain = Number(row.match(/(?:Gain|Average gain)\+([\d.]+)%/)![1])
+    gains.set(agent, [...(gains.get(agent) ?? []), gain])
+  }
+  expect(gains.size).toBe(2)
+  const descending = (values: number[]) =>
+    expect(values).toEqual([...values].sort((a, b) => b - a))
+  gains.forEach(descending)
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(2)
+  descending([...gains.values()].map(([best]) => best))
 })
 
 const saved = (database: ZzzDatabase) =>
@@ -152,6 +178,11 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
   await openCheck('4', '5', '6')
   await upgradesChecked(/^3 discs checked for 5 agents\./)
   const here = upgradeRows()
+  // The results of an Agent come in steps, but share one group.
+  const groups = screen
+    .getAllByRole('heading', { level: 3 })
+    .map((heading) => heading.textContent)
+  expect(groups).toEqual([...new Set(groups)])
   expect(saved(database)).toBe(before)
   view.unmount()
 
@@ -166,7 +197,7 @@ it('shows the same numbers as each Agent’s Optimize page, and writes nothing',
     })
     const { textContent } = await upgradesChecked(/^\d+ discs? checked/)
     // Neither page lists a disc that can't beat what the Agent wears.
-    const rows = textContent!.includes('None can beat') ? [] : upgradeRows()
+    const rows = textContent!.includes('None can beat') ? [] : optimizeRows()
     for (const text of rows) {
       if (text.includes('Worn by')) continue
       const slot = text.match(/Slot \d/)![0]
@@ -251,7 +282,7 @@ it('follows the disc filters of each Agent, and the default ones without a searc
   expect(saved(database)).toBe(before)
 })
 
-it('shows the target of each row, looks up the squad and enemy, and opens Optimize', async () => {
+it('shows the target of each Agent once, looks up the squad and enemy, and opens Optimize', async () => {
   const { database, add } = setup('Anby', 'Billy')
   database.teams.setTeammate('Billy', 'Anby', 0)
   database.teams.setBangboo('Billy', 'Snap')
@@ -267,8 +298,8 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   await upgradesChecked(/^1 disc checked for 2 agents/)
   // Target labels can still be loading when the disc checks finish.
   await waitFor(() => {
-    expect(row('Anby, Slot 2')).toMatch(/Target Basic Attack: Turbo Volt.*DMG/)
-    expect(row('Billy, Slot 2')).toMatch(/Target [^…]+DMG/)
+    expect(screen.getAllByText(/Turbo Volt/)).toHaveLength(1)
+    expect(screen.getByRole('dialog').textContent).not.toContain('…')
   }, waitOptions)
   const lookUp = screen.getByRole('button', {
     name: 'Squad and enemy of Billy',
@@ -280,12 +311,16 @@ it('shows the target of each row, looks up the squad and enemy, and opens Optimi
   expect(lookUp.getAttribute('aria-expanded')).toBe('true')
   const basis = (await screen.findByLabelText('What the numbers use'))
     .textContent
+  // The heading above names the target.
+  expect(basis).toMatch(/^TargetDMG · Hit mode: \w+ · now [\d,]+/)
   expect(basis).toContain('SquadBilly, AnbyBangbooSnap · Effect off')
   expect(basis).toMatch(
     /EnemyHeavy Striker \(values changed\) · DEF 953 · Not stunned/
   )
 
-  const link = screen.getByRole('link', { name: 'Open Billy in Optimize' })
+  const link = screen.getByRole('link', {
+    name: 'Open in Optimize: Billy',
+  })
   // The browser opens it in a new tab as well, whichever Agent was used last.
   expect(link.getAttribute('href')).toBe('/optimize/Billy')
   await act(async () => fireEvent.click(link))

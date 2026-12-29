@@ -99,7 +99,10 @@ export function PinnedComparison({ disc, setup, calculation, maximum }: Props) {
               ? 'advice.recommendedTarget'
               : 'advice.savedTarget'
         )}{' '}
-        · {t(`charNames_gen:${target.agent}`)} ·{' '}
+        ·{' '}
+        {target.agent !== setup.agent && (
+          <>{t(`charNames_gen:${target.agent}`)} · </>
+        )}
         <OptTargetLabel target={target} inline />
         {setup.minimum !== undefined && (
           <> · {t('goalWatch.minimum', { value: format(setup.minimum) })}</>

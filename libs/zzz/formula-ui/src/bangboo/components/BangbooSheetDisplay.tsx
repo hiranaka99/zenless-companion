@@ -15,7 +15,7 @@ import {
   CharacterName,
   useCharacterNames,
 } from '@zenless-companion/zzz/ui/character'
-import { useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { agentTag } from '../../agentCalculator'
 import { bangbooUiSheets, readTeamSheets } from '../../teamSheets'
@@ -78,14 +78,19 @@ function BangbooSkill({
             </TagContext.Provider>
           )
         ) : document.type === 'conditional' ? (
-          settings.members.map((member) => (
-            <MemberConditional
-              key={`${i}:${member}`}
-              conditional={document.conditional}
-              member={member}
-              {...settings}
-            />
-          ))
+          <div key={i}>
+            <p aria-hidden className="text-sm">
+              {document.conditional.label as ReactNode}
+            </p>
+            {settings.members.map((member) => (
+              <MemberConditional
+                key={member}
+                conditional={document.conditional}
+                member={member}
+                {...settings}
+              />
+            ))}
+          </div>
         ) : (
           <DocumentDisplay
             key={i}
@@ -99,7 +104,10 @@ function BangbooSkill({
   )
 }
 
-/** Every squad member has the settings of the Bangboo's sheet for themselves. */
+/**
+ * Every squad member has the settings of the Bangboo's sheet for themselves. The
+ * text above them says what they are for.
+ */
 function MemberConditional({
   conditional,
   member,
@@ -116,7 +124,15 @@ function MemberConditional({
       type: 'conditional' as const,
       conditional: {
         ...conditional,
-        badge: <CharacterName characterKey={member} />,
+        label: (
+          <>
+            <CharacterName characterKey={member} />
+            <span className="sr-only">
+              {' · '}
+              {conditional.label as ReactNode}
+            </span>
+          </>
+        ),
       },
     }),
     [conditional, member]

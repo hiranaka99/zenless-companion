@@ -86,7 +86,6 @@ it('reproduces an exact minimum with the least concentrated legal rolls and leav
           rarity: 'S',
         },
         peak: 3,
-        useful: ['pen'],
         value: goal.minimum,
         gap: 0,
         wengine: { id: engine },

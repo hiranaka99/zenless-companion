@@ -24,10 +24,13 @@ export function GoalWatch({
   const { missing } = useDiscWatches()
   const absent = missing.get(agent)
   const owner = getMainCharacterKey(team)
-  const names = {
-    agent: t(`charNames_gen:${agent}`),
-    owner: t(`charNames_gen:${owner}`),
-  }
+  const label = [
+    t('goalWatch.plan'),
+    owner !== agent &&
+      t('goalWatch.owner', { owner: t(`charNames_gen:${owner}`) }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const plan = useDataEntryBase(database.plans, ({ plans }) =>
     plans.find((p) => p.agent === agent)
   )
@@ -66,18 +69,17 @@ export function GoalWatch({
     <div className="text-sm text-muted-foreground">
       <Link
         to={`/plan?goal=${agent}`}
+        aria-label={`${label} · ${t(`charNames_gen:${agent}`)}`}
         className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
       >
-        {t('goalWatch.roles', names)}
+        {label}
       </Link>
       {absent ? (
         <p>{t('goalWatch.missing', { name: t(`charNames_gen:${absent}`) })}</p>
       ) : (
-        <p>
-          {t('goalWatch.current')}{' '}
-          {changes.length > 0 &&
-            t('goalWatch.planned', { changes: changes.join(' · ') })}
-        </p>
+        changes.length > 0 && (
+          <p>{t('goalWatch.planned', { changes: changes.join(' · ') })}</p>
+        )
       )}
     </div>
   )

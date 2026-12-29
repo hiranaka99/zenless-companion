@@ -254,7 +254,8 @@ function RuleEditor({
             title={t(`rules.${kind}`)}
             options={allDiscSubStatKeys}
             selected={draft[kind]}
-            label={(key) =>
+            label={discStatName}
+            name={(key) =>
               t(kind === 'required' ? 'rules.require' : 'rules.prefer', {
                 stat: discStatName(key),
               })
@@ -347,18 +348,26 @@ function RuleEditor({
             const check = advice.checks.find(
               (check) => check.agent === draft.agent
             )
+            const verdict =
+              advice.verdict === 'lock' && !advice.pendingLock
+                ? 'confirmed'
+                : (advice.verdict ?? 'incomplete')
             return (
-              check &&
-              !issue && (
-                <RuleResult
-                  result={checkDiscRule(
-                    draft,
-                    disc,
-                    check.comparison,
-                    advice.startingKeys
-                  )}
-                />
-              )
+              <>
+                <p className="mb-3">
+                  {t('strictness.current', { verdict: t(`advice.${verdict}`) })}
+                </p>
+                {check && !issue && (
+                  <RuleResult
+                    result={checkDiscRule(
+                      draft,
+                      disc,
+                      check.comparison,
+                      advice.startingKeys
+                    )}
+                  />
+                )}
+              </>
             )
           }}
         </CopyPreview>
@@ -372,12 +381,15 @@ function Choices<T extends string>({
   options,
   selected,
   label,
+  name,
   onToggle,
 }: {
   title: string
   options: readonly T[]
   selected: T[]
   label: (key: T) => string
+  /** Accessible name, where the label alone depends on the group's title. */
+  name?: (key: T) => string
   onToggle: (key: T) => void
 }) {
   return (
@@ -392,6 +404,7 @@ function Choices<T extends string>({
             <input
               className="size-4 accent-primary"
               type="checkbox"
+              aria-label={name?.(key)}
               checked={selected.includes(key)}
               onChange={() => onToggle(key)}
             />

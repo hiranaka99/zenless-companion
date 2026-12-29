@@ -48,13 +48,7 @@ export function useGuide(saved: DiscRule[]) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'page_plan'])
   const [params] = useSearchParams()
   const agentParam = params.get('agent')
-  const goal = params.get('goal')
-  const requested =
-    isCharacterKey(goal) && goals.has(goal)
-      ? goal
-      : isCharacterKey(agentParam)
-        ? agentParam
-        : undefined
+  const requested = isCharacterKey(agentParam) ? agentParam : undefined
   const preview =
     requested && !watched.includes(requested) ? requested : undefined
   const agents = preview ? [preview, ...watched] : watched
@@ -166,7 +160,6 @@ export function GuideFilters({
     'page_plan',
   ])
   const [params, setParams] = useSearchParams()
-  const { goals } = useDiscWatches()
   const filters = [
     {
       key: 'stage',
@@ -187,14 +180,6 @@ export function GuideFilters({
       options: agents.map((key) => [key, t(`charNames_gen:${key}`)]),
     },
     {
-      key: 'goal',
-      label: t('farming.goal'),
-      options: Array.from(goals.keys(), (key) => [
-        key,
-        t(`charNames_gen:${key}`),
-      ]),
-    },
-    {
       key: 'slot',
       label: t('slot'),
       options: allDiscSlotKeys.map((slotKey) => [
@@ -208,13 +193,11 @@ export function GuideFilters({
     if (
       !key ||
       key === 'stage' ||
-      ((key === 'agent' || key === 'goal') && value !== params.get('hunt'))
+      (key === 'agent' && value !== params.get('hunt'))
     ) {
       next.delete('hunt')
       next.delete('example')
     }
-    if (key === 'agent') next.delete('goal')
-    if (key === 'goal') next.delete('agent')
     if (!key) {
       for (const filter of filters) next.delete(filter.key)
     } else if (value) next.set(key, value)
@@ -223,7 +206,7 @@ export function GuideFilters({
   }
   const phone = useMedia('(max-width: 639.95px)')
   const controls = (
-    <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto_auto]">
+    <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
       {filters.map(({ key, label, options }) => (
         <label
           key={key}
@@ -287,7 +270,7 @@ export function HuntExample({
   const [params] = useSearchParams()
   const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
   const { goals: watched } = useDiscWatches()
-  const agent = params.get('hunt') ?? params.get('goal')
+  const agent = params.get('hunt')
   if (agent === null) return null
   if (!isCharacterKey(agent) || !goals.some((goal) => goal.agent === agent))
     return (

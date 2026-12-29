@@ -237,7 +237,6 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   expect(changes.map((text) => /Unequipped/.test(text))).toEqual([
     ...[true, false, false, false, false, true, true],
   ])
-  expect(first.textContent).toContain('The W-Engine and Discs 5 and 6 change')
   const second = screen.getByRole('group', { name: 'Build 2' })
   // The same sets in different slots still produce the same two icons.
   for (const row of [first, second]) {
@@ -268,14 +267,13 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   expect(second.textContent).toContain(
     'Tied with the best result after rounding'
   )
-  expect(first.textContent).toMatch(/\+[\d.,]+% over your gear/)
+  expect(first.textContent).toMatch(/\+[\d.,]+% vs equipped/)
   expect(second.textContent).toMatch(/\+[\d.,]+% vs equipped/)
 
   act(() => {
     database.optConfigs.set(configId, { setFilter4: ['AstralVoice'] })
   })
   expect(screen.getByText(/previous search/i)).toBeTruthy()
-  expect(screen.getByText('vs equipped')).toBeTruthy()
   expect(screen.queryByText(/your gear:/i)).toBeNull()
   const [saved] = database.generatedBuildList.values
   expect(saved).toMatchObject({
@@ -287,8 +285,9 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     targetLabel: expect.stringMatching(/Turbo Volt.*1st-Hit/),
   })
   const run = () => screen.getByText(/previous search/i).textContent
-  expect(run()).toMatch(/Turbo Volt.*DMG/)
-  expect(run()).toContain(new Date(saved.buildDate).toLocaleString())
+  // Only the filters changed, which the results don't have.
+  const date = new Date(saved.buildDate).toLocaleString()
+  expect(run()).toContain(`From a previous search: ${date}.`)
   for (const row of [first, second])
     expect(row.textContent).toContain('DMG 12,345')
   act(() => {
@@ -299,7 +298,8 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     })
   })
   expect(first.textContent).toContain('DMG 12,345')
-  expect(run()).toContain('Turbo Volt')
+  expect(run()).toMatch(/Turbo Volt.* · DMG · /)
+  expect(run()).toContain(date)
   expect(first.textContent).not.toMatch(/PEN|your gear/i)
   expect(first.querySelector('[data-slot="vs-equipped"]')?.textContent).toBe(
     '—'
@@ -587,8 +587,12 @@ it('stops a search early with its best builds and says that better ones may exis
     ) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy()
   fireEvent.click(idleSet)
-  expect(screen.getByRole('dialog', { name: 'Set conditionals' })).toBeTruthy()
+  // They are on the Setup tab.
+  await afterPaint()
+  expect(screen.getByRole('dialog', { name: 'Conditionals' })).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
+  await afterPaint()
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   await afterPaint()
   expect(row.textContent).toMatch(/CRIT Rate[\d.]+%CRIT DMG[\d.]+%ATK\d+/)
   act(() => {
@@ -596,7 +600,7 @@ it('stops a search early with its best builds and says that better ones may exis
   })
   const run = () => screen.getByText(/previous search/i).textContent
   expect(run()).toMatch(
-    /Hit mode: Average · Enemy stunned · 0 conditionals on · .*\. Optimize again/
+    /search: Hit mode: Average · [\d/]+, .*\. Optimize again/
   )
   expect(screen.getByText(/better builds may exist/)).toBeTruthy()
   // The next search already does what the text would ask for.
@@ -614,7 +618,7 @@ it('marks results as from a previous search once the enemy’s DEF changes', asy
   expect(screen.getByText('1 build found')).toBeTruthy()
   expect(screen.queryByText(/previous search/i)).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
-  const def = openSetupRow('enemyStats').getByLabelText('Enemy DEF')
+  const def = openSetupRow('enemyStats').getByLabelText('DEF')
   fireEvent.change(def, { target: { value: '500' } })
   fireEvent.blur(def)
   fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
@@ -638,18 +642,14 @@ it('keeps results current after equipping one, and compares builds with a pinned
     second.querySelector('[data-slot="vs-equipped"]')?.textContent
   const initial = equipped()
   expect(initial).toMatch(/% vs equipped/)
-  expect(screen.getByText('vs best')).toBeTruthy()
+  expect(screen.queryByText('vs best')).toBeNull()
   click(/^expand build 2$/i)
-  expect(second.closest('[data-slot="build"]')?.textContent).toMatch(
-    /-50(\.0)?% vs the best result/
-  )
   click(/^use as baseline \(build 2\)$/i)
   click(/^collapse build 2$/i)
   expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()
   expect(
     screen.getByRole('group', { name: 'Best Result' }).textContent
   ).toMatch(/\+100(\.0)?% vs build 2.*Changed slots: 5, 6/)
-  expect(screen.getByText('vs equipped')).toBeTruthy()
   expect(screen.queryByText(/your gear:/i)).toBeNull()
   expect(equipped()).toBe(initial)
   click(/^compare with equipped$/i)
@@ -669,7 +669,7 @@ it('keeps results current after equipping one, and compares builds with a pinned
   click(/^expand the best result$/i)
   expect(
     screen.getByRole('group', { name: 'Best Result' }).textContent
-  ).toMatch(/over your gear/)
+  ).toMatch(/\+[\d.,]+% vs equipped/)
 })
 
 it('updates progress without rendering the search settings again', async () => {

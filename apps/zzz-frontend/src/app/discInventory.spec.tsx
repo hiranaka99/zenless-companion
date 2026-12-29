@@ -35,6 +35,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
@@ -377,8 +378,8 @@ it.each([
     )
     expect(notice.textContent).toMatch(
       from
-        ? /Nicole now has Swing Jazz · Slot 4 · Lv\. 0\./
-        : /Swing Jazz · Slot 4 · Lv\. 0 moved to Inventory\./
+        ? /Nicole now has Swing Jazz · Lv\. 0\./
+        : /Swing Jazz · Lv\. 0 moved to Inventory\./
     )
     fireEvent.click(within(notice).getByRole('button', { name: 'Undo' }))
     expect(db.discs.get(id)?.location).toBe(from)
@@ -447,6 +448,22 @@ it('keeps focus and adjacent controls mounted across a long scroll and updates l
   expect(onEdit).toHaveBeenCalledWith('spare')
 })
 
+it('shows the level on a compact card only below the maximum of its rank', () => {
+  const base = inventory().discs.get('spare')!
+  const card = (level: number) =>
+    page(
+      inventory(),
+      <CompactDiscCard slotKey="4" disc={{ ...base, rarity: 'A', level }} />
+    )
+  const { container, rerender } = render(card(9))
+  const hidden = () =>
+    screen.getByText(/^(9|12)$/).classList.contains('sr-only')
+  expect(hidden()).toBe(false)
+  rerender(card(12))
+  expect(hidden()).toBe(true)
+  expect(container.textContent).toContain('Level 12')
+})
+
 it('reuses the inventory totals when the matching discs have not changed', () => {
   const db = inventory()
   const filteredIds = ['equipped']
@@ -455,14 +472,13 @@ it('reuses the inventory totals when the matching discs have not changed', () =>
       useDiscFilterTotals({
         allDiscs: db.discs.values,
         filteredIds,
-        slotKeys: ['4'],
       }),
     {
       wrapper: ({ children }) => page(db, children),
     }
   )
   const totals = result.current
-  expect(totals.setTotal.AstralVoice).toBe('1/3')
+  expect(totals.setTotal.AstralVoice).toBe(1)
   rerender()
   expect(result.current).toBe(totals)
 })
@@ -482,18 +498,33 @@ it('updates fixed-slot counts when a matching disc is edited', () => {
   }
   render(page(db, <Filters />))
   expect(screen.queryByRole('group', { name: 'Slot' })).toBeNull()
-  expect(screen.getByRole('button', { name: 'HP% 1/2' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'HP% 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Locked 1' })).toBeTruthy()
   act(() => {
     db.discs.set('equipped', { lock: false })
   })
-  expect(screen.getByRole('button', { name: 'Locked 0/1' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
-  act(() => {
-    db.discs.set('equipped', { slotKey: '6', location: '' })
-  })
-  expect(screen.getByRole('button', { name: 'HP% 0/1' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Unlocked 0/1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Locked 0' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Unlocked 1' })).toBeTruthy()
+})
+
+it('offers the main stat filter of a swap only where there is a choice', () => {
+  const db = inventory()
+  const filters = (slotKey: DiscSlotKey) => (
+    <DiscFilterPanel
+      allDiscs={[]}
+      disableSlotFilter
+      filteredIds={[]}
+      filterOption={{
+        ...db.displayDisc.get().filterOption,
+        slotKeys: [slotKey],
+      }}
+      filterOptionDispatch={() => {}}
+    />
+  )
+  const { rerender } = render(page(db, filters('3')))
+  expect(screen.queryByRole('group', { name: 'Main stats' })).toBeNull()
+  rerender(page(db, filters('4')))
+  expect(screen.getByRole('group', { name: 'Main stats' })).toBeTruthy()
 })
 
 function countText(value: string) {
@@ -516,7 +547,7 @@ it('offers scanning and Settings import only for an empty inventory', () => {
   expect(screen.queryByText('Reset filters')).toBeNull()
 })
 
-it('includes the persisted slot in active filters and clears a single remaining filter', () => {
+it('shows a persisted slot on its button alone, and as a chip on a phone', () => {
   const db = inventory()
   db.displayDisc.set(({ filterOption }) => ({
     filterOption: {
@@ -525,14 +556,18 @@ it('includes the persisted slot in active filters and clears a single remaining 
       discSetKeys: ['AstralVoice'],
     },
   }))
-  render(page(db))
+  const { unmount } = render(page(db))
   const slots = within(screen.getByRole('group', { name: 'Slot' }))
   expect(slots.getAllByRole('button', { pressed: true })).toHaveLength(1)
   expect(screen.getByRole('status').textContent).toBe('2 of 4 discs')
-  const chip = screen
-    .getAllByRole('button', { name: 'Slot 4' })
-    .find((button) => !button.hasAttribute('aria-pressed'))
-  fireEvent.keyUp(chip!, { key: 'Delete' })
+  expect(screen.getAllByRole('button', { name: 'Slot 4' })).toHaveLength(1)
+  unmount()
+
+  stubPhone()
+  render(page(db))
+  fireEvent.keyUp(screen.getByRole('button', { name: 'Slot 4' }), {
+    key: 'Delete',
+  })
   expect(screen.getByRole('status').textContent).toBe('3 of 4 discs')
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
   expect(screen.getByRole('status').textContent).toBe('4 discs')
@@ -564,7 +599,7 @@ it('recovers from zero matches and moves the slots of the bar into the drawer on
   expect(drawerSlots.getAllByRole('button', { pressed: true })).toHaveLength(
     allSlots.length
   )
-  expect(drawer.getByText('Disc level')).toBeTruthy()
+  expect(drawer.getByText('Level')).toBeTruthy()
   for (const name of ['Minimum disc level', 'Maximum disc level']) {
     expect(drawer.getByRole('slider', { name })).toBeTruthy()
     expect(drawer.getByRole('spinbutton', { name })).toBeTruthy()
@@ -617,12 +652,12 @@ it('switches from all equipped discs to specific owners and describes what is in
   expect(bar.queryByText('Equipped hidden')).toBeNull()
   expect(bar.getByText(countText('3 of 4 discs'))).toBeTruthy()
   fireEvent.click(
-    drawer.getByRole('switch', { name: /^Unequipped discs/, checked: true })
+    drawer.getByRole('switch', { name: /^Unequipped/, checked: true })
   )
   expect(bar.getByText('Equipped by Nicole')).toBeTruthy()
   expect(bar.getByText(countText('1 of 4 discs'))).toBeTruthy()
   fireEvent.click(
-    drawer.getByRole('switch', { name: /^Equipped discs/, checked: false })
+    drawer.getByRole('switch', { name: /^Equipped/, checked: false })
   )
   expect(bar.getByText('Equipped only')).toBeTruthy()
   expect(db.displayDisc.get().filterOption.locations).toEqual([])
@@ -656,16 +691,20 @@ it('shows the same matches in the inventory and drawer through empty results and
   ).toBeTruthy()
   fireEvent.click(drawer.getByRole('button', { name: /^Disc sets/ }))
   expect(
-    await screen.findByRole('option', { name: /Astral Voice 1\/3/ })
+    await screen.findByRole('option', { name: /Astral Voice 1$/ })
   ).toBeTruthy()
   fireEvent.click(drawer.getByRole('button', { name: /^Disc sets/ }))
-  expect(drawer.getByRole('button', { name: 'HP% 1/3' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'CRIT Rate 1/3' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'ATK% 1/4' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'S 1/3' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: '4 1/3' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'Locked 1/2' })).toBeTruthy()
-  fireEvent.click(drawer.getByRole('switch', { name: 'Equipped discs 1/2' }))
+  expect(drawer.getByRole('button', { name: 'HP% 1' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'CRIT Rate 1' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'ATK% 1' })).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'S 1' })).toBeTruthy()
+  expect(
+    within(drawer.getByRole('group', { name: 'Slot' })).getByRole('button', {
+      name: '4 1',
+    })
+  ).toBeTruthy()
+  expect(drawer.getByRole('button', { name: 'Locked 1' })).toBeTruthy()
+  fireEvent.click(drawer.getByRole('switch', { name: 'Equipped 1' }))
   expect(await bar.findByText(countText('0 of 4 discs'))).toBeTruthy()
   expect(
     drawer.getByRole('heading', { name: 'Disc filters 0 of 4 discs' })
@@ -690,13 +729,13 @@ it('opens a set popover with current counts and refreshes it as locks change', a
     await screen.findByRole('combobox', { name: 'Disc sets' })
   )
   expect(
-    await screen.findByRole('option', { name: /Astral Voice 2\/3/ })
+    await screen.findByRole('option', { name: /Astral Voice 2$/ })
   ).toBeTruthy()
   act(() => {
     db.discs.set('equipped', { lock: false })
   })
   expect(
-    await screen.findByRole('option', { name: /Astral Voice 1\/3/ })
+    await screen.findByRole('option', { name: /Astral Voice 1$/ })
   ).toBeTruthy()
 })
 
@@ -720,7 +759,7 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   expect(
     reopened.getByRole('heading', { name: 'Disc filters 1 of 4 discs' })
   ).toBeTruthy()
-  expect(reopened.getByRole('button', { name: 'Unlocked 0/3' })).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'Unlocked 0' })).toBeTruthy()
 
   const other = new ZzzDatabase(2, createTestDBStorage())
   other.discs.set('equipped', db.discs.get('equipped')!)
@@ -734,8 +773,8 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   expect(
     reopened.getByRole('heading', { name: 'Disc filters 1 of 2 discs' })
   ).toBeTruthy()
-  expect(reopened.getByRole('button', { name: 'A 0/1' })).toBeTruthy()
-  expect(reopened.getByRole('button', { name: 'Unlocked 1/2' })).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'A 0' })).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'Unlocked 1' })).toBeTruthy()
 })
 
 describe('Disc order', () => {

@@ -1,6 +1,8 @@
 {
   "formula": "formula",
   "formulaDetails": "Formula details",
+  "neutralFactors_one": "Factors with no effect ({{count}})",
+  "neutralFactors_other": "Factors with no effect ({{count}})",
   "points": "{{value}} pts",
   "comparedWith": "Compared with",
   "fullText": "Full text",

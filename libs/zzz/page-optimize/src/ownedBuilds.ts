@@ -1,5 +1,6 @@
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   type DiscSlotKey,
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
@@ -7,10 +8,12 @@ import {
   getMainCharacterKey,
   getSecondStat,
   type ICachedDisc,
+  type ICachedWengine,
   type OptimizationGoal,
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import {
+  type AgentCalculation,
   type AgentSetup,
   calculateSetup,
   loadCalculatorSheets,
@@ -44,36 +47,60 @@ export async function prepareGoalSearch(
   inventory = db.wengines.values
 ) {
   signal.throwIfAborted()
-  const owner = getMainCharacterKey(team)
-  if (
-    !setup?.squad.members.includes(agent) ||
-    setup.teammates.length + 1 !== setup.squad.members.length ||
-    !setup.savedHits.length ||
-    setup.savedHits.length !== team.frames.length
-  )
+  if (!setup?.savedHits.length || setup.savedHits.length !== team.frames.length)
     return
   const keepsGear = [
     ...setup.squad.members,
     ...db.chars.keys.filter((key) => db.charMeta.get(key).keepGear),
   ]
-  const { wengines: eligible, discsBySlot } = getEligibleEquipment(
-    agent,
-    keepsGear,
-    filters,
-    db.discs.values,
-    inventory
-  )
+  const discs = db.discs.values
   await loadCalculatorSheets(setup)
   signal.throwIfAborted()
-  const { calc, target, value } = calculateSetup(setup)
+  return prepareDiscSearch(
+    { agent, filters, fight: setup, keepsGear },
+    calculateSetup(setup),
+    discs,
+    inventory
+  )
+}
+
+/** Reuse the equipped calculation, including a watched Agent’s recommended Target. */
+export function prepareDiscSearch(
+  {
+    agent,
+    filters,
+    fight,
+    keepsGear,
+  }: Pick<OptimizationGoal, 'agent' | 'filters'> & {
+    fight: AgentSetup
+    keepsGear: readonly CharacterKey[]
+  },
+  { calc, target, value }: AgentCalculation,
+  discs: readonly ICachedDisc[],
+  engines: readonly ICachedWengine[]
+) {
+  const owner = fight.agent.character.key
+  const setup =
+    target.recommended && !fight.savedHits.length
+      ? { ...fight, savedHits: target.list }
+      : fight
   if (
+    !fight.squad.members.includes(agent) ||
+    fight.teammates.length + 1 !== fight.squad.members.length ||
     value === undefined ||
     !Number.isFinite(value) ||
-    target.recommended ||
+    (target.recommended && fight.savedHits.length) ||
     target.hits.length !== setup.savedHits.length ||
     target.hits.some((hit) => !hit.available)
   )
     return
+  const { wengines: eligible, discsBySlot } = getEligibleEquipment(
+    agent,
+    keepsGear,
+    filters,
+    discs,
+    engines
+  )
   // Optimize may score a partial total. Goals require every saved hit, so
   // exclude incompatible engines before they can take a place in the top N.
   const required =
@@ -98,7 +125,7 @@ export async function prepareGoalSearch(
     numWorkers: 1,
     numOfBuilds: filters.maxBuildsToShow,
   }
-  return { setup, target, value, keepsGear, args }
+  return { setup, target, value, keepsGear, filters, args }
 }
 
 export type GoalSearch = NonNullable<

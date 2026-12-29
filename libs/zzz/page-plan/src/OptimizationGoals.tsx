@@ -140,7 +140,7 @@ function GoalRow({
       tabIndex={-1}
       aria-label={t('optimization.goal', { agent: name })}
       className={cn(
-        'min-w-0 border-t outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]',
+        '@container/goal min-w-0 border-t outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]',
         account && 'space-y-2 py-3 text-sm'
       )}
     >
@@ -175,7 +175,7 @@ function GoalRow({
             <GoalFight setup={goal}>
               {(review) => (
                 <>
-                  <div className="relative grid cursor-pointer grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3 lg:grid-cols-[3.5rem_minmax(0,1fr)_minmax(24rem,32%)_auto]">
+                  <div className="relative grid cursor-pointer grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-3 @4xl/goal:grid-cols-[3.5rem_minmax(0,1fr)_minmax(24rem,32%)_auto]">
                     <img
                       src={characterSelections[goal.agent]}
                       alt=""
@@ -210,7 +210,7 @@ function GoalRow({
                   <div
                     id={id}
                     hidden={!expanded}
-                    className="space-y-2 lg:pl-18"
+                    className="space-y-2 @4xl/goal:pl-18"
                   >
                     {!review && (
                       <>
@@ -228,7 +228,7 @@ function GoalRow({
             </GoalFight>
           </Suspense>
           {expanded && (
-            <div id={`${id}-tools`} className="pt-2 pb-4 lg:pl-18">
+            <div id={`${id}-tools`} className="pt-2 pb-4 @4xl/goal:pl-18">
               <GoalTools goal={goal} />
             </div>
           )}

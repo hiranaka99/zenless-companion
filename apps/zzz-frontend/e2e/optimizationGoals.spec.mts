@@ -1,12 +1,10 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './site.mjs'
 
-test('A phone shows the hit, equipped progress and gap on Plan and Account', async ({
-  site,
-}) => {
-  const { page } = site
-  await page.setViewportSize({ width: 390, height: 844 })
-  await site.open('Plan')
-  await page.getByRole('button', { name: 'Track a target' }).click()
+async function trackAnby(page: Page) {
+  await page
+    .getByRole('button', { name: 'Track a target', exact: true })
+    .click()
   const agent = page.getByRole('combobox', {
     name: 'Choose an Agent for a goal',
   })
@@ -22,6 +20,48 @@ test('A phone shows the hit, equipped progress and gap on Plan and Account', asy
   await expect(input).toBeFocused()
   await input.fill('1234567')
   await page.getByRole('button', { name: 'Save goal' }).click()
+}
+
+for (const width of [390, 1024, 1500]) {
+  test(`To farm stays at the top when adding and expanding a goal at ${width}px`, async ({
+    site,
+  }) => {
+    const { page } = site
+    await page.setViewportSize({ width, height: 900 })
+    await site.open('Plan')
+    await page.getByRole('button', { name: 'Plan Anby' }).click()
+    const farm = page.getByRole('heading', { name: 'To farm' })
+    const farmTop = () =>
+      farm.evaluate(
+        (heading) => heading.getBoundingClientRect().top + window.scrollY
+      )
+    await expect(farm).toBeInViewport()
+    const top = await farmTop()
+
+    await trackAnby(page)
+    const goal = page.getByRole('button', {
+      name: 'Optimization goal for Anby',
+    })
+    await expect(goal).toBeVisible()
+    expect(await farmTop()).toBe(top)
+    await goal.click()
+    await expect(
+      page.getByRole('button', { name: 'Edit minimum' })
+    ).toBeVisible()
+    expect(await farmTop()).toBe(top)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBe(width)
+  })
+}
+
+test('A phone shows the hit, equipped progress and gap on Plan and Account', async ({
+  site,
+}) => {
+  const { page } = site
+  await page.setViewportSize({ width: 390, height: 844 })
+  await site.open('Plan')
+  await trackAnby(page)
   const goal = page.getByRole('region', { name: 'Optimization goal for Anby' })
   async function expectProgress() {
     await expect(goal.getByText(/Turbo Volt/)).toBeVisible()

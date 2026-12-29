@@ -10,9 +10,12 @@ Adding or wiring up a ZZZ W-Engine: follow `libs/zzz/docs/adding-a-wengine.md` (
 
 For in-game behaviour that skill text and guides leave open (per-hit damage types, level formulas, what a Mindscape targets), search the ZenlessData dump.
 
-- **Where**: a shallow clone of the latest dump lives at `C:\Coding\ZenlessData`, outside the repo and every worktree, so all sessions share it. If it is missing, clone it with `git clone --depth 1 https://git.mero.moe/dimbreath/ZenlessData.git` (about 1.6 GB).
-- **Update first**: before using the dump, run `powershell.exe -NoProfile -Command '& $env:LOCALAPPDATA\ZZZ-Optimizer\Update-ZenlessData.ps1'` with a 10-minute timeout. It takes seconds unless there is a new build. Don't update the clone with git yourself: other sessions share it.
-- **Version**: the script's last line names the installed build, e.g. `CNPRODWin3.4.0_…`. Check it matches the game version you need. If the update fails, use the installed build, and tell the user which one it is and why it wasn't updated.
+Before using a shared clone, run its updater with a 10-minute timeout. Leave Git updates to the script so concurrent sessions don't interfere.
+
+- **Linux** — From the repo root, run `timeout 10m bash tools/scripts/update-zenlessdata.sh`. It creates or updates a shared clone and prints its location, commit SHA and build.
+- **Windows** — If the user has installed `Update-ZenlessData.ps1` in the `ZZZ-Optimizer` folder under `%LOCALAPPDATA%`, run it in PowerShell.
+- **Without an updater** — Browse [ZenlessData](https://git.mero.moe/dimbreath/ZenlessData) at the latest commit, or run `git clone --depth 1 https://git.mero.moe/dimbreath/ZenlessData.git` in a directory outside the project (about 1.6 GB).
+- **Version** — Verify the build against the game version you need. In a clone, `git log -1 --format="%H %s"` prints the commit and build. If the update fails, report the reason and the installed build. Use the existing dump only if it is intact and matches the version you need.
 - **Layout**:
   - `Data/_unsorted/<Agent>_*.json` holds readable ability configs:
     - `<Agent>_UniqueSkill.json` is the Core Passive and `<Agent>_MathSkill.json` the Additional Ability. Their `Expression` strings show the real formulas, e.g. whether a conversion is floored, and `property(X)` versus `property(X_Battle)` tells initial from in-combat stats.
@@ -34,7 +37,7 @@ For in-game behaviour that skill text and guides leave open (per-hit damage type
 - the address of the site, which Fetcher allows by its exact origin
 - text or docs that describe what Fetcher does
 
-**Where to look:** `C:\Coding\ZZZ-Fetcher` is a checkout shared by other sessions. Don't edit it or switch its branch. Run `git fetch origin` there and read `origin/main`. If it is missing, use GitHub.
+If a local checkout of ZZZ-Fetcher is available, run `git fetch origin` there and read `origin/main`. Don't edit it or switch its branch. Otherwise, read the files on [GitHub](https://github.com/hiranaka99/ZZZ-Fetcher/tree/main).
 
 - `docs/live-import-contract.md` and `contracts/live-import/v1` define Live Import and are the source of truth. `libs/zzz/db/src/lib/liveImport` here has its own schema and copies of the examples.
 - `docs/reference.md` describes the exported JSON.

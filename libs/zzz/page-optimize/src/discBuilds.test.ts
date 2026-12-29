@@ -230,3 +230,22 @@ it('withholds an interrupted search instead of treating it as no eligible compan
   )
   expect(await run()).toMatchObject({ partial: true })
 })
+
+it('also reconsiders losing a worn set when rainbow rules make that single swap legal', async () => {
+  const { db, goal, candidate, run } = await inventory()
+  goal.filters.allowRainbow = true
+  goal.filters.setFilter4 = []
+  goal.filters.setFilter2 = []
+  const disc = db.discs.get(candidate)!
+  for (let i = 0; i < 6; i++)
+    db.discs.new({
+      ...disc,
+      setKey: 'AstralVoice',
+      substats: [
+        { key: 'atk', upgrades: 5 },
+        ...disc.substats.slice(1).map((s) => ({ ...s, upgrades: 1 })),
+      ],
+    })
+  const result = await run()
+  expect(result?.tested).toContain(candidate)
+})

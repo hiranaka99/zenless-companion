@@ -23,12 +23,20 @@ export type DiscBuild = { build: SolvedBuild; upgrade: GoalUpgrade }
 
 // A single swap can lose a set bonus. Reserve room for that case, and
 // compare upper bounds so missing substat odds don't disqualify a copy.
-function shortlist(fixed: GoalUpgrade[]) {
+function shortlist(fixed: GoalUpgrade[], equipped: UpgradeSetup['equipped']) {
   const best = (u: GoalUpgrade) => (u.kind === 'exact' ? u.value : u.best)
   const ranked = [...fixed].sort((a, b) => best(b) - best(a))
-  const broken = ranked.find((u) => u.blocked === 'sets')
-  if (broken) ranked.unshift(broken)
-  return [...new Set(ranked)].slice(0, 4)
+  const worn = Object.values(equipped)
+  const broken = ranked.find(({ blocked, disc, equipped: old }) => {
+    if (blocked === 'sets') return true
+    if (!old || old.setKey === disc.setKey) return false
+    // Rainbow permits losing a two- or four-piece bonus (see solver/filters).
+    const count = worn.filter((d) => d?.setKey === old.setKey).length
+    return count === 2 || count === 4
+  })
+  return broken
+    ? [broken, ...ranked.filter((u) => u !== broken).slice(0, 3)]
+    : ranked.slice(0, 4)
 }
 
 export async function findDiscBuilds(
@@ -64,7 +72,8 @@ export async function findDiscBuilds(
   const tested: string[] = []
   const eligible = combinableDiscs(args, discs)
   const candidates = shortlist(
-    fixed.filter(({ disc }) => eligible.has(disc.id))
+    fixed.filter(({ disc }) => eligible.has(disc.id)),
+    setup.equipped
   )
   const partial = await withGoalSolver(prepared, signal, async (search) => {
     for (const { disc } of candidates) {

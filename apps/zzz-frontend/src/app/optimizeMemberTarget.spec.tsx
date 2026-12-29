@@ -371,7 +371,7 @@ it.each([
     )
     expect(first.textContent).toContain(`Your gear: ${groupedText(equipped)}`)
     // Soukaku's CRIT Rate says nothing about Ellen's hit.
-    expect(within(first).queryByText('CRIT Rate')).toBeNull()
+    expect(first.querySelector('[data-slot="key-stats"]')).toBeNull()
 
     const gear = () =>
       JSON.stringify(
@@ -1041,7 +1041,8 @@ it('decides between builds that are equal for Ellen by Energy Regen, or by the s
   expect(equippedNow()).not.toContain('Anomaly Proficiency')
   expect(group('Build 1')).toContain(`Anomaly Proficiency ${shown[0]}`)
   await search()
-  expect(group('Build 1')).not.toContain('Anomaly Proficiency')
+  // An individual disc can still have this substat. Only the build total goes away.
+  expect(group('Build 1')).not.toMatch(/Anomaly Proficiency [\d.]+/)
   expect(group('Build 1')).toContain('Tied')
   expect(secondStatChoice('None')).toBeTruthy()
   expect(settingText('Second stat')).toBe('Second stat None')

@@ -38,6 +38,13 @@ export type RoomPlace = {
   index: number
 }
 
+export type FightPlan = {
+  mode: EndgameMode
+  period: string
+  places: readonly RoomPlace[]
+  assignments: ReadonlyMap<string, ICachedNamedSquad>
+}
+
 export const roomsOf = (stages: readonly EndgameStage[]): RoomPlace[] =>
   stages.flatMap((stage) =>
     stage.fights.map((fight, i) => ({ stage, fight, index: i + 1 }))

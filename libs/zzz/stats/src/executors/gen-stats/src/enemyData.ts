@@ -48,10 +48,12 @@ export function getEnemyTable(): {
   const leftOut: LeftOutEnemy[] = []
   let defCurve: number[] | undefined
   const values = new Map<string, number>()
+  const images: EnemyTable['images'] = {}
   const enemies = new Map<string, EnemyTable['enemies'][number]>()
   for (const {
     Id: monsterId,
     Name: name,
+    ImagePath,
     MonsterInfo,
   } of getMonstersDetailedJSONData())
     for (const [id, { Tag, Stats, Curves }] of Object.entries(MonsterInfo)) {
@@ -77,6 +79,8 @@ export function getEnemyTable(): {
         continue
       }
       const signature = JSON.stringify(row)
+      const image = ImagePath?.split('/').at(-1)
+      if (image) images[monsterId] = image
       if (!values.has(signature)) values.set(signature, values.size)
       const enemy = enemies.get(name) ?? [name, 0, []]
       enemies.set(name, enemy)
@@ -86,6 +90,7 @@ export function getEnemyTable(): {
   return {
     table: {
       defCurve: defCurve ?? [],
+      images,
       values: [...values.keys()].map((row) => JSON.parse(row)),
       // Not by locale, which can differ between machines.
       enemies: [...enemies.values()].sort(([a], [b]) => (a < b ? -1 : 1)),
@@ -96,12 +101,13 @@ export function getEnemyTable(): {
 
 /** One enemy or set of values per line, so that an update is easy to review. */
 export function serializeEnemyTable(table: EnemyTable) {
-  const { defCurve, values, enemies } = table
+  const { defCurve, values, images, enemies } = table
   const lines = (rows: readonly unknown[]) =>
     `[\n${rows.map((row) => JSON.stringify(row)).join(',\n')}\n]`
   return `{
 "defCurve": ${JSON.stringify(defCurve)},
 "values": ${lines(values)},
+"images": ${JSON.stringify(images, null, 2)},
 "enemies": ${lines(enemies)}
 }
 `

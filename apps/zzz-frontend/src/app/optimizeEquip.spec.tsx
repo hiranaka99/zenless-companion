@@ -251,7 +251,10 @@ it('does not attach a newer search target to an imported legacy list with the sa
   await renderOptimize(reopened)
   const row = screen.getByRole('group', { name: 'Build 1' })
   expect(row.textContent).toContain('Unknown metric 42')
-  expect(row.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped/)
+  expect(row.textContent).not.toMatch(/Turbo Volt|vs equipped/)
+  expect(
+    row.querySelector('[data-slot="build-score"]')!.textContent
+  ).not.toMatch(/DMG/)
   expect(reopened.generatedBuildList.get(id)?.target).toBeUndefined()
 })
 
@@ -345,17 +348,17 @@ it('shows piece by piece what the best build changes, and says so on its button'
   await renderOptimize(database)
   const best = () => within(screen.getByRole('group', { name: 'Build 1' }))
   const pieces = () =>
-    within(best().getByRole('list', { name: 'Gear' }))
+    within(best().getByRole('list', { name: 'Selected gear' }))
       .getAllByRole('listitem')
-      .map((piece) => piece.textContent)
+      .map((piece) => within(piece).getByText(/^(New,|Same)/).textContent)
   expect(pieces()).toEqual([
-    'W-EngineNew, from Jane',
-    '1 · HPNew, from Billy',
-    expect.stringMatching(/New, unequipped$/),
-    expect.stringMatching(/New, unequipped$/),
-    expect.stringMatching(/New, unequipped$/),
-    expect.stringMatching(/New, unequipped$/),
-    expect.stringMatching(/New, from Billy$/),
+    'New, from Jane',
+    'New, from Billy',
+    'New, unequipped',
+    'New, unequipped',
+    'New, unequipped',
+    'New, unequipped',
+    'New, from Billy',
   ])
   expect(best().getByText('The W-Engine and 6 discs change')).toBeTruthy()
   act(() => {

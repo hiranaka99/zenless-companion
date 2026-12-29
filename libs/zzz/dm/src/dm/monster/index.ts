@@ -22,6 +22,7 @@ export type MonsterStats = {
 type MonsterRawData = {
   Id: number
   Name: string
+  ImagePath?: string
   MonsterInfo: Record<
     string,
     {

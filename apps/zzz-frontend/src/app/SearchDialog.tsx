@@ -63,6 +63,7 @@ const pages = [
   ['discs', '/discs'],
   ['wengines', '/wengines'],
   ['squads', '/squads'],
+  ['endgame', '/endgame'],
   ['plan', '/plan'],
   ['pulls', '/pulls'],
   ['settings', '/settings'],

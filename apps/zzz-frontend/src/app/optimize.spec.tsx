@@ -279,20 +279,28 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   expect(
     screen.getByRole('button', { name: 'Collapse build 2', expanded: true })
   ).toBe(second)
+  expect(details.isConnected).toBe(false)
+  expect(screen.getByRole('heading', { name: 'Build 2' })).toBeTruthy()
   fireEvent.click(second)
-  await within(details).findByRole('img', { name: 'Steam Oven' })
-  expect(within(details).queryByRole('status')).toBeNull()
-  expect(document.activeElement).toBe(first)
+  const compareAgain = screen.getByRole('button', {
+    name: 'Compare stats for build 1',
+  })
+  act(() => compareAgain.focus())
+  fireEvent.click(compareAgain)
+  const reopened = screen.getByRole('region', { name: 'Build 1 details' })
+  await within(reopened).findByRole('img', { name: 'Steam Oven' })
+  expect(within(reopened).queryByRole('status')).toBeNull()
+  expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
-  fireEvent.click(first)
+  fireEvent.click(compareAgain)
   expect(screen.queryByRole('region', { name: 'Build 1 details' })).toBeNull()
   expect(
     screen.getByRole('button', {
       name: 'Compare stats for build 1',
       expanded: false,
     })
-  ).toBe(first)
-  expect(document.activeElement).toBe(first)
+  ).toBe(compareAgain)
+  expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
 })
 

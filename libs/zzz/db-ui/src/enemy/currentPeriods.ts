@@ -14,7 +14,12 @@ const timeout = 10_000
 const maxBytes = 256 * 1024
 
 /** An enemy as the host names it. The app's table may not know its IDs. */
-export type FightEnemy = { monsterId: number; variantId: number; name: string }
+export type FightEnemy = {
+  monsterId: number
+  variantId: number
+  name: string
+  portrait?: string
+}
 export type Fight = {
   name: string
   level: number
@@ -261,12 +266,25 @@ function enemiesOf({ layer_room }: Record<string, unknown>): FightEnemy[] {
   return values(layer_room)
     .flatMap((room) => Object.entries(record(record(room)['monster_list'])))
     .map(([variantId, monster]) => {
-      const { id, name } = record(monster)
+      const { id, name, image } = record(monster)
       const text = plainText(name)
       if (!gameId.test(variantId) || !isInteger(id) || !text)
         throw new Error('Unexpected enemy')
-      return { monsterId: id, variantId: Number(variantId), name: text }
+      return {
+        monsterId: id,
+        variantId: Number(variantId),
+        name: text,
+        portrait: monsterPortrait(image),
+      }
     })
+}
+
+// Nanoka serves the game's BossCard PNGs as WebP. Take only the asset name
+// from the rotation, never a URL or directory supplied by the response.
+export function monsterPortrait(image: unknown) {
+  if (typeof image !== 'string') return undefined
+  const file = /(?:^|\/)(Monster[-_][\w-]+|Unknown)\.png$/.exec(image)?.[1]
+  return file ? `${host}/assets/zzz/${file}.webp` : undefined
 }
 
 /**
@@ -298,8 +316,17 @@ const values = (value: unknown) => Object.values(record(value))
 const optionalValues = (value: unknown) =>
   isRecord(value) ? Object.values(value) : []
 
-async function getJson(path: string, signal: AbortSignal): Promise<unknown> {
-  const { ok, body } = await fetch(`${host}/${path}.json`, {
+function getJson(path: string, signal: AbortSignal) {
+  return fetchPublicJson(`${host}/${path}.json`, signal, maxBytes)
+}
+
+/** Read a bounded public feed without sending credentials or the page address. */
+export async function fetchPublicJson(
+  url: string,
+  signal: AbortSignal,
+  maxBytes: number
+): Promise<unknown> {
+  const { ok, body } = await fetch(url, {
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
     redirect: 'error',

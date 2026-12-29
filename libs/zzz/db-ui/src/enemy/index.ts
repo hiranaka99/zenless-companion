@@ -1,4 +1,5 @@
 export * from './currentPeriods'
+export * from './EnemyPortrait'
 export * from './enemyPreset'
 export * from './useCurrentPeriods'
 export * from './useEnemies'

@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## Player-facing copy
+
+Keep UI text concise. Avoid repeating what the labels, controls or results already show. Include brief context when it helps players make a choice, understand a result or recover from an error. Preserve accessibility text, important limitations, warnings and the consequences of destructive actions.
+
+Put walkthroughs, detailed calculations and extended explanations of how features work in the [user guide](docs/user-guide.md). When reviewing a page, dialog, tooltip or empty state, ask what the player needs to know at that moment. There is no fixed word limit.
+
 ## Game content
 
 Never assume character facts or numerical values. Verify each one against a reliable source for the relevant game version before using it, and cite the source. Prefer in-game data or official documentation. If sources conflict or a detail cannot be verified, flag the uncertainty and leave it unresolved rather than guessing.

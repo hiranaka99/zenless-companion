@@ -18,6 +18,7 @@ import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ShareBuilds } from './GearComparison'
 import { useGoalTarget } from './GoalProgress'
 import { useGoalMetric } from './useGoalMetric'
 import { useOwnedBuilds } from './useOwnedBuilds'
@@ -61,6 +62,11 @@ function OwnedSearch({ goal, account }: Props) {
     state.status === 'paused'
   return (
     <div className="space-y-2">
+      {!account &&
+        state.status === 'done' &&
+        state.result.builds.length > 0 && (
+          <ShareBuilds goal={goal} builds={state.result.builds} />
+        )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <div
           role="status"

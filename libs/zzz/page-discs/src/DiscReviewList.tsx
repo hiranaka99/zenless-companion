@@ -27,6 +27,7 @@ const filters = [
   'selected',
   'new',
   'upgraded',
+  'ambiguous',
   ...reviewDecisions,
 ] as const
 
@@ -141,6 +142,9 @@ function ReviewRow({ row, saved }: { row: DiscReview; saved?: string[] }) {
                 })
               : t('review.unequipped')}
           </p>
+          {source === 'ambiguous' && !decision && (
+            <p>{t('review.ambiguousHint')}</p>
+          )}
           {saved && (
             <p>
               {t('review.saved')} · {saved.join(', ')}

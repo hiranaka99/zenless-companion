@@ -144,3 +144,113 @@ it('uses an existing inventory as the baseline for a first upload without visiti
   importFile(db, updated)
   expect(db.discReviews.get().rows[0].decision).toBe('keep')
 })
+
+it('reviews the whole group afresh when an upload upgrades one of two identical copies', () => {
+  const db = newDatabase()
+  importFile(db, inventory)
+  const [first, second] = db.discs.keys
+  db.discReviews.select([first, second])
+  db.discReviews.decide(first, 'keep')
+  db.discReviews.decide(second, 'level')
+  const upgraded = {
+    ...disc,
+    level: 3,
+    substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+  }
+  const changed = upload({ discs: [upgraded, disc] }, 'ZZZ-Fetcher')
+  importFile(db, changed)
+  const rows = db.discReviews.get().rows
+  expect(rows).toHaveLength(2)
+  for (const row of rows) {
+    expect(row.source).toBe('ambiguous')
+    expect(row.decision).toBeUndefined()
+    expect(row.lastReviewed).toBeUndefined()
+  }
+  db.discReviews.decide(first, 'reviewed')
+  const reviewed = db.discReviews.get()
+  importFile(db, upload({ discs: [disc, upgraded] }, 'ZZZ-Fetcher'))
+  expect(db.discReviews.get()).toEqual(reviewed)
+  const restored = newDatabase()
+  importFile(restored, file(db))
+  expect(restored.discReviews.get()).toEqual(reviewed)
+})
+
+it('starts a new baseline when the file identifies another account, even for identical discs', () => {
+  const db = newDatabase()
+  const account = (obtainedAt: number) => ({
+    version: 1,
+    agents: [{ id: 1011, obtainedAt }],
+  })
+  db.accountData.receive(account(1))
+  const id = db.discs.new({ ...disc, location: 'Anby', lock: true })
+  db.discReviews.select([id])
+  db.discReviews.decide(id, 'level')
+  const replacement = upload(
+    {
+      accountData: account(2),
+      discs: [
+        { ...disc, lock: undefined },
+        { ...disc, setKey: 'AstralVoice' },
+      ],
+    },
+    'ZZZ-Fetcher'
+  )
+  expect(importFile(db, replacement).accountData?.otherAccount).toBe(true)
+  expect(db.discReviews.get().rows).toEqual([])
+  expect(db.discs.values).toMatchObject([
+    { location: '', lock: false },
+    { location: '', lock: false },
+  ])
+  expect(db.chars.get('Anby')?.equippedDiscs[6]).toBeFalsy()
+})
+
+it('does not give a decision or wearer to one of two possible enhancements based on file order', () => {
+  const db = newDatabase()
+  const original = db.discs.new({ ...disc, location: 'Anby' })
+  db.discReviews.select([original])
+  db.discReviews.decide(original, 'level')
+  const upgrades = ['def_', 'crit_dmg_'].map((key) => ({
+    ...disc,
+    level: 3,
+    substats: [...disc.substats, { key, upgrades: 1 }],
+  }))
+  importFile(db, upload({ discs: upgrades }, 'ZZZ-Fetcher'))
+  expect(db.discReviews.get().rows.map((row) => row.source)).toEqual([
+    'ambiguous',
+    'ambiguous',
+  ])
+  expect(db.discReviews.get().rows.every((row) => !row.lastReviewed)).toBe(true)
+  expect(db.discs.values.map((copy) => copy.location)).toEqual(['', ''])
+  expect(db.chars.get('Anby')?.equippedDiscs[6]).toBeFalsy()
+  db.discReviews.decide(original, 'keep')
+  const reviewed = db.discReviews.get()
+  importFile(db, upload({ discs: upgrades.reverse() }, 'ZZZ-Fetcher'))
+  expect(db.discReviews.get()).toEqual(reviewed)
+})
+
+it('counts only the extra identical copy when an older file reorders stats and omits flags', () => {
+  const db = newDatabase()
+  importFile(db, inventory)
+  const [first, second] = db.discs.keys
+  db.discs.set(first, { location: 'Anby', lock: true })
+  db.discReviews.select([first, second])
+  db.discReviews.decide(first, 'level')
+  db.discReviews.decide(second, 'keep')
+  const legacy = {
+    ...disc,
+    substats: [...disc.substats].reverse(),
+    lock: undefined,
+    trash: undefined,
+  }
+  const expanded = upload({ discs: [legacy, legacy, legacy] }, 'Scanner')
+  importFile(db, expanded)
+  expect(db.discReviews.get().rows).toMatchObject([
+    { id: db.discs.keys[2], source: 'new' },
+    { id: first, decision: 'level' },
+    { id: second, decision: 'keep' },
+  ])
+  expect(db.discs.get(first)).toMatchObject({ location: 'Anby', lock: true })
+  const before = db.discReviews.get()
+  importFile(db, expanded)
+  expect(db.discReviews.get()).toEqual(before)
+})

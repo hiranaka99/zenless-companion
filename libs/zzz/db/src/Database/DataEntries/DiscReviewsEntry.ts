@@ -3,7 +3,10 @@ import { z } from 'zod'
 import type { ICachedDisc, IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
-import { discKey, sameGroup } from '../DataManagers/discMatching'
+import {
+  discProgression as signature,
+  sameGroup,
+} from '../DataManagers/discMatching'
 import type { ImportResult } from '../exim'
 
 export const reviewDecisions = ['keep', 'level', 'later', 'reviewed'] as const
@@ -18,7 +21,7 @@ const choice = z.object({
 const reviewSchema = z.object({
   id: z.string(),
   signature: z.string(),
-  source: z.enum(['selected', 'new', 'upgraded']),
+  source: z.enum(['selected', 'new', 'upgraded', 'ambiguous']),
   ...choice.shape,
   previous: choice.optional(),
 })
@@ -26,14 +29,6 @@ const section = z.object({ rows: z.array(reviewSchema) })
 export type DiscReview = z.infer<typeof reviewSchema>
 export type ReviewDecision = (typeof reviewDecisions)[number]
 type History = { started: boolean; rows: DiscReview[] }
-
-// The same rolls can arrive in a different order from a different source.
-function signature(disc: ICachedDisc) {
-  return discKey({
-    ...disc,
-    substats: [...disc.substats].sort((a, b) => a.key.localeCompare(b.key)),
-  })
-}
 
 export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
   constructor(db: ZzzDatabase, initial?: History) {
@@ -84,6 +79,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
   // The initial link is a baseline. Only previously reviewed local copies
   // that still match can retain their decisions.
   baseline(rows: DiscReview[]) {
+    this.changes.clear()
     this.replace({ started: true, rows: this.restoreRows(rows) })
   }
   // Opening an empty inventory starts observing manual additions, but the
@@ -157,7 +153,14 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
   }
 
   // Coalesce all the writes of an upload or snapshot into one update.
-  private changes = new Map<string, ICachedDisc | undefined>()
+  // A file can establish which stats survived without identifying the copy.
+  // null means start a fresh review even if the stored stats didn't change.
+  private changes = new Map<string, ICachedDisc | undefined | null>()
+  reviewAmbiguous(ids: Set<string>) {
+    if (!ids.size) return
+    for (const id of ids) this.changes.set(id, null)
+    this.database.notifyStore(this.flush)
+  }
   observe(id: string, before?: ICachedDisc) {
     if (!before && !this.data.started && !this.watching) return
     if (!before || !this.changes.has(id)) this.changes.set(id, before)
@@ -190,7 +193,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       incoming.push({
         id,
         signature: key,
-        source: upgraded ? 'upgraded' : 'new',
+        source: before === null ? 'ambiguous' : upgraded ? 'upgraded' : 'new',
         lastReviewed: upgraded ? old?.lastReviewed : undefined,
       })
     }

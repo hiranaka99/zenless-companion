@@ -149,6 +149,8 @@ it('reviews the whole group afresh when an upload upgrades one of two identical 
   const db = newDatabase()
   importFile(db, inventory)
   const [first, second] = db.discs.keys
+  db.discs.set(first, { location: 'Anby' })
+  db.discs.set(second, { location: 'Nicole' })
   db.discReviews.select([first, second])
   db.discReviews.decide(first, 'keep')
   db.discReviews.decide(second, 'level')
@@ -159,6 +161,7 @@ it('reviews the whole group afresh when an upload upgrades one of two identical 
   }
   const changed = upload({ discs: [upgraded, disc] }, 'ZZZ-Fetcher')
   importFile(db, changed)
+  expect(db.discs.values.find((copy) => copy.level === 3)?.location).toBe('')
   const rows = db.discReviews.get().rows
   expect(rows).toHaveLength(2)
   for (const row of rows) {

@@ -427,9 +427,20 @@ function ambiguousCopies(
       const row = byId.get(id)
       return row ? row.gear.level !== level : !result.keepNotInImport
     })
-    if (changed)
-      for (const { id } of copies)
-        if (byId.has(id) || result.keepNotInImport) ids.add(id)
+    if (!changed) continue
+    const survivors = copies.filter(
+      ({ id }) => byId.has(id) || result.keepNotInImport
+    )
+    const multipleWearers = copies.filter((copy) => copy.location).length > 1
+    for (const { id, level } of survivors) {
+      ids.add(id)
+      const row = byId.get(id)
+      if (
+        row &&
+        (multipleWearers || (survivors.length > 1 && row.gear.level !== level))
+      )
+        rows.add(row)
+    }
   }
 
   // After reserving unchanged copies, an upgrade can still match different

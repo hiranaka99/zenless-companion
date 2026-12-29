@@ -14,6 +14,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { ArchivedGoals, RemoveGoal } from './ArchivedGoals'
+import { GearComparison } from './GearComparison'
 import { GoalPriority, SavedFight } from './GoalControls'
 import { GoalDiscCheck } from './GoalDiscCheck'
 import { GoalEditor } from './GoalEditor'
@@ -41,15 +42,17 @@ export function OptimizationGoals(props: Props) {
       {props.goals.length > 0 && (
         <div className={props.account ? 'min-w-0' : 'mt-8 max-w-4xl'}>
           <SectionHeading>{t('optimization.title')}</SectionHeading>
-          {props.goals.map((goal, index) => (
-            <GoalRow
-              key={goal.agent}
-              goal={goal}
-              account={!!props.account}
-              index={index}
-              count={props.goals.length}
-            />
-          ))}
+          <GearComparison goals={props.goals} account={props.account}>
+            {props.goals.map((goal, index) => (
+              <GoalRow
+                key={goal.agent}
+                goal={goal}
+                account={!!props.account}
+                index={index}
+                count={props.goals.length}
+              />
+            ))}
+          </GearComparison>
         </div>
       )}
       {!props.account && props.archived.length > 0 && (

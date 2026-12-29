@@ -54,6 +54,25 @@
     "borrow": "Allow equipped discs",
     "own": "Exclude other Agents’ discs"
   },
+  "gearComparison": {
+    "title": "Gear across goals",
+    "scope": "Using these owned builds in priority order — {{lists}}",
+    "list_one": "{{agent}} ({{count}} build)",
+    "list_other": "{{agent}} ({{count}} builds)",
+    "shared": "{{piece}} ({{id}}) is in the individual picks for {{agents}}.",
+    "disc": "{{set}} · slot {{slot}}",
+    "build": "Combined build for {{agent}}",
+    "score": "Combined {{value}}",
+    "meets": "Would meet the goal",
+    "same": "Same score as individual best",
+    "loss": "{{value}} below individual best",
+    "gain": "{{value}} above individual best",
+    "unavailable": "A gear change makes the saved target for {{agent}} unavailable.",
+    "limits": "A gear change breaks a stat limit for {{agent}}.",
+    "review": "Review pieces",
+    "partial": "No compatible combination found before the comparison limit. Some combinations remain untested.",
+    "none": "No compatible combination among these builds. Try widening the Search rules or showing more builds."
+  },
   "goalActions": {
     "archive": "Archive goal",
     "archived": "Archived goals",

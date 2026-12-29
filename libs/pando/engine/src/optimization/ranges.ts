@@ -1,6 +1,6 @@
 import { type AnyTagFree, type BaseRead, traverse } from '../node'
 import { assertUnreachable, customOps, type Range } from '../util'
-import { type SetBudget, setSum } from './setBudget'
+import { numericSetSum, type SetBudget } from './setBudget'
 
 type SlotRanges = Record<string, Range>[]
 type TableScan = Range & { start: number; last: number }
@@ -13,7 +13,7 @@ type ReadInput = {
   suffix: Range[]
 }
 type Step = {
-  budget?: ReturnType<typeof setSum>
+  budget?: ReturnType<typeof numericSetSum>
   index: number
   node: AnyTagFree
   args: number[]
@@ -102,7 +102,7 @@ export class RangePlan {
         }
         const branch = indices.get(node.br[0])!
         const step: Step = {
-          budget: setSum(node, cat, budget),
+          budget: numericSetSum(node, cat, budget),
           index,
           node,
           args: (node.op === 'lookup' && coversLookup(node)
@@ -133,12 +133,29 @@ export class RangePlan {
     }
   }
 
+  /** Mark only the dependencies still needed after whole-group feasibility
+   * checks. An unrelated objective can be expensive or undefined on builds
+   * a stat filter is about to reject. */
+  dependencies(roots: number[]) {
+    const active = new Uint8Array(this.indices.size)
+    for (const root of roots) active[root] = 1
+    for (let i = this.steps.length - 1; i >= 0; --i) {
+      const { index, args, node, branch, threshold } = this.steps[i]
+      if (!active[index]) continue
+      for (const x of args) active[x] = 1
+      if (node.br.length) active[branch] = 1
+      if (node.br.length > 1) active[threshold] = 1
+    }
+    return active
+  }
+
   /** Compute whole-group bounds, or prepare one slot for repeated candidate
    * evaluations. Keep addition order for fractional ties. */
-  prepare(slots: SlotRanges, slot = slots.length) {
+  prepare(slots: SlotRanges, slot = slots.length, active?: Uint8Array) {
     const { mins, maxs, varying, varyingReads, varyingSteps } = this
     varyingReads.length = varyingSteps.length = 0
     for (const step of this.subscripts.values()) {
+      if (active && !active[step.index]) continue
       step.integerIndex = integerIndex(step.node.br[0], (read) => {
         const key = read.tag[this.cat]!
         for (const slot of slots) {
@@ -151,6 +168,7 @@ export class RangePlan {
     }
     for (const input of this.reads) {
       const { key, suffix, index } = input
+      if (active && !active[index]) continue
       const local = slots[slot]?.[key]
       const changes = local !== undefined && local.min !== local.max
       input.min = input.max = suffix.length = 0
@@ -174,12 +192,13 @@ export class RangePlan {
 
     // Whole-group bounds have no varying slot. For candidate pruning, only
     // propagate dependencies that affect the range.
-    if (!varyingReads.length) {
+    if (!varyingReads.length && !active) {
       this.run(this.steps)
       return
     }
     for (const step of this.steps) {
       const { index, node, args, branch } = step
+      if (active && !active[index]) continue
       let changes =
         node.op === 'subscript' || step.completeTable ? varying[branch] : 0
       if (node.op === 'thres')
@@ -223,16 +242,7 @@ export class RangePlan {
           lo += mins[x]
           hi += maxs[x]
         }
-        if (step.budget)
-          hi = Math.min(
-            hi,
-            step.budget(
-              args.map((x) => maxs[x]),
-              0,
-              (a, b) => a + b,
-              Math.max
-            )
-          )
+        if (step.budget) hi = Math.min(hi, step.budget(args, maxs))
         break
       case 'prod':
         lo = hi = 1
@@ -352,16 +362,21 @@ export class RangePlan {
   }
 }
 
-export function computeNodeRanges(
-  nodes: AnyTagFree[],
-  cat: string,
-  slots: SlotRanges,
-  tables?: TableScans
-) {
-  const plan = new RangePlan(nodes, cat, tables)
-  plan.prepare(slots)
-  const result = new Map<AnyTagFree, Range>()
-  for (const [node, i] of plan.indices)
-    result.set(node, { min: plan.mins[i], max: plan.maxs[i] })
-  return result
+// Group preparation repeatedly folds the same roots for different slot
+// ranges. Share scratch space for one synchronous pass at a time. Callers
+// needing persistent ranges take a snapshot before another prepare().
+export class RangePlans {
+  readonly tables: TableScans = new Map()
+  private readonly plans = new WeakMap<AnyTagFree[], RangePlan>()
+
+  constructor(private readonly cat: string) {}
+
+  get(nodes: AnyTagFree[]) {
+    let plan = this.plans.get(nodes)
+    if (!plan) {
+      plan = new RangePlan(nodes, this.cat, this.tables)
+      this.plans.set(nodes, plan)
+    }
+    return plan
+  }
 }

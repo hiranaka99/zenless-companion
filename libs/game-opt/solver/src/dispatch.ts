@@ -2,7 +2,11 @@ import type { Candidate, NumTagFree } from '@zenless-companion/pando/engine'
 import { minKeep, type Work } from './common.js'
 
 /** Graph IDs are local to a search. Omit for the global graph. */
-export type QueuedWork = Omit<Work, 'nodes'> & { graphId?: number }
+export type QueuedWork = Omit<Work, 'nodes' | 'originalRanges'> & {
+  graphId?: number
+  /** Indices into the worker's immutable range table, also valid after stealing. */
+  originalRanges?: number[]
+}
 /** Split or stolen subsets can still travel inline. */
 export type DispatchWork = Omit<QueuedWork, 'ids'> & {
   ids: readonly (number | QueuedWork['ids'][number])[]
@@ -15,6 +19,18 @@ export function prepareDispatch<ID>(
   deferredLists?: readonly (readonly (readonly ID[])[])[]
 ) {
   const graphs: NumTagFree[][] = []
+  // Only eager groups reaffine. Deferred partitions preserve arithmetic,
+  // so all original ranges are registered before the first init message.
+  const rangeTable: NonNullable<Work['originalRanges']> = []
+  const rangeIds = new Map<object, number>()
+  function rangeId(range: (typeof rangeTable)[number]) {
+    let id = rangeIds.get(range)
+    if (id === undefined) {
+      id = rangeTable.push(range) - 1
+      rangeIds.set(range, id)
+    }
+    return id
+  }
   // Each slot's input order doubles as its compact wire ID and tie rank.
   const candidates = original.map((slot) => slot.map((c, id) => ({ ...c, id })))
   const slotLists = original.map((): number[][] => [])
@@ -55,7 +71,8 @@ export function prepareDispatch<ID>(
         count: work.count,
         upperBound: work.upperBound,
       }
-      if (work.originalRanges) item.originalRanges = work.originalRanges
+      if (work.originalRanges)
+        item.originalRanges = work.originalRanges.map(rangeId)
       if (work.nodes) {
         let id = graphIds.get(work.nodes)
         if (id === undefined) {
@@ -75,7 +92,7 @@ export function prepareDispatch<ID>(
       ids: work.ids.map((ids) => listIds.get(ids) ?? ids),
     }))
   }
-  return { candidates, graphs, slotLists, makeQueue }
+  return { candidates, graphs, slotLists, rangeTable, makeQueue }
 }
 
 /** Split a Cartesian product without enumerating builds or copying other slots. */

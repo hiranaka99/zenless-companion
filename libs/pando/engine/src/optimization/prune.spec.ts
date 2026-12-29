@@ -18,6 +18,7 @@ import { addCustomOperation, type Monotonicity, type Range } from '../util'
 import { prepareGroupedGraph } from './grouped'
 import {
   type Candidate,
+  computeCndRanges,
   foldBranches,
   prune,
   pruneBranches,
@@ -59,6 +60,33 @@ test('a complete lookup only excludes its fallback for valid table indices', () 
   expect(plan.maxs[index]).toBeNaN()
   plan.evaluate({ c0: 1 })
   expect(plan.maxs[index]).toBe(3)
+})
+
+test('set budget bounds reset between groups and retain intervening terms in score order', () => {
+  const score = sum(
+    cmpGE(r0, 2, 0.1, 0),
+    r4,
+    cmpGE(r0, 4, 0.2, 0),
+    cmpGE(r1, 2, 1, 0),
+    cmpGE(r2, 4, 0.1, 0)
+  )
+  const plan = new RangePlan([score], 'q', undefined, {
+    keys: ['c0', 'c1', 'c2'],
+  })
+  const index = plan.indices.get(score)!
+  const slots = Array.from({ length: 6 }, () => ({
+    c0: { min: 0, max: 1 },
+    c1: { min: 0, max: 1 },
+    c2: { min: 0, max: 1 },
+  }))
+  const offset = { c4: { min: 0, max: 1 } }
+  plan.prepare([...slots, offset], 6)
+  plan.evaluate({ c4: 0.3 })
+  expect(plan.maxs[index]).toBe(1.6)
+  plan.evaluate({ c4: 0 })
+  expect(plan.maxs[index]).toBe(1.3)
+  plan.prepare(slots.slice(0, 1))
+  expect(plan.maxs[index]).toBe(0)
 })
 
 test('min and max preserve a potentially missing lookup arm', () => {
@@ -225,6 +253,67 @@ describe('pruning', () => {
     const group = graph.forGroup(slots)
     expect(group.upperBound(slots)).toBe(11)
     expect(group.nodes).toEqual([sum(10, cmpGE(r1, 2, 1, 0))])
+  })
+  test('rainbow specialization keeps a fixed contributor from either slot across repeated bounds', () => {
+    const score = sum(cmpGE(r0, 2, 10, 0), cmpGE(r1, 2, 5, 0), r2)
+    const inventory: Candidate[][] = [
+      [{ id: 1, c0: 1, c1: 1 }],
+      [{ id: 2, c0: 1 }, { id: 3, c1: 1 }, { id: 4 }],
+      [{ id: 5, c0: 1 }, { id: 6, c1: 1 }, { id: 7 }],
+      [
+        { id: 8, c2: 1 },
+        { id: 9, c2: 2 },
+      ],
+    ]
+    const graph = prepareGroupedGraph(
+      [score, r2],
+      inventory,
+      'q',
+      [0, 2],
+      ['c0', 'c1']
+    )
+    const fixed = { min: 1, max: 1, integer: true }
+    const both = { c0: fixed, c1: fixed }
+    const either = { c0: { min: 0, max: 1 }, c1: { min: 0, max: 1 } }
+    const cases: [Record<string, Range>, Record<string, Range>, number][] = [
+      [{ c0: fixed }, either, 17],
+      [either, { c1: fixed }, 17],
+      [{ c1: fixed }, {}, 7],
+      [either, { c0: fixed }, 17],
+    ]
+    for (const [left, right, expected] of cases) {
+      const slots: Record<string, Range>[] = [
+        both,
+        left,
+        right,
+        { c2: { min: 1, max: 2 } },
+      ]
+      const group = graph.forGroup(slots, [1, 2])
+      expect(group.upperBound(slots)).toBe(expected)
+      expect(
+        group.upperBound([both, left, right, { c2: fixed }])
+      ).toBeUndefined()
+    }
+  })
+  test('a shared surviving slot uses its own ranges after restoring an earlier affine basis', () => {
+    const slots = [[{ id: 1, c0: 1 }], [{ id: 3, c1: 5 }]]
+    const cache = new WeakMap()
+    const originalRanges = [
+      computeCndRanges([...slots[0], { id: 2, c0: 8 }]),
+      computeCndRanges(slots[1]),
+    ]
+    const score = prod(0.1, sum(r0, r1))
+    const first = prune([score], slots, 'q', [0], 1, undefined, false, {
+      cache,
+      originalRanges,
+    })
+    expect(
+      compile(first.nodes, 'q', 2)(first.candidates.map((slot) => slot[0]))
+    ).toEqual([0.6])
+    const next = prune([r1, r0], slots, 'q', [0, 2], 1, undefined, false, {
+      cache,
+    })
+    expect(next.candidates).toEqual([[], []])
   })
   test('reaffine', () => {
     const nodes = [
@@ -430,6 +519,30 @@ describe('pruning', () => {
     const result = prune([target], candidates, 'q', [0], 1)
     expect(result.monotonicities.get('c0')).toEqual({ inc: false, dec: false })
     expect(result.candidates[0]).toEqual(candidates[0])
+  })
+  test('an active filter rejects invalid inputs before narrowing an unconstrained objective', () => {
+    addCustomOperation('positiveDomain', {
+      range: ([x]) => {
+        if (x.max <= 0) throw new RangeError('positive input required')
+        return x
+      },
+      monotonicity: () => [{ inc: true, dec: false }],
+      calc: ([x]) => x,
+    })
+    const slots = [
+      [
+        { id: 1, c0: 0 },
+        { id: 2, c0: 1 },
+      ],
+    ]
+    const result = prune(
+      [custom('positiveDomain', r0), r0],
+      slots,
+      'q',
+      [Number.NEGATIVE_INFINITY, 1],
+      1
+    )
+    expect(result.candidates).toEqual([[slots[0][1]]])
   })
   test('pruning drops satisfied constraints but keeps the objective', () => {
     const nodes = [sum(1, r2), r0, r1, prod(r1, r2)]

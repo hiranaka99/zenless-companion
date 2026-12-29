@@ -14,6 +14,7 @@ import * as validation from '@zenless-companion/zzz/formula/validation'
 import type { IDisc, IWengine } from '@zenless-companion/zzz/schema'
 import { ZzzDatabase } from './Database'
 import { createOptConfig } from './defaultOptConfig'
+import { hitGoalSetup } from './hitGoalSetup'
 import {
   deleteData,
   deleteSlotCopy,
@@ -69,6 +70,16 @@ function fill(db: ZzzDatabase) {
   })
   db.chars.set('Billy', { key: 'Billy', level: 41, core: 3, mindscape: 2 })
   db.chars.set('Anby', { key: 'Anby', level: 50, basic: 7, potential: 1 })
+  expect(
+    db.optimizationGoals.put({
+      ...hitGoalSetup(db, 'Billy', {
+        sheet: 'Billy',
+        name: 'BasicAttackFullFirepower_4',
+        dim: 'standardDmg',
+      }),
+      minimum: 1234,
+    })
+  ).toBe(true)
   db.plans.receive(
     [
       { agent: 'Billy', level: 60, promotion: 5, core: 6 },
@@ -246,6 +257,7 @@ const other = {
 const exportedParts = [
   'accountData',
   'plans',
+  'optimizationGoals',
   'characters',
   'discs',
   'wengines',
@@ -285,6 +297,7 @@ it.each([
       numChar: 2,
       numDiscs: 3,
       numWengines: 2,
+      numGoals: 1,
     })
     const after = content(uploaded)
     const restored = await restore(uploaded)
@@ -334,6 +347,9 @@ it('restores every kind of data after a delete, which leaves none of it in the s
   ])
   expect(content(await restore(deleted))).toEqual(before)
   expect(records()).toEqual(stored)
+  expect(reload().optimizationGoals.get().goals).toMatchObject([
+    { agent: 'Billy', minimum: 1234 },
+  ])
   expect(content(reload())).toEqual(before)
 })
 

@@ -4,6 +4,7 @@ import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '../Database'
 import {
+  hitGoalSetup,
   type LiveImportChoices,
   trackInventory,
   validatedDelta,
@@ -640,8 +641,20 @@ it('bounds the mapping journal across long sessions and reloads additions and re
 
 it('commits a one-disc delta without reading or writing unrelated IDs and keeps the pre-sync backup', async () => {
   const { db } = setup()
+  db.optimizationGoals.put({
+    ...hitGoalSetup(db, 'Anby', {
+      sheet: 'Anby',
+      name: 'BasicAttackTurboVolt_0',
+      dim: 'standardDmg',
+    }),
+    minimum: 500,
+  })
+  const savedGoals = db.optimizationGoals.get().goals
   await approveMirror(db)
   const before = db.liveImport.backupJSON()
+  expect(JSON.parse(before!).optimizationGoals.goals).toMatchObject([
+    { agent: 'Anby', minimum: 500 },
+  ])
   const unchanged = db.wengines.values
   const writes = vi.spyOn(db.storage, 'set')
   const reads = vi.spyOn(db.storage, 'getString')
@@ -663,6 +676,7 @@ it('commits a one-disc delta without reading or writing unrelated IDs and keeps 
     })
   ).toBe('duplicate')
   expect(restored.chars.get('Anby')?.equippedDiscs[6]).toBeTruthy()
+  expect(restored.optimizationGoals.get().goals).toEqual(savedGoals)
 })
 
 it('unequips unmatched local gear when an Agent first appears in a delta', () => {

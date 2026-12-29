@@ -2,5 +2,10 @@
   "name": "zzz-page-optimize",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/zzz/page-optimize/src",
-  "projectType": "library"
+  "projectType": "library",
+  "targets": {
+    "test": {
+      "dependsOn": [{ "projects": ["zzz-solver"], "target": "build-wasm" }]
+    }
+  }
 }

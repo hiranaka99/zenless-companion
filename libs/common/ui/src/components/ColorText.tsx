@@ -20,21 +20,30 @@ export function getContrastRatio(a: string, b: string) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)
 }
 
-// --secondary is the lightest card under in-game descriptions.
-const minimum = (luminance(channels('#2f242a')) + 0.05) * 4.5 - 0.05
+const hex = /^#[\da-f]{6}$/i
 const tints = new Map<string, string>()
 
 /** Tint dark in-game colours toward white in 5% steps, retaining the hue. */
 function readable(color: string) {
-  if (!/^#[\da-f]{6}$/i.test(color)) return color
-  const cached = tints.get(color)
+  if (!hex.test(color) || typeof document === 'undefined') return color
+  // --secondary is the lightest card under in-game descriptions.
+  const surface = getComputedStyle(document.documentElement)
+    .getPropertyValue('--secondary')
+    .trim()
+  if (!hex.test(surface)) return color
+  const key = surface + color
+  const cached = tints.get(key)
   if (cached) return cached
+  const minimum = Math.min(
+    1,
+    (luminance(channels(surface)) + 0.05) * 4.5 - 0.05
+  )
   const rgb = channels(color)
   let tinted = rgb
   for (let tint = 0.05; luminance(tinted) < minimum; tint += 0.05)
     tinted = rgb.map((c) => Math.floor(c + (255 - c) * tint))
   const result = tinted === rgb ? color : `rgb(${tinted.join(', ')})`
-  tints.set(color, result)
+  tints.set(key, result)
   return result
 }
 

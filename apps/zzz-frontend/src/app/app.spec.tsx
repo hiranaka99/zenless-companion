@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import {
   act,
   fireEvent,
@@ -246,14 +247,32 @@ describe('App', () => {
 
   it('keeps bright game text intact and tints dark text for the lightest card', () => {
     i18n.addResourceBundle('en', 'example', {
-      colors: '<ct color=#FFFFFF>Bright</ct> <ct color=#005577>Dark</ct>',
+      colors:
+        '<ct color=#FFFFFF>Bright</ct> <ct color=#005577>Dark</ct> <ct color=#777777>Gray</ct>',
     })
-    render(<Translate ns="example" key18="colors" />)
+    // The test page doesn't load Tailwind.
+    const secondary = readFileSync('src/styles.css', 'utf8').match(
+      /--secondary: (#[\da-f]{6});/
+    )![1]
+    const root = document.documentElement.style
+    root.setProperty('--secondary', secondary)
+    onTestFinished(() => {
+      root.removeProperty('--secondary')
+    })
+    const { rerender } = render(<Translate ns="example" key18="colors" />)
     expect(getComputedStyle(screen.getByText('Bright')).color).toBe(
       'rgb(255, 255, 255)'
     )
     expect(getComputedStyle(screen.getByText('Dark')).color).toBe(
       'rgb(101, 153, 173)'
+    )
+    expect(getComputedStyle(screen.getByText('Gray')).color).not.toBe(
+      'rgb(119, 119, 119)'
+    )
+    root.setProperty('--secondary', '#000000')
+    rerender(<Translate ns="example" key18="colors" />)
+    expect(getComputedStyle(screen.getByText('Gray')).color).toBe(
+      'rgb(119, 119, 119)'
     )
   })
 

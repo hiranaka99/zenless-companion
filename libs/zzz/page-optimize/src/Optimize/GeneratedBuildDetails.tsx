@@ -1,7 +1,6 @@
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
-import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
   CharStatsDisplay,
   dimReadForDisplay,
@@ -10,7 +9,6 @@ import {
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { EquipGrid } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
 import {
@@ -26,7 +24,6 @@ import { EquippedContext } from './BuildRow'
 import type { PinnedBuild } from './BuildSummary'
 
 type DetailsProps = {
-  build: BuildGear
   title: string
   /** The title as it reads within a sentence. */
   name: string
@@ -35,7 +32,6 @@ type DetailsProps = {
 }
 
 export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
-  build,
   title,
   name,
   pinned,
@@ -79,9 +75,6 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
           </div>
         </CompareCalcContext.Provider>
       )}
-      <div className="w-full">
-        <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
-      </div>
     </div>
   )
 })

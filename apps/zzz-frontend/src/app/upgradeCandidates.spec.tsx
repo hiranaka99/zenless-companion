@@ -143,10 +143,51 @@ it('gives the gain that equipping the disc brings, and says what each disc is co
     (targetNow() / before - 1) * 100,
     1
   )
-  const old = find(/Slot 2/)
-  expect(old).not.toMatch(/counts as it is now|already equipped/i)
-  expect(numberAfter(old, 'Average gain')).toBeLessThan(0)
+  // Even its best case can't beat that one, so the old disc is only counted.
+  expect(upgradeRows()).toHaveLength(1)
+  expect(find(/Slot 3/)).toBeTruthy()
   expect(database.discs.get(worn)?.location).toBe('')
+})
+
+it('lists only the discs that can beat the equipped build', async () => {
+  const { database, add } = setup()
+  add('2', {
+    level: 15,
+    location: 'Anby',
+    substats: [{ key: 'crit_', upgrades: 2 }],
+  })
+  const finished = (upgrades: number) =>
+    add('2', { level: 15, substats: [{ key: 'crit_', upgrades }] })
+  finished(1)
+  // The same as the equipped one
+  finished(2)
+  await openCandidates(database)
+  await upgradesChecked(
+    /^2 discs checked\. None can beat the equipped build\.$/
+  )
+  expect(
+    screen.queryByRole('list', { name: 'Discs by average gain' })
+  ).toBeNull()
+
+  await act(async () => {
+    finished(3)
+    // It loses with most rolls, but wins if enough of them are CRIT Rate.
+    add('2', {
+      level: 9,
+      substats: [
+        { key: 'crit_', upgrades: 1 },
+        { key: 'hp', upgrades: 1 },
+        { key: 'def', upgrades: 1 },
+        { key: 'def_', upgrades: 1 },
+      ],
+    })
+  })
+  await upgradesChecked(/^4 discs checked\. 2 can beat the equipped build\.$/)
+  const [sure, unlikely, ...others] = upgradeRows()
+  expect(others).toHaveLength(0)
+  expect(numberAfter(sure, 'Gain')).toBeGreaterThan(0)
+  expect(numberAfter(unlikely, 'Average gain')).toBeLessThan(0)
+  expect(numberAfter(unlikely, 'Best case')).toBeGreaterThan(0)
 })
 
 // One roll of HP and ATK in ZZZ 3.4: 75 and 13 on A-Rank discs, 37 and 6 on

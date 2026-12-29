@@ -296,7 +296,6 @@ describe.each([
 
     // The details have the stats of the Agent whose gear changes.
     click('Compare with equipped')
-    click('Compare stats for the best result')
     const details = await screen.findByRole('region', {
       name: /^Best Result/,
     })

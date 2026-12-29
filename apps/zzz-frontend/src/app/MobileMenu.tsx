@@ -32,7 +32,9 @@ export function MobileMenu({
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
         </SheetHeader>
-        <nav className="flex flex-col gap-1 px-3">{children}</nav>
+        <nav className="flex flex-col gap-1 overflow-y-auto px-3">
+          {children}
+        </nav>
       </SheetContent>
     </Sheet>
   )

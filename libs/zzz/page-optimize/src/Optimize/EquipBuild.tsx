@@ -23,7 +23,7 @@ import { type RefObject, useContext, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
-import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
+import { EquipReview, SwapRows } from './EquipReview'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 import { TargetChanges } from './TargetChanges'
 
@@ -111,7 +111,7 @@ export function EquipBuild({
   name,
   saved = false,
   main = false,
-  previous,
+  noSwaps = false,
   goalReview,
   gain,
   gainAgent,
@@ -124,7 +124,8 @@ export function EquipBuild({
   saved?: boolean
   /** The one filled button of the page. */
   main?: boolean
-  previous?: PreviousSearch
+  /** Leave out the button until the build is equipped. */
+  noSwaps?: boolean
   /** Always review a goal build, including when every piece is unequipped. */
   goalReview?: {
     team: Team
@@ -156,7 +157,7 @@ export function EquipBuild({
     ? 'equipped'
     : locked
       ? 'showSwaps'
-      : (previous || goalReview) && 'review'
+      : goalReview && 'review'
   const { action } = useChangeTexts(plan)
   const reviewed = useChangeTexts(preview)
   const cancel = useRef<HTMLButtonElement>(null)
@@ -189,13 +190,11 @@ export function EquipBuild({
       showSwaps({
         plan: current,
         name,
-        previous,
         targetAgent,
         savedTeam: goalReview?.team,
       })
     else if (
       goalReview ||
-      previous ||
       current.kept.length ||
       current.slots.some(({ incoming }) => incoming.location)
     )
@@ -219,7 +218,7 @@ export function EquipBuild({
             {t('backToSearch')}
           </Button>
         )
-      ) : (
+      ) : noSwaps && !equipped ? null : (
         <Button
           ref={goalReview?.button}
           variant={equipped ? 'ghost' : main ? 'default' : 'outline'}
@@ -275,11 +274,6 @@ export function EquipBuild({
             </>
           }
         >
-          {previous && (
-            <p className="[overflow-wrap:anywhere]">
-              {t('reviewPrevious', { search: previous })}
-            </p>
-          )}
           <TargetChanges
             plan={preview}
             targetAgent={targetAgent}

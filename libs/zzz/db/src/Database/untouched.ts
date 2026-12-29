@@ -29,7 +29,7 @@ export function isUntouched(db: ZzzDatabase) {
   if (
     !db.accountData.isEmpty ||
     !db.plans.isEmpty ||
-    db.optimizationGoals.get().goals.length
+    !db.optimizationGoals.isEmpty
   )
     return false
   const { chars, teams, optConfigs } = db

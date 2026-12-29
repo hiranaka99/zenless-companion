@@ -20,7 +20,11 @@ export type OptimizationGoal = {
   filters: Omit<OptConfig, 'generatedBuildListId'>
 }
 
-type OptimizationGoals = { goals: OptimizationGoal[] }
+type OptimizationGoals = {
+  /** One active goal per Agent, highest priority first. */
+  goals: OptimizationGoal[]
+  archived: OptimizationGoal[]
+}
 const goalRow = z.object({
   agent: z.enum(allCharacterKeys),
   minimum: z.number().positive(),
@@ -36,7 +40,12 @@ export class OptimizationGoalsEntry extends DataEntry<
   OptimizationGoals
 > {
   constructor(database: ZzzDatabase, initial?: OptimizationGoals) {
-    super(database, 'optimizationGoals', () => ({ goals: [] }), initial)
+    super(
+      database,
+      'optimizationGoals',
+      () => ({ goals: [], archived: [] }),
+      initial
+    )
   }
   private read(raw: unknown): OptimizationGoal | undefined {
     const row = goalRow.safeParse(raw).data
@@ -59,14 +68,27 @@ export class OptimizationGoalsEntry extends DataEntry<
     return { agent, minimum, team, filters }
   }
   override validate(raw: unknown) {
-    const rows = z.object({ goals: z.array(z.unknown()) }).safeParse(raw).data
+    const rows = z
+      .object({
+        goals: z.array(z.unknown()),
+        archived: z.array(z.unknown()).default([]),
+      })
+      .safeParse(raw).data
     if (!rows) return
     const goals = new Map<CharacterKey, OptimizationGoal>()
     for (const rawGoal of rows.goals) {
       const goal = this.read(rawGoal)
       if (goal && !goals.has(goal.agent)) goals.set(goal.agent, goal)
     }
-    return { goals: [...goals.values()] }
+    const archived: OptimizationGoal[] = []
+    for (const rawGoal of rows.archived) {
+      const goal = this.read(rawGoal)
+      if (goal) archived.push(goal)
+    }
+    return { goals: [...goals.values()], archived }
+  }
+  get isEmpty() {
+    return !this.data.goals.length && !this.data.archived.length
   }
   put(value: OptimizationGoal) {
     const goal = this.read(value)
@@ -74,10 +96,42 @@ export class OptimizationGoalsEntry extends DataEntry<
     const goals = [...this.data.goals]
     const index = goals.findIndex(({ agent }) => agent === goal.agent)
     goals[index < 0 ? goals.length : index] = goal
-    return this.replace({ goals })
+    return this.replace({ ...this.data, goals })
+  }
+  move(agent: CharacterKey, index: number) {
+    const goals = [...this.data.goals]
+    const from = goals.findIndex((goal) => goal.agent === agent)
+    if (from < 0 || index < 0 || index >= goals.length) return false
+    goals.splice(index, 0, ...goals.splice(from, 1))
+    return this.replace({ ...this.data, goals })
+  }
+  archive(agent: CharacterKey) {
+    const { goals, archived } = this.data
+    const goal = goals.find((row) => row.agent === agent)
+    if (!goal) return false
+    return this.replace({
+      ...this.data,
+      goals: goals.filter((row) => row !== goal),
+      archived: [goal, ...archived],
+    })
+  }
+  /** Swap only the exact frozen rows reviewed by the player. */
+  restore(goal: OptimizationGoal, replace?: OptimizationGoal) {
+    const { goals, archived } = this.data
+    const current = goals.find((row) => row.agent === goal.agent)
+    if (!archived.includes(goal) || current !== replace) return false
+    const remaining = archived.filter((row) => row !== goal)
+    return this.replace({
+      ...this.data,
+      goals: current
+        ? goals.map((row) => (row === current ? goal : row))
+        : [...goals, goal],
+      archived: current ? [current, ...remaining] : remaining,
+    })
   }
   stop(agent: CharacterKey) {
     return this.replace({
+      ...this.data,
       goals: this.data.goals.filter((goal) => goal.agent !== agent),
     })
   }

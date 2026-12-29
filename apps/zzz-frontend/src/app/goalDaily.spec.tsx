@@ -105,6 +105,25 @@ async function openHunts() {
 
 it('opens both Plan sets from an Account hunt and narrows the guide without changing priority', async () => {
   const { db, hunts } = await openHunts()
+  act(() => {
+    db.discFarming.set({
+      manual: ['Grace'],
+      rules: [
+        {
+          agent: 'Grace',
+          name: 'Spare build',
+          future: true,
+          enabled: true,
+          sets: ['AstralVoice'],
+          slots: ['1'],
+          mains: {},
+          required: [],
+          preferred: [],
+          starting: 0,
+        },
+      ],
+    })
+  })
   const preferences = db.discFarming.get()
   const order = () => db.optimizationGoals.get().goals.map(({ agent }) => agent)
   const priority = order()
@@ -118,12 +137,14 @@ it('opens both Plan sets from an Account hunt and narrows the guide without chan
   })
   expect(goal.value).toBe('')
   const profile = (name: string) => screen.queryByRole('region', { name })
+  expect(profile('Grace')?.textContent).toContain('Spare build')
   expect(profile('Ellen')?.textContent).toContain('Branch & Blade Song')
   expect(profile('Anby')?.textContent).toContain('Astral Voice')
   expect(
     screen.getByText(/Ellen’s Plan goal.*Branch & Blade Song/)
   ).toBeTruthy()
   fireEvent.change(goal, { target: { value: 'Anby' } })
+  expect(profile('Grace')).toBeNull()
   expect(profile('Ellen')).toBeNull()
   expect(profile('Anby')).toBeTruthy()
   const previous = () =>

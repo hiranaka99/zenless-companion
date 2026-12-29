@@ -1,0 +1,89 @@
+import { useStableValue } from '@zenless-companion/common/react-util'
+import type { BuildGear, OptimizationGoal } from '@zenless-companion/zzz/db'
+import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import { type ReactNode, useContext } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
+import { ActionContext, useSuggestion } from './AccountActions'
+import type { ReplacementExample } from './replacement'
+
+export function gearKeys({ discIds, wengineId }: BuildGear) {
+  const keys = Object.values(discIds).flatMap((id) =>
+    id ? [`disc:${id}`] : []
+  )
+  if (wengineId) keys.push(`engine:${wengineId}`)
+  return keys
+}
+
+// Only the other five discs and W-Engine exist in inventory.
+export function exampleKeys({ companions, wengine }: ReplacementExample) {
+  return [...companions.map((d) => `disc:${d.id}`), `engine:${wengine.id}`]
+}
+
+export function useProposalGear(goal: OptimizationGoal) {
+  const character = useCharacterContext()!
+  const {
+    plans: { views },
+    goals,
+    copies,
+  } = useContext(ActionContext)!
+  const view = views.find((view) => view.plan.agent === goal.agent)
+  function fixed(planned: boolean, disc?: { slotKey: string; id: string }) {
+    return gearKeys({
+      discIds: disc
+        ? { ...character.equippedDiscs, [disc.slotKey]: disc.id }
+        : character.equippedDiscs,
+      wengineId:
+        planned && view?.plan.wengine
+          ? view.wengine?.id
+          : character.equippedWengine,
+    })
+  }
+  function conflict(keys: string[]) {
+    for (const other of goals) {
+      if (other === goal) break
+      const used = copies.get(other)
+      const key = used && keys.find((key) => used.includes(key))
+      if (key)
+        return { agent: other.agent, id: key.slice(key.indexOf(':') + 1) }
+    }
+    return undefined
+  }
+  return { fixed, conflict }
+}
+
+/** Publish only the visible recommendation. An unresolved conflict cannot
+ * reserve more items or promote a farming task for a lower-priority goal. */
+export function GearAdvice({
+  goal,
+  keys,
+  to,
+  children,
+}: {
+  goal: OptimizationGoal
+  keys: string[]
+  to: string
+  children: ReactNode
+}) {
+  const { t } = useTranslation(['page_plan', 'charNames_gen'])
+  const { publish } = useContext(ActionContext)!
+  const { conflict } = useProposalGear(goal)
+  const previous = conflict(keys)
+  useSuggestion(
+    publish,
+    goal,
+    useStableValue(previous || !keys.length ? undefined : keys)
+  )
+  if (!previous) return children
+  return (
+    <Link
+      className="inline-flex min-h-11 items-center font-semibold text-primary underline md:min-h-7"
+      to={to}
+    >
+      {t('nextAction.reserved', {
+        agent: t(`charNames_gen:${previous.agent}`),
+        id: previous.id,
+      })}
+    </Link>
+  )
+}

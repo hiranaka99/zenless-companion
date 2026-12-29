@@ -19,6 +19,7 @@ import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { Suspense, useContext, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { GearAdvice, gearKeys } from './GearAdvice'
 import { GearChoices, ShareBuilds } from './GearComparison'
 import { useGoalTarget } from './GoalProgress'
 import { NextAction } from './NextAction'
@@ -66,9 +67,7 @@ function OwnedSearch({ goal, account }: Props) {
   const shared =
     account &&
     !!list &&
-    (pick
-      ? pick.plan !== list.options[0]?.plan || pick.value !== pick.best
-      : comparison?.lists[0] !== list || !!comparison?.partial)
+    (!pick || pick.plan !== list.options[0]?.plan || pick.value !== pick.best)
   const running =
     state.status === 'running' ||
     state.status === 'queued' ||
@@ -89,27 +88,43 @@ function OwnedSearch({ goal, account }: Props) {
                 {t('ownedGear.best', { value: format(build.value) })}
               </strong>
               {shared ? (
-                <Link
-                  className="py-3 font-semibold text-primary underline md:py-1"
+                <GearAdvice
+                  goal={goal}
+                  keys={
+                    pick && pick.value >= minimum
+                      ? gearKeys(pick.plan.build)
+                      : []
+                  }
                   to={`/plan?goal=${agent}&gear=shared`}
                 >
-                  {t(
-                    pick && pick.value >= minimum
-                      ? 'nextAction.together'
-                      : 'nextAction.shared',
-                    { agent: t(`charNames_gen:${agent}`) }
-                  )}
-                </Link>
-              ) : ready ? (
-                account ? (
                   <Link
                     className="py-3 font-semibold text-primary underline md:py-1"
+                    to={`/plan?goal=${agent}&gear=shared`}
+                  >
+                    {t(
+                      pick && pick.value >= minimum
+                        ? 'nextAction.together'
+                        : 'nextAction.shared',
+                      { agent: t(`charNames_gen:${agent}`) }
+                    )}
+                  </Link>
+                </GearAdvice>
+              ) : ready ? (
+                account ? (
+                  <GearAdvice
+                    goal={goal}
+                    keys={gearKeys(build)}
                     to={`/plan?goal=${agent}&gear=owned`}
                   >
-                    {t('ownedGear.open', {
-                      agent: t(`charNames_gen:${agent}`),
-                    })}
-                  </Link>
+                    <Link
+                      className="py-3 font-semibold text-primary underline md:py-1"
+                      to={`/plan?goal=${agent}&gear=owned`}
+                    >
+                      {t('ownedGear.open', {
+                        agent: t(`charNames_gen:${agent}`),
+                      })}
+                    </Link>
+                  </GearAdvice>
                 ) : (
                   <span className="text-positive">{t('ownedGear.ready')}</span>
                 )
@@ -151,11 +166,14 @@ function OwnedSearch({ goal, account }: Props) {
             : t('nextAction.conflict')}
         </p>
       )}
-      {account && !shared && !ready && state.status === 'done' && (
-        <Suspense fallback={<Skeleton className="h-8 w-64 max-w-full" />}>
-          <NextAction goal={goal} equipped={equipped!} />
-        </Suspense>
-      )}
+      {account &&
+        !ready &&
+        !(pick && pick.value >= minimum) &&
+        state.status === 'done' && (
+          <Suspense fallback={<Skeleton className="h-8 w-64 max-w-full" />}>
+            <NextAction goal={goal} equipped={equipped!} />
+          </Suspense>
+        )}
       {!account && build && (
         <BuildReview goal={goal} build={build} isCurrent={isCurrent} />
       )}

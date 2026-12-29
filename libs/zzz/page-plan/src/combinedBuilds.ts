@@ -94,12 +94,17 @@ export function combinedBuilds(
       entry.agents.push(goal.agent)
       users.set(key, entry)
     }
-    return [{ agent: goal.agent, options }]
+    return [
+      { agent: goal.agent, options, ready: builds[0].value >= goal.minimum },
+    ]
   })
   if (lists.length < 2) return
   const conflicts = [...users.values()].filter(
     ({ agents }) => agents.length > 1
   )
+  // A below-minimum comparison cannot displace a ready recommendation.
+  // Stable sorting preserves goal order within both groups.
+  const ordered = [...lists].sort((a, b) => Number(b.ready) - Number(a.ready))
   const taken = new Set<string>()
   const chosen: PickedBuild[] = []
   const blocked: Blocked = new Map()
@@ -112,7 +117,8 @@ export function combinedBuilds(
       trials--
       return scoreTogether(database, chosen, blocked)
     }
-    for (const option of lists[index].options) {
+    for (const option of ordered[index].options) {
+      if (ordered[index].ready && option.value < option.goal.minimum) continue
       if (--remaining < 0 || !trials) {
         partial = true
         return
@@ -128,11 +134,31 @@ export function combinedBuilds(
     }
     return
   }
-  const selection = choose(0)
+  const complete = choose(0)
+  // A pair with no compatible assignment should not suppress independent
+  // goals. Keep the highest-priority usable subset and recheck its squad.
+  let selection = complete
+  if (!complete) {
+    const accepted: PickedBuild[] = []
+    for (const { options } of ordered) {
+      for (const option of options) {
+        const keys = option.plan.items.map(pieceKey)
+        if (keys.some((key) => taken.has(key))) continue
+        const scored = scoreTogether(database, [...accepted, option], blocked)
+        if (!scored) break
+        accepted.push(option)
+        for (const key of keys) taken.add(key)
+        selection = scored
+        break
+      }
+    }
+  }
+  selection?.sort((a, b) => goals.indexOf(a.goal) - goals.indexOf(b.goal))
   return {
     lists,
     conflicts,
     selection,
+    incomplete: selection?.length !== lists.length,
     blocked,
     partial,
   }

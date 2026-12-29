@@ -258,3 +258,113 @@ it('explains why changing a teammate’s engine invalidates an otherwise disjoin
     )
   ).toBeTruthy()
 })
+
+it('keeps an independent third goal ready when the first two need the same engine', async () => {
+  const app = await testApp()
+  const { db } = setup()
+  db.chars.getOrCreate('Billy')
+  db.teams.getOrCreate('Billy')
+  const ref = { sheet: 'stat', name: 'hp', dim: 'final' } as const
+  db.teams.setTargetHit('Billy', ref)
+  db.wengines.new({ ...initialWengine('CannonRotor'), location: 'Billy' })
+  const ids = addSearchDiscs(db, {
+    1: 'Billy',
+    2: 'Billy',
+    3: 'Billy',
+    4: 'Billy',
+    5: 'Billy',
+    6: 'Billy',
+  })
+  for (const id of Object.values(ids)) db.discs.set(id, { level: 14 })
+  const minimum = (await calculateAgent(db, 'Billy'))!.value!
+  db.discs.set(ids[1], { location: '' })
+  const saved = hitGoalSetup(db, 'Billy', ref)
+  db.optimizationGoals.put({
+    ...saved,
+    minimum,
+    filters: {
+      ...db.optimizationGoals.get().goals[0].filters,
+      levelLow: 14,
+      levelHigh: 14,
+      optWengine: false,
+    },
+  })
+  render(app(db, <PageHome />))
+  await screen.findByRole(
+    'link',
+    { name: /Review shared gear for Ellen/ },
+    { timeout: 5000 }
+  )
+  expect(
+    await within(
+      screen.getByRole('region', { name: 'Optimization goal for Billy' })
+    ).findByRole(
+      'link',
+      { name: /Ready to equip for Billy/ },
+      { timeout: 5000 }
+    )
+  ).toBeTruthy()
+})
+
+it('warns when different unfinished discs need the same companion engine and follows priority', async () => {
+  const app = await testApp()
+  const { db, engine, disc, other } = setup()
+  const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+  for (const goal of db.optimizationGoals.get().goals) {
+    const { agent, filters } = goal
+    const id = agent === 'Anby' ? disc : other
+    db.discs.set(id, { location: agent })
+    db.teams.setTargetHit(agent, ref)
+    db.wengines.set(engine, { location: agent })
+    const minimum = (await calculateAgent(db, agent))!.value!
+    db.wengines.set(engine, { location: '' })
+    db.discs.set(id, { level: 12 })
+    db.optimizationGoals.put({
+      ...hitGoalSetup(db, agent, ref),
+      filters,
+      minimum,
+    })
+  }
+  render(app(db, <PageHome />))
+  const check = async (first: string, id: string) => {
+    const warning = await within(
+      screen.getByRole('region', {
+        name: `Optimization goal for ${first === 'Anby' ? 'Ellen' : 'Anby'}`,
+      })
+    ).findByRole(
+      'link',
+      { name: new RegExp(`Already suggested for ${first}`) },
+      { timeout: 5000 }
+    )
+    expect(warning.textContent).toContain(engine)
+    expect(
+      screen.getByRole('link', { name: /Level an owned disc/ }).textContent
+    ).toContain(id)
+  }
+  await check('Anby', disc)
+  act(() => {
+    db.optimizationGoals.move('Ellen', 0)
+  })
+  await check('Ellen', other)
+  expect(db.wengines.get(engine)?.location).toBe('')
+})
+
+it('does not withhold a ready owned build for another goal’s below-minimum comparison', async () => {
+  const app = await testApp()
+  const { db, disc, engine } = setup()
+  db.discs.set(disc, { location: 'Ellen' })
+  db.wengines.set(engine, { location: 'Ellen' })
+  const minimum = (await calculateAgent(db, 'Ellen'))!.value!
+  db.optimizationGoals.put({ ...db.optimizationGoals.get().goals[1], minimum })
+  db.discs.set(disc, { location: '' })
+  db.wengines.set(engine, { location: '' })
+  render(app(db, <PageHome />))
+  await screen.findByRole('link', { name: /Open Anby’s goal/ })
+  expect(
+    await screen.findByRole(
+      'link',
+      { name: /Ready to equip for Ellen/ },
+      { timeout: 5000 }
+    )
+  ).toBeTruthy()
+})

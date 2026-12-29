@@ -12,7 +12,7 @@ import type { planSteps } from './planSteps'
 import type { ReplacementExample } from './replacement'
 import { usePlans } from './usePlans'
 
-type Copies = Map<OptimizationGoal, string>
+type Copies = Map<OptimizationGoal, string[]>
 type FarmAction = ReplacementExample | ReturnType<typeof planSteps>[number]
 export type FarmActions = Map<OptimizationGoal, FarmAction>
 export const ActionContext = createContext<{
@@ -74,13 +74,4 @@ export function ShareFarmAction({
 }) {
   useSuggestion(useContext(ActionContext)!.suggest, goal, action)
   return null
-}
-
-export function useDiscPriority(goal: OptimizationGoal, id?: string) {
-  const { goals, copies, publish } = useContext(ActionContext)!
-  useSuggestion(publish, goal, id)
-  if (!id) return
-  return goals
-    .slice(0, goals.indexOf(goal))
-    .find((other) => copies.get(other) === id)
 }

@@ -136,11 +136,12 @@ function ComparisonPanel({
           </li>
         ))}
       </ul>
-      {comparison.selection ? (
+      {comparison.selection &&
+        comparison.selection.length > 1 &&
         comparison.selection.map((pick) => (
           <CombinedRow key={pick.goal.agent} pick={pick} name={name} />
-        ))
-      ) : (
+        ))}
+      {comparison.incomplete && (
         <>
           {[...comparison.blocked].map(([agent, reason]) => (
             <p key={agent}>

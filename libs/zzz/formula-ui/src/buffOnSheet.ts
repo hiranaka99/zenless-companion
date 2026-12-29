@@ -63,6 +63,7 @@ export function readSheetConditional(sheet: Sheet, key: string) {
     for (const doc of documents)
       if (doc.type === 'conditional' && doc.conditional.metadata.name === key)
         return doc.conditional
+  return undefined
 }
 
 /** Where a sheet shows a buff, if it does. */

@@ -20,6 +20,7 @@ export function DiscHunts() {
       {
         agent: goal.agent,
         priority: index + 1,
+        slot: disc.slotKey,
         locations,
         version,
         issue: issue && t(`discLocations.${issue}`, { set, version }),
@@ -43,11 +44,11 @@ export function DiscHunts() {
   const ranked = [...stages].sort(
     ([, a], [, b]) => a[0].priority - b[0].priority || b.length - a.length
   )
-  const profile = ({ agent, label }: (typeof needs)[number]) => (
+  const profile = ({ agent, label, slot }: (typeof needs)[number]) => (
     <Link
       key={agent}
       className="flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7"
-      to={`/plan?goal=${agent}&gear=replacement`}
+      to={`/plan?goal=${agent}&gear=replacement&slot=${slot}`}
     >
       {label}
     </Link>

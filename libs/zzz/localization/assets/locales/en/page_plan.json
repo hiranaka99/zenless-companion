@@ -9,12 +9,12 @@
     "profile": "{{agent}} · {{set}} · Slot {{slot}} · {{stat}}"
   },
   "nextAction": {
-    "reserved": "Already suggested for {{agent}} · Compare copy {{id}}",
+    "reserved": "Already suggested for {{agent}} · Compare copy {{id}}. No separate option found among the builds checked.",
     "plannedChange": "Average change from the planned build",
     "first": "Use your stock first. Planned upgrades and owned gear can reach {{value}} before looking for a new disc.",
     "shared": "Review shared gear for {{agent}}",
     "together": "Ready to equip together · {{agent}}",
-    "conflict": "A higher-priority goal needs this gear. Check the alternatives in Plan.",
+    "conflict": "Another goal needs this gear. Check the combinations tested in Plan.",
     "farm": "Farm discs · {{set}} · Slot {{slot}} · {{stat}}",
     "example": "No tested owned option reaches the goal. Example build · {{value}}. Drops are uncertain.",
     "beyond": "Beyond tested potential · Review options",

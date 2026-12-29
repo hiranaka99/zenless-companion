@@ -59,11 +59,16 @@ function Comparison({ goal }: Props) {
   const { t } = useTranslation('page_plan')
   const { database } = useDatabaseContext()
   const { amount } = useGoalMetric(goal.team)
+  const [params] = useSearchParams()
   const { state, search, cancel } = useReplacement(goal)
   if (!state) return null
   const result = state.result
   const action = analysisAction[state.status]
-  const [first, ...rest] = result?.examples ?? []
+  const examples = result?.examples ?? []
+  const slot = params.get('goal') === goal.agent && params.get('slot')
+  const first =
+    examples.find((ex) => !ex.gap && ex.disc.slotKey === slot) ?? examples[0]
+  const rest = examples.filter((ex) => ex !== first)
   const planned = result?.plannedBuild
   return (
     <div className="space-y-2 text-sm tabular-nums">

@@ -1110,9 +1110,9 @@ describe('App', () => {
         const { message, reload: button } = expectMessage()
         const layer = document.querySelector('body > :has([role="alert"])')!
         expect(layer.contains(message)).toBe(true)
-        expect(+getComputedStyle(layer).zIndex).toBeGreaterThan(
-          +getComputedStyle(dialog).zIndex
-        )
+        // jsdom doesn't load Tailwind. Read the dialog's numeric z-index utility.
+        const dialogZ = dialog.className.match(/\bz-(\d+)\b/)![1]
+        expect(+getComputedStyle(layer).zIndex).toBeGreaterThan(Number(dialogZ))
         fireEvent.click(button)
         expect(reload).toHaveBeenCalledOnce()
       }

@@ -66,6 +66,7 @@ export function EmptyCompactCard({
         <button
           type="button"
           onClick={onClick}
+          aria-label={`${placeholder} ${t('equip')}`}
           aria-haspopup="dialog"
           className="block h-full w-full border border-dashed border-muted-foreground hover:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-current"
         >

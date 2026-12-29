@@ -966,7 +966,14 @@ it('has Ellen’s hit in the list of swaps to make in the game', async () => {
   await search()
   game.connect()
   const [{ builds }] = database.generatedBuildList.values
-  click('Show swaps for the best result')
+  act(() => {
+    database.generatedBuildList.saveBuild({
+      agent: geared,
+      name: 'Mine',
+      gear: builds[0],
+    })
+  })
+  click('Show swaps for Mine')
   const swaps = within(await screen.findByRole('dialog'))
   const ellen = await swaps.findByRole('group', { name: 'Ellen’s target' })
   await waitFor(() =>

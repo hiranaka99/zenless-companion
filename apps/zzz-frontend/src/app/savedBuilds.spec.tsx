@@ -142,6 +142,11 @@ it('keeps the equip buttons idle during filter edits and reviews the current own
     buildDate: 1,
     builds: [{ discIds: better, wengineId, value: 42 }],
   })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Mine',
+    gear: { discIds: better, wengineId },
+  })
   await renderOptimize(database)
   expect(renderEquip).toHaveBeenCalled()
   renderEquip.mockClear()
@@ -152,7 +157,7 @@ it('keeps the equip buttons idle during filter edits and reviews the current own
   act(() => {
     database.discs.set(better[1], { location: 'Billy' })
   })
-  click('Review the best result')
+  click(equipName('Mine'))
   expect(
     within(await screen.findByRole('dialog')).getByText('Worn by Billy')
   ).toBeTruthy()
@@ -701,23 +706,19 @@ it('moves nothing if a piece disappears during the review, and says when none is
 })
 
 it('saves the gear that a result replaces, to equip again after leaving the page', async () => {
-  const { database, worn, better, wengineId } = setup()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, worn, wengineId } = setup()
   targetTurboVolt(database)
-  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
-    buildDate: 1,
-    builds: [{ discIds: better, wengineId, value: 42 }],
-  })
   const view = await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  await screen.findByText(/Best Result:/)
   expect(names()).toEqual([])
   const write = database.storage.set.bind(database.storage)
   const full = vi.spyOn(database.storage, 'set')
   full.mockImplementation(() => {
     throw Error('full')
   })
-  const equip = () => {
-    click('Review the best result')
-    fireEvent.click(confirmEquip())
-  }
+  const equip = () => click(equipName(1))
   equip()
   expect((await screen.findByRole('alert')).textContent).toMatch(
     /Your equipment is unchanged/

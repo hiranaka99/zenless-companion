@@ -258,51 +258,26 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
       ({ id, location }) => [id, location]
     )
   const before = assignments()
-  const first = screen.getByRole('button', {
-    name: 'Compare stats for the best result',
-    expanded: false,
-  })
-  const second = screen.getByRole('button', { name: 'Expand build 2' })
-  act(() => first.focus())
-  fireEvent.click(first)
-  expect(
-    screen.getByRole('button', {
-      name: 'Compare stats for the best result',
-      expanded: true,
-    })
-  ).toBe(first)
-  expect(document.activeElement).toBe(first)
-  const details = screen.getByRole('region', { name: 'Best Result details' })
+  const bestDetails = () =>
+    screen.queryByRole('region', { name: 'Best Result details' })
+  // Only the changed stats wait for the sheet.
+  const details = bestDetails()!
   expect(within(details).getByRole('status').textContent).toMatch(/loading/i)
-  expect(screen.getByRole('button', { name: 'Expand build 2' })).toBe(second)
+  const second = screen.getByRole('button', { name: 'Expand build 2' })
+  act(() => second.focus())
   fireEvent.click(second)
   expect(
     screen.getByRole('button', { name: 'Collapse build 2', expanded: true })
   ).toBe(second)
+  expect(document.activeElement).toBe(second)
   expect(details.isConnected).toBe(false)
-  expect(screen.getByRole('heading', { name: 'Build 2' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Build 2 details' })).toBeTruthy()
   fireEvent.click(second)
-  const compareAgain = screen.getByRole('button', {
-    name: 'Compare stats for the best result',
+  const reopened = bestDetails()!
+  await within(reopened).findByRole('button', {
+    name: 'Full calculation sheet for the best result',
   })
-  act(() => compareAgain.focus())
-  fireEvent.click(compareAgain)
-  const reopened = screen.getByRole('region', { name: 'Best Result details' })
-  await within(reopened).findByRole('img', { name: 'Steam Oven' })
   expect(within(reopened).queryByRole('status')).toBeNull()
-  expect(document.activeElement).toBe(compareAgain)
-  expect(assignments()).toEqual(before)
-  fireEvent.click(compareAgain)
-  expect(
-    screen.queryByRole('region', { name: 'Best Result details' })
-  ).toBeNull()
-  expect(
-    screen.getByRole('button', {
-      name: 'Compare stats for the best result',
-      expanded: false,
-    })
-  ).toBe(compareAgain)
-  expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
 })
 
@@ -323,15 +298,12 @@ function saveRemielleBuild({
   })
 }
 
-it('shows only changed stats alongside equipment before the full calculation sheet', async () => {
+it('shows only changed stats, without repeating the gear, before the full calculation sheet', async () => {
   const setup = setupRemielle()
   const { database } = setup
   database.teams.setTeammate('Remielle', null, 1)
   saveRemielleBuild(setup)
   await renderOptimize(database)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for the best result' })
-  )
   const details = within(
     screen.getByRole('region', { name: 'Best Result details' })
   )
@@ -341,9 +313,9 @@ it('shows only changed stats alongside equipment before the full calculation she
   expect(changes.getByText('Final ATK')).toBeTruthy()
   expect(changes.getByText('Final DEF')).toBeTruthy()
   expect(changes.queryByText('Final HP')).toBeNull()
-  expect(
-    details.getAllByRole('img', { name: 'Disc Piece Image' })
-  ).toHaveLength(allDiscSlotKeys.length)
+  // The cards above the details already show every piece.
+  expect(screen.getByRole('list', { name: 'Selected gear' })).toBeTruthy()
+  expect(details.queryAllByRole('img')).toHaveLength(0)
   expect(details.queryByText('Stats')).toBeNull()
   const sheet = details.getByRole('button', {
     name: 'Full calculation sheet for the best result',
@@ -369,9 +341,6 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   second.database.teams.setTeammate('Remielle', null, 1)
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for the best result' })
-  )
   const details = () =>
     within(screen.getByRole('region', { name: 'Best Result details' }))
   const comparison = { name: 'Changed stats vs equipped' }

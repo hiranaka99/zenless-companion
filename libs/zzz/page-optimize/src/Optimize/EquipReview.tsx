@@ -20,9 +20,6 @@ import { useTranslation } from 'react-i18next'
 import { slotNames } from './savedBuildName'
 import { useDialogFocus } from './useDialogFocus'
 
-/** Describes the search that builds came from, if its inputs changed since. */
-export type PreviousSearch = string
-
 /** The dialog with the swaps of a build, to confirm or to make in the game. */
 export function EquipReview({
   title,

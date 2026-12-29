@@ -1,5 +1,6 @@
 import type { BuildGear } from '@zenless-companion/zzz/db'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { EquipGrid } from '@zenless-companion/zzz/ui/character'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BuildCalculation } from './BuildRow'
@@ -13,14 +14,18 @@ export function BuildDetails({
   title,
   name,
   pinned,
+  showGear = false,
   children,
 }: {
-  id: string
+  /** For the button that opens it, if there is one. */
+  id?: string
   build: BuildGear
   title: string
   /** The title as it reads within a sentence, such as "build 1". */
   name: string
   pinned?: PinnedBuild
+  /** Show the pieces in full, if nothing above the details does. */
+  showGear?: boolean
   children?: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
@@ -41,11 +46,13 @@ export function BuildDetails({
       >
         {children}
         <GeneratedBuildDetails
-          build={build}
           title={title}
           name={name}
           pinned={pinned?.build === build ? undefined : pinned}
         />
+        {showGear && (
+          <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
+        )}
       </BuildCalculation>
     </section>
   )

@@ -248,6 +248,7 @@ function SavedBuildRow({
           title={name}
           name={name}
           pinned={pinned}
+          showGear
         >
           <CurrentHits
             pinned={other}

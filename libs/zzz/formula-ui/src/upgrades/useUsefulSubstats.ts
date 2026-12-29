@@ -1,4 +1,5 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { getMainCharacterKey, type Team } from '@zenless-companion/zzz/db'
 import { isBetter, type SubstatAdvice } from '@zenless-companion/zzz/solver'
 import { useMemo } from 'react'
 import { discChanges } from './discChanges'
@@ -10,16 +11,23 @@ export type { SubstatAdvice } from '@zenless-companion/zzz/solver'
 
 /**
  * One extra roll on the equipped build, independent of any particular drop.
- * Only compare to the Agent's own saved or recommended Target. Use once per
+ * A saved goal can score the geared member against a teammate’s Target. Use once per
  * Agent inside ValidatedTeams, and share the result across their drops.
  */
-export function useUsefulSubstats(key: CharacterKey): SubstatAdvice {
-  const setup = useAgentSetup(key)
+export function useUsefulSubstats(
+  key: CharacterKey,
+  team?: Team
+): SubstatAdvice {
+  const setup = useAgentSetup(team ? getMainCharacterKey(team) : key, team)
   const inputs = useMemo(() => {
-    if (!setup?.agent.discs.length) return []
-    const { rolls, leftOutRoll } = discChanges(setup.agent)
+    if (!setup) return []
+    const geared = [setup.agent, ...setup.teammates].find(
+      (member) => member.character.key === key
+    )
+    if (!geared?.discs.length) return []
+    const { rolls, leftOutRoll } = discChanges(geared)
     return [{ setup, changes: rolls.map(({ change }) => change), leftOutRoll }]
-  }, [setup])
+  }, [setup, key])
   const [input] = inputs
   const result = useUpgradeWork(inputs, tryChanges).get(input)
   const advice: SubstatAdvice = {

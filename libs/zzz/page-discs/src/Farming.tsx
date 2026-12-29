@@ -16,17 +16,20 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
+import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { GoalWatch } from './GoalWatch'
 import { GuideFilters, type GuideProfile, useGuide } from './GuideFilters'
-
 import { TrialSubstats } from './TrialSubstats'
 
 export function Farming() {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
-  const { manual } = useDataEntryBase(database.discFarming)
+  const { manual, ignoredGoals } = useDataEntryBase(database.discFarming)
+  const { goals } = useDataEntryBase(database.optimizationGoals)
+  const { agents: watched, goals: active } = useDiscWatches()
   const {
     agents,
     requested,
@@ -36,7 +39,7 @@ export function Farming() {
     matches,
     unavailable,
     warning,
-  } = useGuide(manual)
+  } = useGuide(watched)
   const selected = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (requested && !(document.activeElement instanceof HTMLSelectElement))
@@ -64,6 +67,7 @@ export function Farming() {
   function renderProfile(profile: GuideProfile) {
     const { agent } = profile
     const index = manual.indexOf(agent)
+    const goal = active.get(agent)
     const name = t(`charNames_gen:${agent}`)
     return (
       <section
@@ -81,12 +85,14 @@ export function Farming() {
           )}
           <img src={characterCircles[agent]} alt="" className="size-10" />
           <h3 className="font-display text-2xl text-heading">{name}</h3>
-          {agent === preview ? (
+          {index < 0 ? (
             <Button
               className="ml-auto pointer-coarse:h-11"
               onClick={() => watch(agent)}
             >
-              {t('farming.watch', { name })}
+              {t(agent === preview ? 'farming.watch' : 'goalWatch.manual', {
+                name,
+              })}
             </Button>
           ) : (
             <div className="ml-auto flex flex-wrap items-center gap-1">
@@ -116,7 +122,10 @@ export function Farming() {
               )}
               <Button
                 variant="ghost"
-                aria-label={t('farming.stop', { name })}
+                aria-label={t(
+                  active.has(agent) ? 'goalWatch.removeManual' : 'farming.stop',
+                  { name }
+                )}
                 className="pointer-coarse:h-11"
                 onClick={() => {
                   focusAfterEdit.current =
@@ -126,11 +135,17 @@ export function Farming() {
                   })
                 }}
               >
-                {t('farming.remove')}
+                {t(
+                  active.has(agent)
+                    ? 'goalWatch.removeManual'
+                    : 'farming.remove',
+                  { name }
+                )}
               </Button>
             </div>
           )}
         </div>
+        {goal && <GoalWatch goal={goal} />}
         <Recommendations {...profile} slot={slot} />
       </section>
     )
@@ -139,7 +154,7 @@ export function Farming() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-display text-3xl text-heading">
-          {t(manual.length ? 'farming.watchlist' : 'farming.empty')}
+          {t(watched.length ? 'farming.watchlist' : 'farming.empty')}
         </h2>
         <Button
           ref={addButton}
@@ -150,7 +165,34 @@ export function Farming() {
           <PlusIcon /> {t('farming.add')}
         </Button>
       </div>
-      {!manual.length && (
+      {goals.length > 0 && (
+        <fieldset>
+          <legend className="font-medium">{t('goalWatch.title')}</legend>
+          <p className="text-sm text-muted-foreground">
+            {t('goalWatch.priority')}
+          </p>
+          <div className="flex flex-wrap gap-x-4">
+            {goals.map(({ agent }) => (
+              <label key={agent} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={active.has(agent)}
+                  onChange={(event) =>
+                    database.discFarming.set({
+                      ignoredGoals: event.target.checked
+                        ? ignoredGoals.filter((key) => key !== agent)
+                        : [...ignoredGoals, agent],
+                    })
+                  }
+                />
+                {t('goalWatch.toggle', { name: t(`charNames_gen:${agent}`) })}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {!watched.length && (
         <p className="text-muted-foreground">{t('farming.intro')}</p>
       )}
       <CharacterSingleSelectionModal

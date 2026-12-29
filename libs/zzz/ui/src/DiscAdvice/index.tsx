@@ -3,7 +3,11 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import type { ICachedDisc, LockStrictness } from '@zenless-companion/zzz/db'
+import type {
+  DiscFarmingEntry,
+  ICachedDisc,
+  LockStrictness,
+} from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type DiscAdvice,
@@ -39,6 +43,8 @@ const Trial = lazy(() =>
 type Results = Partial<Record<CharacterKey, AgentComparisons>>
 type Trials = Partial<Record<CharacterKey, SubstatAdvice>>
 const AdviceContext = createContext<{
+  watches: DiscFarmingEntry['watches']
+  missing: ReadonlyMap<CharacterKey, CharacterKey>
   comparisons: Results
   trials: Trials
   advise: (disc: ICachedDisc, preference?: LockStrictness) => DiscAdvice
@@ -62,7 +68,14 @@ export function DiscAdviceProvider({
   children: ReactNode
 }) {
   const { database } = useDatabaseContext()
-  const { manual, strictness } = useDataEntryBase(database.discFarming)
+  const preferences = useDataEntryBase(database.discFarming)
+  const { goals } = useDataEntryBase(database.optimizationGoals)
+  const watches = useMemo(
+    () => database.discFarming.watches,
+    [database, preferences, goals]
+  )
+  const watched = watches.agents
+  const { strictness } = preferences
   // An explicit game mark can change without altering a copy's stats.
   const { rows } = useDataEntryBase(database.discReviews)
   const [comparisons, setComparisons] = useState<Results>({})
@@ -73,16 +86,28 @@ export function DiscAdviceProvider({
     []
   )
   const roster = useDataManagerValues(database.chars)
+  const missing = useMemo(() => {
+    const absent = new Map<CharacterKey, CharacterKey>()
+    for (const [agent, goal] of watches.goals) {
+      const member = goal.team.teammates.find(
+        ({ characterKey }) => !database.chars.get(characterKey)
+      )
+      if (member) absent.set(agent, member.characterKey)
+    }
+    return absent
+  }, [database, roster, watches])
   const [results, setResults] = useState<Trials>({})
   const report = useCallback((agent: CharacterKey, result?: SubstatAdvice) => {
     setResults((old) => ({ ...old, [agent]: result }))
   }, [])
   const trials: Trials = {}
-  const agents = new Set(manual)
+  const agents = new Set(watched)
   if (preview) agents.add(preview)
   const equipped = roster.filter(
     (char) =>
-      agents.has(char.key) && Object.values(char.equippedDiscs).some(Boolean)
+      agents.has(char.key) &&
+      !missing.has(char.key) &&
+      Object.values(char.equippedDiscs).some(Boolean)
   )
   for (const agent of agents) trials[agent] = noDiscs
   for (const { key } of equipped) trials[key] = results[key] ?? working
@@ -91,12 +116,14 @@ export function DiscAdviceProvider({
       roster
         .filter(
           (char) =>
-            manual.includes(char.key) &&
-            (char.equippedWengine ||
+            watched.includes(char.key) &&
+            !missing.has(char.key) &&
+            (watches.goals.has(char.key) ||
+              char.equippedWengine ||
               Object.values(char.equippedDiscs).some(Boolean))
         )
         .map((char) => char.key),
-    [manual, roster]
+    [watched, watches, missing, roster]
   )
   function comparison(agent: CharacterKey, id: string): DiscComparison {
     const result = comparisons[agent]
@@ -113,7 +140,7 @@ export function DiscAdviceProvider({
   const advise = (disc: ICachedDisc, preference = strictness) =>
     getDiscAdvice(
       disc,
-      manual.map((agent) => ({
+      watched.map((agent) => ({
         comparison: comparison(agent, disc.id),
         agent,
         trial: trials[agent] ?? noDiscs,
@@ -122,13 +149,24 @@ export function DiscAdviceProvider({
       preference
     )
   return (
-    <AdviceContext.Provider value={{ trials, advise, comparisons }}>
+    <AdviceContext.Provider
+      value={{ watches, missing, trials, advise, comparisons }}
+    >
       <Suspense fallback={null}>
         {rows.length > 0 && comparing.length > 0 && (
-          <Comparisons agents={comparing} report={reportComparison} />
+          <Comparisons
+            goals={watches.goals}
+            agents={comparing}
+            report={reportComparison}
+          />
         )}
         {equipped.map(({ key }) => (
-          <Trial key={key} agent={key} report={report} />
+          <Trial
+            key={key}
+            agent={key}
+            team={watches.goals.get(key)?.team}
+            report={report}
+          />
         ))}
       </Suspense>
       {children}
@@ -153,4 +191,9 @@ export function useDiscAdvice() {
 
 export function useDiscComparisons(agent: CharacterKey) {
   return useAdviceContext().comparisons[agent]
+}
+
+export function useDiscWatches() {
+  const { watches, missing } = useAdviceContext()
+  return { ...watches, missing }
 }

@@ -8,8 +8,10 @@ import {
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
 import {
+  getMainCharacterKey,
   goalSetup,
   type ICachedDisc,
+  type OptimizationGoal,
   type ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import {
@@ -35,17 +37,19 @@ import { memo, useLayoutEffect, useMemo, useReducer } from 'react'
 function readSetup(
   database: ZzzDatabase,
   agent: CharacterKey,
-  protectedAgents: readonly CharacterKey[]
+  protectedAgents: readonly CharacterKey[],
+  goal?: OptimizationGoal
 ) {
   const character = database.chars.get(agent)
-  const { team, filters } = goalSetup(database, agent)
-  const fight = readAgentSetup(database, agent, team)
+  const { team, filters } = goal ?? goalSetup(database, agent)
+  const fight = readAgentSetup(database, getMainCharacterKey(team), team)
   if (!character || !fight) return
   return {
     key: agent,
     agent,
     team,
     filters,
+    minimum: goal?.minimum,
     fight,
     keepsGear: [...fight.squad.members, ...protectedAgents],
     equipped: objKeyMap(allDiscSlotKeys, (slot) =>
@@ -69,6 +73,7 @@ export type AgentComparisons = {
 
 type Props = {
   agents: readonly CharacterKey[]
+  goals: ReadonlyMap<CharacterKey, OptimizationGoal>
   report: (agent: CharacterKey, result?: AgentComparisons) => void
 }
 
@@ -103,7 +108,7 @@ async function prepare(setup: DiscAdviceSetup, signal: AbortSignal) {
   return { target, compare, calculation }
 }
 
-function Inputs({ agents, report }: Props) {
+function Inputs({ agents, goals, report }: Props) {
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
   const chars = useDataManagerValues(database.chars)
@@ -116,9 +121,21 @@ function Inputs({ agents, report }: Props) {
     useMemo(
       () =>
         agents
-          .map((agent) => readSetup(database, agent, protectedAgents))
+          .map((agent) =>
+            readSetup(database, agent, protectedAgents, goals.get(agent))
+          )
           .filter(notEmpty),
-      [database, agents, protectedAgents, chars, teams, filters, discs, engines]
+      [
+        database,
+        agents,
+        goals,
+        protectedAgents,
+        chars,
+        teams,
+        filters,
+        discs,
+        engines,
+      ]
     )
   )
   const copies = useUnchanged(

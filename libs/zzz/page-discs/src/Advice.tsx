@@ -9,11 +9,14 @@ import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import {
   useDiscAdvice,
   useDiscComparisons,
+  useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { TryInOptimize } from './DiscPin'
+
+import { GoalWatch } from './GoalWatch'
 
 const Outcome = lazy(() =>
   import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
@@ -97,9 +100,12 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
     comparison,
   } = check
   const work = useDiscComparisons(agent)
+  const { goals, missing } = useDiscWatches()
+  const goal = goals.get(agent)
   const name = t(`charNames_gen:${agent}`)
   return (
     <div className="text-muted-foreground">
+      {goal && <GoalWatch goal={goal} />}
       {lockReason ? (
         <p>{t(`advice.${lockReason}`)}</p>
       ) : otherSet ? (
@@ -122,7 +128,11 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
       {comparison.status === 'done' ? (
         work?.target && (
           <Suspense fallback={<p>{t('advice.working')}</p>}>
-            <Outcome target={work.target} upgrade={comparison.upgrade} />
+            <Outcome
+              target={work.target}
+              upgrade={comparison.upgrade}
+              minimum={work.setup.minimum}
+            />
           </Suspense>
         )
       ) : !(
@@ -142,7 +152,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
           )}
         </p>
       ) : null}
-      {trial.status === 'noDiscs' ? (
+      {missing.has(agent) ? null : trial.status === 'noDiscs' ? (
         <p>
           {t('farming.rolls.noDiscs')}{' '}
           <Link

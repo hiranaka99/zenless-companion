@@ -208,7 +208,12 @@ impl Graph {
                 Node::SumFrac([x, c]) => {
                     let numerator = values[*x];
                     let denominator = numerator.add(values[*c]);
-                    if denominator.lo > 0. || denominator.hi < 0. {
+                    if denominator.lo > 0. && numerator.fixed() && numerator.lo >= 0. {
+                        Range {
+                            lo: numerator.lo / denominator.hi,
+                            hi: numerator.lo / denominator.lo,
+                        }
+                    } else if denominator.lo > 0. || denominator.hi < 0. {
                         numerator.corners(denominator, |x, d| x / d)
                     } else {
                         Range::UNKNOWN

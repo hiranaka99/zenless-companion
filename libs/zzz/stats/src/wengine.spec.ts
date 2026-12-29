@@ -1,7 +1,7 @@
 import { allPhaseKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
 import { expect, it } from 'vitest'
 import { getWenginesData } from './executors/gen-stats/src/wengineData'
-import { getWengineStats } from './wengine'
+import { getWengineStat, getWengineStats } from './wengine'
 
 // ZZZ 3.4 in-game W1 card and agent panel comparison:
 // https://github.com/hiranaka99/zzz-optimizer/issues/289#issuecomment-7866370158
@@ -14,6 +14,14 @@ it('floors max-level Joyau Dore Base ATK and preserves Energy Regen', () => {
 // Preserve the existing Base DEF calculation (3.4 HakushinData weapon/12016.json).
 it('leaves [Lunar] Semiluna Base DEF fractional', () => {
   expect(getWengineStats('LunarSemiluna', 60, 5)['def']).toBeCloseTo(282.53)
+})
+
+it('serves inventory stats separately from phase parameters', () => {
+  const source = getWenginesData()
+  for (const key of allWengineKeys) {
+    const { phase, ...stats } = source[key]
+    expect(getWengineStat(key), key).toEqual(stats)
+  }
 })
 
 // Map fields follow the order of numbers in HakushinData weapon/*.json, Talents.

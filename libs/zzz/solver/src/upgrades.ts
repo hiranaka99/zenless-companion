@@ -89,7 +89,7 @@ export type Upgrade = RollResult & {
 
 // A single swap can only complete a set the Agent already wears.
 function upgradeSets(equipped: UpgradeSetup['equipped']) {
-  const worn = new Set(Object.values(equipped).map(({ setKey }) => setKey))
+  const worn = new Set(allDiscSlotKeys.map((slot) => equipped[slot]?.setKey))
   return allDiscSetKeys.filter((key) => worn.has(key))
 }
 

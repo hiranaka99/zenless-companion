@@ -2,7 +2,7 @@
 import { expandCatalog } from '../compactCatalog'
 import { targetIndex } from './targetIndex'
 
-export const formulaCatalog = expandCatalog({
+export const formulaCatalog = /* @__PURE__ */ expandCatalog({
   templates: [
     {
       dims: {

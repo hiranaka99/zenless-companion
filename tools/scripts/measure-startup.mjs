@@ -295,6 +295,11 @@ if (process.argv.includes('--check')) {
     /\/zzz\/(formula\/src\/meta\/(char|wengine|bangboo)|stats\/src\/mappedStats\/(char|wengine|bangboo)\/maps)\//,
     'Sheet metadata or stat maps reached team validation or Optimize'
   )
+  checkModules(
+    routes.union(editor).union(savedRoster),
+    /\/zzz\/(?:formula\/src\/data\/disc\/sheets\/|stats\/src\/wengineParams_\w+_gen\.json$)/,
+    'Unrequested Drive Disc formulas or W-Engine phase parameters reached a route'
+  )
   const groups = new Map()
   const sheets = new Set()
   const stats = JSON.parse(
@@ -305,10 +310,11 @@ if (process.argv.includes('--check')) {
     for (const moduleId of chunk.moduleIds) {
       const source = normalizePath(moduleId)
       const sheet = source.match(
-        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine|bangboo)\/sheets\/(\w+)\.tsx?$/
+        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine|bangboo|disc)\/sheets\/(\w+)\.tsx?$/
       )
       if (!sheet) continue
       const [, library, kind, key] = sheet
+      if (kind === 'disc' && library === 'formula-ui') continue
       assert(
         dynamic.has(chunk.fileName),
         `Missing dynamic import for ${source}`
@@ -326,12 +332,20 @@ if (process.argv.includes('--check')) {
         assert.equal(
           normalizePath(chunk.facadeModuleId ?? ''),
           source,
-          `Shared UI, Agent or Bangboo sheet: ${source}`
+          `Shared UI, Agent, Drive Disc or Bangboo sheet: ${source}`
         )
       }
       for (const file of staticImports([chunk.fileName])) {
         for (const id of chunks.get(file).moduleIds) {
           const path = normalizePath(id)
+          const phases = path.match(
+            /\/zzz\/stats\/src\/wengineParams_(\w+)_gen\.json$/
+          )
+          if (phases)
+            assert(
+              kind === 'wengine' && phases[1] === specialty(key),
+              `${source} loads ${id}`
+            )
           const agent = path.match(
             /\/zzz\/stats\/Data\/Characters\/(\w+)\.json$/
           )?.[1]
@@ -349,7 +363,7 @@ if (process.argv.includes('--check')) {
               /\/zzz\/stats\/src\/mappedStats\/(char|wengine|bangboo)\/maps\/(\w+)\.ts$/
             ) ??
             path.match(
-              /\/zzz\/formula\/src\/data\/(char|wengine|bangboo)\/sheets\/(\w+)\.ts$/
+              /\/zzz\/formula\/src\/data\/(char|wengine|bangboo|disc)\/sheets\/(\w+)\.ts$/
             )
           if (data)
             assert(
@@ -369,12 +383,13 @@ if (process.argv.includes('--check')) {
   )
   assert.equal(new Set(groups.values()).size, groups.size)
   console.log('Checked W-Engine formula chunks', groups.size)
-  for (const kind of ['char', 'wengine', 'bangboo']) {
+  for (const kind of ['char', 'wengine', 'bangboo', 'disc']) {
     for (const file of readdirSync(
       `../../libs/zzz/formula/src/data/${kind}/sheets`
     )) {
       if (!file.endsWith('.ts')) continue
       for (const library of ['formula', 'formula-ui']) {
+        if (kind === 'disc' && library === 'formula-ui') continue
         const id = `${library}/${kind}/${file.slice(0, -3)}`
         assert(sheets.has(id), `Missing lazy sheet: ${id}`)
       }

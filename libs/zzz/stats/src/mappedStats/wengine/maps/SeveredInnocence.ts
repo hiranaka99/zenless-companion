@@ -1,8 +1,4 @@
-import type { WengineKey } from '@zenless-companion/zzz/consts'
-import { getWengineParams } from '../../../wengine'
-
-const key: WengineKey = 'SeveredInnocence'
-const data_gen = getWengineParams(key)
+import { SeveredInnocence as data_gen } from '../../../wengineParams_attack_gen.json'
 
 let o = 0
 

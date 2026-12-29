@@ -4,7 +4,10 @@ import {
   writeFileIfChanged,
 } from '@zenless-companion/common/pipeline'
 import { objMap, transposeArray } from '@zenless-companion/common/util'
-import { allCharacterKeys } from '@zenless-companion/zzz/consts'
+import {
+  allCharacterKeys,
+  allSpecialtyKeys,
+} from '@zenless-companion/zzz/consts'
 import { getCharactersDetailedJSONData } from '@zenless-companion/zzz/dm'
 import type { GenStatsExecutorSchema } from './schema'
 import { getBangboosData } from './src/bangbooData'
@@ -30,10 +33,7 @@ const paramRows = (levels: { params: number[] }[]) =>
   transposeArray(levels.map(({ params }) => params)).map((row) => [-1, ...row])
 
 function runtimeWengines(data: ReturnType<typeof getWenginesData>) {
-  return objMap(data, ({ phase, ...stats }) => ({
-    ...stats,
-    phaseParams: paramRows(phase),
-  }))
+  return objMap(data, ({ phase, ...stats }) => stats)
 }
 
 function runtimeBangboos(data: ReturnType<typeof getBangboosData>) {
@@ -116,6 +116,19 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
     `${proj_path}/src/wengineStat_gen.json`,
     JSON.stringify({ wengine: runtimeWengines(allStat.wengine) }, undefined, 2)
   )
+  // The inventory needs base stats only. Each lazy specialty imports its own
+  // phase rows through the W-Engine stat maps.
+  for (const specialty of allSpecialtyKeys) {
+    const params = Object.fromEntries(
+      Object.entries(allStat.wengine)
+        .filter(([, { type }]) => type === specialty)
+        .map(([key, { phase }]) => [key, paramRows(phase)])
+    )
+    writeFileIfChanged(
+      `${proj_path}/src/wengineParams_${specialty}_gen.json`,
+      JSON.stringify(params, undefined, 2)
+    )
+  }
   writeFileIfChanged(
     `${proj_path}/src/bangbooStat_gen.json`,
     JSON.stringify({ bangboo: runtimeBangboos(allStat.bangboo) }, undefined, 2)

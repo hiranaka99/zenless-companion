@@ -1,8 +1,5 @@
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
-import {
-  toTag,
-  validateFormulaRef,
-} from '@zenless-companion/zzz/formula/validation'
+import { validateFormulaRef } from '@zenless-companion/zzz/formula/validation'
 import { describe, expect, it } from 'vitest'
 import { orderCatalogDimKeys } from './formulaCatalogBuild'
 import {
@@ -13,6 +10,7 @@ import {
   lookupFormulaRef,
   STAT_SHEET,
   sameFormula,
+  toTag,
   withOverlay,
 } from './formulaRef'
 import { formulaCatalog } from './meta/formulaCatalog'

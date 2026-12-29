@@ -342,6 +342,19 @@ test('the unfinished disc that the Agent wears is compared with itself as it is 
   expect(result.chance).toBe(0.75)
 })
 
+test('an upgrade in an empty slot can complete an equipped pair', async () => {
+  const equipped = wear('PolarMetal')
+  const candidate = disc('2', 'PolarMetal')
+  const work = findUpgrades(
+    { ...setup(equipped), equipped: { ...equipped, '2': undefined } },
+    [candidate],
+    new AbortController().signal
+  )
+  const [result] = (await work.next()).value!
+  if (result.kind !== 'exact') throw new Error('Expected a finished disc')
+  close(result.value, equippedValue({ ...equipped, '2': candidate }))
+})
+
 describe('which discs are candidates', () => {
   const filters = defaultOptConfig(key)
   const open: OptConfig = {

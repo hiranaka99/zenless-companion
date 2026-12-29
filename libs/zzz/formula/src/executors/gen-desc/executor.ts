@@ -164,7 +164,7 @@ export const targetIndex: TargetIndex = ${JSON.stringify(buildTargetIndex(catalo
 import { expandCatalog } from '../compactCatalog'
 import { targetIndex } from './targetIndex'
 
-export const formulaCatalog = expandCatalog({ templates: ${JSON.stringify(catalog.templates)}, sheets: targetIndex.sheets })
+export const formulaCatalog = /* @__PURE__ */ expandCatalog({ templates: ${JSON.stringify(catalog.templates)}, sheets: targetIndex.sheets })
 `
   await formatAndWriteFiles(files)
 

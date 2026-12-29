@@ -14,6 +14,7 @@
         "{projectRoot}/src/recommendedDiscs_gen.json",
         "{projectRoot}/src/sharedParams_gen.json",
         "{projectRoot}/src/upgradeCosts_gen.json",
+        "{projectRoot}/src/wengineParams_*_gen.json",
         "{projectRoot}/src/wengineStat_gen.json"
       ]
     }

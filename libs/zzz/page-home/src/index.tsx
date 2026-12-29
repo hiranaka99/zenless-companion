@@ -2,7 +2,7 @@ import {
   useDataEntryBase,
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { type CharacterKey, maxLevel } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -178,10 +178,6 @@ function Showcase({
   )
 }
 
-// The shadow keeps the text readable where the art of an Agent is wide.
-const captionPlace =
-  'text-balance [text-shadow:0_0_4px_var(--background),0_0_14px_var(--background)] lg:absolute lg:right-8 lg:bottom-10 lg:w-64'
-
 function AgentCaption({
   agent,
   isLastUsed,
@@ -194,13 +190,15 @@ function AgentCaption({
   const name = t(`charNames_gen:${key}`)
   const { hasWengine, discs, complete } = gearOf(agent)
   const details = [
-    t('agent.level', { level, mindscape }),
+    level < maxLevel && t('agent.level', { level }),
+    t('agent.mindscape', { mindscape }),
     !hasWengine && t('agent.noWengine'),
     !complete && discs < 6 && t('agent.discs', { count: discs }),
     complete && isLastUsed && t('agent.lastUsed'),
   ]
   return (
-    <div className={captionPlace}>
+    // The shadow keeps the text readable where the art of an Agent is wide.
+    <div className="text-balance [text-shadow:0_0_4px_var(--background),0_0_14px_var(--background)] lg:absolute lg:right-8 lg:bottom-10 lg:w-64">
       <div
         key={key}
         className="fade-in-0 animate-in duration-700 motion-reduce:animate-none"
@@ -208,7 +206,12 @@ function AgentCaption({
         <SectionHeading className="text-[3.5rem] leading-none">
           {name}
         </SectionHeading>
-        <p className="mt-1 mb-4">{details.filter(Boolean).join(' ')}</p>
+        <p className="mt-1 mb-4">
+          {level === maxLevel && (
+            <span className="sr-only">{t('agent.level', { level })} </span>
+          )}
+          {details.filter(Boolean).join(' ')}
+        </p>
       </div>
       <div className="flex gap-2 [text-shadow:none]">
         <Button asChild className="h-11 lg:h-10">
@@ -242,7 +245,7 @@ function Intro() {
     ({ plans }) => plans.length > 0
   )
   const account = useDataEntryBase(database.accountData)
-  const { t } = useTranslation(['page_home', 'charNames_gen'])
+  const { t } = useTranslation('page_home')
   return (
     <FirstScreen>
       <Hero
@@ -272,13 +275,7 @@ function Intro() {
           </section>
         }
       >
-        <Stage agent={introAgent}>
-          <p
-            className={`${captionPlace} font-display text-[3.5rem] text-heading leading-none`}
-          >
-            {t(`charNames_gen:${introAgent}`)}
-          </p>
-        </Stage>
+        <Stage agent={introAgent} />
       </Hero>
     </FirstScreen>
   )

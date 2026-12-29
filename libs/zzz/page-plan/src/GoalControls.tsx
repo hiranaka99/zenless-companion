@@ -1,11 +1,15 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import type { OptimizationGoal } from '@zenless-companion/zzz/db'
+import {
+  changedGoalSettings,
+  type OptimizationGoal,
+} from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { GoalAssumptions } from './GoalProgress'
+import { GoalAssumptions, type GoalSetup } from './GoalProgress'
 
 export function SavedFight({ goal }: { goal: OptimizationGoal }) {
   const { t } = useTranslation('page_plan')
@@ -16,6 +20,29 @@ export function SavedFight({ goal }: { goal: OptimizationGoal }) {
       </summary>
       <GoalAssumptions setup={goal} />
     </details>
+  )
+}
+
+/** Names the settings that a new or restored goal would change. */
+export function ChangedSettings({
+  goal,
+  setup,
+}: {
+  goal: OptimizationGoal
+  setup: GoalSetup
+}) {
+  const { t, i18n } = useTranslation('page_plan')
+  const changes = changedGoalSettings(goal, setup)
+  return (
+    <p>
+      {changes.length
+        ? t('goalTarget.changed', {
+            settings: getListFormat(i18n.language).format(
+              changes.map((key) => t(`goalTarget.settings.${key}`))
+            ),
+          })
+        : t('goalTarget.unchanged')}
+    </p>
   )
 }
 

@@ -64,7 +64,7 @@ function formatRow(wengine: ICachedWengine, labels: WengineLabels) {
     labels,
     ...getWengineStat(key),
     ...wengineStatValues(wengine),
-    levelLabel: labels.level.replace('{{value}}', displayLevel),
+    level: displayLevel,
     phaseLabel: labels.phase.replace('{{value}}', String(phase)),
     owner: copyLabel(labels.owner),
     actions: {
@@ -151,7 +151,8 @@ export const WengineRowCard = memo(function WengineRowCard(
           imagePriority,
           rarity: row.rarity,
         }}
-        level={row.levelLabel}
+        level={row.level}
+        levelLabel={labels.level}
         name={<NameButton {...props} className="line-clamp-2" />}
         meta={
           <>
@@ -204,7 +205,7 @@ export const WengineTableRow = memo(function WengineTableRow(
         <SpecialtyIcon specialty={row.type} name="" />
         {labels.specialties[row.type]}
       </td>
-      <td>{wengineLevelLabel(wengine)}</td>
+      <td>{row.level}</td>
       <td>{wengine.phase}</td>
       {(
         [

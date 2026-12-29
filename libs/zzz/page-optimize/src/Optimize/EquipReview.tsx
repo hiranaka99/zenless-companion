@@ -12,7 +12,6 @@ import {
 import { CompactDiscCard } from '@zenless-companion/zzz/ui/disc'
 import { useGearMoves } from '@zenless-companion/zzz/ui/gear-move'
 import { CompactWengineCard } from '@zenless-companion/zzz/ui/wengine'
-import { cn } from 'cn'
 import type { TFunction } from 'i18next'
 import { CheckIcon, TriangleAlertIcon } from 'lucide-react'
 import { type ReactNode, type RefObject, useEffect } from 'react'
@@ -142,7 +141,6 @@ function SwapRow({
         {displaced ? (
           <Piece
             item={displaced}
-            replaced
             place={agent ? t('equipGoesTo', { agent }) : t('equipToInventory')}
           />
         ) : (
@@ -171,42 +169,21 @@ function changeNote(
   return stats(item) !== stats(planned) && t('swapChanged')
 }
 
-/** The card has the set and phase only as pictures, so they are also in words. */
 function Piece({
   item,
   planned = item,
   place,
-  replaced = false,
 }: {
   item: Equipment
   planned?: Equipment
   place: string
-  replaced?: boolean
 }) {
-  const { t } = useTranslation([
-    'page_optimize',
-    'discNames_gen',
-    'wengineNames_gen',
-  ])
-  const name =
-    'slotKey' in item
-      ? t('equipDisc', {
-          name: t(`discNames_gen:${item.setKey}`),
-          level: item.level,
-        })
-      : t('equipEngine', {
-          name: t(`wengineNames_gen:${item.key}`),
-          level: item.level,
-          phase: item.phase,
-        })
+  const { t } = useTranslation('page_optimize')
   const changed = changeNote(t, item, planned)
   return (
     <div className="flex min-w-0 flex-col justify-between gap-1.5 [overflow-wrap:anywhere]">
       <div>
-        <p className={cn(!replaced && 'font-semibold')}>
-          {replaced ? t('equipReplaces', { name }) : name}
-        </p>
-        <p className="text-muted-foreground">{place}</p>
+        <p>{place}</p>
         {changed && <p className="text-muted-foreground">{changed}</p>}
       </div>
       {'slotKey' in item ? (

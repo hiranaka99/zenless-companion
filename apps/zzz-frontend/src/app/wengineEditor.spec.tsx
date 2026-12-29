@@ -287,7 +287,7 @@ it('previews the equipped W-Engine returning to inventory and undoes the inline 
   fireEvent.change(picker(), { target: { value: charNames_gen.Nicole } })
   expect(
     screen.getByRole('option', {
-      name: /Nicole.*\[Lunar\] Pleniluna.*to Inventory/,
+      name: /Nicole.*Replaces \[Lunar\] Pleniluna$/,
     })
   ).toBeTruthy()
   expect(db.chars.get('Nicole')?.equippedWengine).toBe(equipped)
@@ -412,9 +412,7 @@ it.each(['moved', 'displaced'])(
       fireEvent.click(screen.getByRole('option', { name: /Inventory/ }))
     } else {
       fireEvent.mouseDown(screen.getByRole('combobox', { name: /The Vault/ }))
-      fireEvent.click(
-        screen.getByRole('option', { name: /Nicole.*to Inventory/ })
-      )
+      fireEvent.click(screen.getByRole('option', { name: /Nicole.*Replaces/ }))
     }
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy()
     act(() => {
@@ -436,7 +434,7 @@ it('does not pull a displaced W-Engine back from its new owner', () => {
   })
   renderInventory(db)
   fireEvent.mouseDown(screen.getByRole('combobox', { name: /The Vault/ }))
-  fireEvent.click(screen.getByRole('option', { name: /Nicole.*to Inventory/ }))
+  fireEvent.click(screen.getByRole('option', { name: /Nicole.*Replaces/ }))
   act(() => {
     db.wengines.set(equipped, { location: 'Anby' })
   })
@@ -500,8 +498,8 @@ it('distinguishes copies at the same level with different caps before deleting',
   db.wengines.new({ ...copy, modification: 1 })
   renderInventory(db)
   const confirm = watchConfirm()
-  expect(screen.getByText('Lv.10/10')).toBeTruthy()
-  expect(screen.getByText('Lv.10/20')).toBeTruthy()
+  expect(screen.getByText('10/10')).toBeTruthy()
+  expect(screen.getByText('10/20')).toBeTruthy()
   expect(
     screen.getByRole('button', { name: /^Lock The Vault, Level 10\/20,/ })
   ).toBeTruthy()
@@ -545,10 +543,8 @@ it('names the current level cap and lets the player switch promotions explicitly
   db.wengines.new(initialWengine('TheVault'))
   renderInventory(db)
   const editor = within(await startEdit())
-  expect(
-    editor.getByRole<HTMLButtonElement>('button', { name: 'Level cap 60' })
-      .disabled
-  ).toBe(true)
+  // The maximum level has no cap to show.
+  expect(editor.queryByRole('button', { name: /level cap/i })).toBeNull()
   fireEvent.change(editor.getByRole('spinbutton'), { target: { value: '10' } })
   fireEvent.click(
     editor.getByRole('button', { name: 'Change level cap, currently 10' })
@@ -645,7 +641,7 @@ it('previews a swap and undoes both assignments after Save without losing the ed
   fireEvent.mouseDown(editor.getByRole('combobox', { name: 'W-Engine owner' }))
   fireEvent.click(
     screen.getByRole('option', {
-      name: /Nicole.*\[Lunar\] Pleniluna.*to Anby/,
+      name: /Nicole.*Replaces \[Lunar\] Pleniluna$/,
     })
   )
   expect(db.chars.get('Anby')?.equippedWengine).toBe(source)
@@ -889,7 +885,7 @@ it('preserves the equipped copy through Cancel, Close and backdrop dismissal of 
   fireEvent.mouseDown(owner)
   fireEvent.click(
     await screen.findByRole('option', {
-      name: /Nicole.*\[Lunar\] Pleniluna.*to Inventory/,
+      name: /Nicole.*Replaces \[Lunar\] Pleniluna$/,
     })
   )
   for (const name of ['Cancel', 'Close W-Engine editor']) {
@@ -925,7 +921,7 @@ it('undoes equipping a newly added copy but keeps it in inventory', async () => 
   renderInventory(db)
   const editor = within(await startAdd())
   fireEvent.mouseDown(editor.getByRole('combobox', { name: 'W-Engine owner' }))
-  fireEvent.click(screen.getByRole('option', { name: /Nicole.*to Inventory/ }))
+  fireEvent.click(screen.getByRole('option', { name: /Nicole.*Replaces/ }))
   await act(async () => {
     fireEvent.click(editor.getByRole('button', { name: 'Add W-Engine' }))
   })

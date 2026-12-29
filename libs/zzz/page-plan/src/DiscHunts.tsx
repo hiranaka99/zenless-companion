@@ -1,8 +1,6 @@
 import { type DiscStage, useDiscLocations } from '@zenless-companion/zzz/db-ui'
-import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
 import { ActionContext } from './AccountActions'
 import { FarmingLink } from './FarmingLink'
 
@@ -15,7 +13,6 @@ export function DiscHunts() {
     const example = actions.get(goal)
     if (!example || !('disc' in example)) return []
     const { disc } = example
-    const set = t(`discNames_gen:${disc.setKey}`)
     const { locations, issue, version } = destinations(disc.setKey)
     return [
       {
@@ -24,13 +21,12 @@ export function DiscHunts() {
         disc,
         locations,
         version,
-        issue: issue && t(`discLocations.${issue}`, { set, version }),
-        label: t('discHunts.profile', {
-          agent: t(`charNames_gen:${goal.agent}`),
-          set,
-          slot: disc.slotKey,
-          stat: shortStat(disc.mainStatKey),
-        }),
+        issue:
+          issue &&
+          t(`discLocations.${issue}`, {
+            set: t(`discNames_gen:${disc.setKey}`),
+            version,
+          }),
       },
     ]
   })
@@ -45,19 +41,13 @@ export function DiscHunts() {
   const ranked = [...stages].sort(
     ([, a], [, b]) => a[0].priority - b[0].priority || b.length - a.length
   )
-  const profile = (
-    { agent, label, disc }: (typeof needs)[number],
+  const farm = (
+    { agent, disc }: (typeof needs)[number],
     stage?: DiscStage['id']
   ) => (
-    <div key={agent} className="flex flex-wrap items-baseline gap-x-4">
-      <Link
-        className="inline-flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7 pointer-coarse:min-h-11"
-        to={`/plan?goal=${agent}&gear=replacement&slot=${disc.slotKey}`}
-      >
-        {label}
-      </Link>
-      <FarmingLink agent={agent} disc={disc} stage={stage} />
-    </div>
+    <FarmingLink key={agent} agent={agent} disc={disc} stage={stage}>
+      {t(`charNames_gen:${agent}`)}
+    </FarmingLink>
   )
   return (
     <section
@@ -73,28 +63,23 @@ export function DiscHunts() {
         )}
       </div>
       {ranked.map(([id, group]) => (
-        <div key={id} className="border-l-2 border-primary pl-3">
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h4 className="font-semibold text-heading">
-              {t(`discLocations.stages.${id}`)}
-            </h4>
-            <span className="text-muted-foreground">
-              {t('discHunts.benefit', {
-                priority: group[0].priority,
-                count: group.length,
-              })}
-            </span>
-          </div>
-          {group.map((need) => profile(need, id))}
+        <div
+          key={id}
+          className="flex flex-wrap items-baseline gap-x-3 border-l-2 border-primary pl-3"
+        >
+          <h4 className="font-semibold text-heading">
+            {t(`discLocations.stages.${id}`)}
+          </h4>
+          {group.map((need) => farm(need, id))}
         </div>
       ))}
       {needs.map(
         (need) =>
           need.issue && (
-            <div key={need.agent}>
-              <p>{need.issue}</p>
-              {!need.locations.length && profile(need)}
-            </div>
+            <p key={need.agent}>
+              {!need.locations.length && <>{farm(need)} · </>}
+              {need.issue}
+            </p>
           )
       )}
     </section>

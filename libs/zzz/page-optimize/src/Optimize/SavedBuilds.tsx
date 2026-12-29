@@ -52,12 +52,7 @@ import { CurrentHits } from './HitShares'
 import { IconButton } from './IconButton'
 import { type Pin, PinButton } from './PinButton'
 import { BuildNameDialog, SaveBuild } from './SaveBuild'
-import {
-  agentSeparator,
-  savedBuildName,
-  savedTime,
-  slotNames,
-} from './savedBuildName'
+import { savedBuildName, slotNames, targetBuildName } from './savedBuildName'
 import { TakenGear } from './TakenGear'
 import { useDialogFocus } from './useDialogFocus'
 
@@ -70,7 +65,7 @@ export const SavedBuilds = memo(function SavedBuilds({
   builds: SavedBuild[]
   pinned?: PinnedBuild
   /** Missing if there is no other build to compare. */
-  onPin?: (pin: Pin | undefined) => void
+  onPin?: (pin: Pin) => void
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const baseValue = useEquippedOptTargetValue()
@@ -154,7 +149,7 @@ function SavedBuildRow({
   /** What each of several hits adds to that. */
   baseHits: number[] | undefined
   pinned?: PinnedBuild
-  onPin?: (pin: Pin | undefined) => void
+  onPin?: (pin: Pin) => void
   onDelete: () => void
 }) {
   const { t } = useTranslation('page_optimize')
@@ -172,6 +167,8 @@ function SavedBuildRow({
       planBuildEquip(database, character.key, gear, { allowEmptySlots: true }),
     [database, character, gear, discs, wengine]
   )
+  // Nothing to compare for the build that is equipped.
+  const vsEquipped = !pinned && plan?.slots.length !== 0
   const emptySlots: BuildEquipPlan['kept'] = [
     ...(wengine ? [] : (['wengine'] as const)),
     ...allDiscSlotKeys.filter((slot) => !discs[slot]),
@@ -186,8 +183,13 @@ function SavedBuildRow({
       >
         <div className="flex min-w-0 flex-col gap-1.5 [overflow-wrap:anywhere]">
           <h3 className="font-semibold">{name}</h3>
-          <GearCircles {...pieces} />
-          <MainStats {...pieces} />
+          {/* The opened build has its gear in full. */}
+          {!expanded && (
+            <>
+              <GearCircles {...pieces} />
+              <MainStats {...pieces} />
+            </>
+          )}
         </div>
         <div className="min-w-0 [overflow-wrap:anywhere]">
           <BuildCalculation
@@ -200,7 +202,7 @@ function SavedBuildRow({
           >
             <CurrentScore
               pinned={other}
-              equippedValue={pinned ? undefined : baseValue}
+              equippedValue={vsEquipped ? baseValue : undefined}
             />
             {!targetAgent && <CurrentKeyStats />}
           </BuildCalculation>
@@ -252,7 +254,7 @@ function SavedBuildRow({
         >
           <CurrentHits
             pinned={other}
-            equipped={pinned ? undefined : baseHits}
+            equipped={vsEquipped ? baseHits : undefined}
           />
         </BuildDetails>
       )}
@@ -265,30 +267,39 @@ function SavedBuildRow({
   )
 }
 
-/** When it was saved, and which search found it. */
-function SavedFrom({ saved: { savedDate, search } }: { saved: SavedBuild }) {
+/** When it was saved, and what its search was for. */
+function SavedFrom({
+  saved: { name, savedDate, search },
+}: {
+  saved: SavedBuild
+}) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
+  // Most builds keep the suggested name, which is their target.
+  const target =
+    search &&
+    (targetBuildName(
+      t,
+      search,
+      search.targetAgent && t(`charNames_gen:${search.targetAgent}`)
+    ) ??
+      t('unknownTarget'))
   return (
     <p className="col-span-full text-muted-foreground text-sm [overflow-wrap:anywhere]">
-      {t('savedOn', { date: savedTime(t, savedDate) })}
-      {search && (
-        <>
-          <br />
-          {t('savedFrom', {
-            target: [
-              search.targetAgent && t(`charNames_gen:${search.targetAgent}`),
-              search.targetName ?? search.targetLabel ?? t('unknownTarget'),
-            ]
-              .filter(Boolean)
-              .join(agentSeparator),
-            metric: t([
-              targetMetricKey({ several: !!search.hits, ref: search.target }),
-              'unknownMetric',
-            ]),
-            date: savedTime(t, search.buildDate),
-          })}
-        </>
-      )}
+      {[
+        t('savedOn', {
+          date: savedDate
+            ? new Date(savedDate).toLocaleDateString()
+            : t('unknownTime'),
+        }),
+        target && !name.includes(target) && target,
+        search &&
+          t([
+            targetMetricKey({ several: !!search.hits, ref: search.target }),
+            'unknownMetric',
+          ]),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
     </p>
   )
 }
@@ -307,7 +318,7 @@ function RenameBuild({ id, name }: { id: string; name: string }) {
       </IconButton>
       {open && (
         <BuildNameDialog
-          title={t('renameBuild', { name })}
+          title={t('renameTitle')}
           name={name}
           onClose={() => setOpen(false)}
           onSave={(name) => database.generatedBuildList.renameBuild(id, name)}

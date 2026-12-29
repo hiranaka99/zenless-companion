@@ -1,5 +1,4 @@
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
-import { ShowingItem } from '@zenless-companion/common/ui'
 import {
   filterFunction,
   objKeyMap,
@@ -19,7 +18,7 @@ import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import { Suspense, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationOptionsProvider } from '../Character/LocationAutocomplete'
-import { CommandBarSearch } from '../Components/CommandBar'
+import { CommandBarCount, CommandBarSearch } from '../Components/CommandBar'
 import { FilterToggles } from '../Components/FilterToggles'
 import { GearDialog } from '../Components/GearDialog'
 import { GearMoveOutlet } from '../GearMove'
@@ -180,12 +179,13 @@ function WengineSwapModalBody({
           </div>
         }
       >
-        <div className="mb-3 text-muted-foreground text-sm">
-          <ShowingItem
-            numShowing={visibleIds.length}
-            total={String(wengineIds.length)}
-            t={t}
-            namespace="page_wengine"
+        <div className="mb-3">
+          <CommandBarCount
+            count={wengineIds.length}
+            total={allWengines.length}
+            label={t('page_wengine:inventory.wengines', {
+              count: allWengines.length,
+            })}
           />
         </div>
         <Suspense fallback={<Skeleton className="h-96 w-full bg-card" />}>
@@ -201,6 +201,7 @@ function WengineSwapModalBody({
                   wengineId={id}
                   onEdit={setEditWengineId}
                   onClick={selected ? undefined : select}
+                  hideOwner={selected}
                 />
               )}
             </SwapGrid>

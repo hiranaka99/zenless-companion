@@ -52,7 +52,6 @@ export function WengineFilter({
     <div className="flex flex-col gap-6">
       <FilterSwitch
         label={t('optimizeWengine')}
-        help={optConfig.optWengine ? undefined : t('equippedWengineOnly')}
         checked={optConfig.optWengine}
         onChange={(optWengine) =>
           database.optConfigs.set(optConfigId, { optWengine })

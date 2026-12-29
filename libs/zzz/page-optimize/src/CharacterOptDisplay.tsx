@@ -89,7 +89,7 @@ export function CharacterOptDisplay({
             {tabs}
             <VisitedPanel tab={wide ? undefined : 'setup'} active={setupShown}>
               <TabContent active={setupShown}>
-                <OwnSetup wide={wide} editAgent={editAgent} />
+                <OwnSetup wide={wide} />
               </TabContent>
             </VisitedPanel>
           </div>
@@ -163,13 +163,7 @@ function VisitedPanel({
 }
 
 /** The setup is always the Agent's own, also while the search uses another. */
-function OwnSetup({
-  wide,
-  editAgent,
-}: {
-  wide: boolean
-  editAgent: () => void
-}) {
+function OwnSetup({ wide }: { wide: boolean }) {
   const { t } = useTranslation('page_optimize')
   const searchSetup = useSetupSnapshot()
   const children = (
@@ -188,7 +182,7 @@ function OwnSetup({
           {t('searchSettings.agent')}
         </h2>
       )}
-      <AgentRows onEditAgent={editAgent} />
+      <AgentRows />
     </>
   )
   const character = useCharacterContext()!

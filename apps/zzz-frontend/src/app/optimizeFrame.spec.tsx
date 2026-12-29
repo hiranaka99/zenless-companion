@@ -45,7 +45,7 @@ async function renderWide(database: ZzzDatabase) {
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  await screen.findByRole('group', { name: 'Search assumes' })
+  await screen.findByRole('region', { name: 'Saved builds' })
 }
 
 const row = (key: string) =>
@@ -56,7 +56,7 @@ const row = (key: string) =>
 const searchDone = () =>
   screen.findByText(/builds? found/, undefined, { timeout: 15000 })
 const defense = () =>
-  screen.getByRole<HTMLInputElement>('textbox', { name: 'Enemy DEF' })
+  screen.getByRole<HTMLInputElement>('textbox', { name: 'DEF' })
 
 it('shows the settings next to the results on wide windows, without tabs', async () => {
   await renderWide(setup())
@@ -102,9 +102,9 @@ it('keeps the settings and the results in two tabs on narrow windows', async () 
 it('says what each setting is set to, and follows edits', async () => {
   const database = setup()
   await renderWide(database)
-  expect(row('teammates').textContent).toBe('Squad No teammates No Bangboo')
+  expect(row('teammates').textContent).toBe('Squad No teammates ')
   expect(row('enemyStats').textContent).toBe(
-    'Enemy Your own values Enemy not stunned · DEF 953'
+    'Enemy Your own values Not stunned · DEF 953'
   )
   expect(row('bonusStats').textContent).toBe('Bonus stats None ')
   act(() => {
@@ -120,9 +120,14 @@ it('says what each setting is set to, and follows edits', async () => {
     expect(row('teammates').textContent).toBe('Squad Nicole Snap')
   )
   expect(row('enemyStats').textContent).toBe(
-    'Enemy Your own values Enemy stunned · DEF 953'
+    'Enemy Your own values Stunned · DEF 953'
   )
   expect(row('bonusStats').textContent).toMatch(/ATK.* \+250 1 turned off$/)
+  // The editor below the row shows the same stats.
+  fireEvent.click(row('bonusStats'))
+  expect(
+    screen.getByRole('button', { name: 'Bonus stats', expanded: true })
+  ).toBe(row('bonusStats'))
 })
 
 it('saves a field that closing the editor takes away, and goes back to the row', async () => {
@@ -144,11 +149,11 @@ it('saves a field that closing the editor takes away, and goes back to the row',
   expect(row('enemyStats').textContent).toContain('DEF 700')
 })
 
-it('opens the setting that a search assumes something about', async () => {
+it('leaves out what the settings next to the results already show', async () => {
   await renderWide(setup())
-  const assumed = within(screen.getByRole('group', { name: 'Search assumes' }))
-  fireEvent.click(assumed.getByRole('button', { name: 'Enemy not stunned' }))
-  expect(await screen.findByRole('dialog', { name: 'Enemy' })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: 'Search assumes' })).toBeNull()
+  const results = within(screen.getByRole('region', { name: 'Your gear now' }))
+  expect(results.queryByText('DMG')).toBeNull()
 })
 
 it('searches with Ctrl+Enter from an open editor, but not behind a picker', async () => {

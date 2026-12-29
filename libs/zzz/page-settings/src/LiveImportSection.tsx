@@ -21,6 +21,7 @@ import {
   actionStyle,
   SettingsSection,
 } from '@zenless-companion/zzz/ui/settings'
+import { cn } from 'cn'
 import type { TFunction } from 'i18next'
 import { ExternalLinkIcon } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
@@ -76,7 +77,8 @@ export function LiveImportSection() {
         </a>
       }
     >
-      <p role="status">
+      {/* The switch shows this already. */}
+      <p role="status" className={cn(status === 'off' && 'sr-only')}>
         {linkedSlot
           ? t('liveImport.switchSlot', { slot: linkedSlot })
           : status === 'standby' && activeOrigin
@@ -89,7 +91,8 @@ export function LiveImportSection() {
                 ? unknownMessage(t, unknownItems)
                 : t(`liveImport.${problem ?? status}`)}
       </p>
-      {accountId && (
+      {/* While live, the row of the slot below names the account. */}
+      {accountId && status !== 'live' && (
         <p className="wrap-anywhere font-semibold">
           {t('liveImport.verified', { account: accountId })}{' '}
           {status !== 'paused' && (

@@ -7,8 +7,10 @@ import {
   allAttributeKeys,
   allCharacterKeys,
   allSpecialtyKeys,
+  maxLevel,
 } from '@zenless-companion/zzz/consts'
-import { useCharacter } from '@zenless-companion/zzz/db-ui'
+import { useCharacter, useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { cn } from 'cn'
 import { BanIcon } from 'lucide-react'
 import {
   memo,
@@ -44,7 +46,6 @@ type CharacterSingleSelectionModalProps = {
   show: boolean
   onHide: () => void
   onSelect: (cKey: CharacterKey | null) => void
-  newFirst?: boolean
   showNone?: boolean
   characterFilter?: (ck: CharacterKey) => boolean
 }
@@ -64,7 +65,6 @@ export function CharacterSingleSelectionModal(
 function CharacterSingleSelectionModalBody({
   onHide,
   onSelect,
-  newFirst = false,
   showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
@@ -89,11 +89,13 @@ function CharacterSingleSelectionModalBody({
         : allCharacterKeys,
     [characterFilter]
   )
+  const { database } = useDatabaseContext()
+  // Only tells Agents apart where some are owned.
+  const showNew = eligible.some((key) => database.chars.get(key))
   const { matches, charSpecialtyTotals, attributeTotals } = useCharacterQuery(
     eligible,
     deferredState,
-    searchTerm,
-    newFirst
+    searchTerm
   )
 
   const { t } = useTranslation('page_characters')
@@ -102,11 +104,9 @@ function CharacterSingleSelectionModalBody({
   function updatePreferences(changes: Partial<PickerPreferences>) {
     setPreferences((prev) => ({ ...prev, ...changes }))
   }
-  const { chips, activeCount } = useCharacterFilterChips(
+  const chips = useCharacterFilterChips(
     preferences,
-    searchTerm,
     updatePreferences,
-    () => setSearchTerm(''),
     searchInput
   )
   const resultCount = (
@@ -116,7 +116,7 @@ function CharacterSingleSelectionModalBody({
       label={t('catalog.agents', { count: eligible.length })}
     />
   )
-  const noMatches = !matches.length && !!chips.length
+  const noMatches = !matches.length && !!eligible.length
   function resetFilters() {
     updatePreferences(allPickerFilters())
   }
@@ -147,7 +147,7 @@ function CharacterSingleSelectionModalBody({
           <div className="md:order-last md:basis-full">
             <CharacterFilters
               count={resultCount}
-              activeCount={activeCount}
+              activeCount={chips.length}
               onReset={resetFilters}
             >
               <CharSpecialtyToggle
@@ -172,6 +172,7 @@ function CharacterSingleSelectionModalBody({
         />
       </div>
       <div className="min-h-40 flex-1 overflow-auto px-4 py-6 md:px-6">
+        {!eligible.length && <p>{t('catalog.allOwned')}</p>}
         {noMatches && (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <h2 className="font-semibold text-heading text-lg">
@@ -183,6 +184,7 @@ function CharacterSingleSelectionModalBody({
         <CharacterResults
           matches={matches}
           showNone={showNone}
+          showNew={showNew}
           choose={choose}
         />
       </div>
@@ -193,17 +195,30 @@ function CharacterSingleSelectionModalBody({
 const CharacterResults = memo(function CharacterResults({
   matches,
   showNone,
+  showNew,
   choose,
 }: {
   matches: CharacterKey[]
   showNone: boolean
+  showNew: boolean
   choose: (key: CharacterKey | null) => void
 }) {
   return (
     <div className={agentGrid}>
-      {showNone && <SelectionCard characterKey={undefined} choose={choose} />}
+      {showNone && (
+        <SelectionCard
+          characterKey={undefined}
+          showNew={showNew}
+          choose={choose}
+        />
+      )}
       {matches.map((key) => (
-        <SelectionCard key={key} characterKey={key} choose={choose} />
+        <SelectionCard
+          key={key}
+          characterKey={key}
+          showNew={showNew}
+          choose={choose}
+        />
       ))}
     </div>
   )
@@ -225,9 +240,11 @@ type PickerPreferences = {
 
 const SelectionCard = memo(function SelectionCard({
   characterKey,
+  showNew,
   choose,
 }: {
   characterKey: CharacterKey | undefined
+  showNew: boolean
   choose: (key: CharacterKey | null) => void
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
@@ -250,17 +267,24 @@ const SelectionCard = memo(function SelectionCard({
             {character ? (
               <>
                 <span className="sr-only">{t('catalog.owned')} </span>
-                <span>{t('charLevel', { level: character.level })}</span>{' '}
+                <span className={cn(character.level === maxLevel && 'sr-only')}>
+                  {t('charLevel', { level: character.level })}
+                </span>{' '}
                 <span>{t('mindscape', { level: character.mindscape })}</span>
               </>
             ) : (
-              <span className="text-muted-foreground">
-                {t('characterEditor.new')}
-              </span>
+              showNew && (
+                <span className="text-muted-foreground">
+                  {t('characterEditor.new')}
+                </span>
+              )
             )}
             <AgentIcons
               characterKey={characterKey}
-              className="ml-auto text-[0.8125rem]"
+              className={cn(
+                'text-[0.8125rem]',
+                (character || showNew) && 'ml-auto'
+              )}
             />
           </span>
         </>

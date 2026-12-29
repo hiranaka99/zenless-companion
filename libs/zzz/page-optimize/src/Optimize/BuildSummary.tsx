@@ -205,26 +205,21 @@ export function Comparison({
   value,
   base,
   label,
-  muted = false,
   labelClass,
 }: {
   value: number
   base: number
   label: string
-  /** Every row but the first is below build 1, so red would only be noise. */
-  muted?: boolean
   labelClass?: string
 }) {
   const change = changeText(value, base)
   return (
-    <p className={cn(muted && 'text-muted-foreground')}>
+    <p>
       {base !== 0 && (
         <strong
           className={cn(
             'font-semibold',
-            change &&
-              !muted &&
-              (value > base ? 'text-positive' : 'text-destructive')
+            change && (value > base ? 'text-positive' : 'text-destructive')
           )}
         >
           {change ?? valueString(0, '%', 1)}{' '}

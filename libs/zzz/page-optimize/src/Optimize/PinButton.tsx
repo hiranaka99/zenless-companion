@@ -11,7 +11,7 @@ export type Pin =
 
 export const pinnedButtonId = 'opt-pinned-build'
 
-/** Compares all other builds of both lists with this one, or stops doing so. */
+/** Compares all other builds of both lists with this one, or says that they are. */
 export function PinButton({
   pin,
   name,
@@ -21,19 +21,24 @@ export function PinButton({
   pin: Pin
   name: string
   isPinned: boolean
-  onPin: (pin: Pin | undefined) => void
+  onPin: (pin: Pin) => void
 }) {
   const { t } = useTranslation('page_optimize')
   return (
     <IconButton
       id={isPinned ? pinnedButtonId : undefined}
-      label={t(isPinned ? 'unpinBuild' : 'pinBuild', { name })}
-      className="w-auto! px-2"
-      aria-pressed={isPinned}
-      onClick={() => startTransition(() => onPin(isPinned ? undefined : pin))}
+      label={t(isPinned ? 'pinnedBuild' : 'pinBuild', { name })}
+      className={cn(
+        'w-auto! px-2',
+        isPinned && 'cursor-default! hover:bg-transparent!'
+      )}
+      aria-disabled={isPinned}
+      onClick={() => {
+        if (!isPinned) startTransition(() => onPin(pin))
+      }}
     >
       <PinIcon className={cn(isPinned && 'fill-current text-primary')} />
-      {t(isPinned ? 'clearBaseline' : 'baseline')}
+      {t(isPinned ? 'results.baseline' : 'baseline')}
     </IconButton>
   )
 }

@@ -1,4 +1,5 @@
 import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
+import { milestoneMaxLevel } from '@zenless-companion/zzz/consts'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { PencilIcon } from 'lucide-react'
@@ -58,7 +59,8 @@ export function AgentHead({ onEdit }: { onEdit: () => void }) {
           onClick={onEdit}
           className="h-11 gap-1.5 font-normal text-muted-foreground tabular-nums [text-shadow:0_0_.5rem_var(--background)] has-[>svg]:px-2 lg:h-9"
         >
-          {t('page_characters:charLevel', { level })} ·{' '}
+          {level < milestoneMaxLevel[5] &&
+            `${t('page_characters:charLevel', { level })} · `}
           {t('page_characters:mindscape', { level: mindscape })}
           <PencilIcon aria-hidden className="size-3.5 text-primary" />
         </Button>

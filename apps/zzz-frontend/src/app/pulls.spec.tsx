@@ -110,6 +110,8 @@ const counts = (name: string) =>
     .map((item) => item.firstChild?.textContent)
 const rows = () =>
   within(screen.getByRole('table')).getAllByRole('row').slice(1)
+const headers = () =>
+  screen.getAllByRole('columnheader').map((header) => header.textContent)
 async function choose(filter: string, option: string) {
   fireEvent.keyDown(screen.getByRole('combobox', { name: filter }), {
     key: 'Enter',
@@ -151,21 +153,25 @@ it('shows the guarantees of open channels and what the player can afford', () =>
     'Featured: Ellen',
     'Ends in 6 days',
     'Sure A-Rank or higher in 1 pull',
-    'You can afford 31 pulls',
-    '16 pulls short of a sure S-Rank',
-    '9 Encrypted Master Tapes and 3,520 Polychromes',
+    'You can afford 31',
   ])
     expect(within(agent).getByText(text)).toBeTruthy()
+  expect(agent.textContent).toContain('You can afford 31 · 16 short')
   expect(agent.textContent).toContain('47 pulls to a sure S-Rank')
   const bangboo = openRow('Bangboo Channel')
   for (const text of [
     'Selected: Sharkboo',
     'Always open',
-    'You can afford 21 pulls',
-    'Enough for a sure S-Rank',
-    '21 Boopons',
+    'You can afford 21',
+    'Enough',
   ])
     expect(within(bangboo).getByText(text)).toBeTruthy()
+  // The balance stands once above the channels.
+  expect(
+    screen.getAllByText(/Polychromes|Tape|Boopon/).map((p) => p.textContent)
+  ).toEqual([
+    '9 Encrypted Master Tapes, 21 Boopons, 0 Master Tapes, and 3,520 Polychromes',
+  ])
   expect(bangboo.querySelector('img')?.src).toContain('Boopon')
   const engine = openRow('W-Engine Channel')
   expect(within(engine).getByText('Featured: Unknown W-Engine')).toBeTruthy()
@@ -179,6 +185,42 @@ it('shows the guarantees of open channels and what the player can afford', () =>
   )
   expect(panel('All pulls').textContent).toContain('No pull history imported')
   expect(screen.queryByRole('table')).toBeNull()
+})
+
+it('groups channels of a type that share their counts', () => {
+  const ending = (days: number, changes: object) =>
+    exclusive({ endsAt: now + (days + 0.5) * day, ...changes })
+  openPage({
+    items,
+    channels: [
+      ending(6, { id: 1 }),
+      ending(6, { id: 2, featuredS: [LYCAON] }),
+      // These have a count or an end of their own.
+      ending(6, { id: 3, featuredS: [GRACE], pullsUntilA: 2 }),
+      ending(-1, { id: 4 }),
+      channel(3, 111, { id: 5, featuredS: [14102], endsAt: now + 1.5 * day }),
+      channel(3, 111, { id: 6, featuredS: [14104], endsAt: now + 9.5 * day }),
+    ],
+  })
+  const left = within(panel('Open channels'))
+    .getAllByRole('listitem')
+    .map((row) =>
+      Array.from(row.firstElementChild!.querySelectorAll('h2, p')).map(
+        (line) => line.textContent
+      )
+    )
+  expect(left).toEqual([
+    ['Exclusive Channel', 'Featured: Ellen and Lycaon', 'Ends in 6 days'],
+    ['Exclusive Channel', 'Featured: Grace', 'Ends in 6 days'],
+    ['Exclusive Channel', 'Featured: Ellen', expect.stringMatching(/^Ended/)],
+    [
+      'W-Engine Channel',
+      'Featured: Steel Cushion',
+      'Ends in 1 day',
+      'Featured: The Brimstone',
+      'Ends in 9 days',
+    ],
+  ])
 })
 
 it('leaves out what the player can afford if the items are unknown', () => {
@@ -273,13 +315,16 @@ it('filters thousands of pulls by channel and rank, a page at a time', async () 
   expect(screen.getByText('51 to 100 of 4,032')).toBeTruthy()
   await choose('Rank', 'S-Rank')
   expect(rows().map((row) => row.textContent)).toEqual([
-    expect.stringMatching(/^EllenS-Rank31 pullsExclusive Channel/),
-    expect.stringMatching(/^LycaonS-RankCount unknownExclusive Channel/),
+    expect.stringMatching(/^EllenExclusive Channel/),
+    expect.stringMatching(/^LycaonExclusive Channel/),
   ])
+  // A column with the same value in each row only repeats the filter.
+  expect(headers()).toEqual(['Item', 'Channel', 'Date'])
   expect(screen.queryByRole('button', { name: 'Next' })).toBeNull()
   await choose('Channel', 'Stable Channel')
   expect(screen.getByText('No pulls match these filters.')).toBeTruthy()
   await choose('Rank', 'All ranks')
+  expect(headers()).toEqual(['Item', 'Rank', 'Date'])
   expect(screen.getByText('2,000 pulls')).toBeTruthy()
   expect(rows()).toHaveLength(50)
 })
@@ -342,17 +387,16 @@ it('uses one live balance and separate pity and guarantees for the combination',
   expect(agent.getAttribute('aria-checked')).toBe('true')
   expect(agent.hasAttribute('disabled')).toBe(true)
   fireEvent.click(screen.getByRole('checkbox', { name: /featured W-Engine/ }))
-  expect(odds()).toContain('100% with 2 pulls')
+  // A certain result needs no percentage.
+  expect(odds()).toBe('M0 + W1 · Estimated oddsTarget guaranteed')
   await choose('Agent Mindscape target', 'M1')
   expect(odds()).toContain('0% with 2 pulls')
   expect(screen.queryByText('How the odds work')).toBeNull()
-  expect(screen.getByText(/2 Agent copies and 1 W-Engine copy/)).toBeTruthy()
   await choose('W-Engine copies target', 'W2')
   await choose('Agent Mindscape owned', 'M0')
   await choose('W-Engine copies owned', 'W1')
   panel('All pulls')
-  expect(odds()).toContain('M1 + W2')
-  expect(odds()).toContain('100% with 2 pulls')
+  expect(odds()).toBe('M1 + W2 · Estimated oddsTarget guaranteed')
   act(() => {
     database.accountData.receive({
       version: 1,
@@ -397,7 +441,7 @@ it('allows a manual plan and never rounds an uncertain result to 100%', async ()
   set('Available pulls', '1')
   expect(odds()).toContain('50%')
   await choose('Agent Mindscape owned', 'M0')
-  expect(odds()).toContain('Target reached')
+  expect(odds()).toBe('M0 · Estimated oddsTarget reached')
   await choose('Agent Mindscape target', 'None')
   expect(odds()).toBe('Choose a target')
 })
@@ -408,5 +452,6 @@ it('uses the inventory even if current limited channel counters are unavailable'
     '/pulls?view=odds'
   )
   expect(screen.getByRole('status').textContent).toContain('with 31 pulls')
-  expect(screen.getAllByText(/Manual pity/)).toHaveLength(2)
+  expect(screen.getByText('0–89')).toBeTruthy()
+  expect(screen.getByText('0–79')).toBeTruthy()
 })

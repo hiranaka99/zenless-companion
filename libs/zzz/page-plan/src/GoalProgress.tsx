@@ -21,6 +21,7 @@ import {
   missingTargetHits,
   type OptimizationGoal,
   type StatFilterTag,
+  sameData,
   type Team,
   type TeamConditional,
 } from '@zenless-companion/zzz/db'
@@ -65,11 +66,14 @@ export type GoalSetup = Omit<OptimizationGoal, 'minimum'>
 export function GoalFight({
   setup,
   assumptions,
+  compare,
   children,
   onSelect,
 }: {
   setup: GoalSetup & { minimum?: number }
   assumptions?: boolean
+  /** Lists only the assumptions that differ from this setup */
+  compare?: GoalSetup
   children?: ReactNode | ((review?: ReactNode) => ReactNode)
   onSelect?: (ref: FormulaRef) => void
 }) {
@@ -86,7 +90,7 @@ export function GoalFight({
       <>
         <SavedTargetLabel team={team} />
         <NeedsReview missing={missing} team={team} minimum={minimum} />
-        {assumptions && <GoalAssumptions setup={setup} />}
+        {assumptions && <GoalAssumptions setup={setup} compare={compare} />}
       </>
     )
     return typeof children === 'function' ? children(review) : review
@@ -118,7 +122,7 @@ export function GoalFight({
           ) : (
             children
           )}
-          {assumptions && <GoalAssumptions setup={setup} />}
+          {assumptions && <GoalAssumptions setup={setup} compare={compare} />}
         </CharCalcProvider>
       </TagContext.Provider>
     </CharacterContext.Provider>
@@ -206,11 +210,7 @@ export function GoalProgress({
   account?: boolean
   compact?: boolean
 }) {
-  const { t, i18n } = useTranslation([
-    'page_plan',
-    'page_optimize',
-    'charNames_gen',
-  ])
+  const { t } = useTranslation(['page_plan', 'page_optimize', 'charNames_gen'])
   const geared = useCharacterContext()!.key
   const { target, calc, name } = useGoalTarget(team)
   const metric = useGoalMetric(team)
@@ -224,10 +224,6 @@ export function GoalProgress({
   const value = target.hits.every((hit) => hit.available)
     ? targetValue(calc, target.agent, target)
     : undefined
-  const percent = getNumberFormat(i18n.language, {
-    style: 'percent',
-    maximumSignificantDigits: 3,
-  }).format
   const gap =
     minimum !== undefined && value !== undefined ? minimum - value : undefined
   return (
@@ -296,24 +292,26 @@ export function GoalProgress({
                   />
                 </div>
               )}
-              <span>
-                {percent(gap <= 0 ? 1 : Math.min(0.999, value / minimum))}
-              </span>
               {gap <= 0 ? (
                 <strong className="text-positive">
                   {t('optimization.reached')}
                 </strong>
               ) : (
-                <span>
-                  {t(
-                    gap * metric.scale < 0.01
-                      ? 'optimization.tiny'
-                      : 'optimization.gap',
-                    {
-                      value: metric.amount(Math.max(0.01 / metric.scale, gap)),
-                    }
-                  )}
-                </span>
+                // Without the gap, both amounts would read the same.
+                metric.equipped(value) === metric.equipped(minimum) && (
+                  <span>
+                    {t(
+                      gap * metric.scale < 0.01
+                        ? 'optimization.tiny'
+                        : 'optimization.gap',
+                      {
+                        value: metric.amount(
+                          Math.max(0.01 / metric.scale, gap)
+                        ),
+                      }
+                    )}
+                  </span>
+                )
               )}
             </>
           )}
@@ -323,11 +321,28 @@ export function GoalProgress({
   )
 }
 
+const bangbooLevels = ['level', 'activeSkill', 'additionalAbility'] as const
+const defaultStunMultiplier = 150
+
+/** What the hit mode line says. */
+function hitMode({ team }: GoalSetup) {
+  const { hits, settings } = getTeamTarget(team)
+  return [
+    settings.critMode,
+    hits.map(({ stunned }) => stunned),
+    isEnemyStunned(settings.conditionals, getMainCharacterKey(team)),
+  ]
+}
+
+/** The fight and gear filters that a goal keeps, or only what differs from `compare`. */
 export function GoalAssumptions({
-  setup: { team, filters, agent },
+  setup,
+  compare,
 }: {
   setup: GoalSetup
+  compare?: GoalSetup
 }) {
+  const { team, filters, agent } = setup
   const { t, i18n } = useTranslation([
     'page_plan',
     'page_optimize',
@@ -340,7 +355,7 @@ export function GoalAssumptions({
   const { t: opt } = useTranslation('page_optimize')
   const {
     hits,
-    settings: { conditionals, critMode, bonusStats, enemyStats },
+    settings: { conditionals, critMode },
   } = getTeamTarget(team)
   const enemy = usePickedEnemy(getTeamEnemy(team))
   const stunned = isEnemyStunned(conditionals, getMainCharacterKey(team))
@@ -354,38 +369,66 @@ export function GoalAssumptions({
       .filter(Boolean)
       .join(' ')
   const boo = team.bangboo
+  const differs = (read: (setup: GoalSetup) => unknown) =>
+    !compare || !sameData(read(setup), read(compare))
+  /** The rows of a list that the other setup doesn't have. */
+  const added = <Row,>(read: (setup: GoalSetup) => Row[] | undefined) => {
+    const others = compare && read(compare)
+    return (read(setup) ?? []).filter(
+      (row) => !others?.some((other) => sameData(row, other))
+    )
+  }
+  const both = filters.setFilter4
+  const either = filters.setFilter2.filter((key) => !both.includes(key))
+  // The 2-piece list usually repeats all of the 4-piece list.
+  const covered =
+    both.length > 0 && both.every((key) => filters.setFilter2.includes(key))
+  const sets = (keys: typeof both) =>
+    list.format(keys.map((key) => t(`discNames_gen:${key}`)))
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4 text-sm">
-      <div className="space-y-1">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))] gap-4 text-sm not-has-[h4:not(:only-child)]:hidden">
+      <div className="space-y-1 has-[>h4:only-child]:hidden">
         <h4 className="font-semibold text-heading">
           {t('optimization.fightSetup')}
         </h4>
-        {agent !== getMainCharacterKey(team) && (
+        {agent !== getMainCharacterKey(team) &&
+          differs(({ team }) => getMainCharacterKey(team)) && (
+            <p>
+              {t('goalTarget.roles', {
+                agent: t(`charNames_gen:${agent}`),
+                owner: t(`charNames_gen:${getMainCharacterKey(team)}`),
+              })}
+            </p>
+          )}
+        {differs(({ team }) => [
+          team.teammates.map(({ characterKey }) => characterKey),
+          team.bangboo?.key,
+        ]) && (
           <p>
-            {t('goalTarget.roles', {
-              agent: t(`charNames_gen:${agent}`),
-              owner: t(`charNames_gen:${getMainCharacterKey(team)}`),
-            })}
+            {team.teammates
+              .map(({ characterKey }) => t(`charNames_gen:${characterKey}`))
+              .join(' → ')}
+            {boo && ` · ${t(`bangbooNames_gen:${boo.key}`)}`}
           </p>
         )}
-        <p>
-          {team.teammates
-            .map(({ characterKey }) => t(`charNames_gen:${characterKey}`))
-            .join(' → ')}
-          {boo && ` · ${t(`bangbooNames_gen:${boo.key}`)}`}
-        </p>
-        {boo && (
+        {boo &&
+          differs(
+            ({ team: { bangboo } }) =>
+              bangboo && bangbooLevels.map((key) => bangboo[key])
+          ) && (
+            <p>
+              {bangbooLevels
+                .map((key) => `${opt(`bangboo.levels.${key}`)} ${boo[key]}`)
+                .join(' · ')}
+            </p>
+          )}
+        {differs(hitMode) && (
           <p>
-            {(['level', 'activeSkill', 'additionalAbility'] as const)
-              .map((key) => `${opt(`bangboo.levels.${key}`)} ${boo[key]}`)
-              .join(' · ')}
+            {t(`page_optimize:hitModes.${critMode}`)} ·{' '}
+            {stunnedText(opt, hits, stunned)}
           </p>
         )}
-        <p>
-          {t(`page_optimize:hitModes.${critMode}`)} ·{' '}
-          {stunnedText(opt, hits, stunned)}
-        </p>
-        {conditionals
+        {added(({ team }) => getTeamTarget(team).settings.conditionals)
           .filter((row) => !isStunnedConditional(row))
           .map((row) => (
             <Effect
@@ -393,13 +436,14 @@ export function GoalAssumptions({
               row={row}
             />
           ))}
-        {boo?.conditionals.map((row) => (
-          <Effect
-            key={`${row.src}:${row.condKey}`}
-            row={{ ...row, sheet: boo.key, dst: null }}
-          />
-        ))}
-        {bonusStats
+        {boo &&
+          added(({ team }) => team.bangboo?.conditionals).map((row) => (
+            <Effect
+              key={`${row.src}:${row.condKey}`}
+              row={{ ...row, sheet: boo.key, dst: null }}
+            />
+          ))}
+        {added(({ team }) => getTeamTarget(team).settings.bonusStats)
           .filter((s) => !s.disabled)
           .map(({ tag, value }, i) => (
             <p key={i}>
@@ -407,66 +451,92 @@ export function GoalAssumptions({
               {getUnitStr(tag.q)}
             </p>
           ))}
-        {enemyStats.map(({ tag, value }, i) => (
-          <p key={i}>
-            <TagDisplay
-              tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
-            />{' '}
-            {value}
-            {getUnitStr(tag.q)}
+        {added(({ team }) => getTeamTarget(team).settings.enemyStats).map(
+          ({ tag, value }, i) => (
+            <p key={i}>
+              <TagDisplay
+                tag={{ ...tag, qt: 'common', et: 'enemy', sheet: 'agg' }}
+              />{' '}
+              {value}
+              {getUnitStr(tag.q)}
+            </p>
+          )
+        )}
+        {differs(({ team }) => [
+          team.enemyDef,
+          team.enemyStunMultiplier,
+          team.enemyPreset,
+        ]) && (
+          <p>
+            {enemy && `${enemy.choice.name} · `}
+            {t('optimization.enemy', { def: team.enemyDef })}
+            {(stunned ||
+              hits.some((hit) => hit.stunned) ||
+              team.enemyStunMultiplier !== defaultStunMultiplier) &&
+              ` · ${t('optimization.enemyStun', { stun: team.enemyStunMultiplier })}`}
           </p>
-        ))}
-        <p>
-          {enemy && `${enemy.choice.name} · `}
-          {t('optimization.enemy', {
-            def: team.enemyDef,
-            stun: team.enemyStunMultiplier,
-          })}
-        </p>
+        )}
       </div>
-      <div className="space-y-1">
+      <div className="space-y-1 has-[>h4:only-child]:hidden">
         <h4 className="font-semibold text-heading">
           {t('optimization.filters')}
         </h4>
-        <p>
-          {filters.levelLow === filters.levelHigh
-            ? t('optimization.fixedLevel', { level: filters.levelLow })
-            : t('optimization.rules', {
-                low: filters.levelLow,
-                high: filters.levelHigh,
-              })}{' '}
-          ·{' '}
-          {t(filters.useEquipped ? 'optimization.borrow' : 'optimization.own')}
-        </p>
-        <p>
-          {opt(
-            filters.allowRainbow
-              ? 'searchSettings.rainbow'
-              : 'restrictions.layout'
-          )}
-          {([4, 2] as const).map((pieces) => {
-            const sets = filters[`setFilter${pieces}`]
-            return sets.length
-              ? ` · ${pieces}p ${list.format(sets.map((key) => t(`discNames_gen:${key}`)))}`
-              : ''
-          })}
-        </p>
+        {differs(({ filters }) => [
+          filters.levelLow,
+          filters.levelHigh,
+          filters.useEquipped,
+        ]) && (
+          <p>
+            {filters.levelLow === filters.levelHigh
+              ? t('optimization.fixedLevel', { level: filters.levelLow })
+              : t('optimization.rules', {
+                  low: filters.levelLow,
+                  high: filters.levelHigh,
+                })}{' '}
+            ·{' '}
+            {t(
+              filters.useEquipped ? 'optimization.borrow' : 'optimization.own'
+            )}
+          </p>
+        )}
+        {differs(({ filters }) => [
+          filters.allowRainbow,
+          filters.setFilter4,
+          filters.setFilter2,
+        ]) && (
+          <p>
+            {opt(
+              filters.allowRainbow
+                ? 'searchSettings.rainbow'
+                : 'restrictions.layout'
+            )}
+            {both.length > 0 &&
+              ` · ${t(covered && !either.length ? 'optimization.setsBoth' : 'optimization.sets4', { sets: sets(both) })}`}
+            {covered
+              ? either.length > 0 &&
+                ` · ${t('optimization.setsAlso', { sets: sets(either) })}`
+              : filters.setFilter2.length > 0 &&
+                ` · ${t('optimization.sets2', { sets: sets(filters.setFilter2) })}`}
+          </p>
+        )}
         {(['4', '5', '6'] as const).map((slot) => {
           const allowed = filters[`slot${slot}`]
-          if (allowed.length === discSlotToMainStatKeys[slot].length)
+          const all = allowed.length === discSlotToMainStatKeys[slot].length
+          if (compare ? !differs(({ filters }) => filters[`slot${slot}`]) : all)
             return null
           return (
             <p key={slot}>
               {opt('restrictions.slot', {
                 slot,
-                stats:
-                  list.format(allowed.map(shortStat)) ||
-                  opt('searchSettings.none'),
+                stats: all
+                  ? opt('allMainStats')
+                  : list.format(allowed.map(shortStat)) ||
+                    opt('searchSettings.none'),
               })}
             </p>
           )
         })}
-        {filters.statFilters
+        {added(({ filters }) => filters.statFilters)
           .filter((s) => !s.disabled)
           .map(({ tag, isMax, value }, i) => (
             <p key={i}>
@@ -476,32 +546,43 @@ export function GoalAssumptions({
               })}
             </p>
           ))}
-        {agent !== getMainCharacterKey(team) && (
+        {agent !== getMainCharacterKey(team) &&
+          differs(({ filters }) => getSecondStat(filters)) && (
+            <p>
+              {opt('secondStat.title')} ·{' '}
+              {second ? stat(second) : opt('secondStat.none')}
+            </p>
+          )}
+        {differs(({ filters }) => [
+          filters.optWengine,
+          filters.optWengine && [
+            filters.wlevelLow,
+            filters.wlevelHigh,
+            filters.wEngineTypes,
+            filters.useEquippedWengine,
+          ],
+        ]) && (
           <p>
-            {opt('secondStat.title')} ·{' '}
-            {second ? stat(second) : opt('secondStat.none')}
+            {filters.optWengine
+              ? t('optimization.engine', {
+                  low: filters.wlevelLow,
+                  high: filters.wlevelHigh,
+                })
+              : t('optimization.currentEngine')}
+            {filters.optWengine && (
+              <>
+                {' · '}
+                {list.format(
+                  filters.wEngineTypes.map((key) =>
+                    t(`page_wengine:specialty.${key}`)
+                  )
+                ) || opt('searchSettings.none')}
+                {!filters.useEquippedWengine &&
+                  ` · ${opt('restrictions.wengineOwners')}`}
+              </>
+            )}
           </p>
         )}
-        <p>
-          {filters.optWengine
-            ? t('optimization.engine', {
-                low: filters.wlevelLow,
-                high: filters.wlevelHigh,
-              })
-            : t('optimization.currentEngine')}
-          {filters.optWengine && (
-            <>
-              {' · '}
-              {list.format(
-                filters.wEngineTypes.map((key) =>
-                  t(`page_wengine:specialty.${key}`)
-                )
-              ) || opt('searchSettings.none')}
-              {!filters.useEquippedWengine &&
-                ` · ${opt('restrictions.wengineOwners')}`}
-            </>
-          )}
-        </p>
       </div>
     </div>
   )

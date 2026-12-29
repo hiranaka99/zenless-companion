@@ -8,7 +8,7 @@ import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { allSkillKeys } from '@zenless-companion/zzz/consts'
 import { own } from '@zenless-companion/zzz/formula'
-import { memo, type ReactNode, useMemo } from 'react'
+import { isValidElement, memo, type ReactNode, useMemo } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { abilityFieldsBySkillFromRows } from '../catalogRowField'
 import {
@@ -62,8 +62,29 @@ function TalentSheetDocuments({ documents }: { documents: Document[] }) {
   )
 }
 
-function GroupedTalentSheetDocuments({ documents }: { documents: Document[] }) {
-  const groups = useMemo(() => groupDocumentsBySection(documents), [documents])
+/** The icon of a card is on its heading, so its sections go without it. */
+function withoutIcon(document: Document, iconSrc: string): Document {
+  if (document.type === 'conditional' || !document.header) return document
+  const { icon } = document.header
+  return isValidElement<{ src?: string }>(icon) && icon.props.src === iconSrc
+    ? { ...document, header: { ...document.header, icon: null } }
+    : document
+}
+
+function GroupedTalentSheetDocuments({
+  documents,
+  iconSrc,
+}: {
+  documents: Document[]
+  iconSrc: string
+}) {
+  const groups = useMemo(
+    () =>
+      groupDocumentsBySection(
+        documents.map((document) => withoutIcon(document, iconSrc))
+      ),
+    [documents, iconSrc]
+  )
   return (
     <div className="divide-y">
       {groups.map((group, i) => (
@@ -154,7 +175,10 @@ export function CharMechanicsGroupedDisplay({
             iconSrc={commonDefIcon(`${skill}Flat`)}
             title={st(`skills.${skill}`)}
           >
-            <GroupedTalentSheetDocuments documents={documents} />
+            <GroupedTalentSheetDocuments
+              documents={documents}
+              iconSrc={commonDefIcon(`${skill}Flat`)}
+            />
           </CharMechanicsSectionCard>
         ),
       })),
@@ -172,7 +196,10 @@ export function CharMechanicsGroupedDisplay({
                 iconSrc={talentSheetElementIcon(sheetKey)}
                 title={talentSheetElementLabel(sheetKey)}
               >
-                <GroupedTalentSheetDocuments documents={element.documents} />
+                <GroupedTalentSheetDocuments
+                  documents={element.documents}
+                  iconSrc={talentSheetElementIcon(sheetKey)}
+                />
               </CharMechanicsSectionCard>
             ),
           },

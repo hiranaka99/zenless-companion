@@ -50,7 +50,7 @@ export type SearchableItem<T> = {
 export type SearchableSection<T> = {
   id: string
   /** Missing for options that need no heading, such as "None". */
-  title?: string
+  title?: ReactNode
   items: readonly SearchableItem<T>[]
   /** Non-selectable rows rendered above `items`, e.g. disabled notices. */
   beforeItems?: ReactNode
@@ -277,7 +277,7 @@ export function SearchableList<T>({
             <div
               key={sectionId}
               role={title ? 'group' : 'presentation'}
-              aria-labelledby={title && headingId}
+              aria-labelledby={title ? headingId : undefined}
             >
               {title && (
                 <div

@@ -1,4 +1,8 @@
-import { getLevelString, statKeyTextMap } from '@zenless-companion/zzz/consts'
+import {
+  getLevelString,
+  statKeyTextMap,
+  wengineMaxLevel,
+} from '@zenless-companion/zzz/consts'
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
 import { useProtectedAgents, useWengine } from '@zenless-companion/zzz/db-ui'
 import {
@@ -158,7 +162,7 @@ function Projection({
         />
       )}
       {!result && !issue && <p>{t('projection.unavailable')}</p>}
-      {engine && (
+      {engine && (issue || change) && (
         <div className="text-sm">
           <button
             ref={button}
@@ -168,21 +172,16 @@ function Projection({
           >
             {issue
               ? t('projection.engine', { engine })
-              : change
-                ? owner
-                  ? t('projection.borrow', { engine, owner })
-                  : t('projection.equip', { engine })
-                : t('projection.keep', { engine })}
+              : owner
+                ? t('projection.borrow', { engine, owner })
+                : t('projection.equip', { engine })}
           </button>
           {copy && (
             <p className="text-muted-foreground">
-              {t('projection.copy', {
-                level: getLevelString(copy.level, copy.modification),
-                phase: copy.phase,
-                id: copy.id,
-              })}
-              {change &&
-                !issue &&
+              {copy.level < wengineMaxLevel &&
+                `${t('suggestions.level', { level: getLevelString(copy.level, copy.modification) })} · `}
+              {t('projection.copy', { phase: copy.phase, id: copy.id })}
+              {!issue &&
                 equipped &&
                 ` · ${t('projection.replaces', { engine: t(`wengineNames_gen:${equipped.key}`) })}`}
             </p>

@@ -3,7 +3,9 @@ import type { Tag } from '@zenless-companion/zzz/formula'
 import { formulaCatalog } from '@zenless-companion/zzz/formula'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import { describe, expect, it } from 'vitest'
-import { AbilityRowTitle } from './abilityFormulaLabels'
+import anby from '../../../dm-localization/assets/locales/en/char_Anby_gen.json'
+import sheet from '../../../localization/assets/locales/en/sheet.json'
+import { AbilityRowTitle, MoveTitle } from './abilityFormulaLabels'
 
 const anbyTurboVoltHit3 =
   formulaCatalog.Anby!.BasicAttackTurboVolt_3.dims.standardDmg
@@ -75,4 +77,18 @@ describe('AbilityRowTitle', () => {
       hits.map(({ dims }) => rowText(Object.values(dims)[0]).trim())
     ).toEqual(labels)
   })
+})
+
+it('leaves the name of the skill to the heading above a move', () => {
+  i18n.addResourceBundle('en', 'char_Anby_gen', anby)
+  i18n.addResourceBundle('en', 'sheet', sheet)
+  const title = (tag: Tag) =>
+    render(<MoveTitle tag={tag} />).container.textContent
+  expect(
+    title(formulaCatalog.Anby!.SpecialAttackForkLightning_0.dims.standardDmg)
+  ).toBe('Fork Lightning')
+  expect(
+    title(formulaCatalog.Anby!.EXSpecialAttackLightningBolt_0.dims.standardDmg)
+  ).toBe('EX Special Attack: Lightning Bolt')
+  expect(title(anbyTurboVoltHit3)).toBe(rowText(anbyTurboVoltHit3))
 })

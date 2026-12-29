@@ -323,8 +323,11 @@ it('shows only changed stats, without repeating the gear, before the full calcul
   })
   fireEvent.click(sheet)
   expect(sheet.getAttribute('aria-expanded')).toBe('true')
-  expect(details.getByText('Stats')).toBeTruthy()
+  // The changed stats are above, so the sheet starts without its stats.
+  expect(details.queryByText('Final HP')).toBeNull()
+  fireEvent.click(details.getByRole('button', { name: 'Expand section' }))
   expect(details.getByText('Final HP')).toBeTruthy()
+  expect(database.charMeta.get('Remielle').collapsedOptCategories).toEqual([])
   expect(
     details.getByText('Luminize (Assist: Flower & Feather Dance)')
   ).toBeTruthy()
@@ -355,7 +358,7 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   await screen.findByRole('tab', { name: 'Setup', selected: true })
   view.switchDatabase(second.database)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(details().getByText('No stat changes vs equipped')).toBeTruthy()
+  expect(details().queryByRole('list', comparison)).toBeNull()
   expect(details().getByText(hit)).toBeTruthy()
   view.switchDatabase(first.database)
   expect(details().getByRole('list', comparison).textContent).toBe(original)
@@ -433,7 +436,7 @@ it('keeps an open editor and what is typed in it when the window gets wide', asy
   const { database } = setupAnby({})
   await renderOptimize(database, false)
   const defense =
-    openSetupRow('enemyStats').getByLabelText<HTMLInputElement>('Enemy DEF')
+    openSetupRow('enemyStats').getByLabelText<HTMLInputElement>('DEF')
   fireEvent.change(defense, { target: { value: '700' } })
   for (const next of [true, false]) {
     await act(async () => {
@@ -442,7 +445,7 @@ it('keeps an open editor and what is typed in it when the window gets wide', asy
       await vi.dynamicImportSettled()
     })
     expect(screen.queryAllByRole('tab')).toHaveLength(next ? 0 : 2)
-    expect(screen.getByLabelText('Enemy DEF')).toBe(defense)
+    expect(screen.getByLabelText('DEF')).toBe(defense)
     expect(defense.value).toBe('700')
   }
 })
@@ -543,12 +546,12 @@ it('updates damage when enemy DEF and stun settings change', async () => {
     fireEvent.blur(field)
   }
   // At a Level Factor of 794, that is a DEF Multiplier of 1/4, then 1/2.
-  edit('Enemy DEF', '2382')
-  edit('Enemy DEF', '794')
+  edit('DEF', '2382')
+  edit('DEF', '794')
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
-  fireEvent.click(enemy.getByRole('button', { name: /Enemy is Stunned/ }))
+  fireEvent.click(enemy.getByRole('button', { name: 'Stunned' }))
   expect(tile.textContent).toMatch(/DMG\+50(\.0)?% since the last change$/)
-  edit('Enemy Stun DMG Multiplier', '300')
+  edit('Stun DMG Multiplier', '300')
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
 })
 
@@ -567,7 +570,7 @@ it.each([
     const view = await renderOptimize(database, false)
     const enemy = () => openSetupRow('enemyStats')
     const addStat = () => {
-      fireEvent.click(enemy().getByRole('button', { name: 'Add enemy stat' }))
+      fireEvent.click(enemy().getByRole('button', { name: 'Add stat' }))
       fireEvent.click(screen.getByRole('menuitem', { name: `Enemy ${label}%` }))
     }
     const chooseAttribute = (name: string) => {

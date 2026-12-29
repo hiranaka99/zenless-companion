@@ -93,7 +93,7 @@ it('compares consecutive estimates after reload, and recalculates both if the Ta
     await screen.findByRole('button', { name: 'Details & Optimize' })
   )
   const compare = screen.getByRole('button', {
-    name: /Compare leveling options for Ellen/,
+    name: /Compare leveling options · Ellen/,
   })
   act(() => compare.focus())
   fireEvent.click(compare)
@@ -126,7 +126,7 @@ it('compares another owned candidate outside Review and refreshes when it leaves
   )
   fireEvent.click(
     await screen.findByRole('button', {
-      name: /Compare leveling options for Ellen/,
+      name: /Compare leveling options · Ellen/,
     })
   )
   const alternative = await screen.findByText(
@@ -159,7 +159,7 @@ it('keeps new-line odds unknown and replaces that observation on the next enhanc
   )
   fireEvent.click(
     await screen.findByRole('button', {
-      name: /Compare leveling options for Ellen/,
+      name: /Compare leveling options · Ellen/,
     })
   )
   const earlier = await screen.findByText(/Previous.*Level 0.*odds are unknown/)
@@ -194,7 +194,7 @@ it('uses an automatic Plan watch and separates its reached goal from improvement
   )
   fireEvent.click(
     await screen.findByRole('button', {
-      name: /Compare leveling options for Ellen/,
+      name: /Compare leveling options · Ellen/,
     })
   )
   const earlier = await screen.findByText(/Previous.*75%/)

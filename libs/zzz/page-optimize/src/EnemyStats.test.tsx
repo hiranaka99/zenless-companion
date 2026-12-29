@@ -100,15 +100,12 @@ function setFieldValue(input: HTMLInputElement, value: string) {
 
 describe('EnemyStatsSection', () => {
   const addStat = (label: RegExp) => {
-    fireEvent.click(screen.getByRole('button', { name: 'Add enemy stat' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add stat' }))
     fireEvent.click(screen.getByRole('menuitem', { name: label }))
   }
 
   it('adds a second row for the same stat without resetting the existing row', async () => {
-    const { database } = await renderSection(
-      <EnemyStatsSection />,
-      'Add enemy stat'
-    )
+    const { database } = await renderSection(<EnemyStatsSection />, 'Add stat')
 
     addStat(/^RES%$/)
     const first = screen.getAllByPlaceholderText<HTMLInputElement>('Stat Value')
@@ -163,7 +160,7 @@ describe('EnemyStatsSection', () => {
   })
 
   it('keeps the remaining value when deleting the first of two identical rows', async () => {
-    await renderSection(<EnemyStatsSection />, 'Add enemy stat')
+    await renderSection(<EnemyStatsSection />, 'Add stat')
 
     addStat(/^RES%$/)
     setFieldValue(
@@ -198,7 +195,7 @@ describe('EnemyStatsSection', () => {
         }))
       ),
     ]
-    await renderSection(<EnemyStatsSection />, 'Add enemy stat', thrallStats)
+    await renderSection(<EnemyStatsSection />, 'Add stat', thrallStats)
 
     // No separate stat cards for per-Attribute RES entries.
     expect(screen.queryAllByPlaceholderText('Stat Value')).toHaveLength(0)
@@ -238,7 +235,7 @@ describe('EnemyStatsSection', () => {
   it('edits, adds to blank cells, clears cells, and removes a row cleanly', async () => {
     const { database } = await renderSection(
       <EnemyStatsSection />,
-      'Add enemy stat',
+      'Add stat',
       [
         { tag: { q: 'res_', attribute: 'fire' }, value: 20 },
         { tag: { q: 'res_', attribute: 'ice' }, value: -20 },
@@ -317,7 +314,7 @@ describe('EnemyStatsSection', () => {
   it('keeps non-Attribute RES, other enemy stats, and duplicate (q, attribute) rows editable', async () => {
     const { database } = await renderSection(
       <EnemyStatsSection />,
-      'Add enemy stat',
+      'Add stat',
       [
         { tag: { q: 'res_', attribute: 'fire' }, value: 20 },
         { tag: { q: 'res_', attribute: 'fire' }, value: 20 },

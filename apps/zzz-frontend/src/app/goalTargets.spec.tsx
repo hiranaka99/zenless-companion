@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
+import { groupedValue } from '@zenless-companion/common/util'
+import {
+  hitGoalSetup,
+  initialWengine,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
+import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { expect, it } from 'vitest'
 import {
@@ -58,9 +64,11 @@ it('resolves Recommended and compares an Optimize experiment before replacing th
   ).toBeTruthy()
   expect(update.getByText(/Lightning Bolt/)).toBeTruthy()
   expect(update.getByText(/Turbo Volt/)).toBeTruthy()
-  expect(update.getByText(/Enemy DEF 123 /)).toBeTruthy()
+  expect(update.getByText('Enemy DEF 123')).toBeTruthy()
   expect(update.getByText(/Disc levels 7–/)).toBeTruthy()
   expect(update.getByText(/Disc levels 3–/)).toBeTruthy()
+  // The rest of the fight is the same in both.
+  expect(update.queryByText(/CRIT|Stunned/)).toBeNull()
   const field = update.getByRole<HTMLInputElement>('spinbutton', {
     name: 'Minimum DMG',
   })
@@ -112,10 +120,7 @@ it('keeps the teammate’s named total, with both Stunned states, through a miss
   teams.setTargetName('Ellen', 'Ice combo')
   teams.setTargetAgent('Anby', 'Ellen')
   const view = await renderOptimize(database)
-  const tile = screen.getByRole('group', {
-    name: 'Ellen’s target with Anby’s equipped gear',
-  })
-  const total = tile.querySelector('[data-slot="target-value"]')!.textContent
+  const total = (await calculateAgent(database, 'Ellen'))!.value!
   click('Track in Plan')
   const preview = within(await screen.findByRole('dialog'))
   expect(await preview.findByText('Ice combo')).toBeTruthy()
@@ -128,7 +133,7 @@ it('keeps the teammate’s named total, with both Stunned states, through a miss
   expect(preview.getByText('(Stunned)')).toBeTruthy()
   expect(preview.getByText('× 1.5')).toBeTruthy()
   expect(preview.getByText('(not Stunned)')).toBeTruthy()
-  const equipped = `Equipped ${total} DMG`
+  const equipped = `Equipped ${groupedValue(total)} DMG`
   expect(preview.getByText(equipped)).toBeTruthy()
   enter(preview.getByRole('spinbutton', { name: 'Minimum DMG' }), '123')
   click('Save goal')
@@ -268,6 +273,41 @@ it('tracks a percentage from Plan and keeps its native minimum after editing and
     screen.getByRole('region', { name: 'Archived goal for Anby' })
   )
   expect(archive.getByText('Minimum 0.1%')).toBeTruthy()
+})
+
+it('names each set once and the stun multiplier only if it matters', async () => {
+  const { database } = setupAnby({
+    setFilter4: ['AstralVoice'],
+    setFilter2: ['AstralVoice', 'BunnyInWonderland'],
+  })
+  const goals = database.optimizationGoals
+  const saved = hitGoalSetup(database, 'Anby', {
+    sheet: 'Anby',
+    name: 'BasicAttackTurboVolt_0',
+    dim: 'standardDmg',
+  })
+  goals.put({ ...saved, minimum: 100 })
+  const app = await testApp()
+  render(app(database, <PagePlan />, '/plan?goal=Anby'))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Fight & filters' })
+  )
+  const text = () => screen.getByText(/Enemy DEF/).textContent
+  expect(
+    screen.getByText(/4p Astral Voice · 2p also Bunny in Wonderland$/)
+  ).toBeTruthy()
+  expect(text()).not.toContain('Stun DMG')
+  act(() => {
+    goals.put({
+      ...saved,
+      minimum: 100,
+      filters: { ...saved.filters, setFilter2: ['AstralVoice'] },
+      // Veil Vulnerability uses the multiplier even without a stun.
+      team: { ...saved.team, enemyStunMultiplier: 200 },
+    })
+  })
+  expect(screen.getByText(/4p and 2p Astral Voice$/)).toBeTruthy()
+  expect(text()).toContain('Stun DMG Multiplier 200%')
 })
 
 it('compares the same member’s W-Engine stacks before replacing a goal', async () => {

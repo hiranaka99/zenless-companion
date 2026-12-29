@@ -50,12 +50,7 @@ export function Hunts({
       <div className="min-w-0 flex-1">
         <div className="text-heading">{t('facts.hunts')}</div>
         <div className="text-muted-foreground text-sm">
-          {done === undefined
-            ? t('facts.huntsUnknown')
-            : t('facts.huntsLeft', {
-                left: Math.max(weeklyFights - done, 0),
-                count: weeklyFights,
-              })}{' '}
+          {done === undefined && `${t('facts.huntsUnknown')} `}
           <span className="inline-flex max-w-full flex-wrap gap-x-1.5 whitespace-nowrap">
             {t('facts.huntsReset', { time: reset })}
             <Select value={server} onValueChange={setServer}>

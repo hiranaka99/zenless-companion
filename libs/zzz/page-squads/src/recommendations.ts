@@ -69,7 +69,6 @@ const lineup = z.object({
 
 type Recommendation = { agents: CharacterKey[]; sources: number }
 export type Recommendations = {
-  url: string
   teams: Map<string, Recommendation[]>
 }
 
@@ -97,7 +96,7 @@ async function load(
     return r && matches(r) ? [r] : []
   })
   const teams = new Map<string, Recommendation[]>()
-  if (current.length !== 1) return { teams, url: explorer }
+  if (current.length !== 1) return { teams }
   const [{ id }] = current
   const result = data.parse(
     await fetchPublicJson(
@@ -124,7 +123,7 @@ async function load(
       teams.set(boss, choices)
     }
   }
-  return { teams, url: `${explorer}/rotation/${id}` }
+  return { teams }
 }
 
 // Each download covers a whole mode. Share it across the fights of that period.

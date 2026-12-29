@@ -6,7 +6,11 @@ import {
   discSlotToMainStatKeys,
   wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
-import { maxBuildsToShowList } from '@zenless-companion/zzz/db'
+import {
+  defaultOptConfig,
+  type FilterField,
+  maxBuildsToShowList,
+} from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -28,6 +32,7 @@ import type { TFunction } from 'i18next'
 import { ArrowDownIcon } from 'lucide-react'
 import {
   type ComponentProps,
+  Fragment,
   type ReactNode,
   Suspense,
   useContext,
@@ -38,7 +43,7 @@ import { searchControlsId } from '../optimizeSections'
 import { SettingRow } from '../SettingRow'
 import { useTargetAgent } from '../targetChoice'
 import { DiscSetFilter } from './DiscSetFilter'
-import { isActiveFor, RestoreDefaults } from './FilterControls'
+import { isActiveFor, RestoreDefaults, sameFilter } from './FilterControls'
 import { shortStat } from './format'
 import { KeepGear } from './KeepGear'
 import { LevelFilter } from './LevelFilter'
@@ -60,42 +65,39 @@ import { statLimitLabel } from './statLimits'
 import { SearchedGearContext, useSearchedGear } from './useSearchedGear'
 import { WengineFilter } from './WengineFilter'
 
-/** Count restricted rows, not each slot, set or individual stat limit. */
+/** Counts the rows that the player changed, not each slot, set or stat limit. */
 export function GearFiltersJump() {
   const { t } = useTranslation('page_optimize')
   const { optConfig: filters } = useContext(OptConfigContext)
   const { key } = useCharacterContext()!
   const gear = useContext(SearchedGearContext)
   if (!gear) return null
-  const active = [
-    (!filters.allowRainbow ||
-      filters.setFilter2.length ||
-      filters.setFilter4.length) &&
+  const defaults = defaultOptConfig(key)
+  const changed = (...fields: FilterField[]) =>
+    fields.some((field) => !sameFilter(filters[field], defaults[field]))
+  const changes = [
+    changed('setFilter2', 'setFilter4', 'allowRainbow') &&
       t('searchSettings.sets'),
-    (['4', '5', '6'] as const).some(
-      (slot) =>
-        filters[`slot${slot}`].length < discSlotToMainStatKeys[slot].length
-    ) && t('searchSettings.mainStats'),
+    changed('slot4', 'slot5', 'slot6') && t('searchSettings.mainStats'),
     filters.statFilters.some(({ disabled }) => !disabled) &&
       t('searchSettings.limits'),
-    (!filters.useEquipped ||
-      (filters.optWengine && !filters.useEquippedWengine) ||
-      gear.keepsGear.some((other) => other !== key)) &&
-      t('searchSettings.protectedGear'),
-    (!filters.optWengine ||
-      filters.wlevelLow > 0 ||
-      filters.wlevelHigh < wengineMaxLevel ||
-      filters.wEngineTypes.length < allSpecialtyKeys.length) &&
-      t('searchSettings.wengine'),
-    (filters.levelLow > 0 || filters.levelHigh < discMaxLevel.S) &&
-      t('searchSettings.levels'),
+    changed('useEquipped', 'useEquippedWengine') &&
+      t('searchSettings.keepGear'),
+    changed(
+      'optWengine',
+      // Without effect until W-Engines are searched
+      ...(filters.optWengine
+        ? (['wlevelLow', 'wlevelHigh', 'wEngineTypes'] as const)
+        : [])
+    ) && t('searchSettings.wengine'),
+    changed('levelLow', 'levelHigh') && t('searchSettings.levels'),
   ].filter(Boolean)
   return (
     <Button
       variant="link"
       className="-mr-2 px-2"
       aria-controls={searchControlsId}
-      title={active.length ? active.join(' · ') : undefined}
+      title={changes.length ? changes.join(' · ') : undefined}
       onClick={() => {
         const controls = document.getElementById(searchControlsId)
         const column = controls?.closest('[data-opt-settings]')
@@ -108,9 +110,9 @@ export function GearFiltersJump() {
       }}
     >
       {t('searchSettings.gearFilters')}
-      {!!active.length && (
+      {!!changes.length && (
         <span className="font-normal text-muted-foreground">
-          {t('searchSettings.active', { count: active.length })}
+          {t('searchSettings.changed', { count: changes.length })}
         </span>
       )}
       <ArrowDownIcon aria-hidden />
@@ -173,7 +175,8 @@ export function SettingRows({ wide }: { wide: boolean }) {
       <WengineRow count={wengines.length}>
         <WengineFilter wengines={wengines} keepsGear={keepsGear} />
       </WengineRow>
-      <SetConditionalsRow eligible={conditionalSets} />
+      {/* Setup has those of the own setup. */}
+      {targetAgent && <SetConditionalsRow eligible={conditionalSets} />}
       <LevelsRow problem={problem('levels')} />
       <CountRow />
       <div className="border-t pt-2 empty:hidden">
@@ -331,6 +334,11 @@ function KeepGearRow({
     useContext(OptConfigContext).optConfig
   const agents = [...new Set(keepsGear)].filter((agent) => agent !== key)
   const everyone = !useEquipped && !useEquippedWengine
+  const details = [
+    problem,
+    !everyone && !useEquipped && t('searchSettings.allDiscs'),
+    !everyone && !useEquippedWengine && t('searchSettings.allWengines'),
+  ].filter(Boolean)
   return (
     <Row
       setting="keepGear"
@@ -340,22 +348,16 @@ function KeepGearRow({
         everyone
           ? t('searchSettings.everyone')
           : agents.length
-            ? t('searchSettings.agents', { count: agents.length })
+            ? agents.map((agent) => t(`charNames_gen:${agent}`)).join(', ')
             : t('searchSettings.nobody')
       }
       detail={
-        <>
-          {problem && <span className="block">{problem}</span>}{' '}
-          {!everyone && (
-            <>
-              <span className="block">
-                {agents.map((agent) => t(`charNames_gen:${agent}`)).join(', ')}
-              </span>{' '}
-              {!useEquipped && t('searchSettings.allDiscs')}
-              {!useEquippedWengine && t('searchSettings.allWengines')}
-            </>
-          )}
-        </>
+        !!details.length &&
+        details.map((text) => (
+          <Fragment key={text as string}>
+            <span className="block">{text}</span>{' '}
+          </Fragment>
+        ))
       }
     >
       <KeepGear />

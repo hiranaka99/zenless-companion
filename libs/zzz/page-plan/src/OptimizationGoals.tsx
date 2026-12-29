@@ -103,10 +103,7 @@ function GoalRow({
         <span className="font-display text-3xl leading-none text-heading">
           {name}
         </span>
-        <span className="ml-auto flex items-center gap-1 text-sm">
-          {t('optimization.viewPlan')}
-          <ChevronRightIcon aria-hidden className="size-4" />
-        </span>
+        <ChevronRightIcon aria-hidden className="ml-auto size-4" />
       </Link>
     </h3>
   ) : (

@@ -209,6 +209,8 @@ it('sums up the account and leaves out what it doesn’t know', () => {
       .getByRole('link', { name: 'Find a build for Billy' })
       .getAttribute('href')
   ).toBe('/optimize/Billy')
+  // The link alone names the only Agent.
+  expect(facts.queryByText(/Billy\./)).toBeNull()
   view.unmount()
 
   database.accountData.receive({
@@ -249,6 +251,19 @@ it('sums up the account and leaves out what it doesn’t know', () => {
   )
   expect(all.textContent).toMatch(/Since Dec 26, 1:00\sPM, if you haven’t/)
   expect(all.textContent).toContain('from data that is 2 days old')
+})
+
+it('says only that the Battery is full if it was read that way', () => {
+  stubPage()
+  const database = threeAgents()
+  database.accountData.receive({
+    version: 1,
+    updatedAt: now / 1000,
+    items: [{ id: 501, count: 240, recoveredAt: now / 1000 }],
+  })
+  render(home(database))
+  const battery = screen.getByRole('heading', { name: 'Battery is full' })
+  expect(battery.parentElement?.textContent).toBe('Battery is full')
 })
 
 /** Anby lacks one step of a skill: 10 chips of the highest rank. */
@@ -312,9 +327,7 @@ it('shows known reserves without a charge reading or plans', () => {
     screen.getByText('1 Ether Battery in reserve (60 Battery Charge).')
   ).toBeTruthy()
   receive([])
-  expect(
-    screen.getByText('0 Ether Batteries in reserve (0 Battery Charge).')
-  ).toBeTruthy()
+  expect(screen.queryByText(/Ether Batteries/)).toBeNull()
 })
 
 it('shares a one-time choice between Home and Plan without changing charge or inventory', async () => {
@@ -334,7 +347,9 @@ it('shares a one-time choice between Home and Plan without changing charge or in
   expect(screen.getByText(/Up to 71 Battery Charge by midnight/)).toBeTruthy()
   expect(screen.getByText('60 Battery today · 10 needed')).toBeTruthy()
   expect(screen.getByText('1 of 240 now.')).toBeTruthy()
-  expect(screen.getByText(/6 Ether Batteries in reserve/)).toBeTruthy()
+  // The input already tells how many the player owns.
+  expect(screen.getByText(/^6 owned/)).toBeTruthy()
+  expect(screen.queryByText(/in reserve/)).toBeNull()
 
   view.rerender(home(database, <PagePlan />))
   expect(include().value).toBe('1')
@@ -391,6 +406,10 @@ it('counts spent batteries only as current charge when Live Import updates the i
   expect(facts.textContent).toContain('Up to 270 Battery Charge by midnight.')
   receive([denny, charge(150), batteries(6)])
   expect(include().value).toBe('0')
+  // Without anything left to farm, the reserve moves back to the Battery.
+  receive([denny, charge(150), batteries(6), { id: 100133, count: 10 }])
+  expect(screen.queryByRole('spinbutton')).toBeNull()
+  expect(facts.textContent).toContain('6 Ether Batteries in reserve')
 })
 
 it('says what to farm today for the Agents in Plan', async () => {
@@ -468,23 +487,36 @@ it('tracks the Notorious Hunts of the week by hand', async () => {
 
   tick(2)
   expect(checked()).toEqual([true, true, false])
-  expect(hunts.textContent).toContain('1 of 3 left')
+  expect(hunts.textContent).not.toContain('Not tracked yet')
   expect(facts.textContent).toContain('1 fight')
   tick(3)
-  expect(hunts.textContent).toContain('0 of 3 left')
+  expect(checked()).toEqual([true, true, true])
   expect(within(facts).queryByText('Ferocious Grip')).toBeNull()
   // It survives a reload, and the next week starts over.
   const { hunts: stored } = new ZzzDatabase(1, database.storage).dbMeta.get()
   expect(stored?.done).toBe(3)
   await wait(stored!.resetsAt * 1000 - Date.now() + 60_000)
   expect(checked()).toEqual([false, false, false])
-  expect(hunts.textContent).toContain('3 of 3 left')
 })
 
 it('counts a whole day while the Battery and the items are unknown', async () => {
   const facts = await farmFact(planAnby())
   expect(facts.textContent).toContain('Estimate 240 per day')
   expect(facts.textContent).toContain('Inventory unknown')
+})
+
+it('names materials without a Battery cost once for all plans', async () => {
+  const database = planAnby([denny])
+  for (const agent of ['Anby', 'Ellen'] as const) {
+    const plan = { ...database.plans.get().plans[0], agent, basic: 12 } as const
+    database.chars.set(agent, { ...plan, basic: 11 })
+    database.plans.put(plan)
+  }
+  const facts = await farmFact(database)
+  expect(within(facts).getAllByText(/No verified Battery cost/)).toHaveLength(1)
+  expect(
+    within(facts).getByText(/^No verified Battery cost for Hamster Cage Pass/)
+  ).toBeTruthy()
 })
 
 it('says when a plan has every material', async () => {
@@ -517,7 +549,7 @@ it('skips gear reminders without losing Agents and remembers the choice', () => 
   const choose = () =>
     fireEvent.click(screen.getByRole('button', { name: /^Choose Agents/ }))
   const done = () =>
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   choose()
   const dialog = within(screen.getByRole('dialog', { name: 'Gear reminders' }))
   const missing = within(
@@ -551,6 +583,7 @@ it('skips gear reminders without losing Agents and remembers the choice', () => 
   expect(
     screen.getByRole('heading', { name: '2 Agents need gear' })
   ).toBeTruthy()
+  expect(screen.getByText(/Billy and Nicole\./)).toBeTruthy()
 })
 
 it('allows restoring gear reminders even when every Agent was skipped', () => {
@@ -562,7 +595,7 @@ it('allows restoring gear reminders even when every Agent was skipped', () => {
   const toggle = (name: string) => {
     fireEvent.click(screen.getByRole('button', { name: /^Choose Agents/ }))
     fireEvent.click(screen.getByRole('checkbox', { name }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   }
   toggle('Anby')
   expect(
@@ -603,14 +636,6 @@ it('cycles through the Agents from the one used last', async () => {
   expect(
     screen.getAllByRole('radio').map((r) => r.getAttribute('aria-label'))
   ).toEqual(['Anby', 'Billy, needs gear', 'Rina'])
-  expect(
-    screen.getByText((_, element) =>
-      Boolean(
-        element?.tagName === 'P' &&
-          element.textContent?.startsWith('2 of 3 Agents are at Lv. 60')
-      )
-    )
-  ).toBeTruthy()
   expect(shownAgent()).toBe('Open Anby')
   await wait(9_900)
   expect(shownAgent()).toBe('Open Anby')

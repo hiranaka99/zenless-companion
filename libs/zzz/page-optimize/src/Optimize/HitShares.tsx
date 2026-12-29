@@ -89,9 +89,11 @@ function HitShares({
                 t('hitShares.unknownHit')
               )}
             </div>
-            <span className="shrink-0">
-              {t('hitCount', { value: hit.count })}
-            </span>
+            {hit.count !== 1 && (
+              <span className="shrink-0">
+                {t('hitCount', { value: hit.count })}
+              </span>
+            )}
             {differ && (
               <>
                 {' '}

@@ -77,7 +77,7 @@ function SlotMainStats({ slot }: { slot: '4' | '5' | '6' }) {
   const allowed = optConfig[field]
   const allow = (keys: readonly DiscMainStatKey[]) =>
     database.optConfigs.set(optConfigId, { [field]: [...keys] })
-  const title = t('discMainStat', { slot })
+  const title = t('searchSettings.slot', { slot })
   return (
     <fieldset aria-label={title} className="min-w-0 flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-2">

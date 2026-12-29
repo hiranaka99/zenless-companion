@@ -64,9 +64,8 @@ export function CurrentEnemiesInfo({
           tabIndex={0}
           className="max-h-[45%] shrink-0 overflow-y-auto border-y py-3 text-sm [overflow-wrap:anywhere]"
         >
-          <p className="text-muted-foreground">{t('enemyPicker.buffsNote')}</p>
           {modeBuffs.map(({ mode, title, buffs }) => (
-            <div key={mode} className="mt-3">
+            <div key={mode} className="mt-3 first:mt-0">
               <h3 className="font-semibold text-base">{title}</h3>
               {byFights(buffs).map(([fights, shared]) => (
                 <div key={fights} className="mt-2">

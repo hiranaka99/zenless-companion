@@ -4,8 +4,10 @@ import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   type DiscSetKey,
   type DiscSlotKey,
+  discMaxLevel,
   getDiscMainStatVal,
   getDiscSubStatBaseVal,
+  maxLevel,
   type StatKey,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
@@ -22,6 +24,7 @@ import {
   getWengineStat,
   getWengineStats,
 } from '@zenless-companion/zzz/stats/wengine'
+import { cn } from 'cn'
 import { ArrowLeftRightIcon, PencilIcon } from 'lucide-react'
 import {
   type ComponentProps,
@@ -49,6 +52,7 @@ export function EquippedGrid() {
   const { key, equippedDiscs, equippedWengine } = useCharacterContext()!
   const { equip } = useGearMoves()
   const discs = useDiscs(equippedDiscs)
+  const sets = useDiscSets(discs)
   const wengine = useWengine(equippedWengine)
   const [discIdToEdit, setDiscIdToEdit] = useState<string>()
   const [editWengineId, setEditWengineId] = useState('')
@@ -71,7 +75,6 @@ export function EquippedGrid() {
           <WengineEditor
             wengineId={editWengineId}
             onClose={() => setEditWengineId('')}
-            extraButtons={<SwapButton target={engine} editor />}
           />
         )}
       </Suspense>
@@ -95,12 +98,13 @@ export function EquippedGrid() {
               key={slotKey}
               slotKey={slotKey}
               disc={disc}
+              inSets={!!disc && disc.setKey in sets}
               setDisc={setDisc}
               onEdit={setDiscIdToEdit}
             />
           ))}
         </ul>
-        <SetCredits discs={discs} />
+        <SetCredits sets={sets} />
       </div>
     </DiscEditorSnackbarProvider>
   )
@@ -198,7 +202,9 @@ function WengineCredit({
       title={name}
       details={
         <>
-          <span>{t('charLevel', { level })}</span>
+          <span className={cn(level === maxLevel && 'sr-only')}>
+            {t('charLevel', { level })}
+          </span>
           <span>{t('ui:phase', { value: phase })}</span>
         </>
       }
@@ -215,6 +221,7 @@ function WengineCredit({
         <>
           <EditButton
             label={t('page_wengine:card.edit', { name, level, phase })}
+            hint={t('tabEquip.editWengine')}
             onClick={() => onEdit(id)}
           />
           {swap}
@@ -228,11 +235,14 @@ function WengineCredit({
 const DiscCredit = memo(function DiscCredit({
   slotKey,
   disc,
+  inSets,
   setDisc,
   onEdit,
 }: {
   slotKey: DiscSlotKey
   disc?: ICachedDisc
+  /** Whether the line of sets below names the disc's set. */
+  inSets: boolean
   setDisc: (slotKey: DiscSlotKey, id: string | null) => void
   onEdit: (id: string) => void
 }) {
@@ -279,8 +289,12 @@ const DiscCredit = memo(function DiscCredit({
       }
       details={
         <>
-          <DiscSetName setKey={setKey} />
-          <span>+{level}</span>
+          <span className={cn(inSets && 'sr-only')}>
+            <DiscSetName setKey={setKey} />
+          </span>
+          <span className={cn(level === discMaxLevel[rarity] && 'sr-only')}>
+            +{level}
+          </span>
         </>
       }
       stats={substats.map(
@@ -312,24 +326,28 @@ function EmptyCredit({ children }: { children: ReactNode }) {
   return <li className="border-t py-2.5 md:pl-[5.5rem]">{children}</li>
 }
 
-function SetCredits({
-  discs,
-}: {
-  discs: Record<DiscSlotKey, ICachedDisc | undefined>
-}) {
+function SetCredits({ sets }: { sets: ReturnType<typeof useDiscSets> }) {
   const { t } = useTranslation('page_characters')
-  const sets = Object.entries(useDiscSets(discs)) as [DiscSetKey, 2 | 4][]
-  if (!sets.length) return null
+  const entries = Object.entries(sets) as [DiscSetKey, 2 | 4][]
+  if (!entries.length) return null
   return (
-    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-3">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3">
       <span className="text-muted-foreground text-sm md:w-[4.5rem] md:text-right">
         {t('tabEquip.sets')}
       </span>
-      {sets.map(([setKey, count]) => (
+      {entries.map(([setKey, count]) => (
         <DiscSetTooltip key={setKey} setKey={setKey}>
-          <span>
-            <strong className="font-semibold text-heading">{count}</strong>{' '}
-            <DiscSetName setKey={setKey} />
+          <span className="flex items-center gap-1.5">
+            <img
+              src={discDefIcon(setKey)}
+              alt=""
+              decoding="async"
+              style={{ width: 24, height: 24 }}
+            />
+            <span>
+              <strong className="font-semibold text-heading">{count}</strong>{' '}
+              <DiscSetName setKey={setKey} />
+            </span>
           </span>
         </DiscSetTooltip>
       ))}
@@ -339,15 +357,18 @@ function SetCredits({
 
 function EditButton({
   label,
+  hint = label,
   onClick,
 }: {
   label: string
+  /** What the pointer shows, where the row already says the rest. */
+  hint?: string
   onClick: () => void
 }) {
   return (
     <Button
       variant="ghost"
-      title={label}
+      title={hint}
       aria-label={label}
       onClick={onClick}
       className="size-11"
@@ -361,13 +382,7 @@ type SwapTarget =
   | Omit<ComponentProps<typeof WengineSwapModal>, 'show' | 'onClose'>
   | Omit<ComponentProps<typeof DiscSwapModal>, 'show' | 'onClose'>
 
-function SwapButton({
-  target,
-  editor,
-}: {
-  target: SwapTarget
-  editor?: boolean
-}) {
+function SwapButton({ target }: { target: SwapTarget }) {
   const { t } = useTranslation('page_characters')
   // Mount on first use and keep this slot's filters across closes.
   const [show, setShow] = useState<boolean>()
@@ -383,12 +398,7 @@ function SwapButton({
     : t('tabEquip.swapWengine')
   return (
     <>
-      {editor ? (
-        <Button {...button} variant="outline" className="h-11 md:h-9">
-          <ArrowLeftRightIcon />
-          {swapLabel}
-        </Button>
-      ) : equipped ? (
+      {equipped ? (
         <Button
           {...button}
           variant="ghost"

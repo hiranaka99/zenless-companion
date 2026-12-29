@@ -13,6 +13,7 @@ import {
   changeRows,
   changesTried,
   clickWhatWouldHelp,
+  noGain,
   renderOptimize,
   setupAnby,
   targetNow,
@@ -56,9 +57,9 @@ async function open(database: ZzzDatabase) {
   return screen.getByRole('region', { name: 'What would help' })
 }
 
-/** The number at the end of a row, or 0 for no gain */
+/** The number at the end of a row, or 0 for those without a gain */
 const gain = (row: string) =>
-  row.endsWith('No gain') ? 0 : Number(row.match(/([+-][\d.]+)%$/)![1])
+  row.startsWith('No gain') ? 0 : Number(row.match(/([+-][\d.]+)%$/)![1])
 
 function expectSorted(rows: string[]) {
   const gains = rows.map(gain)
@@ -76,31 +77,28 @@ it('ranks each substat roll and other main stat, and says what the numbers mean'
   await changesTried(17)
 
   const rollRows = changeRows(rolls)
-  expect(rollRows).toHaveLength(10)
+  expect(rollRows.length - 1 + noGain(rolls).length).toBe(10)
   expectSorted(rollRows)
   expect(gain(changeRow(rolls, 'CRIT Rate'))).toBeGreaterThan(0)
-  expect(changeRow(rolls, 'Anomaly Proficiency')).toMatch(/No gain$/)
+  expect(noGain(rolls)).toContain('Anomaly Proficiency')
 
   const slot4 = changeRows('Slot 4 main stat')
-  expect(slot4.map((row) => row.replace(/(No gain|[+-][\d.]+%)$/, ''))).toEqual(
+  expect(slot4.map((row) => row.replace(/[+-][\d.]+%$/, ''))).toEqual(
     expect.arrayContaining(['HP%', 'DEF%'])
   )
   // The hit loses the ATK of the current main stat.
   for (const row of slot4) expect(gain(row)).toBeLessThan(0)
   const slot6 = changeRows('Slot 6 main stat')
-  expect(slot6).toHaveLength(5)
+  expect(slot6.length - 1 + noGain('Slot 6 main stat').length).toBe(5)
   expectSorted(slot6)
   expect(slot6[0]).toMatch(/^ATK%\+[\d.]+%$/)
-  expect(changeRow('Slot 6 main stat', 'Impact%')).toMatch(/No gain$/)
+  expect(noGain('Slot 6 main stat')).toContain('Impact%')
   expect(screen.queryByRole('list', { name: 'Slot 5 main stat' })).toBeNull()
 
   expect(within(panel).queryByText('How changes are calculated')).toBeNull()
   for (const text of [
     /Current · ATK% · A-Rank · Lv\. 12/,
     /Existing substats · CRIT Rate%, CRIT DMG%, Anomaly Proficiency/,
-    /TargetBasic Attack: Turbo Volt/,
-    /SquadAnby/,
-    /EnemyDEF \d+.*Not stunned/,
   ])
     expect(panel.textContent).toMatch(text)
   expect(panel.textContent).not.toMatch(/NaN|Infinity|denny|material/i)
@@ -138,7 +136,7 @@ it('gives the gain that making the change brings, and follows every edit', async
     await changesTried(9)
   }
   // Every hit is critical now, so more CRIT Rate is worth nothing.
-  expect(changeRow(rolls, 'CRIT Rate')).toMatch(/No gain$/)
+  expect(noGain(rolls)).toContain('CRIT Rate%')
 })
 
 it('says which substat no equipped disc can have', async () => {
@@ -204,7 +202,7 @@ it('works for a stat, also one that is 0', async () => {
   // Nine substats and nine main stats
   await changesTried(18)
   expect(gain(changeRow(rolls, 'ATK%'))).toBeGreaterThan(0)
-  expect(changeRow(rolls, 'CRIT Rate')).toMatch(/No gain$/)
+  expect(noGain(rolls)).toContain('CRIT Rate%')
   // A small gain isn't none.
   await act(async () => {
     const atk = { q: 'atk', qt: 'combat' } as const
@@ -218,7 +216,8 @@ it('works for a stat, also one that is 0', async () => {
   expect(changeRows('Slot 5 main stat')[0]).toMatch(
     /^PEN Ratio%?0% \u2192 24(\.0)?%$/
   )
-  expect(changeRows(rolls).every((row) => row.endsWith('No gain'))).toBe(true)
+  expect(changeRows(rolls)).toHaveLength(1)
+  expect(noGain(rolls)).toHaveLength(9)
   expect(panel.textContent).not.toMatch(/NaN|Infinity|∞/)
 })
 
@@ -233,7 +232,6 @@ it('says what is missing without an active target or discs, and leads there', as
   const panel = within(await open(database))
   expect(panel.getByText(/target is unavailable/)).toBeTruthy()
   expect(panel.getByText(/No Drive Discs equipped/)).toBeTruthy()
-  expect(panel.queryByLabelText('What the numbers use')).toBeNull()
   fireEvent.click(panel.getByRole('button', { name: 'Choose target' }))
   fireEvent.keyDown(
     await screen.findByRole('combobox', { name: 'Search targets' }),

@@ -4,6 +4,7 @@ import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
 import {
   GearSheetCard,
   GearSheetSection,
+  withoutPermanentStats,
 } from '../../components/GearSheetSection'
 import { discUiSheets } from '../sheets'
 
@@ -27,7 +28,11 @@ export function DiscSheetDisplay({
           data-set-pieces={key}
           className={(key === '2' ? fade2 : fade4) ? 'opacity-70' : undefined}
         >
-          <GearSheetSection {...section} collapse={key !== '2'} />
+          <GearSheetSection
+            {...section}
+            documents={withoutPermanentStats(section.documents)}
+            collapse={key !== '2'}
+          />
         </div>
       ))}
     </GearSheetCard>

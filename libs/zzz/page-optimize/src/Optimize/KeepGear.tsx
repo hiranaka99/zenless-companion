@@ -91,7 +91,7 @@ function ProtectedAgents() {
       <ProtectSquad />
       {agents.length ? (
         <fieldset>
-          <legend className="mb-1">{t('protectedAgents.keepGear')}</legend>
+          <legend className="sr-only">{t('protectedAgents.keepGear')}</legend>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] gap-x-4">
             {agents.map((key) => (
               <AgentSwitch key={key} characterKey={key} name={names[key]} />

@@ -228,7 +228,7 @@ it('prefers the planned skill with an owned swap to leveling a second copy', asy
   fireEvent.click(screen.getByText('Gear and swaps'))
   expect(
     screen.getByRole('group', { name: 'Slot 2 · Empty slot' }).textContent
-  ).toContain('Lv. 15/15')
+  ).toMatch(/^Slot 2 · Empty slotAstral VoiceATK/)
   expect(document.body.textContent).not.toContain(ids[2])
   expect(document.activeElement?.textContent).toContain('Basic Attack')
 })

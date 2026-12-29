@@ -83,7 +83,7 @@ export function GoalHistory({ goal }: { goal: OptimizationGoal }) {
           return (
             // biome-ignore lint/suspicious/noArrayIndexKey: Two readings can share a millisecond. Rows have no local state.
             <li key={`${at}-${rows.length - i}`} className="py-2">
-              <div className="grid grid-cols-2 items-baseline gap-x-4 gap-y-1 md:grid-cols-[1.4fr_1fr_1.2fr_auto]">
+              <div className="grid grid-cols-2 items-baseline gap-x-4 gap-y-1 md:grid-cols-[1.4fr_1fr_1.2fr]">
                 <time
                   dateTime={new Date(at).toISOString()}
                   className="text-muted-foreground"
@@ -95,22 +95,18 @@ export function GoalHistory({ goal }: { goal: OptimizationGoal }) {
                     ? t('goalHistory.damage', { value: groupedValue(value) })
                     : groupedValue(value, unit)}
                 </strong>
-                <span className="text-muted-foreground">
-                  {t('goalHistory.minimum', { value: display(minimum) })}
-                </span>
-                <span
-                  className={
-                    value >= minimum ? 'text-positive' : 'text-muted-foreground'
-                  }
-                >
-                  {t(
-                    value >= minimum ? 'goalHistory.met' : 'goalHistory.below'
-                  )}
-                </span>
+                {value >= minimum && (
+                  <span className="text-positive">{t('goalHistory.met')}</span>
+                )}
               </div>
               <div className="flex flex-wrap gap-x-3 font-medium text-heading">
                 {previous && previous.minimum !== minimum && (
-                  <span>{t('goalHistory.thresholdChanged')}</span>
+                  <span>
+                    {t('goalHistory.thresholdChanged', {
+                      from: display(previous.minimum),
+                      to: display(minimum),
+                    })}
+                  </span>
                 )}
                 {entry.targetChanged && (
                   <span>{t('goalHistory.targetChanged')}</span>

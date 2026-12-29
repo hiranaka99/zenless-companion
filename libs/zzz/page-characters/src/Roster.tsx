@@ -81,11 +81,9 @@ export function Roster({
   const [view, setView] = useAgentsView()
   const searchInput = useRef<HTMLInputElement>(null)
   const { displayCharacter } = database
-  const { chips, activeCount } = useCharacterFilterChips(
+  const chips = useCharacterFilterChips(
     preferences,
-    searchTerm,
     (changes) => displayCharacter.set(changes),
-    () => setSearchTerm(''),
     searchInput
   )
   const { specialtyType, attribute, rarity, sortType, ascending } = preferences
@@ -155,6 +153,7 @@ export function Roster({
       count={matches.length}
       total={total}
       label={t('roster.agents', { count: total })}
+      compact
     />
   )
   return (
@@ -176,7 +175,7 @@ export function Roster({
           <div className="md:order-last md:basis-full">
             <CharacterFilters
               count={resultCount}
-              activeCount={activeCount}
+              activeCount={chips.length}
               onReset={resetFilters}
             >
               <CharSpecialtyToggle

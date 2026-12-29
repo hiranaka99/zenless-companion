@@ -7,7 +7,7 @@ import { ItemPortrait, useItemName } from './PullItem'
 import type { ChannelHistory, SRank, Took } from './pulls'
 import { useFormat } from './useFormat'
 
-export function useTookText() {
+function useTookText() {
   const { t } = useTranslation('page_pulls')
   return (took: Took) => {
     if (took.type === 'unknown') return t('history.tookUnknown')

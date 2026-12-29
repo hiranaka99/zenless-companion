@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   createOptConfig,
@@ -28,12 +28,12 @@ async function renderDrop() {
     'More inclusive'
   )
   renderPage(db, {
-    route: '/discs?view=farming',
+    route: '/discs?view=review',
     element: <PageDiscs />,
     translations,
     width: 320,
   })
-  await screen.findByRole('region', { name: 'Ellen' })
+  await screen.findByText(/No discs to review/)
   // Same synthetic PEN comparison as discAdvice.spec. One of four possible
   // final rolls beats the equipped build under the solver's equal-odds model.
   act(() => {
@@ -60,10 +60,9 @@ it('previews a different verdict on the same drop and saves only the preference'
   fireEvent.click(edit)
   fireEvent.click(screen.getByRole('radio', { name: /More inclusive/ }))
   const preview = screen.getByRole('region', { name: 'Preview' })
-  expect(preview.textContent).toMatch(
-    /Consider.*Lock.*Ellen.*meets your cutoff/
-  )
-  expect(preview.textContent).toContain('25% chance to beat')
+  expect(preview.textContent).toMatch(/Lock.*Ellen.*meets your cutoff/)
+  await within(preview).findByText('25% chance to beat equipped gear')
+  expect(preview.textContent).not.toContain('Swap now')
   expect(row.textContent).toContain('Consider')
   const savedLimit = db.discFarming.get().combinationLimit
   fireEvent.change(
@@ -83,8 +82,6 @@ it('previews a different verdict on the same drop and saves only the preference'
   expect(row.textContent).toMatch(/Lock.*Ellen.*25% chance to beat/)
   expect(db.discReviews.get()).toEqual(history)
   expect(db.chars.get('Ellen')!.equippedDiscs['1']).toBe(equipped)
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
-  expect(screen.getByRole('article').textContent).toMatch(/Lock.*Ellen/)
   expect(
     screen.getByRole('button', { name: 'Keep', pressed: true })
   ).toBeTruthy()
@@ -147,14 +144,17 @@ it('keeps the selected copy while editing a cutoff and receiving another drop', 
   })
   fireEvent.change(chance, { target: { value: '25' } })
   expect(choose().value).toBe(copy)
-  expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
-    /Lock.*Ellen.*25% chance/
+  await waitFor(() =>
+    expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
+      /Lock.*Ellen.*25% chance/
+    )
   )
 })
 
 it('previews a named rule against measured odds without inferring the starting lines of a leveled copy', async () => {
-  const { row } = await renderDrop()
-  fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+  await renderDrop()
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Add rule' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Rule name' }), {
     target: { value: 'My cutoff' },
   })
@@ -175,5 +175,10 @@ it('previews a named rule against measured odds without inferring the starting l
   expect(preview.textContent).toMatch(/Rule unmet.*Starting lines unknown/)
   fireEvent.change(starting, { target: { value: '0' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save rule' }))
-  expect(row.textContent).toMatch(/Lock.*My cutoff.*25% chance to beat/)
+  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  await waitFor(() =>
+    expect(screen.getByRole('article').textContent).toMatch(
+      /Lock.*My cutoff.*25% chance to beat/
+    )
+  )
 })

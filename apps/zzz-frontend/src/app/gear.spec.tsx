@@ -86,9 +86,14 @@ it('finds discs by set, slot, main stat and owner, and clears the search with th
     for (const text of names()) expect(text).toMatch(name)
   }
   fireEvent.change(search, { target: { value: 'nothing' } })
-  expect(screen.getByRole('status').textContent).toBe('0 of 3 discs')
+  const count = screen.getByRole('status')
+  expect(count.textContent).toBe('0 of 3 discs')
+  expect(count.closest('.sr-only')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
   expect(search.value).toBe('')
+  // The tab has the total, so only a screen reader hears it again.
+  expect(count.textContent).toBe('3 discs')
+  expect(count.closest('.sr-only')).toBeTruthy()
   expect(names()).toHaveLength(3)
 })
 
@@ -99,6 +104,17 @@ it('sorts the disc table by its headings and remembers the view', () => {
   expect(screen.queryByRole('list')).toBeNull()
   const level = screen.getByRole('columnheader', { name: 'Level' })
   expect(level.getAttribute('aria-sort')).toBe('descending')
+  // The heading shows the direction. The newest order has no heading.
+  const direction = () =>
+    screen.queryByRole('button', { name: /^(Ascending|Descending)$/ })
+  expect(direction()).toBeNull()
+  act(() => {
+    db.displayDisc.set({ sortType: 'newest' })
+  })
+  expect(direction()).toBeTruthy()
+  act(() => {
+    db.displayDisc.set({ sortType: 'level' })
+  })
   const sets = () =>
     rows().map(
       (row) => /Astral Voice|Swing Jazz|Chaos Jazz/.exec(row.textContent!)?.[0]
@@ -120,6 +136,8 @@ it('sorts the disc table by its headings and remembers the view', () => {
   render(page(db, <PageWengine />))
   expect(rows()).toHaveLength(2)
   expect(rows()[0].textContent).toContain('[Lunar] Pleniluna')
+  const wengineSort = db.displayWengine.get().sortType
+  expect(!!direction()).toBe(!['name', 'level'].includes(wengineSort))
   expect(
     within(rows()[1]).getByRole('button', { name: /^Edit The Vault/ })
   ).toBeTruthy()

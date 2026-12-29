@@ -108,7 +108,7 @@ export function CompareValueDisplay({
 
   return (
     <>
-      <span className="font-medium text-heading">
+      <span className="whitespace-nowrap font-medium text-heading">
         {valueString(calcValue, unit, toFixed)}
       </span>
       {!!change && (
@@ -189,12 +189,37 @@ function TextFieldDisplay({ field }: { field: TextField }) {
   )
 }
 
+/** A value with its change and formula button, where there is room for columns. */
+const column = '@xl:min-w-28 @3xl:min-w-36'
+
+/**
+ * The labels above the values of `MultiTagFieldDisplay` rows, for a heading that
+ * is an `@container`. Each row still names its values for screen readers.
+ */
+export function ValueColumnLabels({ labels }: { labels: readonly string[] }) {
+  return (
+    <span
+      aria-hidden
+      // The heading has its collapse button above the formula buttons.
+      className="-mr-7 hidden flex-1 justify-end gap-x-4 font-normal text-muted-foreground @xl:flex"
+    >
+      {labels.map((label) => (
+        // Ends with the values, which have the formula button after them.
+        <span key={label} className={cn('pr-5.5 text-right', column)}>
+          {label}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export function MultiTagFieldDisplay({
   field,
   showZero = process.env['NODE_ENV'] === 'development',
   rowClassName,
   'data-stat': stat,
   getRead,
+  columns,
 }: {
   field: MultiTagField
   showZero?: boolean
@@ -202,6 +227,8 @@ export function MultiTagFieldDisplay({
   'data-stat'?: string
   /** Resolve a listing `Read` instead of `read(fieldRef)`. */
   getRead?: (tag: Tag) => Read | BaseRead
+  /** The labels in `ValueColumnLabels` above the row, which then hides its own. */
+  columns?: readonly string[]
 }) {
   const calc = useContext(CalcContext)
   const compareCalc = useContext(CompareCalcContext)?.calc
@@ -245,12 +272,21 @@ export function MultiTagFieldDisplay({
       if (rowId) break
     }
   }
-  const stackValues = fieldRefs.length > 1
+  const stackValues = !!columns || fieldRefs.length > 1
 
   if (!calc) return null
 
-  if (!showZero && computed.every(({ valueCalcRes }) => !valueCalcRes.val))
+  if (
+    !showZero &&
+    computed.every(
+      ({ valueCalcRes, compareCalcValue }) =>
+        !valueCalcRes.val && !compareCalcValue
+    )
+  )
     return null
+  const values = columns
+    ? columns.map((column) => computed.find(({ label }) => label === column))
+    : computed
 
   return (
     <FieldRow
@@ -269,47 +305,50 @@ export function MultiTagFieldDisplay({
       <div
         className={
           stackValues
-            ? 'flex shrink-0 flex-col items-end gap-0.5 @xl:flex-row @xl:gap-x-4'
+            ? 'flex shrink-0 flex-col items-end gap-0.5 @xl:flex-row @xl:items-baseline @xl:gap-x-4'
             : valueGroupClass
         }
       >
-        {computed.map(
-          ({ label, fieldRead, valueCalcRes, compareCalcValue }, index) => {
-            const labelId = `${titleId}-${index}`
-            const calcValue = valueCalcRes.val
-            const key = `${fieldRead.tag['sheet']}_${fieldRead.tag['name']}_${fieldRead.tag['q']}`
-            if (!showZero && !calcValue && !compareCalcValue)
-              // Keeps the values of the rows in columns.
-              return <div key={key} className="hidden @xl:block @xl:w-28" />
-            const tag = fieldRead.tag
-            const unit = getUnitStr(tag['name'] || tag['q'] || '')
+        {values.map((value, index) => {
+          const calcValue = value?.valueCalcRes.val
+          if (!value || (!showZero && !calcValue && !value.compareCalcValue))
+            // Keeps the values of the rows in columns.
             return (
-              <div
-                key={key}
-                className={cn(
-                  valueGroupClass,
-                  stackValues && 'justify-end @xl:min-w-28'
-                )}
-              >
-                {label && (
-                  <span id={labelId} className="text-muted-foreground">
-                    {label}
-                  </span>
-                )}
-                <CompareValueDisplay
-                  calcValue={calcValue}
-                  compareCalcValue={compareCalcValue}
-                  unit={unit}
-                />
-                <FormulaHelpIcon
-                  computed={valueCalcRes}
-                  fieldRead={fieldRead}
-                  titleIds={label ? `${titleId} ${labelId}` : titleId}
-                />
-              </div>
+              <div key={index} className={cn('hidden @xl:block', column)} />
             )
-          }
-        )}
+          const { label, fieldRead, valueCalcRes, compareCalcValue } = value
+          const labelId = `${titleId}-${index}`
+          const tag = fieldRead.tag
+          const unit = getUnitStr(tag['name'] || tag['q'] || '')
+          return (
+            <div
+              key={index}
+              className={cn(valueGroupClass, stackValues && column)}
+            >
+              {label && (
+                <span
+                  id={labelId}
+                  className={cn(
+                    'text-muted-foreground',
+                    columns && '@xl:sr-only'
+                  )}
+                >
+                  {label}
+                </span>
+              )}
+              <CompareValueDisplay
+                calcValue={valueCalcRes.val}
+                compareCalcValue={compareCalcValue}
+                unit={unit}
+              />
+              <FormulaHelpIcon
+                computed={valueCalcRes}
+                fieldRead={fieldRead}
+                titleIds={label ? `${titleId} ${labelId}` : titleId}
+              />
+            </div>
+          )
+        })}
       </div>
     </FieldRow>
   )

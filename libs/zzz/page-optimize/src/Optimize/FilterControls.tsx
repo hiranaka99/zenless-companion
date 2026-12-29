@@ -32,7 +32,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useTargetAgent } from '../targetChoice'
 
-const sameFilter = (a: unknown, b: unknown) =>
+export const sameFilter = (a: unknown, b: unknown) =>
   Array.isArray(a) && Array.isArray(b)
     ? a.length === b.length && a.every((value) => b.includes(value))
     : a === b

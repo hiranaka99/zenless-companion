@@ -41,13 +41,7 @@ const OpenPin = createContext<(pin: Selection) => void>(() => {})
 
 // Keep the dialog outside the list. A removed or filtered row can disappear
 // while its comparison is open.
-export function PinProvider({
-  farming,
-  children,
-}: {
-  farming: boolean
-  children: ReactNode
-}) {
+export function PinProvider({ children }: { children: ReactNode }) {
   const [pin, setPin] = useState<Selection>()
   const { t } = useTranslation(['disc', 'charNames_gen'])
   return (
@@ -91,7 +85,7 @@ export function PinProvider({
                 variant="outline"
                 className="justify-self-start max-md:h-11"
               >
-                {t(farming ? 'pin.farming' : 'pin.review')}
+                {t('pin.review')}
               </Button>
             </DialogClose>
           </DialogContent>
@@ -114,17 +108,17 @@ export function TryInOptimize({
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const work = useDiscComparisons(agent)
   if (!work?.calculation) return null
+  const label = t(maximum ? 'combinations.open' : 'pin.open')
   return (
     <button
       type="button"
+      aria-label={`${label} · ${t(`charNames_gen:${agent}`)}`}
       className="text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
       onClick={(event) =>
         open({ row, maximum, setup: work.setup, trigger: event.currentTarget })
       }
     >
-      {t(maximum ? 'combinations.open' : 'pin.open', {
-        agent: t(`charNames_gen:${agent}`),
-      })}
+      {label}
     </button>
   )
 }

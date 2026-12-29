@@ -8,10 +8,11 @@ import {
   type AgentUpgrades,
   findAgentUpgrades,
   hasGear,
-  TargetMetric,
   UpgradeBasis,
-  UpgradeResults,
+  UpgradeHeading,
+  UpgradeList,
   UpgradeRow,
+  UpgradeStatus,
   useAgentChecks,
   useUpgradeWork,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
@@ -23,7 +24,7 @@ import {
 } from '@zenless-companion/zzz/solver'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
-import { memo, Suspense, useId, useMemo, useState } from 'react'
+import { Suspense, useId, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { DiscListModal } from './DiscListModal'
@@ -60,16 +61,21 @@ function Results({ discIds }: { discIds: readonly string[] }) {
     ]
   }, [checks])
   const results = useUpgradeWork(work, findAgentUpgrades)
-  const { rows, hidden } = useMemo(() => {
-    const all = work.flatMap((check) =>
-      (results.get(check)?.found ?? []).flatMap((agent) =>
-        agent.upgrades.map((upgrade): Row => ({ agent, upgrade }))
-      )
-    )
-    const rows = all
-      .filter(({ upgrade }) => canBeat(upgrade))
-      .sort((a, b) => compareUpgrades(a.upgrade, b.upgrade))
-    return { rows, hidden: all.length - rows.length }
+  // The Agent with the largest gain comes first.
+  const { groups, upgrades, hidden } = useMemo(() => {
+    let checked = 0
+    const groups = work
+      .flatMap((check): Group | [] => {
+        // An Agent's results come in several steps.
+        const found = results.get(check)?.found ?? []
+        const all = found.flatMap(({ upgrades }) => upgrades)
+        checked += all.length
+        const upgrades = all.filter(canBeat).sort(compareUpgrades)
+        return upgrades.length ? { agent: found[0], upgrades } : []
+      })
+      .sort((a, b) => compareUpgrades(a.upgrades[0], b.upgrades[0]))
+    const upgrades = groups.flatMap(({ upgrades }) => upgrades)
+    return { groups, upgrades, hidden: checked - upgrades.length }
   }, [work, results])
 
   const finished = work.filter((check) => {
@@ -98,7 +104,7 @@ function Results({ discIds }: { discIds: readonly string[] }) {
               discs: t('agents.discs', { count: discIds.length }),
               agents: t('agents.agents', { count: compared.length }),
             }),
-            t('agents.better', { count: rows.length }),
+            t('agents.better', { count: upgrades.length }),
           ].join(' ')
         : t('checking')
   return (
@@ -111,7 +117,7 @@ function Results({ discIds }: { discIds: readonly string[] }) {
         )}
         failed={failed}
       />
-      <UpgradeResults
+      <UpgradeStatus
         status={status}
         progress={done ? undefined : finished.length / work.length}
         progressText={
@@ -122,16 +128,21 @@ function Results({ discIds }: { discIds: readonly string[] }) {
             components={{ strong: <strong /> }}
           />
         }
-        items={rows}
-      >
-        {({ agent, upgrade }) => (
-          <AgentRow
-            key={`${agent.check.key}:${upgrade.disc.id}`}
-            agent={agent}
-            upgrade={upgrade}
-          />
-        )}
-      </UpgradeResults>
+      />
+      {!!groups.length && (
+        <div className="@container flex flex-col gap-6">
+          <div className="-mb-4">
+            <UpgradeHeading upgrades={upgrades} />
+          </div>
+          {groups.map(({ agent, upgrades }) => (
+            <AgentGroup
+              key={agent.check.key}
+              agent={agent}
+              upgrades={upgrades}
+            />
+          ))}
+        </div>
+      )}
       {done && hidden > 0 && (
         <p className="text-muted-foreground text-sm">
           <Trans
@@ -178,70 +189,73 @@ function LeftOut(
   )
 }
 
-type Row = { agent: AgentUpgrades; upgrade: Upgrade }
+type Group = { agent: AgentUpgrades; upgrades: Upgrade[] }
 
-const AgentRow = memo(function AgentRow({ agent, upgrade }: Row) {
+/** An Agent with their target, and the discs that can raise it. */
+function AgentGroup({ agent, upgrades }: Group) {
   const { t } = useTranslation('upgrades')
   const { t: agentName } = useTranslation('charNames_gen')
   const [open, setOpen] = useState(false)
+  const nameId = useId()
   const basisId = useId()
   const { key } = agent.check
   if (!agent.target.available) return null
   const name = agentName(key)
+  const unit = targetUnit(agent.target)
   return (
-    <UpgradeRow
-      upgrade={upgrade}
-      unit={targetUnit(agent.target)}
-      agent={name}
-      target={
-        <div className="text-sm">
-          <span className="text-muted-foreground">{t('row.target')} </span>
+    <section aria-labelledby={nameId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div className="min-w-0">
+          <h3 id={nameId} className="font-semibold text-heading text-lg">
+            {name}
+          </h3>
+          <div className="text-sm">
+            <Suspense fallback="…">
+              <AgentTargetProvider agent={agent}>
+                <OptTargetLabel target={agent.target} inline />
+              </AgentTargetProvider>
+            </Suspense>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-x-2 max-sm:-ml-3">
+          <Button
+            variant="ghost"
+            aria-label={t('agents.setupOf', { agent: name })}
+            aria-expanded={open}
+            aria-controls={open ? basisId : undefined}
+            onClick={() => setOpen(!open)}
+            className="pointer-coarse:h-11"
+          >
+            {t('agents.setup')}
+            {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
+          </Button>
+          <Button variant="link" asChild className="pointer-coarse:h-11">
+            <Link
+              to={optimizeAddress(key)}
+              aria-label={t('agents.openOf', { agent: name })}
+            >
+              {t('agents.open')}
+            </Link>
+          </Button>
+        </div>
+      </div>
+      {open && (
+        <div id={basisId} className="pb-1">
           <Suspense fallback="…">
             <AgentTargetProvider agent={agent}>
-              <OptTargetLabel target={agent.target} inline />
+              <Basis agent={agent} current={upgrades[0].current} />
             </AgentTargetProvider>
           </Suspense>
-          {' · '}
-          <TargetMetric target={agent.target} />
         </div>
-      }
-      action={
-        <>
-          <div className="flex flex-wrap gap-x-2">
-            <Button
-              variant="ghost"
-              aria-expanded={open}
-              aria-controls={open ? basisId : undefined}
-              onClick={() => setOpen(!open)}
-              className="h-auto min-h-9 whitespace-normal text-left pointer-coarse:min-h-11"
-            >
-              {t('row.basis', { agent: name })}
-              {open ? <ChevronUpIcon /> : <ChevronDownIcon />}
-            </Button>
-            <Button
-              variant="link"
-              asChild
-              className="h-auto min-h-9 whitespace-normal text-left pointer-coarse:min-h-11"
-            >
-              <Link to={optimizeAddress(key)}>
-                {t('row.open', { agent: name })}
-              </Link>
-            </Button>
-          </div>
-          {open && (
-            <div id={basisId}>
-              <Suspense fallback="…">
-                <AgentTargetProvider agent={agent}>
-                  <Basis agent={agent} current={upgrade.current} />
-                </AgentTargetProvider>
-              </Suspense>
-            </div>
-          )}
-        </>
-      }
-    />
+      )}
+      <UpgradeList items={upgrades} pageSize={5}>
+        {(upgrade) => (
+          <UpgradeRow key={upgrade.disc.id} upgrade={upgrade} unit={unit} />
+        )}
+      </UpgradeList>
+    </section>
   )
-})
+}
 
 function Basis({ agent, current }: { agent: AgentUpgrades; current: number }) {
   const { key } = agent.check

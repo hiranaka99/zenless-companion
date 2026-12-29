@@ -155,7 +155,20 @@ it('checks unfinished copies outside the level range, follows real rolls and pro
   expect(refreshed.queryByText('New substat odds unknown')).toBeNull()
   expect(refreshed.queryByText(/Worn by Billy/)).toBeNull()
   expect(refreshed.getAllByText('Goal chance 100%')).toHaveLength(2)
-  expect(refreshed.getAllByText(/Chance to improve/)).toHaveLength(2)
+  // The chance to improve shows only where it says something else.
+  expect(refreshed.queryByText(/Chance to improve/)).toBeNull()
+  const range = refreshed.getAllByText(/^Range /)[0].textContent
+  const [, best] = range
+    .replace(/,/g, '')
+    .match(/[\d.]+/g)!
+    .map(Number)
+  act(() => {
+    database.optimizationGoals.put({
+      ...database.optimizationGoals.get().goals[0],
+      minimum: best - 0.1,
+    })
+  })
+  expect(await screen.findByText('Chance to improve 100%')).toBeTruthy()
   expect(database.discs.get(worn)).toMatchObject({ location: 'Anby', level: 3 })
 })
 

@@ -20,6 +20,14 @@ const rule: DiscRule = {
 }
 const button = (name: string) => screen.getByRole('button', { name })
 
+/** The row in Review while the guide stays the current view. */
+function reviewed() {
+  fireEvent.click(screen.getByRole('link', { name: /^Review/ }))
+  const text = screen.getByRole('article').textContent
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  return text
+}
+
 it('shows custom alternatives in the stage guide and explains multiple matches without equipment', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({
@@ -44,13 +52,14 @@ it('shows custom alternatives in the stage guide and explains multiple matches w
   act(() => {
     addDisc(db, '1')
   })
-  const row = screen.getByRole('article')
+  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  const row = await screen.findByRole('article')
   expect(row.textContent).toMatch(/Lock.*Ellen.*Next team.*Later build.*Spare/)
-  expect(row.textContent).not.toMatch(/Swap now|chance to beat/)
+  // A match has no unmet requirement to report.
+  expect(row.textContent).not.toMatch(
+    /Set matches|Has PEN|Swap now|chance to beat/
+  )
   expect(db.chars.size).toBe(0)
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
-  expect(screen.getAllByRole('article')).toHaveLength(1)
-  expect(screen.getByRole('article').textContent).toMatch(/Next team.*Spare/)
 })
 
 it('previews, edits and disables rules independently without changing equipment or review history', async () => {
@@ -63,17 +72,18 @@ it('previews, edits and disables rules independently without changing equipment 
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'rules.add', 'New keep rule')
   renderPage(db, {
-    route: '/discs?view=farming',
+    route: '/discs?view=review',
     element: <PageDiscs />,
     translations,
     width: 320,
   })
-  const guide = await screen.findByRole('region', { name: 'Ellen' })
+  await screen.findByText(/No discs to review/)
   act(() => {
     addDisc(db, '4')
   })
-  const row = screen.getByRole('article')
-  fireEvent.click(within(row).getByRole('button', { name: 'Keep' }))
+  fireEvent.click(button('Keep'))
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  await screen.findByRole('region', { name: 'Ellen' })
   const history = db.discReviews.get()
   const inventory = db.discs.values
   const add = button('New keep rule')
@@ -106,24 +116,23 @@ it('previews, edits and disables rules independently without changing equipment 
   )
   toggle('Future build')
   expect(preview.textContent).toMatch(/Keep rule matched.*My team.*2 of 2/)
-  expect(row.textContent).not.toContain('My team')
   fireEvent.click(save())
   expect(document.activeElement).toBe(add)
-  expect(row.textContent).toMatch(/Lock.*My team.*Future build/)
-  expect(guide.textContent).toMatch(
+  expect(reviewed()).toMatch(/Lock.*My team.*Future build/)
+  expect(screen.getByRole('region', { name: 'Ellen' }).textContent).toMatch(
     /Soul Rock.*Swing Jazz.*Slot 4.*HP%.*Requires PEN.*Prefers CRIT Rate/
   )
   fireEvent.click(button('Edit My team'))
   fireEvent.change(name(), { target: { value: 'Next season' } })
   fireEvent.click(save())
-  expect(row.textContent).toContain('Next season')
+  expect(reviewed()).toContain('Next season')
   toggle('Enable Next season')
-  expect(row.textContent).not.toContain('Next season')
+  expect(reviewed()).not.toContain('Next season')
   toggle('Enable Next season')
-  expect(row.textContent).toContain('Next season')
+  expect(reviewed()).toContain('Next season')
   fireEvent.click(button('Edit Next season'))
   fireEvent.click(button('Remove rule'))
-  expect(row.textContent).not.toContain('Next season')
+  expect(reviewed()).not.toContain('Next season')
   expect(db.discFarming.get()).toMatchObject({
     rules: [],
     manual: ['Ellen'],
@@ -157,13 +166,14 @@ it('counts only observed starting lines after successive enhancements and a relo
     })
   }
   renderPage(new ZzzDatabase(1, db.storage, validation), {
-    route: '/discs?view=farming',
+    route: '/discs?view=review',
     element: <PageDiscs />,
   })
   const row = await screen.findByRole('article')
   expect(row.textContent).toMatch(/Keep rule matched.*Next team.*1 of 1/)
-  expect(row.textContent).toMatch(/Rule unmet.*Both.*1 of 2/)
-  fireEvent.click(button('Edit Both'))
+  expect(row.textContent).toMatch(/Rule unmet.*Both.*Set matches.*1 of 2/)
+  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Both' }))
   expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
     /Rule unmet.*Both.*1 of 2/
   )

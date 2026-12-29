@@ -1,4 +1,6 @@
+import { ImgIcon } from '@zenless-companion/common/ui'
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import { isSkillKey } from '@zenless-companion/zzz/consts'
 import type { FormulaRef } from '@zenless-companion/zzz/db'
 import {
@@ -17,7 +19,15 @@ import {
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
 import { cn } from 'cn'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   type SearchableItem,
@@ -210,7 +220,7 @@ export function TargetPicker({
   const sections = useMemo(() => {
     const grouped: {
       id: string
-      title: string
+      title: ReactNode
       items: SearchableItem<(typeof options)[number]>[]
     }[] = []
     matches.forEach((option, i) => {
@@ -224,7 +234,17 @@ export function TargetPicker({
       else
         grouped.push({
           id: option.category,
-          title: categoryLabel(option.category),
+          title: isSkillKey(option.category) ? (
+            <span className="flex items-center gap-2">
+              <ImgIcon
+                src={commonDefIcon(`${option.category}Flat`)}
+                size={1.25}
+              />
+              {categoryLabel(option.category)}
+            </span>
+          ) : (
+            categoryLabel(option.category)
+          ),
           items: [item],
         })
     })
@@ -324,7 +344,7 @@ const TargetOption = memo(function TargetOption({
   id: string
   option: {
     ref: FormulaRef
-    label: React.ReactNode
+    label: ReactNode
     value: string
     reason?: string
   }

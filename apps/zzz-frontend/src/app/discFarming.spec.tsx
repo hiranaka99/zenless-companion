@@ -54,16 +54,17 @@ it('opens Farming directly and shows the game recommendations without an import'
   fireEvent.change(screen.getByRole('textbox', { name: 'Agent name' }), {
     target: { value: 'Ellen' },
   })
-  fireEvent.click(screen.getByRole('button', { name: /^Ellen / }))
+  fireEvent.click(screen.getByRole('button', { name: /^Ellen\b/ }))
   const guide = await screen.findByRole('region', { name: 'Ellen' })
   // ZZZ 3.4, as verified in libs/zzz/stats/src/executors/gen-stats/recommendedDiscs.spec.ts
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/EquipmentAutoTemplateTb.json#L617-L650
-  expect(guide.textContent).toContain('In-game recommendations · Unranked')
+  expect(screen.getByText(/In-game recommendations · Unranked/)).toBeTruthy()
   expect(guide.textContent).toContain('Polar Metal')
   expect(guide.textContent).toContain('Woodpecker Electro')
   expect(guide.textContent).toMatch(
     /Slot 4.*CRIT DMG.*CRIT Rate.*Slot 5.*Ice DMG.*ATK%.*Slot 6.*ATK%/
   )
+  expect(guide.textContent).not.toMatch(/Slot [123]/)
   expect(screen.queryByText('No watched Agents yet')).toBeNull()
   expect(db.chars.size).toBe(0)
   expect(db.plans.isEmpty).toBe(true)
@@ -78,11 +79,11 @@ it('orders multiple watched Agents, remembers their priority and returns focus o
       await screen.findByRole('button', { name: 'Watch an Agent' })
     )
     const picker = within(screen.getByRole('dialog'))
-    expect(picker.queryByRole('button', { name: /^Ellen / }) === null).toBe(
+    expect(picker.queryByRole('button', { name: /^Ellen\b/ }) === null).toBe(
       name === 'Billy'
     )
     fireEvent.click(
-      picker.getByRole('button', { name: new RegExp(`^${name} `) })
+      picker.getByRole('button', { name: new RegExp(`^${name}\\b`) })
     )
     await screen.findByRole('region', { name })
   }
@@ -99,7 +100,7 @@ it('orders multiple watched Agents, remembers their priority and returns focus o
   expect(watched()).toEqual(['Billy', 'Ellen'])
   fireEvent.click(button('Move Billy down'))
   expect(watched()).toEqual(['Ellen', 'Billy'])
-  fireEvent.click(button('Stop watching Ellen'))
+  fireEvent.click(button('Stop watching · Ellen'))
   expect(watched()).toEqual(['Billy'])
   expect(document.activeElement).toBe(button('Watch an Agent'))
 })
@@ -116,15 +117,17 @@ it('previews an unowned Agent from Agents and watches them in the same list with
   db.discFarming.set({ manual: ['Billy'] })
   const { router } = renderPage(db, { element: pages })
   fireEvent.click(button('Farm for an Agent'))
-  fireEvent.click(screen.getByRole('button', { name: /^Ellen / }))
+  fireEvent.click(screen.getByRole('button', { name: /^Ellen\b/ }))
   const preview = await screen.findByRole('region', { name: 'Ellen' })
   expect(router.state.location.search).toBe('?view=farming&agent=Ellen')
   expect(db.discFarming.get().manual).toEqual(['Billy'])
-  fireEvent.click(within(preview).getByRole('button', { name: 'Watch Ellen' }))
+  fireEvent.click(
+    within(preview).getByRole('button', { name: 'Watch · Ellen' })
+  )
   expect(db.discFarming.get().manual).toEqual(['Billy', 'Ellen'])
   expect(db.chars.size).toBe(0)
   expect(screen.getAllByRole('region', { name: 'Ellen' })).toHaveLength(1)
-  fireEvent.click(button('Stop watching Ellen'))
+  fireEvent.click(button('Stop watching · Ellen'))
   expect(db.discFarming.get().manual).toEqual(['Billy'])
 })
 
@@ -182,9 +185,7 @@ it('filters both sets of a stage on a phone without an import and resets the gui
   choose('Disc set', 'Polar Metal')
   expect(profile('Grace')).toBeNull()
   choose('Agent', 'Ellen')
-  expect(profile('Ellen')?.textContent).toMatch(
-    /In-game recommendations · Unranked.*ZZZ 3\.4.*Slot 5.*Ice DMG/
-  )
+  expect(profile('Ellen')?.textContent).toMatch(/Polar Metal.*Slot 5.*Ice DMG/)
   expect(profile('Ellen')?.textContent).not.toContain('Slot 4')
   expect(router.state.location.search).toContain('stage=12251006')
   choose('Agent', 'Grace')

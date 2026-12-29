@@ -20,7 +20,12 @@ import { SearchableOption } from '../SearchableList'
 import { attributeText } from '../StatDropdowns'
 
 /** Where an enemy appears, to tell the choices of a section apart. */
-type FightLabel = { level: number; names: string[]; portrait?: string }
+type FightLabel = {
+  /** Missing if the title of the section has it. */
+  level?: number
+  names: string[]
+  portrait?: string
+}
 
 /** One choice of the picker. A section can add the fight and its level. */
 export type EnemyOption = {
@@ -120,7 +125,7 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
 function EnemyDetails({
   name,
   fight,
-  level = fight?.level,
+  level,
   image,
   children,
 }: Pick<EnemyOption, 'level' | 'fight'> & {
@@ -129,6 +134,7 @@ function EnemyDetails({
   children: ReactNode
 }) {
   const { t } = useTranslation('page_optimize')
+  const shownLevel = fight ? fight.level : level
   return (
     <div className="flex items-start gap-2 sm:gap-3">
       <EnemyPortrait
@@ -138,7 +144,8 @@ function EnemyDetails({
       <div className="min-w-0 text-pretty">
         <strong className="block text-balance font-semibold text-base">
           {name}
-          {level !== undefined && ` · ${t('enemyPicker.level', { level })}`}
+          {shownLevel !== undefined &&
+            ` · ${t('enemyPicker.level', { level: shownLevel })}`}
         </strong>
         {!!fight?.names.length && (
           <div className="text-muted-foreground">{fight.names.join(', ')}</div>

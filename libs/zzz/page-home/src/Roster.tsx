@@ -5,8 +5,8 @@ import { cn } from 'cn'
 import { PauseIcon, PlayIcon } from 'lucide-react'
 import { ToggleGroup } from 'radix-ui'
 import { createContext, memo, type ReactNode, useContext } from 'react'
-import { Trans, useTranslation } from 'react-i18next'
-import { gearOf, isReady, type RosterAgent } from './facts'
+import { useTranslation } from 'react-i18next'
+import { gearOf, type RosterAgent } from './facts'
 import { preloadAgent } from './Stage'
 
 /** Every owned Agent, to choose the one on the page. */
@@ -33,17 +33,7 @@ export const Roster = memo(function Roster({
       className="relative bg-strip px-4 pt-3 pb-5 md:px-8"
     >
       <div className="mb-2 flex min-h-11 items-center justify-between gap-4 lg:min-h-9">
-        <p className="text-muted-foreground">
-          <Trans
-            t={t}
-            i18nKey="roster.ready"
-            count={roster.length}
-            values={{ ready: roster.filter(isReady).length }}
-            components={{
-              b: <strong className="font-semibold text-heading" />,
-            }}
-          />
-        </p>
+        <h2 className="font-semibold text-heading">{t('roster.title')}</h2>
         {canPlay && (
           <Button
             variant="ghost"

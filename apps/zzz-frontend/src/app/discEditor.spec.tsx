@@ -152,17 +152,22 @@ it('validates an existing disc immediately and closes an unchanged disc without 
   expect(onClose).toHaveBeenCalledOnce()
 })
 
-it('confirms discarding changes until the original values are restored', async () => {
+it('compares with the saved disc and confirms discarding changes until the original values are restored', async () => {
   const { confirm, onClose } = await openDiscEditor('spare')
   const lock = screen.getByRole('button', {
     name: 'Lock disc',
     pressed: false,
   })
+  const before = () =>
+    screen.queryByRole('heading', { name: 'Before the edit' })
+  expect(before()).toBeNull()
   fireEvent.click(lock)
+  expect(before()).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(confirm).toHaveBeenCalledWith(disc.editor.clearPrompt)
   expect(onClose).not.toHaveBeenCalled()
   fireEvent.click(lock)
+  expect(before()).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Close disc editor' }))
   expect(confirm).toHaveBeenCalledOnce()
   expect(onClose).toHaveBeenCalledOnce()

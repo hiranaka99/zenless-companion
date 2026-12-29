@@ -1,4 +1,7 @@
-import { useDataManagerSize } from '@zenless-companion/common/database-ui'
+import {
+  useDataEntryBase,
+  useDataManagerSize,
+} from '@zenless-companion/common/database-ui'
 import { useBoolState } from '@zenless-companion/common/react-util'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
@@ -61,6 +64,7 @@ function DiscViews() {
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
   const hasDiscs = useDataManagerSize(database.discs) > 0
+  const { rows } = useDataEntryBase(database.discReviews)
   const { t } = useTranslation('disc')
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(noDiscs)
@@ -177,7 +181,13 @@ function DiscViews() {
             [
               ['/discs', t('farming.inventory'), inventory],
               ['/discs?view=farming', t('farming.title'), view === 'farming'],
-              [reviewPath, t('review.title'), view === 'review'],
+              [
+                reviewPath,
+                view === 'farming' && rows.length
+                  ? `${t('review.title')} · ${rows.length}`
+                  : t('review.title'),
+                view === 'review',
+              ],
             ] as const
           ).map(([to, label, active]) => (
             <Button

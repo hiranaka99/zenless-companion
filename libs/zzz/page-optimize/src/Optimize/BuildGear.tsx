@@ -5,7 +5,9 @@ import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
   type DiscSetKey,
+  discMaxLevel,
   statKeyTextMap,
+  wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import type { BuildEquipPlan, BuildGear } from '@zenless-companion/zzz/db'
 import {
@@ -82,6 +84,7 @@ export function GearArt({
 }) {
   const { t } = useTranslation(pieceNamespaces)
   const { discs, wengine } = pieces
+  const swaps = !!plan?.slots.length
   return (
     <ul
       aria-label={t(detailed ? 'results.selectedGear' : 'results.gear')}
@@ -98,6 +101,14 @@ export function GearArt({
           'slotKey' in incoming ? incoming.slotKey === slot : slot === 'wengine'
         )
         const from = swap?.incoming.location
+        const maxLevel =
+          item && 'rarity' in item ? discMaxLevel[item.rarity] : wengineMaxLevel
+        // Most gear is at its maximum, so show only what isn't.
+        const level = item && (
+          <span className={cn(item.level === maxLevel && 'sr-only')}>
+            {t('searchSettings.level', { range: item.level })}
+          </span>
+        )
         const src =
           slot === 'wengine'
             ? wengine &&
@@ -127,7 +138,7 @@ export function GearArt({
                   'mb-2 aspect-square w-full max-w-26 object-contain',
                   detailed && 'max-w-14',
                   detailed && slot === 'wengine' && '@max-5xl/builds:mb-0',
-                  plan && !swap && 'opacity-50'
+                  swaps && !swap && 'opacity-50'
                 )}
               />
             ) : (
@@ -153,9 +164,7 @@ export function GearArt({
                     {t(swap.displaced ? 'results.swap' : 'results.new')}
                   </span>
                 )}
-                <span className="text-muted-foreground">
-                  {t('searchSettings.level', { range: item.level })}
-                </span>
+                <span className="text-muted-foreground">{level}</span>
               </div>
             )}
             <div
@@ -178,9 +187,9 @@ export function GearArt({
                 {!item
                   ? t('results.pieceEmpty')
                   : !plan
-                    ? t('searchSettings.level', { range: item.level })
+                    ? level
                     : !swap
-                      ? t('results.pieceSame')
+                      ? swaps && t('results.pieceSame')
                       : from
                         ? t('results.pieceFrom', {
                             agent: t(`charNames_gen:${from}`),
@@ -381,7 +390,8 @@ export function GearNames({
   discs,
   wengine,
   slots: showSlots = false,
-}: BuildPieces & {
+}: Pick<BuildPieces, 'discs'> & {
+  wengine?: BuildPieces['wengine']
   /** Also say where the discs are, to tell equal scores apart. */
   slots?: boolean
 }) {

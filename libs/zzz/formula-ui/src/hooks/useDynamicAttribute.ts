@@ -60,6 +60,10 @@ export function hasDynamicAttribute(tag: Tag) {
   return !!dynamicAttributes[tag.sheet as CharacterKey]?.has(tag)
 }
 
+/** Whether a hit's label names an attribute that the squad can change */
+export const squadChangesLabel = (tag: Tag) =>
+  isLuminize(tag) || hasDynamicAttribute(tag)
+
 /** The current attribute of an agent's hits that `hasDynamicAttribute` */
 export function dynamicAttribute(key: CharacterKey, calc: Calculator) {
   const node = dynamicAttributes[key]?.attribute

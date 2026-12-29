@@ -28,6 +28,15 @@ export function agentGroups(
 ): ChangeGroup[] {
   const { squad } = setup
   const { skills, mindscapes, phase } = agentChanges(agent)
+  // Each Mindscape includes those before it, so keep the first one per effect.
+  const effects: UnsetEffect = new Map()
+  for (const mindscape of mindscapes)
+    for (const label of unsetMindscapeEffects(
+      agent.character,
+      mindscape.mindscape,
+      squad.settings.conditionals
+    ))
+      if (!effects.has(label)) effects.set(label, mindscape)
   const groups: ChangeGroup[] = [
     {
       id: 'skills',
@@ -41,21 +50,12 @@ export function agentGroups(
     {
       id: 'mindscapes',
       title: changeText('agent.mindscapes'),
-      rows: mindscapes.map(({ mindscape, change }) => {
-        const effects = unsetMindscapeEffects(
-          agent.character,
-          mindscape,
-          squad.settings.conditionals
-        )
-        return {
-          id: `${mindscape}`,
-          label: changeText('agent.mindscape', { number: mindscape }),
-          notes: !!effects.length && (
-            <UnsetEffects effects={effects} setup={setup} change={change} />
-          ),
-          change,
-        }
-      }),
+      notes: !!effects.size && <UnsetEffects effects={effects} setup={setup} />,
+      rows: mindscapes.map(({ mindscape, change }) => ({
+        id: `${mindscape}`,
+        label: changeText('agent.mindscape', { number: mindscape }),
+        change,
+      })),
     },
     {
       id: 'phase',
@@ -77,20 +77,30 @@ export function agentGroups(
 
 type ChangedSetup = { setup: AgentSetup; change: TrialChange }
 
+/** The first Mindscape that has each effect */
+type UnsetEffect = Map<
+  Conditional['label'],
+  { mindscape: number; change: TrialChange }
+>
+
 function UnsetEffects({
   effects,
-  ...changed
-}: ChangedSetup & { effects: Conditional['label'][] }) {
+  setup,
+}: {
+  effects: UnsetEffect
+  setup: AgentSetup
+}) {
   const { t } = useTranslation('whatWouldHelp')
   const titleId = useId()
   return (
     <>
       <div id={titleId}>{t('agent.unsetEffects')}</div>
       <ul aria-labelledby={titleId} className="list-disc pl-5">
-        {effects.map((label, i) => (
+        {[...effects].map(([label, { mindscape, change }], i) => (
           <li key={i}>
+            {t('agent.mindscape', { number: mindscape })}:{' '}
             {typeof label === 'function' ? (
-              <DynamicLabel label={label} {...changed} />
+              <DynamicLabel label={label} setup={setup} change={change} />
             ) : (
               label
             )}

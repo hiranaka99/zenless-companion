@@ -54,21 +54,28 @@ export function GearMatches({
   function stat(key: string) {
     return t(`statKey_gen:${key}`) + getUnitStr(key)
   }
-  function describe(item: LiveDisc | LiveWengine | ICachedDisc) {
+  type Gear = LiveDisc | LiveWengine | ICachedDisc
+  /** What an item shares with all its candidates. */
+  function identify(item: Gear) {
+    return 'setKey' in item
+      ? t('liveImport.disc', {
+          name: t(`discNames_gen:${item.setKey}`),
+          slot: item.slotKey,
+          rarity: item.rarity,
+          main: stat(item.mainStatKey),
+        })
+      : t(`wengineNames_gen:${item.key}`)
+  }
+  function describe(item: Gear) {
     const details =
       'setKey' in item
-        ? t('liveImport.disc', {
-            name: t(`discNames_gen:${item.setKey}`),
-            slot: item.slotKey,
-            rarity: item.rarity,
+        ? t('liveImport.discDetails', {
             level: item.level,
-            main: stat(item.mainStatKey),
             stats: item.substats
               .map((s) => `${stat(s.key)} ×${s.upgrades}`)
               .join(', '),
           })
-        : t('liveImport.engine', {
-            name: t(`wengineNames_gen:${item.key}`),
+        : t('liveImport.engineDetails', {
             level: item.level,
             phase: item.phase,
             modification: item.modification,
@@ -120,7 +127,7 @@ export function GearMatches({
             return (
               <div key={id} className="flex flex-col gap-2 border-t py-4">
                 <p id={id} className="font-semibold">
-                  {describe(item)}
+                  {identify(item)} · {describe(item)}
                 </p>
                 <RadioGroup
                   aria-labelledby={id}

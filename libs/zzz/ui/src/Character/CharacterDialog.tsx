@@ -5,6 +5,7 @@ import {
   DialogContent,
   DialogTitle,
 } from '@zenless-companion/zzz/kit/dialog'
+import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import {
   type ReactNode,
@@ -31,7 +32,7 @@ export function CharacterEditorDialog({
   const dismissBelow = useContext(GearMoveContext)?.dismiss
   useEffect(() => dismissBelow?.(), [dismissBelow])
   return (
-    <CharacterDialog title={title} onClose={onClose}>
+    <CharacterDialog title={title} onClose={onClose} compact>
       <GearMoveProvider agent={characterKey}>
         <Suspense
           fallback={
@@ -51,10 +52,13 @@ export function CharacterEditorDialog({
 export function CharacterDialog({
   title,
   onClose,
+  compact = false,
   children,
 }: {
   title?: string
   onClose: () => void
+  /** Only as large as the content, where the window isn't narrow. */
+  compact?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation('ui')
@@ -69,7 +73,12 @@ export function CharacterDialog({
           if (opener instanceof HTMLElement && opener.isConnected)
             opener.focus()
         }}
-        className="flex h-dvh max-w-full flex-col gap-0 rounded-none p-0 sm:h-[calc(100dvh-3rem)] sm:max-w-[min(76rem,calc(100%-3rem))] sm:rounded-lg"
+        className={cn(
+          'flex h-dvh max-w-full flex-col gap-0 rounded-none p-0 sm:rounded-lg',
+          compact
+            ? 'sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:max-w-[min(48rem,calc(100%-3rem))]'
+            : 'sm:h-[calc(100dvh-3rem)] sm:max-w-[min(76rem,calc(100%-3rem))]'
+        )}
       >
         <div className="flex shrink-0 items-center gap-2 pt-3 pr-3 pb-1 pl-4 md:pl-6">
           <DialogTitle className="font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere]">

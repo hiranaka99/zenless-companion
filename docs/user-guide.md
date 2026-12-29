@@ -7,7 +7,7 @@
 Start with **Import your account** to load a backup or an export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher). You can also add Agents manually. Your data stays in this browser. Download a backup in Settings before clearing site data or switching browsers.
 
 - **Choose Agents** controls whose missing gear and disc upgrades appear on Account. Everyone stays in your roster.
-- **Optimization goals** shows the equipped value and the gap to your minimum. Select a recommendation to open the corresponding comparison in Plan.
+- **Optimization goals** shows the equipped value and your minimum. Select a recommendation to open the corresponding comparison in Plan.
 - **Farming** follows goal priority. Plan reserves shared stock in plan order. If the current Battery Charge is unknown, the daily budget uses one day of recovery. Check off your weekly hunts so Plan can show the remaining claims.
 
 ## Agents
@@ -36,7 +36,6 @@ In **Gear → Discs → Farming**, choose **Watch an Agent** or select an active
 
 - **Guide filters** narrow the sets, slots and main stats you see. An example from Plan is one possible drop. Review still checks other drops against all watched Agents.
 - **Useful substats** compares one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
-- **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
 
 ### Review drops and upgrades
 
@@ -45,6 +44,7 @@ New and upgraded discs appear in **Review**. To add other copies, select them in
 **Decisions stay in the current database.** Lock or discard the disc in the game yourself. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
 
 - In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
+- **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
 - For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
 - **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present. Required and preferred substats both count toward the minimum useful starting lines. Unknown odds or starting lines cannot satisfy a minimum. Mark a **Future build** to record why you kept a disc.
 
@@ -90,7 +90,7 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 | Level owned discs | The equipped disc on the left and the candidate on the right. Only candidates that can reach the minimum alone or with a tested gear swap appear. |
 | Find new discs    | Example replacements and where to farm them.                                                                                                      |
 | Fight & filters   | The setup and limits saved with the goal.                                                                                                         |
-| Score history     | Changes in the equipped score over time.                                                                                                          |
+| Score history     | Changes in the equipped score over time. Appears once there are two readings.                                                                     |
 
 ### How estimates work
 
@@ -98,7 +98,7 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 
 **With gear swaps.** The extra search prioritizes high scores and reserves room for a candidate that breaks a set. Each example holds the other pieces fixed across rolls. Its odds apply to that combination. An empty list means no tested combination reached the goal.
 
-**New discs.** For each eligible set, slot and main stat, the search ranks substats by the benefit of one more roll on the equipped build. It tries the upgrade splits for the selected substats. The roll cap is the largest count on any one substat, including its starting roll. A selected slot may require a higher cap than the lowest found across slots. Other distributions may work too. These examples do not predict drop rates.
+**New discs.** For each eligible set, slot and main stat, the search ranks substats by the benefit of one more roll on the equipped build. It tries the upgrade splits for the selected substats. Other distributions may work too. These examples do not predict drop rates.
 
 ### Level-up goals and farming
 
@@ -110,15 +110,15 @@ The [farming calculator](../libs/zzz/page-plan/src/farming.ts) uses the highest 
 
 ## Pulls
 
-Each open channel shows what you could afford if you spent your entire Polychrome balance there. Adding those counts together would count the same currency twice.
+Your balance is above the open channels. Each channel shows what you could afford if you spent all your Polychromes there. Adding those counts together would count the same currency twice.
 
-For a combined goal, set owned and desired copies and check the imported balance or enter the available pulls if no balance is available. **Pull odds** shares one budget across the selected channels and tracks pity and guarantees separately. The app checks a guarantee automatically when the history proves the last featured attempt missed. The [odds model](../libs/zzz/page-pulls/src/odds.ts) excludes special reruns and refunds and uses an [estimated soft pity curve from GGanalysis](https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87).
+For a combined goal, set owned and desired copies and check the imported balance or enter the available pulls if no balance is available. **Pull odds** shares one budget across the selected channels and tracks pity and guarantees separately. The app checks a guarantee automatically when the history proves the last featured attempt missed. M0 is one copy, so M2 from None takes three. The [odds model](../libs/zzz/page-pulls/src/odds.ts) excludes special reruns and refunds and uses an [estimated soft pity curve from GGanalysis](https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87).
 
 To import history, enable **Save pull history** in ZZZ-Fetcher and open Search History in the game. S-Rank counts run newest first. A plus marks a partial count and a question mark indicates missing pulls. Only complete counts enter the average. Reruns have separate histories.
 
 ## Settings
 
-Each database slot holds a separate account. Check the active slot before importing. **Download** saves a JSON backup. To restore or merge data, upload a file or paste its JSON and review the preview.
+Each database slot holds a separate account. Changes may not be saved when the browser’s storage is almost full. Check the active slot before importing. **Download** saves a JSON backup. To restore or merge data, upload a file or paste its JSON and review the preview.
 
 - **Match with your gear** merges matching copies and upgrades. Turning it off can add duplicates.
 - **Delete gear that is not in the file** can remove missing items from each gear category represented by valid entries. Check the removal counts and affected squads, settings, results and notes before confirming.

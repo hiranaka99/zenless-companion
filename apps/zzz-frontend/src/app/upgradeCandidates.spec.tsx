@@ -79,6 +79,15 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
   expect(list).toHaveLength(5)
 
   expect(list[0]).toMatch(/Slot 2.*Swing Jazz.*S-Rank · Lv\. 15\/15/)
+  // A finished disc only says so to a screen reader.
+  const hidden = within(screen.getByRole('list', { name: /average gain/ }))
+    .getAllByText(/Lv\./)
+    .map((level) => ({
+      text: level.textContent ?? '',
+      isHidden: !!level.closest('.sr-only'),
+    }))
+  for (const { text, isHidden } of hidden)
+    expect(isHidden).toBe(text.includes('15/15'))
   expect(list[0]).toMatch(/Gain\+[\d.]+%/)
   expect(list[0]).not.toMatch(/chance|average|case/i)
 
@@ -100,12 +109,8 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
   expect(
     within(panel).queryByText('Comparison method and estimated odds')
   ).toBeNull()
-  for (const text of [
-    /TargetBasic Attack: Turbo Volt/,
-    /SquadAnby/,
-    /EnemyDEF \d+.*Not stunned/,
-  ])
-    expect(panel.textContent).toMatch(text)
+  // Setup, right beside it, has the target, squad and enemy.
+  expect(within(panel).queryByLabelText('What the numbers use')).toBeNull()
   expect(panel.textContent).not.toMatch(/denny|material|minutes/i)
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 })
@@ -377,21 +382,22 @@ it('names the picked enemy without comparing the discs again', async () => {
   await openCandidates(database)
   await checked(1)
   const enemy = () =>
-    within(screen.getByLabelText('What the numbers use')).getByText('Enemy')
-      .nextElementSibling!.textContent
-  expect(enemy()).toMatch(/^DEF 639/)
+    within(screen.getByRole('group', { name: 'Search assumes' })).getByRole(
+      'button',
+      { name: /^Enemy: / }
+    ).textContent
 
   // A pick with the same values only names the enemy.
   act(() => {
     database.teams.set('Anby', { enemyPreset: { ...heavyStriker, level: 50 } })
   })
   expect(screen.queryByText('Checking discs…')).toBeNull()
-  await waitFor(() => expect(enemy()).toMatch(/^Heavy Striker · DEF 639/))
+  await waitFor(() => expect(enemy()).toBe('Enemy: Heavy Striker'))
   expect(screen.queryByText('Checking discs…')).toBeNull()
 
   act(() => {
     database.teams.set('Anby', { enemyDef: 640 })
   })
   expect(screen.getByText('Checking discs…')).toBeTruthy()
-  expect(enemy()).toMatch(/^Heavy Striker \(values changed\) · DEF 640/)
+  expect(enemy()).toBe('Enemy: Heavy Striker (values changed)')
 })

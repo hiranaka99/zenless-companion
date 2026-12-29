@@ -90,20 +90,22 @@ export function LevelSelect({
           }}
           className="h-11 w-16 text-center text-base [appearance:textfield] md:text-base [&::-webkit-inner-spin-button]:appearance-none"
         />
-        <Button
-          variant="ghost"
-          disabled={!canChangeCap}
-          aria-label={
-            draft
-              ? t(canChangeCap ? 'changeLevelCap' : 'levelCap', { cap })
-              : undefined
-          }
-          onClick={setAscension}
-          className="h-11 gap-1.5 px-2 text-base disabled:opacity-100 disabled:text-muted-foreground"
-        >
-          / {cap}
-          {canChangeCap && <ArrowUpDownIcon className="opacity-60" />}
-        </Button>
+        {level < maxLevel && (
+          <Button
+            variant="ghost"
+            disabled={!canChangeCap}
+            aria-label={
+              draft
+                ? t(canChangeCap ? 'changeLevelCap' : 'levelCap', { cap })
+                : undefined
+            }
+            onClick={setAscension}
+            className="h-11 gap-1.5 px-2 text-base disabled:opacity-100 disabled:text-muted-foreground"
+          >
+            / {cap}
+            {canChangeCap && <ArrowUpDownIcon className="opacity-60" />}
+          </Button>
+        )}
         <MenuButton
           aria-label={t('selectlevel')}
           className="size-11 justify-center"
@@ -116,8 +118,8 @@ export function LevelSelect({
             value: `${lv}/${as}`,
             label:
               lv === milestoneMaxLevel[as]
-                ? `Lv. ${lv}`
-                : `Lv. ${lv}/${milestoneMaxLevel[as]}`,
+                ? lv
+                : `${lv}/${milestoneMaxLevel[as]}`,
           }))}
         />
       </div>

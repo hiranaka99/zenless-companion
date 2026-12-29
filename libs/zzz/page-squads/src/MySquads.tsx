@@ -149,17 +149,17 @@ const SquadRow = memo(function SquadRow({
         <SectionHeading className="text-balance text-4xl leading-none [overflow-wrap:anywhere] lg:text-5xl">
           {name}
         </SectionHeading>
-        <p className="flex items-center gap-2 text-muted-foreground">
-          {bangboo && (
+        {bangboo && (
+          <p className="flex items-center gap-2 text-muted-foreground">
             <img
               loading={index ? 'lazy' : 'eager'}
               src={bangbooAsset(bangboo, 'icon')}
               alt=""
               className="size-9"
             />
-          )}
-          {bangboo ? names.bangboo(bangboo) : t('squad.noBangboo')}
-        </p>
+            {names.bangboo(bangboo)}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           {!!squad.agents.length && (
             <Button

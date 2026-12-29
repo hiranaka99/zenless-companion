@@ -9,8 +9,9 @@ import {
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
 import type { FormulaRef, Tag as ZzzTag } from '@zenless-companion/zzz/formula'
 import { listingJoinId, sameFormula } from '@zenless-companion/zzz/formula'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { StatHighlightRules } from '@zenless-companion/zzz/ui/highlight'
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import type { CatalogJoinedRow } from '../catalogListing'
 import { dimReadForDisplay } from '../catalogListing'
 import { TagTitle } from '../components/TagTitle'
@@ -22,26 +23,63 @@ import {
   useZzzCalcContext,
 } from '../hooks'
 import { statKeyFromListingTag } from '../listingStatLabels'
-import { OptFormulaSections } from '../OptFormulaSections'
+import { moveColumns, OptFormulaSections } from '../OptFormulaSections'
 
-export function CharStatsDisplay() {
+// Impact and Anomaly Mastery again, as every move lists its own Daze and Buildup.
+const genericBuildup: ReadonlySet<string> = new Set([
+  'dazeInst',
+  'anomalyBuildupInst',
+])
+
+export function CharStatsDisplay({
+  statsClosed = false,
+}: {
+  /** Start without the stats, for this sheet only. */
+  statsClosed?: boolean
+}) {
   const character = useCharacterContext()
   const calc = useZzzCalcContext()
-  const collapse = useOptCategoryCollapse()
+  const saved = useOptCategoryCollapse()
+  const [hideStats, setHideStats] = useState(statsClosed)
+  const collapse: typeof saved =
+    saved && statsClosed
+      ? {
+          isCollapsed: (section) =>
+            section === 'stats' ? hideStats : saved.isCollapsed(section),
+          toggleCollapsed: (section) =>
+            section === 'stats'
+              ? setHideStats(!hideStats)
+              : saved.toggleCollapsed(section),
+        }
+      : saved
   const { hits } = useResolvedOptTarget()
   const targetRefs = useStableValue(
     useMemo(() => hits.flatMap(({ ref }) => (ref ? [ref] : [])), [hits])
   )
-  const { statRows, categorySections, otherRows } = useCharCatalogRows(
-    character?.key,
-    calc
+  const catalog = useCharCatalogRows(character?.key, calc)
+  const usesLaceration =
+    character && getCharacterMeta(character.key).specialty === 'armorer'
+  const statRows = useMemo(
+    () =>
+      usesLaceration
+        ? catalog.statRows
+        : catalog.statRows.filter(
+            ({ entry }) => entry.name !== 'laceration_dmg_'
+          ),
+    [catalog, usesLaceration]
+  )
+  const otherRows = useMemo(
+    () =>
+      catalog.otherRows.filter(({ entry }) => !genericBuildup.has(entry.name)),
+    [catalog]
   )
 
   const renderRow = useCallback(
-    (row: CatalogJoinedRow) => (
+    (row: CatalogJoinedRow, isMove?: boolean) => (
       <CatalogFieldRow
         key={`${row.entry.sheet}:${row.entry.name}`}
         row={row}
+        isMove={isMove}
         optRefs={targetRefs.filter((ref) => sameFormula(ref, row.entry))}
       />
     ),
@@ -55,7 +93,7 @@ export function CharStatsDisplay() {
         <OptFormulaSections
           statRows={statRows}
           otherRows={otherRows}
-          categorySections={categorySections}
+          categorySections={catalog.categorySections}
           collapse={collapse}
           renderRow={renderRow}
         />
@@ -72,6 +110,8 @@ type DisplayedDim = {
 
 type CatalogFieldProps = {
   row: CatalogJoinedRow
+  /** Below the heading of its skill, which has the labels of its values. */
+  isMove?: boolean
   /**
    * The hits of the target that are this formula. The row shows it the way that
    * the target has it, or the first of several hits with the same metric.
@@ -84,6 +124,7 @@ type CatalogFieldProps = {
 function sameFields(prev: CatalogFieldProps, next: CatalogFieldProps) {
   if (
     prev.row.entry !== next.row.entry ||
+    prev.isMove !== next.isMove ||
     prev.optRefs.length !== next.optRefs.length ||
     !prev.optRefs.every((ref, i) => shallowCompareObj(ref, next.optRefs[i]))
   )
@@ -104,6 +145,7 @@ function sameFields(prev: CatalogFieldProps, next: CatalogFieldProps) {
 
 const CatalogFieldRow = memo(function CatalogFieldRow({
   row,
+  isMove,
   optRefs,
 }: CatalogFieldProps) {
   const { entry, reads } = row
@@ -149,18 +191,18 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
   if (!sampleTag) return null
   const tagQStatKey = statKeyFromListingTag(sampleTag)
   const field = {
-    title: <TagTitle tag={sampleTag} />,
+    title: <TagTitle tag={sampleTag} belowSkill={isMove} />,
     fieldRef: sampleTag,
     fieldRefs,
   }
 
-  if (displayed.length === 1) {
+  if (!isMove && displayed.length === 1) {
     const { read } = displayed[0]
     return (
       <TagFieldDisplay
         field={field}
         calcRead={read}
-        showZero
+        showZero={false}
         data-stat={tagQStatKey || undefined}
       />
     )
@@ -170,7 +212,8 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
     <MultiTagFieldDisplay
       field={field}
       getRead={getRead}
-      showZero
+      columns={isMove ? moveColumns : undefined}
+      showZero={false}
       data-stat={tagQStatKey || undefined}
     />
   )

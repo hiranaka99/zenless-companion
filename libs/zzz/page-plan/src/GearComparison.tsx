@@ -1,3 +1,4 @@
+import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import {
   type Equipment,
   getMainCharacterKey,
@@ -70,7 +71,7 @@ export function GearComparison({
   )
   return (
     <Publish.Provider value={goals.length > 1 ? publish : undefined}>
-      {!account && comparison && (
+      {!account && comparison && needsReview(comparison) && (
         <Suspense fallback={<Skeleton className="my-3 h-32 w-full" />}>
           <ComparisonPanel comparison={comparison} />
         </Suspense>
@@ -79,6 +80,18 @@ export function GearComparison({
     </Publish.Provider>
   )
 }
+
+/** Without a clash, each goal already shows its own best build. */
+const needsReview = ({
+  conflicts,
+  selection,
+  incomplete,
+  blocked,
+}: NonNullable<ReturnType<typeof combinedBuilds>>) =>
+  conflicts.length > 0 ||
+  incomplete ||
+  blocked.size > 0 ||
+  selection?.some(({ value, best }) => value !== best)
 
 function ComparisonPanel({
   comparison,
@@ -98,12 +111,17 @@ function ComparisonPanel({
   ])
   const name = (piece: Equipment) =>
     isDisc(piece)
-      ? t('gearComparison.discDetails', {
-          level: piece.level,
-          stat: shortStat(piece.mainStatKey),
-          set: t(`discNames_gen:${piece.setKey}`),
-          slot: piece.slotKey,
-        })
+      ? [
+          t('gearComparison.disc', {
+            set: t(`discNames_gen:${piece.setKey}`),
+            slot: piece.slotKey,
+          }),
+          shortStat(piece.mainStatKey),
+          piece.level < discMaxLevel[piece.rarity] &&
+            t('suggestions.level', { level: piece.level }),
+        ]
+          .filter(Boolean)
+          .join(' · ')
       : t(`wengineNames_gen:${piece.key}`)
   return (
     <section
@@ -115,18 +133,6 @@ function ComparisonPanel({
       <h3 className="font-semibold text-heading">
         {t('gearComparison.title')}
       </h3>
-      <p className="text-sm text-muted-foreground">
-        {t('gearComparison.scope', {
-          lists: comparison.lists
-            .map(({ agent, options }) =>
-              t('gearComparison.list', {
-                agent: t(`charNames_gen:${agent}`),
-                count: options.length,
-              })
-            )
-            .join(' · '),
-        })}
-      </p>
       <ul>
         {comparison.conflicts.map(({ piece, agents }) => (
           <li key={pieceKey(piece)}>

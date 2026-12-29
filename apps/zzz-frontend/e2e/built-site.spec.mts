@@ -76,7 +76,7 @@ test('Selected discs are compared for each agent', async ({ site }) => {
     /^2 discs checked for 1 agent\./
   )
   const link = dialog
-    .getByRole('link', { name: 'Open Anby in Optimize' })
+    .getByRole('link', { name: 'Open in Optimize: Anby' })
     .first()
   const target = /Basic Attack: Turbo Volt/
   const newTab = page.context().waitForEvent('page')

@@ -54,7 +54,7 @@ export function EditorSheets({
 
 type SettingRowProps = {
   label: ReactNode
-  /** What is in use, always readable without opening the editor. */
+  /** What is in use, readable without opening the editor. */
   value: ReactNode
   detail?: ReactNode
   /** Marks a value that needs a look. `detail` should say why. */
@@ -74,12 +74,16 @@ export function SettingRow(props: SettingRowProps) {
   const { label, value, detail, warning, children, editor = 'sheet' } = props
   const { t } = useTranslation('page_optimize')
   const labelId = useId()
-  const text = (
+  // An editor below the row has the value itself, but not what is wrong with it.
+  const text = (edited = false) => (
     <>
       <span id={labelId} className="text-muted-foreground">
         {label}
       </span>{' '}
-      <span className="min-w-0 [overflow-wrap:anywhere]">
+      <span
+        hidden={edited && !warning}
+        className="min-w-0 [overflow-wrap:anywhere]"
+      >
         <span className="flex items-center gap-1.5 font-semibold text-foreground">
           {warning && (
             <TriangleAlertIcon
@@ -99,13 +103,13 @@ export function SettingRow(props: SettingRowProps) {
   return (
     <div className="scroll-mt-32 scroll-mb-24 border-t lg:scroll-m-0">
       {!children ? (
-        <div className={layout}>{text}</div>
+        <div className={layout}>{text()}</div>
       ) : editor === 'inline' ? (
         <InlineRow labelId={labelId} text={text}>
           {children}
         </InlineRow>
       ) : (
-        <SheetRow label={label} text={text}>
+        <SheetRow label={label} text={text()}>
           {children}
         </SheetRow>
       )}
@@ -132,7 +136,7 @@ function InlineRow({
   children,
 }: {
   labelId: string
-  text: ReactNode
+  text: (edited: boolean) => ReactNode
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -146,10 +150,10 @@ function InlineRow({
         onClick={() => setOpen(!open)}
         className={settingButtonStyle}
       >
-        {text}
+        {text(open)}
         <ChevronDownIcon
           aria-hidden
-          className={cn(iconStyle, open && 'rotate-180')}
+          className={cn(iconStyle, 'col-start-3', open && 'rotate-180')}
         />
       </button>
       {open && (

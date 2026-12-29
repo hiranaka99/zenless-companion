@@ -6,6 +6,7 @@ import {
   allDiscSetKeys,
   allWengineKeys,
   type DiscSetKey,
+  maxLevel,
 } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/inventory'
@@ -34,6 +35,8 @@ type Result = {
   icon?: string
   /** How much of it the player owns. */
   detail?: string
+  /** Only screen readers get a detail that is the same for most results. */
+  quiet?: boolean
   open: () => void
 }
 
@@ -97,6 +100,7 @@ function useResults() {
         name: t(`charNames_gen:${key}`),
         icon: characterCircles[key],
         detail: level ? t('find.level', { level }) : t('find.notOwned'),
+        quiet: level === maxLevel,
         mine: !!level,
         open: () => navigate(`/characters/${key}`),
       }
@@ -195,7 +199,7 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                     heading={t(`find.${name}`)}
                     className="p-2 [&_[cmdk-group-heading]]:text-[0.8125rem]"
                   >
-                    {results.map(({ id, name, icon, detail, open }) => (
+                    {results.map(({ id, name, icon, detail, quiet, open }) => (
                       <CommandItem
                         key={id}
                         value={id}
@@ -216,7 +220,13 @@ export function SearchDialog({ onClose }: { onClose: () => void }) {
                         )}
                         <span className="min-w-0 truncate">{name}</span>
                         {detail && (
-                          <span className="ml-auto shrink-0 text-muted-foreground text-sm">
+                          <span
+                            className={
+                              quiet
+                                ? 'sr-only'
+                                : 'ml-auto shrink-0 text-muted-foreground text-sm'
+                            }
+                          >
                             {detail}
                           </span>
                         )}

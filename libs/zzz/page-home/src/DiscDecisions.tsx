@@ -1,4 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
@@ -94,9 +95,9 @@ function Summary() {
         </ul>
         <Link
           className={`inline-flex items-center min-h-11 ${textLink}`}
-          to="/discs?view=farming"
+          to="/discs?view=review"
         >
-          {t('queue.farming')}
+          {t('queue.review')}
         </Link>
       </details>
     </section>
@@ -112,29 +113,23 @@ function Copy({
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const check = primary ?? checks.find((item) => !item.complete) ?? checks[0]
-  const reason = primary?.lockReason
-    ? t(`advice.${primary.lockReason}`)
-    : primary?.fits
-      ? t('advice.match')
-      : verdict === 'consider' && t('queue.possible')
-  function status() {
-    if (checks.some(({ comparison }) => comparison.status === 'working'))
-      return t('advice.working')
-    if (checks.some(({ trial }) => trial.status === 'working'))
-      return t('farming.rolls.working')
-    if (!reason && check.trial.status !== 'done')
-      return t(`farming.rolls.${check.trial.status}`)
-    if (check.comparison.status !== 'done' && check.trial.status !== 'noDiscs')
-      return t(`advice.${check.comparison.status}`)
-    return null
-  }
   const { setKey, slotKey, rarity, level, id } = disc
   return (
     <>
       <span className="font-semibold text-primary underline underline-offset-4">
         {t(`discNames_gen:${setKey}`)} · {t('slotName', { slotKey })} ·{' '}
-        {t('review.stats', { rank: rarity, level })} ·{' '}
-        {t('duplicateCopy', { number: gearCopyNumber(id) })}
+        {level < discMaxLevel[rarity] ? (
+          t('review.stats', { rank: rarity, level })
+        ) : (
+          <>
+            {t('review.rank', { rank: rarity })}
+            <span className="sr-only">
+              {' '}
+              · {t('review.discLevel', { level })}
+            </span>
+          </>
+        )}{' '}
+        · {t('duplicateCopy', { number: gearCopyNumber(id) })}
       </span>
       <span className="block">
         {t(`charNames_gen:${check.agent}`)} ·{' '}
@@ -144,8 +139,6 @@ function Copy({
             : `advice.${verdict ?? 'incomplete'}`
         )}
       </span>
-      {reason && <span className="text-muted-foreground">{reason}</span>}
-      <span className="block">{status()}</span>
     </>
   )
 }

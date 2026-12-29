@@ -70,14 +70,17 @@ export const OptTargetRow = memo(function OptTargetRow({
             <div id={id} className="flex flex-wrap items-center gap-2">
               {!several && <HitOptions hit={hits[0]} index={0} />}
               <CritModeSelector />
-              <Button
-                variant="outline"
-                onClick={() => setEditing(true)}
-                className="h-11 lg:h-9"
-              >
-                <ListPlusIcon />
-                {t(several ? 'hitList.edit' : 'hitList.add')}
-              </Button>
+              {/* The row itself opens the list of several hits. */}
+              {!several && (
+                <Button
+                  variant="outline"
+                  onClick={() => setEditing(true)}
+                  className="h-11 lg:h-9"
+                >
+                  <ListPlusIcon />
+                  {t('hitList.add')}
+                </Button>
+              )}
               {teammates && (
                 <Button
                   variant="outline"

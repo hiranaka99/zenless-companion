@@ -1,4 +1,4 @@
-import type { LocationKey } from '@zenless-companion/zzz/consts'
+import { discMaxLevel, type LocationKey } from '@zenless-companion/zzz/consts'
 import { type Equipment, isDisc } from '@zenless-companion/zzz/db'
 import { useTranslation } from 'react-i18next'
 import type { GearKind, GearMove, GearNotice } from './useGearMove'
@@ -19,24 +19,35 @@ export function useGearMoveText(kind: GearKind) {
   const { t } = useTranslation(namespaces[kind])
   const ownerText = (owner: LocationKey) =>
     owner ? t(`charNames_gen:${owner}`) : t('common:inventory')
-  const pieceText = (piece: Equipment) =>
-    isDisc(piece)
-      ? t('disc:move.piece', {
-          set: t(`discNames_gen:${piece.setKey}`),
-          slot: piece.slotKey,
-          level: piece.level,
-        })
-      : t(`wengineNames_gen:${piece.key}`)
-  const pieceMoved = (piece: Equipment, from: LocationKey) =>
+  /** The first sentence names the slot, for the replaced disc as well. */
+  function pieceText(piece: Equipment, slot = false) {
+    if (!isDisc(piece)) return t(`wengineNames_gen:${piece.key}`)
+    const { setKey, slotKey, rarity, level } = piece
+    return [
+      t(`discNames_gen:${setKey}`),
+      slot && t('disc:slotName', { slotKey }),
+      level < discMaxLevel[rarity] && t('disc:move.level', { level }),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  const pieceMoved = ({ moved, from }: GearMove) =>
     t(from ? 'ui:gearMove.movedFrom' : 'ui:gearMove.moved', {
-      piece: pieceText(piece),
+      piece: pieceText(moved, true),
       from: ownerText(from),
-      owner: ownerText(piece.location),
+      owner: ownerText(moved.location),
     })
 
   /** What the Agent who lost the piece has now, or where the replaced piece went. */
   function consequence({ from, moved, displaced }: GearMove) {
-    if (!from) return displaced && pieceMoved(displaced, '')
+    if (!from)
+      return (
+        displaced &&
+        t('ui:gearMove.moved', {
+          piece: pieceText(displaced),
+          owner: ownerText(displaced.location),
+        })
+      )
     const agent = ownerText(from)
     if (displaced)
       return t('ui:gearMove.nowHas', { agent, piece: pieceText(displaced) })
@@ -46,7 +57,7 @@ export function useGearMoveText(kind: GearKind) {
   }
   const lines = ({ move, result }: GearNotice) =>
     move
-      ? [pieceMoved(move.moved, move.from), consequence(move)].filter(
+      ? [pieceMoved(move), consequence(move)].filter(
           (line) => line !== undefined
         )
       : [

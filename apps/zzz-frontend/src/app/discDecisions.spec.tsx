@@ -67,14 +67,13 @@ it('counts arriving copies once across watches and hides the idle Account summar
       name: /Woodpecker Electro.*Slot 4.*Rank S.*Level 0.*Copy.*Billy.*Future potential/,
     })
   ).toHaveLength(2)
-  expect(summary.textContent).toContain('set and main stat')
   expect(summary.textContent).not.toContain('to lock')
   act(() => db.discReviews.decide(ids[0], 'keep'))
   expect(queue.getByRole('link', { name: '1 to assess' })).toBeTruthy()
   act(() => db.discReviews.decide(ids[1], 'reviewed'))
   expect(screen.queryByText('Discs to decide on')).toBeNull()
   act(() => db.discReviews.undo(ids[1]))
-  fireEvent.click(await screen.findByRole('link', { name: 'Open Farming' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'Open Review' }))
   expect(await screen.findAllByRole('article')).toHaveLength(2)
 })
 
@@ -195,7 +194,6 @@ it('explains an incomplete check without recommending a lock or leveling', async
   })
   expect(summary.textContent).toContain('1 to assess')
   expect(summary.textContent).toContain('Profile checks incomplete')
-  expect(summary.textContent).toContain('Equip a disc to compare substats.')
   expect(summary.textContent).not.toMatch(/to lock|leveling decision/)
   fireEvent.click(within(summary).getByRole('link', { name: '1 to assess' }))
   expect((await screen.findByRole('article')).textContent).toContain(
@@ -254,14 +252,11 @@ it('separates a pending Swap check from a lock, and keeps leveling on game confi
   }
   report(2)
   expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
-  expect(
-    screen.getByRole('link', { name: /Anby.*Lock.*This Swap improves/ })
-  ).toBeTruthy()
+  expect(screen.getByRole('link', { name: /Anby.*Lock/ })).toBeTruthy()
   act(() => {
     db.optConfigs.set(config, { allowRainbow: false })
   })
   expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
-  expect(screen.getByText('Checking this Swap…')).toBeTruthy()
   act(() => {
     db.optConfigs.set(config, { allowRainbow: true })
   })

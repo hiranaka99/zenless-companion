@@ -191,11 +191,23 @@ export function openPanel(
 export function openRenderedPanel() {
   fireEvent.click(screen.getByRole('button', { name: /formula$/ }))
   const dialog = screen.getByRole('dialog')
-  /** The rows that open a stat. A stat used twice in the formula has two. */
-  const statRows = (name: RegExp | string) =>
-    within(dialog)
+  /**
+   * The rows that open a stat, including those of factors with no effect. A
+   * stat used twice in the formula has two.
+   */
+  const statRows = (name: RegExp | string) => {
+    const fold = within(dialog).queryByRole('button', {
+      name: /^Factors? with no effect/,
+    })
+    if (fold) open(fold)
+    const isTopLevel = (row: HTMLElement) => {
+      const item = row.closest('li')
+      return !item || (!!fold && itemsOf(fold).includes(item))
+    }
+    return within(dialog)
       .queryAllByRole('button', { name })
-      .filter((row) => !row.closest('li'))
+      .filter((row) => row !== fold && isTopLevel(row))
+  }
   /** Opens a stat, then a line below it, and so on. Returns the last lines. */
   function follow(name: RegExp | string, ...path: (RegExp | string)[]) {
     let [row] = statRows(name)
@@ -219,6 +231,8 @@ export function openRenderedPanel() {
     /** Opens a stat and returns its lines, e.g. `Steam Oven 10%` */
     sources: (name: RegExp | string) => follow(name),
     follow,
+    /** The list right below a stat's own value, when the panel is about one. */
+    statList: () => dialog.querySelector<HTMLElement>('ul:not([id])')!,
   }
 }
 
@@ -226,17 +240,18 @@ export function open(row: HTMLElement) {
   if (row.getAttribute('aria-expanded') !== 'true') fireEvent.click(row)
 }
 
-const itemsOf = (row: HTMLElement) => [
-  ...document.getElementById(row.getAttribute('aria-controls')!)!.children,
-]
+const itemsOf = (row: HTMLElement) => {
+  const list = row.getAttribute('aria-controls')
+  return [...(list ? document.getElementById(list)! : row).children]
+}
 
-/** The lines directly below an open row that can be opened themselves. */
+/** The lines directly below an open row, or in a list, that can be opened. */
 export const rowsIn = (row: HTMLElement) =>
   itemsOf(row).flatMap(
     (line) => line.querySelector<HTMLElement>('[aria-expanded]') ?? []
   )
 
-/** The lines directly below an open row, whether or not they can be opened. */
+/** All lines directly below an open row, or in a list. */
 export const linesOf = (row: HTMLElement) =>
   itemsOf(row).map((line) =>
     lineText(line.querySelector('[aria-expanded]') ?? line)

@@ -9,6 +9,7 @@ import {
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
 import { Label } from '@zenless-companion/zzz/kit/label'
+import { cn } from 'cn'
 import { memo, useCallback, useContext, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterSwitch, FilterToggle, RestoreDefaults } from './FilterControls'
@@ -65,9 +66,19 @@ export function DiscSetFilter({
   return (
     <div className="flex flex-col gap-4">
       <RecommendedNote />
-      <div>
+      {/* A rule without sets only shows to screen readers, which hear of a reset. */}
+      <div
+        className={cn(!setFilter2.length && !setFilter4.length && 'sr-only')}
+      >
         {rules.map(({ key, pieces }) => (
-          <div key={key} className="flex items-center gap-3 border-b py-1">
+          <div
+            key={key}
+            className={
+              optConfig[key].length
+                ? 'flex items-center gap-3 border-b py-1'
+                : 'sr-only'
+            }
+          >
             <p
               ref={summaries[key]}
               role="status"
@@ -81,18 +92,19 @@ export function DiscSetFilter({
                   : [t('anySet')],
               })}
             </p>
-            <Button
-              variant="ghost"
-              className="h-11 md:h-9"
-              disabled={!optConfig[key].length}
-              onClick={() => {
-                // Reset disables itself. Keep keyboard navigation at this rule.
-                database.optConfigs.set(optConfigId, { [key]: [] })
-                summaries[key].current?.focus()
-              }}
-            >
-              {t('resetDiscSetRule', { pieces })}
-            </Button>
+            {!!optConfig[key].length && (
+              <Button
+                variant="ghost"
+                className="h-11 md:h-9"
+                onClick={() => {
+                  // Reset goes away. Keep keyboard navigation at this rule.
+                  database.optConfigs.set(optConfigId, { [key]: [] })
+                  summaries[key].current?.focus()
+                }}
+              >
+                {t('resetDiscSetRule', { pieces })}
+              </Button>
+            )}
           </div>
         ))}
       </div>
@@ -183,7 +195,9 @@ const SetRow = memo(function SetRow({
           )}
         </p>
         <p className="text-muted-foreground text-sm">
-          {recommended && `${t('recommended')} · `}
+          {recommended && (
+            <span className="sr-only">{t('recommended')} · </span>
+          )}
           {t('eligibleDiscs', { count })}
           {count > 0 &&
             missing.length > 0 &&

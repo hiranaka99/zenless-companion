@@ -156,22 +156,18 @@ function focusPanel(event: Event) {
  * the button, or over the page on a phone.
  */
 export function FilterDrawerButton({
-  activeCount = 0,
   title,
   count,
   onReset,
-  resetLabel,
   children,
   className,
 }: {
-  activeCount?: number
   /** Has no effect. Pages that still use Material UI pass it. */
   buttonSx?: unknown
   title?: ReactNode
   /** Shown on a phone, where the panel covers the count in the bar. */
   count?: ReactNode
   onReset?: () => void
-  resetLabel?: string
   children: ReactNode
   className?: string
 }) {
@@ -183,12 +179,6 @@ export function FilterDrawerButton({
     <Button variant="outline" className={cn('pointer-coarse:h-11', className)}>
       <SlidersHorizontalIcon aria-hidden />
       {t('moreFilters')}
-      {!!activeCount && (
-        <>
-          {' '}
-          <CountBadge count={activeCount} />
-        </>
-      )}
     </Button>
   )
   const name = <span id={titleId}>{title ?? t('filters')}</span>
@@ -202,7 +192,7 @@ export function FilterDrawerButton({
           onClick={onReset}
           className="pointer-coarse:h-11"
         >
-          {resetLabel ?? t('reset')}
+          {t('reset')}
         </Button>
       )}
       <Button

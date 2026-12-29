@@ -10,10 +10,13 @@ import { DiscFace } from './DiscFace'
 export const CompactDiscCard = memo(function CompactDiscCard({
   disc,
   slotKey,
+  hideOwner = false,
   onClick,
 }: {
   disc?: ICachedDisc
   slotKey: DiscSlotKey
+  /** For the page of the Agent who has it. */
+  hideOwner?: boolean
   onClick?: () => void
 }) {
   const { t } = useTranslation('disc')
@@ -28,7 +31,11 @@ export const CompactDiscCard = memo(function CompactDiscCard({
     <>
       <StatHighlightRules />
       <GearCard location="" onClick={onClick}>
-        <DiscFace disc={disc} meta={<GearOwner location={disc.location} />} />
+        <DiscFace
+          disc={disc}
+          hideMaxLevel
+          meta={!hideOwner && <GearOwner location={disc.location} />}
+        />
       </GearCard>
     </>
   )

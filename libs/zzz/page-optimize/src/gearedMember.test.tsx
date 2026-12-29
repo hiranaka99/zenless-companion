@@ -217,7 +217,7 @@ async function open(database: ZzzDatabase) {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 const click = (name: string | RegExp) => fireEvent.click(button(name))
-const row = (name: string) => screen.getByRole('group', { name })
+const row = (name: string | RegExp) => screen.getByRole('group', { name })
 const isPrevious = () => !!screen.queryByText(/^From a previous search/)
 
 describe.each([
@@ -272,8 +272,8 @@ describe.each([
     expect(scores[0]).toBeGreaterThan(equipped.value)
 
     // The page says the same, for the equipped gear and between two builds.
-    expect(row('Best Result').textContent).toContain(
-      `Your gear: ${groupedValue(equipped.value)}`
+    expect(row(/target with .*equipped gear$/).textContent).toContain(
+      groupedValue(equipped.value)
     )
     expect(isPrevious()).toBe(false)
     act(() => {
@@ -289,9 +289,7 @@ describe.each([
     )
     click('Use as baseline (Mine)')
     await waitFor(() =>
-      expect(row('Best Result').textContent).toContain(
-        `vs Mine (${groupedValue(scores[2])})`
-      )
+      expect(row('Best Result').textContent).toContain('% vs Mine')
     )
 
     // The details have the stats of the Agent whose gear changes.

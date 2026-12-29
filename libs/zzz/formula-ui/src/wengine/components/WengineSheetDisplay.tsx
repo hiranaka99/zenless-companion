@@ -14,6 +14,7 @@ import { type ReactNode, use, useMemo } from 'react'
 import {
   GearSheetCard,
   GearSheetSection,
+  withoutPermanentStats,
 } from '../../components/GearSheetSection'
 import { readTeamSheets, wengineUiSheets } from '../../teamSheets'
 
@@ -34,7 +35,13 @@ export function WengineSheetDisplay({
   const mainStatKey = wengineStat['base_statkey']
   const substatKey = wengineStat['second_statkey']
   if (!wengineSheet) return null
-  const sheet = <GearSheetSection {...wengineSheet} collapse />
+  const sheet = (
+    <GearSheetSection
+      {...wengineSheet}
+      documents={withoutPermanentStats(wengineSheet.documents)}
+      collapse
+    />
+  )
   return (
     <GearSheetCard
       iconSrc={wengineThumbnail(wengineKey)}

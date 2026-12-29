@@ -13,7 +13,6 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { arrowIcon, inventoryIcon } from '../Components/inventoryIcons'
-import { wengineLevelLabel } from '../Wengine/wengineLevelLabel'
 import { AgentCombobox, type ComboboxOption } from './AgentCombobox'
 import { CharIconCircle } from './CharIconCircleElement'
 
@@ -112,22 +111,18 @@ function LocationInput({
     discSlotKey
       ? ['disc', 'discNames_gen']
       : wengineId !== undefined
-        ? ['page_wengine', 'wengineNames_gen', 'charNames_gen', 'common']
+        ? ['page_wengine', 'wengineNames_gen']
         : ['common']
   )
-  /** What the Agent has in this slot, and where that would go. */
+  /** What the Agent has in this slot. */
   function occupied(key: CharacterKey | '') {
     if (!key) return
     const owner = database.chars.get(key)
     if (wengineId !== undefined) {
       const occupant = database.wengines.get(owner?.equippedWengine)
       if (!occupant || occupant.id === wengineId) return
-      const from = database.wengines.get(wengineId)?.location
       return t('page_wengine:move.occupied', {
         name: t(`wengineNames_gen:${occupant.key}`),
-        level: wengineLevelLabel(occupant),
-        phase: occupant.phase,
-        owner: from ? t(`charNames_gen:${from}`) : t('common:inventory'),
       })
     }
     if (discSlotKey) {

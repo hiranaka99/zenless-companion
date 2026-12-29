@@ -29,33 +29,36 @@ type DetailsProps = {
   name: string
   /** Compare with this build instead of the equipped one. */
   pinned?: PinnedBuild
+  /** Whether it is what it would be compared with. */
+  equipped: boolean
 }
 
 export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
   title,
   name,
   pinned,
+  equipped,
 }: DetailsProps) {
   const { t } = useTranslation('page_optimize')
   const { calc } = useContext(EquippedContext)!
-  const equipped = pinned?.calc ?? calc
+  const base = pinned?.calc ?? calc
   const baseName = pinned?.title ?? t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
     (): CompareBuild | null =>
-      equipped
+      base
         ? {
-            calc: equipped,
+            calc: base,
             name: baseName,
             currentName: title,
-            has: (tag) => listsFormula(equipped, tag),
+            has: (tag) => listsFormula(base, tag),
           }
         : null,
-    [equipped, baseName, title]
+    [base, baseName, title]
   )
   return (
     <div className="flex flex-col items-start gap-4 [overflow-wrap:anywhere]">
-      <ChangedStats equipped={equipped} pinned={pinned?.name} />
+      {!equipped && <ChangedStats equipped={base} pinned={pinned?.name} />}
       <Button
         variant="outline"
         aria-label={t('buildCalculationSheet', { name })}
@@ -71,7 +74,7 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
       {showSheet && (
         <CompareCalcContext.Provider value={compare}>
           <div className="w-full">
-            <CharStatsDisplay />
+            <CharStatsDisplay statsClosed />
           </div>
         </CompareCalcContext.Provider>
       )}

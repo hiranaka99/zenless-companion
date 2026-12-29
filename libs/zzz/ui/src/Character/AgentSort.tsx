@@ -4,8 +4,7 @@ import { ArrowDownWideNarrowIcon, ArrowUpNarrowWideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { type CharacterSortKey, characterSortMap } from './CharacterSort'
 
-type SortChoice = Exclude<CharacterSortKey, 'new'>
-const choices = Object.keys(characterSortMap) as SortChoice[]
+const choices = Object.keys(characterSortMap) as CharacterSortKey[]
 
 export function AgentSort({
   value,
@@ -14,7 +13,7 @@ export function AgentSort({
   onChangeAsc,
 }: {
   value: CharacterSortKey
-  onChange: (value: SortChoice) => void
+  onChange: (value: CharacterSortKey) => void
   ascending: boolean
   onChangeAsc: (ascending: boolean) => void
 }) {
@@ -27,9 +26,9 @@ export function AgentSort({
       <MenuButton
         className="h-11 md:h-9"
         value={value}
-        onSelect={(key) => key !== 'new' && onChange(key)}
+        onSelect={onChange}
         choices={choices.map((key) => ({
-          value: key as CharacterSortKey,
+          value: key,
           label: t(`sortMap.${key}`),
         }))}
       >

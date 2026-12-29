@@ -1,5 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import { bulkCatTotal } from '@zenless-companion/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allLocationKeys,
   allWengineRarityKeys,
@@ -23,47 +23,31 @@ export function ownerFilter(locations: IDisplayWengine['locations']) {
   return { locations, showEquipped: locations.length === 0 }
 }
 
-type FilterProps = {
-  allWengines: readonly ICachedWengine[]
-  wengines: readonly ICachedWengine[]
-}
-
-/** Per-category totals for the W-Engine filters, as "shown/total" counts. */
-function useDrawerTotals({ allWengines, wengines }: FilterProps) {
+/** How many of the shown W-Engines each filter value has. */
+function useDrawerTotals(wengines: readonly ICachedWengine[]) {
   return useMemo(() => {
-    const shown = new Set(wengines)
-    const catKeys = {
-      lockedTotal: ['locked', 'unlocked'],
-      equippedTotal: ['equipped', 'unequipped'],
-      locationTotal: allLocationKeys,
-      wengineRarityTotals: allWengineRarityKeys,
-    } as const
-    return bulkCatTotal(catKeys, (ctMap) =>
-      allWengines.forEach((wengine) => {
-        const location = wengine.location
-        const lock = wengine.lock ? 'locked' : 'unlocked'
-        const equipped = location ? 'equipped' : 'unequipped'
-        const rarity = getWengineStat(wengine.key).rarity
-        ctMap['lockedTotal'][lock].total++
-        ctMap['equippedTotal'][equipped].total++
-        ctMap['locationTotal'][location].total++
-        ctMap['wengineRarityTotals'][rarity].total++
-        if (shown.has(wengine)) {
-          ctMap['lockedTotal'][lock].current++
-          ctMap['equippedTotal'][equipped].current++
-          ctMap['locationTotal'][location].current++
-          ctMap['wengineRarityTotals'][rarity].current++
-        }
-      })
-    )
-  }, [allWengines, wengines])
+    const totals = {
+      lockedTotal: { locked: 0, unlocked: 0 },
+      equippedTotal: { equipped: 0, unequipped: 0 },
+      locationTotal: objKeyMap(allLocationKeys, () => 0),
+      wengineRarityTotals: objKeyMap(allWengineRarityKeys, () => 0),
+    }
+    for (const { key, location, lock } of wengines) {
+      totals.lockedTotal[lock ? 'locked' : 'unlocked']++
+      totals.equippedTotal[location ? 'equipped' : 'unequipped']++
+      totals.locationTotal[location]++
+      totals.wengineRarityTotals[getWengineStat(key).rarity]++
+    }
+    return totals
+  }, [wengines])
 }
 
 /** The W-Engine filters that live behind the "More filters" button. */
 export default function WengineFilter({
+  wengines,
   children,
-  ...props
-}: FilterProps & {
+}: {
+  wengines: readonly ICachedWengine[]
   /** Filters that have no place in the bar on a phone */
   children?: ReactNode
 }) {
@@ -73,7 +57,7 @@ export default function WengineFilter({
 
   const { rarity, locked, showEquipped, showInventory, locations } = state
   const { lockedTotal, equippedTotal, locationTotal, wengineRarityTotals } =
-    useDrawerTotals(props)
+    useDrawerTotals(wengines)
 
   return (
     <div className="flex flex-col gap-5">

@@ -1,6 +1,5 @@
 {
   "daily": {
-    "budget": "Planned spend · {{spend}} of {{battery}} Battery Charge.",
     "estimate": "Full-day <b>estimate</b>",
     "estimatedSpend": "{{battery}} Battery in a full day",
     "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget."
@@ -29,7 +28,6 @@
     "farmNeededRanks": "<amounts></amounts> needed",
     "farmNoStock": "Inventory unknown. Assumes no materials on hand.",
     "hunts": "Notorious Hunt this week",
-    "huntsLeft": "{{left}} of {{count}} left.",
     "huntsUnknown": "Not tracked yet",
     "huntsFight": "Fight {{number}}",
     "huntsReset": "Resets {{time}},",
@@ -68,7 +66,6 @@
     "batteryFull": "Battery is <b>full</b>",
     "batteryNow": "{{charge}} of {{cap}} now.",
     "batterySince": "Since {{time}}, if you haven’t used any.",
-    "batteryRead": "{{charge}} of {{cap}} when last read.",
     "etherBatteries_one": "{{count}} Ether Battery in reserve ({{charge}} Battery Charge).",
     "etherBatteries_other": "{{count}} Ether Batteries in reserve ({{charge}} Battery Charge).",
     "age": "Pulls and Battery are from data that is {{time}} old."
@@ -81,8 +78,7 @@
     "equipped": "Fully equipped ({{count}})",
     "select": "Select all",
     "clear": "Clear all",
-    "selected": "{{tracked}} of {{count}} selected",
-    "done": "Done"
+    "selected": "{{tracked}} of {{count}} selected"
   },
   "duration": {
     "day_one": "{{count}} day",
@@ -93,7 +89,8 @@
     "minute_other": "{{count}} minutes"
   },
   "agent": {
-    "level": "Lv. {{level}}, M{{mindscape}}.",
+    "level": "Lv. {{level}}.",
+    "mindscape": "M{{mindscape}}.",
     "lastUsed": "Your last Agent.",
     "noWengine": "No W-Engine.",
     "discs_zero": "No discs.",
@@ -106,8 +103,6 @@
   },
   "roster": {
     "title": "Your Agents",
-    "ready_one": "<b>{{ready}} of {{count}} Agent</b> is at Lv. 60 with a W-Engine and six discs",
-    "ready_other": "<b>{{ready}} of {{count}} Agents</b> are at Lv. 60 with a W-Engine and six discs",
     "needsGear": "{{name}}, needs gear",
     "pause": "Pause",
     "pauseLabel": "Pause the change of Agents",
@@ -138,7 +133,7 @@
   },
   "teamCard": {
     "title": "Credits and thanks",
-    "origin": "Zenless Companion began as Zenless Optimizer, by <frzyc>frzyc</frzyc> and the <contributors>contributors of genshin-optimizer</contributors>.",
+    "origin": "Zenless Companion began as Zenless Optimizer.",
     "data": "Thanks to <hakushin>hakushin.in</hakushin> for the game data and <enka>enka.network</enka> for the stat icons.",
     "community": "And to everyone who uses Zenless Companion and supports the project.",
     "jobTitle": {

@@ -15,13 +15,11 @@ import {
   TableHeader,
   TableRow,
 } from '@zenless-companion/zzz/kit/table'
-import { cn } from 'cn'
 import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
 import { ItemPortrait, useItemName } from './PullItem'
 import type { channelHistories } from './pulls'
-import { useTookText } from './SRankHistory'
 import { useFormat } from './useFormat'
 
 const PAGE_SIZE = 50
@@ -35,7 +33,7 @@ const rankText: Record<number, string | undefined> = {
 }
 
 export function AllPulls({
-  summary: { histories, pulls, ranks, took },
+  summary: { histories, pulls, ranks },
   filters,
   onFilter,
 }: {
@@ -45,7 +43,6 @@ export function AllPulls({
 }) {
   const { t } = useTranslation('page_pulls')
   const itemName = useItemName()
-  const tookText = useTookText()
   const { dateTime } = useFormat()
   const { channel, rank } = filters
   const shown = useMemo(() => {
@@ -94,36 +91,35 @@ export function AllPulls({
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>{t('table.item')}</TableHead>
-                <TableHead>{t('table.rank')}</TableHead>
-                <TableHead>{t('table.took')}</TableHead>
-                <TableHead>{t('table.channel')}</TableHead>
+                {rank === ALL && <TableHead>{t('table.rank')}</TableHead>}
+                {channel === ALL && <TableHead>{t('table.channel')}</TableHead>}
                 <TableHead>{t('table.date')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.slice(start, start + PAGE_SIZE).map((pull) => {
-                const pullTook = took.get(pull.id)
-                return (
-                  <TableRow key={pull.id}>
-                    <TableCell>
-                      <span className="flex items-center gap-3">
-                        <ItemPortrait
-                          itemId={pull.itemId}
-                          rank={pull.rank}
-                          className="size-8"
-                        />
-                        {itemName(pull.itemId)}
-                      </span>
-                    </TableCell>
-                    <TableCell className={cn(rankText[pull.rank])}>
+              {shown.slice(start, start + PAGE_SIZE).map((pull) => (
+                <TableRow key={pull.id}>
+                  <TableCell>
+                    <span className="flex items-center gap-3">
+                      <ItemPortrait
+                        itemId={pull.itemId}
+                        rank={pull.rank}
+                        className="size-8"
+                      />
+                      {itemName(pull.itemId)}
+                    </span>
+                  </TableCell>
+                  {rank === ALL && (
+                    <TableCell className={rankText[pull.rank]}>
                       {rankName(pull.rank)}
                     </TableCell>
-                    <TableCell>{pullTook && tookText(pullTook)}</TableCell>
+                  )}
+                  {channel === ALL && (
                     <TableCell>{channelName(t, pull.channelType)}</TableCell>
-                    <TableCell>{dateTime(pull.time)}</TableCell>
-                  </TableRow>
-                )
-              })}
+                  )}
+                  <TableCell>{dateTime(pull.time)}</TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
           {pages > 1 && (

@@ -20,7 +20,7 @@ import {
 } from '@zenless-companion/zzz/formula'
 import { cn } from 'cn'
 import { CircleQuestionMarkIcon } from 'lucide-react'
-import { memo, useCallback, useMemo } from 'react'
+import { memo, type ReactNode, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isAbilityFormulaTag } from './abilityTag'
 import { withLiveAttribute } from './catalogListing'
@@ -79,7 +79,7 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
       const looked = lookupFormulaRef(ref)
       if (!looked) return null
       const tag = withLiveAttribute(looked, live)
-      const parts = abilityLabelParts(tag, true)
+      const parts = abilityLabelParts(tag)
       if (!parts) return <TagTitle tag={tag} />
       const attribute =
         tag.sheet === key && hasDynamicAttribute(tag) ? dynamic : undefined
@@ -92,19 +92,16 @@ export function useTargetOptionLabel(key: CharacterKey, calc?: Calculator) {
         .filter(Boolean)
         .join(' · ')
       return (
-        <>
-          <ImgIcon src={commonDefIcon(`${parts.skill}Flat`)} size={1.25} />
-          <span className={variant ? attributeTextClass[variant] : undefined}>
-            {parts.name}
-            {parts.hitLabel && (
-              <>
-                {' · '}
-                <strong>{parts.hitLabel}</strong>
-              </>
-            )}
-            {details && <small>{details}</small>}
-          </span>
-        </>
+        <span className={variant ? attributeTextClass[variant] : undefined}>
+          {parts.name}
+          {parts.hitLabel && (
+            <>
+              {' · '}
+              <strong>{parts.hitLabel}</strong>
+            </>
+          )}
+          {details && <small>{details}</small>}
+        </span>
       )
     },
     [key, dynamic]
@@ -120,7 +117,7 @@ function AbilityOptTargetLabel({
   inline?: boolean
 }) {
   // A saved target can render before its character sheet loads the ability names.
-  useTranslation(`char_${tag.sheet}_gen`)
+  useTranslation([`char_${tag.sheet}_gen`, 'sheet'])
   const dynamic = useDynamicAttribute(tag)
   const parts = abilityLabelParts(tag)
   if (!parts) {
@@ -132,15 +129,16 @@ function AbilityOptTargetLabel({
   }
 
   const variant = dynamic ?? tag.attribute
-  const { skill, name: abilityName } = parts
-  const skillName = (
-    <>
-      {dynamic && `${elementalData[dynamic]} · `}
-      {st(`skills.${skill}`)}
-    </>
-  )
-  const hitLabel = parts.hitLabel ?? null
-  const damageType2Label = tag.damageType2 && damageTypeKeysMap[tag.damageType2]
+  const { skill, name } = parts
+  const kind = [dynamic && elementalData[dynamic], parts.category]
+    .filter(Boolean)
+    .join(' · ')
+  const hit = [
+    parts.hitLabel,
+    tag.damageType2 && damageTypeKeysMap[tag.damageType2],
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const iconSize = inline ? 1.1 : 1.25
   const color = variant && attributeTextClass[variant]
 
@@ -153,34 +151,38 @@ function AbilityOptTargetLabel({
         )}
       >
         <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={iconSize} />
-        {/* Phones have room for two short lines, but not for the category. */}
-        <span className="line-clamp-2 min-w-0 sm:line-clamp-1">
-          {abilityName}
-          <span className="hidden text-muted-foreground sm:inline">
-            {' · '}
-            {skillName}
+        {/* Runs on over several lines on phones, without the category. The
+            separator then stays with the name. */}
+        <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere] sm:flex">
+          <span className="min-w-0 sm:line-clamp-1">
+            {name}
+            {kind && (
+              <span className="hidden text-muted-foreground sm:inline">
+                {` · ${kind}`}
+              </span>
+            )}
           </span>
+          {hit && (
+            <span className="text-foreground sm:max-w-[65%] sm:shrink-0">
+              {`\u00a0· ${hit}`}
+            </span>
+          )}
         </span>
-        {(hitLabel || damageType2Label) && (
-          <span className="max-w-[65%] shrink-0 whitespace-normal text-foreground [overflow-wrap:anywhere]">
-            {' '}
-            {[hitLabel, damageType2Label].filter(Boolean).join(' · ')}
-          </span>
-        )}
       </span>
     )
   }
 
+  const details = [kind, hit].filter(Boolean).join(' · ')
   return (
     <div className={cn('flex min-w-0 items-center gap-2', color)}>
       <ImgIcon src={commonDefIcon(`${skill}Flat`)} size={iconSize} />
       <div className="flex min-w-0 flex-col text-sm [overflow-wrap:anywhere]">
-        <span>{abilityName}</span>
-        <span className="text-[0.8125rem] text-muted-foreground">
-          {skillName}
-          {hitLabel && ` · ${hitLabel}`}
-          {damageType2Label && ` · ${damageType2Label}`}
-        </span>
+        <span>{name}</span>
+        {details && (
+          <span className="text-[0.8125rem] text-muted-foreground">
+            {details}
+          </span>
+        )}
       </div>
     </div>
   )
@@ -189,7 +191,9 @@ function AbilityOptTargetLabel({
 export function OptTargetCategorySectionHeader({
   category,
   collapse,
+  children,
 }: {
+  children?: ReactNode
   collapse: ReturnType<typeof useOptCategoryCollapse>
   category: TalentSheetElementKey
 }) {
@@ -201,6 +205,7 @@ export function OptTargetCategorySectionHeader({
     <OptCollapsibleSectionHeader sectionKey={category} collapse={collapse}>
       {icon && <ImgIcon src={icon} size={1.25} />}
       {skill ? st(`skills.${category}`) : talentSheetElementLabel(category)}
+      {children}
     </OptCollapsibleSectionHeader>
   )
 }

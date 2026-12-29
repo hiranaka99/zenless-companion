@@ -1,4 +1,5 @@
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
 import { CheckIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
 import {
   useContext,
@@ -125,13 +126,13 @@ export function SearchButton({
       </Button>
       <p
         id={hintId}
-        className="hidden text-center text-muted-foreground text-sm tabular-nums lg:block"
+        // Keep its room, so that the settings below stay in place.
+        className={cn(
+          'hidden text-center text-muted-foreground text-sm lg:block',
+          running && 'invisible'
+        )}
       >
-        {running
-          ? percent === undefined
-            ? t('preparingSearch')
-            : `${percent}%`
-          : t('optShortcut')}
+        {t('optShortcut')}
       </p>
     </>
   )

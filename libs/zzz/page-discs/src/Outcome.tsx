@@ -10,6 +10,11 @@ import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
 import type { DiscUpgrade } from '@zenless-companion/zzz/solver'
 import { useTranslation } from 'react-i18next'
 
+export function Chance({ chance }: { chance: number }) {
+  const { t } = useTranslation('disc')
+  return t('advice.chance', { chance: chanceText(chance) })
+}
+
 export function Outcome({
   target,
   upgrade,
@@ -76,8 +81,8 @@ export function Outcome({
       )}
       {minimum !== undefined && (
         <p>
-          {t('goalWatch.minimum', { value: format(minimum) })} ·{' '}
-          {t(swap.meetsGoal ? 'goalWatch.met' : 'goalWatch.missed')}
+          {t('goalWatch.minimum', { value: format(minimum) })}
+          {swap.meetsGoal && <> · {t('goalWatch.met')}</>}
         </p>
       )}
       {upgrade.kind !== 'exact' && (
@@ -88,7 +93,7 @@ export function Outcome({
               {upgrade.kind === 'rolled' && (
                 <>
                   {' '}
-                  · {t('advice.chance', { chance: chanceText(upgrade.chance) })}
+                  · <Chance chance={upgrade.chance} />
                 </>
               )}
             </p>

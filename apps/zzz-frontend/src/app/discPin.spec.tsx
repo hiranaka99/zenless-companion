@@ -88,7 +88,7 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
   })
   await expandDiscs()
   const open = await within(row).findByRole('button', {
-    name: 'Try in Optimize for Anby',
+    name: 'Try in Optimize · Anby',
   })
   act(() => open.focus())
   fireEvent.click(open)
@@ -106,16 +106,13 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
   expect(state()).toEqual(before)
 })
 
-it('cancels the comparison in Farming and allows a fresh Search without losing the selected stage', async () => {
+it('cancels the comparison and allows a fresh Search without saving results', async () => {
   const { db } = inventory()
-  const { router } = renderPage(db, {
-    route: '/discs?view=farming&stage=12251006&agent=Anby&slot=1',
-    element: <PageDiscs />,
-  })
+  renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
   const results = db.generatedBuildList.values
   await expandDiscs()
   const [open] = await screen.findAllByRole('button', {
-    name: 'Try in Optimize for Anby',
+    name: 'Try in Optimize · Anby',
   })
   fireEvent.click(open)
   const dialog = within(await screen.findByRole('dialog'))
@@ -123,10 +120,6 @@ it('cancels the comparison in Farming and allows a fresh Search without losing t
   expect(dialog.getByText('Search canceled.')).toBeTruthy()
   fireEvent.click(dialog.getByRole('button', { name: 'Retry' }))
   await dialog.findByText(/With this copy/)
-  fireEvent.click(dialog.getByRole('button', { name: 'Back to Farming' }))
-  expect(router.state.location.search).toBe(
-    '?view=farming&stage=12251006&agent=Anby&slot=1'
-  )
   expect(db.generatedBuildList.values).toEqual(results)
 })
 
@@ -144,7 +137,7 @@ it('explains why a protected copy cannot be pinned, then refuses an identical re
   })
   await expandDiscs()
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Try in Optimize for Anby' })
+    await screen.findByRole('button', { name: 'Try in Optimize · Anby' })
   )
   const dialog = within(await screen.findByRole('dialog'))
   await dialog.findByText(/Ellen is a Protected Agent/)
@@ -172,7 +165,7 @@ it('uses a teammate’s Plan Target and minimum, and withdraws a result if the g
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
   await expandDiscs()
   const [open] = await screen.findAllByRole('button', {
-    name: 'Try in Optimize for Anby',
+    name: 'Try in Optimize · Anby',
   })
   fireEvent.click(open)
   const dialog = await screen.findByRole('dialog')
@@ -222,20 +215,20 @@ it('limits automatic checks, explains the recovered set and lets a skipped twin 
   const [first, second] = screen.getAllByRole('article')
   expect(first.textContent).toMatch(/Lock.*Anby.*restores.*Astral Voice/i)
   expect(first.textContent).toMatch(/Slot 5.*Billy.*Saved builds.*Reserve/)
-  expect(second.textContent).toMatch(/Combinations not checked/)
+  expect(second.textContent).not.toContain('With other gear')
   expect(second.textContent).not.toContain('No match')
   const check = within(second).getByRole('button', {
-    name: 'Check combinations for Anby',
+    name: 'Check combinations · Anby',
   })
   act(() => check.focus())
   fireEvent.click(check)
   fireEvent.click(
-    await within(second).findByRole('button', { name: 'Cancel check for Anby' })
+    await within(second).findByRole('button', { name: 'Cancel check · Anby' })
   )
   expect(second.textContent).toContain('Search canceled')
   expect(second.textContent).not.toContain('No match')
   fireEvent.click(
-    within(second).getByRole('button', { name: 'Retry check for Anby' })
+    within(second).getByRole('button', { name: 'Retry check · Anby' })
   )
   await within(second).findByText(/With other gear/)
   expect(document.activeElement).toBe(check)
@@ -244,6 +237,39 @@ it('limits automatic checks, explains the recovered set and lets a skipped twin 
   expect(screen.queryByText(/With other gear/)).toBeNull()
   await within(first).findByText(/No complete build/)
   expect(db.discs.get(companion)?.location).toBe('Billy')
+})
+
+it('names saved builds per piece only when the pieces belong to different ones', async () => {
+  const { db, pin } = inventory()
+  db.discFarming.set({ combinationLimit: 4 })
+  // More PEN than the equipped slot 6, so the search changes two pieces.
+  const better = addDisc(db, '6', {
+    setKey: 'BloodwingNocturne',
+    level: 15,
+    substats: [{ key: 'pen', upgrades: 5 }],
+  })
+  const reserve = db.chars.get('Billy')!.equippedDiscs
+  const save = (discIds: typeof reserve) => {
+    db.generatedBuildList.saveBuild({
+      agent: 'Billy',
+      name: 'Reserve',
+      gear: { discIds, wengineId: '' },
+    })
+  }
+  save(reserve)
+  renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  await expandDiscs()
+  const row = await screen.findByRole('article', {
+    name: new RegExp(`Copy ${pin.replace(/^zzz_disc_/, '')}$`),
+  })
+  await within(row).findByText(/With other gear now/)
+  expect(within(row).getByText(/^Slot 5.*Reserve/)).toBeTruthy()
+  expect(within(row).getByText(/^Slot 6/).textContent).not.toContain('Reserve')
+  act(() => {
+    save({ ...reserve, 6: better })
+  })
+  await within(row).findByText(/^Saved builds · Billy · Reserve$/)
+  expect(within(row).getByText(/^Slot 5/).textContent).not.toContain('Reserve')
 })
 
 it('opens the same hypothetical combination in Optimize while keeping the current-level comparison available', async () => {
@@ -261,10 +287,10 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   await row.findByText(/Hypothetical maximum level/)
   expect(row.queryByText(/held them fixed/)).toBeNull()
   expect(
-    row.getByRole('button', { name: 'Try in Optimize for Anby' })
+    row.getByRole('button', { name: 'Try in Optimize · Anby' })
   ).toBeTruthy()
   fireEvent.click(
-    row.getByRole('button', { name: 'Try maximum level in Optimize for Anby' })
+    row.getByRole('button', { name: 'Try maximum level in Optimize · Anby' })
   )
   const dialog = within(await screen.findByRole('dialog'))
   await dialog.findByText(/Best eligible roll with this gear/)
@@ -272,7 +298,7 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   expect(db.discs.get(pin)?.level).toBe(12)
 })
 
-it('keeps both manual checks across Review, Account and Farming only for the same equipment and setup', async () => {
+it('keeps both manual checks across Review and Account only for the same equipment and setup', async () => {
   const { db, pin, config } = inventory()
   db.discFarming.set({ combinationLimit: 0 })
   const { router } = renderPage(db, {
@@ -288,14 +314,14 @@ it('keeps both manual checks across Review, Account and Farming only for the sam
   for (const article of await screen.findAllByRole('article')) {
     const row = within(article)
     fireEvent.click(
-      await row.findByRole('button', { name: 'Check combinations for Anby' })
+      await row.findByRole('button', { name: 'Check combinations · Anby' })
     )
     await row.findByText(/With other gear now/)
   }
   expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
   await act(() => router.navigate('/'))
   await screen.findByRole('link', { name: '2 to lock' })
-  fireEvent.click(screen.getByRole('link', { name: 'Open Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Open Review' }))
   await waitFor(() =>
     expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
   )
@@ -309,7 +335,7 @@ it('keeps both manual checks across Review, Account and Farming only for the sam
     db.discReviews.select([pin])
   })
   await expandDiscs()
-  await screen.findAllByRole('button', { name: 'Check combinations for Anby' })
+  await screen.findAllByRole('button', { name: 'Check combinations · Anby' })
   expect(screen.queryByText(/With other gear now/)).toBeNull()
 })
 
@@ -322,7 +348,7 @@ it('keeps focus in the assessment queue when a check turns a copy into a Lock', 
   })
   await expandDiscs()
   const [check] = await screen.findAllByRole('button', {
-    name: 'Check combinations for Anby',
+    name: 'Check combinations · Anby',
   })
   act(() => check.focus())
   fireEvent.click(check)
@@ -337,7 +363,7 @@ it('keeps focus in the assessment queue when a check turns a copy into a Lock', 
   await waitFor(() =>
     expect(
       screen.getAllByRole('button', {
-        name: 'Check combinations for Anby',
+        name: 'Check combinations · Anby',
       })
     ).toHaveLength(2)
   )

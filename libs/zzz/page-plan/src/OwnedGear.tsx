@@ -72,6 +72,8 @@ function OwnedSearch({ goal, account }: Props) {
     account &&
     !!list &&
     (!pick || pick.plan !== list.options[0]?.plan || pick.value !== pick.best)
+  const sharedLabel = pick && pick.value >= minimum ? 'together' : 'shared'
+  const name = t(`charNames_gen:${agent}`)
   const worn = !shared && plan?.slots.length === 0
   const running =
     state.status === 'running' ||
@@ -112,13 +114,11 @@ function OwnedSearch({ goal, account }: Props) {
                   <Link
                     className="py-3 font-semibold text-primary underline md:py-1"
                     to={`/plan?goal=${agent}&gear=shared`}
+                    aria-label={t(`nextAction.${sharedLabel}For`, {
+                      agent: name,
+                    })}
                   >
-                    {t(
-                      pick && pick.value >= minimum
-                        ? 'nextAction.together'
-                        : 'nextAction.shared',
-                      { agent: t(`charNames_gen:${agent}`) }
-                    )}
+                    {t(`nextAction.${sharedLabel}`)}
                   </Link>
                 </GearAdvice>
               ) : ready ? (
@@ -131,10 +131,9 @@ function OwnedSearch({ goal, account }: Props) {
                     <Link
                       className="py-3 font-semibold text-primary underline md:py-1"
                       to={`/plan?goal=${agent}&gear=owned`}
+                      aria-label={t('ownedGear.open', { agent: name })}
                     >
-                      {t('ownedGear.open', {
-                        agent: t(`charNames_gen:${agent}`),
-                      })}
+                      {t('ownedGear.ready')}
                     </Link>
                   </GearAdvice>
                 ) : (

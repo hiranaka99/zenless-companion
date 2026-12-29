@@ -149,9 +149,7 @@ async function upload(slot: Slot, numDiscs?: number) {
 
 async function deleteSlot(slot: Slot) {
   fireEvent.click(button(slot, 'Delete'))
-  await waitFor(() =>
-    expect(slotRow(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
-  )
+  await waitFor(() => expect(slotRow(slot).getByText('Empty')).toBeTruthy())
 }
 
 async function restore(slot: Slot, name = 'Mine') {
@@ -1004,8 +1002,11 @@ it('deletes a database while a new name of another one is still being saved', as
   await fillSlot(1)
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
   vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const other = new ZzzDatabase(2, new SandboxStorage())
+  other.dbMeta.set({ name: 'Other' })
+  await other.toExtraLocalDB()
   settings()
-  rename(2, 'Database 2', 'Renamed')
+  rename(2, 'Other', 'Renamed')
   fireEvent.click(button(1, 'Delete'))
   await waitFor(() => expect(button(1, 'Restore').disabled).toBe(false))
   expect(alert).not.toHaveBeenCalled()
@@ -1062,16 +1063,11 @@ it.each([
       name: 'Upload',
     }))
       expect(upload.disabled).toBe(true)
-    await waitFor(() =>
-      expect(slotRow(slot).getByDisplayValue(`Database ${slot}`)).toBeTruthy()
-    )
+    await waitFor(() => expect(slotRow(slot).getByText('Empty')).toBeTruthy())
     expect(slotRow(slot).queryByText('Delete')).toBeNull()
     expect(confirm).toHaveBeenCalledOnce()
     expect(alert).not.toHaveBeenCalled()
-    const name = slotRow(slot).getByDisplayValue<HTMLInputElement>(
-      `Database ${slot}`
-    )
-    expect(name.disabled).toBe(false)
+    expect(button(slot, 'Upload').disabled).toBe(false)
     await restore(slot)
     expect(content(slot)).toEqual(before)
   }

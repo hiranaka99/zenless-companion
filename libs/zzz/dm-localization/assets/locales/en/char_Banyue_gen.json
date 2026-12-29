@@ -79,7 +79,7 @@
     "DodgeImmovableMountain": {
       "name": "Dodge: Immovable Mountain",
       "desc": {
-        "0": "While attacking, press <IconEvade /> without moving the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to activate:",
+        "0": "While attacking, press <IconEvade /> without moving the joystick to activate:",
         "1": "Banyue enters a defensive stance. If attacked during this time, he parries the enemy's attack and accumulates Daze.",
         "2": "If attacked at the exact moment the skill is activated, a Perfect Block occurs.",
         "3": "Character is invulnerable during a successful parry."
@@ -100,7 +100,7 @@
     "DodgeBattleCry": {
       "name": "Dodge: Battle Cry",
       "desc": {
-        "0": "Rotate the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} in a half-circle and press <IconEvade /> to activate:",
+        "0": "Rotate the joystick in a half-circle and press <IconEvade /> to activate:",
         "1": "Dodges backward and taunts enemies.",
         "2": "After any <ct color=#FFFFFF>EX Special Attack</ct>, follow up with <ct color=#FFFFFF>Dodge: Battle Cry</ct> and quickly execute the required inputs during <ct color=#FFFFFF>Dodge: Battle Cry</ct> to then follow up with the corresponding <ct color=#FFFFFF>EX Special Attack</ct>.",
         "3": "Character is invulnerable while using this skill."

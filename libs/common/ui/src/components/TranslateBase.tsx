@@ -12,10 +12,16 @@ export function TranslateBase({
   values?: Record<string, string | number>
   components?: Record<string, ReactElement>
 }) {
-  const { t } = useTranslation(ns)
+  const { t, i18n } = useTranslation(ns)
   const textKey = `${ns}:${key18}`
-  const text = t(textKey, { returnObjects: true, ...values })
+  const text = t(textKey, {
+    returnObjects: true,
+    defaultValue: '',
+    ...values,
+  })
   const props = { t, components, values }
+  // Trans shows the key of an empty text. Only a missing text should do that.
+  if (!text && i18n.exists(textKey)) return null
   if (typeof text === 'string')
     return (
       <span>
@@ -29,7 +35,7 @@ export function TranslateBase({
       const i18nKey = `${path}.${key}`
       if (value && typeof value === 'object')
         return <Fragment key={key}>{renderBlock(value, i18nKey)}</Fragment>
-      if (typeof value !== 'string' || value === '<br/>') return null
+      if (typeof value !== 'string' || !value || value === '<br/>') return null
       const paragraph = (
         <Trans key={key} i18nKey={i18nKey} parent={Paragraph} {...props} />
       )

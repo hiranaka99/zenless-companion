@@ -21,7 +21,7 @@
         "0": "Hold <IconNormal /> to activate:",
         "1": "Trigger enters the <ct color=#FFFFFF>Sniper Stance</ct> and fires forward continuously, dealing <ct color=#2EB6FF>Electric DMG</ct>.",
         "2": "While continually firing, when attacked by an enemy, Trigger will automatically evade. This effect can trigger once every 8s.",
-        "3": "While continually firing, you can drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to adjust her position to the left/right/back.",
+        "3": "While continually firing, you can drag the joystick to adjust her position to the left/right/back.",
         "4": "Automatically evading attacks or adjusting position when about to be hit will trigger a <ct color=#FFFFFF>Perfect Dodge</ct>, followed by an automatic charged counter.",
         "5": "After releasing <IconNormal />, Trigger will step back, ready her weapon and unleash a Finishing Move, then exit <ct color=#FFFFFF>Sniper Stance</ct>.",
         "6": "Character is invulnerable during the charged counter and Finishing Move.",

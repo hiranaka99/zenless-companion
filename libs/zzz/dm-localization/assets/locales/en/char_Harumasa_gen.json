@@ -21,7 +21,7 @@
     "BasicAttackCloudPiercerDrift": {
       "name": "Basic Attack: Cloud Piercer - Drift",
       "desc": {
-        "0": "During <ct color=#FFFFFF>Basic Attack: Cloud Piercer</ct>, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} and press <IconNormal /> to activate:",
+        "0": "During <ct color=#FFFFFF>Basic Attack: Cloud Piercer</ct>, drag the joystick and press <IconNormal /> to activate:",
         "1": "Shoot a ranged piercing attack and reposition towards the corresponding drag direction, dealing <ct color=#F0D12B>Physical DMG</ct>."
       },
       "params": [

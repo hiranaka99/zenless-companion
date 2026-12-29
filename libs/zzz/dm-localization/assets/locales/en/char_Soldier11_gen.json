@@ -40,7 +40,7 @@
         "0": "Hold <IconNormal /> to activate: <ct color=#FFFFFF>Basic Attack: Fire Charge</ct>",
         "1": "Release <IconNormal /> while Basic Attack: Fire Charge is activated to launch <ct color=#FFFFFF>Basic Attack: Fire Assault</ct>.",
         "2": "If attacked by an enemy during <ct color=#FFFFFF>Basic Attack: Fire Assault</ct> or the moment <ct color=#FFFFFF>Basic Attack: Fire Charge</ct> is activated, a Block Counter can be triggered, negating that instance of DMG and granting 3 guaranteed triggers of <ct color=#FFFFFF>Fire Suppression</ct>. Press <IconNormal /> to follow up with the 3rd hit of a <ct color=#FFFFFF>Basic Attack</ct>, up to 8 times.",
-        "3": "While charging, tilting the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} launches <ct color=#FFFFFF>Basic Attack: Blazing Rush</ct>."
+        "3": "While charging, tilting the joystick launches <ct color=#FFFFFF>Basic Attack: Blazing Rush</ct>."
       },
       "params": [
         "Basic Attack: Fire Assault "

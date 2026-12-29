@@ -42,10 +42,10 @@
     "DodgeThroughTheGalaxy": {
       "name": "Dodge: Through the Galaxy",
       "desc": {
-        "0": "During <ct color=#FFFFFF>Special Attack: Drive Suppression</ct>, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} or hold <IconEvade /> to activate:",
+        "0": "During <ct color=#FFFFFF>Special Attack: Drive Suppression</ct>, drag the joystick or hold <IconEvade /> to activate:",
         "1": "Drifts with the motorcycle, enabling <ct color=#FFFFFF>Perfect Dodges</ct> for a brief duration.",
         "2": "If a <ct color=#FFFFFF>Perfect Dodge</ct> is successfully triggered, it immediately chains into <ct color=#FFFFFF>Dodge Counter: Afterfire Spin</ct>.",
-        "3": "During this skill, continue dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} or holding <IconEvade /> to continue drifting.",
+        "3": "During this skill, continue dragging the joystick or holding <IconEvade /> to continue drifting.",
         "4": "During this skill, the duration of <ct color=#FFFFFF>Special Attack: Drive Suppression</ct> will continue, and upon reaching the maximum duration, it automatically chains into <ct color=#FFFFFF>EX Special Attack: Cool Wheelie</ct>.",
         "5": "If the skill ends early, it automatically chains into <ct color=#FFFFFF>Special Attack: Run Wild</ct>.",
         "6": "Character is briefly invulnerable and Anti-Interrupt Level increases during this skill."

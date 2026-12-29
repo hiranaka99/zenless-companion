@@ -8,7 +8,7 @@
         "0": "Press <IconNormal /> to activate:",
         "1": "Unleashes a piercing attack, dealing <ct color=#F0D12B>Physical DMG</ct>.",
         "2": "Repeatedly press or hold to enter Crouching Shot to extend the attack duration.",
-        "3": "Drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} during Crouching Shot to launch Rolling Shot and adjust the character's position, dealing <ct color=#F0D12B>Physical DMG</ct>.",
+        "3": "Drag the joystick during Crouching Shot to launch Rolling Shot and adjust the character's position, dealing <ct color=#F0D12B>Physical DMG</ct>.",
         "4": "Stop pressing or holding during Crouching Shot to launch Finishing Shot at enemies in front, dealing <ct color=#F0D12B>Physical DMG</ct>."
       },
       "params": [
@@ -34,9 +34,9 @@
     "DashAttackStarlightSanction": {
       "name": "Dash Attack: Starlight Sanction",
       "desc": {
-        "0": "When dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} during a dodge, press <IconNormal />:",
+        "0": "When dragging the joystick during a dodge, press <IconNormal />:",
         "1": "Launches a piercing attack at nearby enemies within a large area, dealing <ct color=#F0D12B>Physical DMG</ct>.",
-        "2": "When not dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} during a dodge, press <IconNormal />:",
+        "2": "When not dragging the joystick during a dodge, press <IconNormal />:",
         "3": "Launches a piercing attack at enemies in a line, dealing <ct color=#F0D12B>Physical DMG</ct>."
       },
       "params": [

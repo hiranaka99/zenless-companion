@@ -9,7 +9,7 @@
         "1": "Press <IconNormal /> to activate.",
         "2": "Unleash a flurry of martial arts, bullets, and Ether Buckshots in a series of up to 5 attacks, dealing <ct color=#F0D12B>Physical DMG</ct> and <ct color=#FE437E>Ether DMG</ct>.",
         "3": "When the 4th or 5th hit strikes an enemy, obtain 1 <ct color=#FFFFFF>Enhanced Shotshell</ct> per hit. A max of 1 can be obtained per activation of this Basic Attack.",
-        "4": "While using this skill, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} and press <IconNormal /> to activate <ct color=#FFFFFF>Dash Attack: Firepower Offensive</ct> and readjust to face the selected direction.",
+        "4": "While using this skill, drag the joystick and press <IconNormal /> to activate <ct color=#FFFFFF>Dash Attack: Firepower Offensive</ct> and readjust to face the selected direction.",
         "5": "While under <ct color=#FFFFFF>Assault Mode</ct>, hold <IconNormal /> to switch to <ct color=#FFFFFF>Suppressive Mode</ct>."
       },
       "params": [
@@ -26,7 +26,7 @@
         "0": "<ct color=#FFFFFF>[Suppressive Mode]</ct>",
         "1": "Hold <IconNormal /> to activate:",
         "2": "Unleash up to 3 Shotshell piercing attacks, dealing <ct color=#F0D12B>Physical DMG</ct>. If Zhu Yuan has <ct color=#FFFFFF>Enhanced Shotshells</ct> upon firing, 1 <ct color=#FFFFFF>Enhanced Shotshell</ct> will be consumed, dealing massive <ct color=#FE437E>Ether DMG</ct>.",
-        "3": "While using this skill, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to activate her <ct color=#FFFFFF>Dash Attack: Overwhelming Firepower</ct> and readjust to face the selected direction.",
+        "3": "While using this skill, drag the joystick to activate her <ct color=#FFFFFF>Dash Attack: Overwhelming Firepower</ct> and readjust to face the selected direction.",
         "4": "While in <ct color=#FFFFFF>Suppressive Mode</ct>, release <IconNormal /> to return to <ct color=#FFFFFF>Assault Mode</ct>."
       },
       "params": [
@@ -64,7 +64,7 @@
       "name": "Dash Attack: Overwhelming Firepower",
       "desc": {
         "0": "<ct color=#FFFFFF>Suppressive Mode</ct>",
-        "1": "Drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} during <ct color=#FFFFFF>Basic Attack: Please Do Not Resist</ct> to activate:",
+        "1": "Drag the joystick during <ct color=#FFFFFF>Basic Attack: Please Do Not Resist</ct> to activate:",
         "2": "Unleashes a Shotshell piercing attack, dealing <ct color=#F0D12B>Physical DMG</ct>. If Zhu Yuan has <ct color=#FFFFFF>Enhanced Shotshells</ct> when firing, 1 <ct color=#FFFFFF>Enhanced Shotshell</ct> will be consumed, dealing massive <ct color=#FE437E>Ether DMG</ct>."
       },
       "params": [

@@ -53,7 +53,7 @@
       "name": "Dash Attack: Tiger Seven Forms - Mountain King's Game",
       "desc": {
         "0": "After using <ct color=#FFFFFF>Dash Attack: Tiger Seven Forms - Tiger Charge</ct>, hold <IconNormal /> to activate:",
-        "1": "Enter a high-speed spinning state. While in this state, use the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to move and deal <ct color=#F0D12B>Physical DMG</ct> upon contact with enemies.",
+        "1": "Enter a high-speed spinning state. While in this state, use the joystick to move and deal <ct color=#F0D12B>Physical DMG</ct> upon contact with enemies.",
         "2": "After Ju Fufu gains <ct color=#FFFFFF>Momentum</ct> from other skills, she will be surrounded by flames in the high-speed spinning state. Upon contact with enemies, 1 point of <ct color=#FFFFFF>Momentum</ct> is consumed, changing the DMG to <ct color=#FF5521>Fire DMG</ct> and granting 25 points of <ct color=#FFFFFF>Might</ct>. The maximum for <ct color=#FFFFFF>Momentum</ct> is 15.",
         "3": "When consuming <ct color=#FFFFFF>Momentum</ct> to deal <ct color=#FF5521>Fire DMG</ct>, if <ct color=#FFFFFF>Might</ct> is above 100 points, 100 points of <ct color=#FFFFFF>Might</ct> will be automatically consumed to trigger <ct color=#FFFFFF>Chain Attack: Suppressing Tiger Cauldron</ct>.",
         "4": "Releasing <IconNormal /> will have Ju Fufu exit the spinning state and throw <ct color=#FFFFFF>Hu Wei</ct> to attack enemies, dealing <ct color=#FF5521>Fire DMG</ct>. When switching to another character, Ju Fufu will remain in the spinning state and attempt to collide with the nearest enemy.",

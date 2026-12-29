@@ -205,13 +205,20 @@ impl Prepared {
             .expect("Subsets cannot exceed the validated group count");
         }
         groups.retain(|g| g.count != 0);
-        // Workers pop from the end. Before a local projection, these bounds
-        // order work only: the final arithmetic can differ by a rounding error.
+        // Workers pop the highest upper bound first.
         groups.sort_by(|a, b| a.upper.total_cmp(&b.upper));
+        // Preserve dispatch order even when a graph has no safe allowance.
+        // Both interval and product bounds precede the local projection.
         if !tables.shared {
-            for g in &mut groups {
-                g.upper = f64::INFINITY
-            }
+            groups.retain_mut(|group| {
+                let slack = cache.slack[group.graph.0];
+                group.upper = if slack.is_finite() {
+                    (group.upper + slack).next_up()
+                } else {
+                    f64::INFINITY
+                };
+                group.upper.partial_cmp(&cutoff) != Some(std::cmp::Ordering::Less)
+            });
         }
         Assignment {
             groups,
@@ -244,6 +251,7 @@ struct Plans {
     counts: HashMap<Vec<(u8, u8)>, GraphId>,
     graphs: HashMap<Vec<u8>, GraphId>,
     proofs: Vec<Option<Dominance>>,
+    slack: Vec<f64>,
 }
 impl Plans {
     fn specialize(
@@ -297,6 +305,10 @@ impl Plans {
         let id = *self.graphs.entry(key).or_insert_with(|| {
             let mut values = vec![Range::UNKNOWN; graph.nodes.len()];
             graph.bounds(&self.union, &mut values, &Default::default());
+            if !tables.shared {
+                self.slack
+                    .push(crate::affine::projection_slack(&graph, global, &values));
+            }
             self.proofs.push(
                 values[graph.roots[0]]
                     .lo

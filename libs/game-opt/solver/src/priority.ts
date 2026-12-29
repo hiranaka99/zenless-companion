@@ -5,6 +5,11 @@ import {
 } from '@zenless-companion/pando/engine'
 import type { Candidate } from './common.js'
 
+const plans = new WeakMap<
+  NumTagFree[],
+  { roots: NumTagFree[]; plan: RangePlan }
+>()
+
 /** Estimate a candidate's marginal score with all other slots optimistic.
  * Normalize each output separately so filters use comparable units. These
  * priorities affect traversal only, never the cutoff or build scores. */
@@ -14,8 +19,13 @@ export function priorities(
   candidates: Candidate[][],
   ranges = candidates.map(computeCndRanges)
 ) {
-  const roots = nodes.slice(0, minimum.length)
-  const plan = new RangePlan(roots, 'q')
+  let cached = plans.get(nodes)
+  if (!cached || cached.roots.length !== minimum.length) {
+    const roots = nodes.slice(0, minimum.length)
+    cached = { roots, plan: new RangePlan(roots, 'q') }
+    plans.set(nodes, cached)
+  }
+  const { roots, plan } = cached
   plan.prepare(ranges)
   const outputs = roots.map((node) => {
     const index = plan.indices.get(node)!

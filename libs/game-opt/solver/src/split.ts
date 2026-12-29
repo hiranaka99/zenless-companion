@@ -35,7 +35,9 @@ export function splitSubwork(
       preserveSlots: different,
       keepKeys: !!worker.setBudget,
       ranges: subwork.ranges,
-      originalRanges: subwork.originalRanges,
+      originalRanges: subwork.ranges
+        ? undefined
+        : subwork.originalRanges?.map((id) => worker.rangeTable[id]),
     }
   )
   ;({ nodes, minimum, candidates } = pruned)

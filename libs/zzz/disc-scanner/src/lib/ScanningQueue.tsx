@@ -52,9 +52,9 @@ export class ScanningQueue {
   private async scan(entry: Outstanding, job: ScanJob) {
     let ocrError: unknown
     let ocrFailed = false
-    const recognize: Recognize = async (png, signal) => {
+    const recognize: Recognize = async (bmp, signal) => {
       try {
-        return await this.linesFromImage(png, signal)
+        return await this.linesFromImage(bmp, signal)
       } catch (error) {
         if (!signal.aborted) {
           ocrFailed = true

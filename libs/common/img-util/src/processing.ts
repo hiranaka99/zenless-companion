@@ -1,42 +1,66 @@
 import type { Color } from './color'
 
-// find the longest "line" in an axis.
+/** Longest matching run per column or row, restricted to columns [left, right). */
 export function histogramContAnalysis(
   imageData: ImageData,
   color1: Color,
   color2: Color,
-  hori = true,
-  range = [0, 1]
+  columns = true,
+  range = [0, 1],
+  [left, right]: readonly [number, number] = [0, imageData.width]
 ) {
   const { width, height, data } = imageData
-  const max = hori ? width : height
-  const first = Math.max(0, Math.ceil(max * range[0]))
-  const end = Math.min(max, Math.floor(max * range[1]) + 1)
-  const x0 = hori ? first : 0
-  const x1 = hori ? end : width
-  const y0 = hori ? 0 : first
-  const y1 = hori ? height : end
-  const longest = new Uint32Array(max)
-  // Keep the current run for each bin so both axes can scan in row order.
-  const runs = new Uint32Array(max)
-  for (let y = y0; y < y1; y++) {
-    let p = getPixelIndex(x0, y, width)
-    for (let x = x0; x < x1; x++, p += 4) {
-      const bin = hori ? x : y
-      if (
-        data[p] >= color1.r &&
-        data[p] <= color2.r &&
-        data[p + 1] >= color1.g &&
-        data[p + 1] <= color2.g &&
-        data[p + 2] >= color1.b &&
-        data[p + 2] <= color2.b
+  const { r: r0, g: g0, b: b0 } = color1
+  const { r: r1, g: g1, b: b1 } = color2
+  const matches = (p: number) =>
+    data[p] >= r0 &&
+    data[p] <= r1 &&
+    data[p + 1] >= g0 &&
+    data[p + 1] <= g1 &&
+    data[p + 2] >= b0 &&
+    data[p + 2] <= b1
+  const size = columns ? width : height
+  const first = Math.max(0, Math.ceil(size * range[0]))
+  const end = Math.min(size, Math.floor(size * range[1]) + 1)
+  const longest = new Uint32Array(size)
+  if (columns) {
+    // Visit contiguous pixels while tracking a vertical run per column.
+    const runs = new Uint32Array(width)
+    const start = Math.max(first, left)
+    const stop = Math.min(end, right)
+    for (let y = 0; y < height; y++) {
+      let p = getPixelIndex(start, y, width)
+      for (let x = start; x < stop; x++, p += 4) {
+        if (matches(p)) {
+          const run = ++runs[x]
+          if (run > longest[x]) longest[x] = run
+        } else runs[x] = 0
+      }
+    }
+  } else {
+    for (let y = first; y < end; y++) {
+      let run = 0
+      let best = 0
+      const stop = getPixelIndex(Math.min(width, right), y, width)
+      for (
+        let p = getPixelIndex(Math.max(0, left), y, width);
+        p < stop;
+        p += 4
       ) {
-        const run = ++runs[bin]
-        if (run > longest[bin]) longest[bin] = run
-      } else runs[bin] = 0
+        if (matches(p)) {
+          if (++run > best) best = run
+        } else run = 0
+      }
+      longest[y] = best
     }
   }
   return longest
+}
+
+export function histogramMax(histogram: number[] | Uint32Array) {
+  let max = Number.NEGATIVE_INFINITY
+  for (let i = 0; i < histogram.length; i++) max = Math.max(max, histogram[i])
+  return max
 }
 
 export function getPixelIndex(x: number, y: number, width: number) {
@@ -49,7 +73,7 @@ export function findHistogramRange(
   threshold = 0.7,
   window = 3
 ) {
-  const max = Math.max(...histogram)
+  const max = histogramMax(histogram)
   const hMax = max * threshold
   const length = histogram.length
   let a = Number.NEGATIVE_INFINITY

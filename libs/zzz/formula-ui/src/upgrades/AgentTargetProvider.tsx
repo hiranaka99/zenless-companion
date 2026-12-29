@@ -1,7 +1,7 @@
 import { notEmpty } from '@zenless-companion/common/util'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { type FormulaRef, isMember } from '@zenless-companion/zzz/formula'
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { agentTag } from '../agentCalculator'
 import { loadRosterSheets } from '../teamSheets'
 import type { AgentCheck, AgentUpgrades } from './agentChecks'
@@ -34,10 +34,11 @@ export function AgentTargetProvider({
   }
   children: ReactNode
 }) {
+  const tag = useMemo(() => agentTag(check.key), [check.key])
   const pending = loadTargetNames(target)
   if (pending) throw pending
   return (
-    <TagContext.Provider value={agentTag(check.key)}>
+    <TagContext.Provider value={tag}>
       <CalcContext.Provider value={calc ?? null}>
         {children}
       </CalcContext.Provider>

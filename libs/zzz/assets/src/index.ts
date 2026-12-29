@@ -1,5 +1,6 @@
 export * from './bangboos'
 export * from './characters'
 export * from './commonAssets'
+export * from './discCases'
 export * from './discs'
 export * from './wengines'

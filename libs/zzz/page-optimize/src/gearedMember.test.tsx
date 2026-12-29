@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -36,7 +35,6 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import type { ISubstat } from '@zenless-companion/zzz/schema'
 import { createBuildSolver } from '@zenless-companion/zzz/solver'
-import { theme } from '@zenless-companion/zzz/theme'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { Suspense, useRef, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
@@ -198,15 +196,13 @@ function Page({ database }: { database: ZzzDatabase }) {
 
 async function open(database: ZzzDatabase) {
   render(
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <MemoryRouter>
-          <Suspense fallback={null}>
-            <Page database={database} />
-          </Suspense>
-        </MemoryRouter>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <MemoryRouter>
+        <Suspense fallback={null}>
+          <Page database={database} />
+        </Suspense>
+      </MemoryRouter>
+    </DatabaseContext.Provider>
   )
   await screen.findByRole('region', { name: 'Search controls' })
 }

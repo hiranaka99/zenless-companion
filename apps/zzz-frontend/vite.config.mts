@@ -10,6 +10,7 @@ import { defineConfig, loadEnv, normalizePath } from 'vite'
 import { viteStaticCopy } from 'vite-plugin-static-copy'
 import { zzzSearch } from '../../tools/zzzSearch.mjs'
 import { gameImages } from './gameImages.mjs'
+import { ocrWorker } from './ocrWorker.mjs'
 import pkg from './package.json' with { type: 'json' }
 
 // Use the generated specialty data at build time. Group the stat maps too,
@@ -72,32 +73,37 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     gameImages(),
     {
-      name: 'preload-text-font',
+      name: 'preload-fonts',
       apply: 'build',
       transformIndexHtml(_, { bundle }) {
-        const font = Object.keys(bundle ?? {}).find((file) =>
-          /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file)
+        const files = Object.keys(bundle ?? {})
+        return ['libre-franklin-latin-wght', 'league-gothic-latin-400'].map(
+          (name) => {
+            const font = files.find(
+              (file) =>
+                file.includes(`/${name}-normal-`) && file.endsWith('.woff2')
+            )
+            if (!font) throw new Error(`Missing ${name} font`)
+            return {
+              tag: 'link',
+              attrs: {
+                rel: 'preload',
+                as: 'font',
+                type: 'font/woff2',
+                crossorigin: true,
+                href: `./${font}`,
+              },
+              injectTo: 'head-prepend' as const,
+            }
+          }
         )
-        if (!font) throw new Error('Missing Latin Libre Franklin variable font')
-        return [
-          {
-            tag: 'link',
-            attrs: {
-              rel: 'preload',
-              as: 'font',
-              type: 'font/woff2',
-              crossorigin: true,
-              href: `./${font}`,
-            },
-            injectTo: 'head-prepend',
-          },
-        ]
       },
     },
     viteStaticCopy({
       // static-copy v4 keeps each file's source path under `dest`. `stripBase: 4` drops
       // `libs/<game>/<lib>/assets` so locales land in `assets/locales`, where i18n loads them.
       targets: [
+        ocrWorker,
         {
           // Tesseract selects the LSTM build matching the browser's SIMD support.
           src: normalizePath(
@@ -118,6 +124,7 @@ export default defineConfig(({ mode }) => ({
           ),
           dest: 'assets',
           rename: { stripBase: 4 },
+          transform: (content) => JSON.stringify(JSON.parse(content)),
         },
       ],
       // Force page to reload if we change any of the above files
@@ -165,12 +172,6 @@ export default defineConfig(({ mode }) => ({
             {
               name: 'vendor-i18n',
               test: /node_modules[\\/](react-i18next|i18next[^\\/]*)[\\/]/,
-            },
-            {
-              name: 'vendor-mui',
-              test: /node_modules[\\/](@mui|@emotion)[\\/]/,
-              // Keep widgets used only by lazy pages out of startup.
-              tags: ['$initial'],
             },
             {
               // Without its own file, a package the shell uses lands in the

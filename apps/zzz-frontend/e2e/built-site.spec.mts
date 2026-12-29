@@ -131,9 +131,24 @@ test('A long list of discs scrolls without gaps', async ({ site }) => {
   expect(seen).toBe(total)
 })
 
-test('The icons load and the addresses name this site', async ({ site }) => {
+test('The fonts and icons load and the addresses name this site', async ({
+  site,
+}) => {
   const { page } = site
   await site.open('Home')
+
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready
+    const loaded: string[] = []
+    document.fonts.forEach((font) => {
+      if (font.status === 'loaded')
+        loaded.push(font.family.replace(/["']/g, ''))
+    })
+    return loaded
+  })
+  expect(fonts).toEqual(
+    expect.arrayContaining(['League Gothic', 'Libre Franklin Variable'])
+  )
 
   // A browser doesn't load any of these on a normal visit.
   const icons = await page
@@ -151,7 +166,13 @@ test('The icons load and the addresses name this site', async ({ site }) => {
 
   for (const icon of icons) {
     const { pathname } = new URL(icon)
-    const status = (await page.request.get(icon)).status()
+    const response = await page.request.get(icon)
+    const status = response.status()
+    if (pathname.endsWith('/favicon.svg')) {
+      const svg = await response.text()
+      expect(svg).toMatch(/<svg [^>]*width="128" height="128"/)
+      expect(svg.length).toBeLessThan(5000)
+    }
     expect.soft(status, `The icon ${pathname} should load`).toBe(200)
   }
 
@@ -164,4 +185,12 @@ test('The icons load and the addresses name this site', async ({ site }) => {
     'content',
     'https://hiranaka99.github.io/zenless-companion/'
   )
+})
+
+test('Copied locale files ship as compact JSON', async ({ site }) => {
+  const response = await site.page.request.get(
+    `${site.url}assets/locales/en/char_Anby_gen.json`
+  )
+  expect(response.ok()).toBe(true)
+  expect(await response.text()).toBe(JSON.stringify(await response.json()))
 })

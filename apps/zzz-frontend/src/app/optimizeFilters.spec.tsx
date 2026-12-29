@@ -324,8 +324,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   })
   expect(renderCard).toHaveBeenCalled()
   expect(
-    screen.getByText('Demara Battery Mark II').closest('.MuiCardHeader-root')
-      ?.textContent
+    screen.getByText('Demara Battery Mark II').closest('header')?.textContent
   ).toContain('2')
 })
 

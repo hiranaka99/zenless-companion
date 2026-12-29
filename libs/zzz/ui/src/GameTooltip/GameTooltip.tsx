@@ -1,4 +1,3 @@
-import { Box, type SxProps, type Theme } from '@mui/material'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import { Portal } from 'radix-ui'
@@ -25,7 +24,6 @@ export type TooltipWrapperProps = {
   children: ReactNode
   placement?: Placement
   className?: string
-  sx?: SxProps<Theme>
 }
 
 // One timer per tooltip surface. A virtualized grid can remove its trigger
@@ -67,7 +65,6 @@ export function GameTooltip({
   children,
   placement = 'top',
   className,
-  sx,
   targetSelector,
 }: TooltipWrapperProps &
   (
@@ -105,10 +102,10 @@ export function GameTooltip({
     close()
   }
   return (
-    <Box
+    // biome-ignore lint/a11y/noStaticElementInteractions: delegates pointer and keyboard events from the controls inside.
+    <div
       className={className}
-      sx={sx}
-      aria-labelledby={!targetSelector && anchor ? id : undefined}
+      aria-describedby={!targetSelector && anchor ? id : undefined}
       onPointerOver={(event) => {
         const target = trigger(event)
         if (
@@ -155,7 +152,7 @@ export function GameTooltip({
           onContentEnter={cancel}
         />
       )}
-    </Box>
+    </div>
   )
 }
 

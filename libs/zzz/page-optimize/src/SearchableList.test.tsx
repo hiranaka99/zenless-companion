@@ -1,6 +1,4 @@
-import { ThemeProvider, Typography } from '@mui/material'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { theme } from '@zenless-companion/zzz/theme'
 import { type ReactNode, useMemo, useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -75,36 +73,30 @@ function Harness({
   }, [items, terms, disabledNotice])
 
   return (
-    <ThemeProvider theme={theme}>
-      <SearchableList
-        search={searchState}
-        sections={sections}
-        searchLabel="Search items"
-        clearSearchLabel="Clear search"
-        listLabel="Items"
-        beforeSearch={beforeSearch}
-        defaultActive={defaultActive}
-        pending={pending}
-        resetCursorKey={resetCursorKey}
-        preserveScrollKey={preserveScrollKey}
-        status={
-          !sections.length && (
-            <Typography role="status">No matching items.</Typography>
-          )
-        }
-        onChoose={onChoose}
-        renderItem={({ item, id, active, selected, choose }) => (
-          <SearchableOption
-            id={id}
-            selected={selected}
-            active={active}
-            onChoose={choose}
-          >
-            {item.label}
-          </SearchableOption>
-        )}
-      />
-    </ThemeProvider>
+    <SearchableList
+      search={searchState}
+      sections={sections}
+      searchLabel="Search items"
+      clearSearchLabel="Clear search"
+      listLabel="Items"
+      beforeSearch={beforeSearch}
+      defaultActive={defaultActive}
+      pending={pending}
+      resetCursorKey={resetCursorKey}
+      preserveScrollKey={preserveScrollKey}
+      status={!sections.length && <p role="status">No matching items.</p>}
+      onChoose={onChoose}
+      renderItem={({ item, id, active, selected, choose }) => (
+        <SearchableOption
+          id={id}
+          selected={selected}
+          active={active}
+          onChoose={choose}
+        >
+          {item.label}
+        </SearchableOption>
+      )}
+    />
   )
 }
 

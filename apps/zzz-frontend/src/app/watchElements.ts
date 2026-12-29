@@ -27,6 +27,6 @@ export async function watchedRuntime(
 
 /** Counts how often the cards of W-Engines and Drive Disc sets render. */
 export const watchGearCards = (onRender: () => void) =>
-  watchElements((_, { className }) => {
-    if (String(className).includes('MuiCardHeader-root')) onRender()
+  watchElements((_, props) => {
+    if (props['data-slot'] === 'gear-heading') onRender()
   })

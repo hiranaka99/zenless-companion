@@ -1,4 +1,34 @@
 import { i18n } from '@zenless-companion/zzz/i18n'
+import {
+  getCollator,
+  getDateTimeFormat,
+  getListFormat,
+  getNumberFormat,
+  getRelativeTimeFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
+
+it('keeps locale and display options distinct across repeated formatting', () => {
+  for (const language of ['en-US', 'de-DE', 'en-US']) {
+    const english = language === 'en-US'
+    expect(getNumberFormat(language).format(1234.5)).toBe(
+      english ? '1,234.5' : '1.234,5'
+    )
+    expect(
+      getNumberFormat(language, { maximumFractionDigits: 0 }).format(1234.5)
+    ).toBe(english ? '1,235' : '1.235')
+    expect(getListFormat(language).format(['A', 'B'])).toBe(
+      english ? 'A and B' : 'A und B'
+    )
+    expect(
+      getRelativeTimeFormat(language, { numeric: 'auto' }).format(-1, 'day')
+    ).toBe(english ? 'yesterday' : 'gestern')
+    expect(
+      getDateTimeFormat(language, { month: 'long', timeZone: 'UTC' }).format(0)
+    ).toBe(english ? 'January' : 'Januar')
+  }
+  expect(getCollator('de').compare('Ä', 'Z')).toBeLessThan(0)
+  expect(getCollator('sv').compare('Ä', 'Z')).toBeGreaterThan(0)
+})
 
 it('keeps bundled route labels ready offline and loads generated descriptions only in English', async () => {
   const requests: string[] = []

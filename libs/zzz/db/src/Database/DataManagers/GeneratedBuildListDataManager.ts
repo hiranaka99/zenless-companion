@@ -193,6 +193,11 @@ const savedNow = ({
   savedDate: Date.now(),
 })
 
+type StoredId = (
+  id: string | undefined,
+  type: 'discs' | 'wengines'
+) => string | undefined
+
 const characterKeySet = new Set<unknown>(allCharacterKeys)
 
 export class GeneratedBuildListDataManager extends DataManager<
@@ -217,13 +222,25 @@ export class GeneratedBuildListDataManager extends DataManager<
   override validate(obj: unknown): GeneratedBuildList | undefined {
     return this.read(obj, (id) => id)
   }
+  private resolveGear(build: BuildGear, storedId: StoredId): BuildGear {
+    const wengineId = storedId(build.wengineId, 'wengines')
+    const discIds = objKeyMap(allDiscSlotKeys, (slot) => {
+      const id = storedId(build.discIds[slot], 'discs')
+      return this.database.discs.get(id)?.slotKey === slot ? id : undefined
+    })
+    return {
+      discIds,
+      wengineId:
+        wengineId && !this.database.wengines.get(wengineId)
+          ? undefined
+          : wengineId,
+    }
+  }
+
   /** `storedId` translates the IDs of gear in `obj` to those stored here. */
   private read(
     obj: unknown,
-    storedId: (
-      id: string | undefined,
-      type: 'discs' | 'wengines'
-    ) => string | undefined
+    storedId: StoredId
   ): GeneratedBuildList | undefined {
     // One with an unknown Agent is invalid. It must not turn into results.
     const isSaved = (obj as { agent?: unknown } | null)?.agent !== undefined
@@ -246,24 +263,9 @@ export class GeneratedBuildListDataManager extends DataManager<
 
     // Validate builds with database lookups
     const builds: GeneratedBuild[] = rawBuilds.map((build) => {
-      const { discIds: discIdsRaw, value, hitValues, secondValue } = build
-      let wengineId = storedId(build.wengineId, 'wengines')
-
-      // Validate wengineId exists in database
-      if (wengineId && !this.database.wengines.get(wengineId))
-        wengineId = undefined
-
-      // Validate discIds - ensure each disc exists and matches its slot
-      const discIds = objKeyMap(allDiscSlotKeys, (slotKey) => {
-        const discId = storedId(discIdsRaw[slotKey], 'discs')
-        return this.database.discs.get(discId)?.slotKey === slotKey
-          ? discId
-          : undefined
-      })
-
+      const { value, hitValues, secondValue } = build
       return {
-        discIds,
-        wengineId,
+        ...this.resolveGear(build, storedId),
         value,
         ...(hits && hitValues?.length === hits.length && { hitValues }),
         ...(secondStat && secondValue !== undefined && { secondValue }),
@@ -420,6 +422,8 @@ export class GeneratedBuildListDataManager extends DataManager<
       // A single deletion updates saved builds before the gear manager
       // notifies listeners, while the piece can still be in the inventory.
       if (discs.size || wengines.size) {
+        const retainedId: StoredId = (id, type) =>
+          id && removals[type].has(id) ? undefined : id
         for (const [key, list] of this.entries) {
           if (
             !list.builds.some(
@@ -429,10 +433,13 @@ export class GeneratedBuildListDataManager extends DataManager<
             )
           )
             continue
-          const updated = this.read(list, (id, type) =>
-            id && removals[type].has(id) ? undefined : id
-          )
-          if (updated) this.setValidated(key, updated, 'update')
+          // These lists were already validated. Only gear references can
+          // change, including a disc that has since moved to another slot.
+          const builds = list.builds.map((build) => ({
+            ...build,
+            ...this.resolveGear(build, retainedId),
+          }))
+          this.setValidated(key, { ...list, builds }, 'update')
         }
       }
     }

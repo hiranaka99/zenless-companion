@@ -113,7 +113,7 @@ it('distinguishes new and owned agents at 320px and opens the existing record', 
   expect(owned.textContent).toContain('Owned')
   expect(owned.textContent).toContain('M2')
   fireEvent.click(owned)
-  agentPage('Soldier 0 - Anby')
+  await agentPage('Soldier 0 - Anby')
   await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
   const reloaded = new ZzzDatabase(1, storage)
   expect(reloaded.chars.keys).toEqual(['Soldier0Anby'])

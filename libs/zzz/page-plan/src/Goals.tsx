@@ -1,5 +1,5 @@
 import { range } from '@zenless-companion/common/util'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allSkillKeys,
   allWengineKeys,
@@ -219,7 +219,7 @@ function WengineGoal({
   const item = (key: WengineKey) => ({
     key,
     name: tName(key),
-    image: wengineAsset(key, 'icon'),
+    image: wengineThumbnail(key),
   })
   const none = { key: noWengine, name: t('goals.noWengine') } as const
   return (

@@ -118,8 +118,8 @@ it('leaves squad members’ gear out of the counts and outdates the results when
     wengines.getByRole('button', { name: /^Stun,/ }).textContent,
     wengines
       .getByText('Demara Battery Mark II')
-      .closest('.MuiCardHeader-root')
-      ?.querySelector('.MuiCardHeader-action')?.textContent,
+      .closest('header')
+      ?.querySelector('[data-slot="gear-action"]')?.textContent,
   ]
   expect(counts()).toEqual(['Stun2', '2'])
   await setTeammate('Billy')

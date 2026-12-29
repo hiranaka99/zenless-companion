@@ -36,6 +36,7 @@ export function Layer({
       <div className="absolute inset-x-4 inset-y-0 lg:right-8 lg:left-[42%]">
         <AgentFigure
           src={characterPortraits[agent]}
+          fetchPriority="high"
           name={t(agent)}
           attribute={attribute}
           // Makes room for the caption on the right. The name stays in place.

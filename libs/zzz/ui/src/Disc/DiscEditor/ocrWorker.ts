@@ -1,16 +1,15 @@
-/// <reference types="vite/client" />
 import {
   WorkerLoadError,
   workerErrorReason,
 } from '@zenless-companion/common/util'
 import type { Block } from 'tesseract.js'
-import workerPath from 'tesseract.js/dist/worker.min.js?url'
 
 // Tesseract.js 7's createWorker resolves only after the model is loaded.
 // Own the native worker from the first request so even a stalled download
 // can be cancelled. Keep its serial job protocol isolated in this adapter.
 export function createOcrWorker(signal: AbortSignal) {
-  const worker = new Worker(workerPath)
+  const corePath = new URL('./ocr', document.baseURI).href
+  const worker = new Worker(`${corePath}/worker.min.js`)
   let jobId = 0
   let loaded = false
   let dead = false
@@ -31,7 +30,11 @@ export function createOcrWorker(signal: AbortSignal) {
   signal.addEventListener('abort', terminate, { once: true })
   worker.onerror = (event) => fail(workerErrorReason(event, loaded))
   worker.onmessageerror = () => fail(new Error('Could not decode OCR message'))
-  function request<T>(action: string, payload: object) {
+  function request<T>(
+    action: string,
+    payload: object,
+    transfer: Transferable[] = []
+  ) {
     return new Promise<T>((resolve, reject) => {
       if (signal.aborted) {
         reject(signal.reason)
@@ -44,7 +47,7 @@ export function createOcrWorker(signal: AbortSignal) {
       rejectJob = reject
       worker.onmessage = ({ data }) => {
         loaded = true
-        if (data.jobId !== jobId) return
+        if (data.jobId !== jobId || data.status === 'progress') return
         rejectJob = undefined
         if (data.status === 'resolve') resolve(data.data)
         if (data.status === 'reject') {
@@ -57,14 +60,13 @@ export function createOcrWorker(signal: AbortSignal) {
         }
       }
       try {
-        worker.postMessage({ jobId: ++jobId, action, payload })
+        worker.postMessage({ jobId: ++jobId, action, payload }, transfer)
       } catch (error) {
         fail(error)
       }
     })
   }
   async function initialize() {
-    const corePath = new URL('./ocr', document.baseURI).href
     await request('load', { options: { lstmOnly: true, corePath } })
     await request('loadLanguage', {
       langs: 'eng',
@@ -86,6 +88,15 @@ export function createOcrWorker(signal: AbortSignal) {
         load_bigram_dawg: '0',
       },
     })
+    // The initialize config serializer strips punctuation from values.
+    await request('setParameters', {
+      params: {
+        tessedit_pageseg_mode: '6', // single uniform block
+        user_defined_dpi: '96',
+        tessedit_char_whitelist:
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 []%,./&'+-#",
+      },
+    })
   }
   return {
     get dead() {
@@ -95,12 +106,16 @@ export function createOcrWorker(signal: AbortSignal) {
       fail(error)
       throw error
     }),
-    recognize(png: ArrayBuffer) {
-      return request<{ blocks: Block[] | null }>('recognize', {
-        image: new Uint8Array(png),
-        options: {},
-        output: { text: false, blocks: true },
-      })
+    recognize(bmp: ArrayBuffer) {
+      return request<{ blocks: Block[] | null }>(
+        'recognize',
+        {
+          image: new Uint8Array(bmp),
+          options: {},
+          output: { text: false, blocks: true },
+        },
+        [bmp]
+      )
     },
   }
 }

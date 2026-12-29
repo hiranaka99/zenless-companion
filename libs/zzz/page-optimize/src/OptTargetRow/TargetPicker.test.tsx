@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
@@ -21,7 +20,6 @@ import {
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
-import { theme } from '@zenless-companion/zzz/theme'
 import { Suspense } from 'react'
 import { beforeAll, expect, it } from 'vitest'
 import { testDatabaseContext } from '../../../../../tools/testing/testDatabaseContext'
@@ -80,19 +78,15 @@ function Team() {
 function open(database: ZzzDatabase, key: CharacterKey) {
   const character = database.chars.get(key)!
   return render(
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <CharacterContext.Provider value={character}>
-          <TagContext.Provider
-            value={{ src: key, dst: key, preset: 'preset0' }}
-          >
-            <Suspense fallback={null}>
-              <Team />
-            </Suspense>
-          </TagContext.Provider>
-        </CharacterContext.Provider>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <CharacterContext.Provider value={character}>
+        <TagContext.Provider value={{ src: key, dst: key, preset: 'preset0' }}>
+          <Suspense fallback={null}>
+            <Team />
+          </Suspense>
+        </TagContext.Provider>
+      </CharacterContext.Provider>
+    </DatabaseContext.Provider>
   )
 }
 

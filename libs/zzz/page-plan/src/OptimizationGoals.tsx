@@ -24,6 +24,7 @@ import {
   GoalProgress,
   type GoalSetup,
 } from './GoalProgress'
+import { OwnedGear } from './OwnedGear'
 
 registerEnglish({ page_plan, page_optimize })
 
@@ -91,6 +92,7 @@ function GoalRow({
             minimum={goal.minimum}
             trackedGoal={goal}
           />
+          <OwnedGear goal={goal} account={account} />
         </GoalFight>
       </Suspense>
       {!account && (

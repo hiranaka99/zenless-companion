@@ -20,19 +20,20 @@ it('opens an Agent as a page that back and forward go through', async () => {
   const { router } = renderPage(database())
   fireEvent.click(agentLink('Billy'))
   expect(router.state.location.pathname).toBe('/characters/Billy')
-  expect(document.activeElement).toBe(agentPage('Billy'))
+  const heading = await agentPage('Billy')
+  expect(document.activeElement).toBe(heading)
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.queryByRole('textbox')).toBeNull()
   await act(async () => router.navigate(-1))
   expect(document.activeElement).toBe(agentLink('Billy'))
   await act(async () => router.navigate(1))
-  expect(agentPage('Billy')).toBeTruthy()
+  expect(await agentPage('Billy')).toBeTruthy()
 })
 
 it('goes to the previous and next Agent in the order of the roster', async () => {
   const { router } = renderPage(database(), { route: '/characters/Anby' })
   const others = within(
-    screen.getByRole('navigation', { name: 'Other Agents' })
+    await screen.findByRole('navigation', { name: 'Other Agents' })
   )
   expect(
     others.getByRole('link', { name: 'Previous Agent: Nicole' })
@@ -42,13 +43,13 @@ it('goes to the previous and next Agent in the order of the roster', async () =>
   await act(async () => {
     fireEvent.click(next)
   })
-  expect(agentPage('Billy')).toBeTruthy()
+  expect(await agentPage('Billy')).toBeTruthy()
   expect(document.activeElement).toBe(
     others.getByRole('link', { name: 'Next Agent: Nicole' })
   )
   expect(router.state.location.pathname).toBe('/characters/Billy')
   await act(async () => router.navigate(-1))
-  expect(agentPage('Anby')).toBeTruthy()
+  expect(await agentPage('Anby')).toBeTruthy()
 })
 
 it('only goes through the Agents that the search shows', async () => {
@@ -57,6 +58,7 @@ it('only goes through the Agents that the search shows', async () => {
   renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'billy' } })
   fireEvent.click(agentLink('Billy'))
+  await agentPage('Billy')
   for (const direction of ['Previous', 'Next'])
     expect(
       screen.getByRole('link', {
@@ -67,10 +69,11 @@ it('only goes through the Agents that the search shows', async () => {
   expect(screen.getByRole('textbox')).toHaveProperty('value', 'billy')
 })
 
-it('offers no other Agents if there is only one', () => {
+it('offers no other Agents if there is only one', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.chars.getOrCreate('Anby')
   renderPage(db, { route: '/characters/Anby' })
+  await agentPage('Anby')
   expect(screen.queryByRole('navigation')).toBeNull()
   expect(
     screen
@@ -92,6 +95,7 @@ it('returns to the place in the roster that it was left at', async () => {
   })
   window.scrollY = 700
   fireEvent.click(agentLink('Billy'))
+  await agentPage('Billy')
   expect(window.scrollY).toBe(0)
   await backToRoster()
   expect(window.scrollY).toBe(700)
@@ -100,13 +104,14 @@ it('returns to the place in the roster that it was left at', async () => {
 it('drops a typed level instead of giving it to the next Agent', async () => {
   const db = database()
   const { router } = renderPage(db, { route: '/characters/Anby' })
+  await agentPage('Anby')
   await act(async () => router.navigate('/characters/Billy'))
   const level = () => screen.getByRole('spinbutton', { name: 'Level' })
   const before = db.chars.get('Anby')!.level
   act(() => level().focus())
   fireEvent.change(level(), { target: { value: '42' } })
   await act(async () => router.navigate(-1))
-  expect(agentPage('Anby')).toBeTruthy()
+  expect(await agentPage('Anby')).toBeTruthy()
   expect(level()).toHaveProperty('value', String(before))
   fireEvent.blur(level())
   expect(db.chars.get('Anby')?.level).toBe(before)

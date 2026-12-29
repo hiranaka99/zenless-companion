@@ -73,26 +73,30 @@ export default defineConfig(({ mode }) => ({
     tailwindcss(),
     gameImages(),
     {
-      name: 'preload-text-font',
+      name: 'preload-fonts',
       apply: 'build',
       transformIndexHtml(_, { bundle }) {
-        const font = Object.keys(bundle ?? {}).find((file) =>
-          /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file)
+        const files = Object.keys(bundle ?? {})
+        return ['libre-franklin-latin-wght', 'league-gothic-latin-400'].map(
+          (name) => {
+            const font = files.find(
+              (file) =>
+                file.includes(`/${name}-normal-`) && file.endsWith('.woff2')
+            )
+            if (!font) throw new Error(`Missing ${name} font`)
+            return {
+              tag: 'link',
+              attrs: {
+                rel: 'preload',
+                as: 'font',
+                type: 'font/woff2',
+                crossorigin: true,
+                href: `./${font}`,
+              },
+              injectTo: 'head-prepend' as const,
+            }
+          }
         )
-        if (!font) throw new Error('Missing Latin Libre Franklin variable font')
-        return [
-          {
-            tag: 'link',
-            attrs: {
-              rel: 'preload',
-              as: 'font',
-              type: 'font/woff2',
-              crossorigin: true,
-              href: `./${font}`,
-            },
-            injectTo: 'head-prepend',
-          },
-        ]
       },
     },
     viteStaticCopy({
@@ -120,6 +124,7 @@ export default defineConfig(({ mode }) => ({
           ),
           dest: 'assets',
           rename: { stripBase: 4 },
+          transform: (content) => JSON.stringify(JSON.parse(content)),
         },
       ],
       // Force page to reload if we change any of the above files
@@ -167,12 +172,6 @@ export default defineConfig(({ mode }) => ({
             {
               name: 'vendor-i18n',
               test: /node_modules[\\/](react-i18next|i18next[^\\/]*)[\\/]/,
-            },
-            {
-              name: 'vendor-mui',
-              test: /node_modules[\\/](@mui|@emotion)[\\/]/,
-              // Keep widgets used only by lazy pages out of startup.
-              tags: ['$initial'],
             },
             {
               // Without its own file, a package the shell uses lands in the

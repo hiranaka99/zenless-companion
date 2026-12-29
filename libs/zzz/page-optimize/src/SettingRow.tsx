@@ -166,21 +166,14 @@ function InlineRow({
   )
 }
 
-/** Popups of MUI, the debug view and messages lie outside the panel, but belong to it. */
+/** The debug view and messages lie outside the panel, but belong to it. */
 const belongsToPanel = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest(
-    '[data-slot="modal"], .MuiModal-root, .MuiPopper-root, .MuiSnackbar-root, [role="alert"], [role="status"]'
-  )
-const popupOpen = () =>
-  !!document.querySelector(
-    '.MuiModal-root:not([aria-hidden="true"]), .MuiAutocomplete-popper'
+    '[data-slot="modal"], [data-slot="snackbar"], [role="alert"], [role="status"]'
   )
 
-/**
- * It doesn't block the page, so the settings beside it stay in use and the
- * menus of MUI work in it.
- */
+/** The settings beside the editor stay in use. */
 function SheetRow({
   label,
   text,
@@ -242,8 +235,7 @@ function SheetRow({
           content.current?.focus({ preventScroll: true })
         }}
         onEscapeKeyDown={(event) => {
-          if (popupOpen() || belongsToPanel(event.target))
-            event.preventDefault()
+          if (belongsToPanel(event.target)) event.preventDefault()
           else escaped.current = true
         }}
         onInteractOutside={(event) => {

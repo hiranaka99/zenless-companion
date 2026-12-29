@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   cleanup,
@@ -26,7 +25,6 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
-import { theme } from '@zenless-companion/zzz/theme'
 import { agentInAddress } from '@zenless-companion/zzz/util'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -748,15 +746,13 @@ it('keeps a running search and Undo when another tab opens a teammate in Optimiz
   const otherContainer = document.createElement('div')
   document.body.appendChild(otherContainer)
   const otherTab = render(
-    <ThemeProvider theme={theme}>
-      <DatabaseProvider>
-        <MemoryRouter initialEntries={['/optimize/Billy']}>
-          <Routes>
-            <Route path="/optimize/*" element={<PageOptimize />} />
-          </Routes>
-        </MemoryRouter>
-      </DatabaseProvider>
-    </ThemeProvider>,
+    <DatabaseProvider>
+      <MemoryRouter initialEntries={['/optimize/Billy']}>
+        <Routes>
+          <Route path="/optimize/*" element={<PageOptimize />} />
+        </Routes>
+      </MemoryRouter>
+    </DatabaseProvider>,
     { container: otherContainer }
   )
   await within(otherContainer).findByRole('heading', { name: 'Billy' })

@@ -6,8 +6,11 @@ import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/charact
 // The editor imports its body on demand. Load it before the tests start.
 import '@zenless-companion/zzz/ui/disc-editor-body'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { NoticeSnackbar } from '@zenless-companion/zzz/ui/components'
+import { CompactDiscCard } from '@zenless-companion/zzz/ui/disc'
 import { DiscSwapModal } from '@zenless-companion/zzz/ui/disc-swap'
 import {
+  CompactWengineCard,
   WengineEditor,
   WengineSelectionModal,
 } from '@zenless-companion/zzz/ui/wengine'
@@ -18,6 +21,58 @@ import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locale
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
 import { addEditorDisc, page } from './equipmentModalTestUtils'
 import { addDisc } from './gearTestUtils'
+
+it('offers Equip only for an editable empty compact gear slot', () => {
+  const equip = vi.fn()
+  render(
+    page(
+      new ZzzDatabase(1, createTestDBStorage()),
+      <>
+        <CompactDiscCard slotKey="1" onClick={equip} />
+        <CompactWengineCard wengine={undefined} />
+      </>
+    )
+  )
+  expect(screen.getByText('No W-Engine equipped').closest('button')).toBeNull()
+  const slot = screen.getByRole('button', { name: 'Drive Disc slot 1 Equip' })
+  expect(slot.getAttribute('aria-haspopup')).toBe('dialog')
+  fireEvent.click(slot)
+  expect(equip).toHaveBeenCalledOnce()
+})
+
+it('pauses the undo timer on focus and resumes it after leaving the notice', () => {
+  vi.useFakeTimers()
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
+  const close = vi.fn()
+  render(
+    page(
+      new ZzzDatabase(1, createTestDBStorage()),
+      <NoticeSnackbar
+        autoHideDuration={4000}
+        onClose={close}
+        action={<button type="button">Undo</button>}
+      >
+        Gear moved
+      </NoticeSnackbar>
+    )
+  )
+  const undo = within(screen.getByRole('alert')).getByRole('button', {
+    name: 'Undo',
+  })
+  fireEvent.click(document.body)
+  act(() => undo.focus())
+  act(() => {
+    vi.advanceTimersByTime(4000)
+  })
+  expect(close).not.toHaveBeenCalled()
+  act(() => undo.blur())
+  act(() => {
+    vi.advanceTimersByTime(2000)
+  })
+  expect(close.mock.calls).toEqual([['timeout']])
+})
 
 it('skips inventory reads and agent filtering while equipment modals are closed', () => {
   const db = new ZzzDatabase(1, createTestDBStorage())

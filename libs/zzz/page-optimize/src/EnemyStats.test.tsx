@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
@@ -28,7 +27,6 @@ import {
   useSetConditionals,
 } from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
-import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { Suspense } from 'react'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -85,13 +83,11 @@ async function renderSection(
     database.teams.setEnemy('Anby', { ...enemy, enemyStats })
   }
   render(
-    <ThemeProvider theme={theme}>
-      <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <Suspense fallback={null}>
-          <Wrapper>{ui}</Wrapper>
-        </Suspense>
-      </DatabaseContext.Provider>
-    </ThemeProvider>
+    <DatabaseContext.Provider value={testDatabaseContext(database)}>
+      <Suspense fallback={null}>
+        <Wrapper>{ui}</Wrapper>
+      </Suspense>
+    </DatabaseContext.Provider>
   )
   await screen.findByRole('button', { name: readyButton })
   return { database }

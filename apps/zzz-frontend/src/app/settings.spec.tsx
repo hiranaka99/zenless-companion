@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -18,7 +17,6 @@ import {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 import { StorageUsage } from '@zenless-companion/zzz/page-settings'
-import { theme } from '@zenless-companion/zzz/theme'
 import { I18nextProvider } from 'react-i18next'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import {
@@ -44,9 +42,7 @@ afterEach(() => {
 function renderStorageUsage() {
   render(
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <StorageUsage />
-      </ThemeProvider>
+      <StorageUsage />
     </I18nextProvider>
   )
 }
@@ -1169,14 +1165,12 @@ describe('in a tab that is older than the saved data', () => {
     const Outdated = () => tab.useOutdated() && 'This tab is outdated'
     render(
       <I18nextProvider i18n={i18n}>
-        <ThemeProvider theme={theme}>
-          <tab.DatabaseProvider>
-            <tab.LiveImportProvider>
-              <DatabaseSettings />
-              <Outdated />
-            </tab.LiveImportProvider>
-          </tab.DatabaseProvider>
-        </ThemeProvider>
+        <tab.DatabaseProvider>
+          <tab.LiveImportProvider>
+            <DatabaseSettings />
+            <Outdated />
+          </tab.LiveImportProvider>
+        </tab.DatabaseProvider>
       </I18nextProvider>
     )
     return () => {

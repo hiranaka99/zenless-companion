@@ -1,5 +1,7 @@
 import { objMap } from '@zenless-companion/common/util'
 import {
+  allCharacterKeys,
+  allWengineKeys,
   type CharacterKey,
   maxLevel,
   type WengineKey,
@@ -90,21 +92,51 @@ export function getUpgradeCosts(): UpgradeCosts {
   }
 }
 
+function intern<T>(values: T[]) {
+  const indices = new Map<string, number>()
+  return (value: T) => {
+    const key = JSON.stringify(value)
+    const existing = indices.get(key)
+    if (existing !== undefined) return existing
+    const index = values.push(value) - 1
+    indices.set(key, index)
+    return index
+  }
+}
+
+/**
+ * Many upgrades have the same steps and quantities but different materials.
+ * A pattern stores [material position, quantity] pairs for each step. A table
+ * selects a pattern and supplies its material IDs. The last two arrays index
+ * the tables in the same canonical order as the other generated metadata.
+ */
 export function serializeUpgradeCosts({
   agentExp,
   wengineExp,
   agents,
   wengines,
 }: UpgradeCosts) {
-  const lines = (rows: Record<string, unknown>) =>
-    `{\n${Object.entries(rows)
-      .map(([key, row]) => `${JSON.stringify(key)}: ${JSON.stringify(row)}`)
-      .join(',\n')}\n}`
-  return `{
-"agentExp": ${JSON.stringify(agentExp)},
-"wengineExp": ${lines(wengineExp)},
-"agents": ${lines(agents)},
-"wengines": ${lines(wengines)}
-}
-`
+  const patterns: number[][][][] = []
+  const tables: number[][] = []
+  const patternIndex = intern(patterns)
+  const tableIndex = intern(tables)
+  function table(rows: Materials[]) {
+    const ids = [...new Set(rows.flatMap((row) => Object.keys(row)))]
+    const pattern = rows.map((row) =>
+      Object.entries(row).map(([id, quantity]) => [ids.indexOf(id), quantity])
+    )
+    return tableIndex([patternIndex(pattern), ...ids.map(Number)])
+  }
+  const packed = {
+    agentExp,
+    wengineExp,
+    patterns,
+    tables,
+    agents: allCharacterKeys.map((key) => {
+      const { promotion, skill, core } = agents[key]
+      return [table(promotion), table(skill), table(core)]
+    }),
+    wengines: allWengineKeys.map((key) => table(wengines[key])),
+  }
+  return `${JSON.stringify(packed)}\n`
 }

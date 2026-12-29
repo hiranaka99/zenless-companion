@@ -23,7 +23,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
 import { agentsMatching, overlapsOf, type RoomPlace } from './endgame'
-import { SquadEditor } from './SquadEditor'
+import { SquadEditor } from './LazySquadEditor'
 import { useNames } from './useNames'
 
 const attributeOf = (key: Parameters<typeof getCharacterMeta>[0]) =>

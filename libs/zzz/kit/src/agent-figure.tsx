@@ -24,11 +24,13 @@ export function attributeLight(attribute: AttributeColor): CSSProperties {
  */
 export function AgentFigure({
   src,
+  fetchPriority,
   name,
   attribute,
   className,
 }: {
   src: string
+  fetchPriority?: 'high' | 'low' | 'auto'
   name: string
   attribute: AttributeColor
   className?: string
@@ -51,6 +53,7 @@ export function AgentFigure({
       </div>
       <img
         src={src}
+        fetchPriority={fetchPriority}
         alt=""
         decoding="async"
         className="absolute inset-0 h-full w-full object-contain object-bottom brightness-90 saturate-[.92]"

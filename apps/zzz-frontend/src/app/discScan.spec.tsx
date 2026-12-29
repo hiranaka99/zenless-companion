@@ -3,7 +3,6 @@ import type { DiscSubStatKey } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import type { IDisc } from '@zenless-companion/zzz/schema'
-import { theme } from '@zenless-companion/zzz/theme'
 import {
   DiscEditor,
   DiscEditorSnackbarProvider,
@@ -11,7 +10,6 @@ import {
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 // The editor imports its body on demand. Load it before the tests start.
 import '@zenless-companion/zzz/ui/disc-editor-body'
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   cleanup,
@@ -194,19 +192,17 @@ async function openEditor(saved?: IDisc) {
   const edited = database.discs.get('saved') ?? {}
   render(
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <DiscEditorSnackbarProvider>
-            <DiscEditor
-              allowEmpty
-              disc={edited}
-              show
-              onShowForUpload={() => {}}
-              onClose={() => {}}
-            />
-          </DiscEditorSnackbarProvider>
-        </DatabaseContext.Provider>
-      </ThemeProvider>
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
+        <DiscEditorSnackbarProvider>
+          <DiscEditor
+            allowEmpty
+            disc={edited}
+            show
+            onShowForUpload={() => {}}
+            onClose={() => {}}
+          />
+        </DiscEditorSnackbarProvider>
+      </DatabaseContext.Provider>
     </I18nextProvider>
   )
   // Inside `act`, React shows the loaded editor without its 300 ms pause.

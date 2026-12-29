@@ -1,8 +1,10 @@
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { type EndgameMode, endgameModes } from '@zenless-companion/zzz/db'
 import {
   type EndgameStage,
   type Period,
   useCurrentPeriods,
+  useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import {
   getDateTimeFormat,
@@ -14,13 +16,18 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@zenless-companion/zzz/kit/collapsible'
-import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { PageHeading, SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { ChevronDownIcon } from 'lucide-react'
+import { CalendarDaysIcon, ChevronDownIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { daysUntil, type RoomPlace, roomsOf, sortStages } from './endgame'
+import { daysUntil, type FightPlan, roomsOf, sortStages } from './endgame'
 import { FightRow } from './FightRow'
+import {
+  explorer,
+  type Recommendations,
+  recommendations,
+} from './recommendations'
 
 /** The current Deadly Assault and Shiyu Defense, with a squad for each fight. */
 export function Endgame() {
@@ -31,17 +38,18 @@ export function Endgame() {
   usePeriodEnd(Object.values(periods), retry)
   return (
     <div className="divide-y">
+      <PageHeading className="pb-3">{t('endgame.title')}</PageHeading>
       {endgameModes.map((mode) => {
         const period = periods[mode]
         const name = t(`endgame.modes.${mode}`)
         return (
-          <section key={mode} aria-label={name} className="py-8">
+          <section key={mode} aria-label={name} className="py-5 md:py-6">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <SectionHeading className="text-4xl">{name}</SectionHeading>
               {period && <PeriodEnd end={period.end} />}
             </div>
             {period ? (
-              <PeriodStages mode={mode} period={period} />
+              <PeriodStages key={period.id} mode={mode} period={period} />
             ) : period === null ? (
               <div role="alert" className="mt-3 max-w-2xl">
                 <p className="mb-4">{t('endgame.missing', { mode: name })}</p>
@@ -67,6 +75,17 @@ export function Endgame() {
           </section>
         )
       })}
+      <p className="pt-4 text-sm text-muted-foreground">
+        {t('endgame.teamsBy')}{' '}
+        <a
+          className="text-primary underline underline-offset-2"
+          href={explorer}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Labz55 Performance Explorer
+        </a>
+      </p>
     </div>
   )
 }
@@ -96,7 +115,8 @@ function PeriodEnd({ end }: { end: Date }) {
     numeric: 'auto',
   })
   return (
-    <p className="text-muted-foreground">
+    <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <CalendarDaysIcon aria-hidden className="size-4" />
       {t('endgame.ends', {
         date: date.format(end),
         relative: relative.format(daysUntil(end), 'day'),
@@ -107,8 +127,29 @@ function PeriodEnd({ end }: { end: Date }) {
 
 function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
   const { t } = useTranslation('page_squads')
+  const { namedSquads } = useDatabaseContext().database
+  useDataManagerValues(namedSquads)
+  const [attempt, retry] = useState(0)
+  const [result, setResult] = useState<Recommendations | null>()
+  useEffect(() => {
+    let ignore = false
+    setResult(undefined)
+    recommendations(mode, period).then(
+      (data) => {
+        if (!ignore) setResult(data)
+      },
+      () => {
+        if (!ignore) setResult(null)
+      }
+    )
+    return () => {
+      ignore = true
+    }
+  }, [mode, period, attempt])
+
   const stages = useMemo(() => sortStages(period.stages), [period.stages])
-  const places = useMemo(() => roomsOf(period.stages), [period.stages])
+  const places = useMemo(() => roomsOf(stages), [stages])
+  const assignments = namedSquads.inPeriod(mode, period.id)
   // Closed at first. Eight more fights would hide the ones that give a score.
   const earlier = stages.filter(({ kind }) => kind === 'frontier')
   const main = stages.filter(({ kind }) => kind !== 'frontier')
@@ -116,14 +157,31 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
     stages.map((stage) => (
       <Stage
         key={stage.id}
+        result={result}
         stage={stage}
         places={places}
+        assignments={assignments}
         mode={mode}
         period={period.id}
       />
     ))
   return (
     <>
+      {result === undefined ? (
+        <p role="status" className="mt-2 text-sm text-muted-foreground">
+          {t('endgame.loadingTeams')}
+        </p>
+      ) : result === null ? (
+        <div
+          role="status"
+          className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+        >
+          {t('endgame.teamsFailed')}
+          <Button variant="outline" onClick={() => retry(attempt + 1)}>
+            {t('endgame.retryTeams')}
+          </Button>
+        </div>
+      ) : null}
       {list(main)}
       {main.length && earlier.length ? (
         <Collapsible className="mt-6 border-t pt-2">
@@ -144,19 +202,16 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
 }
 
 function Stage({
+  result,
   stage,
-  places,
-  mode,
-  period,
-}: {
+  ...plan
+}: FightPlan & {
+  result?: Recommendations | null
   stage: EndgameStage
-  places: RoomPlace[]
-  mode: EndgameMode
-  period: string
 }) {
   const { t } = useTranslation('page_squads')
   return (
-    <section className="mt-6">
+    <section className="mt-5">
       <h3 className="pb-2 font-semibold text-heading text-lg">
         {stage.number
           ? t('endgame.stages.frontier', {
@@ -166,16 +221,11 @@ function Stage({
           : t(`endgame.stages.${stage.kind}`)}
       </h3>
       <ul>
-        {places
+        {plan.places
           .filter((place) => place.stage === stage)
           .map((place) => (
             <li key={place.fight.id} className="border-t">
-              <FightRow
-                mode={mode}
-                place={place}
-                places={places}
-                period={period}
-              />
+              <FightRow result={result} place={place} {...plan} />
             </li>
           ))}
       </ul>

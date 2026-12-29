@@ -46,7 +46,8 @@ const recentKey = 'zzzRecentEnemies'
 const store = (picks: unknown) =>
   localStorage.setItem(recentKey, JSON.stringify(picks))
 
-const nameOf = (option: HTMLElement) => option.firstElementChild!.textContent
+const nameOf = (option: HTMLElement) =>
+  option.querySelector('strong')!.textContent
 const recentOptions = () => {
   const group = screen.queryByRole('group', { name: 'Recent picks' })
   return group ? within(group).getAllByRole('option') : []
@@ -87,6 +88,9 @@ it('offers the picked enemy first for another Agent, also after a reload', async
   await renderOptimize(database, false)
   const input = await openPicker()
   expect(enemyOptions()[0]).toBe(recentOptions()[0])
+  expect(within(recentOptions()[0]).getByAltText('').getAttribute('src')).toBe(
+    'https://static.nanoka.cc/assets/zzz/Monster_Awakener.webp'
+  )
   expect(enemyOptions()[0].textContent).toContain(thrall)
   expect(enemyOptions()[0].textContent).toContain('Stun DMG Multiplier 200%')
   fireEvent.keyDown(input, { key: 'Enter' })

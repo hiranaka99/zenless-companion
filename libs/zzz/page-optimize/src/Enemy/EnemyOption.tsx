@@ -3,19 +3,24 @@ import {
   allAttributeKeys,
   elementalData,
 } from '@zenless-companion/zzz/consts'
-import { presetRes, resKeys } from '@zenless-companion/zzz/db-ui'
+import {
+  EnemyPortrait,
+  monsterPortrait,
+  presetRes,
+  resKeys,
+} from '@zenless-companion/zzz/db-ui'
 import type {
   EnemyChoice,
   EnemyResKey,
   EnemyValues,
 } from '@zenless-companion/zzz/stats/enemies'
-import { Fragment, memo } from 'react'
+import { Fragment, memo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchableOption } from '../SearchableList'
 import { attributeText } from '../StatDropdowns'
 
 /** Where an enemy appears, to tell the choices of a section apart. */
-type FightLabel = { level: number; names: string[] }
+type FightLabel = { level: number; names: string[]; portrait?: string }
 
 /** One choice of the picker. A section can add the fight and its level. */
 export type EnemyOption = {
@@ -112,22 +117,35 @@ function EnemyValuesText({ values }: { values: EnemyValues }) {
   )
 }
 
-function EnemyHeading({
+function EnemyDetails({
   name,
   fight,
   level = fight?.level,
-}: Partial<Pick<EnemyOption, 'level' | 'fight'>> & { name: string }) {
+  image,
+  children,
+}: Pick<EnemyOption, 'level' | 'fight'> & {
+  name: string
+  image?: string
+  children: ReactNode
+}) {
   const { t } = useTranslation('page_optimize')
   return (
-    <>
-      <div className="font-semibold text-base">
-        {name}
-        {level !== undefined && ` · ${t('enemyPicker.level', { level })}`}
+    <div className="flex items-start gap-2 sm:gap-3">
+      <EnemyPortrait
+        src={fight?.portrait ?? monsterPortrait(image)}
+        className="mt-1 h-11 w-9 sm:h-14 sm:w-12"
+      />
+      <div className="min-w-0 text-pretty">
+        <strong className="block text-balance font-semibold text-base">
+          {name}
+          {level !== undefined && ` · ${t('enemyPicker.level', { level })}`}
+        </strong>
+        {!!fight?.names.length && (
+          <div className="text-muted-foreground">{fight.names.join(', ')}</div>
+        )}
+        {children}
       </div>
-      {!!fight?.names.length && (
-        <div className="text-muted-foreground">{fight.names.join(', ')}</div>
-      )}
-    </>
+    </div>
   )
 }
 
@@ -136,8 +154,9 @@ export function UnknownEnemyRow({ name, fight }: UnknownEnemy) {
   const { t } = useTranslation('page_optimize')
   return (
     <SearchableOption disabled>
-      <EnemyHeading name={name} fight={fight} />
-      <div>{t('enemyPicker.unknown')}</div>
+      <EnemyDetails name={name} fight={fight}>
+        <div>{t('enemyPicker.unknown')}</div>
+      </EnemyDetails>
     </SearchableOption>
   )
 }
@@ -164,8 +183,14 @@ export const EnemyOptionRow = memo(function EnemyOptionRow({
       active={active}
       onChoose={() => onPick(option)}
     >
-      <EnemyHeading name={enemy.name} level={level} fight={fight} />
-      <EnemyValuesText values={enemy.values} />
+      <EnemyDetails
+        name={enemy.name}
+        image={enemy.image}
+        level={level}
+        fight={fight}
+      >
+        <EnemyValuesText values={enemy.values} />
+      </EnemyDetails>
     </SearchableOption>
   )
 })

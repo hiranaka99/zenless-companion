@@ -11,6 +11,7 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
+  useDiscs,
 } from '@zenless-companion/zzz/db-ui'
 import {
   BuildCalcProvider,
@@ -47,11 +48,10 @@ import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
 import { BuildDetails } from './BuildDetails'
 import {
+  BuildSets,
   ChangedVsPinned,
   GearArt,
-  GearCircles,
   GearNames,
-  MainStats,
   useBuildPieces,
 } from './BuildGear'
 import {
@@ -64,11 +64,16 @@ import {
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, useChangeTexts } from './EquipBuild'
 import type { PreviousSearch } from './EquipReview'
+import { shortStat } from './format'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { IconButton } from './IconButton'
 import { type Pin, PinButton } from './PinButton'
 import { SaveBuild } from './SaveBuild'
-import { SecondStatValue, secondStatText } from './SecondStat'
+import {
+  SecondStatValue,
+  secondStatText,
+  useSecondStatLabel,
+} from './SecondStat'
 import { savedTime, targetBuildName } from './savedBuildName'
 import { openSetting } from './settings'
 import { TakenGear } from './TakenGear'
@@ -105,6 +110,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     targetAgent,
     secondStat,
   } = generatedBuildList
+  const secondLabel = useSecondStatLabel()
   const currentHits = useCurrentHits(generatedBuildList, current)
   const metric = t([
     targetMetricKey({ several: !!hits, ref: target }),
@@ -131,10 +137,27 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     const matches = rounded.flatMap((other, j) =>
       score === other && seconds[i] === seconds[j] ? [j] : []
     )
-    return matches.length > 1
-      ? { first: matches[0], count: matches.length }
-      : undefined
+    if (matches.length < 2) return
+    // Name the other builds on the first row, then refer back to that row.
+    const others = i === matches[0] ? matches.slice(1) : [matches[0]]
+    const exact = others.every(
+      (j) =>
+        builds[i].value === builds[j].value &&
+        (!secondStat || builds[i].secondValue === builds[j].secondValue)
+    )
+    return t(exact ? 'tiedBuilds' : 'roundedTie', {
+      count: others.length,
+      numbers: others.map((j) => String(j + 1)),
+    })
   })
+  const baseline = pinned?.name ?? t('buildNumberInText', { number: 1 })
+  // Saved builds are scored for today's target, separately below each row.
+  const comparisonValue = pinned ? pinned.value : (baseValue ?? builds[0].value)
+  const gainLabel = comparisonValue
+    ? !pinned && baseValue !== undefined
+      ? t('results.vsEquipped')
+      : t('vsBuild', { name: baseline })
+    : undefined
   // The stats of this Agent say little about a hit of another one.
   const dims = builds.map((build) =>
     targetAgent ? undefined : scoredDim(generatedBuildList, build)
@@ -143,29 +166,23 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   const columns = dims.every((dim) => dim === dims[0])
     ? keyStatsOf(dims[0])
     : []
-  // A rank belongs to its Search. Invalidating a missing item must keep an
-  // open review mounted so confirmation can report the conflict.
-  const [best, ...next] = builds.map((build, i): [string, ResultProps] => [
-    `${buildDate}-${i}`,
-    {
+  const rows = builds.map(
+    (build, index): ResultProps => ({
       build,
-      index: i,
-      dim: dims[i],
+      index,
+      dim: dims[index],
       previous,
       list: generatedBuildList,
       baseValue,
       hits: currentHits?.hits ?? hits,
       baseHits: currentHits?.equipped,
       valueLabel,
-      sameScore: rounded.some(
-        (value, other) => other !== i && value === rounded[i]
-      ),
-      tie: ties[i],
+      tie: ties[index],
       best: builds[0],
       pinned,
       onPin,
-    },
-  ])
+    })
+  )
   return (
     <div className="@container/builds flex flex-col gap-4">
       {previous && (
@@ -175,25 +192,19 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         </p>
       )}
       {partial && <p>{t('partialSearch')}</p>}
-      <BestBuild key={best[0]} {...best[1]} />
-      {!!next.length && (
-        <NextBuilds
-          tiedWithBest={best[1].tie?.count === builds.length}
-          valueLabel={valueLabel}
-          gainLabel={
-            pinned || baseValue === undefined
-              ? t('vsBuild', {
-                  name: pinned?.name ?? t('buildNumberInText', { number: 1 }),
-                })
-              : t('results.gain')
-          }
-          stats={columns.map((stat) => statKeyTextMap[stat])}
-        >
-          {next.map(([key, props]) => (
-            <NextBuild key={key} {...props} columns={columns.length} />
-          ))}
-        </NextBuilds>
-      )}
+      <Results
+        key={buildDate}
+        rows={rows}
+        rounded={rounded}
+        baseline={baseline}
+        gainLabel={gainLabel}
+        stats={columns.map((stat) => statKeyTextMap[stat])}
+        secondLabel={
+          secondStat && seconds.some(Boolean)
+            ? secondLabel(secondStat)
+            : undefined
+        }
+      />
     </div>
   )
 })
@@ -270,10 +281,8 @@ type ResultProps = {
   /** Its metric, for the stats that matter to it. */
   dim: string | undefined
   valueLabel: string
-  /** Another build shows the same score. */
-  sameScore: boolean
   /** Another build shows the same score and second stat, if there is one. */
-  tie?: { first: number; count: number }
+  tie?: string
   /** The equipped build's value, while the results still apply to it. */
   baseValue?: number
   best: GeneratedBuild
@@ -326,12 +335,9 @@ function ResultActions({
   pinned,
   onPin,
   result: { title, name, plan },
-  main = false,
   children,
 }: ResultProps & {
   result: Result
-  /** Its equip button is the main one of the page. */
-  main?: boolean
   children?: ReactNode
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
@@ -370,7 +376,7 @@ function ResultActions({
         plan={plan}
         build={build}
         name={name}
-        main={main && !previous && !list.partial}
+        main={!previous && !list.partial}
         previous={previous}
         gainAgent={targetAgent}
         gain={
@@ -404,10 +410,8 @@ function VsPinned({
   build,
   pinned,
   previous,
-  labelClass,
 }: Pick<ResultProps, 'build' | 'previous'> & {
   pinned: PinnedBuild
-  labelClass?: string
 }) {
   const { t } = useTranslation('page_optimize')
   if (pinned.value === undefined)
@@ -424,7 +428,6 @@ function VsPinned({
       value={build.value}
       base={pinned.value}
       label={t('vsBuild', { name: pinned.name })}
-      labelClass={labelClass}
     />
   )
 }
@@ -434,102 +437,121 @@ function revealComparison(panel: HTMLDivElement | null) {
   if (panel) revealSearchFeedback(panel, false, 160)
 }
 
-const BestBuild = memo(function BestBuild(props: ResultProps) {
-  const { build, dim, valueLabel, tie, baseValue, previous, list } = props
+/** The selected build owns the actions, hit breakdown and stat comparison. */
+function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
+  const {
+    build,
+    dim,
+    valueLabel,
+    tie,
+    baseValue,
+    previous,
+    list,
+    pinned,
+    best,
+  } = props
   const { t } = useTranslation('page_optimize')
-  const result = useResult(props)
+  const worn = wornGear(useCharacterContext()!)
   const { title, name, pieces, plan, idleSet, other } = result
   const { change } = useChangeTexts(plan)
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
+  const multi = list.builds.length > 1
   return (
-    <div
-      data-slot="build"
-      className="rounded-xl bg-card px-4 py-5 @3xl/builds:px-6"
-    >
-      <fieldset aria-label={title} className="min-w-0 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-          <div className="min-w-0 space-y-2 @3xl/builds:flex-1">
-            <div className="flex min-w-0 flex-wrap items-end gap-x-7 gap-y-2">
-              <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 [overflow-wrap:anywhere]">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div data-slot="build-score" className="min-w-0 flex-1 basis-72">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
+            <h3 className="font-display text-3xl text-heading">{title}</h3>
+            <p>
+              {!multi && (
                 <span className="sr-only">
                   {title}: {valueLabel}{' '}
                 </span>
-                <strong className="font-display font-normal text-7xl text-heading leading-[0.9]">
-                  {groupedValue(build.value)}
-                </strong>
-                <span aria-hidden className="text-muted-foreground">
-                  {valueLabel}
-                </span>
-              </p>
-              <div className="min-w-0">
-                {other ? (
-                  <VsPinned build={build} pinned={other} previous={previous} />
-                ) : (
-                  !props.pinned &&
-                  baseValue !== undefined && (
-                    <GainOverGear value={build.value} base={baseValue} />
-                  )
-                )}
-                {change && <p>{change}</p>}
-              </div>
-            </div>
-            {(tie || idleSet) && (
-              <div className="flex flex-wrap items-center gap-x-4 text-sm">
-                {tie && <p>{t('tiedBuilds', { count: tie.count })}</p>}
-                {idleSet && (
-                  <Button
-                    variant="link"
-                    className="h-11 px-0! underline decoration-input hover:decoration-current md:h-9"
-                    onClick={() => openSetting('setConditionals')}
-                  >
-                    <TriangleAlertIcon aria-hidden />
-                    {t('idleSet')}
-                  </Button>
-                )}
-              </div>
+              )}
+              <span className="font-semibold text-lg">
+                {groupedValue(build.value)}
+              </span>{' '}
+              <span aria-hidden={!multi} className="text-muted-foreground">
+                {valueLabel}
+              </span>
+            </p>
+            {tie && (
+              <span className="text-muted-foreground text-sm">{tie}</span>
             )}
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 @3xl/builds:w-72 @3xl/builds:justify-end @5xl/builds:w-auto">
-            <ResultActions {...props} result={result} main>
-              <Button
-                variant="outline"
-                aria-label={t('results.compareBuild', { name })}
-                aria-expanded={expanded}
-                aria-controls={expanded ? detailsId : undefined}
-                onClick={() => setExpanded(!expanded)}
-                className="h-11 grow border-primary bg-transparent! text-primary hover:bg-accent! @3xl/builds:h-10 @3xl/builds:grow-0"
-              >
-                {t('results.compare')}
-                <ChevronDownIcon
-                  className={cn(
-                    'transition-transform',
-                    expanded && 'rotate-180'
-                  )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm empty:hidden">
+            {other ? (
+              <VsPinned build={build} pinned={other} previous={previous} />
+            ) : (
+              !pinned &&
+              baseValue !== undefined && (
+                <GainOverGear value={build.value} base={baseValue} />
+              )
+            )}
+            {props.index !== 0 &&
+              !pinned &&
+              best.value !== 0 &&
+              !isSameGear(best, worn) && (
+                <Comparison
+                  value={build.value}
+                  base={best.value}
+                  label={t('vsBuild', {
+                    name: t('buildNumberInText', { number: 1 }),
+                  })}
+                  muted
                 />
+              )}
+            {change && <p>{change}</p>}
+            <TakenGear plan={plan} />
+            {idleSet && (
+              <Button
+                variant="link"
+                className="h-11 px-0! underline decoration-input hover:decoration-current md:h-8"
+                onClick={() => openSetting('setConditionals')}
+              >
+                <TriangleAlertIcon aria-hidden />
+                {t('idleSet')}
               </Button>
-            </ResultActions>
+            )}
           </div>
         </div>
-        <GearArt {...pieces} plan={plan} />
-        <div className="flex flex-col gap-1">
-          <BuildStats build={build} dim={dim} />
-          {list.secondStat && build.secondValue !== undefined && (
-            <SecondStatValue stat={list.secondStat} value={build.secondValue} />
-          )}
-          <div className="text-muted-foreground text-sm">
-            <GearNames {...pieces} slots={!!tie} />
-            {other && <ChangedVsPinned build={build} pinned={other} />}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ResultActions {...props} result={result}>
+            <Button
+              variant="outline"
+              aria-label={t('results.compareBuild', { name })}
+              aria-expanded={expanded}
+              aria-controls={expanded ? detailsId : undefined}
+              onClick={() => setExpanded(!expanded)}
+              className="h-11 grow @3xl/builds:h-10 @3xl/builds:grow-0"
+            >
+              {t('results.compare')}
+              <ChevronDownIcon
+                className={cn('transition-transform', expanded && 'rotate-180')}
+              />
+            </Button>
+          </ResultActions>
         </div>
-        <Hits {...props} />
-      </fieldset>
+      </div>
+      <GearArt {...pieces} plan={plan} detailed />
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <BuildStats build={build} dim={dim} />
+        {list.secondStat && build.secondValue !== undefined && (
+          <SecondStatValue stat={list.secondStat} value={build.secondValue} />
+        )}
+        <div className="text-muted-foreground">
+          <GearNames {...pieces} slots={!!tie} />
+          {other && <ChangedVsPinned build={build} pinned={other} />}
+        </div>
+      </div>
+      <Hits {...props} />
       {expanded && (
         <div
           ref={revealComparison}
           className={cn(
             searchFeedbackClass,
-            'mt-5 border-t pt-3 max-lg:scroll-mt-[40dvh]'
+            'border-t pt-3 max-lg:scroll-mt-[40dvh]'
           )}
         >
           <BuildDetails
@@ -537,13 +559,13 @@ const BestBuild = memo(function BestBuild(props: ResultProps) {
             build={build}
             title={title}
             name={name}
-            pinned={props.pinned}
+            pinned={pinned}
           />
         </div>
       )}
     </div>
   )
-})
+}
 
 /** How much better a build is than what the Agent wears. */
 function GainOverGear({ value, base }: { value: number; base: number }) {
@@ -554,7 +576,7 @@ function GainOverGear({ value, base }: { value: number; base: number }) {
       {base !== 0 && (
         <p
           className={cn(
-            'font-semibold text-lg leading-tight',
+            'font-semibold',
             gain && (value > base ? 'text-positive' : 'text-destructive')
           )}
         >
@@ -583,7 +605,7 @@ function BuildStats({
     // A new W-Engine loads its sheet first
     <Suspense
       fallback={Array.from({ length: columns }, (_, i) => (
-        <div key={i} className="hidden @3xl/builds:block" />
+        <div key={i} className="hidden @2xl/builds:block" />
       ))}
     >
       <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
@@ -593,239 +615,278 @@ function BuildStats({
   )
 }
 
-const gridStyle =
-  'grid grid-cols-1 gap-x-6 @3xl/builds:grid-cols-[minmax(0,1fr)_repeat(var(--columns),auto)_1rem]'
+const mainSlots = ['4', '5', '6'] as const
+const statCell = 'hidden @2xl/builds:block'
+const mainCell = 'hidden @4xl/builds:block'
+const line =
+  'col-span-full grid grid-cols-subgrid items-center text-center text-sm [overflow-wrap:anywhere]'
 
-/** Looks like a table where there is room for one. Every cell has its name. */
-function NextBuilds({
-  tiedWithBest,
-  valueLabel,
+/** One shared set of columns. Keep the score, comparison and swap count on phones. */
+function Results({
+  rows,
+  rounded,
+  baseline,
   gainLabel,
   stats,
-  children,
+  secondLabel,
 }: {
-  tiedWithBest: boolean
-  valueLabel: string
-  gainLabel: string
+  rows: ResultProps[]
+  rounded: number[]
+  baseline: string
+  gainLabel?: string
   stats: (string | undefined)[]
-  children: ReactNode
+  secondLabel?: string
 }) {
   const { t } = useTranslation('page_optimize')
-  const titleId = useId()
+  const [selected, setSelected] = useState(0)
+  const mobile = gainLabel ? 3 : 2
+  const desktop = mobile + stats.length + Number(!!secondLabel)
+  const multi = rows.length > 1
+  const reference = useDiscs((rows[0].pinned?.build ?? rows[0].best).discIds)
+  const high = Math.max(...rounded)
+  const low = Math.min(...rounded)
   return (
-    <section
-      aria-labelledby={titleId}
-      className={gridStyle}
-      style={{ '--columns': stats.length + 3 } as CSSProperties}
+    <div
+      className="grid min-w-0 grid-cols-[auto_repeat(var(--mobile),minmax(0,1fr))] @md/builds:grid-cols-[auto_auto_repeat(var(--mobile),minmax(0,1fr))] @2xl/builds:grid-cols-[auto_auto_repeat(var(--desktop),minmax(0,1fr))] @4xl/builds:grid-cols-[auto_auto_repeat(var(--wide),minmax(0,1fr))]"
+      style={
+        {
+          '--mobile': mobile,
+          '--desktop': desktop,
+          '--wide': desktop + mainSlots.length,
+        } as CSSProperties
+      }
     >
-      <div className="@3xl/builds:col-span-full @3xl/builds:grid @3xl/builds:grid-cols-subgrid items-end pb-2">
-        <h3
-          id={titleId}
-          className="font-semibold @3xl/builds:font-normal @3xl/builds:text-muted-foreground @3xl/builds:text-sm"
+      {multi && (
+        <div
+          className={cn(
+            line,
+            'rounded-t-lg bg-accent py-2 font-medium text-muted-foreground'
+          )}
         >
-          {t(tiedWithBest ? 'results.tiedWithBest' : 'results.next')}
-        </h3>
-        {[valueLabel, gainLabel, ...stats, t('results.changes')].map(
-          (label, i) => (
-            <span
-              key={i}
-              aria-hidden
-              className="hidden max-w-32 text-right text-muted-foreground text-sm @3xl/builds:block"
-            >
-              {label}
+          <span className="px-3 text-left">{t('results.build')}</span>
+          <span className="hidden @md/builds:block">
+            {t('searchSettings.sets')}
+          </span>
+          {mainSlots.map((slot) => (
+            <span key={slot} className={mainCell}>
+              {t('searchSettings.slot', { slot })}
             </span>
-          )
-        )}
-      </div>
-      {children}
-    </section>
+          ))}
+          {stats.map((stat) => (
+            <span key={stat} className={statCell}>
+              {stat}
+            </span>
+          ))}
+          {secondLabel && <span className={statCell}>{secondLabel}</span>}
+          <span>{t('results.changes')}</span>
+          {gainLabel && <span>{gainLabel}</span>}
+          <span className="px-1 text-heading">{rows[0].valueLabel}</span>
+        </div>
+      )}
+      {rows.map((props, i) => (
+        <ResultRow
+          key={i}
+          {...props}
+          reference={reference}
+          columns={stats.length}
+          secondLabel={secondLabel}
+          showGain={!!gainLabel}
+          selected={!multi || selected === i}
+          onSelect={() => setSelected(selected === i ? (i === 0 ? -1 : 0) : i)}
+          heat={high === low ? 0 : (2 * (rounded[i] - low)) / (high - low) - 1}
+        />
+      ))}
+      {multi && (
+        <p className="col-span-full hidden items-center gap-2 py-2 text-muted-foreground text-sm @md/builds:flex">
+          <span
+            aria-hidden
+            className="size-2 shrink-0 rounded-full bg-primary"
+          />
+          {t('results.differences', { name: baseline })}
+        </p>
+      )}
+    </div>
   )
 }
 
-const NextBuild = memo(function NextBuild(
-  props: ResultProps & {
-    /** How many stats have their own column. */
-    columns: number
-  }
-) {
-  const { build, dim, valueLabel, tie, sameScore, baseValue } = props
-  const { best, pinned, previous, list, columns } = props
+function ResultRow({
+  reference,
+  selected,
+  onSelect,
+  columns,
+  secondLabel,
+  showGain,
+  heat,
+  ...props
+}: ResultProps & {
+  reference: ReturnType<typeof useDiscs>
+  selected: boolean
+  onSelect: () => void
+  columns: number
+  secondLabel?: string
+  showGain: boolean
+  heat: number
+}) {
   const { t } = useTranslation('page_optimize')
-  const worn = wornGear(useCharacterContext()!)
+  const {
+    build,
+    dim,
+    best,
+    pinned,
+    valueLabel,
+    baseValue,
+    list,
+    previous,
+    tie,
+  } = props
   const result = useResult(props)
-  const { title, name, pieces, plan, idleSet, other } = result
+  const { title, name, pieces, plan, other } = result
+  const multi = list.builds.length > 1
   const detailsId = useId()
-  const [expanded, setExpanded] = useState(false)
   const count = plan?.slots.length
-  const firstInTie = tie?.first === props.index
-  // Show the whole first build of a tie, then just what differs. A player’s
-  // explicit baseline always takes precedence over that automatic comparison.
-  const compareTo =
-    tie && !firstInTie && !expanded
-      ? (other ??
-        (!pinned && {
-          build: list.builds[tie.first],
-          name: t('buildNumberInText', { number: tie.first + 1 }),
-        }))
-      : undefined
-  const vsBest = !pinned && !sameScore && (
-    <Comparison
-      value={build.value}
-      base={best.value}
-      label={t('vsBuild', { name: t('buildNumberInText', { number: 1 }) })}
-      labelClass={baseValue === undefined ? '@3xl/builds:sr-only' : undefined}
-      muted
-    />
-  )
-  // Its own values are for the target of now, so it needs more room.
-  const otherIsSaved = !!other && other.value === undefined
+  const base = pinned ? other?.value : (baseValue ?? best.value)
+  const label =
+    !pinned && baseValue !== undefined
+      ? t('vsEquipped', { score: groupedValue(baseValue) })
+      : t('vsBuild', {
+          name: pinned?.name ?? t('buildNumberInText', { number: 1 }),
+        })
   return (
-    <div
-      data-slot="build"
-      className="border-t @3xl/builds:col-span-full @3xl/builds:grid @3xl/builds:grid-cols-subgrid"
-    >
-      {firstInTie && (
-        <h4 className="col-span-full pt-3 font-semibold text-sm">
-          {t('tiedBuilds', { count: tie.count })}
-        </h4>
-      )}
-      {/* biome-ignore lint/a11y/useSemanticElements: A fieldset cannot be a subgrid. */}
-      <div
-        role="group"
-        aria-label={title}
-        className="relative grid grid-cols-[auto_minmax(0,1fr)_1rem] items-center gap-x-4 gap-y-1.5 py-2.5 transition-colors hover:bg-accent/40 @3xl/builds:col-span-full @3xl/builds:grid-cols-subgrid @3xl/builds:gap-x-6"
-      >
-        <p className="@3xl/builds:text-right">
-          <span className="sr-only">
-            {title}: {valueLabel}{' '}
-          </span>
-          <strong className="font-semibold text-foreground">
-            {groupedValue(build.value)}
-          </strong>
-        </p>
-        <div className="@3xl/builds:text-right">
-          {other
-            ? !otherIsSaved && (
-                <VsPinned
-                  build={build}
-                  pinned={other}
-                  labelClass="@3xl/builds:sr-only"
-                />
-              )
-            : !pinned &&
-              (baseValue !== undefined ? (
-                <Comparison
-                  value={build.value}
-                  base={baseValue}
-                  label={t('vsEquipped', { score: groupedValue(baseValue) })}
-                  labelClass="sr-only"
-                />
-              ) : (
-                vsBest
-              ))}
-        </div>
-        <ChevronDownIcon
-          aria-hidden
+    // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot participate in the parent grid.
+    <div role="group" aria-label={title} data-slot="build" className="contents">
+      {multi && (
+        <div
           className={cn(
-            'col-start-3 row-start-1 size-4 text-muted-foreground transition-transform @3xl/builds:order-last @3xl/builds:col-start-auto @3xl/builds:row-start-auto',
-            expanded && 'rotate-180'
+            line,
+            'relative min-h-11 border-border/60 border-b transition-colors hover:bg-accent/70 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring',
+            selected ? 'bg-primary/15' : 'bg-card/40'
           )}
-        />
-        <div className="col-span-full flex flex-col gap-1 @3xl/builds:order-first @3xl/builds:col-span-1">
-          {compareTo ? (
-            <>
-              <p className="text-sm">
-                <strong>{title}</strong>{' '}
-                <span className="text-muted-foreground [overflow-wrap:anywhere]">
-                  {t('vsBuild', { name: compareTo.name })}
-                </span>
-              </p>
-              <GearCircles
-                {...pieces}
-                changes={{ build, base: compareTo.build }}
-              />
-            </>
-          ) : (
-            <>
-              <GearCircles {...pieces} />
-              <div className="flex flex-wrap gap-x-5 text-muted-foreground text-sm">
-                <MainStats {...pieces} />
-                {idleSet && <p>{t('idleSet')}</p>}
-              </div>
-            </>
-          )}
-        </div>
-        {!!columns && (
+        >
           <div
             className={cn(
-              'col-span-full @3xl/builds:contents',
-              compareTo && '@max-3xl/builds:hidden'
+              'flex items-center gap-1 px-2 font-semibold',
+              selected && 'text-primary'
             )}
           >
-            <BuildStats build={build} dim={dim} columns={columns} />
-          </div>
-        )}
-        <p className="col-span-full @3xl/builds:col-span-1 @3xl/builds:text-right">
-          {count === 0
-            ? t('equipped')
-            : count !== undefined && (
-                <>
-                  <span aria-hidden className="hidden @3xl/builds:inline">
-                    {count}
-                  </span>
-                  <span className="@3xl/builds:sr-only">
-                    {t('results.pieces', { count })}
-                  </span>
-                </>
+            <ChevronDownIcon
+              aria-hidden
+              className={cn(
+                'size-4 transition-transform',
+                !selected && '-rotate-90'
               )}
-        </p>
-        <div className="col-span-full flex flex-wrap gap-x-4 text-muted-foreground text-sm empty:hidden @3xl/builds:order-last">
-          {!columns && !compareTo && <BuildStats build={build} dim={dim} />}
-          {list.secondStat && build.secondValue !== undefined && (
-            <SecondStatValue stat={list.secondStat} value={build.secondValue} />
+            />
+            <span>{title}</span>
+            {!selected && tie && <span className="sr-only">{tie}</span>}
+          </div>
+          <BuildSets
+            discs={pieces.discs}
+            reference={reference}
+            buttonId={`${detailsId}-select`}
+          />
+          {mainSlots.map((slot) => {
+            const disc = pieces.discs[slot]
+            return (
+              <span
+                key={slot}
+                className={cn(
+                  mainCell,
+                  disc?.mainStatKey !== reference[slot]?.mainStatKey &&
+                    'font-medium text-primary'
+                )}
+              >
+                <span className="sr-only">
+                  {t('searchSettings.slot', { slot })}{' '}
+                </span>
+                {disc ? shortStat(disc.mainStatKey) : '—'}
+              </span>
+            )
+          })}
+          {!!columns && (
+            <BuildStats build={build} dim={dim} columns={columns} />
           )}
-          {otherIsSaved && (
-            <VsPinned build={build} pinned={other} previous={previous} />
-          )}
-          {other && !compareTo && (
-            <ChangedVsPinned build={build} pinned={other} />
-          )}
-          <TakenGear plan={plan} />
-          {tie && (
-            <>
-              <p className="sr-only">{t('displayedTie')}</p>
-              {!compareTo && <GearNames {...pieces} slots />}
-            </>
-          )}
-          {!plan && !expanded && <p role="alert">{t('equipConflict')}</p>}
-        </div>
-        <button
-          type="button"
-          aria-label={t(expanded ? 'collapseBuild' : 'expandBuild', { name })}
-          aria-expanded={expanded}
-          aria-controls={expanded ? detailsId : undefined}
-          onClick={() => setExpanded(!expanded)}
-          className="absolute inset-0 rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-        />
-      </div>
-      {expanded && (
-        <div className="@3xl/builds:col-span-full">
-          <BuildDetails
-            id={detailsId}
-            build={build}
-            title={title}
-            name={name}
-            pinned={pinned}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <ResultActions {...props} result={result} />
-              {/* Wearing build 1 makes this the same comparison */}
-              {baseValue !== undefined && !isSameGear(best, worn) && vsBest}
+          {secondLabel && (
+            <div className={statCell}>
+              {list.secondStat && build.secondValue !== undefined ? (
+                <>
+                  <span className="sr-only">{secondLabel} </span>
+                  {secondStatText(list.secondStat, build.secondValue)}{' '}
+                </>
+              ) : (
+                '—'
+              )}
             </div>
-            <Hits {...props} />
-          </BuildDetails>
+          )}
+          <p id={`${detailsId}-swaps`}>
+            {count === undefined ? (
+              <TriangleAlertIcon
+                aria-label={t('equipConflict')}
+                className="mx-auto size-4 text-destructive"
+              />
+            ) : (
+              <>
+                <span aria-hidden>{count}</span>
+                <span className="sr-only">
+                  {t('results.pieces', { count })}
+                </span>
+              </>
+            )}
+          </p>
+          {showGain &&
+            (base === undefined ||
+            (!pinned && baseValue === undefined && build === best) ? (
+              <span className="text-muted-foreground">
+                {pinned ? t('results.baseline') : '—'}
+              </span>
+            ) : (
+              <Comparison
+                value={build.value}
+                base={base}
+                label={label}
+                labelClass="sr-only"
+              />
+            ))}
+          <p
+            id={`${detailsId}-score`}
+            className="flex items-center justify-center self-stretch px-1 text-base text-heading"
+            style={{
+              backgroundColor: `color-mix(in srgb, var(--${heat > 0 ? 'positive' : 'destructive'}) ${Math.abs(heat) * 26}%, transparent)`,
+            }}
+          >
+            <span className="sr-only">
+              {title}: {valueLabel}{' '}
+            </span>
+            <strong className="font-semibold">
+              {groupedValue(build.value)}
+            </strong>
+          </p>
+          {!columns && dim && keyStatsOf(dim).length > 0 && (
+            <div className="col-span-full justify-self-end px-3 text-muted-foreground">
+              <BuildStats build={build} dim={dim} />
+            </div>
+          )}
+          {other && other.value === undefined && !selected && (
+            <div className="col-span-full flex flex-wrap justify-end gap-x-4 px-3 text-muted-foreground">
+              <VsPinned build={build} pinned={other} previous={previous} />
+              <ChangedVsPinned build={build} pinned={other} />
+            </div>
+          )}
+          <button
+            type="button"
+            id={`${detailsId}-select`}
+            className="absolute inset-0 outline-none"
+            aria-label={t(selected ? 'collapseBuild' : 'expandBuild', { name })}
+            aria-expanded={selected}
+            aria-describedby={`${detailsId}-score ${detailsId}-swaps`}
+            aria-controls={selected ? detailsId : undefined}
+            onClick={onSelect}
+          />
+        </div>
+      )}
+      {selected && (
+        <div id={detailsId} className="col-span-full order-last min-w-0 pt-1">
+          <SelectedBuild {...props} result={result} />
         </div>
       )}
     </div>
   )
-})
+}

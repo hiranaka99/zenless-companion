@@ -1,14 +1,16 @@
 import { type RefObject, useState } from 'react'
 
-/**
- * For `onCloseAutoFocus` of a dialog without a trigger, which would lose the
- * focus. Pass `opener` if what had the focus closes as the dialog opens.
- */
-export function useReturnFocus(opener?: RefObject<HTMLElement | null>) {
+/** Restore focus when a dialog has no trigger of its own. */
+export function useReturnFocus(fallback?: RefObject<HTMLElement | null>) {
   const [focused] = useState(() => document.activeElement)
   return (event: Event) => {
     event.preventDefault()
-    const target = opener?.current ?? focused
-    if (target instanceof HTMLElement) target.focus()
+    if (
+      focused instanceof HTMLElement &&
+      focused.isConnected &&
+      focused !== document.body
+    )
+      focused.focus()
+    else fallback?.current?.focus()
   }
 }

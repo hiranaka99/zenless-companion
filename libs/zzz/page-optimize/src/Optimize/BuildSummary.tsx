@@ -66,25 +66,18 @@ export function KeyStats({
   if (!stats.length) return null
   return (
     <dl
+      data-slot="key-stats"
       className={cn(
         'flex flex-wrap gap-x-4 gap-y-0.5',
-        cells && '@3xl/builds:contents'
+        cells && 'hidden @2xl/builds:contents'
       )}
     >
       {stats.map((stat) => (
         <div
           key={stat}
-          className={cn(
-            'flex gap-1.5',
-            cells && '@3xl/builds:block @3xl/builds:text-right'
-          )}
+          className={cn('flex gap-1.5', cells && 'block text-center')}
         >
-          <dt
-            className={cn(
-              'text-muted-foreground',
-              cells && '@3xl/builds:sr-only'
-            )}
-          >
+          <dt className={cn('text-muted-foreground', cells && 'sr-only')}>
             {statKeyTextMap[stat]}
           </dt>
           <dd>

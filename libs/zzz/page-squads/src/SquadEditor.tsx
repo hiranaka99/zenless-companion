@@ -52,12 +52,14 @@ const noBangboo = 'none'
 /** Creates a squad, or changes `squad`. Mount it to open it. */
 export function SquadEditor({
   squad,
-  opener,
+  initialAgents,
+  fallbackFocus,
   onClose,
   onSaved,
 }: {
   squad?: ICachedNamedSquad
-  opener?: RefObject<HTMLElement | null>
+  initialAgents?: readonly CharacterKey[]
+  fallbackFocus?: RefObject<HTMLElement | null>
   onClose: () => void
   onSaved?: (id: string) => void
 }) {
@@ -65,12 +67,12 @@ export function SquadEditor({
   const names = useNames()
   const { namedSquads } = useDatabaseContext().database
   const [agents, setAgents] = useState<readonly CharacterKey[]>(
-    squad?.agents ?? []
+    squad?.agents ?? initialAgents ?? []
   )
   const [bangboo, setBangboo] = useState<BangbooKey | undefined>(squad?.bangboo)
   const [failed, setFailed] = useState(false)
   const id = useId()
-  const returnFocus = useReturnFocus(opener)
+  const returnFocus = useReturnFocus(fallbackFocus)
   const full = agents.length === maxNamedSquadAgents
 
   const toggle = useCallback((key: CharacterKey) => {
@@ -100,7 +102,7 @@ export function SquadEditor({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         onCloseAutoFocus={returnFocus}
-        className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] bg-card sm:max-w-3xl"
+        className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] bg-card p-4 sm:max-w-3xl sm:p-6"
       >
         <DialogHeader className="text-left">
           <DialogTitle className="font-display font-normal text-3xl text-heading">
@@ -109,59 +111,61 @@ export function SquadEditor({
           <DialogDescription>{t('editor.description')}</DialogDescription>
         </DialogHeader>
         <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid content-start gap-1.5">
-              <Label htmlFor={`${id}name`}>{t('editor.name')}</Label>
-              <Input
-                id={`${id}name`}
-                name="name"
-                defaultValue={squad?.name}
-                maxLength={maxSquadNameLength}
-                placeholder={t('editor.namePlaceholder')}
-                autoComplete="off"
-                className="h-11 md:h-9"
-              />
-            </div>
-            <div className="grid content-start gap-1.5">
-              <Label id={`${id}bangboo`}>{t('editor.bangboo')}</Label>
-              <Select
-                value={bangboo ?? noBangboo}
-                onValueChange={(key) =>
-                  setBangboo(allBangbooKeys.find((other) => other === key))
-                }
-              >
-                <SelectTrigger
-                  aria-labelledby={`${id}bangboo`}
-                  aria-describedby={`${id}hint`}
-                  className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+          <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-1">
+            <div className="grid shrink-0 gap-4 sm:grid-cols-2">
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor={`${id}name`}>{t('editor.name')}</Label>
+                <Input
+                  id={`${id}name`}
+                  name="name"
+                  defaultValue={squad?.name}
+                  maxLength={maxSquadNameLength}
+                  placeholder={t('editor.namePlaceholder')}
+                  autoComplete="off"
+                  className="h-11 md:h-9"
+                />
+              </div>
+              <div className="grid content-start gap-1.5">
+                <Label id={`${id}bangboo`}>{t('editor.bangboo')}</Label>
+                <Select
+                  value={bangboo ?? noBangboo}
+                  onValueChange={(key) =>
+                    setBangboo(allBangbooKeys.find((other) => other === key))
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  <SelectItem value={noBangboo}>
-                    {t('squad.noBangboo')}
-                  </SelectItem>
-                  {allBangbooKeys.map((key) => (
-                    <SelectItem key={key} value={key}>
-                      <img
-                        src={bangbooAsset(key, 'icon')}
-                        alt=""
-                        className="size-6"
-                      />
-                      {names.bangboo(key)}
+                  <SelectTrigger
+                    aria-labelledby={`${id}bangboo`}
+                    aria-describedby={`${id}hint`}
+                    className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    <SelectItem value={noBangboo}>
+                      {t('squad.noBangboo')}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p
-                id={`${id}hint`}
-                className="text-[.8125rem] text-muted-foreground"
-              >
-                {t('editor.bangbooHint')}
-              </p>
+                    {allBangbooKeys.map((key) => (
+                      <SelectItem key={key} value={key}>
+                        <img
+                          src={bangbooAsset(key, 'icon')}
+                          alt=""
+                          className="size-6"
+                        />
+                        {names.bangboo(key)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p
+                  id={`${id}hint`}
+                  className="text-[.8125rem] text-muted-foreground"
+                >
+                  {t('editor.bangbooHint')}
+                </p>
+              </div>
             </div>
+            <AgentChoice agents={agents} full={full} toggle={toggle} />
           </div>
-          <AgentChoice agents={agents} full={full} toggle={toggle} />
           {failed && (
             <p role="alert" className="text-destructive text-sm">
               {t('editor.failed')}
@@ -224,7 +228,7 @@ const AgentChoice = memo(function AgentChoice({
     },
   ]
   return (
-    <fieldset className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+    <fieldset className="flex min-h-72 min-w-0 flex-1 flex-col gap-3 sm:min-h-64">
       <legend className="sr-only">{t('editor.agents')}</legend>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <ul className="flex gap-2">

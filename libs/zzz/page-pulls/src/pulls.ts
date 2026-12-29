@@ -15,10 +15,10 @@ const tapesForPolychromes = [110, 111]
  * two guarantees, and one on the Stable Channel at most 90. The texts don't say
  * it for Bangboo.
  */
+export const hardPity = { 2: 90, 3: 80 } as const
 const guarantee: Record<number, number | undefined> = {
   1: 90,
-  2: 90,
-  3: 80,
+  ...hardPity,
   102: 90,
   103: 80,
 }

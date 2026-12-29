@@ -21,6 +21,7 @@ import { zzzSource } from '../Interfaces'
 import {
   AccountDataEntry,
   DBMetaEntry,
+  DiscReviewsEntry,
   DisplayDiscEntry,
   type IDBMeta,
   OptimizationGoalsEntry,
@@ -106,6 +107,7 @@ export class ZzzDatabase extends Database {
   charMeta: CharMetaDataManager
   namedSquads: NamedSquadDataManager
   dbMeta: DBMetaEntry
+  discReviews: DiscReviewsEntry
   displayDisc: DisplayDiscEntry
   displayCharacter: DisplayCharacterEntry
   displayWengine: DisplayWengineEntry
@@ -184,6 +186,7 @@ export class ZzzDatabase extends Database {
 
     // Handle DataEntries
     this.dbMeta = new DBMetaEntry(this, seed?.dbMeta.get())
+    this.discReviews = new DiscReviewsEntry(this, seed?.discReviews.get())
     this.displayDisc = new DisplayDiscEntry(this, seed?.displayDisc.get())
     this.displayCharacter = new DisplayCharacterEntry(
       this,
@@ -318,6 +321,7 @@ export class ZzzDatabase extends Database {
   get dataEntries() {
     return [
       this.dbMeta,
+      this.discReviews,
       this.displayDisc,
       this.displayCharacter,
       this.displayWengine,
@@ -728,6 +732,7 @@ export class ZzzDatabase extends Database {
       this.dbMeta.follow(metaEdited),
       this.accountData.follow(edited),
       this.pullHistory.follow(edited),
+      this.discReviews.follow(edited),
       this.plans.follow(edited),
       this.optimizationGoals.follow(edited),
     ]

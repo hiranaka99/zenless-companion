@@ -13,9 +13,11 @@ const UpgradesModal = lazy(() =>
 export function SelectionBar({
   selected,
   onClear,
+  onReview,
 }: {
   selected: ReadonlySet<string>
   onClear: () => void
+  onReview: () => void
 }) {
   const { t } = useTranslation('disc')
   const [show, onShow, onHide] = useBoolState()
@@ -30,6 +32,13 @@ export function SelectionBar({
           components={{ strong: <strong /> }}
         />
       </span>
+      <Button
+        disabled={!ids.length}
+        onClick={onReview}
+        className="pointer-coarse:h-11"
+      >
+        {t('review.send')}
+      </Button>
       <Button
         variant="outline"
         disabled={!ids.length}

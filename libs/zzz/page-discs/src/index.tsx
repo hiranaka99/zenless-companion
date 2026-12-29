@@ -7,6 +7,12 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@zenless-companion/zzz/kit/tabs'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
@@ -14,14 +20,18 @@ import {
 } from '@zenless-companion/zzz/ui/disc-editor'
 import { GearHeading } from '@zenless-companion/zzz/ui/inventory-grid'
 import {
+  Activity,
   lazy,
   Suspense,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import { DiscReviewList } from './DiscReviewList'
 import { SelectionBar } from './SelectionBar'
 
 const noDiscs: ReadonlySet<string> = new Set()
@@ -31,6 +41,14 @@ const DupModal = lazy(() =>
 )
 
 export default function PageDiscs() {
+  const { database } = useDatabaseContext()
+  return <DiscViews key={database.dbIndex} />
+}
+
+function DiscViews() {
+  const [params, setParams] = useSearchParams()
+  const reviewing = params.get('view') === 'review'
+  const reviewTab = useRef<HTMLButtonElement>(null)
   const [disc, setDisc] = useState<Partial<ICachedDisc>>({})
   const [show, onOpen, onClose] = useBoolState()
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
@@ -57,13 +75,20 @@ export default function PageDiscs() {
             selectionBar: (
               <SelectionBar
                 selected={selected}
+                onReview={() => {
+                  database.discReviews.select(selected)
+                  reviewTab.current?.focus()
+                }}
                 onClear={() => setSelected(noDiscs)}
               />
             ),
           }
         : undefined,
-    [selecting, selected, onSelect]
+    [selecting, selected, onSelect, database]
   )
+  useEffect(() => {
+    database.discReviews.watch()
+  }, [database])
   // A new disc can get the ID of a deleted one.
   useEffect(
     () =>
@@ -90,7 +115,13 @@ export default function PageDiscs() {
 
   return (
     <DiscEditorSnackbarProvider>
-      <div className="flex flex-col gap-3">
+      <Tabs
+        value={reviewing ? 'review' : 'inventory'}
+        onValueChange={(view) =>
+          setParams(view === 'inventory' ? {} : { view })
+        }
+        className="gap-3"
+      >
         <Suspense fallback={false}>
           {!locked && (
             <DiscEditor
@@ -108,7 +139,7 @@ export default function PageDiscs() {
           {showDup && <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />}
         </Suspense>
         <GearHeading page="discs">
-          {hasDiscs && (
+          {hasDiscs && !reviewing && (
             <>
               <Button
                 variant="ghost"
@@ -138,8 +169,25 @@ export default function PageDiscs() {
             </>
           )}
         </GearHeading>
-        <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
-      </div>
+        <TabsList
+          aria-label={t('gear.discs')}
+          variant="line"
+          className="group-data-[orientation=horizontal]/tabs:h-11"
+        >
+          <TabsTrigger value="inventory">{t('review.inventory')}</TabsTrigger>
+          <TabsTrigger value="review" ref={reviewTab}>
+            {t('review.title')}
+          </TabsTrigger>
+        </TabsList>
+        <Activity mode={reviewing ? 'hidden' : 'visible'}>
+          <TabsContent value="inventory" forceMount>
+            <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
+          </TabsContent>
+        </Activity>
+        <TabsContent value="review">
+          <DiscReviewList />
+        </TabsContent>
+      </Tabs>
     </DiscEditorSnackbarProvider>
   )
 }

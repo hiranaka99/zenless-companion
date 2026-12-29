@@ -100,6 +100,8 @@ function fill(db: ZzzDatabase) {
     engine,
     engine,
   ].map((engine) => db.wengines.new(engine))
+  db.discReviews.select([discIds[0], discIds[2]])
+  db.discReviews.decide(discIds[2], 'keep')
   // IDs with gaps, as after deleting gear.
   db.discs.remove(discIds[1])
   db.wengines.remove(wengineIds[1])
@@ -260,6 +262,7 @@ const exportedParts = [
   'optimizationGoals',
   'characters',
   'discs',
+  'discReviews',
   'wengines',
   'charMetas',
   'namedSquads',
@@ -338,6 +341,7 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_dbIndex',
     'zzz_dbMeta',
     'zzz_db_ver',
+    'zzz_discReviews',
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',

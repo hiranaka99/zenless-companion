@@ -1642,3 +1642,46 @@ it('does not repurpose missing linked positions after a partial slot restore', (
   expect(restored.liveImport.apply(next)).toBe('stale')
   expect(restored.exportZOOD()).toEqual(before)
 })
+
+it('keeps reviews in the Pre-sync backup and starts a fresh baseline when switching accounts', async () => {
+  const { db, first } = setup()
+  db.discReviews.select([first.discId])
+  db.discReviews.decide(first.discId, 'keep')
+  const baseline = {
+    ...snapshot,
+    discs: [...snapshot.discs, { ...disc, id: 'disc:105' }],
+  }
+  await approveMirror(db, baseline)
+  const backup = JSON.parse(db.liveImport.backupJSON()!)
+  const restored = previewZOOD(
+    new ZzzDatabase(2, new SandboxStorage()),
+    backup,
+    false,
+    false
+  ).importedDatabase
+  expect(restored.discReviews.get().rows).toMatchObject([
+    { id: first.discId, decision: 'keep' },
+  ])
+  expect(db.discReviews.get().rows.some((row) => row.source === 'new')).toBe(
+    false
+  )
+  const addition = {
+    ...baseline,
+    seq: 2,
+    discs: [...baseline.discs, { ...disc, id: 'disc:106' }],
+  }
+  expect(db.liveImport.apply(addition)).toBe('applied')
+  const reloaded = new ZzzDatabase(1, db.storage)
+  const added = reloaded.discReviews
+    .get()
+    .rows.filter((row) => row.source === 'new')
+  expect(added).toHaveLength(1)
+  expect(reloaded.liveImport.gameId(added[0].id)).toBe('disc:106')
+  reloaded.discReviews.decide(added[0].id, 'later')
+  reloaded.liveImport.unlink()
+  await approveMirror(reloaded, {
+    ...addition,
+    account: { ...snapshot.account, id: 'America:10000002', uid: 10000002 },
+  })
+  expect(reloaded.discReviews.get().rows).toEqual([])
+})

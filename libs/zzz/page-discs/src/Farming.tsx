@@ -22,12 +22,13 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GoalWatch } from './GoalWatch'
 import { GuideFilters, type GuideProfile, useGuide } from './GuideFilters'
+import { KeepRules } from './KeepRules'
 import { TrialSubstats } from './TrialSubstats'
 
 export function Farming() {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const { database } = useDatabaseContext()
-  const { manual, ignoredGoals } = useDataEntryBase(database.discFarming)
+  const { manual, ignoredGoals, rules } = useDataEntryBase(database.discFarming)
   const { goals } = useDataEntryBase(database.optimizationGoals)
   const { agents: watched, goals: active } = useDiscWatches()
   const {
@@ -39,7 +40,7 @@ export function Farming() {
     matches,
     unavailable,
     warning,
-  } = useGuide(watched)
+  } = useGuide(watched, rules)
   const selected = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (requested && !(document.activeElement instanceof HTMLSelectElement))
@@ -146,7 +147,12 @@ export function Farming() {
           )}
         </div>
         {goal && <GoalWatch goal={goal} />}
-        <Recommendations {...profile} slot={slot} />
+        {(profile.sets.length > 0 ||
+          profile.issues.length > 0 ||
+          !profile.rules.length) && (
+          <Recommendations {...profile} slot={slot} />
+        )}
+        {agent !== preview && <KeepRules agent={agent} rules={profile.rules} />}
       </section>
     )
   }

@@ -3,7 +3,7 @@ import {
   type DiscSubStatKey,
   discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
-import type { LockStrictness } from '@zenless-companion/zzz/db'
+import type { DiscRule, LockStrictness } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 
@@ -48,22 +48,78 @@ export type WatchEvidence = {
   combination?: 'incomplete' | { value?: number; projection?: DiscUpgrade }
   /** A manual keep rule is independent of the measured Swap. */
   lockReason?: 'rule'
+  rules?: readonly DiscRule[]
+}
+
+type RuleDisc = Pick<IDisc, 'setKey' | 'slotKey' | 'mainStatKey' | 'substats'> &
+  Partial<Pick<IDisc, 'level'>>
+
+/** The editor and saved rules use the same observed copy. Preferred stats
+ * contribute to the starting minimum but aren't individual requirements. */
+export function checkDiscRule(
+  rule: DiscRule,
+  disc: RuleDisc,
+  comparison: DiscComparison,
+  startingKeys?: readonly DiscSubStatKey[]
+) {
+  const { setKey, slotKey, mainStatKey, substats, level } = disc
+  const present = (stat: DiscSubStatKey) =>
+    substats.some(({ key, upgrades }) => key === stat && upgrades > 0)
+  const set = !rule.sets.length || rule.sets.includes(setKey)
+  const slot = rule.slots.includes(slotKey)
+  const main = rule.mains[slotKey]?.includes(mainStatKey) ?? true
+  const missing = rule.required.filter((stat) => !present(stat))
+  const preferred = rule.preferred.filter(present)
+  const starting =
+    level === 0
+      ? rule.required.length - missing.length + preferred.length
+      : startingKeys &&
+        [...rule.required, ...rule.preferred].filter((key) =>
+          startingKeys.includes(key)
+        ).length
+  const upgrade = comparison.upgrade
+  const chance = upgrade?.kind === 'rolled' ? upgrade.chance : undefined
+  const chanceMet =
+    rule.chance !== undefined && chance !== undefined
+      ? chance >= rule.chance / 100
+      : undefined
+  const misses =
+    !set ||
+    !slot ||
+    !main ||
+    missing.length > 0 ||
+    (starting !== undefined && starting < rule.starting) ||
+    chanceMet === false
+  const unknown =
+    !misses &&
+    ((rule.starting > 0 && starting === undefined) ||
+      (rule.chance !== undefined && chance === undefined))
+  return {
+    rule,
+    set,
+    slot,
+    main,
+    missing,
+    preferred,
+    starting,
+    chance,
+    chanceMet,
+    unknown,
+    matched: !misses && !unknown,
+  }
 }
 
 const priority = { lock: 3, consider: 2, future: 1 }
 
 /** One copy, in watch order. No Target scores cross this boundary. */
 export function getDiscAdvice(
-  {
-    setKey,
-    slotKey,
-    mainStatKey,
-    substats,
-  }: Pick<IDisc, 'setKey' | 'slotKey' | 'mainStatKey' | 'substats'>,
+  disc: RuleDisc,
   watches: readonly WatchEvidence[],
   confirmedLock?: boolean,
-  strictness: LockStrictness = 'balanced'
+  strictness: LockStrictness = 'balanced',
+  startingKeys?: readonly DiscSubStatKey[]
 ) {
+  const { setKey, slotKey, mainStatKey, substats } = disc
   const criteria =
     typeof strictness === 'string' ? lockPresets[strictness] : strictness
   const checks = watches.map(
@@ -73,25 +129,30 @@ export function getDiscAdvice(
       comparison = { status: 'unavailable' },
       lockReason: reason,
       combination,
+      rules: savedRules = [],
     }) => {
       const gain = improvement(criteria.chance, comparison.upgrade)
       const result = combination === 'incomplete' ? undefined : combination
       const potential = improvement(criteria.chance, result?.projection, true)
-      const better =
-        result?.value !== undefined &&
-        comparison.upgrade &&
-        isBetter(result.value, comparison.upgrade.current)
+      const rules = savedRules
+        .filter((rule) => rule.enabled && rule.agent === agent)
+        .map((rule) => checkDiscRule(rule, disc, comparison, startingKeys))
+      function measuredGain() {
+        if (gain === 'immediate') return gain
+        if (
+          result?.value !== undefined &&
+          comparison.upgrade &&
+          isBetter(result.value, comparison.upgrade.current)
+        )
+          return 'rearranged' as const
+        if (gain === 'threshold') return gain
+        if (potential === 'threshold') return 'projected' as const
+        return undefined
+      }
       const lockReason =
         reason ??
-        (gain === 'immediate'
-          ? gain
-          : better
-            ? 'rearranged'
-            : gain === 'threshold'
-              ? gain
-              : potential === 'threshold'
-                ? 'projected'
-                : undefined)
+        measuredGain() ??
+        (rules.some((result) => result.matched) ? 'rule' : undefined)
       const picks = getRecommendedDiscs(agent)
       const mains =
         slotKey === '1' || slotKey === '2' || slotKey === '3'
@@ -126,13 +187,15 @@ export function getDiscAdvice(
         combination !== 'incomplete' &&
         profileComplete &&
         comparison.status === 'done' &&
-        comparison.upgrade.kind !== 'unknown'
+        comparison.upgrade.kind !== 'unknown' &&
+        !rules.some((result) => result.unknown)
       return {
         agent,
         trial,
         profileComplete,
         comparison,
         lockReason,
+        rules,
         belowCutoff:
           !lockReason &&
           ((gain === 'possible' && comparison.upgrade?.kind === 'rolled') ||
@@ -162,6 +225,7 @@ export function getDiscAdvice(
       : undefined)
   return {
     checks,
+    startingKeys,
     primary,
     alternatives,
     verdict,

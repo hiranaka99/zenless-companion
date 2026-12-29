@@ -1,14 +1,18 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import {
+  type ICachedDisc,
   type LockStrictness,
   readLockStrictness,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
-import { lockPresets } from '@zenless-companion/zzz/solver/disc-advice'
+import {
+  type DiscAdvice,
+  lockPresets,
+} from '@zenless-companion/zzz/solver/disc-advice'
 import { useDiscAdvice } from '@zenless-companion/zzz/ui/disc-advice'
-import { useId, useRef, useState } from 'react'
+import { type ReactNode, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
@@ -187,12 +191,18 @@ function Editor({
           </Button>
         </div>
       </div>
-      <Preview draft={draft} />
+      <CopyPreview>
+        {(disc) => draft && <Advice disc={disc} preference={draft} />}
+      </CopyPreview>
     </div>
   )
 }
 
-function Preview({ draft }: { draft?: LockStrictness }) {
+export function CopyPreview({
+  children,
+}: {
+  children: (disc: ICachedDisc, saved: DiscAdvice) => ReactNode
+}) {
   const { t } = useTranslation(['disc', 'discNames_gen'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
@@ -240,9 +250,7 @@ function Preview({ draft }: { draft?: LockStrictness }) {
         </select>
       </label>
       <p>{t('strictness.current', { verdict: t(`advice.${verdict}`) })}</p>
-      <div aria-live="polite">
-        {draft && <Advice disc={disc} preference={draft} />}
-      </div>
+      <div aria-live="polite">{children(disc, saved)}</div>
     </section>
   )
 }

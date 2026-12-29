@@ -18,6 +18,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { GoalDiscCheck } from './GoalDiscCheck'
+import { GoalHistory } from './GoalHistory'
 import {
   GoalAssumptions,
   GoalFight,
@@ -88,7 +89,11 @@ function GoalRow({
       </div>
       <Suspense fallback={<Skeleton className="h-14" />}>
         <GoalFight setup={goal}>
-          <GoalProgress team={goal.team} minimum={goal.minimum} />
+          <GoalProgress
+            team={goal.team}
+            minimum={goal.minimum}
+            trackedGoal={goal}
+          />
           <OwnedGear goal={goal} account={account} />
           {!account && (
             <Suspense fallback={<Skeleton className="h-8" />}>
@@ -106,6 +111,7 @@ function GoalRow({
             </summary>
             <GoalAssumptions setup={goal} />
           </details>
+          <GoalHistory goal={goal} />
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"

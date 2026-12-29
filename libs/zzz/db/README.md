@@ -1,5 +1,17 @@
 # ZZZ database
 
+## Optimization goal history
+
+Each goal retains its latest 50 equipped readings in observation order. The
+first available value starts the history. A change to the value, minimum,
+target, fight or formula version adds a reading. Only the latest comparison
+settings are kept with the readings. They contain no gear or inventory.
+Removing a goal removes its history.
+
+When a formula or game data revision makes equipped scores incomparable,
+increment `formulaVersion` in [GoalHistory](../page-plan/src/GoalHistory.tsx).
+Unrelated app releases do not start a new comparison.
+
 ## When a disc was added
 
 `addedDate` is set once, when a disc is added by hand, by a scan, by a file from another tool or by Live Import. All new discs of one file or one update share it. `DiscDataManager` ignores it in edits, so a disc keeps its date, or stays without one. Discs from before it was stored have none and count as the oldest.

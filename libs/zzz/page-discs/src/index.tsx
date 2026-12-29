@@ -7,6 +7,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/routes'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { DiscInventory } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscEditor,
@@ -25,12 +26,19 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { DiscReviewList } from './DiscReviewList'
-import { Farming } from './Farming'
 import { SelectionBar } from './SelectionBar'
 
 const reviewPath = '/discs?view=review'
 const noDiscs: ReadonlySet<string> = new Set()
+
+const Farming = lazy(() =>
+  import('./Farming.js').then(({ Farming }) => ({ default: Farming }))
+)
+const DiscReviewList = lazy(() =>
+  import('./DiscReviewList.js').then(({ DiscReviewList }) => ({
+    default: DiscReviewList,
+  }))
+)
 
 const DupModal = lazy(() =>
   import('./DupModal.js').then(({ DupModal }) => ({ default: DupModal }))
@@ -191,8 +199,10 @@ function DiscViews() {
         <Activity mode={inventory ? 'visible' : 'hidden'}>
           <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
         </Activity>
-        {!inventory && <DiscReviewList farming={view === 'farming'} />}
-        {view === 'farming' && <Farming />}
+        <Suspense fallback={<Skeleton className="h-24" />}>
+          {!inventory && <DiscReviewList farming={view === 'farming'} />}
+          {view === 'farming' && <Farming />}
+        </Suspense>
       </div>
     </DiscEditorSnackbarProvider>
   )

@@ -23,7 +23,7 @@ const drop: IDisc = {
   trash: false,
 }
 
-it('matches arriving copies across watches, keeps focus and follows priority in both views', () => {
+it('matches arriving copies across watches, keeps focus and follows priority in both views', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -34,6 +34,7 @@ it('matches arriving copies across watches, keeps focus and follows priority in 
     translations,
     width: 320,
   })
+  await screen.findByRole('region', {name:'Billy'})
   let first = ''
   act(() => {
     first = db.discs.new(drop)

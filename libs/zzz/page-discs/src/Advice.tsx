@@ -1,4 +1,4 @@
-import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import type { ICachedDisc, LockStrictness } from '@zenless-companion/zzz/db'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
@@ -14,10 +14,19 @@ const Outcome = lazy(() =>
   import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
 )
 
-export function Advice({ disc }: { disc: ICachedDisc }) {
+export function Advice({
+  disc,
+  preference,
+}: {
+  disc: ICachedDisc
+  preference?: LockStrictness
+}) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const advise = useDiscAdvice()
-  const { primary, alternatives, checks, verdict, pendingLock } = advise(disc)
+  const { primary, alternatives, checks, verdict, pendingLock } = advise(
+    disc,
+    preference
+  )
   if (!checks.length) return null
   return (
     <div className="space-y-1">
@@ -67,6 +76,7 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
     agent,
     useful,
     fits,
+    otherSet,
     trial,
     lockReason,
     profileComplete,
@@ -78,10 +88,15 @@ function Reason({ check }: { check: DiscAdvice['checks'][number] }) {
     <div className="text-muted-foreground">
       {lockReason ? (
         <p>{t(`advice.${lockReason}`)}</p>
+      ) : otherSet ? (
+        <p>{t('strictness.otherMatch')}</p>
       ) : (
         fits && <p>{t('advice.match')}</p>
       )}
-      {fits && useful.length > 0 && (
+      {check.belowCutoff !== undefined && (
+        <p>{t('strictness.below', { chance: check.belowCutoff })}</p>
+      )}
+      {(fits || otherSet) && useful.length > 0 && (
         <p>
           {t('advice.useful', {
             stats: getListFormat(i18n.resolvedLanguage, {

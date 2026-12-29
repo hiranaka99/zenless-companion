@@ -2,41 +2,24 @@ import {
   type CharacterKey,
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
+import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 
-export type LockStrictness =
-  | 'generous'
-  | 'balanced'
-  | 'strict'
-  | { chance: number; useful: number; otherSets: boolean }
+const strictnessSchema = z.union([
+  z.enum(['generous', 'balanced', 'strict']),
+  z.object({
+    chance: z.number().int().min(1).max(100),
+    useful: z.number().int().min(0).max(4),
+    otherSets: z.boolean(),
+  }),
+])
+export type LockStrictness = z.infer<typeof strictnessSchema>
 
 type DiscFarming = { manual: CharacterKey[]; strictness: LockStrictness }
 
-export function readLockStrictness(value: unknown): LockStrictness | undefined {
-  if (value === 'balanced' || value === 'strict' || value === 'generous')
-    return value
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('chance' in value) ||
-    !('useful' in value) ||
-    !('otherSets' in value)
-  )
-    return
-  const { chance, useful, otherSets } = value
-  if (
-    typeof chance === 'number' &&
-    Number.isInteger(chance) &&
-    chance >= 1 &&
-    chance <= 100 &&
-    typeof useful === 'number' &&
-    Number.isInteger(useful) &&
-    useful >= 0 &&
-    useful <= 4 &&
-    typeof otherSets === 'boolean'
-  )
-    return { chance, useful, otherSets }
+export function readLockStrictness(value: unknown) {
+  return strictnessSchema.safeParse(value).data
 }
 
 /** Manual watches in priority order, independent of the owned roster. */

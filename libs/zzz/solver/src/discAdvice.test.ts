@@ -216,3 +216,45 @@ test('broader settings include more future needs without promising a gain', () =
     }).verdict
   ).toBe('consider')
 })
+
+test('Custom explains near misses without assigning a probability to unknown odds or overriding a keep rule', () => {
+  const criteria = { chance: 26, useful: 1, otherSets: false }
+  const bounds = { ...tied.upgrade, worst: 1, best: 2, eligibleBest: 2 }
+  const watch: WatchEvidence = {
+    ...watches[0],
+    comparison: {
+      status: 'done',
+      upgrade: {
+        ...bounds,
+        kind: 'rolled',
+        chance: 0.25,
+        average: 1.25,
+      },
+    },
+  }
+  expect(getDiscAdvice(piece, [watch], false, criteria)).toMatchObject({
+    verdict: 'consider',
+    primary: { belowCutoff: 26 },
+  })
+  expect(
+    getDiscAdvice(piece, [watch], false, { ...criteria, chance: 25 })
+      .pendingLock
+  ).toBe(true)
+  const unknown: WatchEvidence = {
+    ...watch,
+    comparison: { status: 'done', upgrade: { ...bounds, kind: 'unknown' } },
+  }
+  const possible = getDiscAdvice(piece, [unknown], false, {
+    ...criteria,
+    chance: 1,
+  })
+  expect(possible.verdict).toBe('consider')
+  expect(possible.primary.belowCutoff).toBeUndefined()
+  expect(possible.primary.comparison.upgrade).not.toHaveProperty('chance')
+  expect(
+    getDiscAdvice(piece, [{ ...unknown, lockReason: 'rule' }], false, 'strict')
+  ).toMatchObject({
+    pendingLock: true,
+    primary: { lockReason: 'rule' },
+  })
+})

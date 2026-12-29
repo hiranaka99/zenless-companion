@@ -1,0 +1,147 @@
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import {
+  createOptConfig,
+  initialOptConfig,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { i18n, renderPage } from './characterTestUtils'
+import { addDisc } from './gearTestUtils'
+
+async function renderDrop() {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  const equipped = addDisc(db, '1', { location: 'Ellen' })
+  const translations = i18n.cloneInstance({ forkResourceStore: true })
+  translations.addResource('en', 'disc', 'strictness.edit', 'Tune lock advice')
+  translations.addResource(
+    'en',
+    'disc',
+    'strictness.generous',
+    'More inclusive'
+  )
+  renderPage(db, {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+    translations,
+    width: 320,
+  })
+  await screen.findByRole('region', { name: 'Ellen' })
+  // Same synthetic PEN comparison as discAdvice.spec. One of four possible
+  // final rolls beats the equipped build under the solver's equal-odds model.
+  act(() => {
+    addDisc(db, '1', {
+      level: 12,
+      substats: [
+        { key: 'atk', upgrades: 2 },
+        { key: 'atk_', upgrades: 2 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'crit_', upgrades: 3 },
+      ],
+    })
+  })
+  const row = screen.getByRole('article')
+  await within(row).findByText(/25% chance to beat/)
+  return { db, equipped, row }
+}
+
+it('previews a different verdict on the same drop and saves only the preference', async () => {
+  const { db, equipped, row } = await renderDrop()
+  fireEvent.click(within(row).getByRole('button', { name: 'Keep' }))
+  const history = db.discReviews.get()
+  const edit = screen.getByRole('button', { name: 'Tune lock advice' })
+  fireEvent.click(edit)
+  fireEvent.click(screen.getByRole('radio', { name: /More inclusive/ }))
+  const preview = screen.getByRole('region', { name: 'Preview' })
+  expect(preview.textContent).toMatch(
+    /Consider.*Lock.*Ellen.*meets your cutoff/
+  )
+  expect(preview.textContent).toContain('25% chance to beat')
+  expect(row.textContent).toContain('Consider')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(document.activeElement).toBe(edit)
+  expect(row.textContent).toContain('Consider')
+  fireEvent.click(edit)
+  expect(
+    screen.getByRole('radio', { name: /Balanced/, checked: true })
+  ).toBeTruthy()
+  fireEvent.click(screen.getByRole('radio', { name: /More inclusive/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save preference' }))
+  expect(row.textContent).toMatch(/Lock.*Ellen.*25% chance to beat/)
+  expect(db.discReviews.get()).toEqual(history)
+  expect(db.chars.get('Ellen')!.equippedDiscs['1']).toBe(equipped)
+  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+  expect(screen.getByRole('article').textContent).toMatch(/Lock.*Ellen/)
+  expect(
+    screen.getByRole('button', { name: 'Keep', pressed: true })
+  ).toBeTruthy()
+  expect(screen.getByText(/More inclusive.*at least 25%/)).toBeTruthy()
+})
+
+it('validates Custom cutoffs and explains an exact match and a near miss', async () => {
+  const { db, row } = await renderDrop()
+  fireEvent.click(screen.getByRole('button', { name: 'Tune lock advice' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
+  const chance = screen.getByRole('spinbutton', {
+    name: 'Minimum chance to improve (%)',
+  })
+  const useful = screen.getByRole('spinbutton', {
+    name: 'Minimum useful substats for Consider',
+  })
+  const save = screen.getByRole('button', { name: 'Save preference' })
+  for (const value of ['', '0', '101', '1.5']) {
+    fireEvent.change(chance, { target: { value } })
+    expect(save.hasAttribute('disabled')).toBe(true)
+    expect(screen.getByRole('alert').textContent).toContain('1 to 100')
+  }
+  fireEvent.change(chance, { target: { value: '26' } })
+  fireEvent.change(useful, { target: { value: '' } })
+  expect(save.hasAttribute('disabled')).toBe(true)
+  fireEvent.change(useful, { target: { value: '0' } })
+  fireEvent.click(screen.getByRole('checkbox', { name: /other sets/ }))
+  const preview = screen.getByRole('region', { name: 'Preview' })
+  expect(preview.textContent).toMatch(/Consider.*below your 26% cutoff/)
+  fireEvent.change(chance, { target: { value: '25' } })
+  expect(preview.textContent).toMatch(/Lock.*meets your cutoff/)
+  fireEvent.click(save)
+  expect(db.discFarming.get().strictness).toEqual({
+    chance: 25,
+    useful: 0,
+    otherSets: true,
+  })
+  expect(row.textContent).toMatch(/Lock.*25% chance/)
+})
+
+it('keeps the selected copy while editing a cutoff and receiving another drop', async () => {
+  const { db } = await renderDrop()
+  act(() => {
+    addDisc(db, '2')
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Tune lock advice' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
+  const choose = () =>
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc in Review' })
+  const copy = within(choose()).getByRole<HTMLOptionElement>('option', {
+    name: /Slot 1/,
+  }).value
+  fireEvent.change(choose(), { target: { value: copy } })
+  const chance = screen.getByRole('spinbutton', {
+    name: 'Minimum chance to improve (%)',
+  })
+  fireEvent.change(chance, { target: { value: '' } })
+  act(() => {
+    addDisc(db, '3')
+  })
+  fireEvent.change(chance, { target: { value: '25' } })
+  expect(choose().value).toBe(copy)
+  expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
+    /Lock.*Ellen.*25% chance/
+  )
+})

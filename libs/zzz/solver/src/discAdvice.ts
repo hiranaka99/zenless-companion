@@ -112,6 +112,10 @@ export function getDiscAdvice(
         profileComplete,
         comparison,
         lockReason,
+        belowCutoff:
+          gain === 'possible' && comparison.upgrade?.kind === 'rolled'
+            ? criteria.chance
+            : undefined,
         useful,
         fits,
         otherSet,

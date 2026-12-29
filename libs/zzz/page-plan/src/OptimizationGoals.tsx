@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
+import { GoalDiscCheck } from './GoalDiscCheck'
 import {
   GoalAssumptions,
   GoalFight,
@@ -86,6 +87,7 @@ function GoalRow({
       <Suspense fallback={<Skeleton className="h-14" />}>
         <GoalFight setup={goal}>
           <GoalProgress team={goal.team} minimum={goal.minimum} />
+          {!account && <GoalDiscCheck goal={goal} />}
         </GoalFight>
       </Suspense>
       {!account && (

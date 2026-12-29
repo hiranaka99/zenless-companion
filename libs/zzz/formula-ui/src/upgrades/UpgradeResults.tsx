@@ -11,6 +11,7 @@ export function UpgradeResults<Item>({
   status,
   progress,
   progressText,
+  label,
   items,
   children,
 }: {
@@ -20,6 +21,7 @@ export function UpgradeResults<Item>({
   progress: number | undefined
   /** The same in words, which isn't announced at each change */
   progressText?: ReactNode
+  label?: string
   items: readonly Item[]
   /** Renders an item as a list item that can take focus, with a key. */
   children: (item: Item) => ReactNode
@@ -50,7 +52,7 @@ export function UpgradeResults<Item>({
       {!!items.length && (
         <ul
           ref={list}
-          aria-label={t('list')}
+          aria-label={label ?? t('list')}
           className="@container divide-y border-y"
         >
           {items.slice(0, limit).map(children)}

@@ -14,6 +14,10 @@ import {
   getDiscSubStatBaseVal,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc, ICachedWengine } from '@zenless-companion/zzz/db'
+import {
+  getWengineBaseStat,
+  getWengineSecondStat,
+} from '@zenless-companion/zzz/stats/wengine'
 import type { OptimizeRequestArgs } from './config'
 import type { DiscStats } from './discRolls'
 import { rainbowFilter } from './filters'
@@ -177,6 +181,12 @@ export function wengineCandidate(
 ): Candidate<string> {
   const { id, key, level: lvl, modification, phase } = wengine
   const candidate = { id } as Candidate<string>
+  // Only one W-Engine is selected. Its count gates the matching sheet, so
+  // all sheets can read the same two candidate values.
+  if (reads.has('wengineBase'))
+    candidate['wengineBase'] = getWengineBaseStat(key, lvl, modification)
+  if (reads.has('wengineSecond'))
+    candidate['wengineSecond'] = getWengineSecondStat(key, modification)
   if (reads.has('lvl')) candidate['lvl'] = lvl
   if (reads.has('modification')) candidate['modification'] = modification
   if (reads.has('phase')) candidate['phase'] = phase

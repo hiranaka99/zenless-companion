@@ -41,6 +41,7 @@ import {
   own,
   ownBuff,
   teamData,
+  wengineStatEntries,
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
@@ -329,7 +330,10 @@ export function CharCalcMockCountProvider({
           own.wengine.lvl.add(60),
           own.wengine.modification.add(5),
           own.wengine.phase.add(1),
-          ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
+          ...wengineKeys.flatMap((key) => [
+            own.common.count.sheet(key).add(1),
+            ...wengineStatEntries(key, 60, 5),
+          ])
         ),
         ...teammates.flatMap(memberEntries),
         // Previews use fixed enemy values, not those of a squad.

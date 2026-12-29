@@ -104,7 +104,8 @@ export function EnemyPickSession({
     // The first is gone while the editor is closed, the row behind another tab.
     const button =
       document.getElementById(enemyPickerId) ?? settingButton('enemyStats')
-    button?.focus({ preventScroll: true })
+    if (button && !button.closest('[hidden]'))
+      button.focus({ preventScroll: true })
     focusSelectedTab()
   }, [restored])
 

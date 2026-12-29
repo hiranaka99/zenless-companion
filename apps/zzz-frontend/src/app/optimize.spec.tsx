@@ -410,6 +410,7 @@ it('keeps the search settings idle while an Agent is picked, the target changes 
   act(() => targetTurboVolt(database))
   expect(rendered).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  await screen.findByRole('tab', { name: 'Setup', selected: true })
   rendered.mockClear()
   act(() => {
     database.optConfigs.set(configId, { optWengine: true })

@@ -257,12 +257,12 @@ export const changeRow = (group: string, label: string) =>
 
 /** The providers of the app for a page with calculations, and its texts. */
 export async function testApp() {
-  // The enemy picker asks a host for the current enemies. Without a stub of its
-  // own, a spec can't reach it.
+  // Keep the enemy host offline. A 404 also stops missing locale requests
+  // from retrying against the next test's fetch mock in a shared worker.
   if (!vi.isMockFunction(globalThis.fetch))
     vi.stubGlobal(
       'fetch',
-      vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+      vi.fn(async () => new Response(null, { status: 404 }))
     )
   const i18n = createInstance()
   // Ability hit parameters are looked up outside React by the formula labels.

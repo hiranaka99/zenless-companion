@@ -325,7 +325,74 @@ function ZOODUploadInfo({
         before={database.plans.get().plans.length}
         after={importedDatabase.plans.get().plans.length}
       />
+      <GoalInfo
+        before={database.optimizationGoals}
+        after={importedDatabase.optimizationGoals}
+      />
     </div>
+  )
+}
+
+function GoalInfo({
+  before,
+  after,
+}: {
+  before: ZzzDatabase['optimizationGoals']
+  after: ZzzDatabase['optimizationGoals']
+}) {
+  const { t } = useTranslation(['page_settings', 'charNames_gen'])
+  if (!before.size && !after.size) return null
+  const previous = before.get()
+  const next = after.get()
+  const incoming = new Map(next.goals.map((goal) => [goal.agent, goal]))
+  const removed: CharacterKey[] = []
+  const replaced: CharacterKey[] = []
+  for (const goal of previous.goals) {
+    const replacement = incoming.get(goal.agent)
+    if (!replacement) removed.push(goal.agent)
+    else if (JSON.stringify(goal) !== JSON.stringify(replacement))
+      replaced.push(goal.agent)
+  }
+  const unsupported = (entry: typeof next) =>
+    entry.unknown.length + entry.unknownArchived.length
+  const names = (keys: CharacterKey[]) =>
+    keys.map((key) => t(`charNames_gen:${key}`)).join(', ')
+  return (
+    <PreviewSection title={t('goalUpload.title')}>
+      <MergedTotal before={before.size} after={after.size} />
+      {!!next.goals.length && (
+        <p className="basis-full">
+          {t('goalUpload.active')}{' '}
+          <strong>{names([...incoming.keys()])}</strong>
+        </p>
+      )}
+      {!!replaced.length && (
+        <p className={warningStyle}>
+          {t('goalUpload.replaced')} <strong>{names(replaced)}</strong>
+        </p>
+      )}
+      {!!removed.length && (
+        <p className={warningStyle}>
+          {t('goalUpload.removed')} <strong>{names(removed)}</strong>
+        </p>
+      )}
+      {!!(previous.archived.length || next.archived.length) && (
+        <p>
+          {t('goalUpload.archived')}{' '}
+          <strong>
+            {previous.archived.length} → {next.archived.length}
+          </strong>
+        </p>
+      )}
+      {!!(unsupported(previous) || unsupported(next)) && (
+        <p className={warningStyle}>
+          {t('goalUpload.unsupported')}{' '}
+          <strong>
+            {unsupported(previous)} → {unsupported(next)}
+          </strong>
+        </p>
+      )}
+    </PreviewSection>
   )
 }
 

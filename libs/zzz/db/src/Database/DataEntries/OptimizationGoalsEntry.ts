@@ -7,6 +7,7 @@ import {
   parseFormulaRef,
 } from '@zenless-companion/zzz/formula/persistence'
 import { z } from 'zod'
+import type { IZZZDatabase } from '../../Interfaces'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { OptConfig } from '../DataManagers/OptConfigDataManager'
@@ -21,19 +22,55 @@ export type OptimizationGoal = {
 }
 
 type OptimizationGoals = {
-  /** One active goal per Agent, highest priority first. */
   goals: OptimizationGoal[]
   archived: OptimizationGoal[]
+  unknown: unknown[]
+  unknownArchived: unknown[]
 }
+const goalIdentity = z.object({
+  agent: z.string().trim().min(1),
+  minimum: z.number().positive().optional(),
+})
 const goalRow = z.object({
   agent: z.enum(allCharacterKeys),
   minimum: z.number().positive(),
-  team: z.looseObject({
+  team: z.object({
     teammates: z.array(z.unknown()),
     frames: z.tuple([z.looseObject({ ref: z.unknown() })]),
+    enemyDef: z.number(),
+    enemyStunMultiplier: z.number(),
+    enemyPreset: z.unknown().optional(),
+    bangboo: z.unknown().optional(),
   }),
   filters: z.unknown(),
 })
+
+// Unlike an editable squad, a saved comparison must never silently fall back
+// to different filters, hit qualifiers, or fight settings during validation.
+function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const entries = (obj: object) =>
+    Object.entries(obj).filter(([, v]) => v !== undefined)
+  const fields = entries(a)
+  return (
+    fields.length === entries(b).length &&
+    fields.every(
+      ([key, value]) =>
+        Object.hasOwn(b, key) &&
+        sameData(value, (b as Record<string, unknown>)[key])
+    )
+  )
+}
+
+function mergeRows<T>(stored: T[], incoming: T[]) {
+  const seen = new Set(stored.map((row) => JSON.stringify(row)))
+  return [
+    ...stored,
+    ...incoming.filter((row) => !seen.has(JSON.stringify(row))),
+  ]
+}
 
 export class OptimizationGoalsEntry extends DataEntry<
   'optimizationGoals',
@@ -43,7 +80,7 @@ export class OptimizationGoalsEntry extends DataEntry<
     super(
       database,
       'optimizationGoals',
-      () => ({ goals: [], archived: [] }),
+      () => ({ goals: [], archived: [], unknown: [], unknownArchived: [] }),
       initial
     )
   }
@@ -67,28 +104,59 @@ export class OptimizationGoalsEntry extends DataEntry<
     const { generatedBuildListId, ...filters } = rules
     return { agent, minimum, team, filters }
   }
+  private readRows(rows: unknown[], active: boolean) {
+    const known: OptimizationGoal[] = []
+    const unknown: unknown[] = []
+    const seen = new Set<CharacterKey>()
+    for (const rawGoal of rows) {
+      const goal = this.read(rawGoal)
+      if (goal && sameData(rawGoal, goal)) {
+        if (active && seen.has(goal.agent)) continue
+        seen.add(goal.agent)
+        known.push(goal)
+      } else if (goalIdentity.safeParse(rawGoal).success) {
+        unknown.push(rawGoal)
+      }
+    }
+    return { known, unknown }
+  }
   override validate(raw: unknown) {
     const rows = z
       .object({
         goals: z.array(z.unknown()),
         archived: z.array(z.unknown()).default([]),
+        unknown: z.array(z.unknown()).default([]),
+        unknownArchived: z.array(z.unknown()).default([]),
       })
       .safeParse(raw).data
     if (!rows) return
-    const goals = new Map<CharacterKey, OptimizationGoal>()
-    for (const rawGoal of rows.goals) {
-      const goal = this.read(rawGoal)
-      if (goal && !goals.has(goal.agent)) goals.set(goal.agent, goal)
+    // A newer version may understand a previously unsupported goal.
+    const active = this.readRows([...rows.goals, ...rows.unknown], true)
+    const archived = this.readRows(
+      [...rows.archived, ...rows.unknownArchived],
+      false
+    )
+    // An explicitly empty backup clears goals. Unreadable rows cannot do so.
+    if (
+      (rows.goals.length || rows.archived.length) &&
+      !active.known.length &&
+      !active.unknown.length &&
+      !archived.known.length &&
+      !archived.unknown.length
+    )
+      return
+    return {
+      goals: active.known,
+      archived: archived.known,
+      unknown: active.unknown,
+      unknownArchived: archived.unknown,
     }
-    const archived: OptimizationGoal[] = []
-    for (const rawGoal of rows.archived) {
-      const goal = this.read(rawGoal)
-      if (goal) archived.push(goal)
-    }
-    return { goals: [...goals.values()], archived }
   }
-  get isEmpty() {
-    return !this.data.goals.length && !this.data.archived.length
+  get size() {
+    const { goals, archived, unknown, unknownArchived } = this.data
+    return (
+      goals.length + archived.length + unknown.length + unknownArchived.length
+    )
   }
   put(value: OptimizationGoal) {
     const goal = this.read(value)
@@ -135,6 +203,29 @@ export class OptimizationGoalsEntry extends DataEntry<
       goals: this.data.goals.filter((goal) => goal.agent !== agent),
     })
   }
-  override exportZOOD() {}
+  receive(raw: unknown, keepNotInImport: boolean) {
+    const incoming = this.validate(raw)
+    if (!incoming) return false
+    if (!keepNotInImport) return this.replace(incoming)
+    const goals = new Map(this.data.goals.map((goal) => [goal.agent, goal]))
+    for (const goal of incoming.goals) goals.set(goal.agent, goal)
+    return this.replace({
+      goals: [...goals.values()],
+      archived: mergeRows(this.data.archived, incoming.archived),
+      unknown: mergeRows(this.data.unknown, incoming.unknown),
+      unknownArchived: mergeRows(
+        this.data.unknownArchived,
+        incoming.unknownArchived
+      ),
+    })
+  }
+  override exportZOOD(zoodDb: IZZZDatabase) {
+    const { goals, archived, unknown, unknownArchived } = this.data
+    zoodDb[this.dataKey] = {
+      goals: [...goals, ...unknown],
+      archived: [...archived, ...unknownArchived],
+    }
+  }
+  /** Uploads use receive so that the player's merge option applies. */
   override importZOOD() {}
 }

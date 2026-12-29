@@ -81,8 +81,10 @@ the original scoring graph and reject only bounds strictly below the cutoff.
 
 ## Rust WASM Search
 
-Install [rustup](https://rustup.rs/). The Vite plugin runs Cargo at the start
-of the development server, production build and relevant Vitest projects.
+Install [rustup](https://rustup.rs/). The development server, production build
+and Search tests share the cached `zzz-solver:build-wasm` Nx target.
+Standalone Vitest runs also request this target. Before running Vite directly,
+run `yarn nx run zzz-solver:build-wasm` from the repository root.
 The first run installs the pinned toolchain and WASM target. Cargo uses the
 crate's lockfile and SIMD flags. Restart the server after changing Rust.
 The generated release module stays in the ignored crate target directory.
@@ -133,12 +135,16 @@ original slot order.
 
 For grouped Searches the coordinator constructs legal products from numeric
 set IDs. Each assignment references shared slot lists and graphs specialized
-by set counts. Stat limits filter the union once. Dominance decisions are
-cached per list and direction signature, excluding distinct off-slots.
-Ordinary 4+2 groups choose affine columns using their original ranges before
-pruning. Rainbow partitions and multiple W-Engine configurations share a
-basis chosen across the eligible union. Workers count only compatible partners
-when skipping a prefix, regardless of traversal order.
+by set counts. Stat limits filter the union once. Dominance compares
+positive weighted sums together and requires exact input bits for stats
+with conflicting directions. A later disc can replace an earlier one only
+when its score gain survives rounding. Cached decisions include directions,
+weights and rounding margins. Distinct rainbow off-slots use a separate
+cache and compare only discs from the same set, preserving every legal
+partner. Ordinary 4+2 groups choose affine columns using their original
+ranges before pruning. Rainbow partitions and multiple W-Engine configurations
+share a basis chosen across the eligible union. Workers count only compatible
+partners when skipping a prefix, regardless of traversal order.
 
 The Rust coordinator bounds each W-Engine configuration over the eligible
 union and expands the most promising one when a worker requests work.

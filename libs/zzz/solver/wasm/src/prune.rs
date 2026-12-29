@@ -92,9 +92,9 @@ impl Search {
             }
             let projected = crate::affine::project(self);
             let mut values = vec![Range::UNKNOWN; self.graph.nodes.len()];
-            self.graph
-                .bounds(&self.ranges(work), &mut values, &Default::default());
-            let dominated = self.prune_dominated(work, &values, None);
+            let ranges = self.ranges(work);
+            self.graph.bounds(&ranges, &mut values, &Default::default());
+            let dominated = self.prune_dominated(work, &values, &ranges, None);
             if !folded && !filtered && !projected && !dominated {
                 break;
             }

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
+import prepareSearch from './prepare-zzz-wasm.mjs'
 
-// The app's Vite config resolves its static copy targets from this directory.
+// Resolve the Vite config and the checked build relative to the app.
 process.chdir('apps/zzz-frontend')
 // A synthetic value catches wholesale environment substitution without
 // inspecting or printing any real build-host settings.
@@ -11,13 +12,36 @@ const marker = 'zzz-unrelated-environment-value'
 process.env.ZZZ_BUILD_TEST = marker
 const compareWasm = process.argv.includes('--compare-wasm')
 if (compareWasm) delete process.env.ZZZ_WASM
+prepareSearch()
 const production = () =>
   build({
     mode: 'production',
     logLevel: 'error',
     build: { write: false, sourcemap: false },
   })
-const { output } = await production()
+function readProduction() {
+  const dir = '../../dist/apps/zzz-frontend'
+  // The OCR worker is copied separately from Vite's application chunks.
+  assert(readFileSync(`${dir}/ocr/worker.min.js`).length, 'Empty OCR worker')
+  const output = JSON.parse(readFileSync(`${dir}.startup.json`, 'utf8'))
+  for (const file of output) {
+    const path = `${dir}/${file.fileName}`
+    if (file.type === 'chunk')
+      file.code = readFileSync(path, 'utf8').replace(
+        /^\/\/# sourceMappingURL=.*\n?$/m,
+        ''
+      )
+    else if (file.fileName === 'index.html')
+      file.source = readFileSync(path, 'utf8')
+    else if (file.fileName.endsWith('.wasm') || file.fileName.endsWith('.js'))
+      file.source = readFileSync(path)
+  }
+  return { output }
+}
+
+const { output } = process.argv.includes('--from-dist')
+  ? readProduction()
+  : await production()
 const jsChunks = (output) =>
   new Map(
     output
@@ -42,7 +66,7 @@ const startup = staticImports(entries.map((chunk) => chunk.fileName))
 const features = {
   editor: '/ui/src/Disc/DiscEditor/',
   scanner: '/zzz/disc-scanner/',
-  OCR: '/node_modules/tesseract.js/',
+  OCR: '/ui/src/Disc/DiscEditor/ocrWorker.ts',
 }
 const sizes = new Map()
 const modulesByFile = new Map()
@@ -430,7 +454,12 @@ if (process.argv.includes('--check')) {
   )
   assert(
     !featuresIn(routes).has('OCR'),
-    'A route loads Tesseract before scanning'
+    'A route loads the OCR adapter before scanning'
+  )
+  checkModules(
+    startup.union(routes),
+    /\/node_modules\/tesseract\.js\//,
+    'Tesseract reached the app before scanning'
   )
 }
 

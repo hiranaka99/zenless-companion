@@ -681,3 +681,70 @@ fn unchanged_affine_terms_keep_operand_order_when_a_branch_is_flattened() {
     assert_eq!(builds[0].ids, [0, 0, 0, 0, 2, 2]);
     assert_eq!(builds[0].value.to_bits(), 10.600000000000001_f64.to_bits());
 }
+
+#[test]
+fn later_discs_can_win_strictly_but_not_through_rounding_or_zero_factors() {
+    for (offset, low) in [(0., 1.), (2f64.powi(55), 1.), (0., 0.)] {
+        let search = Search {
+            candidates: vec![
+                (0..8).map(|id| vec![id as f64, 0., 0.]).collect(),
+                vec![
+                    vec![offset, low, if low == 0. { 100. } else { 1. }],
+                    vec![offset, 2., 1.],
+                ],
+            ],
+            graph: Graph {
+                nodes: vec![
+                    Node::Read(0),
+                    Node::Read(1),
+                    Node::Prod(vec![0, 1]),
+                    Node::Read(2),
+                    Node::Sum(vec![2, 3]),
+                ],
+                roots: vec![4],
+            },
+            minimum: vec![f64::NEG_INFINITY],
+            top_n: 2,
+            set_keys: vec![],
+        };
+        let expected = exhaustive(&search, |r| (r[0] * r[1] + r[2], 0.));
+        let (actual, skipped) = run(search);
+        assert_same(0, &actual, &expected);
+        if offset == 0. && low > 0. {
+            assert_eq!(skipped, 12);
+        }
+    }
+}
+
+#[test]
+fn shared_search_prunes_within_matching_selectors_before_partitioning() {
+    // Match is not monotone. The strongest raw stat loses to a different
+    // selector. NaN selectors follow the unmatched arm.
+    let search = Search {
+        candidates: vec![
+            vec![vec![0., 0.], vec![1., 0.]],
+            (0..12)
+                .map(|i| vec![i as f64, [0., 1., f64::NAN][i % 3]])
+                .collect(),
+        ],
+        graph: Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Const(1.),
+                Node::Const(10.),
+                Node::Match([1, 2, 3, 2]),
+                Node::Prod(vec![0, 4]),
+            ],
+            roots: vec![5],
+        },
+        minimum: vec![f64::NEG_INFINITY],
+        top_n: 2,
+        set_keys: vec![],
+    };
+    let expected = exhaustive(&search, |r| (r[0] * if r[1] == 1. { 10. } else { 1. }, 0.));
+    let mut state = CoordinatorState::prepare_with_basis(search, true).unwrap();
+    assert_eq!(state.progress().skipped, 12);
+    common::finish(&mut state, 24, 3);
+    assert_same(0, state.builds(), &expected);
+}

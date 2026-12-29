@@ -8,5 +8,8 @@
       "executor": "@zenless-companion/zzz/dm-localization:gen-locale",
       "outputs": ["{projectRoot}/assets/locales"]
     }
+  },
+  "namedInputs": {
+    "generatorSources": ["production", "!{projectRoot}/assets/locales/**/*"]
   }
 }

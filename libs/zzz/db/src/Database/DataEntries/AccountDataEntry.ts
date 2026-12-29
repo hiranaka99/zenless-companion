@@ -5,6 +5,7 @@ import {
   type AccountDataBlock,
   decodePulls,
   encodePulls,
+  type LiveAccountMerge,
   mergeAccountData,
   type PullHistory,
   parseAccountData,
@@ -51,10 +52,13 @@ export class AccountDataEntry extends DataEntry<'accountData', AccountData> {
    * Merges the `accountData` block of a file or Live Import into this slot.
    * Undefined if it can't be read. Throws if the browser can't store it.
    */
-  receive(raw: unknown): AccountDataResult | undefined {
+  receive(
+    raw: unknown,
+    live?: LiveAccountMerge
+  ): AccountDataResult | undefined {
     const received = parseAccountData(raw)
     if (!received || !this.database.isCurrent()) return undefined
-    return this.merge(received)
+    return this.merge(received, live)
   }
   /** Upload options affect gear, never the account. Stage the same frozen
    * result until either of the source entries changes between previews. */
@@ -90,9 +94,12 @@ export class AccountDataEntry extends DataEntry<'accountData', AccountData> {
       return { ...result }
     }
   }
-  private merge(received: AccountDataBlock): AccountDataResult {
+  private merge(
+    received: AccountDataBlock,
+    live?: LiveAccountMerge
+  ): AccountDataResult {
     const stored = this.block
-    const { data, otherAccount } = mergeAccountData(stored, received)
+    const { data, otherAccount } = mergeAccountData(stored, received, live)
     const { pullHistory = { channels: [], pulls: [] }, ...parts } = data
     // The pulls go first, as only they may be impossible to read again.
     const newHistory =
@@ -111,7 +118,8 @@ export class AccountDataEntry extends DataEntry<'accountData', AccountData> {
   override exportZOOD(zoodDb: IZZZDatabase) {
     if (!this.isEmpty) zoodDb[this.dataKey] = writeAccountData(this.block)
   }
-  /** An upload calls `receive`, which reports what it did. */
+  /** Uploads use `receive` or the staged `preparePreview` path. Both validate
+   * with `parseAccountData` and report the result of the same merge. */
   override importZOOD() {}
 }
 

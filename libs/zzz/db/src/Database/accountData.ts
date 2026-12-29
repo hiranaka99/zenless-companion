@@ -184,6 +184,12 @@ function mergePulls(older: PullHistory, newer: PullHistory): PullHistory {
   }
 }
 
+/** Only a verified Live Import can vouch for a correction to Agent dates. */
+export type LiveAccountMerge = {
+  verifiedAgents: boolean
+  accumulated: unknown
+}
+
 /**
  * Takes the newer version of each part, and every pull of both: HoYoverse only
  * lists the last months, so the stored ones can't be read again. Data of
@@ -191,9 +197,16 @@ function mergePulls(older: PullHistory, newer: PullHistory): PullHistory {
  */
 export function mergeAccountData(
   stored: AccountDataBlock,
-  received: AccountDataBlock
+  received: AccountDataBlock,
+  live?: LiveAccountMerge
 ): { data: AccountDataBlock; otherAccount: boolean } {
-  const otherAccount = isSameAccount(stored, received) === false
+  const otherAccount =
+    !live?.verifiedAgents && isSameAccount(stored, received) === false
+  // Earlier frames may have supplied pulls before Agent dates revealed
+  // that this slot still contained a different account. Recover only the
+  // verified capture's parts, never the history we merged into that slot.
+  if (otherAccount && live)
+    received = parseAccountData(live.accumulated) ?? received
   const base = otherAccount ? {} : stored
   const isNewer = (received.updatedAt ?? 0) >= (base.updatedAt ?? 0)
   const [older, newer] = isNewer ? [base, received] : [received, base]

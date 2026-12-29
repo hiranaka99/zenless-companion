@@ -182,21 +182,44 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   const accountData = useRef<() => ReceivedAccountData | undefined>(
     () => undefined
   )
-  const caughtUp = useRef<ZzzDatabase | undefined>(undefined)
+  const caughtUp = useRef<
+    | {
+        database: ZzzDatabase
+        accountId: string
+        verifiedAgents: boolean
+      }
+    | undefined
+  >(undefined)
   function saveAccountData(delta?: ReceivedAccountData) {
-    if (!delta && caughtUp.current === database) return
-    const received =
-      caughtUp.current === database ? delta : accountData.current()
+    const current = accountData.current()
+    const previous = caughtUp.current
+    const synced =
+      previous?.database === database &&
+      previous.accountId === current?.accountId
+    if (!delta && synced) return
     caughtUp.current = undefined
     if (
-      !received ||
-      received.accountId !== database.liveImport.accountId ||
+      !current ||
+      current.accountId !== database.liveImport.accountId ||
       !isActive()
     )
       return
     try {
-      database.accountData.receive(received.data)
-      caughtUp.current = database
+      // Until this account has supplied Agent dates, those in the slot
+      // might still belong to its previous owner.
+      const verifiedAgents = synced && previous.verifiedAgents
+      const result =
+        synced && delta
+          ? database.accountData.receive(delta.data, {
+              verifiedAgents,
+              accumulated: current.data,
+            })
+          : database.accountData.receive(current.data)
+      caughtUp.current = {
+        database,
+        accountId: current.accountId,
+        verifiedAgents: verifiedAgents || !!result?.received.agents?.length,
+      }
     } catch {
       // Retry the accumulated data on the next update.
     }

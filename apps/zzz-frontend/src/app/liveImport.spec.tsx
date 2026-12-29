@@ -1458,6 +1458,55 @@ describe('account data', () => {
     expect(activeDatabase().accountData.get().bangboo).toHaveLength(1)
   })
 
+  it('keeps the verified pulls when later Agent dates identify a replacement account', () => {
+    const { agents, pullHistory, items, version, updatedAt } =
+      accountSteps.steps[4].message.data!
+    activeDatabase().accountData.receive({
+      version,
+      agents: agents!.map((agent) => ({ ...agent, obtainedAt: 1 })),
+      bangboo: [],
+      pullHistory: { pulls: [{ ...pullHistory!.pulls[0], id: '1' }] },
+    })
+    linkInventory()
+    receive({
+      ...(full as object),
+      data: { version, updatedAt, pullHistory, items },
+    })
+    receive({ ...(full as object), data: { version, updatedAt, agents } })
+
+    const reloaded = activeDatabase()
+    expect(reloaded.pullHistory.get()).toEqual(pullHistory)
+    expect(reloaded.accountData.get()).toEqual({ updatedAt, agents, items })
+  })
+
+  it('keeps older pulls when a verified Agent date is corrected without resending history', () => {
+    const { agents, pullHistory, version, updatedAt } =
+      accountSteps.steps[4].message.data!
+    const older = { ...pullHistory!.pulls[0], id: '1' }
+    activeDatabase().accountData.receive({
+      version,
+      agents,
+      pullHistory: { pulls: [older] },
+    })
+    linkInventory()
+    receive(full)
+    const corrected = agents!.map((agent) => ({
+      ...agent,
+      obtainedAt: agent.obtainedAt + 1,
+    }))
+    receive({
+      ...(full as object),
+      data: { version, updatedAt: updatedAt + 1, agents: corrected },
+    })
+
+    const reloaded = activeDatabase()
+    expect(reloaded.accountData.get().agents).toEqual(corrected)
+    expect(reloaded.pullHistory.get().pulls).toEqual([
+      ...pullHistory!.pulls,
+      older,
+    ])
+  })
+
   it('arrives before the gear of a linked slot, and even while that is out of date', () => {
     const db = activeDatabase()
     approveInventory(db)

@@ -8,12 +8,12 @@ import {
   renderPage,
 } from './characterTestUtils'
 
-function selectAgent(name: string) {
+async function selectAgent(name: string) {
   fireEvent.change(openPicker(), { target: { value: name } })
   fireEvent.click(
     within(screen.getByRole('dialog')).getByRole('heading', { name })
   )
-  agentPage(name)
+  await agentPage(name)
 }
 
 it('announces an addition hidden by search and keeps the saved agent when the notice is left alone', async () => {
@@ -23,7 +23,7 @@ it('announces an addition hidden by search and keeps the saved agent when the no
   const page = renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   // Shipped display name in dm-localization/assets/locales/en/charNames_gen.json.
-  selectAgent('Orphie & Magus')
+  await selectAgent('Orphie & Magus')
   await backToRoster()
   expect(screen.getByRole('alert').textContent).toContain(
     'Added Orphie & Magus. Your search or filters hide this Agent.'
@@ -49,7 +49,7 @@ it('offers one Clear all for a hidden addition, revealing the saved agent in the
     ascending: true,
   })
   renderPage(db)
-  selectAgent('Nicole')
+  await selectAgent('Nicole')
   const saved = new ZzzDatabase(1, storage).chars.get('Nicole')
   expect(saved).toBeDefined()
   await backToRoster()
@@ -78,7 +78,7 @@ it('does not repeat a previous addition after canceling Add or opening the now o
   renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
   async function closeEditor() {
-    selectAgent('Nicole')
+    await selectAgent('Nicole')
     await backToRoster()
   }
   await closeEditor()
@@ -99,7 +99,7 @@ it('never announces an already visible addition when the player later changes th
   renderPage(db)
   const search = screen.getByRole('textbox')
   fireEvent.change(search, { target: { value: 'Nic' } })
-  selectAgent('Nicole')
+  await selectAgent('Nicole')
   await backToRoster()
   expect(screen.getByRole('link', { name: 'Edit Nicole' })).toBeTruthy()
   expect(screen.queryByRole('alert')).toBeNull()
@@ -113,7 +113,7 @@ it('dismisses the notice without clearing a no-match query or removing its recov
   renderPage(db)
   const search = screen.getByRole('textbox')
   fireEvent.change(search, { target: { value: 'no matches' } })
-  selectAgent('Nicole')
+  await selectAgent('Nicole')
   await backToRoster()
   const notice = within(screen.getByRole('alert'))
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
@@ -131,7 +131,7 @@ it('clears the notice when a filter changes even if search still hides the agent
   db.displayCharacter.set({ specialtyType: ['stun'] })
   renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
-  selectAgent('Nicole')
+  await selectAgent('Nicole')
   await backToRoster()
   expect(screen.getByRole('alert').textContent).toContain('Added Nicole')
   await act(async () => {
@@ -150,7 +150,7 @@ it('does not announce an addition deleted before leaving the editor', async () =
   db.chars.getOrCreate('Anby')
   renderPage(db)
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Anb' } })
-  selectAgent('Nicole')
+  await selectAgent('Nicole')
   const remove = await screen.findByRole(
     'button',
     { name: 'Delete Agent' },

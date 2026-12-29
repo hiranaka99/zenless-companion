@@ -3,9 +3,12 @@
 mod prepare;
 pub(crate) use prepare::Prepared;
 
-use crate::{Graph, Node, Search, Work};
+use crate::{Graph, Node, Search, Work, budget::Budgets, coordinator::PreparedSearch};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 #[derive(Serialize, Deserialize)]
 pub struct SetRules {
@@ -35,11 +38,21 @@ pub(crate) struct Group {
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(crate) struct Tables {
+    // Assignments carry these on first use, including original buckets
+    // needed to reproduce the projection of a filtered list.
+    #[serde(skip)]
     pub lists: Vec<Vec<usize>>,
     sets: Vec<Vec<usize>>,
     pub shared: bool,
-    graphs: Vec<Graph>,
+    #[serde(skip)]
+    graphs: Vec<Arc<Graph>>,
     original: Vec<ListId>,
+}
+
+impl Tables {
+    pub fn grouped(&self) -> bool {
+        !self.original.is_empty()
+    }
 }
 
 impl std::ops::Index<ListId> for Tables {
@@ -79,7 +92,42 @@ pub struct Assignment {
     pub(crate) work: Option<Work>,
     pub(crate) groups: Vec<Group>,
     pub(crate) lists: Vec<(ListId, Vec<usize>)>,
-    pub(crate) graphs: Vec<(GraphId, Graph)>,
+    pub(crate) graphs: Vec<(GraphId, Arc<Graph>)>,
+}
+
+/// Graph and list IDs are append-only for the lifetime of a Search.
+/// A stolen group may land on a worker that has never seen its engine.
+#[derive(Default)]
+pub(crate) struct Delivered {
+    lists: Vec<bool>,
+    graphs: Vec<bool>,
+}
+
+impl Delivered {
+    pub fn attach(&mut self, assignment: &mut Assignment, tables: &Tables) {
+        self.lists.resize(tables.lists.len(), false);
+        self.graphs.resize(tables.graphs.len(), false);
+        for group in &assignment.groups {
+            let graph = group.graph;
+            if !std::mem::replace(&mut self.graphs[graph.0], true) {
+                assignment
+                    .graphs
+                    .push((graph, tables.graphs[graph.0].clone()));
+            }
+            for list in group.lists {
+                if std::mem::replace(&mut self.lists[list.0], true) {
+                    continue;
+                }
+                assignment.lists.push((list, tables[list].clone()));
+                if !tables.shared {
+                    let original = tables.original[list.0];
+                    if !std::mem::replace(&mut self.lists[original.0], true) {
+                        assignment.lists.push((original, tables[original].clone()));
+                    }
+                }
+            }
+        }
+    }
 }
 
 impl From<Work> for Assignment {
@@ -97,7 +145,7 @@ impl SetRules {
         mut search: Search,
         shared: bool,
         engines: Option<&mut crate::engines::Engines>,
-    ) -> Result<(WorkerInit, Assignment, u64), &'static str> {
+    ) -> Result<PreparedSearch, &'static str> {
         if self.sets.len() != 6
             || search.candidates.len() != 7
             || self
@@ -123,10 +171,22 @@ impl SetRules {
             }
             slots.push(slot);
         }
+        // Preserve the original IDs for rule matching and group order.
+        // Partner counts only need equality, including for sparse native IDs.
+        let all: Vec<_> = all.into_iter().collect();
+        let mut sets = self.sets;
+        if self.rainbow {
+            for set in sets.iter_mut().flatten() {
+                *set = all.binary_search(set).unwrap();
+            }
+        }
         let mut groups = Vec::new();
         let mut total = 0u64;
-        for &four in &all {
+        for (index, &four) in all.iter().enumerate() {
             if !self.fours.is_empty() && !self.fours.contains(&four) {
+                continue;
+            }
+            if slots.iter().filter(|s| s.contains_key(&four)).count() < 4 {
                 continue;
             }
             let free = self.rainbow && (self.pairs.is_empty() || self.pairs.contains(&four));
@@ -137,10 +197,10 @@ impl SetRules {
                 if free {
                     other[i] = lists.len();
                     lists.push(
-                        self.sets[i - 1]
+                        sets[i - 1]
                             .iter()
                             .enumerate()
-                            .filter_map(|(id, &set)| (set != four).then_some(id))
+                            .filter_map(|(id, &set)| (set != index).then_some(id))
                             .collect(),
                     );
                 }
@@ -155,8 +215,7 @@ impl SetRules {
                             return Ok(());
                         }
                         let different = distinct.then_some([a, b]);
-                        let count =
-                            eligible(&ids.map(|i| lists[i].as_slice()), different, &self.sets)?;
+                        let count = eligible(&ids.map(|i| lists[i].as_slice()), different, &sets)?;
                         total = total.checked_add(count).ok_or("Too many combinations")?;
                         if count > 0 {
                             groups.push(Group {
@@ -198,14 +257,16 @@ impl SetRules {
         }
         let mut tables = Tables {
             lists,
-            sets: self.sets,
+            sets: if self.rainbow { sets } else { vec![] },
             shared: shared || self.rainbow,
             ..Default::default()
         };
+        let mut budgets = Budgets::default();
         let assignment = if total == 0 {
             Assignment::default()
         } else {
             let (plan, candidates) = Prepared::new(&mut search, &mut tables, &groups);
+            budgets = Budgets::new(&search);
             if let Some(engines) = engines {
                 if candidates.slots.iter().all(|slot| !slot.is_empty()) {
                     let count = if search.minimum.len() > 1 {
@@ -214,7 +275,7 @@ impl SetRules {
                         total / search.candidates[0].len() as u64
                     };
                     if count > 0 {
-                        engines.bound(&search, &candidates, count);
+                        engines.bound(&search, &candidates, count, &budgets);
                     }
                 }
                 engines.prepared = Some(plan);
@@ -227,7 +288,12 @@ impl SetRules {
                 plan.expand(&search, &mut tables, groups, None, search.minimum[0])
             }
         };
-        Ok((WorkerInit { search, tables }, assignment, total))
+        Ok(PreparedSearch {
+            init: WorkerInit { search, tables },
+            pending: assignment,
+            total,
+            budgets,
+        })
     }
 }
 
@@ -283,13 +349,28 @@ fn partners<'a>(
     a: &'a [usize],
     b: &[usize],
 ) -> impl Iterator<Item = u64> + 'a {
-    let mut counts = BTreeMap::new();
+    // Keep the common case on the stack. Larger inventories of sets
+    // use the same dense indices in a dynamically sized overflow array.
+    let mut counts = [0usize; 64];
+    let mut extra = Vec::new();
     for &id in right {
-        *counts.entry(b[id]).or_insert(0u64) += 1
+        let set = b[id];
+        if let Some(count) = counts.get_mut(set) {
+            *count += 1;
+        } else {
+            let index = set - counts.len();
+            if index >= extra.len() {
+                extra.resize(index + 1, 0usize);
+            }
+            extra[index] += 1;
+        }
     }
-    let n = right.len() as u64;
-    left.iter()
-        .map(move |&id| n - counts.get(&a[id]).copied().unwrap_or(0))
+    let n = right.len();
+    left.iter().map(move |&id| {
+        let set = a[id];
+        let same = counts.get(set).or_else(|| extra.get(set - counts.len()));
+        (n - same.copied().unwrap_or(0)) as u64
+    })
 }
 
 #[derive(Clone)]
@@ -337,10 +418,8 @@ impl GroupWorker {
         }
         for (GraphId(id), graph) in assignment.graphs {
             if id >= tables.graphs.len() {
-                tables.graphs.resize_with(id + 1, || Graph {
-                    nodes: vec![],
-                    roots: vec![],
-                });
+                // Unsent indices are never referenced before being filled.
+                tables.graphs.resize(id + 1, graph.clone());
             }
             tables.graphs[id] = graph;
         }

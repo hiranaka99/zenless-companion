@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { build, normalizePath, version } from 'vite'
+import prepareSearch from './prepare-zzz-wasm.mjs'
 
-// The app's Vite config resolves its static copy targets from this directory.
+// Resolve the Vite config and the checked build relative to the app.
 process.chdir('apps/zzz-frontend')
 // A synthetic value catches wholesale environment substitution without
 // inspecting or printing any real build-host settings.
@@ -11,13 +12,36 @@ const marker = 'zzz-unrelated-environment-value'
 process.env.ZZZ_BUILD_TEST = marker
 const compareWasm = process.argv.includes('--compare-wasm')
 if (compareWasm) delete process.env.ZZZ_WASM
+prepareSearch()
 const production = () =>
   build({
     mode: 'production',
     logLevel: 'error',
     build: { write: false, sourcemap: false },
   })
-const { output } = await production()
+function readProduction() {
+  const dir = '../../dist/apps/zzz-frontend'
+  // The OCR worker is copied separately from Vite's application chunks.
+  assert(readFileSync(`${dir}/ocr/worker.min.js`).length, 'Empty OCR worker')
+  const output = JSON.parse(readFileSync(`${dir}.startup.json`, 'utf8'))
+  for (const file of output) {
+    const path = `${dir}/${file.fileName}`
+    if (file.type === 'chunk')
+      file.code = readFileSync(path, 'utf8').replace(
+        /^\/\/# sourceMappingURL=.*\n?$/m,
+        ''
+      )
+    else if (file.fileName === 'index.html')
+      file.source = readFileSync(path, 'utf8')
+    else if (file.fileName.endsWith('.wasm') || file.fileName.endsWith('.js'))
+      file.source = readFileSync(path)
+  }
+  return { output }
+}
+
+const { output } = process.argv.includes('--from-dist')
+  ? readProduction()
+  : await production()
 const jsChunks = (output) =>
   new Map(
     output
@@ -42,7 +66,7 @@ const startup = staticImports(entries.map((chunk) => chunk.fileName))
 const features = {
   editor: '/ui/src/Disc/DiscEditor/',
   scanner: '/zzz/disc-scanner/',
-  OCR: '/node_modules/tesseract.js/',
+  OCR: '/ui/src/Disc/DiscEditor/ocrWorker.ts',
 }
 const sizes = new Map()
 const modulesByFile = new Map()
@@ -83,7 +107,7 @@ function report(label, files) {
   return { bytes, gzip }
 }
 // Follow only the route entry, not every dynamic import in that directory.
-// Home starts the deferred parser in parallel with the release request.
+// Scrolling to the notes starts the deferred parser and release request together.
 const routes = new Set()
 const pages = new Map()
 const validation = new Set()
@@ -92,7 +116,9 @@ for (const chunk of chunks.values()) {
   const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
   if (source.endsWith('/zzz/db-ui/src/ValidatedTeams.tsx'))
     validation.add(chunk.fileName)
-  const page = source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
+  const page = source.endsWith('/zzz/page-squads/src/Endgame.tsx')
+    ? 'endgame'
+    : source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
   if (!page) continue
   const files = staticImports([chunk.fileName])
   pages.set(page, files)
@@ -116,29 +142,36 @@ if (process.argv.includes('--check')) {
     )
   checkModules(home, /\/zzz\/solver\//, 'Search reached startup')
   const html = output.find((file) => file.fileName === 'index.html').source
-  const font = output.find((file) =>
-    /\/libre-franklin-latin-wght-normal-[^/]+\.woff2$/.test(file.fileName)
-  )
-  assert(font, 'Missing Latin Libre Franklin variable font')
   const links = html.match(/<link\b[^>]+>/g)
-  const preload = links.find((link) => link.includes(font.fileName))
-  assert(
-    preload &&
-      ['rel="preload"', 'as="font"', 'type="font/woff2"', 'crossorigin'].every(
-        (attr) => preload.includes(attr)
-      ),
-    'Missing Latin Libre Franklin preload'
-  )
+  for (const name of ['libre-franklin-latin-wght', 'league-gothic-latin-400']) {
+    const font = output.find(
+      (file) =>
+        file.fileName.includes(`/${name}-normal-`) &&
+        file.fileName.endsWith('.woff2')
+    )
+    assert(font, `Missing ${name} font`)
+    const preload = links.find((link) => link.includes(font.fileName))
+    assert(
+      preload &&
+        [
+          'rel="preload"',
+          'as="font"',
+          'type="font/woff2"',
+          'crossorigin',
+        ].every((attr) => preload.includes(attr)),
+      `Missing ${name} preload`
+    )
+  }
   for (const origin of [
     'https://api.github.com',
     'https://act-webstatic.hoyoverse.com',
   ])
     assert(
-      links.some(
+      !links.some(
         (link) =>
           link.includes('rel="preconnect"') && link.includes(`href="${origin}"`)
       ),
-      `Missing preconnect to ${origin}`
+      `Unused preconnect to ${origin}`
     )
   assert(
     !output.some((file) => /\/trap-/.test(file.fileName)),
@@ -153,6 +186,7 @@ if (process.argv.includes('--check')) {
     'settings',
     'optimize',
     'squads',
+    'endgame',
     'plan',
     'pulls',
   ])
@@ -168,14 +202,34 @@ if (process.argv.includes('--check')) {
         assert(!pattern.test(normalizePath(id)), `${message}: ${id} in ${file}`)
   }
   checkModules(
+    chunks.keys(),
+    /\/node_modules\/(?:@mui|@emotion)\//,
+    'Legacy styling library reached the production bundle'
+  )
+  checkModules(
     home,
     /\/zzz\/(?:db-ui\/src\/liveImport\/(?:client|wire)|db\/src\/(?:Database\/liveImport\/(?:reconciliation|snapshot|commit)|lib\/liveImport\/schema))\.ts$/,
     'Live Import reached startup before opt-in'
   )
   checkModules(
     home,
-    /\/zzz\/(?:stats\/src\/(?:recommendedDiscs|characterMeta)_gen\.json|db\/src\/Database\/(?:upload|squadImport|slotCopy|untouched|migrateZood|defaultOptConfig|DataManagers\/matchCopies)\.ts|schema\/src\/rejected\.ts)$/,
+    /\/zzz\/(?:stats\/src\/recommendedDiscs_gen\.json|db\/src\/Database\/(?:upload|squadImport|slotCopy|untouched|migrateZood|defaultOptConfig|DataManagers\/matchCopies)\.ts|schema\/src\/rejected\.ts)$/,
     'Settings upload, slot copy, or Optimize defaults reached startup'
+  )
+  checkModules(
+    startup,
+    /\/stats\/src\/characterMeta_gen\.json$/,
+    'Agent metadata reached the shell'
+  )
+  assert(
+    [...home].some((file) =>
+      chunks
+        .get(file)
+        .moduleIds.some((id) =>
+          normalizePath(id).endsWith('/page-home/src/Layer.tsx')
+        )
+    ),
+    'Home must render the hero without another import'
   )
   checkModules(home, /\/node_modules\/fflate\//, 'Eager backup codec')
   // Shared and manually grouped chunks may have no single facade. Check
@@ -193,6 +247,22 @@ if (process.argv.includes('--check')) {
   deferred('/db-ui/src/liveImport/client.ts')
   deferred('/db/src/Database/liveImport/reconciliation.ts')
   deferred('/common/util/src/lib/gzip.ts')
+  checkModules(
+    deferred('/src/app/SearchDialog.tsx'),
+    /\/assets\/src\/gen\/(?:wengines|discs)\/(?:[^/]+\/(?:big|icon|cd_[abs])\.png|(?:big|icon|cd_[abs])\/index\.ts)$/,
+    'Full-size W-Engine or disc case reached quick search'
+  )
+  checkModules(
+    routes,
+    /\/(AgentPage|SquadEditor)\.tsx$/,
+    'Secondary view reached a route before opening it'
+  )
+  checkModules(
+    pages.get('squads'),
+    /\/Endgame\.tsx$/,
+    'Endgame reached My Squads'
+  )
+  checkModules(home, /\/kit\/src\/sheet\.tsx$/, 'Mobile drawer reached Home')
   const editor = deferred('/formula-ui/src/char/RosterEditor.tsx')
   checkModules(
     editor,
@@ -233,6 +303,11 @@ if (process.argv.includes('--check')) {
     /\/zzz\/(formula\/src\/meta\/(char|wengine|bangboo)|stats\/src\/mappedStats\/(char|wengine|bangboo)\/maps)\//,
     'Sheet metadata or stat maps reached team validation or Optimize'
   )
+  checkModules(
+    routes.union(editor).union(savedRoster),
+    /\/zzz\/(?:formula\/src\/data\/disc\/sheets\/|stats\/src\/wengineParams_\w+_gen\.json$)/,
+    'Unrequested Drive Disc formulas or W-Engine phase parameters reached a route'
+  )
   const groups = new Map()
   const sheets = new Set()
   const stats = JSON.parse(
@@ -243,10 +318,11 @@ if (process.argv.includes('--check')) {
     for (const moduleId of chunk.moduleIds) {
       const source = normalizePath(moduleId)
       const sheet = source.match(
-        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine|bangboo)\/sheets\/(\w+)\.tsx?$/
+        /\/zzz\/(formula(?:-ui)?)\/src\/(?:data\/)?(char|wengine|bangboo|disc)\/sheets\/(\w+)\.tsx?$/
       )
       if (!sheet) continue
       const [, library, kind, key] = sheet
+      if (kind === 'disc' && library === 'formula-ui') continue
       assert(
         dynamic.has(chunk.fileName),
         `Missing dynamic import for ${source}`
@@ -264,12 +340,20 @@ if (process.argv.includes('--check')) {
         assert.equal(
           normalizePath(chunk.facadeModuleId ?? ''),
           source,
-          `Shared UI, Agent or Bangboo sheet: ${source}`
+          `Shared UI, Agent, Drive Disc or Bangboo sheet: ${source}`
         )
       }
       for (const file of staticImports([chunk.fileName])) {
         for (const id of chunks.get(file).moduleIds) {
           const path = normalizePath(id)
+          const phases = path.match(
+            /\/zzz\/stats\/src\/wengineParams_(\w+)_gen\.json$/
+          )
+          if (phases)
+            assert(
+              kind === 'wengine' && phases[1] === specialty(key),
+              `${source} loads ${id}`
+            )
           const agent = path.match(
             /\/zzz\/stats\/Data\/Characters\/(\w+)\.json$/
           )?.[1]
@@ -287,7 +371,7 @@ if (process.argv.includes('--check')) {
               /\/zzz\/stats\/src\/mappedStats\/(char|wengine|bangboo)\/maps\/(\w+)\.ts$/
             ) ??
             path.match(
-              /\/zzz\/formula\/src\/data\/(char|wengine|bangboo)\/sheets\/(\w+)\.ts$/
+              /\/zzz\/formula\/src\/data\/(char|wengine|bangboo|disc)\/sheets\/(\w+)\.ts$/
             )
           if (data)
             assert(
@@ -307,12 +391,13 @@ if (process.argv.includes('--check')) {
   )
   assert.equal(new Set(groups.values()).size, groups.size)
   console.log('Checked W-Engine formula chunks', groups.size)
-  for (const kind of ['char', 'wengine', 'bangboo']) {
+  for (const kind of ['char', 'wengine', 'bangboo', 'disc']) {
     for (const file of readdirSync(
       `../../libs/zzz/formula/src/data/${kind}/sheets`
     )) {
       if (!file.endsWith('.ts')) continue
       for (const library of ['formula', 'formula-ui']) {
+        if (kind === 'disc' && library === 'formula-ui') continue
         const id = `${library}/${kind}/${file.slice(0, -3)}`
         assert(sheets.has(id), `Missing lazy sheet: ${id}`)
       }
@@ -392,7 +477,12 @@ if (process.argv.includes('--check')) {
   )
   assert(
     !featuresIn(routes).has('OCR'),
-    'A route loads Tesseract before scanning'
+    'A route loads the OCR adapter before scanning'
+  )
+  checkModules(
+    startup.union(routes),
+    /\/node_modules\/tesseract\.js\//,
+    'Tesseract reached the app before scanning'
   )
 }
 

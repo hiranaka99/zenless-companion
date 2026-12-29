@@ -1,8 +1,8 @@
+import { useDataManagerSize } from '@zenless-companion/common/database-ui'
 import { useBoolState } from '@zenless-companion/common/react-util'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
-  useInventoryDiscs,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n/routes'
@@ -13,7 +13,14 @@ import {
   DiscEditorSnackbarProvider,
 } from '@zenless-companion/zzz/ui/disc-editor'
 import { GearHeading } from '@zenless-companion/zzz/ui/inventory-grid'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { SelectionBar } from './SelectionBar'
 
@@ -29,7 +36,7 @@ export default function PageDiscs() {
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
-  const hasDiscs = !!useInventoryDiscs().length
+  const hasDiscs = useDataManagerSize(database.discs) > 0
   const { t } = useTranslation('disc')
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(noDiscs)
@@ -42,6 +49,21 @@ export default function PageDiscs() {
       return next
     })
   }, [])
+  const selection = useMemo(
+    () =>
+      selecting
+        ? {
+            selection: { ids: selected, onSelect },
+            selectionBar: (
+              <SelectionBar
+                selected={selected}
+                onClear={() => setSelected(noDiscs)}
+              />
+            ),
+          }
+        : undefined,
+    [selecting, selected, onSelect]
+  )
   // A new disc can get the ID of a deleted one.
   useEffect(
     () =>
@@ -116,19 +138,7 @@ export default function PageDiscs() {
             </>
           )}
         </GearHeading>
-        <DiscInventory
-          onAdd={onAddNew}
-          onEdit={onEdit}
-          selection={selecting ? { ids: selected, onSelect } : undefined}
-          selectionBar={
-            selecting && (
-              <SelectionBar
-                selected={selected}
-                onClear={() => setSelected(noDiscs)}
-              />
-            )
-          }
-        />
+        <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
       </div>
     </DiscEditorSnackbarProvider>
   )

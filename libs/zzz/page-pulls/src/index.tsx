@@ -30,10 +30,11 @@ export default function PagePulls() {
   const { database } = useDatabaseContext()
   const { channels, items, updatedAt } = useDataEntryBase(database.accountData)
   const history = useDataEntryBase(database.pullHistory)
-  const histories = useMemo(
+  const summary = useMemo(
     () => channelHistories(history.pulls),
     [history.pulls]
   )
+  const { histories } = summary
   const { dateTime } = useFormat()
   const [params, setParams] = useSearchParams()
   const view = views.find((view) => view === params.get('view')) ?? views[0]
@@ -103,15 +104,13 @@ export default function PagePulls() {
       </TabsContent>
       <TabsContent value="odds">{odds}</TabsContent>
       <TabsContent value="history">
-        {noPulls || <SRankHistory histories={histories} />}
+        {noPulls || (
+          <SRankHistory histories={histories} highest={summary.highest} />
+        )}
       </TabsContent>
       <TabsContent value="all">
         {noPulls || (
-          <AllPulls
-            histories={histories}
-            filters={filters}
-            onFilter={setFilters}
-          />
+          <AllPulls summary={summary} filters={filters} onFilter={setFilters} />
         )}
       </TabsContent>
     </Tabs>

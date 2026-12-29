@@ -6,10 +6,10 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 
 ## Steps
 
-1. **Key.** Find the W-Engine in the generated [ID map](../dm/src/dm/wengine/wengineIdMap.json) and add its key to `allWengineKeys` in [wengine.ts](../consts/src/wengine.ts). After updating HakushinData locally, run `nx run zzz-stats:gen-file` to refresh the map. The generator derives the ID from the English name in `weapon.json`.
+1. **Key.** Find the W-Engine in the generated [ID map](../dm/src/dm/wengine/wengineIdMap.json) and add its key to `allWengineKeys` in [wengine.ts](../consts/src/wengine.ts). After updating HakushinData locally, run `nx run zzz-dm:gen-file` to refresh the map. The generator derives the ID from the English name in `weapon.json`.
    _Done when_ the key appears once in alphabetical order.
 
-2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes `libs/zzz/stats/src/wengineStat_gen.json` and `libs/zzz/stats/Data/Wengine/<Key>.json`. The combined runtime table stores `phaseParams[position][phase]`, with index 0 reserved in each phase row. The individual file keeps the source order.
+2. **Stats.** Run `nx run zzz-stats:gen-file`. It writes the shared inventory stats to `libs/zzz/stats/src/wengineStat_gen.json` and a source copy to `libs/zzz/stats/Data/Wengine/<Key>.json`. Each specialty loads its own `src/wengineParams_<specialty>_gen.json` with rows indexed by `[key][position][phase]`. Index 0 is reserved in each phase row. The individual file keeps the source order.
    _Done when_ `Data/Wengine/<Key>.json` exists with 5 phases of `params`.
 
 3. **Stat map.** Run `nx g @zenless-companion/zzz/stats:gen-map wengine <Key>`. Then name each entry in `libs/zzz/stats/src/mappedStats/wengine/maps/<Key>.ts`.
@@ -36,8 +36,8 @@ Pick a **model engine** first: an existing W-Engine with the same specialty and 
 
 8. **Generated text and assets.**
    - Run `nx run zzz-dm-localization:gen-file`, which writes the name and phase descriptions.
-   - Add `icon.png` and `big.png` under `libs/zzz/assets/src/gen/wengines/<Key>/`. `nx run zzz-assets:gen-file` copies them from a local dump in `libs/zzz/dm/assets`. Without a dump, add them by hand with an `index.ts` like the model engine's, and register the folder in `wengines/index.ts`.
-     _Done when_ `wengineNames_gen.json` includes the key and `libs/zzz/assets/src/gen/wengines/index.ts` imports it.
+   - Add `icon.png` and `big.png` under `libs/zzz/assets/src/gen/wengines/<Key>/`. `nx run zzz-assets:gen-file` copies them from a local dump in `libs/zzz/dm/assets`. Without a dump, add both images by hand and run the same generator to register them.
+     _Done when_ `wengineNames_gen.json` includes the key and both `wengines/icon/index.ts` and `wengines/big/index.ts` import its art.
 
 9. **Test.** Add a case to `libs/zzz/formula/src/data/wengine/wengine.test.ts`. Read the stats with `wearing('<Key>', { gearConds: { … } })`, which equips the engine at phase 5 on an Agent of its specialty. Turn each conditional on in `gearConds`, and assert the `final` stats each buff changes, with values from the phase-5 text.
    _Done when_ `nx test zzz-formula` and `nx run zzz-formula:typecheck` pass.

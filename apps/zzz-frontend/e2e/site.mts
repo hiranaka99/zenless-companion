@@ -6,7 +6,11 @@ const notes = 'Release notes from the test'
 
 /** Every page, with its name in the title and something that only it shows. */
 export const pages = {
-  Home: { path: '/', title: '', shows: (page) => page.getByText(notes) },
+  Home: {
+    path: '/',
+    title: '',
+    shows: (page) => page.getByRole('link', { name: 'Open Anby', exact: true }),
+  },
   Discs: { path: '/discs', title: 'Discs', shows: button('Add disc') },
   Agents: {
     path: '/characters',
@@ -119,6 +123,22 @@ class Site {
       [pages[name].title, 'Zenless Companion'].filter(Boolean).join(' - ')
     )
     await this.settle()
+    if (name === 'Home') {
+      const portrait = this.page.locator('img[fetchpriority="high"]')
+      await expect(portrait).toBeInViewport()
+      await portrait.evaluate((img: HTMLImageElement) => img.decode())
+      const heading = this.page.getByRole('heading', { name: 'Patch notes' })
+      await expect(heading).not.toBeInViewport()
+      await expect(this.page.getByText('Loading patch notes…')).toBeVisible()
+      await heading.scrollIntoViewIfNeeded()
+      await expect(
+        this.page.locator('strong').filter({ hasText: notes })
+      ).toBeVisible()
+      await this.settle()
+      await this.page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: 'instant' })
+      )
+    }
   }
 
   /**
@@ -155,6 +175,10 @@ export const test = base.extend<{ site: Site }>({
       if (message.type() !== 'error') return
       report(`console error: ${message.text()} (${message.location().url})`)
     })
+    context.on('request', (request) => {
+      if (new URL(request.url()).hostname === 'act-webstatic.hoyoverse.com')
+        report(`Unexpected request to ${request.url()}`)
+    })
     context.on('requestfailed', (request) => {
       const reason = request.failure()?.errorText
       // The browser stops what it no longer needs when it leaves a page.
@@ -168,7 +192,7 @@ export const test = base.extend<{ site: Site }>({
       (route) =>
         route.fulfill({
           headers: { 'Access-Control-Allow-Origin': '*' },
-          json: { body: notes },
+          json: { body: `**${notes}**` },
         })
     )
     // Only fills an empty storage, so a reload keeps what the app saved.

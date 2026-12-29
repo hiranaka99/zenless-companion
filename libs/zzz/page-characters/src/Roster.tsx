@@ -1,3 +1,4 @@
+import { useInfScroll } from '@zenless-companion/common/ui'
 import {
   allAttributeKeys,
   allCharacterRarityKeys,
@@ -38,10 +39,16 @@ import {
   ElementToggle,
 } from '@zenless-companion/zzz/ui/toggles'
 import { LayoutGridIcon, PlusIcon, Rows3Icon, XIcon } from 'lucide-react'
-import { type Ref, Suspense, useRef } from 'react'
+import {
+  type Ref,
+  type RefObject,
+  Suspense,
+  useLayoutEffect,
+  useRef,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentTable } from './AgentTable'
-import { type AgentsView, useAgentsView } from './agentsView'
+import { type AgentsView, useAgentColumns, useAgentsView } from './agentsView'
 
 export function Roster({
   charKeys,
@@ -49,9 +56,7 @@ export function Roster({
   preferences,
   searchTerm,
   setSearchTerm,
-  numShow,
-  eager,
-  moreRef,
+  rosterLimit,
   lastAddition,
   dismissAddition,
   addButtonRef,
@@ -62,10 +67,7 @@ export function Roster({
   preferences: ReturnType<ZzzDatabase['displayCharacter']['get']>
   searchTerm: string
   setSearchTerm: (searchTerm: string) => void
-  numShow: number
-  /** How many portraits load without waiting for a scroll. */
-  eager: number
-  moreRef: Ref<HTMLDivElement>
+  rosterLimit: RefObject<number>
   lastAddition: CharacterKey | null
   dismissAddition: () => void
   addButtonRef: Ref<HTMLButtonElement>
@@ -87,6 +89,17 @@ export function Roster({
   const { specialtyType, attribute, rarity, sortType, ascending } = preferences
   const { names, matches, charSpecialtyTotals, attributeTotals, rarityTotals } =
     query
+  const columns = useAgentColumns()
+  const eager = 2 * columns
+  const { numShow, setTriggerElement } = useInfScroll(
+    3 * columns,
+    matches.length,
+    rosterLimit.current
+  )
+  // Restore the loaded rows before Agents restores scroll and focus.
+  useLayoutEffect(() => {
+    rosterLimit.current = numShow
+  }, [rosterLimit, numShow])
   const total = charKeys.length
   const noMatches = !matches.length
   const hiddenAddition =
@@ -222,25 +235,23 @@ export function Roster({
       ) : (
         <Suspense fallback={<CharacterLoading />}>
           {view === 'table' ? (
-            <AgentTable agents={matches} names={names} />
+            <AgentTable agents={matches} names={names} limit={numShow} />
           ) : (
-            <>
-              <ul className={agentGrid}>
-                {matches.slice(0, numShow).map((key, index) => (
-                  <li key={key} className="group relative">
-                    <CharacterCard
-                      characterKey={key}
-                      imagePriority={
-                        index ? (index < eager ? 'auto' : undefined) : 'high'
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-              {numShow < matches.length && (
-                <div ref={moreRef} className="h-24" />
-              )}
-            </>
+            <ul className={agentGrid}>
+              {matches.slice(0, numShow).map((key, index) => (
+                <li key={key} className="group relative">
+                  <CharacterCard
+                    characterKey={key}
+                    imagePriority={
+                      index ? (index < eager ? 'auto' : undefined) : 'high'
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {numShow < matches.length && (
+            <div ref={setTriggerElement} className="h-24" />
           )}
         </Suspense>
       )}

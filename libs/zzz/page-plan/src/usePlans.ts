@@ -39,24 +39,36 @@ export function usePlans() {
     database.accountData,
     ({ updatedAt }) => updatedAt
   )
-  return useMemo(() => {
-    const roster = new Map(characters.map((agent) => [agent.key, agent]))
-    const copies = planWengines(plans, wengines)
-    const materials = allocate(
+  const roster = useMemo(
+    () => new Map(characters.map((agent) => [agent.key, agent])),
+    [characters]
+  )
+  const copies = useMemo(() => planWengines(plans, wengines), [plans, wengines])
+  const needs = useMemo(
+    () =>
       plans.map((plan) =>
         planCost(plan, roster.get(plan.agent), copies.get(plan.agent))
       ),
-      items ? stockOf(items) : {}
-    )
-    const views = plans.map(
-      (plan, i): PlanView => ({
-        plan,
-        character: roster.get(plan.agent),
-        wengine: copies.get(plan.agent),
-        materials: materials[i],
-      })
-    )
-    const stock: Stock | undefined = items && { updatedAt }
-    return { views, total: totalMaterials(materials), stock }
-  }, [plans, characters, wengines, items, updatedAt])
+    [plans, roster, copies]
+  )
+  const amounts = useMemo(() => (items ? stockOf(items) : {}), [items])
+  const materials = useMemo(() => allocate(needs, amounts), [needs, amounts])
+  const views = useMemo(
+    () =>
+      plans.map(
+        (plan, i): PlanView => ({
+          plan,
+          character: roster.get(plan.agent),
+          wengine: copies.get(plan.agent),
+          materials: materials[i],
+        })
+      ),
+    [plans, roster, copies, materials]
+  )
+  const total = useMemo(() => totalMaterials(materials), [materials])
+  const stock = useMemo(
+    (): Stock | undefined => items && { updatedAt },
+    [items, updatedAt]
+  )
+  return { views, total, stock, characters, roster }
 }

@@ -19,6 +19,8 @@ const WARNING_PERCENT_THRESH = 75
 // Count UTF-8 bytes without copying large backups. Unpaired surrogates
 // count as the three-byte replacement character, as in TextEncoder.
 function byteLength(text: string) {
+  // The compressed backups are base64. Let the engine scan ASCII in bulk.
+  if (!/[\u0080-\uffff]/.test(text)) return text.length
   let bytes = 0
   for (let i = 0; i < text.length; i++) {
     const point = text.codePointAt(i)!

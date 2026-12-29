@@ -39,7 +39,7 @@ function home(database = new ZzzDatabase(1, new SandboxStorage())) {
   )
 }
 
-it('shares a pending release request and reuses the rendered notes on return', async () => {
+it('defers release notes until nearby, shares pending requests and reuses the notes on return', async () => {
   let respond!: (response: Response) => void
   const response = new Promise<Response>((resolve) => {
     respond = resolve
@@ -48,19 +48,37 @@ it('shares a pending release request and reuses the rendered notes on return', a
     .fn(() => response)
     .mockResolvedValueOnce(new Response(null, { status: 503 }))
   vi.stubGlobal('fetch', fetchNotes)
+  let nearNotes!: () => void
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        private callback: (entries: { isIntersecting: boolean }[]) => void
+      ) {}
+      observe() {
+        this.callback([{ isIntersecting: false }])
+        nearNotes = () => this.callback([{ isIntersecting: true }])
+      }
+      disconnect() {}
+    }
+  )
   onTestFinished(() => {
     vi.unstubAllGlobals()
   })
 
   const failed = render(home())
+  expect(fetchNotes).not.toHaveBeenCalled()
+  act(nearNotes)
   expect(await screen.findByText('Patch notes unavailable.')).toBeTruthy()
   failed.unmount()
   expect(fetchNotes).toHaveBeenCalledTimes(1)
   const first = render(home())
+  act(nearNotes)
   expect(screen.getByText('Quick links')).toBeTruthy()
   expect(screen.getByText('Loading patch notes…')).toBeTruthy()
   first.unmount()
   const second = render(home())
+  act(nearNotes)
   expect(fetchNotes).toHaveBeenCalledTimes(2)
   await act(async () => {
     respond(Response.json({ body: '~~Retired~~' }))
@@ -69,6 +87,7 @@ it('shares a pending release request and reuses the rendered notes on return', a
   expect((await screen.findByText('Retired')).tagName).toBe('DEL')
   second.unmount()
   render(home())
+  act(nearNotes)
   expect(await screen.findByText('Retired')).toBeTruthy()
   expect(fetchNotes).toHaveBeenCalledTimes(2)
 })
@@ -438,6 +457,25 @@ it('allows restoring gear reminders even when every Agent was skipped', () => {
   expect(
     screen.getByRole('heading', { name: '6 discs can be leveled up' })
   ).toBeTruthy()
+})
+
+it('refreshes the age of account data on returning to the tab', () => {
+  stubPage()
+  const database = threeAgents()
+  database.accountData.receive({
+    version: 1,
+    updatedAt: now / 1000,
+    items: [{ id: 501, count: 230, recoveredAt: now / 1000 }],
+  })
+  render(home(database))
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  onTestFinished(() => hidden.mockRestore())
+  vi.setSystemTime(now + 2 * 60 * 60 * 1000)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(screen.queryByText(/from data that is/)).toBeNull()
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  screen.getByText(/from data that is 2 hours old/)
 })
 
 it('cycles through the Agents from the one used last', async () => {

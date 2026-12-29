@@ -1,6 +1,8 @@
 import type { BuildGear } from '@zenless-companion/zzz/db'
-import { type ReactNode, Suspense } from 'react'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { BuildCalculation } from './BuildRow'
 import type { PinnedBuild } from './BuildSummary'
 import { GeneratedBuildDetails } from './GeneratedBuildDetails'
 
@@ -28,15 +30,23 @@ export function BuildDetails({
       aria-label={t('buildDetails', { title })}
       className="flex flex-col gap-4 pt-2 pb-5"
     >
-      {children}
-      <Suspense fallback={<p role="status">{t('loadingBuild', { name })}</p>}>
+      <BuildCalculation
+        fallback={
+          <div role="status" className="space-y-3">
+            <span className="sr-only">{t('loadingBuild', { name })}</span>
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        }
+      >
+        {children}
         <GeneratedBuildDetails
           build={build}
           title={title}
           name={name}
           pinned={pinned?.build === build ? undefined : pinned}
         />
-      </Suspense>
+      </BuildCalculation>
     </section>
   )
 }

@@ -114,6 +114,7 @@
     "tookAtLeast_one": "At least {{count}} pull",
     "tookAtLeast_other": "At least {{count}} pulls",
     "tookUnknown": "Count unknown",
+    "showNext": "Show next {{count}} S-Ranks",
     "showAll": "Show all {{count}} S-Ranks",
     "showFewer": "Show fewer"
   },

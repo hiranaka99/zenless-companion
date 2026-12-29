@@ -27,6 +27,11 @@ type Num<P extends OP> = NumNode<P> | number
 type Str<P extends OP> = StrNode<P> | string
 type Val<P extends OP> = AnyNode<P> | _value
 
+// Formula nodes keep stable overrides without freezing a caller's editable tag.
+export function staticTag<T extends Tag>(tag: T): T {
+  return Object.isFrozen(tag) ? tag : Object.freeze({ ...tag })
+}
+
 // Convenient empty arguments
 const x = Object.freeze([]) as never[]
 const br = Object.freeze([]) as never[]
@@ -257,7 +262,7 @@ export function tag<P extends OP = never>(
   v: Val<P>,
   tag: Tag
 ): TagOverride<AnyNode<P>, P | 'tag'> {
-  return { op: 'tag', x: [toV(v)], br, tag }
+  return { op: 'tag', x: [toV(v)], br, tag: staticTag(tag) }
 }
 
 /**
@@ -295,11 +300,11 @@ export function tagVal(cat: string): TagValRead {
 
 /** Gather entries matching `{current tag}/Tag`, then combine the results with `ex` */
 export function read(tag: Tag, ex?: BaseRead['ex']): BaseRead {
-  return { op: 'read', x, br, tag, ex }
+  return { op: 'read', x, br, tag: staticTag(tag), ex }
 }
 /** (Entry-only) trigger another gather with `{current tag}/tag` */
 export function reread(tag: Tag): ReRead {
-  return { op: 'reread', tag }
+  return { op: 'reread', tag: staticTag(tag) }
 }
 
 /** Custop node calculating `op(v)` */

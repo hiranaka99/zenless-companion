@@ -1,10 +1,16 @@
+import './translations'
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { type EndgameMode, endgameModes } from '@zenless-companion/zzz/db'
 import {
+  type EndgameStage,
   type Period,
   useCurrentPeriods,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
+import {
+  getDateTimeFormat,
+  getRelativeTimeFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Collapsible,
@@ -14,15 +20,9 @@ import {
 import { PageHeading, SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { CalendarDaysIcon, ChevronDownIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  daysUntil,
-  type RoomPlace,
-  roomOf,
-  roomsOf,
-  sortStages,
-} from './endgame'
+import { daysUntil, type FightPlan, roomsOf, sortStages } from './endgame'
 import { FightRow } from './FightRow'
 import {
   explorer,
@@ -31,7 +31,7 @@ import {
 } from './recommendations'
 
 /** The current Deadly Assault and Shiyu Defense, with a squad for each fight. */
-export function Endgame() {
+export default function Endgame() {
   const { t } = useTranslation('page_squads')
   const [attempt, setAttempt] = useState(0)
   const retry = () => setAttempt((attempt) => attempt + 1)
@@ -111,8 +111,8 @@ function usePeriodEnd(
 
 function PeriodEnd({ end }: { end: Date }) {
   const { t, i18n } = useTranslation('page_squads')
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long' })
-  const relative = new Intl.RelativeTimeFormat(i18n.language, {
+  const date = getDateTimeFormat(i18n.language, { dateStyle: 'long' })
+  const relative = getRelativeTimeFormat(i18n.language, {
     numeric: 'auto',
   })
   return (
@@ -148,8 +148,9 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
     }
   }, [mode, period, attempt])
 
-  const stages = sortStages(period.stages)
-  const places = roomsOf(stages)
+  const stages = useMemo(() => sortStages(period.stages), [period.stages])
+  const places = useMemo(() => roomsOf(stages), [stages])
+  const assignments = namedSquads.inPeriod(mode, period.id)
   // Closed at first. Eight more fights would hide the ones that give a score.
   const earlier = stages.filter(({ kind }) => kind === 'frontier')
   const main = stages.filter(({ kind }) => kind !== 'frontier')
@@ -158,9 +159,11 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
       <Stage
         key={stage.id}
         result={result}
-        places={places.filter((place) => place.stage === stage)}
+        stage={stage}
+        places={places}
+        assignments={assignments}
         mode={mode}
-        period={period}
+        period={period.id}
       />
     ))
   return (
@@ -201,17 +204,13 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
 
 function Stage({
   result,
-  places,
-  mode,
-  period,
-}: {
+  stage,
+  ...plan
+}: FightPlan & {
   result?: Recommendations | null
-  places: RoomPlace[]
-  mode: EndgameMode
-  period: Period
+  stage: EndgameStage
 }) {
   const { t } = useTranslation('page_squads')
-  const [{ stage }] = places
   return (
     <section className="mt-5">
       <h3 className="pb-2 font-semibold text-heading text-lg">
@@ -223,17 +222,13 @@ function Stage({
           : t(`endgame.stages.${stage.kind}`)}
       </h3>
       <ul>
-        {places.map((place) => (
-          <li key={place.fight.id} className="border-t">
-            <FightRow
-              result={result}
-              mode={mode}
-              place={place}
-              period={period}
-              room={roomOf(mode, period.id, place.fight)}
-            />
-          </li>
-        ))}
+        {plan.places
+          .filter((place) => place.stage === stage)
+          .map((place) => (
+            <li key={place.fight.id} className="border-t">
+              <FightRow result={result} place={place} {...plan} />
+            </li>
+          ))}
       </ul>
     </section>
   )

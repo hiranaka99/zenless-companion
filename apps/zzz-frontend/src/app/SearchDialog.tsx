@@ -1,6 +1,6 @@
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allCharacterKeys,
   allDiscSetKeys,
@@ -128,7 +128,7 @@ function useResults() {
         .map((key) => ({
           id: `wengine:${key}`,
           name: t(`wengineNames_gen:${key}`),
-          icon: wengineAsset(key, 'icon'),
+          icon: wengineThumbnail(key),
           detail: owned(engines.get(key)),
           open: () => {
             database.displayWengine.set({ action: 'reset' })

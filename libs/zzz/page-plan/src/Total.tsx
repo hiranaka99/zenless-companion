@@ -1,10 +1,15 @@
 import {
+  getDateTimeFormat,
+  getListFormat,
+} from '@zenless-companion/zzz/i18n/formatters'
+import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from '@zenless-companion/zzz/kit/accordion'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import type { Material } from './costs'
@@ -30,7 +35,7 @@ function useRange() {
       : t('farming.range', { min: number(min), max: number(max) })
 }
 
-export function Total({
+export const Total = memo(function Total({
   materials,
   stock,
 }: {
@@ -38,7 +43,15 @@ export function Total({
   stock: Stock | undefined
 }) {
   const { t, i18n } = useTranslation('page_plan')
-  const missing = materials.filter(({ missing }) => missing)
+  const { missing, farm } = useMemo(() => {
+    const missing = materials.filter(({ missing }) => missing)
+    const farm = missing.length
+      ? farming(
+          Object.fromEntries(missing.map(({ id, missing }) => [id, missing]))
+        )
+      : undefined
+    return { missing, farm }
+  }, [materials])
   return (
     <>
       <p className="text-muted-foreground text-sm">
@@ -54,25 +67,18 @@ export function Total({
           </>
         ) : stock.updatedAt ? (
           t('total.stockFrom', {
-            date: new Date(stock.updatedAt * 1000).toLocaleString(
-              i18n.language,
-              { dateStyle: 'medium', timeStyle: 'short' }
-            ),
+            date: getDateTimeFormat(i18n.language, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }).format(stock.updatedAt * 1000),
           })
         ) : (
           t('total.stock')
         )}
       </p>
-      {missing.length > 0 ? (
+      {farm ? (
         <>
-          <FarmingSection
-            hasStock={!!stock}
-            farm={farming(
-              Object.fromEntries(
-                missing.map(({ id, missing }) => [id, missing])
-              )
-            )}
-          />
+          <FarmingSection hasStock={!!stock} farm={farm} />
           <section>
             <SectionHeading className="mt-10 mb-2">
               {t(stock ? 'total.missing' : 'total.needed')}
@@ -92,7 +98,7 @@ export function Total({
       )}
     </>
   )
-}
+})
 
 function FarmingSection({
   farm,
@@ -148,9 +154,7 @@ function FarmingSection({
       {uncounted.length > 0 && (
         <p className="pt-3 text-muted-foreground text-sm">
           {t('farming.uncounted', {
-            items: new Intl.ListFormat(i18n.language).format(
-              uncounted.map(name)
-            ),
+            items: getListFormat(i18n.language).format(uncounted.map(name)),
           })}
         </p>
       )}

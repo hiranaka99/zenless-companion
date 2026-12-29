@@ -50,14 +50,14 @@ export type Processed = {
   ocrLines: OcrTextLine[]
   disc?: ScannedDisc
   texts: ReactNode[]
-  debugImgs?: Record<string, string>
+  debugImgs?: Record<string, Blob>
 }
 export type Outstanding =
   | { f: File; fName: string }
   | { panel: CaptureFrame; fName: string }
 
 export type Recognize = (
-  png: ArrayBuffer,
+  bmp: ArrayBuffer,
   signal: AbortSignal
 ) => Promise<OcrTextLine[]>
 
@@ -69,7 +69,7 @@ export async function processEntry(
   debug = false
 ): Promise<Processed> {
   // Dispatch once, even if a failed worker retries preview encoding on the page.
-  let onInput!: (png: ArrayBuffer) => void
+  let onInput!: (bmp: ArrayBuffer) => void
   const input = new Promise<ArrayBuffer>((resolve) => {
     onInput = resolve
   })
@@ -80,9 +80,9 @@ export async function processEntry(
       signal,
       onInput
     ),
-    input.then((png) => {
+    input.then((bmp) => {
       signal.throwIfAborted()
-      return linesFromImage(png, signal)
+      return linesFromImage(bmp, signal)
     }),
   ])
   const retProcessed: Processed = {

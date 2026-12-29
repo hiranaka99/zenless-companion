@@ -1,48 +1,48 @@
 import {
   createContext,
+  useCallback,
   useContext,
-  useEffect,
   useSyncExternalStore,
 } from 'react'
 
 /** Lets a list of help buttons share one tab stop. Arrow keys move between them. */
 export class RovingFocus {
   private active: string | undefined
-  private ids: string[] = []
-  private listeners = new Set<() => void>()
+  private listeners = new Map<string, () => void>()
 
   get = () => this.active
-  subscribe = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => this.listeners.delete(listener)
+  subscribe(id: string, listener: () => void) {
+    this.listeners.set(id, listener)
+    if (!this.active) this.activate(id)
+    return () => {
+      this.listeners.delete(id)
+      if (this.active === id) this.activate(this.listeners.keys().next().value)
+    }
   }
   activate = (id: string | undefined) => {
     if (id === this.active) return
+    const previous = this.active
     this.active = id
-    for (const listener of this.listeners) listener()
-  }
-  add(id: string) {
-    this.ids.push(id)
-    if (!this.active) this.activate(id)
-    return () => {
-      this.ids = this.ids.filter((other) => other !== id)
-      if (this.active === id) this.activate(this.ids[0])
-    }
+    // Only these two tab indices can change, even as a whole list unmounts.
+    if (previous) this.listeners.get(previous)?.()
+    if (id) this.listeners.get(id)?.()
   }
 }
 
 export const RovingFocusContext = createContext<RovingFocus | null>(null)
 
-const noSubscription = () => () => {}
+const noop = () => {}
 
 /** Props for a button in the list, or a plain tab stop outside of one. */
 export function useRovingFocus(id: string | undefined) {
   const focus = useContext(RovingFocusContext)
   const active = useSyncExternalStore(
-    focus?.subscribe ?? noSubscription,
+    useCallback(
+      (notify) => (focus && id ? focus.subscribe(id, notify) : noop),
+      [focus, id]
+    ),
     () => !focus || focus.get() === id
   )
-  useEffect(() => (id ? focus?.add(id) : undefined), [focus, id])
   return {
     tabIndex: active ? 0 : -1,
     'data-roving-focus': focus ? '' : undefined,

@@ -1,3 +1,4 @@
+import { useDataManagerKeys } from '@zenless-companion/common/database-ui'
 import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
 import {
   allBangbooKeys,
@@ -11,10 +12,9 @@ import {
   maxSquadNameLength,
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
-  Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -31,49 +31,53 @@ import {
 } from '@zenless-companion/zzz/kit/select'
 import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
-import { type FormEvent, type RefObject, useId, useMemo, useState } from 'react'
+import {
+  type FormEvent,
+  memo,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
 import { useNames } from './useNames'
-import { useReturnFocus } from './useReturnFocus'
 
 const noBangboo = 'none'
 
-/** Creates a squad, or changes `squad`. Mount it to open it. */
-export function SquadEditor({
+export function SquadEditorContent({
   squad,
   initialAgents,
-  fallbackFocus,
   onClose,
   onSaved,
 }: {
   squad?: ICachedNamedSquad
   initialAgents?: readonly CharacterKey[]
-  fallbackFocus?: RefObject<HTMLElement | null>
   onClose: () => void
   onSaved?: (id: string) => void
 }) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const { namedSquads } = useDatabaseContext().database
-  const [name, setName] = useState(squad?.name ?? '')
   const [agents, setAgents] = useState<readonly CharacterKey[]>(
     squad?.agents ?? initialAgents ?? []
   )
   const [bangboo, setBangboo] = useState<BangbooKey | undefined>(squad?.bangboo)
   const [failed, setFailed] = useState(false)
   const id = useId()
-  const returnFocus = useReturnFocus(fallbackFocus)
   const full = agents.length === maxNamedSquadAgents
 
-  function toggle(key: CharacterKey) {
-    if (agents.includes(key)) setAgents(agents.filter((other) => other !== key))
-    else if (!full) setAgents([...agents, key])
-  }
-  function save(event: FormEvent) {
+  const toggle = useCallback((key: CharacterKey) => {
+    setAgents((agents) => {
+      if (agents.includes(key)) return agents.filter((other) => other !== key)
+      return agents.length < maxNamedSquadAgents ? [...agents, key] : agents
+    })
+  }, [])
+  function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     // The dialog's portal is still a child of what opened it.
     event.stopPropagation()
+    const name = String(new FormData(event.currentTarget).get('name') ?? '')
     const values = { name, agents: [...agents], bangboo }
     const saved = squad
       ? namedSquads.set(squad.id, values) && squad.id
@@ -87,98 +91,93 @@ export function SquadEditor({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        onCloseAutoFocus={returnFocus}
-        className="max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)] bg-card p-4 sm:max-w-3xl sm:p-6"
-      >
-        <DialogHeader className="text-left">
-          <DialogTitle className="font-display font-normal text-3xl text-heading">
-            {t(squad ? 'editor.edit' : 'editor.create')}
-          </DialogTitle>
-          <DialogDescription>{t('editor.description')}</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
-          <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-1">
-            <div className="grid shrink-0 gap-4 sm:grid-cols-2">
-              <div className="grid content-start gap-1.5">
-                <Label htmlFor={`${id}name`}>{t('editor.name')}</Label>
-                <Input
-                  id={`${id}name`}
-                  value={name}
-                  maxLength={maxSquadNameLength}
-                  placeholder={t('editor.namePlaceholder')}
-                  autoComplete="off"
-                  className="h-11 md:h-9"
-                  onChange={(event) => setName(event.target.value)}
-                />
-              </div>
-              <div className="grid content-start gap-1.5">
-                <Label id={`${id}bangboo`}>{t('editor.bangboo')}</Label>
-                <Select
-                  value={bangboo ?? noBangboo}
-                  onValueChange={(key) =>
-                    setBangboo(allBangbooKeys.find((other) => other === key))
-                  }
-                >
-                  <SelectTrigger
-                    aria-labelledby={`${id}bangboo`}
-                    aria-describedby={`${id}hint`}
-                    className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent position="popper">
-                    <SelectItem value={noBangboo}>
-                      {t('squad.noBangboo')}
-                    </SelectItem>
-                    {allBangbooKeys.map((key) => (
-                      <SelectItem key={key} value={key}>
-                        <img
-                          src={bangbooAsset(key, 'icon')}
-                          alt=""
-                          className="size-6"
-                        />
-                        {names.bangboo(key)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p
-                  id={`${id}hint`}
-                  className="text-[.8125rem] text-muted-foreground"
-                >
-                  {t('editor.bangbooHint')}
-                </p>
-              </div>
+    <>
+      <DialogHeader className="text-left">
+        <DialogTitle className="font-display font-normal text-3xl text-heading">
+          {t(squad ? 'editor.edit' : 'editor.create')}
+        </DialogTitle>
+        <DialogDescription>{t('editor.description')}</DialogDescription>
+      </DialogHeader>
+      <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
+        <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-1">
+          <div className="grid shrink-0 gap-4 sm:grid-cols-2">
+            <div className="grid content-start gap-1.5">
+              <Label htmlFor={`${id}name`}>{t('editor.name')}</Label>
+              <Input
+                id={`${id}name`}
+                name="name"
+                defaultValue={squad?.name}
+                maxLength={maxSquadNameLength}
+                placeholder={t('editor.namePlaceholder')}
+                autoComplete="off"
+                className="h-11 md:h-9"
+              />
             </div>
-            <AgentChoice agents={agents} full={full} toggle={toggle} />
+            <div className="grid content-start gap-1.5">
+              <Label id={`${id}bangboo`}>{t('editor.bangboo')}</Label>
+              <Select
+                value={bangboo ?? noBangboo}
+                onValueChange={(key) =>
+                  setBangboo(allBangbooKeys.find((other) => other === key))
+                }
+              >
+                <SelectTrigger
+                  aria-labelledby={`${id}bangboo`}
+                  aria-describedby={`${id}hint`}
+                  className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  <SelectItem value={noBangboo}>
+                    {t('squad.noBangboo')}
+                  </SelectItem>
+                  {allBangbooKeys.map((key) => (
+                    <SelectItem key={key} value={key}>
+                      <img
+                        src={bangbooAsset(key, 'icon')}
+                        alt=""
+                        className="size-6"
+                      />
+                      {names.bangboo(key)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p
+                id={`${id}hint`}
+                className="text-[.8125rem] text-muted-foreground"
+              >
+                {t('editor.bangbooHint')}
+              </p>
+            </div>
           </div>
-          {failed && (
-            <p role="alert" className="text-destructive text-sm">
-              {t('editor.failed')}
-            </p>
-          )}
-          <DialogFooter className="flex-row justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              className="h-11 md:h-9"
-              onClick={onClose}
-            >
-              {t('editor.cancel')}
-            </Button>
-            <Button type="submit" className="h-11 md:h-9">
-              {t('editor.save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          <AgentChoice agents={agents} full={full} toggle={toggle} />
+        </div>
+        {failed && (
+          <p role="alert" className="text-destructive text-sm">
+            {t('editor.failed')}
+          </p>
+        )}
+        <DialogFooter className="flex-row justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 md:h-9"
+            onClick={onClose}
+          >
+            {t('editor.cancel')}
+          </Button>
+          <Button type="submit" className="h-11 md:h-9">
+            {t('editor.save')}
+          </Button>
+        </DialogFooter>
+      </form>
+    </>
   )
 }
 
-function AgentChoice({
+const AgentChoice = memo(function AgentChoice({
   agents,
   full,
   toggle,
@@ -190,23 +189,29 @@ function AgentChoice({
   const { t, i18n } = useTranslation('page_squads')
   const names = useNames()
   const { chars } = useDatabaseContext().database
+  const keys = useDataManagerKeys(chars)
   const [query, setQuery] = useState('')
   const id = useId()
   const sorted = useMemo(() => {
-    const { compare } = new Intl.Collator(i18n.language)
-    return [...allCharacterKeys].sort((a, b) =>
-      compare(names.agent(a), names.agent(b))
-    )
+    const { compare } = getCollator(i18n.language)
+    return allCharacterKeys
+      .map((key) => {
+        const name = names.agent(key)
+        return { key, name, search: name.toLowerCase() }
+      })
+      .sort((a, b) => compare(a.name, b.name))
   }, [names, i18n.language])
   const search = query.trim().toLowerCase()
-  const matches = sorted.filter((key) =>
-    names.agent(key).toLowerCase().includes(search)
-  )
+  const owned = useMemo(() => new Set(keys), [keys])
+  const matches = sorted.filter((agent) => agent.search.includes(search))
   const groups = [
-    { title: t('editor.owned'), keys: matches.filter((key) => chars.get(key)) },
+    {
+      title: t('editor.owned'),
+      choices: matches.filter(({ key }) => owned.has(key)),
+    },
     {
       title: t('editor.others'),
-      keys: matches.filter((key) => !chars.get(key)),
+      choices: matches.filter(({ key }) => !owned.has(key)),
     },
   ]
   return (
@@ -264,8 +269,8 @@ function AgentChoice({
           <p className="py-4 text-muted-foreground">{t('editor.noMatch')}</p>
         )}
         {groups.map(
-          ({ title, keys }, i) =>
-            !!keys.length && (
+          ({ title, choices }, i) =>
+            !!choices.length && (
               <section key={title} aria-labelledby={`${id}${i}`}>
                 <h3
                   id={`${id}${i}`}
@@ -274,7 +279,7 @@ function AgentChoice({
                   {title}
                 </h3>
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-1">
-                  {keys.map((key) => {
+                  {choices.map(({ key, name }) => {
                     const chosen = agents.includes(key)
                     return (
                       <li key={key}>
@@ -290,7 +295,7 @@ function AgentChoice({
                           )}
                         >
                           <AgentPortrait agent={key} className="size-14" />
-                          {names.agent(key)}
+                          {name}
                         </button>
                       </li>
                     )
@@ -302,4 +307,4 @@ function AgentChoice({
       </div>
     </fieldset>
   )
-}
+})

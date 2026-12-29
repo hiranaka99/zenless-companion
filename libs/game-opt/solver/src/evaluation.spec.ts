@@ -53,6 +53,41 @@ test('a tiny group reuses shared values for each build beyond 256 combinations',
   expect(cache.size).toBe(0)
 })
 
+test('repeated rainbow groups keep sparse reads, filter roots and distinct numeric set IDs', () => {
+  const nodes = [sum(x, lookup(subscript(y, ['a', 'b']), { a: 10, b: 3 })), y]
+  const cache = new Map<string, Evaluator>()
+  for (const size of [2, 180]) {
+    const outer = [
+      { id: 0, $set: 0, x: 4 },
+      { id: 1, $set: 2 ** 32, x: 2 },
+    ]
+    const inner = Array.from({ length: size }, (_, id) => ({
+      id,
+      $set: id % 2,
+      y: id % 2,
+    }))
+    for (const [slots, limits, ids, value] of [
+      [[outer, inner], [0], [1, 0], 12],
+      [[inner, outer], [0], [0, 1], 12],
+      [[outer, inner], [0, 1], [0, 1], 7],
+      [[outer, inner], [0, 0], [1, 0], 12],
+    ] as const) {
+      const result = evaluate(
+        nodes,
+        [...limits],
+        [...slots],
+        1,
+        0,
+        cache,
+        undefined,
+        undefined,
+        [0, 1]
+      )
+      expect(result.results).toEqual([{ ids, value }])
+    }
+  }
+})
+
 test('a positive fraction and a negated filter need only the favorable endpoints', () => {
   const score = prod(sumfrac(100, max(0, x)), prod(-1, y))
   const bound = compileBound(score, 'upper', {

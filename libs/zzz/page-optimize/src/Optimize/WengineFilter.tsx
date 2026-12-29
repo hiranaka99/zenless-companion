@@ -1,4 +1,3 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { useStableValue } from '@zenless-companion/common/react-util'
 import { handleMultiSelect, objKeyMap } from '@zenless-companion/common/util'
 import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
@@ -34,6 +33,7 @@ import {
   RestoreDefaults,
 } from './FilterControls'
 import { LevelFilter } from './LevelFilter'
+import { useSearchedGear } from './useSearchedGear'
 
 const toggleSpecialty = handleMultiSelect([...allSpecialtyKeys])
 
@@ -82,7 +82,7 @@ function Specialties({ keepsGear }: { keepsGear: readonly CharacterKey[] }) {
   const { database } = useDatabaseContext()
   const { optConfigId, optConfig } = useContext(OptConfigContext)
   const { wEngineTypes, wlevelLow, wlevelHigh, useEquippedWengine } = optConfig
-  const wengines = useDataManagerValues(database.wengines)
+  const { wengines } = useSearchedGear()
   const { key: characterKey } = useCharacterContext()!
   const totals = useMemo(
     () =>
@@ -141,8 +141,7 @@ function WengineConditionals({ wengines }: { wengines: ICachedWengine[] }) {
   const owner = useSetupOwner()!
   const team = useTeam(owner)
   const conditionals = useTargetSetting(owner, 'conditionals')
-  const { database } = useDatabaseContext()
-  const owned = useDataManagerValues(database.wengines)
+  const { wengines: owned } = useSearchedGear()
   const [showAll, setShowAll] = useState(false)
   const { optConfig } = useContext(OptConfigContext)
   const wEngineTypes = useStableValue(optConfig.wEngineTypes)
@@ -204,9 +203,10 @@ const WengineSheet = memo(function WengineSheet({
   wengineKey: WengineKey
   count: number
 }) {
+  const wengine = useMemo(() => initialWengine(wengineKey), [wengineKey])
   return (
     <WengineSheetDisplay
-      wengine={initialWengine(wengineKey)}
+      wengine={wengine}
       headerAction={<span className="px-2 font-semibold">{count}</span>}
       fade={!count}
     />

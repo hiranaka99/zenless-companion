@@ -324,8 +324,7 @@ it('keeps W-Engine cards stable when eligibility is unchanged and updates counts
   })
   expect(renderCard).toHaveBeenCalled()
   expect(
-    screen.getByText('Demara Battery Mark II').closest('.MuiCardHeader-root')
-      ?.textContent
+    screen.getByText('Demara Battery Mark II').closest('header')?.textContent
   ).toContain('2')
 })
 
@@ -369,8 +368,9 @@ it('counts distinct slots and keeps active sets visible when a slot is lost', as
   const dialog = within(
     screen.getByRole('dialog', { name: 'Set conditionals' })
   )
+  const [toggle] = await dialog.findAllByRole('button', { pressed: false })
   await act(async () => {
-    fireEvent.click(dialog.getAllByRole('button', { pressed: false })[0])
+    fireEvent.click(toggle)
   })
   await act(async () => {
     database.discs.remove(fourth)
@@ -389,7 +389,8 @@ it('sets the disc conditionals apart from the filters, renders only the changed 
   const assumed = () =>
     screen.getByRole('button', { name: /disc conditionals? on$/ })
   const dialog = await openSetting('Set conditionals')
-  fireEvent.click(dialog.getByRole('button', { name: 'Show all sets' }))
+  fireEvent.click(await dialog.findByRole('button', { name: 'Show all sets' }))
+  await dialog.findByRole('button', { name: 'Show relevant sets' })
   const off = dialog.getAllByRole('button', { pressed: false })
   renderCard.mockClear()
   await act(async () => {

@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import {
   act,
   fireEvent,
@@ -33,7 +32,6 @@ import * as Dialyn from '@zenless-companion/zzz/formula/meta/char/Dialyn'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { theme } from '@zenless-companion/zzz/theme'
 import { CompactDiscCard } from '@zenless-companion/zzz/ui/disc'
 import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
 import { CompactWengineCard } from '@zenless-companion/zzz/ui/wengine'
@@ -166,13 +164,11 @@ it('updates Nicole’s equipped Ether Disorder score and Aria’s teammate card 
   act(() => teams.setTeammate('Nicole', 'Aria', 0))
   expect(result.current).toBeCloseTo((expired * 825) / 450, 8)
   const view = render(
-    <ThemeProvider theme={theme}>
-      <TagContext.Provider
-        value={{ src: 'Aria', dst: 'Nicole', preset: 'preset0' }}
-      >
-        <TeamBuffs teammateKey="Aria" />
-      </TagContext.Provider>
-    </ThemeProvider>,
+    <TagContext.Provider
+      value={{ src: 'Aria', dst: 'Nicole', preset: 'preset0' }}
+    >
+      <TeamBuffs teammateKey="Aria" />
+    </TagContext.Provider>,
     { wrapper }
   )
   expect(view.getByText('Collaborative Stage active')).toBeTruthy()
@@ -757,7 +753,7 @@ it('names the next Agent’s attribute on Remielle’s direct hits', async () =>
     ['standardDmgInst', 'Damage'],
   ] as const
   const view = render(
-    <ThemeProvider theme={theme}>
+    <>
       {hits.map(([name]) => (
         <header key={name}>
           <OptTargetSelectedLabel
@@ -767,7 +763,7 @@ it('names the next Agent’s attribute on Remielle’s direct hits', async () =>
         </header>
       ))}
       <CharStatsDisplay />
-    </ThemeProvider>,
+    </>,
     { wrapper }
   )
   const check = (attribute: string) => {
@@ -1021,17 +1017,15 @@ it('highlights matching stats across gear and the stat list without a React comm
   })
   const onRender = vi.fn()
   const { container } = render(
-    <ThemeProvider theme={theme}>
-      <CharacterContext.Provider value={character}>
-        <Profiler id="stats" onRender={onRender}>
-          <div {...statHighlightScope}>
-            <CompactDiscCard slotKey="2" disc={database.discs.get(id)!} />
-            <CompactWengineCard wengine={database.wengines.get(wengineId)} />
-            <CharStatsDisplay />
-          </div>
-        </Profiler>
-      </CharacterContext.Provider>
-    </ThemeProvider>,
+    <CharacterContext.Provider value={character}>
+      <Profiler id="stats" onRender={onRender}>
+        <div {...statHighlightScope}>
+          <CompactDiscCard slotKey="2" disc={database.discs.get(id)!} />
+          <CompactWengineCard wengine={database.wengines.get(wengineId)} />
+          <CharStatsDisplay />
+        </div>
+      </Profiler>
+    </CharacterContext.Provider>,
     { wrapper }
   )
   await waitFor(() =>
@@ -1062,12 +1056,7 @@ it('restores collapsed stats and keeps other section choices when toggling', asy
   await loadTeamSheets(['Anby'], [])
   const { charMeta } = database
   charMeta.set('Anby', { collapsedOptCategories: ['basic', 'stats'] })
-  const view = render(
-    <ThemeProvider theme={theme}>
-      <CharStatsDisplay />
-    </ThemeProvider>,
-    { wrapper }
-  )
+  const view = render(<CharStatsDisplay />, { wrapper })
   const stats = await view.findByText('Stats')
   const attack = () => view.container.querySelector('[data-stat="atk"]')
   expect(attack()).toBeNull()
@@ -1118,14 +1107,12 @@ it('keeps Mindscape labels stable through unrelated toggles and refreshes them o
       `Mindscape ${calc.withTag({ src: 'Anby' }).compute(own.char.mindscape).val}`
   )
   const view = render(
-    <ThemeProvider theme={theme}>
-      <ConditionalsDisplay
-        conditional={{
-          metadata: { type: 'bool', sheet: 'Anby', name: 'test' },
-          label,
-        }}
-      />
-    </ThemeProvider>,
+    <ConditionalsDisplay
+      conditional={{
+        metadata: { type: 'bool', sheet: 'Anby', name: 'test' },
+        label,
+      }}
+    />,
     { wrapper }
   )
   expect(view.getByRole('button', { name: 'Mindscape 0' })).toBeTruthy()
@@ -1488,7 +1475,7 @@ function openSheet(
     const [ready, setReady] = useState(false)
     useEffect(() => setReady(true), [])
     return (
-      <ThemeProvider theme={theme}>
+      <>
         {ready && <output>{score}</output>}
         {stats}
 
@@ -1523,7 +1510,7 @@ function openSheet(
             )}
           </ConditionalValuesContext.Provider>
         </SetConditionalContext.Provider>
-      </ThemeProvider>
+      </>
     )
   }
   const view = render(<Comparison />, { wrapper })
@@ -1648,12 +1635,7 @@ it('lists enabled custom bonus stats apart from the default stats', async () => 
     ],
   })
   const fieldRef = hitTag(key, 'BasicAttackTurboVolt_0:standardDmg')
-  render(
-    <ThemeProvider theme={theme}>
-      <FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />
-    </ThemeProvider>,
-    { wrapper }
-  )
+  render(<FieldsDisplay fields={[{ title: 'Hit', fieldRef }]} />, { wrapper })
   const { sources } = openRenderedPanel()
   expect(sources('CRIT Rate 15.0%').sort()).toEqual([
     'Base stat 5%',

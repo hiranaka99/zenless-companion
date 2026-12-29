@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 
 declare const __VERSION__: string
@@ -6,7 +7,7 @@ const linkStyle =
   'underline decoration-border underline-offset-4 hover:text-foreground'
 
 /** Its texts are part of the startup code, so it never waits for them. */
-export default function Footer() {
+export default memo(function Footer() {
   const { t } = useTranslation('ui')
   return (
     <footer className="flex flex-wrap gap-x-6 gap-y-1 border-t bg-strip px-4 py-4 text-[0.8125rem] text-muted-foreground md:px-8">
@@ -38,4 +39,4 @@ export default function Footer() {
       </a>
     </footer>
   )
-}
+})

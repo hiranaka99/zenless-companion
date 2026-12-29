@@ -84,9 +84,49 @@ export class NamedSquadDataManager extends DataManager<
     const { bangboo, ...squad } = data
     return { ...squad, ...(bangboo && { bangboo }) }
   }
+  // The manager replaces its immutable values snapshot on every edit.
+  private ordered?: {
+    source: readonly ICachedNamedSquad[]
+    list: readonly ICachedNamedSquad[]
+    periods: Map<string, ReadonlyMap<string, ICachedNamedSquad>>
+  }
+  private get snapshot() {
+    const source = this.values
+    if (this.ordered?.source !== source) {
+      this.ordered = {
+        source,
+        list: Object.freeze([...source].sort((a, b) => a.order - b.order)),
+        periods: new Map(),
+      }
+    }
+    return this.ordered
+  }
   /** In the player's order. */
-  get list(): ICachedNamedSquad[] {
-    return [...this.values].sort((a, b) => a.order - b.order)
+  get list() {
+    return this.snapshot.list
+  }
+  /** The first squad in player order for each fight in this period. */
+  inPeriod(
+    mode: EndgameMode,
+    period: string
+  ): ReadonlyMap<string, ICachedNamedSquad> {
+    const { periods, list } = this.snapshot
+    const key = `${mode}:${period}`
+    const cached = periods.get(key)
+    if (cached) return cached
+    const squads = new Map<string, ICachedNamedSquad>()
+    for (const squad of list) {
+      for (const room of squad.rooms) {
+        if (
+          room.mode === mode &&
+          room.period === period &&
+          !squads.has(room.room)
+        )
+          squads.set(room.room, squad)
+      }
+    }
+    periods.set(key, squads)
+    return squads
   }
   private get nextOrder() {
     return Math.max(-1, ...this.values.map(({ order }) => order)) + 1
@@ -110,9 +150,7 @@ export class NamedSquadDataManager extends DataManager<
   }
   /** The first squad that is planned for a room. */
   inRoom(room: EndgameRoom) {
-    return this.list.find(({ rooms }) =>
-      rooms.some((other) => isSameRoom(other, room))
-    )
+    return this.inPeriod(room.mode, room.period).get(room.room)
   }
   /**
    * Plans a squad for a room, or none. A room takes one squad. What was planned

@@ -55,12 +55,10 @@ const discs = sheetLoader(
 )
 export const loadedDiscs = discs.sheets
 
-export function loadTeamSheets(
-  characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[],
-  bangbooKeys: readonly BangbooKey[] = []
-) {
-  const members = loadMembers(characterKeys, wengineKeys, bangbooKeys)
+type TeamSheetRequest = Parameters<typeof loadSheets>
+
+export function loadTeamSheets(...request: TeamSheetRequest) {
+  const members = loadMembers(request)
   const documents = discs.request('disc')
   return documents ? Promise.all([members, documents]) : members
 }
@@ -75,12 +73,9 @@ export function resetTeamSheets() {
   resetFormulaSheets()
 }
 
-function loadMembers(
-  characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[],
-  bangbooKeys: readonly BangbooKey[] = []
-) {
-  const pending = loadSheets(characterKeys, wengineKeys, bangbooKeys)
+function loadMembers(request: TeamSheetRequest) {
+  const [characterKeys, wengineKeys, bangbooKeys = []] = request
+  const pending = loadSheets(...request)
   // Start the whole squad's text alongside the imports. Let useTranslation
   // suspend only consumers that actually need an outstanding response.
   if (pending)
@@ -93,37 +88,26 @@ function loadMembers(
 }
 
 /** Suspend before exposing a calculator or documents for a partially loaded team. */
-export function readTeamSheets(
-  characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[],
-  bangbooKeys?: readonly BangbooKey[]
-) {
-  const pending = loadTeamSheets(characterKeys, wengineKeys, bangbooKeys)
+export function readTeamSheets(...request: TeamSheetRequest) {
+  const pending = loadTeamSheets(...request)
   if (pending) throw pending
 }
 
 /** The roster lists the main Agent's hits and the squad's Abloom sources, each
  * titled by its own Agent's sheet and labels. Teammates' descriptions and
  * equipment documents never render here, so leave those out. */
-export function loadRosterSheets(
-  characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[],
-  bangbooKeys?: readonly BangbooKey[]
-) {
-  const main = loadMembers(characterKeys.slice(0, 1), [])
+export function loadRosterSheets(...request: TeamSheetRequest) {
+  const [characterKeys, wengineKeys, bangbooKeys, discSetKeys] = request
+  const main = loadMembers([characterKeys.slice(0, 1), []])
   const teammates = loadSheets(characterKeys.slice(1), [])
-  const engines = loadFormulaSheets([], wengineKeys, bangbooKeys)
+  const engines = loadFormulaSheets([], wengineKeys, bangbooKeys, discSetKeys)
   return main || teammates || engines
     ? Promise.all([main, teammates, engines])
     : undefined
 }
 
 /** Suspend until the roster can title these hits. */
-export function readRosterSheets(
-  characterKeys: readonly CharacterKey[],
-  wengineKeys: readonly WengineKey[],
-  bangbooKeys?: readonly BangbooKey[]
-) {
-  const pending = loadRosterSheets(characterKeys, wengineKeys, bangbooKeys)
+export function readRosterSheets(...request: TeamSheetRequest) {
+  const pending = loadRosterSheets(...request)
   if (pending) throw pending
 }

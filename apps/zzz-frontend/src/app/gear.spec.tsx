@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { getContrastRatio } from '@mui/system'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
+import { getContrastRatio } from '@zenless-companion/common/ui'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PageWengine from '@zenless-companion/zzz/page-wengines'
@@ -16,7 +16,9 @@ beforeAll(() => {
   i18n.addResourceBundle('en', 'header', header)
   i18n.addResourceBundle('en', 'charNames_gen', charNames_gen)
 })
-afterEach(() => setGearView('cards'))
+afterEach(() => {
+  act(() => setGearView('cards'))
+})
 
 function gear() {
   const db = new ZzzDatabase(1, createTestDBStorage())

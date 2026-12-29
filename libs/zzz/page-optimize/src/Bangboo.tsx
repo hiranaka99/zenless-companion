@@ -12,12 +12,12 @@ import {
   useDatabaseContext,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
-import { bangbooReach } from '@zenless-companion/zzz/formula'
+import { bangbooReach } from '@zenless-companion/zzz/formula/bangboo-reach'
 import { BangbooSheetDisplay } from '@zenless-companion/zzz/formula-ui'
 import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
 import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { TriangleAlertIcon } from 'lucide-react'
-import { Suspense, useState } from 'react'
+import { Suspense, useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BangbooPicker } from './BangbooPicker'
 import { MemberButton } from './MemberButton'
@@ -123,13 +123,16 @@ function BangbooMissing({ bangboo, teamKey }: SlotProps) {
 function BangbooEffects({ bangboo, teamKey }: SlotProps) {
   const { teams } = useDatabaseContext().database
   const members = useTeamSlice(teamKey, teamCharacterKeys)
+  const setConditional = useCallback(
+    (member: CharacterKey, key: string, value: number) =>
+      teams.setBangbooConditional(teamKey, member, key, value),
+    [teams, teamKey]
+  )
   return (
     <BangbooSheetDisplay
       bangboo={bangboo}
       members={members}
-      setConditional={(...setting) =>
-        teams.setBangbooConditional(teamKey, ...setting)
-      }
+      setConditional={setConditional}
     />
   )
 }

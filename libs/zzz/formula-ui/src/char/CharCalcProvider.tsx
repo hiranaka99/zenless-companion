@@ -16,11 +16,16 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
-  allDiscSetKeys,
   allDiscSlotKeys,
+  type DiscSetKey,
   type WengineKey,
 } from '@zenless-companion/zzz/consts'
-import type { DiscIds, ICachedCharacter, Team } from '@zenless-companion/zzz/db'
+import type {
+  BuildGear,
+  DiscIds,
+  ICachedCharacter,
+  Team,
+} from '@zenless-companion/zzz/db'
 import {
   discStatsChanged,
   getTeamTarget,
@@ -41,6 +46,7 @@ import {
   own,
   ownBuff,
   teamData,
+  wengineStatEntries,
   withMember,
   withPreset,
   zzzCalculatorWithEntries,
@@ -50,6 +56,7 @@ import type { ReactNode } from 'react'
 import { useContext, useMemo, useState } from 'react'
 import {
   agentCalculator,
+  equippedDiscSets,
   equippedEngines,
   memberEntries,
   type SquadMember,
@@ -61,8 +68,9 @@ import { FullTagDisplay, StatSourceName } from '../components'
 import { formulaText } from '../formulaText'
 import { type TeamEntries, TeamEntriesContext } from '../hooks/useSetupOwner'
 import { nestedStats } from '../nestedStats'
-import { readTeamSheets } from '../teamSheets'
+import { loadTeamSheets, readTeamSheets } from '../teamSheets'
 
+const EMPTY_SETS: readonly DiscSetKey[] = []
 const EMPTY_WENGINES: readonly WengineKey[] = []
 const EMPTY_DISC_IDS: DiscIds = objKeyMap(allDiscSlotKeys, () => undefined)
 
@@ -123,22 +131,11 @@ export function BuildCalcProvider({
   readSheets?: typeof readTeamSheets
   children: ReactNode
 }) {
-  const shared = useContext(TeamEntriesContext)!
-  const gear = useGear(wengineId, discIds)
-  const agent = useMemo(
-    () => ({ character: shared.character, ...gear }),
-    [shared.character, gear]
+  const { inputs, shared, agent } = useBuildInputs(
+    { discIds, wengineId },
+    readSheets
   )
-  readSheets(
-    shared.members,
-    equippedEngines([agent, ...shared.teammates]),
-    squadBangboos(shared.squad)
-  )
-  const calc = useMemo(
-    () =>
-      agentCalculator(squadInputs([agent, ...shared.teammates], shared.squad)),
-    [agent, shared]
-  )
+  const calc = useMemo(() => agentCalculator(inputs!), [inputs])
   // ZZZ conditional labels depend on their selected value or Mindscape.
   // Buff discovery also needs the squad and gear, but never live field values.
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame edits don't change this structure.
@@ -152,6 +149,37 @@ export function BuildCalcProvider({
       {children}
     </ZzzSheetUiProviders>
   )
+}
+
+/** Subscribe to the pieces and load their sheets independently of when the
+ * caller needs the calculation. An absent build needs neither. */
+export function useBuildInputs(
+  build: BuildGear | undefined,
+  readSheets: typeof readTeamSheets | typeof loadTeamSheets = loadTeamSheets
+) {
+  const shared = useContext(TeamEntriesContext)!
+  const gear = useGear(build?.wengineId, build?.discIds ?? EMPTY_DISC_IDS)
+  const enabled = !!build
+  const agent = useMemo(
+    () => ({ character: shared.character, ...gear }),
+    [shared.character, gear]
+  )
+  const pending =
+    enabled &&
+    readSheets(
+      shared.members,
+      equippedEngines([agent, ...shared.teammates]),
+      squadBangboos(shared.squad),
+      equippedDiscSets([agent, ...shared.teammates])
+    )
+  const inputs = useMemo(
+    () =>
+      enabled
+        ? squadInputs([agent, ...shared.teammates], shared.squad)
+        : undefined,
+    [enabled, agent, shared]
+  )
+  return { inputs, shared, agent, pending }
 }
 
 /** The squad members other than `agent`, who can have any of the three slots. */
@@ -287,56 +315,74 @@ const previewConditionals = (team: Team) =>
   getTeamTarget(team).settings.conditionals
 
 /**
- * Previews every Drive Disc set and the given W-Engines as if the Agent had them
+ * Previews the given Drive Disc sets and W-Engines as if the Agent had them
  * equipped, in the squad of `team`. The other squad members keep their own gear.
  */
 export function CharCalcMockCountProvider({
-  character,
+  character: agent,
   team,
   wengineKeys = EMPTY_WENGINES,
+  discSetKeys = EMPTY_SETS,
   children,
 }: {
   character: ICachedCharacter
   team: Team
   wengineKeys?: readonly WengineKey[]
+  discSetKeys?: readonly DiscSetKey[]
   children: ReactNode
 }) {
+  const character = useStableValue(characterStats(agent))
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const conditionals = useStableTeamSlice(team, previewConditionals)
   const teammates = useTeammates(team, character.key)
-  readTeamSheets(members, [...wengineKeys, ...equippedEngines(teammates)])
+  const discSets = useStableValue(discSetKeys)
+  readTeamSheets(
+    members,
+    [...wengineKeys, ...equippedEngines(teammates)],
+    [],
+    [...discSets, ...equippedDiscSets(teammates)]
+  )
+  const entries = useMemo(
+    () => [
+      // Of several wearers of an effect that doesn't stack, the last one gives
+      // it. Put the Agent there, so that a preview shows it even if a teammate
+      // wears the same gear. This only rotates the squad, so that everyone
+      // keeps the same previous and next member.
+      ...teamData(
+        [
+          ...members.slice(members.indexOf(character.key) + 1),
+          ...members.slice(0, members.indexOf(character.key) + 1),
+        ],
+        [character.key, ...teammates.map((mate) => mate.character.key)]
+      ),
+      // Add actual member data
+      ...withMember(
+        character.key,
+        ...charTagMapNodeEntries(character),
+        ...candidateEquipmentEntries({ keys: wengineKeys, discSets }),
+        ...discSets.map((key) => own.common.count.sheet(key).add(4)),
+        // mock wengine
+        own.wengine.lvl.add(60),
+        own.wengine.modification.add(5),
+        own.wengine.phase.add(1),
+        ...wengineKeys.flatMap((key) => [
+          own.common.count.sheet(key).add(1),
+          ...wengineStatEntries(key, 60, 5),
+        ])
+      ),
+      ...teammates.flatMap(memberEntries),
+      // Previews use fixed enemy values, not those of a squad.
+      ownBuff.common.critMode.add('avg'),
+      enemy.common.def.add(900),
+      enemy.common.stun_.add(1.5),
+      enemy.common.unstun_.add(1),
+    ],
+    [character, members, teammates, wengineKeys, discSets]
+  )
   const calc = useMemo(
     () =>
       zzzCalculatorWithEntries([
-        // Of several wearers of an effect that doesn't stack, the last one gives
-        // it. Put the Agent there, so that a preview shows it even if a teammate
-        // wears the same gear. This only rotates the squad, so that everyone
-        // keeps the same previous and next member.
-        ...teamData(
-          [
-            ...members.slice(members.indexOf(character.key) + 1),
-            ...members.slice(0, members.indexOf(character.key) + 1),
-          ],
-          [character.key, ...teammates.map((mate) => mate.character.key)]
-        ),
-        // Add actual member data
-        ...withMember(
-          character.key,
-          ...charTagMapNodeEntries(character),
-          ...candidateEquipmentEntries(),
-          ...allDiscSetKeys.map((key) => own.common.count.sheet(key).add(4)),
-          // mock wengine
-          own.wengine.lvl.add(60),
-          own.wengine.modification.add(5),
-          own.wengine.phase.add(1),
-          ...wengineKeys.map((key) => own.common.count.sheet(key).add(1))
-        ),
-        ...teammates.flatMap(memberEntries),
-        // Previews use fixed enemy values, not those of a squad.
-        ownBuff.common.critMode.add('avg'),
-        enemy.common.def.add(900),
-        enemy.common.stun_.add(1.5),
-        enemy.common.unstun_.add(1),
+        ...entries,
         ...conditionals.flatMap(({ sheet, src, dst, condKey, condValue }) =>
           withPreset(
             'preset0',
@@ -344,8 +390,11 @@ export function CharCalcMockCountProvider({
           )
         ),
       ]),
-    [character, members, conditionals, teammates, wengineKeys]
+    [entries, conditionals]
   )
+  // As in BuildCalcProvider, labels and phases only need the Agent and gear.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: keep the snapshot across conditional edits.
+  const structure = useMemo(() => calc, [entries])
 
   // A sheet lists the saved settings of every wearer. Leave out the teammates',
   // whose own gear isn't previewed.
@@ -355,7 +404,7 @@ export function CharCalcMockCountProvider({
   )
 
   return (
-    <ZzzSheetUiProviders calc={calc}>
+    <ZzzSheetUiProviders calc={calc} structure={structure}>
       <ConditionalValuesContext.Provider value={ownConditionals}>
         {children}
       </ConditionalValuesContext.Provider>

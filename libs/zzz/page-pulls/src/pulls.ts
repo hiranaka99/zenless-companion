@@ -61,47 +61,59 @@ export type ChannelHistory = {
   average?: { pulls: number; sRanks: number }
 }
 
-function channelHistory(channelType: number, pulls: Pull[]): ChannelHistory {
-  const limit = guarantee[channelType] ?? Number.POSITIVE_INFINITY
-  const sRanks: SRank[] = []
-  let count = 0
-  for (const pull of [...pulls].reverse()) {
-    count++
-    if (pull.rank !== RANK_S) continue
-    const type = sRanks.length ? 'exact' : 'atLeast'
-    sRanks.push({
-      pull,
-      took: count > limit ? { type: 'unknown' } : { type, count },
-    })
-    count = 0
+/** One sort for all tabs. Count from the oldest pull in each channel. */
+export function channelHistories(records: readonly Pull[]) {
+  const pulls = [...records].sort(newestFirst)
+  const ranks = new Set<number>()
+  const took = new Map<string, Took>()
+  // Use one bar scale across channels, including S-Ranks beyond the first page.
+  let highest = 1
+  const byType = new Map<number, ChannelHistory>()
+  for (let i = pulls.length - 1; i >= 0; i--) {
+    const pull = pulls[i]
+    const { channelType, rank } = pull
+    ranks.add(rank)
+    let history = byType.get(channelType)
+    if (!history) {
+      history = { channelType, pulls: [], sRanks: [], sinceS: 0 }
+      byType.set(channelType, history)
+    }
+    history.pulls.push(pull)
+    history.sinceS++
+    if (rank !== RANK_S) continue
+    const count = history.sinceS
+    const limit = guarantee[channelType] ?? Number.POSITIVE_INFINITY
+    const result: Took =
+      count > limit
+        ? { type: 'unknown' }
+        : { type: history.sRanks.length ? 'exact' : 'atLeast', count }
+    if (result.type !== 'unknown') highest = Math.max(highest, result.count)
+    history.sRanks.push({ pull, took: result })
+    took.set(pull.id, result)
+    history.sinceS = 0
   }
-  const exact = sRanks.flatMap(({ took }) =>
-    took.type === 'exact' ? took.count : []
+  const histories = [...byType.values()].sort((a, b) =>
+    compareChannelTypes(a.channelType, b.channelType)
   )
+  for (const history of histories) {
+    history.pulls.reverse()
+    history.sRanks.reverse()
+    let total = 0
+    let exact = 0
+    for (const { took } of history.sRanks) {
+      if (took.type !== 'exact') continue
+      total += took.count
+      exact++
+    }
+    if (exact) history.average = { pulls: total / exact, sRanks: exact }
+  }
   return {
-    channelType,
     pulls,
-    sRanks: sRanks.reverse(),
-    sinceS: count,
-    average: exact.length
-      ? {
-          pulls: exact.reduce((sum, n) => sum + n, 0) / exact.length,
-          sRanks: exact.length,
-        }
-      : undefined,
+    histories,
+    highest,
+    ranks: [...ranks].sort((a, b) => b - a),
+    took,
   }
-}
-
-export function channelHistories(pulls: readonly Pull[]): ChannelHistory[] {
-  const byType = new Map<number, Pull[]>()
-  for (const pull of [...pulls].sort(newestFirst)) {
-    const channel = byType.get(pull.channelType)
-    if (channel) channel.push(pull)
-    else byType.set(pull.channelType, [pull])
-  }
-  return [...byType]
-    .sort(([a], [b]) => compareChannelTypes(a, b))
-    .map(([type, pulls]) => channelHistory(type, pulls))
 }
 
 export type Affordable = {

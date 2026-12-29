@@ -1,21 +1,8 @@
 import { registerEquipment } from '@zenless-companion/game-opt/formula'
 import type { NumNode } from '@zenless-companion/pando/engine'
-import {
-  cmpEq,
-  cmpGE,
-  prod,
-  subscript,
-  sum,
-} from '@zenless-companion/pando/engine'
-import {
-  allMilestoneKeys,
-  maxLevel,
-  type WengineKey,
-} from '@zenless-companion/zzz/consts'
-import {
-  getWengineBaseStat,
-  getWengineStat,
-} from '@zenless-companion/zzz/stats/wengine'
+import { cmpEq, cmpGE } from '@zenless-companion/pando/engine'
+import type { WengineKey } from '@zenless-companion/zzz/consts'
+import { getWengineStat } from '@zenless-companion/zzz/stats/wengine'
 import type {
   DamageType,
   Read,
@@ -30,36 +17,18 @@ export function registerWengine(
   key: WengineKey,
   ...data: (TagMapNodeEntry | TagMapNodeEntries)[]
 ): TagMapNodeEntries {
-  return registerEquipment<Tag>(key, 'wengine', entriesForWengine(key), ...data)
+  return registerEquipment<Tag>(key, entriesForWengine(key), ...data)
 }
 
 function entriesForWengine(key: WengineKey): TagMapNodeEntries {
-  const { lvl, modification } = own.wengine
-  const { base_statkey, second_statkey, second_statvalue } = getWengineStat(key)
-  const wengineCount = own.common.count.sheet(key)
-  // Pando has no floor operation. Store one row per modification, indexed by level.
-  const rowSize = maxLevel + 1
-  const baseStats = allMilestoneKeys.flatMap((mod) =>
-    Array.from({ length: rowSize }, (_, level) =>
-      getWengineBaseStat(key, level, mod)
-    )
-  )
+  const { base_statkey, second_statkey } = getWengineStat(key)
+  const count = own.common.count.sheet(key)
   return [
     ownBuff.base[base_statkey].add(
-      cmpGE(
-        wengineCount,
-        1,
-        subscript(sum(prod(modification, rowSize), lvl), baseStats)
-      )
+      cmpGE(count, 1, own.wengine.wengineBase.sheet(key))
     ),
-    // Sub stat
-    // second_statvalue * (1 + 0.3 * modification)
     ownBuff.initial[second_statkey].add(
-      cmpGE(
-        wengineCount,
-        1,
-        prod(second_statvalue, sum(1, prod(0.3, modification)))
-      )
+      cmpGE(count, 1, own.wengine.wengineSecond.sheet(key))
     ),
   ]
 }

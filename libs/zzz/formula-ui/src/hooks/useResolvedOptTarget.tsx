@@ -54,8 +54,10 @@ function useHitRows(
  * What the build around it lists for the target, and for the stats of the Agent
  * whose gear changes.
  */
-function useTargetRows(key: CharacterKey) {
-  const pageCalc = useZzzCalcContext()
+function useTargetRows(
+  key: CharacterKey,
+  pageCalc: ReturnType<typeof useZzzCalcContext>
+) {
   const calc = useSetupOwnerCalc(pageCalc)
   const geared = useCharacterContext()?.key ?? key
   const { rows } = useCharCatalogRows(key, calc)
@@ -71,7 +73,7 @@ function useTargetRows(key: CharacterKey) {
 function useTeamOptTarget(team: Team) {
   const { database } = useDatabaseContext()
   const key = getMainCharacterKey(team)
-  const { calc, statRows, hitRows } = useTargetRows(key)
+  const { calc, statRows, hitRows } = useTargetRows(key, useZzzCalcContext())
   const saved = useStableTeamSlice(team, savedHits)
   const members = useStableTeamSlice(team, teamCharacterKeys)
   const chosen = useMemo(
@@ -118,20 +120,34 @@ export function ResolvedOptTargetProvider({
  * gear can enable a hit that is inactive with the equipped gear.
  */
 export function BuildOptTargetProvider({ children }: { children: ReactNode }) {
-  const { list, recommended, enemyStunned } = useResolvedOptTarget()
-  const key = useSetupOwner()!
-  const { statRows, hitRows } = useTargetRows(key)
-  const target = useMemo(
-    () => ({
-      ...resolveOptTarget(key, recommended ? [] : list, enemyStunned, hitRows),
-      statRows,
-    }),
-    [key, list, recommended, enemyStunned, hitRows, statRows]
-  )
+  const target = useBuildOptTarget(useZzzCalcContext())
   return (
     <ResolvedOptTargetContext.Provider value={target}>
       {children}
     </ResolvedOptTargetContext.Provider>
+  )
+}
+
+/** Reuse the equipped target when gear cannot affect its listing. */
+export function useBuildOptTarget(calc: ReturnType<typeof useZzzCalcContext>) {
+  const equipped = useResolvedOptTarget()
+  const { list, recommended, enemyStunned } = equipped
+  const key = useSetupOwner()!
+  const { statRows, hitRows } = useTargetRows(key, calc)
+  return useMemo(
+    () =>
+      calc
+        ? {
+            ...resolveOptTarget(
+              key,
+              recommended ? [] : list,
+              enemyStunned,
+              hitRows
+            ),
+            statRows,
+          }
+        : equipped,
+    [calc, equipped, key, list, recommended, enemyStunned, hitRows, statRows]
   )
 }
 

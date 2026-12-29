@@ -6,7 +6,9 @@ const read = () => Math.floor(Date.now() / 1000)
 export function useNow() {
   const [now, setNow] = useState(read)
   useEffect(() => {
-    const update = () => setNow(read())
+    const update = () => {
+      if (!document.hidden) setNow(read())
+    }
     const timer = setInterval(update, 60_000)
     // Browsers slow down timers in hidden tabs.
     document.addEventListener('visibilitychange', update)

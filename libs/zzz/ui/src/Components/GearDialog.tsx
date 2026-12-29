@@ -13,7 +13,6 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { closeListFirst } from './closeListFirst'
 import { ReturnFocus } from './ReturnFocus'
 
 /**
@@ -66,7 +65,6 @@ export function GearDialog({
           target?.focus({ preventScroll: true })
           initialFocus?.current?.select()
         }}
-        onEscapeKeyDown={closeListFirst}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => {
           if ((event.target as Element).closest('[data-gear-toast]'))

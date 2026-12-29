@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import { initialWengine } from '@zenless-companion/zzz/db'
 import { defaultWorkerCount } from '@zenless-companion/zzz/ui/components'
@@ -222,9 +223,15 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   expect(first.textContent).toContain('Demara Battery Mark II')
   expect(first.textContent).toContain('4× Astral Voice (slots 1, 2, 3, 4)')
   expect(first.textContent).toContain('2× Bloodwing Nocturne')
-  const changes = within(
+  const selected = within(
     within(first).getByRole('list', { name: 'Selected gear' })
   )
+  expect(
+    selected
+      .getByRole('img', { name: 'Demara Battery Mark II' })
+      .getAttribute('src')
+  ).toBe(wengineThumbnail('DemaraBatteryMarkII'))
+  const changes = selected
     .getAllByRole('listitem')
     .map((piece) => piece.textContent)
   expect(changes.map((text) => /New, unequipped/.test(text))).toEqual([
@@ -740,11 +747,7 @@ it('shows the details of a search that ruled out every build', async () => {
     })
   })
   vi.stubGlobal('Worker', SolverWorker)
-  // jsdom can lose its own animation frames after a test with fake timers.
-  vi.useFakeTimers()
   click(/^optimize$/i)
-  await afterPaint()
-  vi.useRealTimers()
   await screen.findByText('0 builds found')
   expect(screen.queryByRole('progressbar')).toBeNull()
   const details = screen.getByRole('button', {

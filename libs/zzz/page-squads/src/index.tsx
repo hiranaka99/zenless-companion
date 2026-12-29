@@ -1,5 +1,4 @@
-import { registerEnglish } from '@zenless-companion/zzz/i18n'
-import '@zenless-companion/zzz/i18n/inventory'
+import './translations'
 import { useDataManagerSize } from '@zenless-companion/common/database-ui'
 import type { ICachedNamedSquad } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
@@ -8,14 +7,8 @@ import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import bangbooNames_gen from '../../dm-localization/assets/locales/en/bangbooNames_gen.json'
-import page_squads from '../../localization/assets/locales/en/page_squads.json'
+import { SquadEditor } from './LazySquadEditor'
 import { MySquads } from './MySquads'
-import { SquadEditor } from './SquadEditor'
-
-registerEnglish({ page_squads, bangbooNames_gen })
-
-export { Endgame } from './Endgame'
 
 export default function PageSquads() {
   const { t } = useTranslation('page_squads')

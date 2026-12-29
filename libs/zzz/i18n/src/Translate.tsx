@@ -1,13 +1,8 @@
-import {
-  BootstrapTooltip,
-  ColorText,
-  ImgIcon,
-  TranslateBase,
-} from '@zenless-companion/common/ui'
-import '@zenless-companion/zzz/theme' // import to validate typing for color variants
-import { Divider, Skeleton, Typography } from '@mui/material'
+import { ColorText, ImgIcon, TranslateBase } from '@zenless-companion/common/ui'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
-import { type ReactElement, Suspense } from 'react'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { Tooltip } from 'radix-ui'
+import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 
 function LinkedTooltip({
   ns = '',
@@ -18,41 +13,77 @@ function LinkedTooltip({
   ns?: string
   baseKey18?: string
   color?: string
-  children?: ReactElement
+  children?: ReactNode
 }) {
-  const tooltipContent = (
-    <Suspense fallback={<Skeleton width={160} />}>
-      <Typography variant="h5">
-        <Translate ns={ns} key18={`${baseKey18}.name`} />
-      </Typography>
-      <Divider />
-      <Typography component="div">
-        <Translate ns={ns} key18={`${baseKey18}.desc`} />
-      </Typography>
-    </Suspense>
-  )
+  const [open, setOpen] = useState<'touch' | 'default'>()
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  function dismiss() {
+    window.clearTimeout(timer.current)
+    setOpen(undefined)
+  }
   return (
-    <BootstrapTooltip describeChild title={tooltipContent}>
-      <ColorText
-        tabIndex={0}
-        sx={{ textDecoration: 'underline' }}
-        color={color}
+    <Tooltip.Provider delayDuration={100}>
+      <Tooltip.Root
+        open={!!open}
+        onOpenChange={(next) => (next ? setOpen('default') : dismiss())}
       >
-        {children}
-      </ColorText>
-    </BootstrapTooltip>
+        <Tooltip.Trigger
+          asChild
+          onPointerDown={(event) => {
+            if (event.pointerType !== 'touch') return
+            window.clearTimeout(timer.current)
+            timer.current = window.setTimeout(() => setOpen('touch'), 700)
+          }}
+          onPointerCancel={dismiss}
+          onPointerUp={(event) => {
+            if (event.pointerType !== 'touch') return
+            window.clearTimeout(timer.current)
+            if (open === 'touch')
+              timer.current = window.setTimeout(dismiss, 1500)
+          }}
+          onClick={(event) => {
+            // A synthetic click follows touch release. Keep the term readable.
+            if (open === 'touch') event.preventDefault()
+          }}
+        >
+          <ColorText
+            tabIndex={0}
+            className="select-none underline"
+            color={color}
+          >
+            {children}
+          </ColorText>
+        </Tooltip.Trigger>
+        <Tooltip.Portal>
+          <Tooltip.Content
+            side="bottom"
+            sideOffset={8}
+            collisionPadding={8}
+            className="z-70 max-w-[min(500px,calc(100vw-16px))] rounded-md border bg-popover px-3 py-2 text-sm text-popover-foreground"
+          >
+            <Suspense fallback={<Skeleton className="h-5 w-40" />}>
+              <div className="border-b text-2xl">
+                <Translate ns={ns} key18={`${baseKey18}.name`} />
+              </div>
+              <Translate ns={ns} key18={`${baseKey18}.desc`} />
+            </Suspense>
+          </Tooltip.Content>
+        </Tooltip.Portal>
+      </Tooltip.Root>
+    </Tooltip.Provider>
   )
 }
 
 const textComponents = {
-  fire: <ColorText color="fire" />,
-  ice: <ColorText color="ice" />,
-  electric: <ColorText color="electric" />,
-  frost: <ColorText color="frost" />,
-  wind: <ColorText color="wind" />,
-  physical: <ColorText color="physical" />,
-  ether: <ColorText color="ether" />,
-  lumiflux: <ColorText color="lumiflux" />,
+  fire: <ColorText className="text-fire" />,
+  ice: <ColorText className="text-ice" />,
+  electric: <ColorText className="text-electric" />,
+  frost: <ColorText className="text-frost" />,
+  wind: <ColorText className="text-wind" />,
+  physical: <ColorText className="text-physical" />,
+  ether: <ColorText className="text-ether" />,
+  lumiflux: <ColorText className="text-lumiflux" />,
   ct: <ColorText />,
   tooltip: <LinkedTooltip />,
   IconNormal: <ImgIcon src={commonDefIcon('basicFlat')} size={1.5} />,

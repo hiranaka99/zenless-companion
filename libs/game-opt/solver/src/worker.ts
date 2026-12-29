@@ -18,6 +18,7 @@ import { splitSubwork } from './split.js'
 export interface WorkerConfig {
   setBudget?: SetBudget
   slotLists?: number[][][]
+  rangeTable?: Record<string, Range>[]
   preserveArithmetic?: boolean
   nodes: NumTagFree[]
   minimum: number[]
@@ -44,6 +45,10 @@ export type Subwork = WorkMetadata & {
   candidates: Candidate[][]
 }
 
+// A pooled worker receives a fresh Worker instance on every init. Only
+// generated code is shared across searches, never the bound inputs.
+const evaluators = new Map<string, Evaluator>()
+
 export class Worker {
   readonly setBudget: SetBudget | undefined
   readonly preserveArithmetic: boolean
@@ -58,8 +63,8 @@ export class Worker {
   readonly order
   readonly pruneCache: PruneCache<Candidate['id']> = new WeakMap()
   private readonly resolvedSlots
+  readonly rangeTable
   private readonly slotLists
-  private readonly evaluators = new Map<string, Evaluator>()
   private readonly graphs = new Map<number, NumTagFree[]>()
 
   progress: Progress = {
@@ -73,6 +78,7 @@ export class Worker {
   constructor(cfg: WorkerConfig) {
     this.setBudget = cfg.setBudget
     this.slotLists = cfg.slotLists
+    this.rangeTable = cfg.rangeTable ?? []
     this.preserveArithmetic = cfg.preserveArithmetic ?? false
     this.order = buildOrder(cfg.candidates)
     this.resolvedSlots = cfg.candidates.map(
@@ -211,7 +217,7 @@ export class Worker {
       candidates,
       topN,
       this.minimum[0],
-      this.evaluators,
+      evaluators,
       subwork.ranges,
       this.setBudget,
       subwork.different

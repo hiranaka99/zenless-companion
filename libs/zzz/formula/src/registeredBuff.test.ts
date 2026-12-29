@@ -2,25 +2,47 @@ import type { AnyNode } from '@zenless-companion/pando/engine'
 import {
   allBangbooKeys,
   allCharacterKeys,
+  allDiscSetKeys,
   allWengineKeys,
   isDiscSetKey,
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
 import { data } from './data'
-import { loadFormulaSheets } from './data/runtime'
+import { loadFormulaSheets, resetFormulaSheets } from './data/runtime'
 import { coreSkillStats, isMember } from './data/util'
 import { registeredBuffEntryType, registeredBuffName } from './registeredBuff'
 
+it('only resolves a listed buff while its sheet is loaded', async () => {
+  await loadFormulaSheets([], ['JoyauDore'])
+  const { tag, value } = data.find(
+    ({ tag }) =>
+      tag.sheet === 'JoyauDore' &&
+      tag.et === 'display' &&
+      tag.name === 'passive_anomProf'
+  )!
+  const buff = { tag, value: value as AnyNode }
+  expect(registeredBuffEntryType(tag)).toBe('own')
+  expect(registeredBuffName(buff)).toBe(tag.name)
+  resetFormulaSheets()
+  expect(registeredBuffEntryType(tag)).toBeUndefined()
+  expect(registeredBuffName(buff)).toBeUndefined()
+  await loadFormulaSheets([], ['JoyauDore'])
+  expect(registeredBuffEntryType(tag)).toBe('own')
+  expect(registeredBuffName(buff)).toBe(tag.name)
+})
+
 it('tells every listed buff from the others on its sheet', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys, allBangbooKeys)
+  await loadFormulaSheets(
+    allCharacterKeys,
+    allWengineKeys,
+    allBangbooKeys,
+    allDiscSetKeys
+  )
   const buffs = data.filter(
     ({ tag }) =>
       tag.et === 'display' &&
       // Inputs of a non-stacking buff have no sheet, and never reach a stat.
-      tag.sheet &&
-      // These are copies, to read all equipment at once.
-      tag.sheet !== 'wengine' &&
-      tag.sheet !== 'disc'
+      tag.sheet
   )
   expect(buffs.length).toBeGreaterThan(900)
   const mixedUp = buffs.flatMap(({ tag, value }) => {
@@ -36,7 +58,7 @@ const unnamed = [
 ]
 
 it('names every buff an Agent’s sheet applies, also one listed another way', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys, [], allDiscSetKeys)
   const applied = data.filter(
     ({ tag }) =>
       (tag.sheet === 'anomaly' || isMember(tag.sheet!)) &&
@@ -58,7 +80,7 @@ it('names every buff an Agent’s sheet applies, also one listed another way', a
 
 // Gear adds its sheet to every value, so the entries differ from the named ones
 it('names every bonus that gear applies per hit type', async () => {
-  await loadFormulaSheets(allCharacterKeys, allWengineKeys)
+  await loadFormulaSheets(allCharacterKeys, allWengineKeys, [], allDiscSetKeys)
   const applied = data.filter(
     ({ tag }) =>
       (isWengineKey(tag.sheet) || isDiscSetKey(tag.sheet)) &&
@@ -90,7 +112,7 @@ it('does not name what a sheet does not list', async () => {
 })
 
 it('reports the applied entry type for every listed gear buff', async () => {
-  await loadFormulaSheets([], allWengineKeys)
+  await loadFormulaSheets([], allWengineKeys, [], allDiscSetKeys)
   const gearBuffs = data.filter(
     ({ tag }) =>
       tag.et === 'display' &&

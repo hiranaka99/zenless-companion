@@ -11,7 +11,6 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  BuildCalcProvider,
   targetMetricKey,
   useEquippedHitTotals,
   useEquippedOptTargetValue,
@@ -27,6 +26,7 @@ import {
 } from '@zenless-companion/zzz/kit/alert-dialog'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import { cn } from 'cn'
 import {
@@ -36,15 +36,7 @@ import {
   PencilIcon,
   Trash2Icon,
 } from 'lucide-react'
-import {
-  memo,
-  Suspense,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTargetAgent } from '../targetChoice'
 import { BuildDetails } from './BuildDetails'
@@ -54,6 +46,7 @@ import {
   MainStats,
   useBuildPieces,
 } from './BuildGear'
+import { BuildCalculation, BuildRow } from './BuildRow'
 import { CurrentKeyStats, type PinnedBuild } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
 import { EquipBuild, EquipConfirmation } from './EquipBuild'
@@ -214,7 +207,7 @@ function SavedBuildRow({
   ]
   const detailsId = useId()
   const [expanded, setExpanded] = useState(false)
-  return (
+  const content = (
     <div data-slot="build" className="border-t">
       <fieldset
         aria-label={name}
@@ -226,22 +219,20 @@ function SavedBuildRow({
           <MainStats {...pieces} />
         </div>
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <CurrentScore
-            build={gear}
-            pinned={other}
-            equippedValue={pinned ? undefined : baseValue}
-          />
-          {!targetAgent && (
-            // A new W-Engine loads its sheet first
-            <Suspense fallback={null}>
-              <BuildCalcProvider
-                discIds={gear.discIds}
-                wengineId={gear.wengineId}
-              >
-                <CurrentKeyStats />
-              </BuildCalcProvider>
-            </Suspense>
-          )}
+          <BuildCalculation
+            fallback={
+              <div aria-busy="true" className="space-y-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-56 max-w-full" />
+              </div>
+            }
+          >
+            <CurrentScore
+              pinned={other}
+              equippedValue={pinned ? undefined : baseValue}
+            />
+            {!targetAgent && <CurrentKeyStats />}
+          </BuildCalculation>
           <div className="text-muted-foreground text-sm">
             <TakenGear plan={plan} />
             {other && <ChangedVsPinned build={gear} pinned={other} />}
@@ -288,13 +279,17 @@ function SavedBuildRow({
           pinned={pinned}
         >
           <CurrentHits
-            build={gear}
             pinned={other}
             equipped={pinned ? undefined : baseHits}
           />
         </BuildDetails>
       )}
     </div>
+  )
+  return (
+    <BuildRow build={gear} pinned={pinned}>
+      {content}
+    </BuildRow>
   )
 }
 

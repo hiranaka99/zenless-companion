@@ -1,6 +1,14 @@
-import { styled } from '@mui/material'
-import { CardThemed } from '@zenless-companion/common/ui'
+import { cn } from 'cn'
+import type { ComponentProps } from 'react'
 
-export const ZCard = styled(CardThemed)({
-  border: '1px solid var(--border)',
-})
+export function ZCard({ className, ...props }: ComponentProps<'div'>) {
+  return (
+    <div
+      className={cn(
+        'overflow-hidden rounded-lg border bg-card-dark text-card-foreground',
+        className
+      )}
+      {...props}
+    />
+  )
+}

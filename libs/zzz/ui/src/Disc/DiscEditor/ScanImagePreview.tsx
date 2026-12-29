@@ -7,16 +7,7 @@ export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
   const { t } = useTranslation('disc')
   const strokeWidth = Math.max(1.5, imageWidth / 500)
   const wordStrokeWidth = Math.max(1, imageWidth / 700)
-  // Only the mounted preview owns a URL. Queued and discarded scans never need one.
-  const attachPreview = useCallback(
-    (element: HTMLImageElement | null) => {
-      if (!element) return
-      const url = URL.createObjectURL(image)
-      element.src = url
-      return () => URL.revokeObjectURL(url)
-    },
-    [image]
-  )
+  const attachPreview = useBlobImage(image)
 
   return (
     <div className="flex w-full flex-col items-center gap-4 sm:flex-row sm:items-start">
@@ -88,5 +79,18 @@ export function ScanImagePreview({ preview }: { preview: ScanPreview }) {
         </div>
       )}
     </div>
+  )
+}
+
+export function useBlobImage(image: Blob) {
+  // Only the mounted preview owns a URL. Queued and discarded scans never need one.
+  return useCallback(
+    (element: HTMLImageElement | null) => {
+      if (!element) return
+      const url = URL.createObjectURL(image)
+      element.src = url
+      return () => URL.revokeObjectURL(url)
+    },
+    [image]
   )
 }

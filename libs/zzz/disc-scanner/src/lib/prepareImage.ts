@@ -3,6 +3,7 @@ import {
   drawHistogram,
   findHistogramRange,
   histogramContAnalysis,
+  histogramMax,
   lighterColor,
 } from '@zenless-companion/common/img-util'
 import { clamp } from '@zenless-companion/common/util'
@@ -18,7 +19,7 @@ export type Prepared = {
   imageHeight: number
   effect: ArrayBuffer
   effectTop: number
-  debugImgs?: Record<string, string>
+  debugImgs?: Record<string, Blob>
 }
 
 function scratchCanvas(): Canvas {
@@ -28,8 +29,10 @@ function scratchCanvas(): Canvas {
 }
 
 function resize(canvas: Canvas, width: number, height: number) {
+  if (canvas.width === width && canvas.height === height) return false
   if (canvas.width !== width) canvas.width = width
   if (canvas.height !== height) canvas.height = height
+  return true
 }
 
 function encode(canvas: Canvas, type = 'image/png') {
@@ -47,13 +50,10 @@ function encode(canvas: Canvas, type = 'image/png') {
   })
 }
 
-function dataUrl(blob: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(blob)
-  })
+type Crop = { left: number; top: number; width: number; height: number }
+
+function yieldToPage() {
+  return new Promise<void>((resolve) => setTimeout(resolve, 0))
 }
 
 type DebugCapture = (
@@ -67,6 +67,7 @@ type DebugCapture = (
 export class ImageProcessor {
   private panel = scratchCanvas()
   private card = scratchCanvas()
+  private context = this.card.getContext('2d', { willReadFrequently: true })!
 
   release() {
     resize(this.panel, 0, 0)
@@ -76,76 +77,75 @@ export class ImageProcessor {
   async prepare(
     source: ScanSource,
     debug: boolean,
-    onInput: (png: ArrayBuffer) => void,
+    onInput: (bmp: ArrayBuffer) => void,
     signal?: AbortSignal
   ): Promise<Prepared> {
-    const panel =
-      source instanceof File
-        ? await readUpload(source, this.panel, signal)
-        : readFrame(source, this.panel)
-    signal?.throwIfAborted()
-    const snapshot = (
-      pixels: ImageData,
-      mark?: (canvas: Canvas) => void,
-      type?: string
-    ) => {
-      resize(this.card, pixels.width, pixels.height)
-      this.card.getContext('2d')!.putImageData(pixels, 0, 0)
-      mark?.(this.card)
-      return encode(this.card, type)
-    }
-    const captures: Record<string, Promise<string>> = {}
+    const captures: Record<string, Promise<Blob>> = {}
     const capture: DebugCapture | undefined = debug
       ? (label, pixels, mark) => {
-          captures[label] = snapshot(pixels, mark).then(dataUrl)
+          resize(this.card, pixels.width, pixels.height)
+          this.context.putImageData(pixels, 0, 0)
+          mark?.(this.card)
+          captures[label] = encode(this.card)
         }
       : undefined
-    capture?.('panel crop', panel)
-    let cropped = cropInnerDiscCard(panel, capture)
-    // Loose or missing borders can leave a full panel after trimming.
-    if (cropped.width > maxCardWidth) {
-      resize(this.card, cropped.width, cropped.height)
-      this.card.getContext('2d')!.putImageData(cropped, 0, 0)
-      cropped = readScaled(
-        this.card,
-        0,
-        cropped.width,
-        cropped.height,
-        maxCardWidth,
+
+    // Finish reading and scaling before yielding the shared panel to another job.
+    const crop = (panel: ImageData) => {
+      capture?.('panel crop', panel)
+      const bounds = cropInnerDiscCard(panel, capture)
+      if (bounds.width <= maxCardWidth) return { panel, bounds }
+      // An ImageData frame was read by the capture fallback on a separate canvas.
+      if (source instanceof ImageData) {
+        resize(this.panel, panel.width, panel.height)
         this.panel
+          .getContext('2d', { willReadFrequently: true })!
+          .putImageData(panel, 0, 0)
+      }
+      const scaled = readScaled(this.panel, bounds, maxCardWidth, this.card)
+      return {
+        panel: scaled,
+        bounds: { left: 0, top: 0, width: scaled.width, height: scaled.height },
+      }
+    }
+    const { panel, bounds } =
+      source instanceof File
+        ? await readUpload(source, this.panel, crop, signal)
+        : crop(readFrame(source, this.panel))
+    if (signal) {
+      await yieldToPage()
+      signal.throwIfAborted()
+    }
+    const { left, top, width, height } = bounds
+    const effectTop = Math.floor(height * 0.66)
+    const header = monochromeBmp(panel, bounds, 0, Math.max(1, effectTop))
+    // The preprocessing worker transfers ownership to the page immediately.
+    if (debug)
+      captures['bwHeader'] = Promise.resolve(
+        new Blob([header], { type: 'image/bmp' })
       )
+    onInput(header)
+    if (signal) {
+      await yieldToPage()
+      signal.throwIfAborted()
     }
-    // Keep the full color card for the overlay. Only threshold the stats and
-    // the short Set Effect heading/title band, skipping prose and buttons.
-    const effectTop = Math.floor(cropped.height * 0.66)
-    const effectEnd = Math.ceil(cropped.height * 0.77)
-    const region = (top: number, end: number) => {
-      const stride = cropped.width * 4
-      return zzzPreprocessImage(
-        new ImageData(
-          cropped.data.subarray(top * stride, end * stride),
-          cropped.width,
-          end - top
-        )
-      )
-    }
-    const input = snapshot(region(0, Math.max(1, effectTop)))
-    const preview = snapshot(cropped, undefined, 'image/jpeg')
-    const band = snapshot(region(effectTop, effectEnd))
-    if (debug) {
-      captures['innerCard cropped'] = preview.then(dataUrl)
-      captures['bwHeader'] = input.then(dataUrl)
-    }
-    const [image, , effect, debugImgs] = await Promise.all([
+    resize(this.card, width, height)
+    this.context.putImageData(panel, -left, -top, left, top, width, height)
+    const preview = encode(this.card, 'image/jpeg')
+    const effect = monochromeBmp(
+      panel,
+      bounds,
+      effectTop,
+      Math.ceil(height * 0.77)
+    )
+    if (debug) captures['innerCard cropped'] = preview
+    const [image, debugImgs] = await Promise.all([
       preview,
-      input.then((blob) => blob.arrayBuffer()).then(onInput),
-      band.then((blob) => blob.arrayBuffer()),
       debug
         ? Promise.all(
-            Object.entries(captures).map(async ([name, url]) => [
-              name,
-              await url,
-            ])
+            Object.entries(captures).map(
+              async ([name, blob]) => [name, await blob] as const
+            )
           ).then(Object.fromEntries)
         : undefined,
     ])
@@ -153,45 +153,72 @@ export class ImageProcessor {
       image,
       effect,
       effectTop,
-      imageWidth: cropped.width,
-      imageHeight: cropped.height,
+      imageWidth: width,
+      imageHeight: height,
       debugImgs,
     }
   }
 }
 
-// since ZZZ discs have relatively high contrast, only invert and threshold is needed.
-function zzzPreprocessImage(pixelData: ImageData) {
-  const { data, width, height } = pixelData
-  const binary = new Uint8ClampedArray(data.length)
-  // Half brightness, rounded down.
+// BITMAPINFOHEADER with a black/white palette. Each bottom-up row starts on
+// a 32-bit boundary, most significant pixel first. No expanded RGBA mask.
+function monochromeBmp(
+  panel: ImageData,
+  { left, top, width }: Crop,
+  start: number,
+  end: number
+) {
+  const offset = 14 + 40 + 8
+  const height = end - start
+  const stride = Math.ceil(width / 32) * 4
+  const buffer = new ArrayBuffer(offset + stride * height)
+  const header = new DataView(buffer)
+  header.setUint16(0, 0x4d42, true) // BM
+  header.setUint32(2, buffer.byteLength, true)
+  header.setUint32(10, offset, true)
+  header.setUint32(14, 40, true)
+  header.setUint32(18, width, true)
+  header.setUint32(22, height, true)
+  header.setUint16(26, 1, true) // planes
+  header.setUint16(28, 1, true) // bits per pixel
+  header.setUint32(34, stride * height, true)
+  header.setUint32(58, 0xffffff, true)
+  const pixels = new Uint8Array(buffer, offset)
   const threshold = Math.floor(0.5 * 255)
-  for (let i = 0; i < data.length; i += 4) {
-    const gray =
-      0.2126 * (255 - data[i]) +
-      0.7152 * (255 - data[i + 1]) +
-      0.0722 * (255 - data[i + 2])
-    const value = Number(gray >= threshold) * 255
-    binary[i] = binary[i + 1] = binary[i + 2] = value
-    binary[i + 3] = data[i + 3]
+  const { data } = panel
+  for (let y = start; y < end; y++) {
+    let p = ((y + top) * panel.width + left) * 4
+    const row = (end - 1 - y) * stride
+    for (let x = 0; x < width; x++, p += 4) {
+      const gray =
+        0.2126 * (255 - data[p]) +
+        0.7152 * (255 - data[p + 1]) +
+        0.0722 * (255 - data[p + 2])
+      if (gray >= threshold) pixels[row + (x >> 3)] |= 0x80 >> (x & 7)
+    }
   }
-  return new ImageData(binary, width, height)
+  return buffer
 }
 
 /** Count vertical runs per column or horizontal runs per row. */
-function cardBorderHistogram(imageData: ImageData, columns: boolean) {
+function cardBorderHistogram(
+  imageData: ImageData,
+  columns: boolean,
+  left = 0,
+  right = imageData.width
+) {
   // Ignore the disc list at the left, or the navigation above and below.
   const runs = histogramContAnalysis(
     imageData,
     darkerColor(greyBorderColor, 20),
     lighterColor(greyBorderColor, 20),
     columns,
-    columns ? [0.12, 0.98] : [0.07, 0.93]
+    columns ? [0.12, 0.98] : [0.07, 0.93],
+    [left, right]
   )
-  const minRun = Math.floor(
-    (columns ? imageData.height : imageData.width) * 0.22
-  )
-  return runs.map((run) => (run >= minRun ? run : 0))
+  const minRun = Math.floor((columns ? imageData.height : right - left) * 0.22)
+  for (let i = 0; i < runs.length; i++) if (runs[i] < minRun) runs[i] = 0
+  return runs
 }
 
 function drawCropMarks(
@@ -241,12 +268,12 @@ function findBorderPeaks(
   histogram: Uint32Array,
   imageSpan: number,
   startBand: [number, number],
-  endBand: [number, number]
+  endBand: [number, number],
+  max = histogramMax(histogram)
 ) {
   const [a0, a1] = startBand
   const [b0, b1] = endBand
   const minSpan = Math.max(48, imageSpan * 0.12)
-  const max = Math.max(...histogram)
   if (max <= 0) return null
   const minScore = max * 0.35
   /** Min ratio min(h1,h2)/max(h1,h2) for a border pair (even grey border). */
@@ -282,32 +309,6 @@ function findBorderPeaks(
   return [best.start, best.end] as const
 }
 
-function cropVerticalSlice(
-  imageData: ImageData,
-  histogram: Uint32Array,
-  inset: number
-) {
-  const { height } = imageData
-  const verticalSpan = findBorderPeaks(
-    histogram,
-    height,
-    [Math.floor(height * 0.07), Math.floor(height * 0.42)],
-    [Math.floor(height * 0.58), Math.floor(height * 0.93)]
-  )
-  if (!verticalSpan) return null
-  let [top, bottom] = verticalSpan
-  top = clamp(top + inset, 0, height - 1)
-  bottom = clamp(bottom - inset, top + 1, height)
-  // Full rows are contiguous. The remaining pipeline only reads this view.
-  const stride = imageData.width * 4
-  const cropped = new ImageData(
-    imageData.data.subarray(top * stride, bottom * stride),
-    imageData.width,
-    bottom - top
-  )
-  return { cropped, top, bottom }
-}
-
 function findCardSpan(imageData: ImageData) {
   const fill = histogramContAnalysis(
     imageData,
@@ -323,7 +324,7 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
   const { width, height } = imageData
   const inset = 3
 
-  // Pass 1: horizontal bounds on the full panel, then slice
+  // Locate the columns first. Both vertical trims use the same horizontal bounds.
   let left = 0
   let right = width
   const columns = cardBorderHistogram(imageData, true)
@@ -343,14 +344,19 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
   left = clamp(left + inset, 0, width - 1)
   right = clamp(right - inset, left + 1, width)
 
-  const horizontalSlice = new ImageData(right - left, height)
-  const stride = horizontalSlice.width * 4
-  for (let y = 0; y < height; y++) {
-    const start = (y * width + left) * 4
-    horizontalSlice.data.set(
-      imageData.data.subarray(start, start + stride),
-      y * stride
-    )
+  const cardWidth = right - left
+  // Only the debug gallery needs copies of the intermediate crops.
+  const slice = (top: number, bottom: number) => {
+    const result = new ImageData(cardWidth, bottom - top)
+    const stride = cardWidth * 4
+    for (let y = top; y < bottom; y++) {
+      const start = (y * width + left) * 4
+      result.data.set(
+        imageData.data.subarray(start, start + stride),
+        (y - top) * stride
+      )
+    }
+    return result
   }
 
   capture?.('innerCard horizontal', imageData, (horiCanvas) => {
@@ -362,41 +368,63 @@ function cropInnerDiscCard(imageData: ImageData, capture?: DebugCapture) {
     })
     drawCropMarks(horiCanvas, left, right, false)
   })
-  capture?.('innerCard horizontal sliced', horizontalSlice)
+  capture?.('innerCard horizontal sliced', slice(0, height))
 
-  // Pass 2+: vertical trim while a row-border run spans >80% of current width (max 2 passes)
-  let verticalWork = horizontalSlice
+  let top = 0
+  let bottom = height
+  let rows = cardBorderHistogram(imageData, false, left, right)
   for (let pass = 0; pass < 2; pass++) {
-    const rows = cardBorderHistogram(verticalWork, false)
-    if (Math.max(...rows) < verticalWork.width * 0.8) break
-    const verticalCrop = cropVerticalSlice(verticalWork, rows, inset)
-    if (!verticalCrop) break
-
-    if (capture) {
-      const label = pass === 0 ? 'innerCard vertical' : 'innerCard vertical 2'
-      const slicedLabel =
-        pass === 0 ? 'innerCard vertical sliced' : 'innerCard vertical sliced 2'
-      capture(label, verticalWork, (vertCanvas) => {
-        drawHistogram(vertCanvas, rows, { r: 255, g: 0, b: 0, a: 100 }, false)
-        drawCropMarks(vertCanvas, verticalCrop.top, verticalCrop.bottom, true)
-      })
-      capture(slicedLabel, verticalCrop.cropped)
+    const span = rows.length
+    const max = histogramMax(rows)
+    if (max < cardWidth * 0.8) break
+    const vertical = findBorderPeaks(
+      rows,
+      span,
+      [Math.floor(span * 0.07), Math.floor(span * 0.42)],
+      [Math.floor(span * 0.58), Math.floor(span * 0.93)],
+      max
+    )
+    if (!vertical) break
+    const start = clamp(vertical[0] + inset, 0, span - 1)
+    const end = clamp(vertical[1] - inset, start + 1, span)
+    const suffix = pass === 0 ? '' : ' 2'
+    capture?.(`innerCard vertical${suffix}`, slice(top, bottom), (canvas) => {
+      drawHistogram(canvas, rows, { r: 255, g: 0, b: 0, a: 100 }, false)
+      drawCropMarks(canvas, start, end, true)
+    })
+    bottom = top + end
+    top += start
+    capture?.(`innerCard vertical sliced${suffix}`, slice(top, bottom))
+    if (!pass) {
+      // Horizontal runs are unchanged. Mask the newly excluded margin just
+      // as a fresh histogram over the shorter image would.
+      rows = rows.subarray(start, end)
+      rows.fill(0, 0, Math.ceil(rows.length * 0.07))
+      rows.fill(0, Math.floor(rows.length * 0.93) + 1)
     }
-
-    verticalWork = verticalCrop.cropped
   }
-
-  return verticalWork
+  return { left, top, width: cardWidth, height: bottom - top }
 }
 
 function readFrame(frame: CaptureFrame, canvas: Canvas) {
   if (frame instanceof ImageData) return frame
   if ('displayWidth' in frame)
     return readDiscPanel(frame, frame.displayWidth, frame.displayHeight, canvas)
-  return readDiscPanel(frame, frame.width, frame.height, canvas)
+  // The bitmap fallback already extracted the right-hand panel.
+  return readScaled(
+    frame,
+    { left: 0, top: 0, width: frame.width, height: frame.height },
+    640,
+    canvas
+  )
 }
 
-async function readUpload(file: File, canvas: Canvas, signal?: AbortSignal) {
+async function readUpload<T>(
+  file: File,
+  canvas: Canvas,
+  crop: (panel: ImageData) => T,
+  signal?: AbortSignal
+) {
   const bitmap =
     typeof createImageBitmap === 'function'
       ? await createImageBitmap(file).catch(() => undefined)
@@ -404,7 +432,7 @@ async function readUpload(file: File, canvas: Canvas, signal?: AbortSignal) {
   if (bitmap) {
     try {
       signal?.throwIfAborted()
-      return readDiscPanel(bitmap, bitmap.width, bitmap.height, canvas)
+      return crop(readDiscPanel(bitmap, bitmap.width, bitmap.height, canvas))
     } finally {
       bitmap.close()
     }
@@ -419,10 +447,19 @@ async function readUpload(file: File, canvas: Canvas, signal?: AbortSignal) {
     image.src = url
     await image.decode()
     signal?.throwIfAborted()
-    return readDiscPanel(image, image.naturalWidth, image.naturalHeight, canvas)
+    return crop(
+      readDiscPanel(image, image.naturalWidth, image.naturalHeight, canvas)
+    )
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+
+// On ultrawide displays the panel still occupies a third of a 16:9 viewport.
+export function discPanelWidth(width: number, height: number) {
+  return width / height < 1.6
+    ? width
+    : Math.floor(Math.min(width, (height * 16) / 9) / 3)
 }
 
 export function readDiscPanel(
@@ -431,27 +468,27 @@ export function readDiscPanel(
   height: number,
   canvas: Canvas
 ) {
-  // On ultrawide displays the panel still occupies a third of a 16:9 viewport.
-  if (width / height < 1.6)
-    return readScaled(source, 0, width, height, maxCardWidth, canvas)
-  const panelWidth = Math.floor(Math.min(width, (height * 16) / 9) / 3)
-  return readScaled(source, width - panelWidth, panelWidth, height, 640, canvas)
+  const panelWidth = discPanelWidth(width, height)
+  return readScaled(
+    source,
+    { left: width - panelWidth, top: 0, width: panelWidth, height },
+    panelWidth === width ? maxCardWidth : 640,
+    canvas
+  )
 }
 
 function readScaled(
   source: CanvasImageSource,
-  x: number,
-  panelWidth: number,
-  height: number,
+  { left, top, width: panelWidth, height }: Crop,
   maxWidth: number,
   canvas: Canvas
 ) {
   // Shrink before reading pixels, keeping roughly 1080p detail for the border search.
   const w = Math.min(panelWidth, maxWidth)
   const h = Math.max(1, Math.round((height * w) / panelWidth))
-  resize(canvas, w, h)
+  const resized = resize(canvas, w, h)
   const context = canvas.getContext('2d', { willReadFrequently: true })!
-  context.clearRect(0, 0, w, h)
-  context.drawImage(source, x, 0, panelWidth, height, 0, 0, w, h)
+  if (!resized) context.clearRect(0, 0, w, h)
+  context.drawImage(source, left, top, panelWidth, height, 0, 0, w, h)
   return context.getImageData(0, 0, w, h)
 }

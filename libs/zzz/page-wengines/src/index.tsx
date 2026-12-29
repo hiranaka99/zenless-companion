@@ -151,39 +151,53 @@ export default function PageWengine() {
 
   // A new query, filter or sort starts at the first result. Saving, opening
   // an editor and explicitly revealing a copy must keep their own anchors.
-  const viewKey = JSON.stringify([searchTerm, displayWengine])
-  const previousView = useRef(viewKey)
+  const previousView = useRef({ searchTerm, displayWengine })
   const revealing = addition.target?.reveal
   useEffect(() => {
-    if (previousView.current === viewKey) return
-    previousView.current = viewKey
+    const previous = previousView.current
+    if (
+      previous.searchTerm === searchTerm &&
+      previous.displayWengine === displayWengine
+    )
+      return
+    previousView.current = { searchTerm, displayWengine }
     if (!revealing && window.scrollY) window.scrollTo(0, 0)
-  }, [viewKey, revealing])
+  }, [searchTerm, displayWengine, revealing])
 
   const allWengines = useDataManagerValues(database.wengines)
   const totalWengineNum = allWengines.length
+  const deferredDisplay = useDeferredValue(displayWengine)
   const { sortType, ascending, matchesFilters } = useMemo(() => {
-    const { sortType, ascending, ...filters } = displayWengine
+    const { sortType, ascending, ...filters } = deferredDisplay
     return {
       sortType,
       ascending,
-      matchesFilters: filterFunction(
-        { ...filters, name: query },
-        filterConfigs
-      ),
+      matchesFilters: filterFunction(filters, filterConfigs),
     }
-  }, [displayWengine, query, filterConfigs])
+  }, [deferredDisplay, filterConfigs])
   const nameLocale = sortType === 'name' ? i18n.language : undefined
   const sortConfigs = useMemo(
     () => wengineSortConfigs(names, nameLocale),
     [names, nameLocale]
   )
-  const wengines = useMemo(
+  const sorted = useMemo(
     () =>
-      allWengines
-        .filter(matchesFilters)
-        .sort(sortFunction(wengineSortMap[sortType], ascending, sortConfigs)),
-    [allWengines, sortConfigs, matchesFilters, sortType, ascending]
+      [...allWengines].sort(
+        sortFunction(wengineSortMap[sortType], ascending, sortConfigs)
+      ),
+    [allWengines, sortConfigs, sortType, ascending]
+  )
+  const filtered = useMemo(
+    () => sorted.filter(matchesFilters),
+    [sorted, matchesFilters]
+  )
+  const matchesSearch = useMemo(
+    () => (query ? filterFunction({ name: query }, filterConfigs) : undefined),
+    [query, filterConfigs]
+  )
+  const wengines = useMemo(
+    () => (matchesSearch ? filtered.filter(matchesSearch) : filtered),
+    [filtered, matchesSearch]
   )
   // Only specialty counts are visible in the command bar. The rest are
   // computed by WengineFilter when the drawer mounts.
@@ -340,8 +354,8 @@ export default function PageWengine() {
     onMove: moveWengine,
   }
   const heading = {
-    value: sortType,
-    ascending,
+    value: displayWengine.sortType,
+    ascending: displayWengine.ascending,
     onChange: (sort: Partial<IDisplayWengine>) =>
       database.displayWengine.set(sort),
   }
@@ -390,7 +404,11 @@ export default function PageWengine() {
               const id = saveWengine(draft)
               if (!id) return
               if (!draft.id) addition.announce(id)
-              else if (!matchesFilters(draft)) addition.announce(id, 'edited')
+              else if (
+                !matchesFilters(draft) ||
+                (matchesSearch && !matchesSearch(draft))
+              )
+                addition.announce(id, 'edited')
               closeEditor()
             }}
             onClose={closeEditor}
@@ -469,9 +487,9 @@ export default function PageWengine() {
           </div>
           <SortControl
             sortKeys={sortKeys}
-            value={sortType}
+            value={displayWengine.sortType}
             onChange={(sortType) => database.displayWengine.set({ sortType })}
-            ascending={ascending}
+            ascending={displayWengine.ascending}
             onChangeAsc={(ascending) =>
               database.displayWengine.set({ ascending })
             }

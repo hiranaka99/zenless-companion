@@ -26,7 +26,7 @@ pub struct Search {
     pub graph: Graph,
     pub minimum: Vec<f64>,
     pub top_n: usize,
-    /// One-hot set-count reads. Projection leaves these column IDs intact.
+    /// One-hot set-count reads. Remapped along with reads after projection.
     pub set_keys: Vec<usize>,
 }
 

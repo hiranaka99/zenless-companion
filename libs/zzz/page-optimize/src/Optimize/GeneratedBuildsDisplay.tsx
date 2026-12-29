@@ -14,12 +14,12 @@ import {
   useDiscs,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  BuildCalcProvider,
   largestHit,
   targetMetricKey,
   useEquippedOptTargetValue,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import {
   BookmarkPlusIcon,
@@ -31,7 +31,7 @@ import {
   type CSSProperties,
   memo,
   type ReactNode,
-  Suspense,
+  useContext,
   useId,
   useMemo,
   useState,
@@ -54,11 +54,14 @@ import {
   GearNames,
   useBuildPieces,
 } from './BuildGear'
+import { BuildCalculation, BuildRow, DeferredStatsContext } from './BuildRow'
 import {
   Comparison,
   changeText,
+  DeferredKeyStats,
   KeyStats,
   keyStatsOf,
+  LoadingStats,
   type PinnedBuild,
 } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
@@ -417,11 +420,11 @@ function VsPinned({
   if (pinned.value === undefined)
     // The scores of a search don't compare with a saved build's.
     return (
-      <CurrentScore
-        build={build}
-        pinned={pinned}
-        show={previous ? 'now' : 'change'}
-      />
+      <BuildCalculation
+        fallback={<Skeleton aria-busy="true" className="h-5 w-36" />}
+      >
+        <CurrentScore pinned={pinned} show={previous ? 'now' : 'change'} />
+      </BuildCalculation>
     )
   return (
     <Comparison
@@ -536,7 +539,7 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
       </div>
       <GearArt {...pieces} plan={plan} detailed />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <BuildStats build={build} dim={dim} />
+        <BuildStats dim={dim} />
         {list.secondStat && build.secondValue !== undefined && (
           <SecondStatValue stat={list.secondStat} value={build.secondValue} />
         )}
@@ -545,7 +548,13 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
           {other && <ChangedVsPinned build={build} pinned={other} />}
         </div>
       </div>
-      <Hits {...props} />
+      <BuildCalculation
+        fallback={
+          props.hits && <Skeleton aria-busy="true" className="h-12 w-full" />
+        }
+      >
+        <Hits {...props} />
+      </BuildCalculation>
       {expanded && (
         <div
           ref={revealComparison}
@@ -593,25 +602,16 @@ function GainOverGear({ value, base }: { value: number; base: number }) {
 }
 
 /** The final stats that matter for its metric. */
-function BuildStats({
-  build,
-  dim,
-  columns = 0,
-}: Pick<ResultProps, 'build' | 'dim'> & {
-  /** How many columns of the table they fill. Without any, they are a line. */
-  columns?: number
-}) {
+function BuildStats({ dim, columns = 0 }: { dim?: string; columns?: number }) {
+  const inputs = useContext(DeferredStatsContext)
   return (
-    // A new W-Engine loads its sheet first
-    <Suspense
-      fallback={Array.from({ length: columns }, (_, i) => (
-        <div key={i} className="hidden @2xl/builds:block" />
-      ))}
-    >
-      <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
+    <BuildCalculation fallback={<LoadingStats dim={dim} cells={!!columns} />}>
+      {inputs ? (
+        <DeferredKeyStats inputs={inputs} dim={dim} cells={!!columns} />
+      ) : (
         <KeyStats dim={dim} cells={!!columns} />
-      </BuildCalcProvider>
-    </Suspense>
+      )}
+    </BuildCalculation>
   )
 }
 
@@ -751,7 +751,7 @@ function ResultRow({
       : t('vsBuild', {
           name: pinned?.name ?? t('buildNumberInText', { number: 1 }),
         })
-  return (
+  const content = (
     // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot participate in the parent grid.
     <div role="group" aria-label={title} data-slot="build" className="contents">
       {multi && (
@@ -801,9 +801,7 @@ function ResultRow({
               </span>
             )
           })}
-          {!!columns && (
-            <BuildStats build={build} dim={dim} columns={columns} />
-          )}
+          {!!columns && <BuildStats dim={dim} columns={columns} />}
           {secondLabel && (
             <div className={statCell}>
               {list.secondStat && build.secondValue !== undefined ? (
@@ -861,7 +859,7 @@ function ResultRow({
           </p>
           {!columns && dim && keyStatsOf(dim).length > 0 && (
             <div className="col-span-full justify-self-end px-3 text-muted-foreground">
-              <BuildStats build={build} dim={dim} />
+              <BuildStats dim={dim} />
             </div>
           )}
           {other && other.value === undefined && !selected && (
@@ -888,5 +886,10 @@ function ResultRow({
         </div>
       )}
     </div>
+  )
+  return (
+    <BuildRow build={build} dim={dim} collapsed={!selected} pinned={pinned}>
+      {content}
+    </BuildRow>
   )
 }

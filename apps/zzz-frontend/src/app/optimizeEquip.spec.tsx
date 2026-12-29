@@ -1652,12 +1652,13 @@ it('announces the values once and leaves the focus where it is', async () => {
 })
 
 it('says that values could not be calculated, and still equips the build', async () => {
-  vi.doMock(
-    '../../../../libs/zzz/formula/src/data/char/sheets/Piper.ts',
-    () => {
-      throw new Error('Failed to fetch')
-    }
-  )
+  const sheet = '../../../../libs/zzz/formula/src/data/char/sheets/Piper.ts'
+  vi.doMock(sheet, () => {
+    throw new Error('Failed to fetch')
+  })
+  onTestFinished(() => {
+    vi.doUnmock(sheet)
+  })
   const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
   onTestFinished(() => logged.mockRestore())
   const { database, discIds } = takeFrom('Piper')

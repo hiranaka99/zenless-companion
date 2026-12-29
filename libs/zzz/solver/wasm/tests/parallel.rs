@@ -120,14 +120,16 @@ fn live_cutoff_skips_queued_groups_and_unexpanded_engines_but_keeps_ties() {
 
 #[test]
 fn idle_worker_steals_a_live_prefix_and_finishes_after_the_donor() {
-    let mut state = CoordinatorState::prepare(peak(12)).unwrap();
+    let mut state = CoordinatorState::prepare(peak(16)).unwrap();
     state.set_workers(2);
     let mut workers = [0, 1].map(|_| WorkerState::init(state.init_payload().clone()));
-    for (id, w) in workers.iter_mut().enumerate() {
-        w.add_work(state.next_assignment(id).unwrap());
+    // Leave the partition containing the earliest peak for the donor.
+    for _ in 0..7 {
+        workers[1].add_work(state.next_assignment(1).unwrap());
+        state.on_worker_progress(1, workers[1].step_slice(20000));
     }
+    workers[0].add_work(state.next_assignment(0).unwrap());
     state.on_worker_progress(0, workers[0].step_slice(13));
-    state.on_worker_progress(1, workers[1].step_slice(20000));
     assert!(state.next_assignment(1).is_none());
     assert_eq!(state.request_steal(), Some(0));
     let donation = workers[0].steal().unwrap();
@@ -140,8 +142,8 @@ fn idle_worker_steals_a_live_prefix_and_finishes_after_the_donor() {
     workers[1].raise_cutoff(state.cutoff());
     state.on_worker_progress(1, workers[1].step_slice(20000));
     let p = state.progress();
-    assert_eq!(p.computed + p.skipped, 12u64.pow(4));
-    assert_eq!(state.builds(), exhaustive(12));
+    assert_eq!(p.computed + p.skipped, 16u64.pow(4));
+    assert_eq!(state.builds(), exhaustive(16));
 }
 
 #[test]
@@ -244,7 +246,13 @@ fn unordered_scores_retain_inventory_insertion_order_across_worker_counts() {
 fn raised_cutoff_also_discards_an_undispatched_unrestricted_partition() {
     let mut input = peak(8);
     input.candidates.truncate(1);
-    input.graph.roots = vec![0];
+    // A cap keeps preparation from proving a strict gain, leaving
+    // the queued choices for the live cutoff to reject.
+    input
+        .graph
+        .nodes
+        .extend([Node::Const(7.), Node::Min(vec![0, 6])]);
+    input.graph.roots = vec![7];
     input.top_n = 1;
     let mut state = CoordinatorState::prepare(input).unwrap();
     state.set_workers(2);
@@ -258,7 +266,7 @@ fn raised_cutoff_also_discards_an_undispatched_unrestricted_partition() {
             ids: vec![7]
         }]
     );
-    assert_eq!(state.progress().skipped, 4);
+    assert_eq!(state.progress().skipped, 7);
     assert_eq!(state.progress().remaining, 0);
 }
 
@@ -359,4 +367,106 @@ fn varying_numeric_tables_distribute_work_only_when_indices_are_safe() {
         );
         assert!(state.builds()[1].value.is_nan());
     }
+}
+
+#[test]
+fn first_wave_scores_the_two_best_groups_before_lower_bounds() {
+    // The pair contributes the two chosen slot weights. The best two
+    // allocations score 32 + 16 and 32 + 8, respectively.
+    let mut candidates = vec![vec![vec![0.]]];
+    for i in 0..6 {
+        candidates.push(vec![vec![0.], vec![(1 << i) as f64], vec![-1.]]);
+    }
+    let input = Search {
+        candidates,
+        graph: Graph {
+            nodes: vec![Node::Read(0)],
+            roots: vec![0],
+        },
+        top_n: 2,
+        minimum: vec![f64::NEG_INFINITY],
+        set_keys: vec![],
+    };
+    let rules = zzz_search::SetRules {
+        sets: vec![vec![0, 1, 2]; 6],
+        fours: vec![0],
+        pairs: vec![],
+        rainbow: false,
+    };
+    let mut state = CoordinatorState::prepare_grouped(input, rules, false).unwrap();
+    state.set_workers(2);
+    let mut workers = [0, 1].map(|_| WorkerState::init(state.init_payload().clone()));
+    for (id, w) in workers.iter_mut().enumerate() {
+        w.add_work(state.next_assignment(id).unwrap());
+    }
+    for (id, w) in workers.iter_mut().enumerate() {
+        state.on_worker_progress(id, w.step_slice(1));
+    }
+    assert_eq!(state.cutoff(), 40.);
+    assert_eq!(state.progress().skipped, 28);
+    assert_eq!(state.progress().remaining, 0);
+}
+
+#[test]
+fn projected_stats_and_set_gates_keep_their_meaning_when_partitions_are_pruned() {
+    // The projected term precedes four one-hot columns. At most three
+    // pair gates can be active, even in a partition containing every set.
+    let mut nodes = vec![
+        Node::Read(0),
+        Node::Const(0.5),
+        Node::Prod(vec![0, 1]),
+        Node::Const(2.),
+        Node::Const(10.),
+        Node::Const(0.),
+    ];
+    let mut terms = vec![2];
+    for key in 1..=4 {
+        let i = nodes.len();
+        nodes.push(Node::Read(key));
+        nodes.push(Node::Threshold([i, 3, 4, 5]));
+        terms.push(i + 1);
+    }
+    let root = nodes.len();
+    nodes.push(Node::Sum(terms));
+    let search = Search {
+        candidates: vec![
+            (0..4)
+                .map(|id| {
+                    let mut row = vec![id as f64, 0., 0., 0., 0.];
+                    row[id + 1] = 1.;
+                    row
+                })
+                .collect();
+            6
+        ],
+        graph: Graph {
+            nodes,
+            roots: vec![root],
+        },
+        minimum: vec![40.],
+        top_n: 1,
+        set_keys: vec![1, 2, 3, 4],
+    };
+    let mut impossible = CoordinatorState::prepare(search.clone()).unwrap();
+    assert_eq!(impossible.set_workers(4), 0);
+    assert_eq!(impossible.progress().skipped, 4096);
+    let mut state = CoordinatorState::prepare(Search {
+        minimum: vec![36.],
+        ..search
+    })
+    .unwrap();
+    state.set_workers(2);
+    let mut worker = WorkerState::init(state.init_payload().clone());
+    while let Some(work) = state.next_assignment(0) {
+        worker.add_work(work);
+        state.on_worker_progress(0, worker.step_slice(4096));
+    }
+    assert_eq!(state.progress().remaining, 0);
+    assert_eq!(
+        state.builds(),
+        [Build {
+            value: 36.,
+            ids: vec![1, 1, 2, 2, 3, 3]
+        }]
+    );
 }

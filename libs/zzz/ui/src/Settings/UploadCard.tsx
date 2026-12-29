@@ -482,6 +482,18 @@ function MergeResult({
   type: 'discs' | 'wengines' | 'chars'
 }) {
   const { t } = useTranslation('page_settings')
+  const invalidRows = useMemo(
+    () =>
+      result.invalid.length
+        ? JSON.stringify(
+            result.invalid,
+            (_key, value) =>
+              typeof value === 'string' ? shorten(value, maxNameLength) : value,
+            2
+          )
+        : '',
+    [result.invalid]
+  )
   const total = result.import
   // Agents take their values from the file, even lower ones, and always stay.
   const isAgents = type === 'chars'
@@ -528,14 +540,7 @@ function MergeResult({
           <Textarea
             aria-label={t('count.invalid')}
             className="field-sizing-fixed h-40 resize-y font-mono md:text-sm"
-            value={JSON.stringify(
-              result.invalid,
-              (_key, value) =>
-                typeof value === 'string'
-                  ? shorten(value, maxNameLength)
-                  : value,
-              2
-            )}
+            value={invalidRows}
             disabled
           />
         </div>

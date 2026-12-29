@@ -10,11 +10,12 @@ The date isn't part of what makes a disc the same. Leave it out wherever discs a
 
 ## Account data
 
-`accountData` in a ZOD file, or in an `account_data` message of Live Import, is what ZZZ-Fetcher reports besides gear and Agents ([format](https://github.com/hiranaka99/ZZZ-Fetcher/blob/main/docs/reference.md#account-data-in-the-export)). IDs are the game's own and aren't checked against the catalog. `AccountDataEntry.receive` is the only way in:
+`accountData` in a ZOD file, or in an `account_data` message of Live Import, is what ZZZ-Fetcher reports besides gear and Agents ([format](https://github.com/hiranaka99/ZZZ-Fetcher/blob/main/docs/reference.md#account-data-in-the-export)). IDs are the game's own and aren't checked against the catalog. Live Import and direct uploads call `AccountDataEntry.receive`. Staged uploads use `AccountDataEntry.preparePreview` to validate once and reuse the frozen result while the source entries stay unchanged. Both paths use `parseAccountData` for validation and the same merge rules.
 
 - Each part is checked on its own. A damaged one is left out, and so is a block with another `version`.
 - A part that is left out is unknown, not empty, so the stored one stays. Of two versions, the one with the later `updatedAt` wins.
 - Pulls are joined by ID and never dropped, as HoYoverse only lists the last months.
+- Live Import can send pulls before Agent dates identify a different account. On replacement, keep the parts received for this verified login. Once it supplies Agent dates, later corrections belong to the same account.
 - Files don't name the account. If none of the pulls match and the Agents were obtained at other times, it is a different one and replaces everything.
 
 `zzz_accountData` and `zzz_pullHistory` are separate entries because items change all the time. Pulls are stored as `id,channelType,itemId,rank,time`, which takes about half the room of the objects.

@@ -1,5 +1,16 @@
-use crate::engines::Engines;
-use crate::{Assignment, Build, Search, SetRules, Update, Work, WorkerInit};
+use crate::{
+    Assignment, Build, Search, SetRules, Update, Work, WorkerInit,
+    bounds::{Range, SlotRanges},
+    budget::Budgets,
+    engines::Engines,
+};
+
+pub(crate) struct PreparedSearch {
+    pub init: WorkerInit,
+    pub pending: Assignment,
+    pub total: u64,
+    pub budgets: Budgets,
+}
 
 pub struct CoordinatorState {
     init: WorkerInit,
@@ -42,20 +53,15 @@ impl CoordinatorState {
         shared: bool,
     ) -> Result<Self, &'static str> {
         Self::validate(&search)?;
-        let (init, assignment, total) = rules.prepare(search, shared, None)?;
-        Self::new(init, assignment, total, None)
+        Self::new(rules.prepare(search, shared, None)?, None)
     }
 
     pub fn prepare_with_basis(search: Search, shared: bool) -> Result<Self, &'static str> {
         Self::validate(&search)?;
-        let (init, assignment, total) = Self::unrestricted(search, shared)?;
-        Self::new(init, assignment, total, None)
+        Self::new(Self::unrestricted(search, shared)?, None)
     }
 
-    fn unrestricted(
-        mut search: Search,
-        shared: bool,
-    ) -> Result<(WorkerInit, Assignment, u64), &'static str> {
+    fn unrestricted(mut search: Search, shared: bool) -> Result<PreparedSearch, &'static str> {
         let total = search
             .candidates
             .iter()
@@ -68,6 +74,7 @@ impl CoordinatorState {
                 .map(|slot| (0..slot.len()).collect())
                 .collect(),
         });
+        let mut budgets = Budgets::default();
         if let Some(work) = &mut pending {
             if shared {
                 search.normalize_shared(work);
@@ -77,25 +84,28 @@ impl CoordinatorState {
                 search.normalize(work);
             }
             if work.count() != 0 {
-                let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
-                search.graph.bounds(
-                    &search.ranges(work),
-                    &mut bounds,
-                    &crate::budget::Budgets::new(&search),
-                );
+                budgets = Budgets::new(&search);
+                let mut bounds = vec![Range::UNKNOWN; search.graph.nodes.len()];
+                let ranges = search.ranges(work);
+                search.graph.bounds(&ranges, &mut bounds, &budgets);
                 if !search.feasible(&bounds, search.minimum[0]) {
                     work.slots[0].clear();
+                } else if shared {
+                    // The shared basis is fixed. Compare across the full
+                    // inventory before workers see only their partitions.
+                    search.prune_dominated(work, &bounds, &ranges, None);
                 }
             }
             if work.count() == 0 {
                 pending = None;
             }
         }
-        Ok((
-            search.into(),
-            pending.map(Assignment::from).unwrap_or_default(),
+        Ok(PreparedSearch {
+            init: search.into(),
+            pending: pending.map(Assignment::from).unwrap_or_default(),
             total,
-        ))
+            budgets,
+        })
     }
 
     /// Original first-slot ranks by configuration. Equal copies share one
@@ -114,31 +124,36 @@ impl CoordinatorState {
         if single {
             search.candidates[0].truncate(1);
         }
-        let (init, assignment, total) = match rules {
+        let mut prepared = match rules {
             Some(rules) => rules.prepare(search, !single, (!single).then_some(&mut engines))?,
             None => Self::unrestricted(search, !single)?,
         };
         if single {
-            let total = total.checked_mul(copies).ok_or("Too many combinations")?;
-            return Self::new(init, assignment, total, Some(engines));
+            prepared.total = prepared
+                .total
+                .checked_mul(copies)
+                .ok_or("Too many combinations")?;
+            return Self::new(prepared, Some(engines));
         }
-        if let Some(work) = &assignment.work {
+        if let Some(work) = &prepared.pending.work {
             engines.bound(
-                &init.search,
+                &prepared.init.search,
                 work,
                 work.count() / work.slots[0].len() as u64,
+                &prepared.budgets,
             );
         }
-        engines.template = assignment;
-        Self::new(init, Assignment::default(), total, Some(engines))
+        engines.template = std::mem::take(&mut prepared.pending);
+        Self::new(prepared, Some(engines))
     }
 
-    fn new(
-        init: WorkerInit,
-        pending: Assignment,
-        total: u64,
-        engines: Option<Engines>,
-    ) -> Result<Self, &'static str> {
+    fn new(prepared: PreparedSearch, engines: Option<Engines>) -> Result<Self, &'static str> {
+        let PreparedSearch {
+            init,
+            pending,
+            total,
+            budgets,
+        } = prepared;
         let count = pending.count();
         let deferred: u64 = engines
             .iter()
@@ -153,7 +168,10 @@ impl CoordinatorState {
         }
         Ok(Self {
             init,
-            schedule: Schedule::default(),
+            schedule: Schedule {
+                budgets,
+                ..Default::default()
+            },
             pending: (count > 0).then_some(pending),
             engines,
             best: vec![],
@@ -188,7 +206,8 @@ impl CoordinatorState {
             .engines
             .as_ref()
             .is_some_and(|e| !e.choices.is_empty() && !e.may_score_nan);
-        if count > 1 && !ordered_choices && self.init.search.may_score_nan() {
+        if count > 0 && !ordered_choices && self.init.search.may_score_nan(&self.schedule.budgets) {
+            self.schedule.unordered = true;
             count = 1;
         }
         self.schedule.workers.resize_with(count, Seat::default);
@@ -217,8 +236,12 @@ impl CoordinatorState {
             self.schedule.partition(batch);
         }
         let mut batch = self.schedule.queue.pop()?;
-        if let Some(plan) = self.engines.as_ref().and_then(|e| e.prepared.as_ref()) {
-            plan.attach(&mut batch, &self.init.tables);
+        if !batch.groups.is_empty() {
+            self.schedule
+                .delivered
+                .entry(worker)
+                .or_default()
+                .attach(&mut batch, &self.init.tables);
         }
         if let Some(seat) = self.schedule.workers.get_mut(worker) {
             seat.remaining = batch.count();
@@ -360,8 +383,13 @@ struct Seat {
 
 #[derive(Default)]
 struct Schedule {
+    budgets: Budgets,
+    bounds: Vec<Range>,
+    ranges: SlotRanges,
     stopped: bool,
+    unordered: bool,
     workers: Vec<Seat>,
+    delivered: std::collections::HashMap<usize, crate::grouped::Delivered>,
     queue: Vec<Assignment>,
 }
 
@@ -369,13 +397,15 @@ impl Schedule {
     fn prune(&mut self, search: &Search, cutoff: f64, progress: &mut Progress) {
         self.queue.retain_mut(|a| {
             if let Some(work) = &a.work {
-                let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
-                search.graph.bounds(
-                    &search.ranges(work),
-                    &mut bounds,
-                    &crate::budget::Budgets::new(search),
-                );
-                if !search.feasible(&bounds, cutoff) {
+                self.bounds.resize(search.graph.nodes.len(), Range::UNKNOWN);
+                self.ranges.resize_with(work.slots.len(), Vec::new);
+                for (i, ids) in work.slots.iter().enumerate() {
+                    search.fill_ranges(i, ids, &mut self.ranges[i]);
+                }
+                search
+                    .graph
+                    .bounds(&self.ranges, &mut self.bounds, &self.budgets);
+                if !search.feasible(&self.bounds, cutoff) {
                     let count = work.count();
                     progress.skipped += count;
                     progress.remaining -= count;
@@ -398,22 +428,44 @@ impl Schedule {
 
     fn partition(&mut self, batch: Assignment) {
         if self.workers.len() > 1 && !batch.groups.is_empty() {
-            let size = batch.groups.len().div_ceil(self.workers.len() * 8);
-            for groups in batch.groups.chunks(size) {
-                self.queue.push(Assignment {
-                    groups: groups.to_vec(),
-                    ..Default::default()
-                });
+            // The queue and workers both pop the highest upper bound first.
+            // Give each worker a chance to establish a cutoff immediately.
+            let mut groups = batch.groups;
+            let rest = groups.len().saturating_sub(self.workers.len());
+            let first = groups.split_off(rest);
+            let budget = groups
+                .iter()
+                .map(|group| group.count)
+                .sum::<u64>()
+                .div_ceil(self.workers.len() as u64 * 8);
+            let mut chunk = Assignment::default();
+            let mut count = 0;
+            for group in groups {
+                if count > 0 && count + group.count > budget {
+                    self.queue.push(std::mem::take(&mut chunk));
+                    count = 0;
+                }
+                count += group.count;
+                chunk.groups.push(group);
             }
+            if count > 0 {
+                self.queue.push(chunk);
+            }
+            self.queue.extend(first.into_iter().map(|group| Assignment {
+                groups: vec![group],
+                ..Default::default()
+            }));
             return;
         }
         self.queue.push(batch);
-        while self.queue.len() < self.workers.len() {
-            let Some(work) = self
+        // Preserve the original traversal for non-orderable JS scores.
+        while !self.unordered && self.queue.len() < self.workers.len() * 4 {
+            let Some((index, work)) = self
                 .queue
                 .iter_mut()
-                .filter_map(|a| a.work.as_mut())
-                .max_by_key(|w| w.count())
+                .enumerate()
+                .filter_map(|(i, a)| Some((i, a.work.as_mut()?)))
+                .max_by_key(|(_, w)| w.count())
             else {
                 break;
             };
@@ -431,7 +483,7 @@ impl Schedule {
             let tail = work.slots[slot].split_off(size.div_ceil(2));
             let mut other = work.clone();
             other.slots[slot] = tail;
-            self.queue.push(other.into());
+            self.queue.insert(index + 1, other.into());
         }
     }
 }

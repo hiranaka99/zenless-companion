@@ -1,6 +1,6 @@
 mod common;
 
-use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules, WorkerState};
+use zzz_search::{Build, CoordinatorState, Graph, Node, Search, SetRules};
 
 fn run(search: Search, rules: SetRules, total: u64) -> (Vec<Build>, u64) {
     let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
@@ -250,7 +250,7 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         vec![0],
         vec![0],
         vec![0],
-        vec![1, 1, 1, 2, 2, 2, 2, 2, 2, 2],
+        vec![1, 2, 1, 2, 2, 2, 1, 2, 2, 2],
     ];
     let mut search = inventory(&sets, 500);
     search.graph = Graph {
@@ -280,6 +280,12 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         }
     }
     expected.sort_by(|a, b| b.value.total_cmp(&a.value).then(a.ids.cmp(&b.ids)));
+    // Set identifiers need not be dense. Interleaving the forbidden
+    // partners also forces partial batches in the inner slot.
+    let sets = sets
+        .into_iter()
+        .map(|slot| slot.into_iter().map(|id| [0, 7, usize::MAX][id]).collect())
+        .collect();
     let rules = SetRules {
         sets,
         fours: vec![0],
@@ -287,7 +293,7 @@ fn distinct_pair_prefixes_exclude_equal_sets_after_a_live_cutoff() {
         rainbow: true,
     };
     let mut c = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
-    let mut w = WorkerState::init(c.init_payload().clone());
+    let mut w = common::worker(&c);
     while let Some(work) = c.next_assignment(0) {
         w.add_work(work);
         c.on_worker_progress(0, w.step_slice(1));
@@ -326,4 +332,370 @@ fn an_impossible_pair_and_an_impossible_limit_both_finish_without_worker_work() 
         assert!(builds.is_empty());
         assert_eq!(skipped, total);
     }
+}
+
+#[test]
+fn a_live_cutoff_retires_weaker_four_plus_two_groups_before_dispatch() {
+    // The two middle slots must both finish the same set. Only the
+    // stronger allocation should need a worker to complete the Search.
+    let sets = vec![vec![0], vec![0], vec![0, 1], vec![0, 1], vec![1], vec![1]];
+    let mut search = inventory(&sets, 1);
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(3),
+            Node::Const(1.),
+            Node::Sum(vec![0, 1]),
+            Node::Const(60.),
+            Node::Const(0.),
+            Node::Threshold([2, 3, 0, 4]),
+            Node::Prod(vec![0, 5]),
+        ],
+        roots: vec![6],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![],
+        pairs: vec![],
+        rainbow: false,
+    };
+    let mut c = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
+    c.set_workers(2);
+    let mut worker = common::worker(&c);
+    worker.add_work(c.next_assignment(0).unwrap());
+    c.on_worker_progress(0, worker.step_slice(10));
+    assert_eq!(
+        c.builds(),
+        [Build {
+            value: 3600.,
+            ids: vec![0; 7]
+        }]
+    );
+    assert!(c.next_assignment(1).is_none());
+    assert_eq!(c.progress().skipped, 1);
+    assert_eq!(c.progress().remaining, 0);
+}
+
+#[test]
+fn a_four_plus_two_cutoff_includes_the_last_bit_after_affine_cancellation() {
+    let sets = vec![vec![0, 0], vec![0], vec![0], vec![0], vec![1], vec![1]];
+    let mut search = inventory(&sets, 1);
+    for row in search.candidates.iter_mut().flatten() {
+        row[3] = 0.;
+    }
+    search.candidates[1][0][3] = 2.;
+    search.candidates[2][0][3] = 7.;
+    // 0.1 * (2 + 7) - 0.9 is zero, but distributing the multiplier
+    // over the two slots raises the winning score by one ULP of 0.9.
+    let cutoff = f64::EPSILON / 2.;
+    search.minimum[0] = cutoff;
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(3),
+            Node::Const(0.1),
+            Node::Prod(vec![0, 1]),
+            Node::Const(-0.9),
+            Node::Sum(vec![2, 3]),
+        ],
+        roots: vec![4],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: false,
+    };
+    assert_eq!(
+        run(search, rules, 2).0,
+        [Build {
+            value: cutoff,
+            ids: vec![0; 7]
+        }]
+    );
+}
+
+#[test]
+fn a_decisive_last_slot_skips_whole_prefixes_and_keeps_cutoff_ties() {
+    // All 64 combinations of the first three slots tie. Only the last
+    // disc in slot six meets the cutoff, and its original rank is four.
+    let sets = vec![
+        vec![0; 4],
+        vec![0; 4],
+        vec![0; 4],
+        vec![0],
+        vec![1],
+        vec![2, 1, 1, 1, 1],
+    ];
+    let mut search = inventory(&sets, 64);
+    for row in search.candidates.iter_mut().flatten() {
+        row[3] = 0.;
+    }
+    for (id, row) in search.candidates[6].iter_mut().enumerate() {
+        row[3] = (4 - id) as f64;
+    }
+    search.graph = Graph {
+        nodes: vec![Node::Const(1.), Node::Read(3), Node::SumFrac([0, 1])],
+        roots: vec![2],
+    };
+    search.minimum[0] = 1.;
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: false,
+    };
+    let (builds, skipped) = run(search, rules, 256);
+    let expected: Vec<_> = (0..64)
+        .map(|n| Build {
+            value: 1.,
+            ids: vec![0, n / 16, n / 4 % 4, n % 4, 0, 0, 4],
+        })
+        .collect();
+    assert_eq!(builds, expected);
+    assert_eq!(skipped, 192);
+}
+
+#[test]
+fn grouped_cutoff_keeps_original_ranks_for_ties_and_unordered_scores() {
+    // The first item in slot six belongs to an ineligible set. Across
+    // one batch the scores are 1, NaN, -1, 1, in local candidate order.
+    let sets = vec![
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![1],
+        vec![2, 1, 1, 1, 1],
+    ];
+    let mut search = inventory(&sets, 3);
+    for row in search.candidates.iter_mut().flatten() {
+        row[3] = 0.;
+    }
+    for (row, value) in search.candidates[6][1..].iter_mut().zip([1., 0., -1., 1.]) {
+        row[3] = value;
+    }
+    search.minimum[0] = 1.;
+    search.graph = Graph {
+        nodes: vec![
+            Node::Const(0.),
+            Node::Read(3),
+            Node::SumFrac([0, 1]),
+            Node::Sum(vec![1, 2]),
+        ],
+        roots: vec![3],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: false,
+    };
+    let (builds, _) = run(search, rules, 4);
+    assert_eq!(
+        builds.iter().map(|b| b.ids[6]).collect::<Vec<_>>(),
+        [1, 2, 4]
+    );
+    assert_eq!(builds[0].value, 1.);
+    assert!(builds[1].value.is_nan());
+    assert_eq!(builds[2].value, 1.);
+}
+
+#[test]
+fn flat_and_weighted_stats_trade_before_dispatch_without_breaking_rounded_ties() {
+    for base in [0., 2f64.powi(55)] {
+        let sets = vec![vec![0; 8], vec![0], vec![0], vec![0], vec![1], vec![1]];
+        let mut search = inventory(&sets, 2);
+        search.set_keys.clear();
+        for row in search.candidates.iter_mut().flatten() {
+            row.fill(0.);
+        }
+        let mut expected = Vec::new();
+        for (i, row) in search.candidates[1].iter_mut().enumerate() {
+            row[0] = 8. - i as f64;
+            row[1] = i as f64;
+            expected.push(Build {
+                value: base + (row[0] + 2. * row[1]),
+                ids: vec![0, i, 0, 0, 0, 0, 0],
+            });
+        }
+        expected.sort_by(|a, b| b.value.total_cmp(&a.value));
+        search.graph = Graph {
+            nodes: vec![
+                Node::Read(0),
+                Node::Read(1),
+                Node::Const(2.),
+                Node::Prod(vec![1, 2]),
+                Node::Const(base),
+                Node::Sum(vec![0, 3, 4]),
+            ],
+            roots: vec![5],
+        };
+        let rules = SetRules {
+            sets,
+            fours: vec![0],
+            pairs: vec![1],
+            rainbow: false,
+        };
+        let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
+        if base == 0. {
+            assert_eq!(coordinator.progress().skipped, 6);
+        }
+        common::finish(&mut coordinator, 8, 1);
+        assert_eq!(coordinator.builds(), &expected[..2]);
+    }
+}
+
+#[test]
+fn rainbow_prunes_within_each_set_and_keeps_the_best_legal_partners() {
+    // A fifth match can use either set. A distinct pair cannot use the
+    // stronger set 1 discs with the high-scoring set 1 partner.
+    let sets = vec![
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![0, 1, 2],
+        vec![1, 2, 1, 2, 1, 2, 1, 2],
+    ];
+    let mut search = inventory(&sets, 2);
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(1),
+            Node::Read(2),
+            Node::Max(vec![0, 1]),
+            Node::Const(2.),
+            Node::Const(-1.),
+            Node::Read(3),
+            Node::Threshold([2, 3, 4, 5]),
+        ],
+        roots: vec![6],
+    };
+    let left = [0., 100., 1.];
+    let right = [12., 1., 13., 3., 14., 3., 15., 4.];
+    for (row, value) in search.candidates[5].iter_mut().zip(left) {
+        row[3] = value;
+    }
+    for (row, value) in search.candidates[6].iter_mut().zip(right) {
+        row[3] = value;
+    }
+    let mut expected = Vec::new();
+    for (i, a) in left.into_iter().enumerate() {
+        for (j, b) in right.into_iter().enumerate() {
+            expected.push(Build {
+                value: if sets[4][i] == sets[5][j] {
+                    -1.
+                } else {
+                    40. + a + b
+                },
+                ids: vec![0, 0, 0, 0, 0, i, j],
+            });
+        }
+    }
+    expected.sort_by(|a, b| b.value.total_cmp(&a.value));
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![],
+        rainbow: true,
+    };
+    let mut coordinator = CoordinatorState::prepare_grouped(search, rules, false).unwrap();
+    // At most two per ordinary group and two per distinct partner.
+    assert!(coordinator.progress().remaining <= 10);
+    common::finish(&mut coordinator, 24, 1);
+    assert_eq!(coordinator.builds(), &expected[..2]);
+}
+
+#[test]
+fn a_gain_lost_when_the_worker_combines_multipliers_keeps_the_earlier_rank() {
+    let sets = vec![vec![0, 0], vec![0], vec![0], vec![0], vec![1], vec![1]];
+    let mut search = inventory(&sets, 1);
+    search.candidates[1][0][3] = 1e200;
+    search.candidates[1][1][3] = 2e200;
+    // In the worker's scoring basis the coefficient is 1e-200 * 1e-200.
+    // The coordinator sees two different nonzero scores before projection.
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(3),
+            Node::Const(1e-200),
+            Node::Prod(vec![0, 1, 1]),
+        ],
+        roots: vec![2],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![1],
+        rainbow: false,
+    };
+    let (builds, _) = run(search, rules, 2);
+    assert_eq!(
+        builds,
+        [Build {
+            value: 0.,
+            ids: vec![0; 7]
+        }]
+    );
+}
+
+#[test]
+fn successive_groups_keep_their_own_branch_constants_and_table_values() {
+    // The pair chooses either a numeric score or a lookup on a varying
+    // disc stat. Both groups run on the same worker, across slice boundaries.
+    use zzz_search::Literal::Text;
+    let sets = vec![
+        vec![0; 5],
+        vec![0],
+        vec![0],
+        vec![0],
+        vec![1, 2],
+        vec![1, 2],
+    ];
+    let mut search = inventory(&sets, 10);
+    for (id, row) in search.candidates[1].iter_mut().enumerate() {
+        row[3] = id as f64;
+    }
+    for slot in &mut search.candidates[2..] {
+        for row in slot {
+            row[3] = 0.;
+        }
+    }
+    search.graph = Graph {
+        nodes: vec![
+            Node::Read(1),
+            Node::Const(2.),
+            Node::Read(3),
+            Node::Subscript([2], vec![Text(1), Text(2)]),
+            Node::Const(10.),
+            Node::Const(20.),
+            Node::Const(30.),
+            Node::Lookup(vec![3, 4, 5, 6], vec![1, 2]),
+            Node::Threshold([0, 1, 7, 2]),
+        ],
+        roots: vec![8],
+    };
+    let rules = SetRules {
+        sets,
+        fours: vec![0],
+        pairs: vec![],
+        rainbow: false,
+    };
+    let (builds, _) = run(search, rules, 10);
+    let results: Vec<_> = builds
+        .iter()
+        .map(|b| (b.ids[1], b.ids[5], b.value))
+        .collect();
+    assert_eq!(
+        results,
+        [
+            (1, 0, 30.),
+            (0, 0, 20.),
+            (2, 0, 10.),
+            (3, 0, 10.),
+            (4, 0, 10.),
+            (4, 1, 4.),
+            (3, 1, 3.),
+            (2, 1, 2.),
+            (1, 1, 1.),
+            (0, 1, 0.),
+        ]
+    );
 }

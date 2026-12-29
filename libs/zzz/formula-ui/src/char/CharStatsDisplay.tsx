@@ -1,3 +1,4 @@
+import { useStableValue } from '@zenless-companion/common/react-util'
 import { shallowCompareObj } from '@zenless-companion/common/util'
 import type { Read, Tag } from '@zenless-companion/game-opt/engine'
 import {
@@ -28,6 +29,9 @@ export function CharStatsDisplay() {
   const calc = useZzzCalcContext()
   const collapse = useOptCategoryCollapse()
   const { hits } = useResolvedOptTarget()
+  const targetRefs = useStableValue(
+    useMemo(() => hits.flatMap(({ ref }) => (ref ? [ref] : [])), [hits])
+  )
   const { statRows, categorySections, otherRows } = useCharCatalogRows(
     character?.key,
     calc
@@ -38,12 +42,10 @@ export function CharStatsDisplay() {
       <CatalogFieldRow
         key={`${row.entry.sheet}:${row.entry.name}`}
         row={row}
-        optRefs={hits.flatMap(({ ref }) =>
-          ref && sameFormula(ref, row.entry) ? [ref] : []
-        )}
+        optRefs={targetRefs.filter((ref) => sameFormula(ref, row.entry))}
       />
     ),
-    [hits]
+    [targetRefs]
   )
 
   return (

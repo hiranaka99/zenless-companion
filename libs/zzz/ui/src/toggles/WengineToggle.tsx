@@ -1,3 +1,4 @@
+import { useMedia } from '@zenless-companion/common/react-util'
 import { handleMultiSelect } from '@zenless-companion/common/util'
 import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { SpecialtyKey } from '@zenless-companion/zzz/consts'
@@ -6,7 +7,6 @@ import { cn } from 'cn'
 import { CheckIcon } from 'lucide-react'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMedia } from '../util/useMedia'
 import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
 const wengineTypeHandler = handleMultiSelect([...allSpecialtyKeys])

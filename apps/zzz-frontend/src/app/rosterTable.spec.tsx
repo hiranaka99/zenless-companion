@@ -1,7 +1,12 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
-import { agentLink, renderPage } from './characterTestUtils'
+import {
+  agentLink,
+  agentPage,
+  backToRoster,
+  renderPage,
+} from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
 
 beforeEach(() => localStorage.removeItem('zzzAgentsView'))
@@ -31,6 +36,57 @@ const order = () =>
 const header = (name: string) => screen.getByRole('columnheader', { name })
 const sortBy = (name: string) =>
   fireEvent.click(within(header(name)).getByRole('button'))
+
+it('pages the whole sorted roster and returns to a later row', async () => {
+  let loadMore: () => void
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(
+        private report: (entries: { isIntersecting: boolean }[]) => void
+      ) {}
+      observe() {
+        loadMore = () => this.report([{ isIntersecting: true }])
+      }
+      disconnect() {}
+    }
+  )
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  // English display names in dm-localization/assets/locales/en/charNames_gen.json.
+  const agents = [
+    'Anby',
+    'Anton',
+    'Billy',
+    'Nicole',
+    'Pulchra',
+    'Qingyi',
+    'Rina',
+  ] as const
+  for (const key of agents) {
+    db.chars.getOrCreate(key)
+    db.chars.set(key, { core: 0 })
+  }
+  db.chars.set('Rina', { core: 3 })
+  db.displayCharacter.set({ sortType: 'name', ascending: true })
+  renderPage(db, { width: 320 })
+  showTable()
+  expect(screen.getByRole('status').textContent).toBe('7 Agents')
+  expect(order()).toEqual(agents.slice(0, 6))
+  sortBy('Core')
+  expect(order()).toEqual(['Rina', ...agents.slice(0, 5)])
+  // Only the name sort persists on return, putting Rina past the first batch.
+  fireEvent.click(agentLink('Rina'))
+  await agentPage('Rina')
+  await backToRoster()
+  expect(document.activeElement).toBe(agentLink('Rina'))
+  const search = screen.getByRole('textbox')
+  fireEvent.change(search, { target: { value: 'Rina' } })
+  expect(order()).toEqual(['Rina'])
+  fireEvent.change(search, { target: { value: '' } })
+  expect(order()).toEqual(agents.slice(0, 6))
+  act(() => loadMore())
+  expect(order()).toEqual(agents)
+})
 
 it('compares levels, skills and gear in a table and leaves out what is missing', () => {
   renderPage(threeAgents().db)

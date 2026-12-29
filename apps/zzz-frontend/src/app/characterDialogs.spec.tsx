@@ -95,12 +95,27 @@ it('can leave a loading page and stays in the roster when it finishes', async ()
   act(() => {
     database.chars.getOrCreate('Anby')
   })
+  // A warm module cache can otherwise finish loading before the first assertion.
+  const editor = '@zenless-companion/zzz/formula-ui/roster-editor'
+  const { promise, resolve } = Promise.withResolvers<void>()
+  vi.doMock(editor, async (load) => {
+    await promise
+    return load()
+  })
+  onTestFinished(() => {
+    resolve()
+    vi.doUnmock(editor)
+  })
   fireEvent.click(agentLink('Anby'))
-  expect(document.activeElement).toBe(agentPage('Anby'))
+  const heading = await agentPage('Anby')
+  expect(document.activeElement).toBe(heading)
   expect(screen.getByRole('status').textContent).toMatch(/loading/i)
   await backToRoster()
   expect(document.activeElement).toBe(agentLink('Anby'))
-  await act(async () => vi.dynamicImportSettled())
+  await act(async () => {
+    resolve()
+    await vi.dynamicImportSettled()
+  })
   expect(document.activeElement).toBe(agentLink('Anby'))
 })
 
@@ -110,7 +125,7 @@ it('returns to Add if the Agent is removed while their page is open', async () =
     database.chars.getOrCreate('Anby')
   })
   fireEvent.click(agentLink('Anby'))
-  agentPage('Anby')
+  await agentPage('Anby')
   await act(async () => {
     database.chars.remove('Anby')
   })
@@ -135,7 +150,8 @@ it('moves focus to the page of an added Agent and to their portrait afterwards',
     { timeout: 60000 }
   )
   expect(database.chars.get('Nicole')).toBeDefined()
-  await waitFor(() => expect(document.activeElement).toBe(agentPage('Nicole')))
+  const heading = await agentPage('Nicole')
+  await waitFor(() => expect(document.activeElement).toBe(heading))
   await backToRoster()
   expect(document.activeElement).toBe(agentLink('Nicole'))
 })

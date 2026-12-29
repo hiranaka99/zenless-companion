@@ -1,12 +1,8 @@
 import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { cn } from 'cn'
-import { type ComponentProps, lazy, Suspense, useState } from 'react'
-
-// The Agents' Attributes aren't part of the startup. Request them right away.
-const layer = import('./Layer.js').then(({ Layer }) => ({ default: Layer }))
-layer.catch(() => {}) // `lazy` reports it.
-const Layer = lazy(() => layer)
+import { type ComponentProps, useState } from 'react'
+import { Layer } from './Layer'
 
 const fades = {
   in: 'animate-in fade-in-0 duration-700 motion-reduce:animate-none',
@@ -27,16 +23,14 @@ export function Stage({
   if (top !== agent) setLayers([top, agent])
   return (
     <div className="relative lg:absolute lg:inset-0">
-      <Suspense>
-        {layers.map((key) => (
-          <Layer
-            key={key}
-            agent={key}
-            className={key === agent ? fades.in : fades.out}
-            onAnimationEnd={() => key !== agent && setLayers([agent])}
-          />
-        ))}
-      </Suspense>
+      {layers.map((key) => (
+        <Layer
+          key={key}
+          agent={key}
+          className={key === agent ? fades.in : fades.out}
+          onAnimationEnd={() => key !== agent && setLayers([agent])}
+        />
+      ))}
       <div
         data-slot="stage"
         className={cn(
@@ -49,6 +43,12 @@ export function Stage({
   )
 }
 
+const preloaded = new Set<CharacterKey>()
+
 export function preloadAgent(agent: CharacterKey) {
-  new Image().src = characterPortraits[agent]
+  if (preloaded.has(agent)) return
+  preloaded.add(agent)
+  const image = new Image()
+  image.onerror = () => preloaded.delete(agent)
+  image.src = characterPortraits[agent]
 }

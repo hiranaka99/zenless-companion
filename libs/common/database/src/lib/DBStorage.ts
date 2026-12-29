@@ -2,10 +2,11 @@ export const dbVersionKey = 'zzz_db_ver'
 export const dbIndexKey = 'zzz_dbIndex'
 
 /** Read once and only repair storage if validation changed the serialized value. */
-export function hydrateRecord(
+export function hydrateRecord<T>(
   storage: DBStorage,
   key: string,
-  hydrate: (input: unknown) => unknown
+  hydrate: (input: unknown) => T,
+  serialize: (value: T) => string | undefined = JSON.stringify
 ) {
   const raw = storage.getString(key)
   let value: unknown
@@ -17,7 +18,7 @@ export function hydrateRecord(
     }
   }
   const record = hydrate(value)
-  const canonical = JSON.stringify(record)
+  const canonical = serialize(record)
   if (canonical === raw) return
   if (canonical === undefined) storage.remove(key)
   else storage.setString(key, canonical)

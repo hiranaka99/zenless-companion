@@ -1,7 +1,6 @@
 import { groupedValue, valueString } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
-  type BuildGear,
   countedHits,
   type GeneratedBuild,
   type GeneratedBuildList,
@@ -21,12 +20,7 @@ import { AgentTargetProvider } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { cn } from 'cn'
 import { Suspense, useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  changeText,
-  type PinnedBuild,
-  useTargetDependsOnGear,
-} from './BuildSummary'
-import { BuildCalc } from './CurrentScore'
+import { changeText, type PinnedBuild } from './BuildSummary'
 
 /** What the hits of a build are compared with. */
 type Baseline = {
@@ -224,69 +218,25 @@ export function ResultHits({
       ) : (
         shares
       )}
-      {withSaved && (
-        <CurrentHits build={build} pinned={pinned} now={!current} />
-      )}
+      {withSaved && <CurrentHits pinned={pinned} now={!current} />}
     </>
   )
 }
-
-type CurrentHitsProps = { build: BuildGear; now?: boolean }
 
 /** What each hit of the target adds to a build, if there are several. */
 export function CurrentHits({
   pinned,
   equipped,
-  ...props
-}: CurrentHitsProps & {
-  pinned?: PinnedBuild
-  /** Compare with what they add to the equipped gear. */
-  equipped?: readonly number[]
-}) {
-  const { several } = useResolvedOptTarget()
-  const resolveForBuild = useTargetDependsOnGear()
-  if (!several) return null
-  // A new W-Engine loads its sheet first
-  return (
-    <Suspense fallback={null}>
-      {pinned ? (
-        <BuildCalc build={pinned.build} resolveForBuild={resolveForBuild}>
-          <HitsVsPinned
-            {...props}
-            resolveForBuild={resolveForBuild}
-            name={pinned.name}
-          />
-        </BuildCalc>
-      ) : (
-        <BuildCalc build={props.build} resolveForBuild={resolveForBuild}>
-          <CalculatedHits
-            now={props.now}
-            base={equipped && { values: equipped }}
-          />
-        </BuildCalc>
-      )}
-    </Suspense>
-  )
-}
-
-/** The calculator around it has the pinned gear. */
-function HitsVsPinned({
-  build,
-  resolveForBuild,
-  name,
   now,
-}: CurrentHitsProps & { resolveForBuild: boolean; name: string }) {
-  const values = useEquippedHitTotals()
-  return (
-    <BuildCalc build={build} resolveForBuild={resolveForBuild}>
-      <CalculatedHits now={now} base={values && { values, name }} />
-    </BuildCalc>
-  )
-}
-
-function CalculatedHits({ base, now }: { base?: Baseline; now?: boolean }) {
+}: {
+  pinned?: PinnedBuild
+  equipped?: readonly number[]
+  now?: boolean
+}) {
   const { hits } = useResolvedOptTarget()
   const values = useEquippedHitTotals()
+  const baseline = pinned ? pinned.currentHits : equipped
+  const base = baseline && { values: baseline, name: pinned?.name }
   return (
     values && <HitShares hits={hits} values={values} base={base} now={now} />
   )

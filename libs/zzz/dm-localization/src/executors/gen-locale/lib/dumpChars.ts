@@ -55,50 +55,53 @@ export function dumpChars(fileDir: string) {
   dumpFile(`${fileDir}/charFullNames_gen.json`, fullNames)
 }
 
+const skillExceptions = new Set([
+  'StanceJougen',
+  'StanceKagen',
+  ...graceHeaderOnlyAbilities,
+  ...juFufuHeaderOnlyAbilities,
+  'BasicAttackFallingPetalsDownfallFirstForm',
+  'BasicAttackFallingPetalsDownfallSecondForm',
+  'ChasingThunder',
+  'SweepingCyclone',
+  'CondensedCyclone',
+  ...sigridHeaderOnlyAbilities,
+])
+
 function getSkillStrings(charKey: CharacterKey, data: CharacterData['skills']) {
-  const skillExceptions = new Set([
-    'StanceJougen',
-    'StanceKagen',
-    ...graceHeaderOnlyAbilities,
-    ...juFufuHeaderOnlyAbilities,
-    'BasicAttackFallingPetalsDownfallFirstForm',
-    'BasicAttackFallingPetalsDownfallSecondForm',
-    'ChasingThunder',
-    'SweepingCyclone',
-    'CondensedCyclone',
-    ...sigridHeaderOnlyAbilities,
-  ])
   return Object.fromEntries(
-    Object.entries(data).map(([key, skill]) => [
-      `${key.charAt(0).toLowerCase()}${key.slice(1)}`,
-      Object.fromEntries(
-        skill.Description.filter(
-          (ability) =>
-            !!ability.Desc || skillExceptions.has(nameToKey(ability.Name))
-        )
-          .filter(filterUnbuffedKits)
-          .map((ability) => {
-            return [
-              nameToKey(ability.Name),
-              {
-                name: ability.Name,
-                desc: processText(ability.Desc || ''),
-                // Hit labels, looked up by hit index. The row texts are on a
-                // separate entry with the same name. Join them by key, since
-                // Corin's Defensive Assist garbles the dash on the row entry.
-                params: skill.Description.filter(
-                  (ability2) =>
-                    !!ability2.Param &&
-                    nameToKey(ability2.Name) === nameToKey(ability.Name)
-                )
-                  .filter(filterUnbuffedKits)
-                  .flatMap((ability2) => getHitRows(charKey, ability2))
-                  .map(({ label }) => `${label} `),
-              },
-            ]
-          })
-      ),
-    ])
+    Object.entries(data).map(([key, { Description }]) => {
+      // Headers and hit rows can be separate entries. Normalize each name
+      // once, since Corin's Defensive Assist garbles the dash on the row.
+      const headers = new Map<string, (typeof Description)[number]>()
+      const rows = new Map<string, typeof Description>()
+      for (const ability of Description) {
+        if (!filterUnbuffedKits(ability)) continue
+        const name = nameToKey(ability.Name)
+        if (ability.Desc || skillExceptions.has(name))
+          headers.set(name, ability)
+        if (ability.Param) {
+          const group = rows.get(name)
+          if (group) group.push(ability)
+          else rows.set(name, [ability])
+        }
+      }
+      return [
+        `${key.charAt(0).toLowerCase()}${key.slice(1)}`,
+        Object.fromEntries(
+          Array.from(headers, ([name, ability]) => [
+            name,
+            {
+              name: ability.Name,
+              desc: processText(ability.Desc || ''),
+              params: (rows.get(name) ?? [])
+                .flatMap((row) => getHitRows(charKey, row))
+                .map(({ label }) => `${label} `),
+            },
+          ])
+        ),
+      ]
+    })
   )
 }
 

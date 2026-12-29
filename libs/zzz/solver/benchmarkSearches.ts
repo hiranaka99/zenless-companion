@@ -1,6 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { objMap } from '@zenless-companion/common/util'
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSetKeys,
+  type CharacterKey,
+} from '@zenless-companion/zzz/consts'
 import { initialCharacterData } from '@zenless-companion/zzz/db'
 import { maxedDevWengine } from '@zenless-companion/zzz/db/devData'
 import {
@@ -77,7 +80,12 @@ type Search = Pick<
 export async function benchmarkSearches() {
   const engine = { ...maxedDevWengine('DeepSeaVisitor'), id: 'engine' }
   const supportEngine = { ...maxedDevWengine('BashfulDemon'), id: 'engine' }
-  await loadFormulaSheets([key, support], [engine.key, supportEngine.key])
+  await loadFormulaSheets(
+    [key, support],
+    [engine.key, supportEngine.key],
+    [],
+    allDiscSetKeys
+  )
   const maxed = (key: CharacterKey) =>
     charTagMapNodeEntries({
       ...initialCharacterData(key),

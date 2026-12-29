@@ -2,7 +2,7 @@
 //! Project the sum of midpoint-normalized factors onto each candidate, so
 //! incompatible maxima in one slot cannot both contribute to the bound.
 use crate::{
-    Graph, Node, Search,
+    Graph, Node, Search, Work,
     bounds::{Range, SlotRanges},
     grouped::ListId,
 };
@@ -39,6 +39,12 @@ impl Linear {
         self.offset = add(self.offset, x)
     }
 
+    fn contribution(&self, row: &[f64]) -> f64 {
+        self.terms
+            .iter()
+            .fold(0., |sum, &(key, w)| add(sum, mul(row[key], w)))
+    }
+
     fn support(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[ListId]>) -> f64 {
         let mut free = [f64::NEG_INFINITY; 8];
         let mut sets = vec![[f64::NEG_INFINITY; 8]; self.bonuses.len()];
@@ -52,10 +58,7 @@ impl Linear {
             }
             for &id in *ids {
                 let row = &search.candidates[slot][id];
-                let value = self
-                    .terms
-                    .iter()
-                    .fold(0., |sum, &(key, w)| add(sum, mul(row[key], w)));
+                let value = self.contribution(row);
                 if !value.is_finite() {
                     return f64::INFINITY;
                 }
@@ -301,16 +304,45 @@ struct Envelope {
 pub(crate) struct Product {
     corrections: Vec<Envelope>,
     form: Linear,
+    scale: Scale,
+}
+
+struct Scale {
     multiplier: f64,
     factors: usize,
     rounding: f64,
 }
 
 impl Product {
-    pub fn new(graph: &Graph, slots: &SlotRanges, values: &[Range]) -> Option<Self> {
-        let Node::Prod(args) = &graph.nodes[graph.roots[0]] else {
+    fn new(graph: &Graph, id: usize, slots: &SlotRanges, values: &[Range]) -> Option<Self> {
+        let Node::Prod(args) = &graph.nodes[id] else {
             return None;
         };
+        // Before normalization a hit count can wrap an entire damage
+        // product. Bound the evaluated inner product first. Scaling its
+        // rounding allowance alone would miss the outer multiplication.
+        if let [a, b] = args[..] {
+            let (weight, inner) = if values[a].fixed() { (a, b) } else { (b, a) };
+            if values[weight].fixed() && matches!(graph.nodes[inner], Node::Prod(_)) {
+                let w = values[weight].lo;
+                if !(0.0..=1e20).contains(&w) || !values[id].hi.is_finite() {
+                    return None;
+                }
+                let mut hit = Self::project(graph, graph.nodes[inner].inputs(), slots, values)?;
+                hit.scale.multiplier = mul(hit.scale.multiplier, w);
+                hit.scale.rounding = add(mul(hit.scale.rounding, w), error(values[id].hi));
+                return Some(hit);
+            }
+        }
+        Self::project(graph, args, slots, values)
+    }
+
+    fn project(
+        graph: &Graph,
+        args: &[usize],
+        slots: &SlotRanges,
+        values: &[Range],
+    ) -> Option<Self> {
         if !(2..=16).contains(&args.len()) || slots.len() > 8 {
             return None;
         }
@@ -352,20 +384,39 @@ impl Product {
         Some(Self {
             corrections: projection.corrections,
             form,
-            multiplier,
-            factors,
-            rounding,
+            scale: Scale {
+                multiplier,
+                factors,
+                rounding,
+            },
         })
     }
 
-    pub fn upper(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[ListId]>) -> f64 {
-        let mut total = self.form.support(search, slots, lists);
+    fn corrected(
+        &mut self,
+        mut total: f64,
+        search: &Search,
+        slots: &[&[usize]],
+        lists: Option<&[ListId]>,
+    ) -> f64 {
         for env in &mut self.corrections {
             let high = env.high.min(env.t.support(search, slots, lists));
             // Convex residual, so either endpoint is worst.
             let residual = |t| add(mul(env.w, mul(t, t)), mul(-env.slope, t));
             total = add(total, residual(env.low).max(residual(high)));
         }
+        total
+    }
+
+    fn upper(&mut self, search: &Search, slots: &[&[usize]], lists: Option<&[ListId]>) -> f64 {
+        let total = self.form.support(search, slots, lists);
+        let total = self.corrected(total, search, slots, lists);
+        self.scale.upper(total)
+    }
+}
+
+impl Scale {
+    fn upper(&self, total: f64) -> f64 {
         let mean = (total / self.factors as f64).next_up();
         if !mean.is_finite() || mean < 0. {
             return f64::INFINITY;
@@ -375,5 +426,187 @@ impl Product {
             bound = mul(bound, mean)
         }
         add(bound, self.rounding)
+    }
+}
+
+/// One bound per summand. Keeping the original addition order also covers
+/// rounding and cancellation between hits. Unsupported terms (including
+/// affine reads) keep their inclusive interval upper bound.
+struct Root<T = Product>(Vec<(Option<T>, f64)>);
+
+impl Root {
+    pub fn new(graph: &Graph, root: usize, slots: &SlotRanges, values: &[Range]) -> Option<Self> {
+        let terms = match &graph.nodes[root] {
+            Node::Prod(_) => std::slice::from_ref(&root),
+            Node::Sum(args) if args.len() <= 32 => args.as_slice(),
+            _ => return None,
+        };
+        if values[root].fixed()
+            || !terms
+                .iter()
+                .any(|&id| matches!(graph.nodes[id], Node::Prod(_)))
+        {
+            return None;
+        }
+        let mut result = Vec::with_capacity(terms.len());
+        let mut projected = false;
+        for &id in terms {
+            let hi = values[id].hi;
+            if !hi.is_finite() {
+                return None;
+            }
+            let product = Product::new(graph, id, slots, values);
+            projected |= product.is_some();
+            result.push((product, hi));
+        }
+        projected.then_some(Self(result))
+    }
+}
+
+impl<T> Root<T> {
+    fn upper(&mut self, mut evaluate: impl FnMut(&mut T) -> f64) -> f64 {
+        self.0
+            .iter_mut()
+            .map(|(product, hi)| product.as_mut().map_or(*hi, |p| hi.min(evaluate(p))))
+            .reduce(add)
+            .unwrap()
+    }
+}
+
+/// Index zero ranks builds. Later roots can only rule out work against
+/// their own finite minima, even when the ranking cutoff is still -inf.
+pub(crate) struct Products<T = Product>(Vec<(usize, Root<T>)>);
+
+impl Products {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn new(graph: &Graph, slots: &SlotRanges, values: &[Range], minimum: &[f64]) -> Self {
+        Self(
+            graph
+                .roots
+                .iter()
+                .zip(minimum)
+                .enumerate()
+                .filter_map(|(i, (&root, &min))| {
+                    if i != 0 && (!min.is_finite() || values[root].lo >= min) {
+                        return None;
+                    }
+                    Root::new(graph, root, slots, values).map(|bound| (i, bound))
+                })
+                .collect(),
+        )
+    }
+
+    pub fn upper(
+        &mut self,
+        search: &Search,
+        slots: &[&[usize]],
+        lists: Option<&[ListId]>,
+    ) -> Option<f64> {
+        let mut score = f64::INFINITY;
+        for (i, root) in &mut self.0 {
+            let bound = root.upper(|p| p.upper(search, slots, lists));
+            if *i == 0 {
+                score = bound;
+            } else if bound < search.minimum[*i] {
+                return None;
+            }
+        }
+        Some(score)
+    }
+
+    pub fn prefixes(self, search: &Search, work: &Work, order: &[usize]) -> Products<Prefix> {
+        if self.is_empty() {
+            return Products(vec![]);
+        }
+        let slots: Vec<_> = work.slots.iter().map(Vec::as_slice).collect();
+        Products(
+            self.0
+                .into_iter()
+                .map(|(i, root)| {
+                    let terms = root
+                        .0
+                        .into_iter()
+                        .map(|(product, hi)| {
+                            (
+                                product.and_then(|p| Prefix::new(p, search, &slots, order)),
+                                hi,
+                            )
+                        })
+                        .collect();
+                    (i, Root(terms))
+                })
+                .collect(),
+        )
+    }
+}
+
+/// Keep each projection in traversal order. Truncating the donor's lists
+/// during a steal only makes the original suffix maxima more conservative.
+pub(crate) struct Prefix {
+    scale: Scale,
+    contributions: Vec<f64>,
+    offsets: [usize; 8],
+    suffix: [f64; 8],
+    sums: [f64; 9],
+}
+
+impl Prefix {
+    fn new(
+        mut product: Product,
+        search: &Search,
+        slots: &[&[usize]],
+        order: &[usize],
+    ) -> Option<Self> {
+        let mut sums = [0.; 9];
+        sums[0] = product.corrected(product.form.offset, search, slots, None);
+        // An unresolved set gate may fire on any prefix. Charge its entire
+        // positive bonus once, leaving the subset DP to subtree checks.
+        for bonus in &product.form.bonuses {
+            sums[0] = add(add(sums[0], bonus.pair), bonus.four);
+        }
+        let mut offsets = [0; 8];
+        let mut suffix = [0.; 8];
+        let mut rest = 0.;
+        let mut contributions = Vec::with_capacity(slots.iter().map(|s| s.len()).sum());
+        for (d, &slot) in order.iter().enumerate().rev() {
+            offsets[d] = contributions.len();
+            suffix[d] = rest;
+            let mut best = f64::NEG_INFINITY;
+            for &id in slots[slot] {
+                let x = product.form.contribution(&search.candidates[slot][id]);
+                if !x.is_finite() {
+                    return None;
+                }
+                best = best.max(x);
+                contributions.push(x);
+            }
+            rest = add(rest, best);
+        }
+        Some(Self {
+            scale: product.scale,
+            sums,
+            offsets,
+            suffix,
+            contributions,
+        })
+    }
+
+    fn upper(&mut self, depth: usize, position: usize) -> f64 {
+        let x = self.contributions[self.offsets[depth] + position];
+        self.sums[depth + 1] = add(self.sums[depth], x);
+        self.scale
+            .upper(add(self.sums[depth + 1], self.suffix[depth]))
+    }
+}
+
+impl Products<Prefix> {
+    pub fn rejects(&mut self, depth: usize, position: usize, cutoff: f64, minimum: &[f64]) -> bool {
+        self.0.iter_mut().any(|(i, root)| {
+            let min = if *i == 0 { cutoff } else { minimum[*i] };
+            root.upper(|p| p.upper(depth, position)) < min
+        })
     }
 }

@@ -1,3 +1,4 @@
+import { useStableValue } from '@zenless-companion/common/react-util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   type Conditional,
@@ -9,12 +10,12 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { TeamBangboo } from '@zenless-companion/zzz/db'
-import { bangbooReach } from '@zenless-companion/zzz/formula'
+import { bangbooReach } from '@zenless-companion/zzz/formula/bangboo-reach'
 import {
   CharacterName,
   useCharacterNames,
 } from '@zenless-companion/zzz/ui/character'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { agentTag } from '../../agentCalculator'
 import { bangbooUiSheets, readTeamSheets } from '../../teamSheets'
@@ -121,15 +122,20 @@ function MemberConditional({
     [conditional, member]
   )
   const tag = useMemo(() => agentTag(member), [member])
-  const values = useMemo(
-    () =>
-      conditionals
-        .filter(({ src }) => src === member)
-        .map((row) => ({ ...row, sheet: key, dst: null })),
-    [conditionals, member, key]
+  const values = useStableValue(
+    useMemo(
+      () =>
+        conditionals
+          .filter(({ src }) => src === member)
+          .map((row) => ({ ...row, sheet: key, dst: null })),
+      [conditionals, member, key]
+    )
   )
-  const set: SetConditionalFunc = (_sheet, condKey, _src, _dst, value) =>
-    setConditional(member, condKey, value)
+  const set = useCallback<SetConditionalFunc>(
+    (_sheet, condKey, _src, _dst, value) =>
+      setConditional(member, condKey, value),
+    [setConditional, member]
+  )
   return (
     <TagContext.Provider value={tag}>
       <ConditionalValuesContext.Provider value={values}>

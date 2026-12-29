@@ -1,8 +1,5 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
-import {
-  useDatabaseContext,
-  useInventoryDiscs,
-} from '@zenless-companion/zzz/db-ui'
+import { useDataManagerSize } from '@zenless-companion/common/database-ui'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -19,10 +16,10 @@ export function GearHeading({
   const { t } = useTranslation(['disc', 'header'])
   const { database } = useDatabaseContext()
   const pages = [
-    { key: 'discs', count: useInventoryDiscs().length },
+    { key: 'discs', count: useDataManagerSize(database.discs) },
     {
       key: 'wengines',
-      count: useDataManagerValues(database.wengines).length,
+      count: useDataManagerSize(database.wengines),
     },
   ] as const
   return (

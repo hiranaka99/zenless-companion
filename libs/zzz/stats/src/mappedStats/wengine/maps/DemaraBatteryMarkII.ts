@@ -1,8 +1,4 @@
-import type { WengineKey } from '@zenless-companion/zzz/consts'
-import { getWengineParams } from '../../../wengine'
-
-const key: WengineKey = 'DemaraBatteryMarkII'
-const data_gen = getWengineParams(key)
+import { DemaraBatteryMarkII as data_gen } from '../../../wengineParams_stun_gen.json'
 
 let o = 0
 

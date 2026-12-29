@@ -32,6 +32,7 @@ import {
   type RefObject,
   Suspense,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -57,6 +58,14 @@ export function DatabaseSettings() {
   const edits = useRef<PendingEdits>(new Map())
   const { saving, onRestore, onDelete } = useSlotChanges(edits)
   const activeIndex = database.dbIndex - 1
+  // Replacements and cross-tab reloads publish a new array of lazy slots.
+  const summaries = useMemo(
+    () =>
+      range(0, 3).map((i) =>
+        i === activeIndex ? undefined : getSlotSummary(databases, i)
+      ),
+    [databases, activeIndex]
+  )
 
   return (
     <>
@@ -91,9 +100,7 @@ export function DatabaseSettings() {
               // The row of another slot has its own edits and buttons.
               key={`${i}:${i === activeIndex}`}
               index={i}
-              summary={
-                i === activeIndex ? active : getSlotSummary(databases, i)
-              }
+              summary={summaries[i] ?? active}
               edits={edits}
               saving={saving}
               onRestore={(header) => onRestore(i, header)}

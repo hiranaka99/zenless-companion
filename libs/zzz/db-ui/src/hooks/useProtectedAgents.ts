@@ -17,6 +17,19 @@ export function useProtectedAgents(): readonly CharacterKey[] {
   const {
     database: { chars, charMeta },
   } = useDatabaseContext()
+  const snapshot = useMemo(() => {
+    let roster: typeof chars.keys | undefined
+    let meta: typeof charMeta.entries | undefined
+    let joined = ''
+    return () => {
+      if (roster !== chars.keys || meta !== charMeta.entries) {
+        roster = chars.keys
+        meta = charMeta.entries
+        joined = roster.filter((key) => charMeta.get(key).keepGear).join()
+      }
+      return joined
+    }
+  }, [chars, charMeta])
   const joined = useSyncExternalStore(
     useCallback(
       (notify) => {
@@ -28,7 +41,7 @@ export function useProtectedAgents(): readonly CharacterKey[] {
       },
       [chars, charMeta]
     ),
-    () => chars.keys.filter((key) => charMeta.get(key).keepGear).join()
+    snapshot
   )
   return useMemo(
     () => (joined ? (joined.split(',') as CharacterKey[]) : []),

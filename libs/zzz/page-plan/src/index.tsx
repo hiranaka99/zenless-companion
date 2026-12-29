@@ -1,4 +1,3 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
   allCharacterKeys,
@@ -6,10 +5,11 @@ import {
 } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import '@zenless-companion/zzz/i18n/inventory'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { PlusIcon } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { Picker } from './Picker'
@@ -25,8 +25,7 @@ export default function PagePlan() {
   const { t, i18n } = useTranslation('page_plan')
   const { t: tName } = useTranslation('charNames_gen')
   const { database } = useDatabaseContext()
-  const characters = useDataManagerValues(database.chars)
-  const { views, total, stock } = usePlans()
+  const { views, total, stock, characters, roster } = usePlans()
   const [openAgent, setOpenAgent] = useState<CharacterKey>()
   const [moved, setMoved] = useState<{
     agent: CharacterKey
@@ -53,23 +52,48 @@ export default function PagePlan() {
     setOpenAgent(agents.length === 1 ? agents[0] : undefined)
   }
   // The button that had the focus is gone after these.
-  const focusAdd = () =>
-    page.current?.querySelector<HTMLButtonElement>('[data-add]')?.focus()
-  const planned = new Set(views.map(({ plan }) => plan.agent))
-  const roster = new Map(characters.map((agent) => [agent.key, agent]))
-  const collator = new Intl.Collator(i18n.language)
-  const choices = allCharacterKeys
-    .filter((key) => !planned.has(key))
-    .map((key) => {
-      const level = roster.get(key)?.level
-      return {
-        key,
-        name: tName(key),
-        image: characterSelections[key],
-        detail: level ? t('suggestions.level', { level }) : undefined,
-      }
-    })
-    .sort((a, b) => collator.compare(a.name, b.name))
+  const focusAdd = useCallback(
+    () => page.current?.querySelector<HTMLButtonElement>('[data-add]')?.focus(),
+    []
+  )
+  const toggle = useCallback(
+    (agent: CharacterKey) =>
+      setOpenAgent((current) => (current === agent ? undefined : agent)),
+    []
+  )
+  const move = useCallback(
+    (agent: CharacterKey, index: number, direction: Direction) => {
+      const to = direction === 'up' ? index - 1 : index + 1
+      if (database.plans.move(agent, to)) setMoved({ agent, direction })
+    },
+    [database]
+  )
+  const groups = useMemo(() => {
+    const planned = new Set(views.map(({ plan }) => plan.agent))
+    const collator = getCollator(i18n.language)
+    const choices = allCharacterKeys
+      .filter((key) => !planned.has(key))
+      .map((key) => {
+        const level = roster.get(key)?.level
+        return {
+          key,
+          name: tName(key),
+          image: characterSelections[key],
+          detail: level ? t('suggestions.level', { level }) : undefined,
+        }
+      })
+      .sort((a, b) => collator.compare(a.name, b.name))
+    return [
+      {
+        heading: t('add.roster'),
+        items: choices.filter(({ key }) => roster.has(key)),
+      },
+      {
+        heading: t('add.others'),
+        items: choices.filter(({ key }) => !roster.has(key)),
+      },
+    ]
+  }, [views, roster, t, tName, i18n.language])
   const suggestions = views.length ? [] : suggestAgents(characters)
   const position = views.findIndex(({ plan }) => plan.agent === moved?.agent)
 
@@ -89,16 +113,7 @@ export default function PagePlan() {
           data-add
           search={t('add.search')}
           empty={t('add.none')}
-          groups={[
-            {
-              heading: t('add.roster'),
-              items: choices.filter(({ key }) => roster.has(key)),
-            },
-            {
-              heading: t('add.others'),
-              items: choices.filter(({ key }) => !roster.has(key)),
-            },
-          ]}
+          groups={groups}
           onPick={(agent) => add([agent])}
         >
           <PlusIcon aria-hidden />
@@ -127,14 +142,8 @@ export default function PagePlan() {
                   count={views.length}
                   hasStock={!!stock}
                   open={openAgent === agent}
-                  onToggle={() =>
-                    setOpenAgent(openAgent === agent ? undefined : agent)
-                  }
-                  onMove={(direction) => {
-                    const to = direction === 'up' ? index - 1 : index + 1
-                    if (database.plans.move(agent, to))
-                      setMoved({ agent, direction })
-                  }}
+                  onToggle={toggle}
+                  onMove={move}
                   onRemove={focusAdd}
                 />
               )

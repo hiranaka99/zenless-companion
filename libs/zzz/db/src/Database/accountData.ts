@@ -129,10 +129,12 @@ export function decodePulls({
     }),
   }
 }
+const storedPullsSchema = z.object({
+  channels: z.array(readChannel),
+  pulls: z.array(z.string()),
+})
 export function parseStoredPulls(raw: unknown): StoredPullHistory | undefined {
-  const stored = z
-    .object({ channels: z.array(readChannel), pulls: z.array(z.string()) })
-    .safeParse(raw).data
+  const stored = storedPullsSchema.safeParse(raw).data
   return (
     stored && {
       channels: stored.channels,
@@ -147,8 +149,10 @@ export function parseStoredPulls(raw: unknown): StoredPullHistory | undefined {
  * Undefined if they have nothing to compare.
  */
 function isSameAccount(a: AccountDataBlock, b: AccountDataBlock) {
-  const pulls = new Set(a.pullHistory?.pulls.map(({ id }) => id))
-  if (b.pullHistory?.pulls.some(({ id }) => pulls.has(id))) return true
+  if (a.pullHistory?.pulls.length && b.pullHistory?.pulls.length) {
+    const pulls = new Set(a.pullHistory.pulls.map(({ id }) => id))
+    if (b.pullHistory.pulls.some(({ id }) => pulls.has(id))) return true
+  }
   if (!a.agents?.length || !b.agents?.length) return undefined
   const obtained = new Map(a.agents.map((a) => [a.id, a.obtainedAt]))
   const shared = b.agents.filter(({ id }) => obtained.has(id))
@@ -180,6 +184,12 @@ function mergePulls(older: PullHistory, newer: PullHistory): PullHistory {
   }
 }
 
+/** Only a verified Live Import can vouch for a correction to Agent dates. */
+export type LiveAccountMerge = {
+  verifiedAgents: boolean
+  accumulated: unknown
+}
+
 /**
  * Takes the newer version of each part, and every pull of both: HoYoverse only
  * lists the last months, so the stored ones can't be read again. Data of
@@ -187,9 +197,16 @@ function mergePulls(older: PullHistory, newer: PullHistory): PullHistory {
  */
 export function mergeAccountData(
   stored: AccountDataBlock,
-  received: AccountDataBlock
+  received: AccountDataBlock,
+  live?: LiveAccountMerge
 ): { data: AccountDataBlock; otherAccount: boolean } {
-  const otherAccount = isSameAccount(stored, received) === false
+  const otherAccount =
+    !live?.verifiedAgents && isSameAccount(stored, received) === false
+  // Earlier frames may have supplied pulls before Agent dates revealed
+  // that this slot still contained a different account. Recover only the
+  // verified capture's parts, never the history we merged into that slot.
+  if (otherAccount && live)
+    received = parseAccountData(live.accumulated) ?? received
   const base = otherAccount ? {} : stored
   const isNewer = (received.updatedAt ?? 0) >= (base.updatedAt ?? 0)
   const [older, newer] = isNewer ? [base, received] : [received, base]

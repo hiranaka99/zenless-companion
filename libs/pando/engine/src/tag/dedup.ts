@@ -27,6 +27,8 @@ export class DedupTags<V = never> {
     // the full ID, including on collisions, before reusing a cached result.
     let hash = 0
     for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id[i], 16777619)
+    // Keep Map keys in V8's signed 31-bit small integer range.
+    hash &= 0x3fffffff
     const head = this.buckets.get(hash)
     for (let leaf = head; leaf; leaf = leaf.next) {
       let i = 0

@@ -3,20 +3,26 @@ import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
 import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
-  BuildCalcProvider,
   CharStatsDisplay,
   dimReadForDisplay,
   listsFormula,
   TagTitle,
-  useResolvedOptTarget,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { EquipGrid } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
-import { memo, startTransition, useId, useMemo, useState } from 'react'
+import {
+  memo,
+  startTransition,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
+import { EquippedContext } from './BuildRow'
 import type { PinnedBuild } from './BuildSummary'
 
 type DetailsProps = {
@@ -28,28 +34,15 @@ type DetailsProps = {
   pinned?: PinnedBuild
 }
 
-export function GeneratedBuildDetails(props: DetailsProps) {
-  const { pinned } = props
-  if (!pinned) return <BuildComparison {...props} />
-  return (
-    <BuildCalcProvider
-      discIds={pinned.build.discIds}
-      wengineId={pinned.build.wengineId}
-    >
-      <BuildComparison {...props} />
-    </BuildCalcProvider>
-  )
-}
-
-/** Shows a build against the calculator around it. */
-const BuildComparison = memo(function BuildComparison({
+export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
   build,
   title,
   name,
   pinned,
 }: DetailsProps) {
   const { t } = useTranslation('page_optimize')
-  const equipped = useZzzCalcContext()
+  const { calc } = useContext(EquippedContext)!
+  const equipped = pinned?.calc ?? calc
   const baseName = pinned?.title ?? t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
@@ -65,33 +58,31 @@ const BuildComparison = memo(function BuildComparison({
     [equipped, baseName, title]
   )
   return (
-    <BuildCalcProvider discIds={build.discIds} wengineId={build.wengineId}>
-      <div className="flex flex-col items-start gap-4 [overflow-wrap:anywhere]">
-        <ChangedStats equipped={equipped} pinned={pinned?.name} />
-        <Button
-          variant="outline"
-          aria-label={t('buildCalculationSheet', { name })}
-          aria-expanded={showSheet}
-          onClick={() => startTransition(() => setShowSheet((shown) => !shown))}
-          className="h-11 md:h-9"
-        >
-          {t('fullCalculationSheet')}
-          <ChevronDownIcon
-            className={cn('transition-transform', showSheet && 'rotate-180')}
-          />
-        </Button>
-        {showSheet && (
-          <CompareCalcContext.Provider value={compare}>
-            <div className="w-full">
-              <CharStatsDisplay />
-            </div>
-          </CompareCalcContext.Provider>
-        )}
-        <div className="w-full">
-          <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
-        </div>
+    <div className="flex flex-col items-start gap-4 [overflow-wrap:anywhere]">
+      <ChangedStats equipped={equipped} pinned={pinned?.name} />
+      <Button
+        variant="outline"
+        aria-label={t('buildCalculationSheet', { name })}
+        aria-expanded={showSheet}
+        onClick={() => startTransition(() => setShowSheet((shown) => !shown))}
+        className="h-11 md:h-9"
+      >
+        {t('fullCalculationSheet')}
+        <ChevronDownIcon
+          className={cn('transition-transform', showSheet && 'rotate-180')}
+        />
+      </Button>
+      {showSheet && (
+        <CompareCalcContext.Provider value={compare}>
+          <div className="w-full">
+            <CharStatsDisplay />
+          </div>
+        </CompareCalcContext.Provider>
+      )}
+      <div className="w-full">
+        <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
       </div>
-    </BuildCalcProvider>
+    </div>
   )
 })
 
@@ -107,7 +98,7 @@ const ChangedStats = memo(function ChangedStats({
   const titleId = useId()
   const calc = useZzzCalcContext()
   // Only the full sheet needs build-specific skill and W-Engine listings.
-  const { ref, statRows } = useResolvedOptTarget()
+  const { ref, statRows } = useContext(EquippedContext)!.target
   if (!equipped || !calc) return null
 
   const changes = statRows.flatMap((row) => {

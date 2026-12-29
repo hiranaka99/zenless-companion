@@ -31,18 +31,21 @@ export function getWengineBaseStat(
   return base_statkey === 'atk' ? Math.floor(value) : value
 }
 
+export function getWengineSecondStat(
+  key: WengineKey,
+  modification: MilestoneKey
+) {
+  return getWengineStat(key).second_statvalue * (1 + 0.3 * modification)
+}
+
 export function getWengineStats(
   key: WengineKey,
   level: number,
   modification: MilestoneKey
 ): Record<string, number> {
-  const { base_statkey, second_statkey, second_statvalue } = getWengineStat(key)
+  const { base_statkey, second_statkey } = getWengineStat(key)
   return {
     [base_statkey]: getWengineBaseStat(key, level, modification),
-    [second_statkey]: second_statvalue * (1 + 0.3 * modification),
+    [second_statkey]: getWengineSecondStat(key, modification),
   }
-}
-
-export function getWengineParams(wk: WengineKey) {
-  return getWengineStat(wk).phaseParams
 }

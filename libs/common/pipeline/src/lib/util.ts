@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, extname, join } from 'node:path'
-import { workspaceRoot } from '@nx/devkit'
+import { type Tree, workspaceRoot } from '@nx/devkit'
 
 /**
  * Formats text, returns formatted text. This function does not write directly to the provided file path.
@@ -76,7 +76,8 @@ export function writeFileIfChanged(filename: string, content: string | Buffer) {
 /** Format the whole batch before publishing any output. */
 export async function formatAndWriteFiles(
   files: Record<string, string>,
-  header = ''
+  header = '',
+  tree?: Tree
 ) {
   const entries = Object.entries(files)
   if (!entries.length) return
@@ -90,9 +91,12 @@ export async function formatAndWriteFiles(
       return { filename, path }
     })
     // tmp is gitignored. Only give Biome our private staging directory.
-    await runBiome(['--vcs-enabled=false', dir])
+    // Tracked audit tables still need Biome's compact array formatting.
+    await runBiome(['--vcs-enabled=false', '--json-linter-enabled=false', dir])
     for (const { filename, path } of staged) {
-      writeFileIfChanged(filename, header + readFileSync(path, 'utf8'))
+      const content = header + readFileSync(path, 'utf8')
+      if (tree) tree.write(filename, content)
+      else writeFileIfChanged(filename, content)
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })

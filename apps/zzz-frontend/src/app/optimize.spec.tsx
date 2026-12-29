@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
-import { getContrastRatio } from '@mui/material'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { getContrastRatio } from '@zenless-companion/common/ui'
 import { objKeyMap } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
 import {
@@ -25,8 +25,7 @@ import {
 } from './optimizeTestUtils'
 import { watchElements } from './watchElements'
 
-// The page creates its elements with the runtime of Emotion.
-vi.mock('@emotion/react/jsx-dev-runtime', async (original) =>
+vi.mock('react/jsx-dev-runtime', async (original) =>
   (await import('./watchElements.js')).watchedRuntime(original)
 )
 
@@ -411,6 +410,7 @@ it('keeps the search settings idle while an Agent is picked, the target changes 
   act(() => targetTurboVolt(database))
   expect(rendered).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('tab', { name: 'Setup' }))
+  await screen.findByRole('tab', { name: 'Setup', selected: true })
   rendered.mockClear()
   act(() => {
     database.optConfigs.set(configId, { optWengine: true })

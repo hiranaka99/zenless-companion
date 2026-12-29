@@ -171,12 +171,8 @@ export class Solver<ID extends string | number> {
 
     const workerCount = Math.min(numWorkers, parallelism)
     this.starting = workerCount
-    const { candidates, graphs, slotLists, makeQueue } = prepareDispatch(
-      original,
-      progress.remaining,
-      workerCount,
-      deferredLists
-    )
+    const { candidates, graphs, slotLists, rangeTable, makeQueue } =
+      prepareDispatch(original, progress.remaining, workerCount, deferredLists)
     this.graphs = graphs
     this.works = makeQueue(works)
     this.deferred = deferred.map(({ count, upperBound, expand }) => ({
@@ -217,6 +213,7 @@ export class Solver<ID extends string | number> {
           minimum,
           candidates,
           slotLists,
+          rangeTable,
           topN,
           preserveArithmetic,
           setBudget: cfg.setBudget,

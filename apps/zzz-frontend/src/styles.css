@@ -1,6 +1,12 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @import 'tw-animate-css';
-@source '../../../libs';
+@source '../index.html';
+@source './**/*.{ts,tsx}';
+@source '../../../libs/common/{react-util,svgicons,ui}/src/**/*.{ts,tsx}';
+@source '../../../libs/game-opt/{formula-ui,sheet-ui}/src/**/*.{ts,tsx}';
+@source '../../../libs/zzz/{db-ui,disc-scanner,formula-ui,i18n,kit,page-*,svgicons,theme,ui}/src/**/*.{ts,tsx}';
+@source not './**/*.{test,spec}.{ts,tsx}';
+@source not '../../../libs/*/*/src/**/*.{test,spec}.{ts,tsx}';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -12,6 +18,7 @@
   --foreground: #eadfd8;
   --heading: #f5ece5;
   --card: #20171b;
+  --card-dark: #1a1316;
   --card-foreground: #eadfd8;
   --popover: #2a2025;
   --popover-foreground: #eadfd8;
@@ -59,6 +66,7 @@
   --color-foreground: var(--foreground);
   --color-heading: var(--heading);
   --color-card: var(--card);
+  --color-card-dark: var(--card-dark);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);

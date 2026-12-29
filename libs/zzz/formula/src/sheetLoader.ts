@@ -1,6 +1,7 @@
 import type {
   BangbooKey,
   CharacterKey,
+  DiscSetKey,
   WengineKey,
 } from '@zenless-companion/zzz/consts'
 
@@ -8,7 +9,8 @@ type Pending = Promise<unknown> | undefined
 type TeamLoader = (
   characters: readonly CharacterKey[],
   engines: readonly WengineKey[],
-  bangboos?: readonly BangbooKey[]
+  bangboos?: readonly BangbooKey[],
+  discs?: readonly DiscSetKey[]
 ) => Pending
 
 /** Leave warm reads synchronous so they never suspend a render. */
@@ -16,17 +18,19 @@ export function teamSheetLoader(
   character: (key: CharacterKey) => Pending,
   engine: (key: WengineKey) => Pending,
   bangboo: (key: BangbooKey) => Pending,
-  prerequisite?: TeamLoader
+  prerequisite?: TeamLoader,
+  disc?: (key: DiscSetKey) => Pending
 ): TeamLoader {
-  return (characters, engines, bangboos = []) => {
+  return (characters, engines, bangboos = [], discs = []) => {
     const pending = new Set<Promise<unknown>>()
     function add(request: Pending) {
       if (request) pending.add(request)
     }
-    add(prerequisite?.(characters, engines, bangboos))
+    add(prerequisite?.(characters, engines, bangboos, discs))
     for (const key of characters) add(character(key))
     for (const key of engines) add(engine(key))
     for (const key of bangboos) add(bangboo(key))
+    if (disc) for (const key of discs) add(disc(key))
     return pending.size > 1
       ? Promise.all(pending)
       : pending.values().next().value

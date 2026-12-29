@@ -161,7 +161,7 @@
     "chance": "{{chance}} chance to beat equipped gear",
     "unknown": "New substat odds are unknown. All outcomes range from {{worst}} to {{best}} before filters.",
     "lock": "Lock",
-    "confirmed": "Already locked",
+    "confirmed": "Last reported as locked",
     "immediate": "This Swap improves the equipped build.",
     "threshold": "The chance of an improvement meets your cutoff.",
     "rule": "This disc matches your keep rule.",
@@ -208,10 +208,12 @@
   "review": {
     "title": "Review",
     "connection": {
-      "live": "Live Import connected",
+      "live": "Live Import connected. Drops may arrive after the reward screen. Use the Farming guide while you wait.",
       "off": "Live Import is off.",
       "connecting": "Connecting to ZZZ-Fetcher…",
+      "waitingForLogin": "Log in to ZZZ to capture your inventory. Game marks show the last known state.",
       "waiting": "Waiting for inventory. Game marks show the last known state.",
+      "outOfDate": "Inventory out of date. Log in to ZZZ again. Game marks show the last known state.",
       "reviewRequired": "Link this inventory in Settings to follow new drops.",
       "paused": "Live Import paused. Check Settings. Game marks show the last known state.",
       "disconnected": "Disconnected from ZZZ-Fetcher. Game marks show the last known state."

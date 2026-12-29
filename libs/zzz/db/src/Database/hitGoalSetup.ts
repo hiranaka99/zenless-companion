@@ -8,17 +8,24 @@ import {
 } from './DataManagers/TeamDataManager'
 import { defaultOptConfig } from './defaultOptConfig'
 
-/** Snapshot the own setup without creating a squad, filters, or result links. */
-export function hitGoalSetup(
+/** Keep the Agent's Search rules even when a teammate supplies the fight. */
+export function goalSetup(
   database: ZzzDatabase,
   agent: CharacterKey,
-  ref?: FormulaRef
+  owner: CharacterKey = agent
 ): Omit<OptimizationGoal, 'minimum'> {
-  const team = database.teams.get(agent) ?? defaultTeam(agent)
-  const { teammates, bangboo, enemyPreset, enemyDef, enemyStunMultiplier } =
-    team
+  const own = database.teams.get(agent) ?? defaultTeam(agent)
+  const {
+    teammates,
+    bangboo,
+    enemyPreset,
+    enemyDef,
+    enemyStunMultiplier,
+    frames,
+  } = database.teams.get(owner) ?? defaultTeam(owner)
   const { generatedBuildListId, ...filters } =
-    database.optConfigs.get(teammates[0].optConfigId) ?? defaultOptConfig(agent)
+    database.optConfigs.get(own.teammates[0].optConfigId) ??
+    defaultOptConfig(agent)
   return {
     agent,
     filters,
@@ -28,7 +35,23 @@ export function hitGoalSetup(
       enemyPreset,
       enemyDef,
       enemyStunMultiplier,
-      frames: [{ ...getTeamTarget(team).settings, multiplier: 1, ref }],
+      frames,
+    },
+  }
+}
+
+/** Start a fresh target without changing the saved fight in Optimize. */
+export function hitGoalSetup(
+  database: ZzzDatabase,
+  agent: CharacterKey,
+  ref?: FormulaRef
+): Omit<OptimizationGoal, 'minimum'> {
+  const setup = goalSetup(database, agent)
+  return {
+    ...setup,
+    team: {
+      ...setup.team,
+      frames: [{ ...getTeamTarget(setup.team).settings, multiplier: 1, ref }],
     },
   }
 }

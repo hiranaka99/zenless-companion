@@ -1,5 +1,6 @@
+import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { upgradeItems } from '@zenless-companion/zzz/stats/upgrades'
-import { useCallback, useMemo } from 'react'
+import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { allExpKeys, type ExpKey } from './costs'
 
@@ -8,10 +9,7 @@ export const isExp = (id: string): id is ExpKey =>
 
 export function useNumberFormat() {
   const { i18n } = useTranslation('page_plan')
-  return useMemo(() => {
-    const format = new Intl.NumberFormat(i18n.language)
-    return (value: number) => format.format(value)
-  }, [i18n.language])
+  return getNumberFormat(i18n.language).format
 }
 
 export function useMaterialName() {

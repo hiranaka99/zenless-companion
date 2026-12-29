@@ -208,7 +208,9 @@ setupSheets(
 beforeAll(async () => {
   await loadTeamSheets(
     [],
-    wengineCases.map(([key]) => key)
+    wengineCases.map(([key]) => key),
+    [],
+    [...discCases.map(([key]) => key), 'WhiteWaterBallad']
   )
 })
 

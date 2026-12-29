@@ -121,6 +121,31 @@ it('plans one squad per room, and nothing for the next period', () => {
   expect(namedSquads.inRoom(shiyu)).toBeUndefined()
 })
 
+it('uses the first squad in player order for each fight of a period', () => {
+  const {
+    db: { namedSquads },
+    a,
+    b,
+    c,
+  } = setup()
+  namedSquads.set(a, { rooms: [room('1'), room('2')] })
+  namedSquads.set(b, { rooms: [room('1')] })
+  namedSquads.set(c, { rooms: [shiyu, room('2', '690531')] })
+  const current = () => namedSquads.inPeriod('deadlyAssault', '690521')
+  expect(current().get('1')?.id).toBe(a)
+  expect(current().get('2')?.id).toBe(a)
+  expect(namedSquads.inPeriod('shiyuDefense', shiyu.period).get('1')?.id).toBe(
+    c
+  )
+  expect(namedSquads.inPeriod('deadlyAssault', '690531').get('2')?.id).toBe(c)
+  namedSquads.move(b, 0)
+  expect(current().get('1')?.id).toBe(b)
+  namedSquads.remove(b)
+  expect(current().get('1')?.id).toBe(a)
+  namedSquads.assign(room('1'), undefined)
+  expect(current().has('1')).toBe(false)
+})
+
 it('keeps a deleted Agent in the plan', () => {
   const { db, a } = setup()
   db.chars.getOrCreate('Anby')

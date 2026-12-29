@@ -1,5 +1,11 @@
-import { filterFunction } from '@zenless-companion/common/util'
-import { allDiscRarityKeys } from '@zenless-companion/zzz/consts'
+import { objKeyMap } from '@zenless-companion/common/util'
+import {
+  allCharacterKeys,
+  allDiscMainStatKeys,
+  allDiscRarityKeys,
+  allDiscSetKeys,
+  allDiscSlotKeys,
+} from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
@@ -11,7 +17,7 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { DiscFilterOption } from '@zenless-companion/zzz/util'
 import {
-  discFilterConfigs,
+  discFilter,
   initialDiscFilterOption,
 } from '@zenless-companion/zzz/util'
 import {
@@ -76,25 +82,35 @@ function FilterTotals({
   return children(totals)
 }
 
+const statWords = objKeyMap(allDiscMainStatKeys, (key) =>
+  discStatName(key).toLowerCase()
+)
+
 /** Whether every word of the query starts a word that describes the disc. */
 function useDiscSearch(search: string, { names, slots }: DiscInventoryLabels) {
   const { t } = useTranslation('charNames_gen')
+  const labels = useMemo(
+    () => ({
+      sets: objKeyMap(allDiscSetKeys, (key) => names[key].toLowerCase()),
+      slots: objKeyMap(allDiscSlotKeys, (key) => slots[key].toLowerCase()),
+      owners: objKeyMap(allCharacterKeys, (key) => t(key).toLowerCase()),
+    }),
+    [names, slots, t]
+  )
   const query = useDeferredValue(search)
   return useMemo(() => {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    const words = query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word) => ` ${word}`)
     if (!words.length) return
     return ({ setKey, slotKey, mainStatKey, location }: ICachedDisc) => {
-      const text = ` ${[
-        names[setKey],
-        slots[slotKey],
-        discStatName(mainStatKey),
-        location && t(location),
-      ]
-        .join(' ')
-        .toLowerCase()}`
-      return words.every((word) => text.includes(` ${word}`))
+      const owner = location && labels.owners[location]
+      const text = ` ${labels.sets[setKey]} ${labels.slots[slotKey]} ${statWords[mainStatKey]} ${owner}`
+      return words.every((word) => text.includes(word))
     }
-  }, [query, names, slots, t])
+  }, [query, labels])
 }
 
 export type DiscInventoryProps = {
@@ -145,15 +161,18 @@ export const DiscInventory = memo(function DiscInventory({
     () => [...allDiscs].sort(compareDiscs),
     [allDiscs, compareDiscs]
   )
-  const discs = useMemo(() => {
-    const matchesFilters = filterFunction(
-      deferredFilterOption,
-      discFilterConfigs
-    )
-    return sortedDiscs.filter(
-      (disc) => matchesFilters(disc) && (!matchesSearch || matchesSearch(disc))
-    )
-  }, [sortedDiscs, deferredFilterOption, matchesSearch])
+  const matchesFilters = useMemo(
+    () => discFilter(deferredFilterOption),
+    [deferredFilterOption]
+  )
+  const filtered = useMemo(
+    () => sortedDiscs.filter(matchesFilters),
+    [sortedDiscs, matchesFilters]
+  )
+  const discs = useMemo(
+    () => (matchesSearch ? filtered.filter(matchesSearch) : filtered),
+    [filtered, matchesSearch]
+  )
 
   // A new order starts at the first disc. Added and changed discs move to
   // their place without scrolling the page.

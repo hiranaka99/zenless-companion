@@ -27,19 +27,24 @@ function connect(origin = 'http://localhost:4200') {
   let state: LiveImportState
   const index = Fetcher.sockets.length
   const received: ReceivedAccountData[] = []
+  let catchUp: () => ReceivedAccountData | undefined
   const stop = connectLiveImport(
     origin,
     (next) => {
       state = next
     },
     undefined,
-    (data) => received.push(data)
+    (data, current) => {
+      received.push(data)
+      catchUp = current
+    }
   )
   return {
     state: () => state,
     stop,
     socket: () => Fetcher.sockets[index],
     received,
+    latestAccount: () => catchUp(),
   }
 }
 
@@ -195,6 +200,51 @@ it('requires a ready status and the announced account, run and sequence for a la
   const other = connect('http://localhost:4300')
   other.socket().emit(hello, lease, ready, { ...snapshot, runId: 'other' })
   expect(other.state()).toEqual({ status: 'invalidMessage' })
+})
+
+it('backs off quietly, pauses hidden retries and reconnects promptly on return or focus', () => {
+  vi.useFakeTimers()
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+  const statuses: string[] = []
+  const stop = connectLiveImport('http://localhost:4200', ({ status }) =>
+    statuses.push(status)
+  )
+  const fail = () => Fetcher.sockets.at(-1)!.onclose?.({ code: 1006 })
+  try {
+    for (const delay of [3000, 6000, 12000, 24000, 48000, 60000, 60000]) {
+      const count = Fetcher.sockets.length
+      fail()
+      vi.advanceTimersByTime(delay - 1)
+      expect(Fetcher.sockets).toHaveLength(count)
+      vi.advanceTimersByTime(1)
+      expect(Fetcher.sockets).toHaveLength(count + 1)
+    }
+    expect(statuses).toEqual(['connecting', 'disconnected'])
+    fail()
+    hidden.mockReturnValue(true)
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('focus'))
+    vi.advanceTimersByTime(120000)
+    expect(Fetcher.sockets).toHaveLength(8)
+    hidden.mockReturnValue(false)
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(Fetcher.sockets).toHaveLength(9)
+    fail()
+    vi.advanceTimersByTime(3000)
+    expect(Fetcher.sockets).toHaveLength(10)
+    fail()
+    window.dispatchEvent(new Event('focus'))
+    expect(Fetcher.sockets).toHaveLength(11)
+    Fetcher.sockets.at(-1)!.emit(...login)
+    expect(statuses.at(-1)).toBe('reviewRequired')
+    fail()
+  } finally {
+    stop()
+    hidden.mockRestore()
+  }
+  window.dispatchEvent(new Event('focus'))
+  vi.runAllTimers()
+  expect(Fetcher.sockets).toHaveLength(11)
 })
 
 it('retries through startup and reconnects without reviving an obsolete login or old socket', () => {
@@ -359,19 +409,21 @@ describe('account data', () => {
     stop()
   })
 
-  it('keeps the parts that an update leaves out, before the gear is complete', () => {
-    const { socket, state, received } = connect()
+  it('delivers just the update and keeps omitted parts available for a late link', () => {
+    const { socket, state, received, latestAccount } = connect()
     socket().emit(hello, lease, status, full, update)
     expect(state()).toEqual({ status: 'waitingForInventory' })
     expect(received).toHaveLength(2)
-    expect(received[1]).toEqual({
+    expect(received[1].data).toEqual(update.data)
+    expect(latestAccount()).toEqual({
       accountId: 'America:10000001',
       data: {
         ...full.data,
         ...update.data,
       },
     })
-    expect(received[1].data).toHaveProperty('pullHistory')
+    socket().emit({ ...status, captureSession: 2 })
+    expect(latestAccount()).toBeUndefined()
   })
 
   it('starts over with a new login and ignores the old one', () => {

@@ -459,6 +459,25 @@ it('allows restoring gear reminders even when every Agent was skipped', () => {
   ).toBeTruthy()
 })
 
+it('refreshes the age of account data on returning to the tab', () => {
+  stubPage()
+  const database = threeAgents()
+  database.accountData.receive({
+    version: 1,
+    updatedAt: now / 1000,
+    items: [{ id: 501, count: 230, recoveredAt: now / 1000 }],
+  })
+  render(home(database))
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  onTestFinished(() => hidden.mockRestore())
+  vi.setSystemTime(now + 2 * 60 * 60 * 1000)
+  fireEvent(document, new Event('visibilitychange'))
+  expect(screen.queryByText(/from data that is/)).toBeNull()
+  hidden.mockReturnValue(false)
+  fireEvent(document, new Event('visibilitychange'))
+  screen.getByText(/from data that is 2 hours old/)
+})
+
 it('cycles through the Agents from the one used last', async () => {
   stubPage()
   render(home(threeAgents()))

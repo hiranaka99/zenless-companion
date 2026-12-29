@@ -12,7 +12,7 @@ import {
   useDatabaseContext,
   useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
-import { bangbooReach } from '@zenless-companion/zzz/formula'
+import { bangbooReach } from '@zenless-companion/zzz/formula/bangboo-reach'
 import { BangbooSheetDisplay } from '@zenless-companion/zzz/formula-ui'
 import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
 import { useCharacterNames } from '@zenless-companion/zzz/ui/character'

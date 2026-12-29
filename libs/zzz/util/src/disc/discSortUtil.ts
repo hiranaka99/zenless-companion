@@ -1,4 +1,3 @@
-import type { FilterConfigs } from '@zenless-companion/common/util'
 import type {
   DiscMainStatKey,
   DiscRarityKey,
@@ -45,41 +44,48 @@ export function initialDiscFilterOption(): DiscFilterOption {
   }
 }
 
-export const discFilterConfigs: FilterConfigs<
-  keyof DiscFilterOption,
-  IDisc & { id: string }
-> = {
-  locked: (disc, filter) => {
-    if (!filter.includes('locked') && disc.lock) return false
-    if (!filter.includes('unlocked') && !disc.lock) return false
+const defaults = initialDiscFilterOption()
+
+// The inventory parser drops empty substats. Malformed saved discs can still
+// have more rows than any of the selectable counts.
+const supportedLines = (disc: IDisc) =>
+  disc.substats.length <= defaults.lines.length
+
+/** Compile only the active criteria once per change. */
+export function discFilter(options: DiscFilterOption) {
+  const tests: ((disc: IDisc) => boolean)[] = []
+  const slots = new Set(options.slotKeys)
+  if (slots.size !== allDiscSlotKeys.length)
+    tests.push((disc) => slots.has(disc.slotKey))
+  const sets = new Set(options.discSetKeys)
+  if (sets.size) tests.push((disc) => sets.has(disc.setKey))
+  const mainStats = new Set(options.mainStatKeys)
+  if (mainStats.size) tests.push((disc) => mainStats.has(disc.mainStatKey))
+  const ranks = new Set(options.rarity)
+  if (ranks.size !== allDiscRarityKeys.length)
+    tests.push((disc) => ranks.has(disc.rarity))
+  const { levelLow, levelHigh, showEquipped, showInventory } = options
+  if (levelLow !== defaults.levelLow || levelHigh !== defaults.levelHigh)
+    tests.push(({ level }) => levelLow <= level && level <= levelHigh)
+  const locked = new Set(options.locked)
+  if (locked.size !== defaults.locked.length)
+    tests.push((disc) => locked.has(disc.lock ? 'locked' : 'unlocked'))
+  if (!showEquipped || !showInventory) {
+    const owners = new Set(options.locations)
+    tests.push(({ location }) =>
+      location ? showEquipped || owners.has(location) : showInventory
+    )
+  }
+  for (const key of new Set(options.substats))
+    tests.push(({ substats }) => substats.some((stat) => stat.key === key))
+  const lines = new Set<number>(options.lines)
+  if (lines.size !== defaults.lines.length)
+    tests.push(({ substats }) => !substats.length || lines.has(substats.length))
+  else if (!tests.length) return supportedLines
+  else tests.push(supportedLines)
+
+  return (disc: IDisc) => {
+    for (const test of tests) if (!test(disc)) return false
     return true
-  },
-  locations: (disc, filter, filters) =>
-    disc.location && !filters['showEquipped']
-      ? filter.includes(disc.location)
-      : true,
-  showEquipped: () => true, // Per character filtering is applied in `locations`
-  showInventory: (disc, filter) => (!disc.location ? filter : true),
-  discSetKeys: (disc, filter) =>
-    filter.length ? filter.includes(disc.setKey) : true,
-  slotKeys: (disc, filter) => filter.includes(disc.slotKey),
-  mainStatKeys: (disc, filter) =>
-    filter.length ? filter.includes(disc.mainStatKey) : true,
-  levelLow: (disc, filter) => filter <= disc.level,
-  levelHigh: (disc, filter) => filter >= disc.level,
-  rarity: (disc, filter) => filter.includes(disc.rarity),
-  substats: (disc, filter) => {
-    for (const filterKey of filter)
-      if (
-        filterKey &&
-        !disc.substats.some((substat) => substat.key === filterKey)
-      )
-        return false
-    return true
-  },
-  lines: (disc, filter) => {
-    let count = 0
-    for (const stat of disc.substats) if (stat.upgrades) count++
-    return count === 0 || filter.includes(count)
-  },
+  }
 }

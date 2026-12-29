@@ -95,7 +95,9 @@ export class AccountDataEntry extends DataEntry<'accountData', AccountData> {
     const { data, otherAccount } = mergeAccountData(stored, received)
     const { pullHistory = { channels: [], pulls: [] }, ...parts } = data
     // The pulls go first, as only they may be impossible to read again.
-    const newHistory = this.database.pullHistory.replace(pullHistory)
+    const newHistory =
+      (otherAccount || !!received.pullHistory) &&
+      this.database.pullHistory.replace(pullHistory)
     const changed = this.replace(parts) || newHistory
     const pullsBefore = stored.pullHistory?.pulls.length ?? 0
     return {

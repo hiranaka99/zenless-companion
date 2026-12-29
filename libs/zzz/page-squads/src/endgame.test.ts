@@ -186,10 +186,16 @@ describe('Agents in two squads', () => {
     mode: 'deadlyAssault' | 'shiyuDefense',
     stages: EndgameStage[],
     other: typeof mine
-  ) =>
-    overlapsOf(mode, stages, roomsOf(stages)[0], mine, ({ id }) =>
-      id === '2' ? other : id === '1' ? mine : undefined
-    ).map(({ place, ...rest }) => ({ ...rest, room: place.fight.id }))
+  ) => {
+    const places = roomsOf(stages)
+    const assignments = new Map([
+      ['1', mine],
+      ['2', other],
+    ])
+    return overlapsOf(mode, places, places[0], mine, assignments).map(
+      ({ place, ...rest }) => ({ ...rest, room: place.fight.id })
+    )
+  }
   const same = { ...mine, agents: ['Nicole', 'Billy'] } satisfies typeof mine
 
   it('are forbidden in Trial, and so is the same Bangboo', () => {

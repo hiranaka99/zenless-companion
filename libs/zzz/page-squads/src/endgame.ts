@@ -38,6 +38,13 @@ export type RoomPlace = {
   index: number
 }
 
+export type FightPlan = {
+  mode: EndgameMode
+  period: string
+  places: readonly RoomPlace[]
+  assignments: ReadonlyMap<string, ICachedNamedSquad>
+}
+
 export const roomsOf = (stages: readonly EndgameStage[]): RoomPlace[] =>
   stages.flatMap((stage) =>
     stage.fights.map((fight, i) => ({ stage, fight, index: i + 1 }))
@@ -59,16 +66,16 @@ type Lineup = Pick<ICachedNamedSquad, 'agents' | 'bangboo'>
  */
 export function overlapsOf(
   mode: EndgameMode,
-  stages: readonly EndgameStage[],
+  places: readonly RoomPlace[],
   place: RoomPlace,
   squad: Lineup,
-  squadIn: (fight: EndgameFight) => Lineup | undefined
+  squads: ReadonlyMap<string, Lineup>
 ): Overlap[] {
-  return roomsOf(stages).flatMap((other): Overlap[] => {
+  return places.flatMap((other): Overlap[] => {
     if (other.fight.id === place.fight.id) return []
     const sameStage = other.stage.id === place.stage.id
     if (!sameStage && mode === 'shiyuDefense') return []
-    const rival = squadIn(other.fight)
+    const rival = squads.get(other.fight.id)
     if (!rival) return []
     const rule = sameStage ? ruleOf(place.stage) : undefined
     const agents = squad.agents.filter((key) => rival.agents.includes(key))

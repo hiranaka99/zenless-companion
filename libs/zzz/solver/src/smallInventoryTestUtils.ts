@@ -78,5 +78,12 @@ export function smallInventory(attribute: {
       ),
     [[]]
   )
-  return { discsBySlot, allBuilds }
+  const sets = [
+    ...new Set(
+      Object.values(discsBySlot)
+        .flat()
+        .map(({ setKey }) => setKey)
+    ),
+  ]
+  return { discsBySlot, allBuilds, sets }
 }

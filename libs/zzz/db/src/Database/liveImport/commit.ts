@@ -1,4 +1,3 @@
-import { compressToB64Gzip } from '@zenless-companion/common/util'
 import type { ZzzDatabase } from '../Database'
 import type { DataManager } from '../DataManager'
 import { restoreEntry, rollback, writeEntry } from '../storageWrites'
@@ -14,6 +13,11 @@ import {
   withSlotAccount,
 } from './link'
 
+export type PreSyncBackup = {
+  compressed: string
+  previous: string | undefined
+}
+
 // As in buildEquip, publish only after saving all changed rows. A character
 // can have a cache-only equipment change even when its stored skills match.
 export function commitInventory({
@@ -23,7 +27,7 @@ export function commitInventory({
   removals,
   link,
   replay,
-  backUpFirst,
+  backup,
   publish,
   incremental,
 }: {
@@ -33,7 +37,7 @@ export function commitInventory({
   removals: readonly string[][]
   link: Link
   replay: boolean
-  backUpFirst: boolean
+  backup?: PreSyncBackup
   publish: () => void
   incremental?: IdPatch
 }) {
@@ -76,10 +80,24 @@ export function commitInventory({
   expected.set(db.dbMeta.toStorageKey(), JSON.stringify(db.dbMeta.get()))
   const old = typeof previous === 'object' ? previous : undefined
   expected.set(linkKey, JSON.stringify(old ? header(old) : previous))
-  // Only additions and removals need mapping writes. Fold the journal back
-  // into the base map at the next complete sync.
-  const append = !!incremental && !!Object.keys(incremental).length
-  if (!incremental) {
+  // Bound mapping writes even when a session never needs a full resync.
+  // Change only the staged link so a failed commit can retry the same patch.
+  const changedIds = !!incremental && !!Object.keys(incremental).length
+  const compact = changedIds && link.patches.length >= 32
+  if (compact) {
+    const ids = { ...link.ids }
+    for (const patch of [...link.patches, incremental]) {
+      for (const remote in patch) {
+        const local = patch[remote]
+        if (local === null) delete ids[remote]
+        else ids[remote] = local
+      }
+    }
+    link.ids = ids
+    link.patches = []
+  }
+  const append = changedIds && !compact
+  if (!incremental || compact) {
     expected.set(idsKey, JSON.stringify(old?.legacy ? undefined : old?.ids))
     writes.set(idsKey, link.ids)
     old?.patches.forEach((patch, i) => {
@@ -101,7 +119,7 @@ export function commitInventory({
   const undo: (() => void)[] = []
   const { storage } = db
   try {
-    const backup = backUpFirst ? compressToB64Gzip(db.exportZOOD()) : undefined
+    if (backup) expected.set(preSyncKey(db.dbIndex), backup.previous)
     if (!db.isActive()) return 'stale'
     for (const [key, raw] of expected)
       if (storage.getString(key) !== raw) return 'stale'
@@ -118,7 +136,7 @@ export function commitInventory({
     }
     if (backup !== undefined) {
       const key = preSyncKey(db.dbIndex)
-      writeJson(key, backup, storage.getString(key))
+      writeJson(key, backup.compressed, backup.previous)
     }
     withSlotAccount(storage, db.dbIndex, link.accountId, () => {
       for (const [key, raw] of records)

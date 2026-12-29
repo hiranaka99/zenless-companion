@@ -10,12 +10,7 @@ import {
   traverse,
 } from '@zenless-companion/pando/engine'
 import { compileBound, signKey, tableSign } from './branchBounds.js'
-import {
-  buildCount,
-  type Candidate,
-  type Different,
-  eligibleCount,
-} from './common.js'
+import { buildCount, type Candidate, type Different } from './common.js'
 import { interpret } from './interpret.js'
 import { priorities } from './priority.js'
 
@@ -42,7 +37,15 @@ export function evaluate(
 ) {
   const count = buildCount(candidates)
   if (count <= tinyGroupLimit)
-    return interpret(nodes, minimum, candidates, topN, threshold, different)
+    return interpret(
+      nodes,
+      minimum,
+      candidates,
+      topN,
+      threshold,
+      different,
+      ranges
+    )
 
   const prepared = prepare(
     nodes,
@@ -64,6 +67,153 @@ export function evaluate(
   }
   cache.set(key, run)
   return run(input, threshold)
+}
+
+// Encode only categories present on the first side. Set IDs need not fit
+// in 32 bits. Count legal pairs in the same pass, in traversal order.
+function packCategories(
+  [a, b]: Different,
+  candidates: Candidate[][],
+  choices: number[][],
+  count: number
+) {
+  const ids = new Map<number, number>()
+  const counts: number[] = []
+  const left = new Int32Array(choices[a].length)
+  const right = new Int32Array(choices[b].length)
+  for (let i = 0; i < left.length; i++) {
+    const key = candidates[a][choices[a][i]]['$set']
+    let id = ids.get(key)
+    if (id === undefined) {
+      id = counts.push(0) - 1
+      ids.set(key, id)
+    }
+    left[i] = id
+    counts[id]++
+  }
+  let pairs = 0
+  for (let i = 0; i < right.length; i++) {
+    const key = candidates[b][choices[b][i]]['$set']
+    const id = ids.get(key)
+    right[i] = id ?? -1
+    pairs += left.length - (id === undefined ? 0 : counts[id])
+  }
+  return {
+    categories: [left, right],
+    legal: (count / left.length / right.length) * pairs,
+  }
+}
+
+// The graph and budget are immutable within a search. Keep their bindings
+// weakly, separate from the bounded cache of code shared across searches.
+type Graph = ReturnType<typeof describeGraph>
+const bounded = new WeakMap<NumTagFree[], Graph>()
+const unbounded = new WeakMap<NumTagFree[], Graph>()
+
+function describeGraph(
+  nodes: NumTagFree[],
+  limitCount: number,
+  hasBounds: boolean,
+  setBudget?: SetBudget
+) {
+  const filters = nodes.slice(1, limitCount)
+  const roots = [...filters, nodes[0]]
+  const hasIntervalBounds =
+    hasBounds && roots.some((n) => n.op !== 'read' && n.op !== 'const')
+  const ids = new Map<AnyTagFree, number>()
+  const id = (node: AnyTagFree) => ids.get(node)!
+  const constants: number[] = []
+  const tables: (object | string)[] = []
+  const bindings = new Map<AnyTagFree, number>()
+  const arms = new Map<AnyTagFree, number>()
+  const indexed = new Map<AnyTagFree, number>()
+  const keys = new Map<string, number>()
+  const indexKeys = new Set<string>()
+  // A postorder encoding keeps shared edges (including distinct equal
+  // constants) and the exact output order. Include all value-dependent
+  // decisions made by compileBound, but never embed the actual inputs.
+  const shape: unknown[] = []
+  traverse(roots, (node, visit) => {
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+    ids.set(node, ids.size)
+    let detail: unknown
+    switch (node.op) {
+      case 'read': {
+        const key = node.tag['q']!
+        if (!keys.has(key)) keys.set(key, keys.size)
+        detail = keys.get(key)
+        break
+      }
+      case 'const':
+        if (typeof node.ex === 'number') {
+          bindings.set(node, constants.push(node.ex) - 1)
+          if (hasBounds)
+            detail = Number.isNaN(node.ex) ? 'nan' : signKey(node.ex, node.ex)
+        } else {
+          bindings.set(node, tables.push(node.ex) - 1)
+          detail = 'string'
+        }
+        break
+      case 'subscript':
+        bindings.set(node, tables.push(node.ex) - 1)
+        if (hasBounds) {
+          // Constants and operators are fixed. The integer status of
+          // contributing reads can still change with the candidate group.
+          const possible = integerIndex(node.br[0], (n) => {
+            indexKeys.add(n.tag['q']!)
+            return true
+          })
+          detail = [tableSign(node.ex), possible]
+        }
+        break
+      case 'lookup': {
+        bindings.set(node, tables.push(node.ex) - 1)
+        if (hasBounds) detail = coversLookup(node)
+        if (!node.x.every((arg) => arg.op === 'const')) break
+        const values = node.x.map((arg) => arg.ex)
+        arms.set(node, tables.push(values) - 1)
+        const selector = node.br[0]
+        if (hasBounds && selector.op === 'subscript') {
+          const mapped = selector.ex.map(
+            (key) => values[node.ex[key] ?? 0] ?? Number.NaN
+          )
+          indexed.set(node, tables.push(mapped) - 1)
+          detail = tableSign(mapped)
+        }
+        break
+      }
+      case 'thres': {
+        const [yes, no] = node.x
+        if (hasBounds && yes.op === 'const' && no.op === 'const')
+          detail = [yes.ex >= no.ex, yes.ex < no.ex]
+        if (hasBounds && setBudget) {
+          const gate = setIndicator(node, 'q', setBudget)
+          if (gate) detail = [detail, gate.pieces, keys.get(gate.key)]
+        }
+        break
+      }
+      case 'custom':
+        detail = node.ex
+    }
+    shape.push([node.op, node.x.map(id), node.br.map(id), detail])
+  })
+  shape.push(roots.map(id))
+  return {
+    limitCount,
+    setBudget,
+    hasIntervalBounds,
+    roots,
+    filters,
+    bindings,
+    arms,
+    indexed,
+    keys,
+    indexKeys,
+    tables,
+    constants: new Float64Array(constants),
+    shape: JSON.stringify(shape),
+  }
 }
 
 function prepare(
@@ -112,7 +262,6 @@ function prepare(
     {
       depth: number
       slots: number[]
-      shape: string
       lower: number
       upper: number
       integer: boolean
@@ -120,10 +269,7 @@ function prepare(
     }
   >()
   function pack(key: string) {
-    const cached = reads.get(key)
-    if (cached) return cached
-    // The column layout and sharing matter to the loops, the stat name doesn't.
-    let shape = `${reads.size}:`
+    let shape = ''
     let lower = 0
     let upper = 0
     let integer = true
@@ -163,99 +309,45 @@ function prepare(
     // Every partial sum must fit, including before any cancellation.
     const exact = integer && magnitude <= Number.MAX_SAFE_INTEGER
     if (exact && slots.length > 1) shape += 'i'
-    const read = { depth, slots, shape, lower, upper, integer, exact }
-    reads.set(key, read)
-    return read
+    if (integer && indexKeys.has(key)) shape += 'n'
+    reads.set(key, { depth, slots, lower, upper, integer, exact })
+    return shape
   }
 
   const checkBounds = order.map(
     (slot, i) => candidates[slot].length > 1 && suffix[i] > 2
   )
   const hasBounds = checkBounds.some(Boolean)
-  const filters = nodes.slice(1, minimum.length)
-  const roots = [...filters, nodes[0]]
-  const hasIntervalBounds =
-    hasBounds && roots.some((n) => n.op !== 'read' && n.op !== 'const')
-  const ids = new Map<AnyTagFree, number>()
-  const id = (node: AnyTagFree) => ids.get(node)!
-  const constants: number[] = []
-  const tables: (object | string)[] = []
-  const bindings = new Map<AnyTagFree, number>()
-  const arms = new Map<AnyTagFree, number>()
-  const indexed = new Map<AnyTagFree, number>()
-  const integral = new Set<AnyTagFree>()
-  // A postorder encoding keeps shared edges (including distinct equal
-  // constants) and the exact output order. Include all value-dependent
-  // decisions made by compileBound, but never embed the actual inputs.
-  const shape: unknown[] = [checkBounds, order, different]
-  traverse(roots, (node, visit) => {
-    node.x.forEach(visit)
-    node.br.forEach(visit)
-    ids.set(node, ids.size)
-    let detail: unknown
-    switch (node.op) {
-      case 'read':
-        detail = pack(node.tag['q']!).shape
-        break
-      case 'const':
-        if (typeof node.ex === 'number') {
-          bindings.set(node, constants.push(node.ex) - 1)
-          if (hasBounds)
-            detail = Number.isNaN(node.ex) ? 'nan' : signKey(node.ex, node.ex)
-        } else {
-          bindings.set(node, tables.push(node.ex) - 1)
-          detail = 'string'
-        }
-        break
-      case 'subscript':
-        bindings.set(node, tables.push(node.ex) - 1)
-        if (hasBounds) {
-          if (integerIndex(node.br[0], (n) => pack(n.tag['q']!).integer))
-            integral.add(node)
-          detail = [tableSign(node.ex), integral.has(node)]
-        }
-        break
-      case 'lookup': {
-        bindings.set(node, tables.push(node.ex) - 1)
-        if (hasBounds) detail = coversLookup(node)
-        if (!node.x.every((arg) => arg.op === 'const')) break
-        const values = node.x.map((arg) => arg.ex)
-        arms.set(node, tables.push(values) - 1)
-        const selector = node.br[0]
-        if (hasBounds && selector.op === 'subscript') {
-          const mapped = selector.ex.map(
-            (key) => values[node.ex[key] ?? 0] ?? Number.NaN
-          )
-          indexed.set(node, tables.push(mapped) - 1)
-          detail = tableSign(mapped)
-        }
-        break
-      }
-      case 'thres': {
-        const [yes, no] = node.x
-        if (hasBounds && yes.op === 'const' && no.op === 'const')
-          detail = [yes.ex >= no.ex, yes.ex < no.ex]
-        if (hasBounds && setBudget) {
-          const gate = setIndicator(node, 'q', setBudget)
-          if (gate) detail = [detail, gate.pieces, pack(gate.key).shape]
-        }
-        break
-      }
-      case 'custom':
-        detail = node.ex
-    }
-    shape.push([node.op, node.x.map(id), node.br.map(id), detail])
-  })
-  shape.push(roots.map(id))
-  const key = JSON.stringify(shape)
+  const graphs = hasBounds ? bounded : unbounded
+  let graph = graphs.get(nodes)
+  if (
+    !graph ||
+    graph.limitCount !== minimum.length ||
+    graph.setBudget !== setBudget
+  ) {
+    graph = describeGraph(nodes, minimum.length, hasBounds, setBudget)
+    graphs.set(nodes, graph)
+  }
+  const {
+    hasIntervalBounds,
+    roots,
+    filters,
+    bindings,
+    arms,
+    indexed,
+    tables,
+    constants,
+    indexKeys,
+  } = graph
+  // Only loop layout and the current columns are group-dependent.
+  let key = `${graph.shape}|${order}|${different ?? ''}|${checkBounds}`
+  for (const stat of graph.keys.keys()) key += `|${pack(stat)}`
   const input = {
-    categories: different?.map((slot) =>
-      choices[slot].map((i) => candidates[slot][i]['$set'])
-    ),
-    legal: different
-      ? eligibleCount(candidates, different, (c) => c['$set'])
-      : count,
+    ...(different
+      ? packCategories(different, candidates, choices, count)
+      : { legal: count }),
     nodes,
+    different,
     candidates,
     ranks,
     columns,
@@ -264,7 +356,7 @@ function prepare(
     tables,
     suffix,
     topN,
-    constants: new Float64Array(constants),
+    constants,
     minimum: new Float64Array(minimum),
   }
   return {
@@ -281,7 +373,6 @@ function prepare(
     bindings,
     arms,
     indexed,
-    integral,
     checkBounds,
   }
 }
@@ -299,7 +390,6 @@ function compileEvaluator({
   bindings,
   arms,
   indexed,
-  integral,
   checkBounds,
 }: Prepared): Evaluator {
   const last = candidates.length - 1
@@ -380,16 +470,7 @@ function compileEvaluator({
     if (pendingFilters.delete(node) && !pendingFilters.size)
       requireUnconditional([nodes[0]])
   })
-  if (expanded > 4096)
-    return ({ nodes, minimum, candidates, topN }, threshold) =>
-      interpret(
-        nodes,
-        Array.from(minimum),
-        candidates,
-        topN,
-        threshold,
-        different
-      )
+  if (expanded > 4096) return interpretLargeGraph
   let preamble = ''
   let objective = ''
   const { str, names } = executionStr(
@@ -434,7 +515,8 @@ function compileEvaluator({
           lookup: (node) => tables[indexed.get(node)!] as number[],
           minimum: (key) => reads.get(key)!.lower,
           maximum: (key) => reads.get(key)!.upper,
-          integer: (node) => integral.has(node),
+          integer: (node) =>
+            integerIndex(node.br[0], (n) => reads.get(n.tag['q']!)!.integer),
         })
   )
   const invariants = new Map<string, string>()
@@ -521,13 +603,11 @@ function compileEvaluator({
     // surviving leaves and subtract from the exact legal total instead.
     const [a, b] = different
     const depth = Math.max(depthOf[a], depthOf[b])
-    guards[depth] =
-      `if(input.categories[0][i${a}]===input.categories[1][i${b}])continue;` +
-      guards[depth]
+    guards[depth] = `if(left[i${a}]===right[i${b}])continue;` + guards[depth]
   }
   const loops = order.map(
     (slot, i) =>
-      `for(let i${slot}=0;i${slot}<candidates[${slot}].length;++i${slot}){${prefixes[i]}${declarations[i]}${guards[i]}`
+      `for(let i${slot}=0;i${slot}<n${slot};++i${slot}){${prefixes[i]}${declarations[i]}${guards[i]}`
   )
   // A subwork has at most splitThreshold combinations. Keep one flat index
   // per winner and recover the original (possibly string) IDs only at the end.
@@ -540,7 +620,8 @@ const ${str}
 const [${columns.map((_, i) => `c${i}`)}]=columns
 const scores=new Float64Array(topN),indices=new Uint32Array(topN)
 let failed=0,skipped=0,size=0
-${different ? 'let computed=0;' : ''}
+const ${order.map((slot) => `n${slot}=candidates[${slot}].length`)}
+${different ? 'const [left,right]=input.categories;let computed=0;' : ''}
 ${loops.join('')}
   ${different ? '++computed;' : ''}
   if(${constraints.join('||') || 'false'}){failed+=1;continue}
@@ -573,3 +654,10 @@ return{failed,skipped,results:Array.from({length:size},(_,i)=>{
 })}`
   return new Function('input', 'm', body) as Evaluator
 }
+
+// Do not retain a search's graph, slots or constants in the worker cache.
+const interpretLargeGraph: Evaluator = (
+  { nodes, minimum, candidates, topN, different },
+  threshold
+) =>
+  interpret(nodes, Array.from(minimum), candidates, topN, threshold, different)

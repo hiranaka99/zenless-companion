@@ -6,17 +6,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "atk_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.12,
-          0.14,
-          0.16,
-          0.18,
-          0.2
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "LunarDecrescent": {
       "rarity": "B",
@@ -24,25 +14,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "atk_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.175,
-          0.2,
-          0.225,
-          0.25
-        ],
-        [
-          -1,
-          6,
-          6,
-          6,
-          6,
-          6
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "LunarNoviluna": {
       "rarity": "B",
@@ -50,25 +22,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "crit_",
-      "second_statvalue": 0.064,
-      "phaseParams": [
-        [
-          -1,
-          3,
-          3.5,
-          4,
-          4.5,
-          5
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.064
     },
     "ReverbMarkI": {
       "rarity": "B",
@@ -76,33 +30,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "atk_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.09,
-          0.1,
-          0.11,
-          0.12
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "ReverbMarkII": {
       "rarity": "B",
@@ -110,33 +38,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.16,
-      "phaseParams": [
-        [
-          -1,
-          10,
-          12,
-          13,
-          15,
-          16
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.16
     },
     "ReverbMarkIII": {
       "rarity": "B",
@@ -144,33 +46,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "hp_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.09,
-          0.1,
-          0.11,
-          0.12
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "VortexRevolver": {
       "rarity": "B",
@@ -178,17 +54,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "atk_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "VortexArrow": {
       "rarity": "B",
@@ -196,17 +62,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "impact_",
-      "second_statvalue": 0.048,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.09,
-          0.1,
-          0.11,
-          0.12
-        ]
-      ]
+      "second_statvalue": 0.048
     },
     "VortexHatchet": {
       "rarity": "B",
@@ -214,33 +70,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.16,
-      "phaseParams": [
-        [
-          -1,
-          0.09,
-          0.1,
-          0.11,
-          0.12,
-          0.13
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.16
     },
     "MagneticStormAlpha": {
       "rarity": "B",
@@ -248,33 +78,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "atk_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          25,
-          28,
-          32,
-          36,
-          40
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "MagneticStormBravo": {
       "rarity": "B",
@@ -282,33 +86,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "anomProf",
-      "second_statvalue": 24,
-      "phaseParams": [
-        [
-          -1,
-          25,
-          28,
-          32,
-          36,
-          40
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 24
     },
     "MagneticStormCharlie": {
       "rarity": "B",
@@ -316,25 +94,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "pen_",
-      "second_statvalue": 0.064,
-      "phaseParams": [
-        [
-          -1,
-          3.5,
-          4,
-          4.5,
-          5,
-          5.5
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.064
     },
     "IdentityBase": {
       "rarity": "B",
@@ -342,25 +102,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "def_",
-      "second_statvalue": 0.128,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ]
-      ]
+      "second_statvalue": 0.128
     },
     "IdentityInflection": {
       "rarity": "B",
@@ -368,25 +110,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "def_",
-      "second_statvalue": 0.128,
-      "phaseParams": [
-        [
-          -1,
-          0.06,
-          0.07,
-          0.08,
-          0.09,
-          0.1
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.128
     },
     "CinderCobalt": {
       "rarity": "B",
@@ -394,33 +118,7 @@
       "base_statkey": "atk",
       "base_statvalue": 32,
       "second_statkey": "hp_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.072,
-          0.082,
-          0.093,
-          0.104,
-          0.115
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "LunarSemiluna": {
       "rarity": "B",
@@ -428,25 +126,7 @@
       "base_statkey": "def",
       "base_statvalue": 19,
       "second_statkey": "def_",
-      "second_statvalue": 0.128,
-      "phaseParams": [
-        [
-          -1,
-          0.18,
-          0.21,
-          0.24,
-          0.27,
-          0.3
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ]
-      ]
+      "second_statvalue": 0.128
     },
     "StreetSuperstar": {
       "rarity": "A",
@@ -454,33 +134,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.15,
-          0.172,
-          0.195,
-          0.217,
-          0.24
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "SliceOfTime": {
       "rarity": "A",
@@ -488,57 +142,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "pen_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          20,
-          23,
-          26,
-          29,
-          32
-        ],
-        [
-          -1,
-          25,
-          28.5,
-          32,
-          35.5,
-          40
-        ],
-        [
-          -1,
-          30,
-          34.5,
-          39,
-          43.5,
-          48
-        ],
-        [
-          -1,
-          35,
-          40,
-          45,
-          50,
-          55
-        ],
-        [
-          -1,
-          0.7,
-          0.8,
-          0.9,
-          1,
-          1.1
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "RainforestGourmet": {
       "rarity": "A",
@@ -546,41 +150,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "anomProf",
-      "second_statvalue": 30,
-      "phaseParams": [
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          0.025,
-          0.028,
-          0.032,
-          0.036,
-          0.04
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ]
-      ]
+      "second_statvalue": 30
     },
     "StarlightEngine": {
       "rarity": "A",
@@ -588,25 +158,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.12,
-          0.138,
-          0.156,
-          0.174,
-          0.192
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "SteamOven": {
       "rarity": "A",
@@ -614,41 +166,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.2,
-      "phaseParams": [
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          0.02,
-          0.023,
-          0.026,
-          0.029,
-          0.032
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ]
-      ]
+      "second_statvalue": 0.2
     },
     "PreciousFossilizedCore": {
       "rarity": "A",
@@ -656,41 +174,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "impact_",
-      "second_statvalue": 0.06,
-      "phaseParams": [
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          0.75,
-          0.75,
-          0.75,
-          0.75,
-          0.75
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ]
-      ]
+      "second_statvalue": 0.06
     },
     "OriginalTransmorpher": {
       "rarity": "A",
@@ -698,33 +182,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "hp_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.09,
-          0.1,
-          0.11,
-          0.125
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "WeepingGemini": {
       "rarity": "A",
@@ -732,25 +190,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          30,
-          34,
-          38,
-          42,
-          48
-        ],
-        [
-          -1,
-          4,
-          4,
-          4,
-          4,
-          4
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "ElectroLipGloss": {
       "rarity": "A",
@@ -758,25 +198,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "anomProf",
-      "second_statvalue": 30,
-      "phaseParams": [
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          0.15,
-          0.175,
-          0.2,
-          0.225,
-          0.25
-        ]
-      ]
+      "second_statvalue": 30
     },
     "BunnyBand": {
       "rarity": "A",
@@ -784,25 +206,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "def_",
-      "second_statvalue": 0.16,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.092,
-          0.104,
-          0.116,
-          0.128
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ]
-      ]
+      "second_statvalue": 0.16
     },
     "SpringEmbrace": {
       "rarity": "A",
@@ -810,33 +214,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.075,
-          0.085,
-          0.095,
-          0.105,
-          0.12
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "PuzzleSphere": {
       "rarity": "A",
@@ -844,41 +222,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.16,
-          0.184,
-          0.208,
-          0.232,
-          0.256
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "GildedBlossom": {
       "rarity": "A",
@@ -886,25 +230,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          6,
-          6.9,
-          7.8,
-          8.7,
-          9.6
-        ],
-        [
-          -1,
-          0.15,
-          0.172,
-          0.195,
-          0.218,
-          0.24
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "RadiowaveJourney": {
       "rarity": "A",
@@ -912,41 +238,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "hp_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          80,
-          92,
-          104,
-          116,
-          128
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "MarcatoDesire": {
       "rarity": "A",
@@ -954,33 +246,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "crit_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.06,
-          0.069,
-          0.078,
-          0.087,
-          0.096
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          0.06,
-          0.069,
-          0.078,
-          0.087,
-          0.096
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "ReelProjector": {
       "rarity": "A",
@@ -988,33 +254,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "impact_",
-      "second_statvalue": 0.06,
-      "phaseParams": [
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          0.075,
-          0.086,
-          0.097,
-          0.108,
-          0.12
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ]
-      ]
+      "second_statvalue": 0.06
     },
     "CattyLuck": {
       "rarity": "A",
@@ -1022,33 +262,7 @@
       "base_statkey": "def",
       "base_statvalue": 24,
       "second_statkey": "def_",
-      "second_statvalue": 0.16,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.09,
-          0.1,
-          0.11,
-          0.12
-        ],
-        [
-          -1,
-          0.08,
-          0.09,
-          0.1,
-          0.11,
-          0.12
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ]
-      ]
+      "second_statvalue": 0.16
     },
     "BoisterousEchoes": {
       "rarity": "A",
@@ -1056,33 +270,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "anomProf",
-      "second_statvalue": 30,
-      "phaseParams": [
-        [
-          -1,
-          2,
-          2.3,
-          2.6,
-          2.9,
-          3.2
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          0.115,
-          0.132,
-          0.15,
-          0.167,
-          0.184
-        ]
-      ]
+      "second_statvalue": 30
     },
     "CauldronOfClarity": {
       "rarity": "A",
@@ -1090,65 +278,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "hp_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.04,
-          0.046,
-          0.052,
-          0.058,
-          0.064
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.065,
-          0.075,
-          0.085,
-          0.094,
-          0.104
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "TheSimmeringPot": {
       "rarity": "A",
@@ -1156,33 +286,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "impact_",
-      "second_statvalue": 0.06,
-      "phaseParams": [
-        [
-          -1,
-          0.072,
-          0.082,
-          0.092,
-          0.102,
-          0.115
-        ],
-        [
-          -1,
-          0.072,
-          0.082,
-          0.092,
-          0.102,
-          0.115
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ]
-      ]
+      "second_statvalue": 0.06
     },
     "BloodmarrowCoffer": {
       "rarity": "A",
@@ -1190,49 +294,7 @@
       "base_statkey": "def",
       "base_statvalue": 24,
       "second_statkey": "crit_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.01,
-          0.01,
-          0.01,
-          0.01,
-          0.01
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.0048,
-          0.0056,
-          0.0064,
-          0.0072,
-          0.008
-        ],
-        [
-          -1,
-          0.24,
-          0.28,
-          0.32,
-          0.36,
-          0.4
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "CandlelitScheme": {
       "rarity": "A",
@@ -1240,41 +302,7 @@
       "base_statkey": "def",
       "base_statvalue": 24,
       "second_statkey": "def_",
-      "second_statvalue": 0.16,
-      "phaseParams": [
-        [
-          -1,
-          0.08,
-          0.092,
-          0.104,
-          0.116,
-          0.128
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ]
-      ]
+      "second_statvalue": 0.16
     },
     "DemaraBatteryMarkII": {
       "rarity": "A",
@@ -1282,33 +310,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "impact_",
-      "second_statvalue": 0.06,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.175,
-          0.2,
-          0.22,
-          0.24
-        ],
-        [
-          -1,
-          0.18,
-          0.205,
-          0.23,
-          0.25,
-          0.275
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ]
-      ]
+      "second_statvalue": 0.06
     },
     "TheVault": {
       "rarity": "A",
@@ -1316,33 +318,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.2,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.175,
-          0.2,
-          0.22,
-          0.24
-        ],
-        [
-          -1,
-          0.5,
-          0.58,
-          0.65,
-          0.72,
-          0.8
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ]
-      ]
+      "second_statvalue": 0.2
     },
     "Housekeeper": {
       "rarity": "A",
@@ -1350,41 +326,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.45,
-          0.52,
-          0.58,
-          0.65,
-          0.72
-        ],
-        [
-          -1,
-          0.03,
-          0.035,
-          0.04,
-          0.044,
-          0.048
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "StarlightEngineReplica": {
       "rarity": "A",
@@ -1392,33 +334,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.36,
-          0.41,
-          0.465,
-          0.52,
-          0.575
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          6,
-          6,
-          6,
-          6,
-          6
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "DrillRigRedAxis": {
       "rarity": "A",
@@ -1426,33 +342,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.2,
-      "phaseParams": [
-        [
-          -1,
-          0.5,
-          0.575,
-          0.65,
-          0.725,
-          0.8
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ]
-      ]
+      "second_statvalue": 0.2
     },
     "BigCylinder": {
       "rarity": "A",
@@ -1460,33 +350,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "def_",
-      "second_statvalue": 0.16,
-      "phaseParams": [
-        [
-          -1,
-          0.075,
-          0.085,
-          0.095,
-          0.105,
-          0.12
-        ],
-        [
-          -1,
-          6,
-          6.9,
-          7.8,
-          8.7,
-          9.6
-        ],
-        [
-          -1,
-          7.5,
-          7.5,
-          7.5,
-          7.5,
-          7.5
-        ]
-      ]
+      "second_statvalue": 0.16
     },
     "BashfulDemon": {
       "rarity": "A",
@@ -1494,41 +358,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.175,
-          0.2,
-          0.22,
-          0.24
-        ],
-        [
-          -1,
-          0.02,
-          0.023,
-          0.026,
-          0.029,
-          0.032
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ],
-        [
-          -1,
-          4,
-          4,
-          4,
-          4,
-          4
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "KaboomTheCannon": {
       "rarity": "A",
@@ -1536,41 +366,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.2,
-      "phaseParams": [
-        [
-          -1,
-          0.025,
-          0.028,
-          0.032,
-          0.036,
-          0.04
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          4,
-          4,
-          4,
-          4,
-          4
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ]
-      ]
+      "second_statvalue": 0.2
     },
     "PeacekeeperSpecialized": {
       "rarity": "A",
@@ -1578,25 +374,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.4,
-          0.46,
-          0.52,
-          0.58,
-          0.64
-        ],
-        [
-          -1,
-          0.36,
-          0.4,
-          0.45,
-          0.5,
-          0.55
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "RoaringRide": {
       "rarity": "A",
@@ -1604,49 +382,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ],
-        [
-          -1,
-          0.3,
-          0.3,
-          0.3,
-          0.3,
-          0.3
-        ],
-        [
-          -1,
-          0.08,
-          0.092,
-          0.104,
-          0.116,
-          0.128
-        ],
-        [
-          -1,
-          40,
-          46,
-          52,
-          58,
-          64
-        ],
-        [
-          -1,
-          0.25,
-          0.28,
-          0.32,
-          0.36,
-          0.4
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "BoxCutter": {
       "rarity": "A",
@@ -1654,33 +390,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "impact_",
-      "second_statvalue": 0.06,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ]
-      ]
+      "second_statvalue": 0.06
     },
     "TremorTrigramVessel": {
       "rarity": "A",
@@ -1688,33 +398,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "atk_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.25,
-          0.287,
-          0.325,
-          0.362,
-          0.4
-        ],
-        [
-          -1,
-          2,
-          2.3,
-          2.6,
-          2.9,
-          3.2
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "GrillOWisp": {
       "rarity": "A",
@@ -1722,33 +406,7 @@
       "base_statkey": "atk",
       "base_statvalue": 42,
       "second_statkey": "hp_",
-      "second_statvalue": 0.1,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.1725,
-          0.195,
-          0.2175,
-          0.24
-        ],
-        [
-          -1,
-          0.15,
-          0.1725,
-          0.195,
-          0.2175,
-          0.24
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ]
-      ]
+      "second_statvalue": 0.1
     },
     "CannonRotor": {
       "rarity": "A",
@@ -1756,33 +414,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "crit_",
-      "second_statvalue": 0.08,
-      "phaseParams": [
-        [
-          -1,
-          0.075,
-          0.086,
-          0.097,
-          0.108,
-          0.12
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          8,
-          7.5,
-          7,
-          6.5,
-          6
-        ]
-      ]
+      "second_statvalue": 0.08
     },
     "UnfetteredGameBall": {
       "rarity": "A",
@@ -1790,25 +422,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.2,
-      "phaseParams": [
-        [
-          -1,
-          0.12,
-          0.135,
-          0.155,
-          0.175,
-          0.2
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ]
-      ]
+      "second_statvalue": 0.2
     },
     "SixShooter": {
       "rarity": "A",
@@ -1816,41 +430,7 @@
       "base_statkey": "atk",
       "base_statvalue": 40,
       "second_statkey": "impact_",
-      "second_statvalue": 0.06,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          6,
-          6,
-          6,
-          6,
-          6
-        ],
-        [
-          -1,
-          0.04,
-          0.046,
-          0.052,
-          0.058,
-          0.064
-        ]
-      ]
+      "second_statvalue": 0.06
     },
     "SteelCushion": {
       "rarity": "S",
@@ -1858,25 +438,7 @@
       "base_statkey": "atk",
       "base_statvalue": 46,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.25,
-          0.3,
-          0.35,
-          0.4
-        ],
-        [
-          -1,
-          0.25,
-          0.315,
-          0.38,
-          0.44,
-          0.5
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "TheBrimstone": {
       "rarity": "S",
@@ -1884,41 +446,7 @@
       "base_statkey": "atk",
       "base_statvalue": 46,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.035,
-          0.044,
-          0.052,
-          0.06,
-          0.07
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "KrakensCradle": {
       "rarity": "S",
@@ -1926,57 +454,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.06,
-          0.07,
-          0.08,
-          0.09,
-          0.1
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          25,
-          25,
-          25,
-          25,
-          25
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "TusksOfFury": {
       "rarity": "S",
@@ -1984,41 +462,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "impact_",
-      "second_statvalue": 0.072,
-      "phaseParams": [
-        [
-          -1,
-          0.3,
-          0.38,
-          0.46,
-          0.52,
-          0.6
-        ],
-        [
-          -1,
-          0.18,
-          0.225,
-          0.27,
-          0.315,
-          0.36
-        ],
-        [
-          -1,
-          0.12,
-          0.15,
-          0.18,
-          0.21,
-          0.24
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.072
     },
     "HailstormShrine": {
       "rarity": "S",
@@ -2026,41 +470,7 @@
       "base_statkey": "atk",
       "base_statvalue": 50,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.5,
-          0.57,
-          0.65,
-          0.72,
-          0.8
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "HellfireGears": {
       "rarity": "S",
@@ -2068,41 +478,7 @@
       "base_statkey": "atk",
       "base_statvalue": 46,
       "second_statkey": "impact_",
-      "second_statvalue": 0.072,
-      "phaseParams": [
-        [
-          -1,
-          0.6,
-          0.75,
-          0.9,
-          1.05,
-          1.2
-        ],
-        [
-          -1,
-          0.1,
-          0.125,
-          0.15,
-          0.175,
-          0.2
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ]
-      ]
+      "second_statvalue": 0.072
     },
     "TheRestrained": {
       "rarity": "S",
@@ -2110,33 +486,7 @@
       "base_statkey": "atk",
       "base_statvalue": 46,
       "second_statkey": "impact_",
-      "second_statvalue": 0.072,
-      "phaseParams": [
-        [
-          -1,
-          0.06,
-          0.075,
-          0.09,
-          0.105,
-          0.12
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ]
-      ]
+      "second_statvalue": 0.072
     },
     "BlazingLaurel": {
       "rarity": "S",
@@ -2144,49 +494,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "impact_",
-      "second_statvalue": 0.072,
-      "phaseParams": [
-        [
-          -1,
-          0.25,
-          0.2875,
-          0.325,
-          0.3625,
-          0.4
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          0.015,
-          0.0172,
-          0.0195,
-          0.0217,
-          0.024
-        ]
-      ]
+      "second_statvalue": 0.072
     },
     "FlamemakerShaker": {
       "rarity": "S",
@@ -2194,73 +502,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.6,
-          0.75,
-          0.9,
-          1.05,
-          1.2
-        ],
-        [
-          -1,
-          0.035,
-          0.044,
-          0.052,
-          0.061,
-          0.07
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          6,
-          6,
-          6,
-          6,
-          6
-        ],
-        [
-          -1,
-          0.3,
-          0.3,
-          0.3,
-          0.3,
-          0.3
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ],
-        [
-          -1,
-          50,
-          62,
-          75,
-          87,
-          100
-        ],
-        [
-          -1,
-          6,
-          6,
-          6,
-          6,
-          6
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "FusionCompiler": {
       "rarity": "S",
@@ -2268,41 +510,7 @@
       "base_statkey": "atk",
       "base_statvalue": 46,
       "second_statkey": "pen_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.12,
-          0.15,
-          0.18,
-          0.21,
-          0.24
-        ],
-        [
-          -1,
-          25,
-          31,
-          37,
-          43,
-          50
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "DeepSeaVisitor": {
       "rarity": "S",
@@ -2310,49 +518,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.25,
-          0.315,
-          0.38,
-          0.445,
-          0.5
-        ],
-        [
-          -1,
-          0.1,
-          0.125,
-          0.15,
-          0.175,
-          0.2
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          0.1,
-          0.125,
-          0.15,
-          0.175,
-          0.2
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "ZanshinHerbCase": {
       "rarity": "S",
@@ -2360,41 +526,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_dmg_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          0.4,
-          0.46,
-          0.52,
-          0.58,
-          0.64
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "WeepingCradle": {
       "rarity": "S",
@@ -2402,57 +534,7 @@
       "base_statkey": "atk",
       "base_statvalue": 46,
       "second_statkey": "pen_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.6,
-          0.75,
-          0.9,
-          1.05,
-          1.2
-        ],
-        [
-          -1,
-          0.1,
-          0.125,
-          0.15,
-          0.175,
-          0.2
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.017,
-          0.02,
-          0.025,
-          0.03,
-          0.033
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          0.102,
-          0.12,
-          0.15,
-          0.18,
-          0.198
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "Timeweaver": {
       "rarity": "S",
@@ -2460,49 +542,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.3,
-          0.35,
-          0.4,
-          0.45,
-          0.5
-        ],
-        [
-          -1,
-          75,
-          85,
-          95,
-          105,
-          115
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ],
-        [
-          -1,
-          375,
-          375,
-          375,
-          375,
-          375
-        ],
-        [
-          -1,
-          0.25,
-          0.275,
-          0.3,
-          0.325,
-          0.35
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "RiotSuppressorMarkVI": {
       "rarity": "S",
@@ -2510,41 +550,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_dmg_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.188,
-          0.226,
-          0.264,
-          0.3
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          0.35,
-          0.435,
-          0.52,
-          0.605,
-          0.7
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "IceJadeTeapot": {
       "rarity": "S",
@@ -2552,65 +558,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "impact_",
-      "second_statvalue": 0.072,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.007,
-          0.0088,
-          0.0105,
-          0.0122,
-          0.014
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ]
-      ]
+      "second_statvalue": 0.072
     },
     "SharpenedStinger": {
       "rarity": "S",
@@ -2618,65 +566,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "anomProf",
-      "second_statvalue": 36,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.12,
-          0.15,
-          0.18,
-          0.21,
-          0.24
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.4,
-          0.5,
-          0.6,
-          0.7,
-          0.8
-        ]
-      ]
+      "second_statvalue": 36
     },
     "MyriadEclipse": {
       "rarity": "S",
@@ -2684,33 +574,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.45,
-          0.5175,
-          0.585,
-          0.6525,
-          0.72
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.25,
-          0.2875,
-          0.325,
-          0.3625,
-          0.4
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "BellicoseBlaze": {
       "rarity": "S",
@@ -2718,49 +582,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.15,
-          0.172,
-          0.195,
-          0.217,
-          0.24
-        ],
-        [
-          -1,
-          8,
-          8,
-          8,
-          8,
-          8
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "ElegantVanity": {
       "rarity": "S",
@@ -2768,57 +590,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          5,
-          5.5,
-          6,
-          6.5,
-          7
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ],
-        [
-          -1,
-          25,
-          25,
-          25,
-          25,
-          25
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "HeartstringNocturne": {
       "rarity": "S",
@@ -2826,49 +598,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.5,
-          0.575,
-          0.65,
-          0.725,
-          0.8
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.125,
-          0.145,
-          0.165,
-          0.185,
-          0.2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "FlightOfFancy": {
       "rarity": "S",
@@ -2876,49 +606,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "anomProf",
-      "second_statvalue": 36,
-      "phaseParams": [
-        [
-          -1,
-          0.4,
-          0.46,
-          0.52,
-          0.58,
-          0.64
-        ],
-        [
-          -1,
-          20,
-          23,
-          26,
-          29,
-          32
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ],
-        [
-          -1,
-          6,
-          6,
-          6,
-          6,
-          6
-        ],
-        [
-          -1,
-          0.5,
-          0.5,
-          0.5,
-          0.5,
-          0.5
-        ]
-      ]
+      "second_statvalue": 36
     },
     "HalfSugarBunny": {
       "rarity": "S",
@@ -2926,49 +614,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.46,
-          0.53,
-          0.6,
-          0.67,
-          0.74
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          0.3,
-          0.345,
-          0.39,
-          0.435,
-          0.48
-        ],
-        [
-          -1,
-          60,
-          60,
-          60,
-          60,
-          60
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "SpectralGaze": {
       "rarity": "S",
@@ -2976,65 +622,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.25,
-          0.2875,
-          0.325,
-          0.3625,
-          0.4
-        ],
-        [
-          -1,
-          5,
-          5,
-          5,
-          5,
-          5
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.04,
-          0.046,
-          0.052,
-          0.058,
-          0.064
-        ],
-        [
-          -1,
-          12,
-          12,
-          12,
-          12,
-          12
-        ],
-        [
-          -1,
-          0.08,
-          0.092,
-          0.104,
-          0.116,
-          0.128
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "QingmingBirdcage": {
       "rarity": "S",
@@ -3042,65 +630,7 @@
       "base_statkey": "atk",
       "base_statvalue": 50,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          0.08,
-          0.092,
-          0.104,
-          0.116,
-          0.128
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "SeveredInnocence": {
       "rarity": "S",
@@ -3108,65 +638,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_dmg_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          0.3,
-          0.345,
-          0.39,
-          0.435,
-          0.48
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "RoaringFurnace": {
       "rarity": "S",
@@ -3174,41 +646,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.28,
-          0.322,
-          0.364,
-          0.406,
-          0.448
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "PracticedPerfection": {
       "rarity": "S",
@@ -3216,49 +654,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          60,
-          69,
-          78,
-          87,
-          96
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "Metanukimorphosis": {
       "rarity": "S",
@@ -3266,41 +662,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          30,
-          34,
-          39,
-          43,
-          48
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          60,
-          69,
-          78,
-          87,
-          96
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "CloudcleaveRadiance": {
       "rarity": "S",
@@ -3308,41 +670,7 @@
       "base_statkey": "atk",
       "base_statvalue": 50,
       "second_statkey": "crit_dmg_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.22,
-          0.24,
-          0.26,
-          0.28
-        ],
-        [
-          -1,
-          0.25,
-          0.287,
-          0.325,
-          0.362,
-          0.4
-        ],
-        [
-          -1,
-          0.25,
-          0.287,
-          0.325,
-          0.362,
-          0.4
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "DreamlitHearth": {
       "rarity": "S",
@@ -3350,41 +678,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.4,
-          0.46,
-          0.52,
-          0.58,
-          0.64
-        ],
-        [
-          -1,
-          0.25,
-          0.288,
-          0.325,
-          0.363,
-          0.4
-        ],
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          45,
-          45,
-          45,
-          45,
-          45
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "CordisGermina": {
       "rarity": "S",
@@ -3392,65 +686,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.17,
-          0.19,
-          0.21,
-          0.23
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.125,
-          0.145,
-          0.165,
-          0.185,
-          0.2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "WrathfulVajra": {
       "rarity": "S",
@@ -3458,41 +694,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.09,
-          0.1035,
-          0.117,
-          0.1305,
-          0.144
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "YesterdayCalls": {
       "rarity": "S",
@@ -3500,65 +702,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          1.5,
-          1.7,
-          1.9,
-          2.1,
-          2.3
-        ],
-        [
-          -1,
-          0.09,
-          0.103,
-          0.117,
-          0.13,
-          0.145
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.3,
-          0.345,
-          0.39,
-          0.435,
-          0.48
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "Thoughtbop": {
       "rarity": "S",
@@ -3566,57 +710,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          0.6,
-          0.69,
-          0.78,
-          0.87,
-          0.96
-        ],
-        [
-          -1,
-          0.125,
-          0.143,
-          0.161,
-          0.179,
-          0.2
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "AngelInTheShell": {
       "rarity": "S",
@@ -3624,41 +718,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "anomMas_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          90,
-          103,
-          117,
-          130,
-          144
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          15,
-          15,
-          15,
-          15,
-          15
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "NeonFantasies": {
       "rarity": "S",
@@ -3666,57 +726,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "anomMas_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          90,
-          103,
-          117,
-          130,
-          145
-        ],
-        [
-          -1,
-          0.15,
-          0.17,
-          0.195,
-          0.21,
-          0.24
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          60,
-          69,
-          78,
-          87,
-          96
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "SerpentineSeeker": {
       "rarity": "S",
@@ -3724,65 +734,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          0.25,
-          0.288,
-          0.325,
-          0.363,
-          0.4
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.28,
-          0.315,
-          0.35,
-          0.385,
-          0.42
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          10,
-          10,
-          10,
-          10,
-          10
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "StarlightRiderFaceplate": {
       "rarity": "S",
@@ -3790,41 +742,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "FrostfallSickle": {
       "rarity": "S",
@@ -3832,49 +750,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "anomMas_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          0.35,
-          0.385,
-          0.42,
-          0.455,
-          0.5
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "SolExuvia": {
       "rarity": "S",
@@ -3882,33 +758,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "atk_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.2,
-          0.2,
-          0.2,
-          0.2
-        ],
-        [
-          -1,
-          0.16,
-          0.175,
-          0.19,
-          0.205,
-          0.22
-        ],
-        [
-          -1,
-          45,
-          45,
-          45,
-          45,
-          45
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "JoyauDore": {
       "rarity": "S",
@@ -3916,57 +766,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          70,
-          80,
-          90,
-          100,
-          110
-        ],
-        [
-          -1,
-          0.07,
-          0.08,
-          0.09,
-          0.1,
-          0.11
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          60,
-          69,
-          78,
-          87,
-          96
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "ChiefSidekick": {
       "rarity": "S",
@@ -3974,57 +774,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          30,
-          33,
-          36,
-          39,
-          42
-        ],
-        [
-          -1,
-          0.15,
-          0.172,
-          0.195,
-          0.217,
-          0.24
-        ],
-        [
-          -1,
-          0.4,
-          0.46,
-          0.52,
-          0.58,
-          0.64
-        ],
-        [
-          -1,
-          0.125,
-          0.144,
-          0.163,
-          0.181,
-          0.2
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "OdeOfResurrectedWings": {
       "rarity": "S",
@@ -4032,41 +782,7 @@
       "base_statkey": "atk",
       "base_statvalue": 50,
       "second_statkey": "atk_",
-      "second_statvalue": 0.144,
-      "phaseParams": [
-        [
-          -1,
-          96,
-          105,
-          115,
-          125,
-          135
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.3,
-          0.345,
-          0.39,
-          0.435,
-          0.48
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ]
-      ]
+      "second_statvalue": 0.144
     },
     "KnightsExtolment": {
       "rarity": "S",
@@ -4074,65 +790,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_dmg_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          0.32,
-          0.368,
-          0.416,
-          0.464,
-          0.512
-        ],
-        [
-          -1,
-          25,
-          25,
-          25,
-          25,
-          25
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "DragonfireMirage": {
       "rarity": "S",
@@ -4140,41 +798,7 @@
       "base_statkey": "def",
       "base_statvalue": 30,
       "second_statkey": "def_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.22,
-          0.24,
-          0.26,
-          0.28
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          25,
-          25,
-          25,
-          25,
-          25
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "CrimsonThirst": {
       "rarity": "S",
@@ -4182,41 +806,7 @@
       "base_statkey": "def",
       "base_statvalue": 29,
       "second_statkey": "def_",
-      "second_statvalue": 0.192,
-      "phaseParams": [
-        [
-          -1,
-          0.25,
-          0.275,
-          0.3,
-          0.325,
-          0.35
-        ],
-        [
-          -1,
-          0.15,
-          0.175,
-          0.2,
-          0.225,
-          0.25
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          40,
-          40,
-          40,
-          40,
-          40
-        ]
-      ]
+      "second_statvalue": 0.192
     },
     "CrimsonMoonCasket": {
       "rarity": "S",
@@ -4224,49 +814,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          0.24,
-          0.26,
-          0.28,
-          0.3,
-          0.32
-        ],
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          0.16,
-          0.184,
-          0.208,
-          0.232,
-          0.256
-        ],
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          50,
-          50,
-          50,
-          50,
-          50
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "IncarceratingGrip": {
       "rarity": "S",
@@ -4274,41 +822,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "crit_",
-      "second_statvalue": 0.096,
-      "phaseParams": [
-        [
-          -1,
-          0.2,
-          0.23,
-          0.26,
-          0.29,
-          0.32
-        ],
-        [
-          -1,
-          0.1,
-          0.115,
-          0.13,
-          0.145,
-          0.16
-        ],
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          16,
-          16,
-          16,
-          16,
-          16
-        ]
-      ]
+      "second_statvalue": 0.096
     },
     "PlumeOfRebirth": {
       "rarity": "S",
@@ -4316,33 +830,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "anomMas_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          90,
-          99,
-          108,
-          117,
-          126
-        ],
-        [
-          -1,
-          0.4,
-          0.44,
-          0.48,
-          0.52,
-          0.56
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ]
-      ]
+      "second_statvalue": 0.12
     },
     "RequiemAraneae": {
       "rarity": "S",
@@ -4350,57 +838,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "enerRegen_",
-      "second_statvalue": 0.24,
-      "phaseParams": [
-        [
-          -1,
-          30,
-          35,
-          39,
-          44,
-          48
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          3,
-          3,
-          3,
-          3,
-          3
-        ],
-        [
-          -1,
-          0.35,
-          0.403,
-          0.455,
-          0.508,
-          0.56
-        ],
-        [
-          -1,
-          0.15,
-          0.17,
-          0.2,
-          0.22,
-          0.24
-        ]
-      ]
+      "second_statvalue": 0.24
     },
     "IridescentStarsong": {
       "rarity": "S",
@@ -4408,65 +846,7 @@
       "base_statkey": "atk",
       "base_statvalue": 48,
       "second_statkey": "hp_",
-      "second_statvalue": 0.12,
-      "phaseParams": [
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          0.15,
-          0.173,
-          0.195,
-          0.218,
-          0.24
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          30,
-          30,
-          30,
-          30,
-          30
-        ],
-        [
-          -1,
-          0.085,
-          0.098,
-          0.11,
-          0.123,
-          0.136
-        ],
-        [
-          -1,
-          20,
-          20,
-          20,
-          20,
-          20
-        ],
-        [
-          -1,
-          2,
-          2,
-          2,
-          2,
-          2
-        ]
-      ]
+      "second_statvalue": 0.12
     }
   }
 }

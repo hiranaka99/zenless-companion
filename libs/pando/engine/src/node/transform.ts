@@ -261,15 +261,30 @@ export function compile(
   dynTagCat: string,
   slotCount: number
 ): (_: Record<string, any>[]) => any[] {
-  const { str, names } = executionStr(n, 'x', ({ tag }) => {
-    const arr = [...new Array(slotCount)].map(
-      (_, i) => `(b[${i}]['${tag[dynTagCat]}']??0)`
-    )
-    return `+(${arr.join('+')}+0)`
-  })
+  // Snapshot static tables once per scorer, including constant lookup arms.
+  // Dynamic arms still use the current build's values.
+  const tables: object[] = []
+  const { str, names } = executionStr(
+    n,
+    'x',
+    ({ tag }) => {
+      const arr = Array.from(
+        { length: slotCount },
+        (_, i) => `(b[${i}][${JSON.stringify(tag[dynTagCat])}]??0)`
+      )
+      return `+(${arr.join('+')}+0)`
+    },
+    undefined,
+    (values) => {
+      const table = Array.isArray(values)
+        ? values.slice()
+        : Object.assign(Object.create(null), values)
+      return `tables[${tables.push(table) - 1}]`
+    }
+  )
   const results = n.map((n) => names.get(n)!)
-  const body = `'use strict';const ${str};return[${results}]`
-  return new Function('b', body) as any
+  const body = `'use strict';return b=>{const ${str};return[${results}]}`
+  return new Function('tables', body)(tables)
 }
 
 /**

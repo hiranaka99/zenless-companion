@@ -515,6 +515,34 @@ describe('W-Engine names', () => {
     expect(visibleNames()).toEqual(['Electro-Lip Gloss'])
   })
 
+  it('keeps tied copies in inventory order through combined search, filters and sorting', () => {
+    const db = new ZzzDatabase(1, createTestDBStorage())
+    const copy = initialWengine('TheVault')
+    db.wengines.new({ ...copy, location: 'Nicole', lock: true })
+    db.wengines.new(copy)
+    db.wengines.new({ ...copy, location: 'Anby', lock: true })
+    db.wengines.new({ ...initialWengine('Housekeeper'), lock: true })
+    const translations = i18n.cloneInstance({ forkResourceStore: true })
+    translations.addResourceBundle('en', 'charNames_gen', charNames_gen)
+    translations.addResourceBundle('en', 'common', common)
+    render(page(db, <PageWengine />, translations))
+    const owners = () =>
+      screen
+        .getAllByRole<HTMLInputElement>('combobox')
+        .map((input) => input.value)
+    const search = screen.getByRole('textbox')
+    fireEvent.change(search, { target: { value: 'vault' } })
+    expect(owners()).toEqual(['Nicole', 'Inventory', 'Anby'])
+    act(() => {
+      db.displayWengine.set({ locked: ['locked'] })
+    })
+    expect(screen.getByRole('status').textContent).toBe('2 of 4 W-Engines')
+    fireEvent.click(screen.getByRole('button', { name: 'Descending' }))
+    expect(owners()).toEqual(['Nicole', 'Anby'])
+    fireEvent.change(search, { target: { value: '' } })
+    expect(screen.getByRole('status').textContent).toBe('3 of 4 W-Engines')
+  })
+
   it('searches the Add catalog by the same displayed names and punctuation', async () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     render(page(db, <PageWengine />))

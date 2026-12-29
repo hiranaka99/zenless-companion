@@ -158,10 +158,36 @@ describe('several plans', () => {
     )
   })
 
+  it('reserves worn copies first, then breaks ties by modification and inventory order', () => {
+    const plans = [
+      plan('Anby'),
+      plan('Koleda'),
+      plan('Qingyi'),
+      plan('Lycaon'),
+      plan('Nicole'),
+    ]
+    const found = planWengines(plans, [
+      { ...wengine('lower', '', 50), modification: 4 },
+      wengine('borrowed', 'Billy', 60),
+      wengine('first', '', 50),
+      wengine('reserved', 'Nicole', 60),
+      wengine('second', '', 50),
+      { ...wengine('unrelated', '', 60), key: 'DeepSeaVisitor' },
+    ])
+    expect([...found].map(([agent, { id }]) => [agent, id])).toEqual([
+      ['Nicole', 'reserved'],
+      ['Anby', 'first'],
+      ['Koleda', 'second'],
+      ['Qingyi', 'lower'],
+      ['Lycaon', 'borrowed'],
+    ])
+  })
+
   it('gives the first plan the items, and the rest to the next', () => {
     const stock = stockOf([
       { id: 10, count: 100 },
-      { id: 300003, count: 2 },
+      { id: 300003, count: 1 },
+      { id: 300003, count: 1 },
       { id: 300001, count: 5 },
     ])
     expect(stock).toMatchObject({ 10: 100, agentExp: 6500, wengineExp: 0 })

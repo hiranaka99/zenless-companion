@@ -34,10 +34,12 @@ function squadLight(agents: readonly CharacterKey[]): CSSProperties {
  */
 export function SquadFigures({
   squad: { agents },
+  lazy,
   onAdd,
   addLabel,
 }: {
   squad: ICachedNamedSquad
+  lazy: boolean
   onAdd: () => void
   addLabel: string
 }) {
@@ -61,6 +63,7 @@ export function SquadFigures({
               <img
                 src={characterPortraits[key]}
                 alt=""
+                loading={lazy ? 'lazy' : 'eager'}
                 decoding="async"
                 className="absolute bottom-0 left-1/2 h-full w-[150%] max-w-none -translate-x-1/2 object-contain object-bottom brightness-90 saturate-[.92] md:w-[115%]"
               />

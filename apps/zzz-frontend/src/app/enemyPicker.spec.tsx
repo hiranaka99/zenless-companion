@@ -69,7 +69,12 @@ it('keeps today’s enemy, and loads no table, for a player who picks nothing', 
   expect(tableLoaded).not.toHaveBeenCalled()
 
   fireEvent.click(enemyEditor().getByRole('button', { name: 'Choose enemy' }))
-  await screen.findByRole('option', { name: new RegExp(thrall) })
+  const option = await screen.findByRole('option', { name: new RegExp(thrall) })
+  const portrait = within(option).getByAltText('')
+  expect(portrait.getAttribute('src')).toBe(
+    'https://static.nanoka.cc/assets/zzz/Monster_Awakener.webp'
+  )
+  expect(portrait.getAttribute('loading')).toBe('lazy')
   expect(tableLoaded).toHaveBeenCalledTimes(1)
 })
 

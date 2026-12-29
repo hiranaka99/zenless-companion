@@ -92,7 +92,12 @@ describe('Conditional and sheet DOM nesting (#814)', () => {
     i18n.addResourceBundle('en', 'sheet', sheetLabels, true, true)
     loadDirBundles(join(__dirname, '../../localization/assets/locales/en'))
     loadDirBundles(join(__dirname, '../../dm-localization/assets/locales/en'))
-    await loadTeamSheets(allCharacterKeys, allWengineKeys, allBangbooKeys)
+    await loadTeamSheets(
+      allCharacterKeys,
+      allWengineKeys,
+      allBangbooKeys,
+      allDiscSetKeys
+    )
   }, 60_000)
 
   afterAll(() => {

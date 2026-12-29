@@ -28,7 +28,7 @@ function toSection(
       const enemy = getEnemy(id, level)
       const key = `${enemy?.key ?? id.name}:${level}`
       const known = options.get(key) ?? unknown.get(key)
-      const fight = known?.fight ?? { level, names: [] }
+      const fight = known?.fight ?? { level, names: [], portrait: id.portrait }
       if (name && name !== id.name && !fight.names.includes(name))
         fight.names.push(name)
       if (known) continue

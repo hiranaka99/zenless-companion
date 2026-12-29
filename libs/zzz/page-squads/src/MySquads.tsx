@@ -17,7 +17,7 @@ import {
   EllipsisIcon,
   Trash2Icon,
 } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { OptimizeDialog } from './OptimizeDialog'
 import { SquadFigures } from './SquadFigures'
@@ -38,6 +38,14 @@ export function MySquads({
     squad: ICachedNamedSquad
     index: number
   }>()
+
+  const remove = useCallback(
+    (id: string, index: number) => {
+      const removed = namedSquads.remove(id)
+      if (removed) setDeleted({ squad: removed, index })
+    },
+    [namedSquads]
+  )
 
   const undo = deleted && (
     <DeletedSquad
@@ -73,11 +81,8 @@ export function MySquads({
               squad={squad}
               index={index}
               count={squads.length}
-              onEdit={() => onEdit(squad)}
-              onDelete={() => {
-                const removed = namedSquads.remove(squad.id)
-                if (removed) setDeleted({ squad: removed, index })
-              }}
+              onEdit={onEdit}
+              onDelete={remove}
             />
           </li>
         </Fragment>
@@ -117,7 +122,7 @@ function DeletedSquad({
   )
 }
 
-function SquadRow({
+const SquadRow = memo(function SquadRow({
   squad,
   index,
   count,
@@ -127,8 +132,8 @@ function SquadRow({
   squad: ICachedNamedSquad
   index: number
   count: number
-  onEdit: () => void
-  onDelete: () => void
+  onEdit: (squad: ICachedNamedSquad) => void
+  onDelete: (id: string, index: number) => void
 }) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
@@ -148,6 +153,7 @@ function SquadRow({
         <p className="flex items-center gap-2 text-muted-foreground">
           {bangboo && (
             <img
+              loading={index ? 'lazy' : 'eager'}
               src={bangbooAsset(bangboo, 'icon')}
               alt=""
               className="size-9"
@@ -170,7 +176,7 @@ function SquadRow({
             variant="ghost"
             className="h-11 md:h-9"
             aria-label={t('squad.editNamed', { name })}
-            onClick={onEdit}
+            onClick={() => onEdit(squad)}
           >
             {t('squad.edit')}
           </Button>
@@ -201,7 +207,10 @@ function SquadRow({
                 {t('squad.moveDown')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={onDelete}>
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => onDelete(squad.id, index)}
+              >
                 <Trash2Icon />
                 {t('squad.delete')}
               </DropdownMenuItem>
@@ -211,7 +220,8 @@ function SquadRow({
       </div>
       <SquadFigures
         squad={squad}
-        onAdd={onEdit}
+        lazy={index > 0}
+        onAdd={() => onEdit(squad)}
         addLabel={t('squad.addAgentTo', { name })}
       />
       {optimizing && (
@@ -219,4 +229,4 @@ function SquadRow({
       )}
     </article>
   )
-}
+})

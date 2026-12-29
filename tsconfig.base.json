@@ -108,6 +108,16 @@
         "./libs/zzz/dm-localization/src/index.ts"
       ],
       "@zenless-companion/zzz/formula": ["./libs/zzz/formula/src/index.ts"],
+      "@zenless-companion/zzz/formula/bangboo-reach": [
+        "./libs/zzz/formula/src/bangbooReach.ts"
+      ],
+      "@zenless-companion/zzz/formula/conditionals": [
+        "./libs/zzz/formula/src/conditionalUtil.ts"
+      ],
+      "@zenless-companion/zzz/formula/hit": ["./libs/zzz/formula/src/hit.ts"],
+      "@zenless-companion/zzz/formula/meta": [
+        "./libs/zzz/formula/src/formulaMeta.ts"
+      ],
       "@zenless-companion/zzz/formula/meta/*": [
         "./libs/zzz/formula/src/meta/*.ts"
       ],
@@ -155,6 +165,9 @@
       ],
       "@zenless-companion/zzz/page-squads": [
         "./libs/zzz/page-squads/src/index.tsx"
+      ],
+      "@zenless-companion/zzz/page-squads/endgame": [
+        "./libs/zzz/page-squads/src/Endgame.tsx"
       ],
       "@zenless-companion/zzz/page-home": [
         "./libs/zzz/page-home/src/index.tsx"

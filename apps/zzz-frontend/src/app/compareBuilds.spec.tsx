@@ -114,6 +114,57 @@ it('distinguishes changing the baseline from expanding the stat comparison', asy
   expect(screen.getByRole('region', { name: 'Build 1 details' })).toBeTruthy()
 })
 
+it('compares completed sets against one baseline and shows the score gap across ties', async () => {
+  const { database, configId, good, best } = setup()
+  database.discs.set(good.discIds['2']!, { setKey: 'SwingJazz' })
+  database.discs.set(good.discIds['5']!, { setKey: 'SwingJazz' })
+  const variant = (...slots: (keyof BuildGear['discIds'])[]) => ({
+    ...best,
+    discIds: {
+      ...best.discIds,
+      ...Object.fromEntries(slots.map((slot) => [slot, good.discIds[slot]])),
+    },
+  })
+  database.optConfigs.newOrSetGeneratedBuildList(configId, {
+    buildDate: 1,
+    builds: [
+      { ...best, value: 534.37 },
+      { ...variant('5'), value: 534.37 },
+      { ...variant('2'), value: 525.38 },
+      { ...variant('2', '5'), value: 525.38 },
+      { ...variant('2', '6'), value: 525.38 },
+    ],
+  })
+  await renderOptimize(database)
+  for (const number of [1, 2, 3, 4, 5]) {
+    const title = `Build ${number}`
+    expect(
+      within(row(title))
+        .getByText(title, { selector: 'span' })
+        .closest('.sr-only')
+    ).toBeNull()
+  }
+  expect(text('Build 1')).toContain('Tied with build 2')
+  expect(text('Build 2')).toContain('0% vs build 1')
+  expect(text('Build 3')).toContain('Tied with builds 4 and 5')
+  for (const number of [3, 4, 5])
+    expect(text(`Build ${number}`)).toContain('-1.7% vs build 1')
+  expect(text('Build 4')).toContain('Tied with build 3')
+  // A 4p set and two single discs yield just the 4p icon.
+  const second = within(row('Build 2')).getByRole('list', { name: 'Sets' })
+  expect(within(second).getAllByRole('img')).toHaveLength(1)
+  expect(
+    within(second).getByRole('img', { name: '4p set · Astral Voice' })
+  ).toBeTruthy()
+  expect(text('Build 4')).toContain('Changed set · 2p set · Astral Voice')
+  expect(text('Build 4')).toContain('Changed set · 2p set · Swing Jazz')
+  compareWith('build 3')
+  expect(screen.getByText('Changes vs build 3')).toBeTruthy()
+  expect(text('Build 4')).not.toContain('Changed set · 2p set · Astral Voice')
+  expect(text('Build 4')).toContain('Changed set · 2p set · Swing Jazz')
+  expect(text('Build 4')).toContain('0% vs build 3')
+})
+
 it('compares older results and saved builds both ways, with the target of now', async () => {
   const { database, good, best, setResults, save } = setup()
   setResults(best, good)

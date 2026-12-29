@@ -33,10 +33,12 @@ export const atkCap = 2500
 export const loadSquadSheets = () =>
   loadFormulaSheets(
     [support, dealer],
-    [engine.key, otherEngine.key, dealerEngine.key]
+    [engine.key, otherEngine.key, dealerEngine.key],
+    [],
+    sets
   )
 
-export const { discsBySlot, allBuilds } = smallInventory({
+export const { discsBySlot, allBuilds, sets } = smallInventory({
   dmg: 'ice_dmg_',
   set: 'AstralVoice',
 })

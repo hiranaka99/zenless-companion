@@ -75,7 +75,8 @@ beforeAll(async () => {
       'HailstormShrine',
       'DeepSeaVisitor',
     ],
-    ['Snap', 'Sleepwalkerboo', 'BiggestFan']
+    ['Snap', 'Sleepwalkerboo', 'BiggestFan'],
+    ['FangedMetal']
   )
 })
 afterEach(() => {

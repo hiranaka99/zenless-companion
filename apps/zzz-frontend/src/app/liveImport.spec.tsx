@@ -806,7 +806,62 @@ it('can link automatically while keeping local-only gear', () => {
   expect(screen.queryByText('Review inventory')).toBeNull()
 })
 
-it('offers a pre-sync backup when mirroring a slot with extra gear', () => {
+it.each([
+  [
+    'a replacement snapshot',
+    () => Fetcher.sockets[0].emit({ ...inventory, seq: 2 }),
+  ],
+  ['a new login', () => Fetcher.sockets[0].emit(...changed)],
+  ['a disconnect', () => Fetcher.sockets[0].onclose?.({ code: 1006 })],
+  [
+    'another tab disabling sync',
+    () => localStorage.removeItem('zzzLiveImportEnabled'),
+  ],
+] as const)(
+  'abandons a mirror if %s interrupts the backup',
+  async (_, interrupt) => {
+    localStorage.setItem('zzzLiveImportEnabled', 'true')
+    const { result } = renderHook(
+      () => ({
+        live: useLiveImport(),
+        db: useDatabaseContext().database,
+      }),
+      { wrapper: LiveProviders }
+    )
+    act(() => Fetcher.sockets[0].emit(...login))
+    const { live, db } = result.current
+    const review = db.liveImport.preview(live.snapshot, 'mirror')
+    if (typeof review === 'string') throw Error(review)
+    await act(async () => {
+      const pending = live.confirm(review)
+      interrupt()
+      await expect(pending).resolves.toBe('changed')
+    })
+    expect(db.liveImport.accountId).toBeUndefined()
+    expect(db.liveImport.hasBackup).toBe(false)
+    expect(db.discs.size).toBe(0)
+    expect(result.current.live.status).not.toBe('live')
+  }
+)
+
+it('lets the player retry with a newer inventory while an obsolete backup finishes', async () => {
+  startImport()
+  const mirror = 'Back up, link and mirror'
+  click(mirror)
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: mirror }).disabled
+  ).toBe(true)
+  send({ discs: inventory.discs.slice(1) })
+  expect(screen.getByRole('alert').textContent).toContain(
+    'Review the latest inventory'
+  )
+  click(mirror)
+  await screen.findByText('Download pre-sync backup')
+  expect(activeDatabase().discs.size).toBe(inventory.discs.length - 1)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
+it('offers a pre-sync backup when mirroring a slot with extra gear', async () => {
   const local = activeDatabase()
   const source = login.at(-1) as LiveSnapshot
   for (let i = 0; i < 8; i++)
@@ -819,7 +874,7 @@ it('offers a pre-sync backup when mirroring a slot with extra gear', () => {
     )
   startImport()
   click('Back up, link and mirror')
-  expect(screen.getByText('Download pre-sync backup')).toBeTruthy()
+  expect(await screen.findByText('Download pre-sync backup')).toBeTruthy()
   expect(screen.getByRole('status').textContent).toContain('Live.')
   expect(screen.queryByText('Review inventory')).toBeNull()
 })
@@ -1012,7 +1067,7 @@ describe('with items that this version does not know', () => {
 
   it.each(['Review inventory', 'Back up, link and mirror'])(
     'names them when the player chooses "%s" on an unlinked slot',
-    (button) => {
+    async (button) => {
       startImport()
       send({
         agents: [...inventory.agents, unknownAgent],
@@ -1033,7 +1088,9 @@ describe('with items that this version does not know', () => {
       expect(screen.queryByRole('alert')).toBeNull()
       click(button)
       if (button === 'Review inventory') click('Link and import')
-      expect(screen.getByRole('status').textContent).toContain('Live.')
+      await waitFor(() =>
+        expect(screen.getByRole('status').textContent).toContain('Live.')
+      )
     }
   )
 
@@ -1176,7 +1233,7 @@ describe('with items that this version does not know', () => {
 
 it.each(['Review inventory', 'Back up, link and mirror'])(
   'clears an invalid data alert from "%s" when a valid inventory arrives',
-  (button) => {
+  async (button) => {
     startImport()
     const broken = [
       { ...nekomata, specialty: 'stun' as const },
@@ -1192,11 +1249,13 @@ it.each(['Review inventory', 'Back up, link and mirror'])(
     expect(screen.queryByRole('alert')).toBeNull()
     click(button)
     if (button === 'Review inventory') click('Link and import')
-    expect(screen.getByRole('status').textContent).toContain('Live.')
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toContain('Live.')
+    )
   }
 )
 
-it('keeps a storage failure alert when a newer valid inventory arrives', () => {
+it('keeps a storage failure alert when a newer valid inventory arrives', async () => {
   startImport()
   const write = Storage.prototype.setItem
   const writes = vi
@@ -1207,6 +1266,7 @@ it('keeps a storage failure alert when a newer valid inventory arrives', () => {
     })
   try {
     click('Back up, link and mirror')
+    await screen.findByRole('alert')
   } finally {
     writes.mockRestore()
   }
@@ -1219,7 +1279,9 @@ it('keeps a storage failure alert when a newer valid inventory arrives', () => {
     'Could not save this inventory'
   )
   click('Back up, link and mirror')
-  expect(screen.getByRole('status').textContent).toContain('Live.')
+  await waitFor(() =>
+    expect(screen.getByRole('status').textContent).toContain('Live.')
+  )
 })
 
 it('protects linked inventory and progression before storage events, including queued saves and deletes, but accepts flags', () => {

@@ -20,7 +20,7 @@ export function registerDisc(
   sheet: DiscSetKey,
   ...data: (TagMapNodeEntry | TagMapNodeEntries)[]
 ): TagMapNodeEntries {
-  return registerEquipment<Tag>(sheet, 'disc', ...data)
+  return registerEquipment<Tag>(sheet, ...data)
 }
 
 export function entriesForDisc(key: DiscSetKey): TagMapNodeEntries {

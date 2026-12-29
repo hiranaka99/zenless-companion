@@ -34,7 +34,7 @@ function pullsOf(
   }))
 }
 const only = (pulls: Pull[]) => {
-  const [history, ...others] = channelHistories(pulls)
+  const [history, ...others] = channelHistories(pulls).histories
   expect(others).toEqual([])
   return { ...history, took: history.sRanks.map(({ took }) => took) }
 }
@@ -53,6 +53,24 @@ const channel = (changes: Partial<Channel> = {}): Channel => ({
 })
 
 describe('channelHistories', () => {
+  test('orders all pulls across channels while keeping counts channel-specific', () => {
+    const [older, newer] = pullsOf(2, 1, { s: ELLEN })
+    const [other] = pullsOf(1, { s: LYCAON })
+    const { pulls, histories, took, ranks } = channelHistories([
+      other,
+      newer,
+      older,
+    ])
+    expect(pulls).toEqual([newer, older, other])
+    expect(histories.map(({ pulls }) => pulls)).toEqual([
+      [newer, older],
+      [other],
+    ])
+    expect(took.get(newer.id)).toEqual({ type: 'atLeast', count: 2 })
+    expect(took.get(other.id)).toEqual({ type: 'atLeast', count: 1 })
+    expect(ranks).toEqual([4, 2])
+  })
+
   test('counts each S-Rank from the one before, and the oldest as a minimum', () => {
     const history = only(
       pullsOf(2, 42, { s: LYCAON }, 69, { s: ELLEN }, 79, { s: ELLEN }, 12)
@@ -128,12 +146,12 @@ describe('channelHistories', () => {
 
   test('keeps channels and their reruns apart, Agents first', () => {
     const pulls = [1, 5, 103, 3, 102, 2, 9].flatMap((type) => pullsOf(type, 2))
-    const histories = channelHistories(pulls)
+    const histories = channelHistories(pulls).histories
     expect(histories.map((h) => h.channelType)).toEqual([
       2, 102, 3, 103, 5, 1, 9,
     ])
     expect(histories.every((h) => h.sinceS === 2)).toBe(true)
-    expect(channelHistories([])).toEqual([])
+    expect(channelHistories([]).histories).toEqual([])
   })
 })
 
@@ -185,7 +203,8 @@ describe('lostToUnfeatured', () => {
     open = channel(),
     pulls = lost,
     channels: Channel[] = [open]
-  ) => lostToUnfeatured(open, channels, channelHistories(pulls))?.itemId
+  ) =>
+    lostToUnfeatured(open, channels, channelHistories(pulls).histories)?.itemId
 
   test('needs the last S-Rank to be unfeatured on the channels open now', () => {
     expect(proof()).toBe(LYCAON)

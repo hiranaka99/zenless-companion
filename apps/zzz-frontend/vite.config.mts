@@ -174,7 +174,12 @@ export default defineConfig(({ mode }) => ({
           groups: [
             {
               name(id) {
-                const key = normalizePath(id).match(
+                const path = normalizePath(id)
+                const specialty = path.match(
+                  /\/zzz\/stats\/src\/wengineParams_(\w+)_gen\.json$/
+                )?.[1]
+                if (specialty) return `wengine-${specialty}`
+                const key = path.match(
                   /\/zzz\/(?:formula\/src\/data\/wengine\/sheets|stats\/src\/mappedStats\/wengine\/maps)\/(\w+)\.ts$/
                 )?.[1]
                 if (!key) return

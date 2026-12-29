@@ -1,5 +1,6 @@
 import type { BangbooKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import type { NamedSquad } from '@zenless-companion/zzz/db'
+import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,7 +12,7 @@ export function useNames() {
     'bangbooNames_gen',
   ])
   return useMemo(() => {
-    const and = new Intl.ListFormat(i18n.language, { type: 'conjunction' })
+    const and = getListFormat(i18n.language, { type: 'conjunction' })
     const agent = (key: CharacterKey) => t(`charNames_gen:${key}`)
     const bangboo = (key: BangbooKey) => t(`bangbooNames_gen:${key}`)
     const list = (names: string[]) => and.format(names)

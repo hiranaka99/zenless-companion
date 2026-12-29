@@ -1,6 +1,7 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import { allServerKeys, type ServerKey } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { getDateTimeFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
 import {
   Select,
@@ -36,7 +37,7 @@ export function Hunts({
         hunts: { done, resetsAt: nextWeeklyReset(server, now) },
       }),
     })
-  const reset = new Intl.DateTimeFormat(i18n.language, {
+  const reset = getDateTimeFormat(i18n.language, {
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',

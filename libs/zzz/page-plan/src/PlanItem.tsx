@@ -13,6 +13,7 @@ import {
 } from 'lucide-react'
 import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { newAgent, newWengine } from './costs'
 import { coreLetter, Goals } from './Goals'
 import { Materials } from './Materials'
@@ -53,6 +54,7 @@ export const PlanItem = memo(function PlanItem({
   onToggle,
   onMove,
   onRemove,
+  onTrack,
 }: {
   view: PlanView
   index: number
@@ -62,6 +64,7 @@ export const PlanItem = memo(function PlanItem({
   onToggle: (agent: CharacterKey) => void
   onMove: (agent: CharacterKey, index: number, direction: Direction) => void
   onRemove: () => void
+  onTrack?: (agent: CharacterKey) => void
 }) {
   const { t } = useTranslation('page_plan')
   const { t: tName } = useTranslation('charNames_gen')
@@ -143,6 +146,23 @@ export const PlanItem = memo(function PlanItem({
           <div className="grid gap-x-10 gap-y-8 min-[84rem]:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
             <div>
               <Goals view={view} />
+              <div className="mt-4">
+                {onTrack ? (
+                  <Button
+                    variant="outline"
+                    className="max-md:h-11"
+                    onClick={() => onTrack(plan.agent)}
+                  >
+                    {t('optimization.trackAgent', { agent })}
+                  </Button>
+                ) : (
+                  <Button variant="link" asChild className="px-0 max-md:h-11">
+                    <Link to={`/plan?goal=${plan.agent}`}>
+                      {t('optimization.open', { agent })}
+                    </Link>
+                  </Button>
+                )}
+              </div>
               <Button
                 variant="ghost"
                 className="mt-3 -ml-3 text-destructive max-md:h-11"

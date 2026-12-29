@@ -1,3 +1,4 @@
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
   allCharacterKeys,
@@ -8,23 +9,39 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import '@zenless-companion/zzz/i18n/inventory'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
-import { PlusIcon } from 'lucide-react'
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { PlusIcon, TargetIcon } from 'lucide-react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
+import { Suggestions } from './AgentSuggestions'
 import { Picker } from './Picker'
 import { type Direction, PlanItem } from './PlanItem'
-import { Suggestions } from './Suggestions'
 import { startingPlan, suggestAgents } from './suggestions'
 import { Total } from './Total'
 import { usePlans } from './usePlans'
 
 registerEnglish({ page_plan })
+const OptimizationGoals = lazy(() =>
+  import('./OptimizationGoals.js').then(({ OptimizationGoals }) => ({
+    default: OptimizationGoals,
+  }))
+)
 
 export default function PagePlan() {
   const { t, i18n } = useTranslation('page_plan')
   const { t: tName } = useTranslation('charNames_gen')
   const { database } = useDatabaseContext()
+  const { goals } = useDataEntryBase(database.optimizationGoals)
+  const [creating, setCreating] = useState<CharacterKey>()
   const { views, total, stock, characters, roster } = usePlans()
   const [openAgent, setOpenAgent] = useState<CharacterKey>()
   const [moved, setMoved] = useState<{
@@ -68,11 +85,9 @@ export default function PagePlan() {
     },
     [database]
   )
-  const groups = useMemo(() => {
-    const planned = new Set(views.map(({ plan }) => plan.agent))
+  const choices = useMemo(() => {
     const collator = getCollator(i18n.language)
-    const choices = allCharacterKeys
-      .filter((key) => !planned.has(key))
+    return allCharacterKeys
       .map((key) => {
         const level = roster.get(key)?.level
         return {
@@ -83,17 +98,21 @@ export default function PagePlan() {
         }
       })
       .sort((a, b) => collator.compare(a.name, b.name))
+  }, [roster, t, tName, i18n.language])
+  const groups = (exclude: Set<CharacterKey>) => {
+    const available = choices.filter(({ key }) => !exclude.has(key))
     return [
       {
         heading: t('add.roster'),
-        items: choices.filter(({ key }) => roster.has(key)),
+        items: available.filter(({ key }) => roster.has(key)),
       },
       {
         heading: t('add.others'),
-        items: choices.filter(({ key }) => !roster.has(key)),
+        items: available.filter(({ key }) => !roster.has(key)),
       },
     ]
-  }, [views, roster, t, tName, i18n.language])
+  }
+  const tracked = new Set(goals.map(({ agent }) => agent))
   const suggestions = views.length ? [] : suggestAgents(characters)
   const position = views.findIndex(({ plan }) => plan.agent === moved?.agent)
 
@@ -106,6 +125,20 @@ export default function PagePlan() {
             <p className="mt-2 text-muted-foreground">{t('intro')}</p>
           )}
         </div>
+        {tracked.size < choices.length && (
+          <Picker
+            size="lg"
+            variant="outline"
+            className="max-md:h-11"
+            search={t('optimization.choose')}
+            empty={t('optimization.none')}
+            groups={groups(tracked)}
+            onPick={setCreating}
+          >
+            <TargetIcon aria-hidden />
+            {t('optimization.track')}
+          </Picker>
+        )}
         <Picker
           size="lg"
           variant={suggestions.length > 1 ? 'outline' : 'default'}
@@ -113,13 +146,22 @@ export default function PagePlan() {
           data-add
           search={t('add.search')}
           empty={t('add.none')}
-          groups={groups}
+          groups={groups(new Set(views.map(({ plan }) => plan.agent)))}
           onPick={(agent) => add([agent])}
         >
           <PlusIcon aria-hidden />
           {t('add.button')}
         </Picker>
       </div>
+      {(creating || goals.length > 0) && (
+        <Suspense fallback={<Skeleton className="mt-6 h-32" />}>
+          <OptimizationGoals
+            goals={goals}
+            creating={creating}
+            onClose={() => setCreating(undefined)}
+          />
+        </Suspense>
+      )}
       {suggestions.length > 0 && (
         <Suggestions
           suggestions={suggestions}
@@ -145,6 +187,7 @@ export default function PagePlan() {
                   onToggle={toggle}
                   onMove={move}
                   onRemove={focusAdd}
+                  onTrack={tracked.has(agent) ? undefined : setCreating}
                 />
               )
             })}

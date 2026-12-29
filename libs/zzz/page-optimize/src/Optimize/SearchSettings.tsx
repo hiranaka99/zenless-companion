@@ -49,7 +49,7 @@ import {
   useSecondStatLabel,
 } from './SecondStat'
 import { SetConditionals } from './SetConditionals'
-import { StatLimits } from './StatLimits'
+import { StatLimits } from './StatLimitControls'
 import {
   type SearchSetting,
   settingId,

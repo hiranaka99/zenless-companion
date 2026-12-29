@@ -14,7 +14,7 @@ import { Link } from 'react-router-dom'
 import charNames_gen from '../../dm-localization/assets/locales/en/charNames_gen.json'
 import page_home from '../../localization/assets/locales/en/page_home.json'
 import { About, ExternalLink, fetcherUrl } from './About'
-import { Facts, factHeading, strong } from './Facts'
+import { Facts, factHeading, strong } from './AccountFacts'
 import { gearFact, gearOf, orderRoster, type RosterAgent } from './facts'
 import { Roster, ShownAgent } from './Roster'
 import { preloadAgent, Stage } from './Stage'
@@ -195,6 +195,7 @@ const introAgent = 'Yixuan'
 
 function Intro() {
   const { database } = useDatabaseContext()
+  const { goals } = useDataEntryBase(database.optimizationGoals)
   const hasPlans = useDataEntryBase(
     database.plans,
     ({ plans }) => plans.length > 0
@@ -206,7 +207,7 @@ function Intro() {
       <Hero
         text={
           <section>
-            {hasPlans && (
+            {(hasPlans || goals.length > 0) && (
               <div className="mb-8">
                 <Facts account={account} />
               </div>

@@ -160,6 +160,9 @@
       "@zenless-companion/zzz/page-plan/today": [
         "./libs/zzz/page-plan/src/today.ts"
       ],
+      "@zenless-companion/zzz/page-plan/goals": [
+        "./libs/zzz/page-plan/src/OptimizationGoals.tsx"
+      ],
       "@zenless-companion/zzz/page-pulls": [
         "./libs/zzz/page-pulls/src/index.tsx"
       ],
@@ -174,6 +177,9 @@
       ],
       "@zenless-companion/zzz/page-optimize": [
         "./libs/zzz/page-optimize/src/index.tsx"
+      ],
+      "@zenless-companion/zzz/page-optimize/target-picker": [
+        "./libs/zzz/page-optimize/src/targetPicker.ts"
       ],
       "@zenless-companion/zzz/page-settings": [
         "./libs/zzz/page-settings/src/index.tsx"

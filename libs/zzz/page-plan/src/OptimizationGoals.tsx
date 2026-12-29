@@ -14,6 +14,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { ArchivedGoals, RemoveGoal } from './ArchivedGoals'
+import { DiscHunts } from './DiscHunts'
 import { GearComparison } from './GearComparison'
 import { GoalPriority, SavedFight } from './GoalControls'
 import { GoalDiscCheck } from './GoalDiscCheck'
@@ -54,6 +55,7 @@ export function OptimizationGoals(props: Props) {
               />
             ))}
           </GearComparison>
+          {props.account && <DiscHunts />}
         </div>
       )}
       {!props.account && props.archived.length > 0 && (

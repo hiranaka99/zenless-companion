@@ -65,14 +65,15 @@ export function Facts({
           : 'grid gap-8 lg:gap-10'
       }
     >
-      {goals.length > 0 && (
-        <Suspense fallback={<Skeleton className="h-32 max-w-md" />}>
-          <OptimizationGoals goals={goals} account />
-        </Suspense>
-      )}
-      {hasPlans && (
+      {(hasPlans || goals.length > 0) && (
         <Suspense fallback={<Skeleton className="h-56 max-w-md" />}>
-          <Farm account={account} now={now} />
+          <Farm account={account} now={now} goals={goals} hasPlans={hasPlans}>
+            {goals.length > 0 && (
+              <Suspense fallback={<Skeleton className="h-32 max-w-md" />}>
+                <OptimizationGoals goals={goals} account />
+              </Suspense>
+            )}
+          </Farm>
         </Suspense>
       )}
       {gear && <Gear {...gear} />}

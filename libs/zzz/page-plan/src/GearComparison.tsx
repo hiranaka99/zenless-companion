@@ -22,7 +22,6 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { AccountActions } from './AccountActions'
 import {
   combinedBuilds,
   type PickedBuild,
@@ -83,13 +82,7 @@ export function GearComparison({
           <ComparisonPanel comparison={comparison} />
         </Suspense>
       )}
-      <GearChoices.Provider value={comparison}>
-        {account ? (
-          <AccountActions goals={goals}>{children}</AccountActions>
-        ) : (
-          children
-        )}
-      </GearChoices.Provider>
+      <GearChoices.Provider value={comparison}>{children}</GearChoices.Provider>
     </Publish.Provider>
   )
 }

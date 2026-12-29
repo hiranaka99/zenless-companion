@@ -1,0 +1,291 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
+import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import PageHome from '@zenless-companion/zzz/page-home'
+import PagePlan from '@zenless-companion/zzz/page-plan'
+import { Link, Route, Routes } from 'react-router-dom'
+import { afterEach, expect, it, vi } from 'vitest'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker'
+import { addDisc, addSearchDiscs } from './gearTestUtils'
+import { setupAnby, testApp } from './optimizeTestUtils'
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+const pages = (
+  <Routes>
+    <Route path="/" element={<PageHome />} />
+    <Route
+      path="/plan"
+      element={
+        <>
+          <Link to="/">Back to Account</Link>
+          <PagePlan />
+        </>
+      }
+    />
+  </Routes>
+)
+const back = () =>
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Account' }))
+const daily = () => screen.getByRole('list', { name: 'To farm today' })
+
+it('groups only actionable disc profiles by verified stage and removes stale or met needs', async () => {
+  const app = await testApp()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database: db } = setupAnby({})
+  db.enableFormulaValidation(validation)
+  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
+  for (const [agent, set, engine] of [
+    ['Anby', 'AstralVoice', 'DemaraBatteryMarkII'],
+    ['Ellen', 'BranchBladeSong', 'DeepSeaVisitor'],
+    ['Billy', 'SwingJazz', 'TheBrimstone'],
+  ] as const) {
+    db.chars.getOrCreate(agent)
+    db.teams.getOrCreate(agent)
+    db.teams.setTargetHit(agent, ref)
+    db.wengines.new({ ...initialWengine(engine), location: agent })
+    const ids = addSearchDiscs(db, {
+      1: agent,
+      2: agent,
+      3: agent,
+      5: agent,
+      6: agent,
+    })
+    for (const slot of [1, 2, 3] as const)
+      db.discs.set(ids[slot], { setKey: set })
+    db.discs.remove(ids[4])
+    const config = db.optConfigs.new({
+      slot4: ['atk_'],
+      setFilter4: [set],
+      setFilter2: ['BloodwingNocturne'],
+      optWengine: false,
+    })
+    db.teams.setTeammateOptConfigId(agent, agent, config)
+    const saved = hitGoalSetup(db, agent, ref)
+    db.optimizationGoals.put({ ...saved, minimum: 1 })
+  }
+  render(app(db, pages))
+  const hunts = () =>
+    within(screen.getByRole('region', { name: 'Optional disc hunting' }))
+  await waitFor(() => expect(hunts().getAllByRole('link')).toHaveLength(3), {
+    timeout: 10000,
+  })
+  expect(
+    hunts()
+      .getAllByRole('heading')
+      .map((node) => node.textContent)
+  ).toEqual(['Monster Duet', 'Monster and Weirdo'])
+  expect(hunts().getByText(/2 goals/)).toBeTruthy()
+  expect(hunts().getByText(/Drops are uncertain/)).toBeTruthy()
+  const profile = /Ellen.*Branch & Blade Song.*Slot 4.*ATK%/
+  fireEvent.click(hunts().getByRole('link', { name: profile }))
+  expect(
+    await screen.findByRole('region', { name: 'Example disc for slot 4' })
+  ).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
+  back()
+  await screen.findByText('Monster Duet')
+  expect(hunts().getAllByRole('heading')[0].textContent).toBe(
+    'Monster and Weirdo'
+  )
+  act(() => {
+    db.accountData.receive({ version: 1, gameVersion: '3.5' })
+  })
+  expect(hunts().queryByText('Monster Duet')).toBeNull()
+  expect(hunts().getByRole('link', { name: profile })).toBeTruthy()
+  act(() => {
+    db.accountData.receive({ version: 1, gameVersion: '3.4' })
+    db.optimizationGoals.archive('Billy')
+    addDisc(db, '4', {
+      setKey: 'BranchBladeSong',
+      location: 'Ellen',
+      mainStatKey: 'atk_',
+      level: 15,
+    })
+  })
+  expect(screen.queryByText('Monster and Weirdo')).toBeNull()
+  await screen.findByText('Reached')
+  await screen.findByText('Monster Duet', {}, { timeout: 5000 })
+  expect(hunts().queryByRole('link', { name: profile })).toBeNull()
+  expect(hunts().getAllByRole('link')).toHaveLength(1)
+})
+
+it('shares Battery and remaining claims in goal order while Plan keeps its stock order', async () => {
+  const app = await testApp()
+  vi.stubGlobal('Worker', SolverWorker)
+  const now = new Date(2026, 8, 10, 23).getTime() / 1000
+  vi.setSystemTime(now * 1000)
+  const { database: db } = setupAnby({})
+  db.enableFormulaValidation(validation)
+  for (const agent of ['Anby', 'Ellen'] as const) {
+    db.chars.getOrCreate(agent)
+    db.teams.getOrCreate(agent)
+    const ref = {
+      sheet: agent,
+      name:
+        agent === 'Anby'
+          ? 'BasicAttackTurboVolt_0'
+          : 'BasicAttackSawTeethTrimming_0',
+      dim: 'standardDmg',
+    } as const
+    db.teams.setTargetHit(agent, ref)
+    db.chars.set(agent, { level: 60, promotion: 5, core: 5, basic: 10 })
+    const minimum = (await calculateAgent(db, agent))!.value!
+    db.plans.put({ ...db.chars.get(agent)!, agent, core: 6 })
+    db.chars.set(agent, { basic: 9 })
+    db.optimizationGoals.put({ ...hitGoalSetup(db, agent, ref), minimum })
+  }
+  // 80 now + 10 by midnight. Either skill alone takes 120 at the lowest drops.
+  const battery = { id: 501, count: 80, recoveredAt: now }
+  // Only the first plan can pay for its skill and Core Skill. ZZZ 3.4
+  // upgradeCosts_gen.json, skill 9 → 10 and core 5 → 6.
+  const denny = { id: 10, count: 290_000 }
+  db.accountData.set({ updatedAt: now, items: [battery, denny] })
+  render(app(db, pages))
+  await waitFor(
+    () =>
+      expect(
+        screen.getAllByRole('link', { name: /Farm materials.*Basic Attack/ })
+      ).toHaveLength(2),
+    { timeout: 5000 }
+  )
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Fight 2' }))
+  expect(daily().textContent).toContain('80 Battery today')
+  expect(daily().textContent).toContain('1 fight')
+  expect(daily().textContent).not.toContain('Ellen')
+  fireEvent.click(screen.getByRole('link', { name: /Open Ellen’s goal/ }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Move Ellen’s goal up' })
+  )
+  back()
+  await screen.findByRole('link', { name: /Agent Skill.*Ellen/ })
+  await screen.findByText(/80 of 90 Battery Charge/)
+  expect(within(daily()).getAllByRole('listitem')).toHaveLength(2)
+  expect(daily().textContent).toContain('Agent Skill · Ellen')
+  expect(daily().textContent).toContain('Notorious Hunt · Ellen')
+  expect(daily().textContent).not.toContain('Anby')
+  fireEvent.click(
+    within(daily()).getByRole('link', { name: /Agent Skill.*Ellen/ })
+  )
+  const table = await screen.findByRole('table', {
+    name: 'Materials for Ellen',
+  })
+  const row = within(table).getByRole('row', { name: /Denny/ })
+  expect(
+    within(row)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent)
+  ).toEqual(['Denny', '290,000', '0', '290,000'])
+  back()
+  // Ellen's chips arrive. Her plan still lacks Dennies, already reserved for Anby.
+  act(() => {
+    db.accountData.set({ items: [battery, denny, { id: 100132, count: 10 }] })
+  })
+  await screen.findByRole('link', { name: /Basic Material.*Ellen/ })
+  expect(daily().textContent).toContain('290,000 needed')
+  expect(daily().textContent).not.toContain('Freeze Chip')
+  // Once Ellen reaches the goal, the independent Core Skill plan stays
+  // active, but no longer takes priority over Anby's unfinished goal.
+  act(() => {
+    db.chars.set('Ellen', { basic: 10 })
+  })
+  await screen.findByText('Reached')
+  expect(daily().textContent).toContain('Agent Skill · Anby')
+  expect(daily().textContent).not.toContain('Ellen')
+})
+
+it('separates estimates and unpriced needs from scheduled spend as stock arrives', async () => {
+  const app = await testApp()
+  const { database: db } = setupAnby({})
+  db.chars.set('Anby', { level: 60, promotion: 5, basic: 11 })
+  db.plans.put({ ...db.chars.get('Anby')!, agent: 'Anby', basic: 12 })
+  render(app(db, pages))
+  const facts = screen.getByLabelText('What to do next')
+  await within(facts).findByText(/Battery Charge unknown/)
+  expect(facts.textContent).toContain('Inventory unknown')
+  expect(facts.textContent).not.toContain('Planned spend')
+  expect(facts.textContent).toMatch(
+    /No verified Battery cost.*Hamster Cage Pass/
+  )
+  // Anby's last Basic Attack step, HakushinData c89ce79 (costs.test.ts).
+  const stock = [
+    { id: 10, count: 135_000 },
+    { id: 100133, count: 15 },
+  ]
+  act(() => {
+    db.accountData.set({ items: stock })
+  })
+  expect(facts.textContent).toMatch(
+    /No verified Battery cost.*Hamster Cage Pass/
+  )
+  expect(facts.textContent).not.toContain('Inventory unknown')
+  expect(facts.textContent).not.toContain('everything')
+  act(() => {
+    db.accountData.set({ items: [...stock, { id: 100941, count: 1 }] })
+  })
+  expect(facts.textContent).toContain('everything for your plans')
+  expect(facts.textContent).not.toContain('No verified Battery cost')
+})
+
+it('shows the spend for each material and links both plans sharing the last two claims', async () => {
+  const app = await testApp()
+  const now = new Date(2026, 8, 10, 23).getTime() / 1000
+  vi.setSystemTime(now * 1000)
+  const { database: db } = setupAnby({})
+  for (const agent of ['Anby', 'Ellen'] as const) {
+    db.chars.getOrCreate(agent)
+    db.chars.set(agent, { level: 60, promotion: 5, basic: 9, core: 5 })
+    db.plans.put({ ...db.chars.get(agent)!, agent, basic: 10, core: 6 })
+  }
+  // Both need Ferocious Grip and the same Expert drops (upgradeCosts_gen.json).
+  // Cover the Expert drops and all but one of the first plan's boss materials.
+  db.accountData.set({
+    updatedAt: now,
+    items: [
+      { id: 501, count: 180, recoveredAt: now },
+      { id: 10, count: 1_000_000 },
+      { id: 110001, count: 3 },
+      { id: 110501, count: 60 },
+    ],
+  })
+  render(app(db, pages))
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Fight 1' }))
+  expect(screen.getByText(/180 of 190 Battery Charge/)).toBeTruthy()
+  const list = within(daily())
+  expect(list.getAllByRole('listitem')).toHaveLength(3)
+  expect(list.getByText('120 Battery')).toBeTruthy()
+  expect(list.getByText(/60 Battery today/)).toBeTruthy()
+  expect(list.getByText('2 fights')).toBeTruthy()
+  // With some chips and Expert drops in stock, all five tasks fit.
+  act(() => {
+    db.accountData.set({
+      items: [
+        { id: 501, count: 180, recoveredAt: now },
+        { id: 10, count: 570_000 },
+        { id: 110001, count: 3 },
+        { id: 110501, count: 55 },
+        { id: 100132, count: 9 },
+        { id: 100133, count: 9 },
+      ],
+    })
+  })
+  expect(screen.getByText(/100 of 190 Battery Charge/)).toBeTruthy()
+  expect(list.getAllByRole('listitem')).toHaveLength(5)
+  fireEvent.click(list.getByRole('link', { name: 'Notorious Hunt · Ellen' }))
+  expect(
+    await screen.findByRole('table', { name: 'Materials for Ellen' })
+  ).toBeTruthy()
+})

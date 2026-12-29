@@ -1,4 +1,11 @@
 {
+  "daily": {
+    "budget": "Planned spend · {{spend}} of {{battery}} Battery Charge.",
+    "estimate": "Full-day <b>estimate</b>",
+    "estimatedSpend": "{{battery}} Battery in a full day",
+    "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget.",
+    "order": "Farm recommended steps in goal order. Your stock is reserved in Plan order."
+  },
   "title": "Account",
   "facts": {
     "title": "What to do next",
@@ -7,7 +14,7 @@
     "farmNothing": "Nothing left to <b>farm today</b>",
     "farmReady": "You have <b>everything</b> for your plans",
     "farmBattery": "Up to {{battery}} Battery Charge by midnight.",
-    "farmDay": "Based on {{battery}} Battery Charge per day.",
+    "farmDay": "Battery Charge unknown. Based on {{battery}} Battery Charge per day.",
     "farmNext": "Too little Battery Charge. Next is {{material}} for {{name}} ({{battery}} Battery total).",
     "farmUpgrade": "Upgrade {{names}} in the game.",
     "farmFor": "{{stage}} · {{names}}",
@@ -32,7 +39,6 @@
       "asia": "Asia, TW/HK/MO"
     },
     "openPlan": "Open Plan",
-    "openPlanMore": "See {{count}} more in Plan",
     "needGear_one": "<b>{{count}} Agent</b> needs gear",
     "needGear_other": "<b>{{count}} Agents</b> need gear",
     "lowDiscs_one": "<b>{{count}} disc</b> can be leveled up",

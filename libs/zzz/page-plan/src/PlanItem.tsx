@@ -94,6 +94,7 @@ export const PlanItem = memo(function PlanItem({
         <h2 className="min-w-0 flex-1">
           <button
             type="button"
+            data-plan-agent={plan.agent}
             aria-expanded={open}
             aria-controls={id}
             onClick={() => onToggle(plan.agent)}

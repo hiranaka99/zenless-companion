@@ -6,7 +6,11 @@ import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
 import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ActionContext, useDiscPriority } from './AccountActions'
+import {
+  ActionContext,
+  ShareFarmAction,
+  useDiscPriority,
+} from './AccountActions'
 import { usePlanProjection } from './GoalProjection'
 import { planSteps } from './planSteps'
 import { useDiscBuilds } from './useDiscBuilds'
@@ -68,6 +72,7 @@ export function NextAction({
     )
   return (
     <div>
+      {!!step.missing.length && <ShareFarmAction goal={goal} action={step} />}
       <Link
         className={linkStyle}
         to={`/plan?goal=${goal.agent}&step=${step.key}`}
@@ -233,6 +238,9 @@ function ReplacementAction({
   if (reason === 'planned')
     return (
       <div>
+        {step && !!step.missing.length && (
+          <ShareFarmAction goal={goal} action={step} />
+        )}
         <Link className={linkStyle} to={to + (step ? `&step=${step.key}` : '')}>
           {step
             ? t(`nextAction.${step.status}`, { step: t(`goals.${step.key}`) })
@@ -271,6 +279,7 @@ function ReplacementAction({
     )
   return (
     <div>
+      <ShareFarmAction goal={goal} action={example} />
       <Link className={linkStyle} to={to}>
         {t('nextAction.farm', {
           set: t(`discNames_gen:${disc.setKey}`),

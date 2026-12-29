@@ -21,6 +21,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { Suggestions } from './AgentSuggestions'
 import { Picker } from './Picker'
@@ -45,12 +46,22 @@ export default function PagePlan() {
   const { goals, archived } = useDataEntryBase(database.optimizationGoals)
   const [creating, setCreating] = useState<CharacterKey>()
   const { views, total, stock, characters, roster } = usePlans()
-  const [openAgent, setOpenAgent] = useState<CharacterKey>()
+  const [params] = useSearchParams()
+  const linked = views.find(({ plan }) => plan.agent === params.get('agent'))
+    ?.plan.agent
+  const [openAgent, setOpenAgent] = useState<CharacterKey | undefined>(linked)
   const [moved, setMoved] = useState<{
     agent: CharacterKey
     direction: Direction
   }>()
   const page = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!linked) return
+    setOpenAgent(linked)
+    page.current
+      ?.querySelector<HTMLButtonElement>(`[data-plan-agent="${linked}"]`)
+      ?.focus()
+  }, [linked])
   const [focus, setFocus] = useState<{ step: StepKey | 'wengine' }>()
   useLayoutEffect(() => {
     if (focus)

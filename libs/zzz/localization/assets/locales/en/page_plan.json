@@ -1,5 +1,13 @@
 {
   "title": "Plan",
+  "discHunts": {
+    "title": "Optional disc hunting",
+    "scope": "Drops are uncertain. No Battery Charge is reserved for disc hunting.",
+    "order": "Routine Cleanup (ZZZ {{version}}) · Highest-priority unmet goal first. Ties favor stages that help more goals.",
+    "benefit_one": "Priority {{priority}} · {{count}} goal",
+    "benefit_other": "Priority {{priority}} · {{count}} goals",
+    "profile": "{{agent}} · {{set}} · Slot {{slot}} · {{stat}}"
+  },
   "nextAction": {
     "reserved": "Already suggested for {{agent}} · Compare copy {{id}}",
     "plannedChange": "Average change from the planned build",

@@ -15,6 +15,7 @@ import type {
   ICachedDisc,
   ICachedWengine,
   OptConfig,
+  StatFilter,
 } from '@zenless-companion/zzz/db'
 import {
   type Calculator,
@@ -97,25 +98,22 @@ function upgradeSets(equipped: UpgradeSetup['equipped']) {
  * Prepares an Agent's target once, as a search does, so that it can be scored
  * for many discs without a new calculator for each result.
  */
-export function createDiscScorer({
-  characterKey,
-  calc,
-  target,
-  wengine,
-  equipped,
-}: UpgradeSetup): (disc: ICachedDisc) => Upgrade {
-  const { nodes } = buildDetachedSolverBase(
+export function createSlotEvaluator(
+  { characterKey, calc, target, wengine, equipped }: UpgradeSetup,
+  statFilters: StatFilter[]
+) {
+  const { nodes, minimum } = buildDetachedSolverBase(
     {
       characterKey,
       calc,
       frames: target,
-      statFilters: [],
+      statFilters: statFilters.filter(({ disabled }) => !disabled),
       discSets: upgradeSets(equipped),
       setFilter2: [],
       setFilter4: [],
       wengines: wengine ? [wengine] : [],
     },
-    true // The set rules only decide which discs are candidates.
+    true // Candidate selection and fixed-build set checks run outside the formula.
   )
   const reads = readStats(nodes)
   const stats = (disc: DiscStats | undefined) =>
@@ -148,17 +146,31 @@ export function createDiscScorer({
     const score = (finished: DiscStats) => {
       for (const key of keys) row[key] = 0
       discStats(finished, slotReads, row)
-      return evaluate(swapped)[0]
+      return evaluate(swapped)
     }
-    return { current: equippedValue, score }
+    return { current: equippedValue, score, minimum }
   }
   // Checking one disc across many Agents only needs one slot per Agent.
   const evaluators: ReturnType<typeof compileSlot>[] = []
+  return (slot: DiscSlotKey) => {
+    const index = allDiscSlotKeys.indexOf(slot)
+    return (evaluators[index] ??= compileSlot(index))
+  }
+}
+
+export function createDiscScorer(
+  setup: UpgradeSetup
+): (disc: ICachedDisc) => Upgrade {
+  const slot = createSlotEvaluator(setup, [])
   return (disc) => {
-    const index = allDiscSlotKeys.indexOf(disc.slotKey)
-    const { current, score } = (evaluators[index] ??= compileSlot(index))
-    const result = scoreRolls(disc, remainingRolls(disc), score, current)
-    return { ...result, disc, equipped: equipped[disc.slotKey], current }
+    const { current, score } = slot(disc.slotKey)
+    const result = scoreRolls(
+      disc,
+      remainingRolls(disc),
+      (finished) => score(finished)[0],
+      current
+    )
+    return { ...result, disc, equipped: setup.equipped[disc.slotKey], current }
   }
 }
 
@@ -170,11 +182,20 @@ const stepMs = 8
  * can work in between, also before the first one, so that quick edits don't
  * each prepare a target. Ends without a word once `signal` is aborted.
  */
-export async function* findUpgrades(
+export function findUpgrades(
   setup: UpgradeSetup,
   discs: readonly ICachedDisc[],
   signal: AbortSignal
 ): AsyncGenerator<Upgrade[]> {
+  return scoreInBatches(setup, discs, signal, createDiscScorer)
+}
+
+export async function* scoreInBatches<T>(
+  setup: UpgradeSetup,
+  discs: readonly ICachedDisc[],
+  signal: AbortSignal,
+  prepare: (setup: UpgradeSetup) => (disc: ICachedDisc) => T
+): AsyncGenerator<T[]> {
   const nextStep = async () => {
     if (!signal.aborted) await new Promise((resolve) => setTimeout(resolve))
     return !signal.aborted
@@ -182,11 +203,11 @@ export async function* findUpgrades(
   if (!discs.length || !(await nextStep())) return
   await loadFormulaSheets([], [], [], upgradeSets(setup.equipped))
   if (signal.aborted) return
-  const score = createDiscScorer(setup)
+  const score = prepare(setup)
   let next = 0
   while (next < discs.length && (await nextStep())) {
     const end = performance.now() + stepMs
-    const found: Upgrade[] = []
+    const found: T[] = []
     do found.push(score(discs[next++]))
     while (next < discs.length && performance.now() < end)
     yield found

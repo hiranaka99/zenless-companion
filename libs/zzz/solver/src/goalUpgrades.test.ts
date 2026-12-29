@@ -1,0 +1,191 @@
+import { allDiscSubStatKeys } from '@zenless-companion/zzz/consts'
+import { type ICachedDisc, initialOptConfig } from '@zenless-companion/zzz/db'
+import { own } from '@zenless-companion/zzz/formula'
+import { beforeAll, expect, test } from 'vitest'
+import {
+  createGoalDiscScorer,
+  findGoalUpgrades,
+  type GoalUpgrade,
+  type UpgradeSetup,
+} from './index'
+import {
+  allBuilds,
+  engine,
+  loadSquadSheets,
+  severalHits,
+  squad,
+  support,
+  targetTotal,
+} from './supportForDealerTestUtils'
+
+beforeAll(loadSquadSheets)
+
+const worn = allBuilds[0]
+const candidate: ICachedDisc = {
+  ...worn[0],
+  level: 9,
+  location: support,
+  substats: [
+    { key: 'pen', upgrades: 1 },
+    { key: 'atk', upgrades: 2 },
+    { key: 'crit_', upgrades: 2 },
+    { key: 'crit_dmg_', upgrades: 2 },
+  ],
+}
+const build = (first: ICachedDisc) => [first, ...worn.slice(1)]
+const target = [{ tag: own.final.pen.tag, multiplier: 1 }]
+const setup = (): UpgradeSetup => ({
+  calc: squad(build(candidate)),
+  characterKey: support,
+  equipped: Object.fromEntries(build(candidate).map((d) => [d.slotKey, d])),
+  target,
+  wengine: engine,
+})
+const filters = { ...initialOptConfig(), allowRainbow: true }
+
+test('a known final value can match the goal without improving, unless the fixed W-Engine is excluded', () => {
+  const finished = {
+    ...candidate,
+    level: 15,
+    substats: candidate.substats.map((s) =>
+      s.key === 'atk' ? { ...s, upgrades: s.upgrades + 2 } : s
+    ),
+  }
+  const value = targetTotal(squad(build(finished)), target)
+  const score = (minimum: number, optWengine = false) =>
+    createGoalDiscScorer(setup(), {
+      minimum,
+      filters: { ...filters, optWengine, wEngineTypes: [] },
+    })(finished)
+  expect(score(value)).toMatchObject({
+    kind: 'exact',
+    value,
+    current: value,
+    meetsGoal: true,
+  })
+  expect(score(value + 0.0001).meetsGoal).toBe(false)
+  expect(score(value, true)).toMatchObject({
+    blocked: 'engine',
+    meetsGoal: false,
+  })
+})
+
+test('a teammate’s total has only bounds when the last roll adds an unknown substat', async () => {
+  // B-Rank with one starting substat, two gained and one left (discSubstatRollData).
+  const known = candidate.substats
+    .slice(1)
+    .map(({ key }) => ({ key, upgrades: 1 }))
+  const unfinished: ICachedDisc = {
+    ...candidate,
+    rarity: 'B',
+    level: 6,
+    substats: known,
+  }
+  const outcomes = allDiscSubStatKeys
+    .filter(
+      (key) =>
+        key !== candidate.mainStatKey && !known.some((s) => s.key === key)
+    )
+    .map((key) =>
+      targetTotal(
+        squad(
+          build({
+            ...unfinished,
+            level: 9,
+            substats: [...known, { key, upgrades: 1 }],
+          })
+        ),
+        severalHits
+      )
+    )
+  const minimum = Math.max(...outcomes)
+  const results: GoalUpgrade[] = []
+  for await (const batch of findGoalUpgrades(
+    { ...setup(), target: severalHits },
+    [unfinished],
+    { minimum, filters },
+    new AbortController().signal
+  ))
+    results.push(...batch)
+  expect(results[0]).toMatchObject({ kind: 'unknown', meetsGoal: true })
+  expect(results[0]).not.toHaveProperty('average')
+  expect(results[0]).not.toHaveProperty('chance')
+  expect(results[0]).not.toHaveProperty('goalChance')
+  if (results[0].kind !== 'unknown') throw Error('Expected bounds')
+  expect(results[0].worst).toBeCloseTo(Math.min(...outcomes), 8)
+  expect(results[0].best).toBeCloseTo(minimum, 8)
+})
+
+test('a disc that breaks a required set stays visible without claiming a solution', () => {
+  const score = createGoalDiscScorer(setup(), {
+    minimum: 1,
+    filters: {
+      ...filters,
+      allowRainbow: false,
+      setFilter4: ['WoodpeckerElectro'],
+      setFilter2: ['BranchBladeSong'],
+    },
+  })
+  expect(score(candidate)).toMatchObject({ meetsGoal: true, goalChance: 1 })
+  const swap = {
+    ...candidate,
+    id: 'alternative',
+    setKey: 'BranchBladeSong',
+  } as const
+  expect(score(swap)).toMatchObject({
+    disc: swap,
+    equipped: candidate,
+    blocked: 'sets',
+    meetsGoal: false,
+    eligibleBest: undefined,
+    goalChance: 0,
+    chance: 0,
+  })
+})
+
+test('only eligible rolls count toward the inclusive goal and a strict improvement', () => {
+  // Equip each of the 16 ordered pairs independently of the roll model.
+  const outcomes = candidate.substats.flatMap((_, a) =>
+    candidate.substats.map((_, b) => {
+      const finished = {
+        ...candidate,
+        level: 15,
+        substats: candidate.substats.map(({ key, upgrades }, i) => ({
+          key,
+          upgrades: upgrades + Number(i === a) + Number(i === b),
+        })),
+      }
+      return targetTotal(squad(build(finished)), target)
+    })
+  )
+  const minimum = outcomes[1] // exactly one PEN roll
+  const score = createGoalDiscScorer(setup(), {
+    minimum,
+    filters: {
+      ...filters,
+      statFilters: [
+        {
+          tag: { q: 'pen', qt: 'final' },
+          value: minimum,
+          isMax: true,
+          disabled: false,
+        },
+        {
+          tag: { q: 'pen', qt: 'final' },
+          value: 0,
+          isMax: true,
+          disabled: true,
+        },
+      ],
+    },
+  })
+  expect(score(candidate)).toMatchObject({
+    kind: 'rolled',
+    chance: 6 / 16,
+    goalChance: 6 / 16,
+    eligibleBest: minimum,
+    best: Math.max(...outcomes),
+    worst: Math.min(...outcomes),
+    average: outcomes.reduce((a, b) => a + b) / 16,
+  })
+})

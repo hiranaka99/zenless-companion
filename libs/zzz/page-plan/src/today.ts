@@ -8,7 +8,8 @@ import {
   weeklyFights,
 } from './farming'
 
-export { batteryPerDay, weeklyFights } from './farming'
+export { EtherBatteryInput, useEtherBatteries } from './EtherBatteryInput'
+export { batteryPerDay, sourceOf, weeklyFights } from './farming'
 export { materialIcon } from './materialIcon'
 export { useMaterialName, useNumberFormat } from './names'
 export { usePlans } from './usePlans'

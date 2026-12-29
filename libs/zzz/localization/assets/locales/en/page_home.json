@@ -8,6 +8,7 @@
     "farmReady": "You have <b>everything</b> for your plans",
     "farmBattery": "Up to {{battery}} Battery Charge by midnight.",
     "farmDay": "Based on {{battery}} Battery Charge per day.",
+    "farmDayWithBatteries": "Up to {{battery}} Battery Charge today, assuming {{perDay}} from recovery.",
     "farmNext": "Too little Battery Charge. Next is {{material}} for {{name}} ({{battery}} Battery total).",
     "farmUpgrade": "Upgrade {{names}} in the game.",
     "farmFor": "{{stage}} · {{names}}",
@@ -62,6 +63,8 @@
     "batteryNow": "{{charge}} of {{cap}} now.",
     "batterySince": "Since {{time}}, if you haven’t used any.",
     "batteryRead": "{{charge}} of {{cap}} when last read.",
+    "etherBatteries_one": "{{count}} Ether Battery in reserve ({{charge}} Battery Charge).",
+    "etherBatteries_other": "{{count}} Ether Batteries in reserve ({{charge}} Battery Charge).",
     "age": "Pulls and Battery are from data that is {{time}} old."
   },
   "gear": {

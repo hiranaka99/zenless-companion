@@ -1767,3 +1767,47 @@ it('ignores inactive slots, foreign accounts and consumed marks when catching up
   db.liveImport.unlink()
   expect(db.discReviews.liveFlags(first.discId)).toBeUndefined()
 })
+
+it('keeps verified locks separate from file defaults until copy identity is lost', async () => {
+  const { db, choices, first, second } = setup()
+  approve(db, choices, {
+    ...snapshot,
+    discs: [disc, { ...snapshot.discs[1], lock: true }],
+  })
+  const file = {
+    ...db.exportZOOD(),
+    source: 'ZZZ-Fetcher',
+    discs: db.discs.values.map((copy) => ({
+      ...db.discs.deCache(copy),
+      lock: false,
+      trash: false,
+    })),
+  }
+  const { importedDatabase: uploaded } = previewZOOD(db, file, false, false)
+  expect(await replaceWith(db, uploaded)).toBe(true)
+  expect(uploaded.discs.get(first.discId)?.lock).toBe(false)
+  expect(uploaded.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  expect(uploaded.discReviews.liveFlags(second.discId)).toBeUndefined()
+  const backup = uploaded.exportZOOD()
+  const { importedDatabase: restored } = previewZOOD(
+    uploaded,
+    backup,
+    false,
+    false
+  )
+  expect(restored.discReviews.liveFlags(first.discId)).toEqual({ lock: true })
+  const { importedDatabase: reduced } = previewZOOD(
+    uploaded,
+    { ...file, discs: [file.discs[0]] },
+    false,
+    false
+  )
+  expect(await replaceWith(uploaded, reduced)).toBe(true)
+  const current = new ZzzDatabase(1, reduced.storage)
+  const [id] = current.discs.keys
+  expect(current.discReviews.get().rows).toMatchObject([
+    { id, source: 'ambiguous' },
+  ])
+  expect(current.liveImport.gameId(id)).toBeUndefined()
+  expect(current.discReviews.liveFlags(id)).toBeUndefined()
+})

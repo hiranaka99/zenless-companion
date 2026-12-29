@@ -34,6 +34,14 @@ function signature(disc: IDisc, length: number) {
 export const discKey = (disc: IDisc) =>
   `${discGroup(disc)}:${signature(disc, disc.substats.length)}`
 
+// The same rolls can arrive in a different order from a different source.
+export function discProgression(disc: IDisc) {
+  return discKey({
+    ...disc,
+    substats: [...disc.substats].sort((a, b) => a.key.localeCompare(b.key)),
+  })
+}
+
 export class DiscBucket {
   readonly ids = new Map<string, { disc: ICachedDisc; mask: number }>()
   private readonly prefixes = new Map<number, Map<string, string[]>>()

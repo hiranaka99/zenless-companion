@@ -619,6 +619,16 @@ export class TeamDataManager extends DataManager<
     return this.get(key) as Team
   }
 
+  // Internal setters return patches. Public update callbacks still get
+  // mutable copies through set(callback).
+  private patch(
+    key: CharacterKey,
+    update: (team: Team) => Partial<Team> | false
+  ) {
+    const patch = update(this.get(key) ?? defaultTeam(key))
+    return patch !== false && this.set(key, patch)
+  }
+
   setConditional(
     teamKey: CharacterKey,
     sheet: Sheet,
@@ -634,7 +644,7 @@ export class TeamDataManager extends DataManager<
 
   /** Validate and publish only the final settings, including legacy destination clears. */
   setConditionals(teamKey: CharacterKey, updates: readonly TeamConditional[]) {
-    return this.setTargetSettings(teamKey, (settings) => {
+    return this.patchSettings(teamKey, (settings) => {
       const conditionals = changeConditionals(
         teamKey,
         settings.conditionals,
@@ -651,7 +661,7 @@ export class TeamDataManager extends DataManager<
     disabled: boolean,
     index = -1
   ) {
-    return this.setTargetSettings(teamKey, (settings) => {
+    return this.patchSettings(teamKey, (settings) => {
       const bonusStats = [...settings.bonusStats]
       if (index === -1 && value !== null) {
         bonusStats.push({ tag, value, disabled })
@@ -672,7 +682,7 @@ export class TeamDataManager extends DataManager<
     value: number | null,
     index = -1
   ) {
-    return this.setTargetSettings(teamKey, (settings) => {
+    return this.patchSettings(teamKey, (settings) => {
       const enemyStats = [...settings.enemyStats]
       if (index === -1 && value !== null) {
         enemyStats.push({ tag, value })
@@ -690,7 +700,7 @@ export class TeamDataManager extends DataManager<
   /** Replaces the whole enemy in one write, such as to pick one or to undo. */
   setEnemy(teamKey: CharacterKey, enemy: TeamEnemy) {
     const { enemyDef, enemyStunMultiplier, enemyPreset, enemyStats } = enemy
-    return this.set(teamKey, (team) => ({
+    return this.patch(teamKey, (team) => ({
       enemyDef,
       enemyStunMultiplier,
       enemyPreset,
@@ -700,7 +710,7 @@ export class TeamDataManager extends DataManager<
 
   /** Another Bangboo starts at its highest levels, without any settings. */
   setBangboo(teamKey: CharacterKey, key: BangbooKey | null) {
-    return this.set(
+    return this.patch(
       teamKey,
       ({ bangboo }) =>
         key !== (bangboo?.key ?? null) && {
@@ -715,7 +725,7 @@ export class TeamDataManager extends DataManager<
     teamKey: CharacterKey,
     levels: Partial<Record<BangbooLevelKey, number>>
   ) {
-    return this.set(
+    return this.patch(
       teamKey,
       ({ bangboo }) => !!bangboo && { bangboo: { ...bangboo, ...levels } }
     )
@@ -728,7 +738,7 @@ export class TeamDataManager extends DataManager<
     condKey: string,
     condValue: number
   ) {
-    return this.set(teamKey, ({ bangboo }) => {
+    return this.patch(teamKey, ({ bangboo }) => {
       if (!bangboo) return false
       const conditionals = [...bangboo.conditionals]
       const index = conditionals.findIndex(
@@ -760,11 +770,24 @@ export class TeamDataManager extends DataManager<
       | Partial<TargetSettings>
       | ((settings: TargetSettings) => Partial<TargetSettings> | false)
   ) {
+    if (typeof update !== 'function')
+      return this.patch(teamKey, (team) => ({
+        frames: patchFrame0(team, update),
+      }))
     return this.set(teamKey, (team) => {
-      const patch =
-        typeof update === 'function' ? update(getTeamFrame0(team)) : update
+      const patch = update(getTeamFrame0(team))
       return patch && { frames: patchFrame0(team, patch) }
     })
+  }
+
+  private patchSettings(
+    teamKey: CharacterKey,
+    update: (settings: TargetSettings) => Partial<TargetSettings> | false
+  ) {
+    const patch = update(
+      getTeamFrame0(this.get(teamKey) ?? defaultTeam(teamKey))
+    )
+    return patch && this.setTargetSettings(teamKey, patch)
   }
 
   /**
@@ -779,7 +802,7 @@ export class TeamDataManager extends DataManager<
       | readonly TargetHit[]
       | ((hits: readonly TargetHit[]) => readonly TargetHit[] | false)
   ) {
-    return this.set(teamKey, (team) => {
+    return this.patch(teamKey, (team) => {
       const hits =
         typeof update === 'function' ? update(getTeamTarget(team).hits) : update
       const frames = hits !== false && this.framesOfHits(team, hits)
@@ -817,7 +840,7 @@ export class TeamDataManager extends DataManager<
    * target, so then the name goes.
    */
   setTargetHit(teamKey: CharacterKey, ref: FormulaRef) {
-    return this.set(teamKey, (team) => {
+    return this.patch(teamKey, (team) => {
       const [first, ...others] = getTeamTarget(team).hits
       const frames = this.framesOfHits(team, [
         { count: first?.count ?? 1, ref },
@@ -833,7 +856,7 @@ export class TeamDataManager extends DataManager<
 
   /** Names the target. An empty name removes it. */
   setTargetName(teamKey: CharacterKey, name: string) {
-    return this.set(teamKey, (team) => ({
+    return this.patch(teamKey, (team) => ({
       frames: patchFrame0(team, { description: correctTargetName(name) }),
     }))
   }
@@ -850,7 +873,7 @@ export class TeamDataManager extends DataManager<
     characterKey: CharacterKey,
     optConfigId: string
   ) {
-    this.set(teamKey, (team) => ({
+    this.patch(teamKey, (team) => ({
       teammates: team.teammates.map((t) =>
         t.characterKey === characterKey ? { ...t, optConfigId } : t
       ),
@@ -864,7 +887,7 @@ export class TeamDataManager extends DataManager<
     uiPickerIndex: number
   ) {
     const slotIndex = uiPickerIndex + 1
-    this.set(teamKey, (team) => {
+    this.patch(teamKey, (team) => {
       const teammates = [...team.teammates]
 
       if (teammate === null && slotIndex < teammates.length) {

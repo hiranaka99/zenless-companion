@@ -2,10 +2,17 @@ import { useState } from 'react'
 
 // These say nothing about the stats or the wearer of a piece of gear.
 const unusedFields = new Set(['lock', 'trash', 'addedDate'])
-const signature = (input: object) =>
-  JSON.stringify(input, (field, value) =>
+// Inputs are immutable snapshots. A kept input can survive many inventory edits.
+const signatures = new WeakMap<object, string>()
+function signature(input: object) {
+  const cached = signatures.get(input)
+  if (cached !== undefined) return cached
+  const result = JSON.stringify(input, (field, value) =>
     unusedFields.has(field) ? undefined : value
   )
+  signatures.set(input, result)
+  return result
+}
 
 function keepUnchanged<Input extends { key: string }>(
   previous: readonly Input[],
@@ -14,6 +21,7 @@ function keepUnchanged<Input extends { key: string }>(
   const old = new Map(previous.map((input) => [input.key, input]))
   const kept = next.map((input) => {
     const before = old.get(input.key)
+    if (before === input) return input
     return before && signature(before) === signature(input) ? before : input
   })
   return kept.length === previous.length &&

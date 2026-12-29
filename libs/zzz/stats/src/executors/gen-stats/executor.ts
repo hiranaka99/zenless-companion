@@ -5,13 +5,7 @@ import {
 } from '@zenless-companion/common/pipeline'
 import { objMap, transposeArray } from '@zenless-companion/common/util'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
-import {
-  getCharacterIds,
-  getCharactersDetailedJSONData,
-  getDiscIds,
-  getWengineIds,
-  PROJROOT_PATH,
-} from '@zenless-companion/zzz/dm'
+import { getCharactersDetailedJSONData } from '@zenless-companion/zzz/dm'
 import type { GenStatsExecutorSchema } from './schema'
 import { getBangboosData } from './src/bangbooData'
 import { getCharactersData } from './src/characterData'
@@ -62,14 +56,6 @@ export default async function runExecutor(_options: GenStatsExecutorSchema) {
   console.log('Generating ZZZ stats')
   const allStat = getAllStats()
   const files: Record<string, string> = {}
-  for (const [kind, ids] of Object.entries({
-    character: getCharacterIds(),
-    disc: getDiscIds(),
-    wengine: getWengineIds(),
-  }))
-    files[`${PROJROOT_PATH}/src/dm/${kind}/${kind}IdMap.json`] = JSON.stringify(
-      ids.all
-    )
   for (const [folder, entries] of Object.entries({
     Characters: allStat.char,
     Wengine: allStat.wengine,

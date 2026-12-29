@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/schema",
+  "version": 2,
+  "title": "Generate ID maps",
+  "type": "object",
+  "properties": {}
+}

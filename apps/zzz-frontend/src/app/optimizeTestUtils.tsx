@@ -1,5 +1,3 @@
-import { ThemeProvider } from '@mui/material'
-import type { ComponentsPropsList } from '@mui/material/styles'
 import {
   act,
   fireEvent,
@@ -30,7 +28,6 @@ import {
 import { i18n as formulaI18n } from '@zenless-companion/zzz/i18n'
 import PageOptimize from '@zenless-companion/zzz/page-optimize'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { theme } from '@zenless-companion/zzz/theme'
 import { createInstance } from 'i18next'
 import { type ReactNode, Suspense } from 'react'
 import { I18nextProvider } from 'react-i18next'
@@ -258,30 +255,8 @@ export const changeRows = (group: string) =>
 export const changeRow = (group: string, label: string) =>
   changeRows(group).find((row) => row.startsWith(label))!
 
-/** Observe matching component renders through MUI's root style callback. */
-export function trackRenders<K extends keyof ComponentsPropsList>(
-  component: K,
-  onRender: () => void,
-  matches: (state: ComponentsPropsList[K]) => boolean = () => true
-): typeof theme {
-  return {
-    ...theme,
-    components: {
-      ...theme.components,
-      [component]: {
-        styleOverrides: {
-          root: ({ ownerState }: { ownerState: ComponentsPropsList[K] }) => {
-            if (matches(ownerState)) onRender()
-            return {}
-          },
-        },
-      },
-    },
-  }
-}
-
 /** The providers of the app for a page with calculations, and its texts. */
-export async function testApp(testTheme = theme) {
+export async function testApp() {
   // The enemy picker asks a host for the current enemies. Without a stub of its
   // own, a spec can't reach it.
   if (!vi.isMockFunction(globalThis.fetch))
@@ -336,14 +311,12 @@ export async function testApp(testTheme = theme) {
   return (database: ZzzDatabase, page: ReactNode, address = '/') => (
     <I18nextProvider i18n={i18n}>
       <MemoryRouter initialEntries={[address]}>
-        <ThemeProvider theme={testTheme}>
-          <DatabaseContext.Provider value={testDatabaseContext(database)}>
-            <LiveImportProvider>
-              {/* As in the app, where a loading sheet hides the page. */}
-              <Suspense fallback={null}>{page}</Suspense>
-            </LiveImportProvider>
-          </DatabaseContext.Provider>
-        </ThemeProvider>
+        <DatabaseContext.Provider value={testDatabaseContext(database)}>
+          <LiveImportProvider>
+            {/* As in the app, where a loading sheet hides the page. */}
+            <Suspense fallback={null}>{page}</Suspense>
+          </LiveImportProvider>
+        </DatabaseContext.Provider>
       </MemoryRouter>
     </I18nextProvider>
   )
@@ -351,10 +324,9 @@ export async function testApp(testTheme = theme) {
 
 export async function renderOptimize(
   database: ZzzDatabase,
-  openBuilds = true,
-  testTheme = theme
+  openBuilds = true
 ): Promise<RenderResult & { switchDatabase: (next: ZzzDatabase) => void }> {
-  const app = await testApp(testTheme)
+  const app = await testApp()
   const page = (database: ZzzDatabase) => app(database, <PageOptimize />)
   const view = render(page(database))
   // Cold team sheets can suspend the whole page beyond the default 1s wait.
@@ -366,15 +338,12 @@ export async function renderOptimize(
   }
 }
 
-export async function openOptimize(
-  filters: Partial<OptConfig> = {},
-  testTheme = theme
-) {
+export async function openOptimize(filters: Partial<OptConfig> = {}) {
   vi.stubGlobal('Worker', SolverWorker)
   const { database, configId } = setupAnby(filters)
   addSearchDiscs(database, { '6': 'Billy' })
   database.wengines.new(initialWengine('DemaraBatteryMarkII'))
-  const view = await renderOptimize(database, true, testTheme)
+  const view = await renderOptimize(database, true)
   return { database, configId, view }
 }
 

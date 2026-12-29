@@ -46,7 +46,7 @@ async function openPreview(setting: string, title: string, showAll: boolean) {
     fireEvent.click(dialog.getByRole('button', { name: /^Show all/ }))
   // The sheets of W-Engines that nobody wears load now
   const heading = await dialog.findByRole('heading', { name: title, level: 3 })
-  const card = heading.closest<HTMLElement>('.MuiCard-root')!
+  const card = heading.closest<HTMLElement>('section')!
   const rows = () =>
     [...card.querySelectorAll('li')]
       .map((row) => row.textContent.replace(/\s+/g, ' ').trim())

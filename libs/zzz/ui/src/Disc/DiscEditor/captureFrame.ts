@@ -1,4 +1,7 @@
-import { readDiscPanel } from '@zenless-companion/zzz/disc-scanner'
+import {
+  discPanelWidth,
+  readDiscPanel,
+} from '@zenless-companion/zzz/disc-scanner'
 
 /** Keep the same live video source for every tick of a capture session. */
 export function createFrameReader(stream: MediaStream, signal: AbortSignal) {
@@ -29,8 +32,16 @@ export function createFrameReader(stream: MediaStream, signal: AbortSignal) {
         // Some video sources only support the canvas decoder.
       }
     }
-    if (typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(video).catch(() => undefined)
+    const { videoWidth: width, videoHeight: height } = video
+    const panelWidth = discPanelWidth(width, height)
+    if (panelWidth < width && typeof createImageBitmap === 'function') {
+      const bitmap = await createImageBitmap(
+        video,
+        width - panelWidth,
+        0,
+        panelWidth,
+        height
+      ).catch(() => undefined)
       if (bitmap) return bitmap
       if (signal.aborted) return null
     }

@@ -1,8 +1,8 @@
-import AddIcon from '@mui/icons-material/Add'
-import { Box, CardActionArea, Skeleton, Stack, Typography } from '@mui/material'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { PlusIcon } from 'lucide-react'
 import { type ReactNode, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ZCard } from '../Components'
+import { ZCard } from '../Components/ZCard'
 
 export const COMPACT_CARD_HEIGHT_PX = 165
 
@@ -14,22 +14,25 @@ export function CompactCard({
   onClick?: () => void
 }) {
   return (
-    <ZCard bgt="dark">
+    <ZCard>
       <Suspense
         fallback={
           <Skeleton
-            variant="rectangular"
-            width="100%"
-            height={COMPACT_CARD_HEIGHT_PX}
+            className="w-full rounded-none"
+            style={{ height: COMPACT_CARD_HEIGHT_PX }}
           />
         }
       >
         {onClick ? (
-          <CardActionArea sx={{ borderRadius: 0 }} onClick={onClick}>
+          <button
+            type="button"
+            className="block w-full text-left hover:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2"
+            onClick={onClick}
+          >
             {children}
-          </CardActionArea>
+          </button>
         ) : (
-          <Box>{children}</Box>
+          <div>{children}</div>
         )}
       </Suspense>
     </ZCard>
@@ -45,57 +48,30 @@ export function EmptyCompactCard({
 }) {
   const { t } = useTranslation('ui')
   const content = (
-    <Stack
-      component="span"
-      spacing={0.75}
-      sx={{
-        alignItems: 'center',
-        justifyContent: 'center',
-        height: '100%',
-        minHeight: 96,
-        p: 1.5,
-        textAlign: 'center',
-        overflowWrap: 'anywhere',
-      }}
-    >
-      <Typography
-        component="span"
-        color={onClick ? 'textPrimary' : 'textSecondary'}
-      >
+    <span className="flex h-full min-h-24 flex-col items-center justify-center gap-1.5 p-3 text-center wrap-anywhere">
+      <span className={onClick ? 'text-foreground' : 'text-muted-foreground'}>
         {placeholder}
-      </Typography>
+      </span>
       {onClick && (
-        <Typography
-          component="span"
-          variant="button"
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 0.5,
-            fontWeight: 700,
-          }}
-        >
-          <AddIcon fontSize="small" />
+        <span className="flex items-center gap-1 text-sm leading-6 font-bold">
+          <PlusIcon className="size-5" aria-hidden />
           {t('equip')}
-        </Typography>
+        </span>
       )}
-    </Stack>
+    </span>
   )
   return (
-    <ZCard bgt="dark" sx={{ height: '100%' }}>
+    <ZCard className="h-full">
       {onClick ? (
-        <CardActionArea
+        <button
+          type="button"
           onClick={onClick}
+          aria-label={`${placeholder} ${t('equip')}`}
           aria-haspopup="dialog"
-          sx={{
-            height: '100%',
-            border: '1px dashed',
-            borderColor: 'text.secondary',
-            '&:focus-visible': { outline: '2px solid', outlineOffset: -3 },
-          }}
+          className="block h-full w-full border border-dashed border-muted-foreground hover:bg-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-current"
         >
           {content}
-        </CardActionArea>
+        </button>
       ) : (
         content
       )}

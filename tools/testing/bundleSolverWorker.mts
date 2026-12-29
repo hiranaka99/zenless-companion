@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build, transformSync } from 'esbuild'
 
@@ -7,6 +8,8 @@ import { build, transformSync } from 'esbuild'
 build({
   entryPoints: [process.argv[2]],
   bundle: true,
+  metafile: true,
+  tsconfig: resolve(import.meta.dirname, '../../tsconfig.base.json'),
   platform: 'node',
   write: false,
   plugins: [
@@ -27,4 +30,11 @@ build({
       },
     },
   ],
-}).then((result) => process.stdout.write(result.outputFiles[0].text))
+}).then((result) =>
+  process.stdout.write(
+    JSON.stringify({
+      inputs: Object.keys(result.metafile.inputs).map((path) => resolve(path)),
+      source: result.outputFiles[0].text,
+    })
+  )
+)

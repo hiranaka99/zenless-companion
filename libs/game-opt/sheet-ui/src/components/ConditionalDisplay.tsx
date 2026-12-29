@@ -285,7 +285,6 @@ function ConditionalMenu({
         align="start"
         sideOffset={4}
         collisionPadding={8}
-        // Above what is left of the MUI dialogs.
         className="fade-in-0 z-[1500] max-h-[min(50vh,var(--radix-dropdown-menu-content-available-height))] min-w-(--radix-dropdown-menu-trigger-width) max-w-[calc(100vw-1rem)] animate-in overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-lg outline-none duration-150"
         // Radix only starts at the first option if the keyboard opened the menu.
         onFocus={({ target, currentTarget }) => {

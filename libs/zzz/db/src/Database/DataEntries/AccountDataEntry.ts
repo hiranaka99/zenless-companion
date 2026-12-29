@@ -1,3 +1,4 @@
+import { deepFreeze } from '@zenless-companion/common/util'
 import type { IZZZDatabase } from '../../Interfaces'
 import {
   type AccountData,
@@ -53,6 +54,43 @@ export class AccountDataEntry extends DataEntry<'accountData', AccountData> {
   receive(raw: unknown): AccountDataResult | undefined {
     const received = parseAccountData(raw)
     if (!received || !this.database.isCurrent()) return undefined
+    return this.merge(received)
+  }
+  /** Upload options affect gear, never the account. Stage the same frozen
+   * result until either of the source entries changes between previews. */
+  static preparePreview(raw: unknown) {
+    const received = deepFreeze(parseAccountData(raw))
+    let cached:
+      | {
+          account: AccountData
+          pulls: PullHistory
+          mergedAccount: AccountData
+          mergedPulls: PullHistory
+          result: AccountDataResult
+        }
+      | undefined
+    return (db: ZzzDatabase) => {
+      if (!received) return undefined
+      if (!db.isStaging) throw new Error('Expected an upload preview')
+      const account = db.accountData.get()
+      const pulls = db.pullHistory.get()
+      if (cached && cached.account === account && cached.pulls === pulls) {
+        db.accountData.data = cached.mergedAccount
+        db.pullHistory.data = cached.mergedPulls
+        return { ...cached.result }
+      }
+      const result = db.accountData.merge(received)
+      cached = {
+        account,
+        pulls,
+        mergedAccount: db.accountData.get(),
+        mergedPulls: db.pullHistory.get(),
+        result,
+      }
+      return { ...result }
+    }
+  }
+  private merge(received: AccountDataBlock): AccountDataResult {
     const stored = this.block
     const { data, otherAccount } = mergeAccountData(stored, received)
     const { pullHistory = { channels: [], pulls: [] }, ...parts } = data

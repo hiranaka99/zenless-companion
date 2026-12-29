@@ -78,13 +78,16 @@ impl CoordinatorState {
             }
             if work.count() != 0 {
                 let mut bounds = vec![crate::bounds::Range::UNKNOWN; search.graph.nodes.len()];
-                search.graph.bounds(
-                    &search.ranges(work),
-                    &mut bounds,
-                    &crate::budget::Budgets::new(&search),
-                );
+                let ranges = search.ranges(work);
+                search
+                    .graph
+                    .bounds(&ranges, &mut bounds, &crate::budget::Budgets::new(&search));
                 if !search.feasible(&bounds, search.minimum[0]) {
                     work.slots[0].clear();
+                } else if shared {
+                    // The shared basis is fixed. Compare across the full
+                    // inventory before workers see only their partitions.
+                    search.prune_dominated(work, &bounds, &ranges, None);
                 }
             }
             if work.count() == 0 {

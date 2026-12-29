@@ -254,7 +254,8 @@ impl WorkerState {
             && self.search.prune_dominated(
                 &mut work,
                 &self.bounds,
-                self.different.as_ref().map(|p| p.slots),
+                &ranges,
+                self.different.as_ref(),
             )
         {
             update.skipped += count - work.legal_count(self.different.as_ref());

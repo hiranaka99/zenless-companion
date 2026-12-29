@@ -22,7 +22,6 @@ export function Modal({
   return (
     <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
-        {/* Above what is left of the MUI dialogs. */}
         <Dialog.Overlay
           className="fade-in-0 fixed inset-0 z-[1500] animate-in bg-black/60 duration-150"
           onClick={(event) => {

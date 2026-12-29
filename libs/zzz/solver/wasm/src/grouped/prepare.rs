@@ -12,7 +12,9 @@ use std::collections::HashMap;
 struct Bucket {
     list: ListId,
     ranges: Vec<Range>,
-    pruned: HashMap<Dominance, ListId>,
+    // A rainbow list can also supply the sixth piece of a 5+1 group.
+    // Only the distinct pair needs replacements to preserve the set.
+    pruned: [HashMap<Dominance, ListId>; 2],
 }
 
 impl Tables {
@@ -61,7 +63,7 @@ impl Prepared {
                     Bucket {
                         list,
                         ranges,
-                        pruned: HashMap::new(),
+                        pruned: Default::default(),
                     }
                 });
             }
@@ -189,19 +191,20 @@ impl Prepared {
             for (slot, list) in group.lists.iter_mut().enumerate() {
                 let bucket = buckets[list.0].as_mut().unwrap();
                 *list = bucket.list;
-                if group.different.is_some_and(|pair| pair.contains(&slot))
-                    || tables[*list].len() <= search.top_n
-                {
+                if tables[*list].len() <= search.top_n {
                     continue;
                 }
                 if let Some(proof) = &cache.proofs[group.graph.0] {
-                    if let Some(&cached) = bucket.pruned.get(proof) {
+                    let distinct = group.different.is_some_and(|pair| pair.contains(&slot));
+                    let pruned = &mut bucket.pruned[usize::from(distinct)];
+                    if let Some(&cached) = pruned.get(proof) {
                         *list = cached;
                     } else {
                         let mut kept = tables[bucket.list].clone();
-                        proof.prune(&mut kept, &search.candidates[slot], search.top_n);
+                        let sets = distinct.then(|| tables.sets[slot - 1].as_slice());
+                        proof.prune(&mut kept, &search.candidates[slot], search.top_n, sets);
                         *list = tables.subset(bucket.list, kept);
-                        bucket.pruned.insert(proof.clone(), *list);
+                        pruned.insert(proof.clone(), *list);
                     }
                 }
             }
@@ -313,15 +316,20 @@ impl Plans {
         let id = *self.graphs.entry(key).or_insert_with(|| {
             let mut values = vec![Range::UNKNOWN; graph.nodes.len()];
             graph.bounds(&self.union, &mut values, &Default::default());
-            if !tables.shared {
-                self.slack
-                    .push(crate::affine::projection_slack(&graph, global, &values));
-            }
+            // Each score can shift when the worker chooses a local basis.
+            // A later rank must beat both projection errors to win strictly.
+            let score_gap = if tables.shared {
+                0.
+            } else {
+                let slack = crate::affine::projection_slack(&graph, global, &values);
+                self.slack.push(slack);
+                2. * slack
+            };
             self.proofs.push(
                 values[graph.roots[0]]
                     .lo
                     .is_finite()
-                    .then(|| graph.dominance(&values, global[0].len())),
+                    .then(|| graph.dominance(&values, &self.union, score_gap)),
             );
             tables.graphs.push(graph);
             GraphId(tables.graphs.len() - 1)

@@ -1,4 +1,4 @@
-import { wengineAsset } from '@zenless-companion/zzz/assets/wengines'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type { WengineKey } from '@zenless-companion/zzz/consts'
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
@@ -43,7 +43,7 @@ export function WengineTooltipContent({
   return (
     <>
       <GameTooltipHeader
-        icon={wengineAsset(wengineKey, 'icon')}
+        icon={wengineThumbnail(wengineKey)}
         title={<WengineName wKey={wengineKey} />}
         meta={t('phase', { value: phase })}
       />

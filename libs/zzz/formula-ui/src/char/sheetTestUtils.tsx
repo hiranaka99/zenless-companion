@@ -1,4 +1,3 @@
-import { ThemeProvider } from '@mui/material'
 import { type RenderResult, render } from '@testing-library/react'
 import { CalcContext, TagContext } from '@zenless-companion/game-opt/formula-ui'
 import type { CondValue } from '@zenless-companion/game-opt/sheet-ui'
@@ -10,7 +9,6 @@ import {
 } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { Calculator } from '@zenless-companion/zzz/formula'
-import { theme } from '@zenless-companion/zzz/theme'
 import type { ReactNode } from 'react'
 import { beforeAll } from 'vitest'
 import {
@@ -65,17 +63,15 @@ export function Sheet({
   children?: ReactNode
 }) {
   return (
-    <ThemeProvider theme={theme}>
-      <CalcContext.Provider value={calc}>
-        <TagContext.Provider value={{ src: main, dst: main }}>
-          <SetConditionalContext.Provider value={update}>
-            <ConditionalValuesContext.Provider value={values}>
-              {children}
-            </ConditionalValuesContext.Provider>
-          </SetConditionalContext.Provider>
-        </TagContext.Provider>
-      </CalcContext.Provider>
-    </ThemeProvider>
+    <CalcContext.Provider value={calc}>
+      <TagContext.Provider value={{ src: main, dst: main }}>
+        <SetConditionalContext.Provider value={update}>
+          <ConditionalValuesContext.Provider value={values}>
+            {children}
+          </ConditionalValuesContext.Provider>
+        </SetConditionalContext.Provider>
+      </TagContext.Provider>
+    </CalcContext.Provider>
   )
 }
 

@@ -204,9 +204,10 @@ const WengineSheet = memo(function WengineSheet({
   wengineKey: WengineKey
   count: number
 }) {
+  const wengine = useMemo(() => initialWengine(wengineKey), [wengineKey])
   return (
     <WengineSheetDisplay
-      wengine={initialWengine(wengineKey)}
+      wengine={wengine}
       headerAction={<span className="px-2 font-semibold">{count}</span>}
       fade={!count}
     />

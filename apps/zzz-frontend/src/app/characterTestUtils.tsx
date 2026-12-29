@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { getContrastRatio, ThemeProvider } from '@mui/material'
 import { act, fireEvent, render, screen } from '@testing-library/react'
+import { getContrastRatio } from '@zenless-companion/common/ui'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
-import { theme } from '@zenless-companion/zzz/theme'
 import { createInstance } from 'i18next'
 import { I18nextProvider } from 'react-i18next'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
@@ -56,7 +55,7 @@ export const queryAgentLink = (name: string) =>
 
 /** The heading of an Agent's own page. */
 export const agentPage = (name: string) =>
-  screen.getByRole('heading', { level: 1, name })
+  screen.findByRole('heading', { level: 1, name })
 
 export async function backToRoster() {
   await act(async () => {
@@ -88,11 +87,9 @@ export function renderPage(
   })
   const view = render(
     <I18nextProvider i18n={translations}>
-      <ThemeProvider theme={theme}>
-        <DatabaseContext.Provider value={testDatabaseContext(database)}>
-          <RouterProvider router={router} />
-        </DatabaseContext.Provider>
-      </ThemeProvider>
+      <DatabaseContext.Provider value={testDatabaseContext(database)}>
+        <RouterProvider router={router} />
+      </DatabaseContext.Provider>
     </I18nextProvider>
   )
   return { unmount: view.unmount, router }

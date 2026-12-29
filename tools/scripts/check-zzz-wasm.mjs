@@ -3,11 +3,18 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { buildSearch, crate } from '../zzzSearch.mts'
+import { buildSearch, crate, output } from './build-zzz-wasm.mjs'
+import prepareSearch from './prepare-zzz-wasm.mjs'
 
 execFileSync('rustc', ['--version'], { cwd: crate, stdio: 'inherit' })
 const dir = join(crate, 'target')
-const binary = readFileSync(buildSearch(dir))
+const file = output(dir)
+delete process.env.ZZZ_WASM
+prepareSearch()
+const binary = readFileSync(file)
+rmSync(file)
+prepareSearch()
+assert(binary.equals(readFileSync(file)), 'Nx failed to restore Search WASM')
 const clean = mkdtempSync(join(dir, 'rebuild-'))
 try {
   assert(

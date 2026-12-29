@@ -70,19 +70,24 @@ function defAt(base: number, level = defCurve.length) {
   return Math.round((base * defCurve[index]) / 100)
 }
 
+type Row = EnemyTable['enemies'][number]
+type Variant = Row[2][number]
+
+function resistances(row: number[], kind: number) {
+  const offset = 2 + kind * enemyAttributes.length
+  const result = {} as Record<EnemyAttribute, number>
+  for (let i = 0; i < enemyAttributes.length; i++)
+    result[enemyAttributes[i]] = row[offset + i] / 100
+  return result
+}
+
 function toChoice(
-  [name, boss]: EnemyTable['enemies'][number],
-  [monsterId, variantId, index]: [number, number, number],
+  [name, boss]: Row,
+  [monsterId, variantId, index]: Variant,
   level?: number
 ): EnemyChoice {
-  const [baseDef, stunRatio, ...res] = values[index]
-  const resOf = (kind: EnemyResKey) =>
-    Object.fromEntries(
-      enemyAttributes.map((attribute, i) => [
-        attribute,
-        res[enemyResKeys.indexOf(kind) * enemyAttributes.length + i] / 100,
-      ])
-    ) as Record<EnemyAttribute, number>
+  const row = values[index]
+  const [baseDef, stunRatio] = row
   return {
     monsterId,
     variantId,
@@ -92,12 +97,29 @@ function toChoice(
     values: {
       def: defAt(baseDef, level),
       stunMultiplier: stunMultiplier(stunRatio),
-      res_: resOf('res_'),
-      dazeRes_: resOf('dazeRes_'),
-      anomBuildupRes_: resOf('anomBuildupRes_'),
+      res_: resistances(row, 0),
+      dazeRes_: resistances(row, 1),
+      anomBuildupRes_: resistances(row, 2),
     },
   }
 }
+
+function indexEnemies() {
+  const monsters = new Map<number, Map<number, [Row, Variant]>>()
+  for (const enemy of enemies)
+    for (const variant of enemy[2]) {
+      const [monsterId, variantId] = variant
+      let variants = monsters.get(monsterId)
+      if (!variants) {
+        variants = new Map()
+        monsters.set(monsterId, variants)
+      }
+      if (!variants.has(variantId)) variants.set(variantId, [enemy, variant])
+    }
+  return monsters
+}
+
+let byMonster: ReturnType<typeof indexEnemies> | undefined
 
 /**
  * The enemy with this monster and variant ID, if the table has it. Its DEF is
@@ -107,11 +129,9 @@ export function getEnemy(
   { monsterId, variantId }: EnemyId,
   level?: number
 ): EnemyChoice | undefined {
-  for (const enemy of enemies)
-    for (const variant of enemy[2])
-      if (variant[0] === monsterId && variant[1] === variantId)
-        return toChoice(enemy, variant, level)
-  return undefined
+  byMonster ??= indexEnemies()
+  const match = byMonster.get(monsterId)?.get(variantId)
+  return match && toChoice(match[0], match[1], level)
 }
 
 let all: Enemy[] | undefined

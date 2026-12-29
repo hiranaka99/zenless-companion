@@ -2,5 +2,29 @@
   "name": "zzz-solver",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/zzz/solver/src",
-  "projectType": "library"
+  "projectType": "library",
+  "targets": {
+    "build-wasm": {
+      "command": "node tools/scripts/build-zzz-wasm.mjs",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/wasm/src/**/*",
+        "{projectRoot}/wasm/Cargo.toml",
+        "{projectRoot}/wasm/Cargo.lock",
+        "{projectRoot}/wasm/rust-toolchain.toml",
+        "{projectRoot}/wasm/.cargo/config.toml",
+        "{workspaceRoot}/tools/scripts/build-zzz-wasm.mjs",
+        { "env": "ZZZ_WASM" },
+        { "env": "RUSTFLAGS" },
+        { "env": "CARGO_ENCODED_RUSTFLAGS" },
+        { "env": "RUSTUP_TOOLCHAIN" }
+      ],
+      "outputs": [
+        "{projectRoot}/wasm/target/wasm32-unknown-unknown/release/zzz_search.wasm"
+      ]
+    },
+    "test": {
+      "dependsOn": ["build-wasm"]
+    }
+  }
 }

@@ -1,7 +1,4 @@
-import {
-  fetchJsonFromUrl,
-  formatAndWriteFiles,
-} from '@zenless-companion/common/pipeline'
+import { dumpFile, fetchJsonFromUrl } from '@zenless-companion/common/pipeline'
 import { objKeyValMap, objMap } from '@zenless-companion/common/util'
 import { HAKUSHIN_PATH } from '../../consts'
 
@@ -66,38 +63,33 @@ const categories = [
   'equipment', // discs
   'monster', // enemies
 ] as const
-type Category = (typeof categories)[number]
-export async function getDataFromHakushin() {
-  const files: Record<string, string> = {}
-  await Promise.all([
-    ...categories.map((category) => getCategoryData(category, files)),
-    getItemData('noun.json', files),
-  ])
-  await formatAndWriteFiles(files)
-}
-const BATCH_SIZE = 10
-async function getCategoryData(
-  category: Category,
-  files: Record<string, string>
-) {
-  const indexData = (await fetchJsonFromUrl(
-    `${URL_BASE + VERSION}/${category}.json`
-  )) as Record<string, unknown>
-  files[`${HAKUSHIN_PATH}/${category}.json`] = JSON.stringify(
-    convertHakushinIndex(indexData)
+const MAX_DOWNLOADS = 10
+
+export async function getDataFromHakushin(destination: string = HAKUSHIN_PATH) {
+  const files = new Map<string, unknown>()
+  const groups = await Promise.all(
+    categories.map(async (category) => {
+      const index = (await fetchJsonFromUrl(
+        `${URL_BASE}${VERSION}/${category}.json`
+      )) as Record<string, unknown>
+      files.set(`${category}.json`, convertHakushinIndex(index))
+      return Object.keys(index).map((id) => `${category}/${id}.json`)
+    })
   )
-  const ids = Object.keys(indexData)
-  for (let i = 0; i < ids.length; i += BATCH_SIZE) {
-    await Promise.all(
-      ids
-        .slice(i, i + BATCH_SIZE)
-        .map((id) => getItemData(`${category}/${id}.json`, files))
-    )
+
+  // One queue across categories. A slow item does not stall the next batch.
+  const queue = ['noun.json', ...groups.flat()].values()
+  async function download() {
+    for (const filename of queue) {
+      const data = await fetchJsonFromUrl(
+        `${URL_BASE}${VERSION}/en/${filename}`
+      )
+      files.set(filename, convertSnakeToPascal(data))
+    }
   }
-}
-async function getItemData(filename: string, files: Record<string, string>) {
-  const data = await fetchJsonFromUrl(`${URL_BASE + VERSION}/en/${filename}`)
-  files[`${HAKUSHIN_PATH}/${filename}`] = JSON.stringify(
-    convertSnakeToPascal(data)
-  )
+  await Promise.all(Array.from({ length: MAX_DOWNLOADS }, download))
+
+  // Publish only after the whole snapshot has downloaded successfully.
+  for (const [filename, data] of files)
+    dumpFile(`${destination}/${filename}`, data)
 }

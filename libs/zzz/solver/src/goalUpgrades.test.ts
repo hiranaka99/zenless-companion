@@ -3,9 +3,11 @@ import { type ICachedDisc, initialOptConfig } from '@zenless-companion/zzz/db'
 import { own } from '@zenless-companion/zzz/formula'
 import { beforeAll, expect, test } from 'vitest'
 import {
+  createDiscComparison,
   createGoalDiscScorer,
   findGoalUpgrades,
   type GoalUpgrade,
+  getDiscAdvice,
   type UpgradeSetup,
 } from './index'
 import {
@@ -136,6 +138,7 @@ test('a disc that breaks a required set stays visible without claiming a solutio
     disc: swap,
     equipped: candidate,
     blocked: 'sets',
+    swap: { blocked: 'sets', lostSet: { key: 'WoodpeckerElectro', count: 4 } },
     meetsGoal: false,
     eligibleBest: undefined,
     goalChance: 0,
@@ -188,4 +191,157 @@ test('only eligible rolls count toward the inclusive goal and a strict improveme
     worst: Math.min(...outcomes),
     average: outcomes.reduce((a, b) => a + b) / 16,
   })
+})
+
+test('a direct Swap must meet limits today, even when some finished rolls qualify', () => {
+  const better = {
+    ...candidate,
+    substats: candidate.substats.map((s) =>
+      s.key === 'pen' ? { ...s, upgrades: 2 } : s
+    ),
+  }
+  const today = targetTotal(squad(build(better)), target)
+  const score = createGoalDiscScorer(setup(), {
+    minimum: today,
+    filters: {
+      ...filters,
+      statFilters: [
+        {
+          tag: { q: 'pen', qt: 'final' },
+          value: today + 1,
+          isMax: false,
+          disabled: false,
+        },
+      ],
+    },
+  })
+  // One or both of the next two rolls must raise PEN.
+  expect(score(better)).toMatchObject({
+    swap: { value: today, blocked: 'limits', meetsGoal: false },
+    kind: 'rolled',
+    chance: 7 / 16,
+    goalChance: 7 / 16,
+  })
+})
+
+test('Balanced accepts equality and keeps lower odds separate from a guaranteed Swap', () => {
+  // One roll left. ATK and ATK% each improve this Target, the other two tie.
+  const disc: ICachedDisc = {
+    ...candidate,
+    level: 12,
+    substats: [
+      { key: 'atk', upgrades: 2 },
+      { key: 'atk_', upgrades: 2 },
+      { key: 'crit_', upgrades: 2 },
+      { key: 'crit_dmg_', upgrades: 2 },
+    ],
+  }
+  const score = createGoalDiscScorer(
+    {
+      ...setup(),
+      calc: squad(build(disc)),
+      equipped: { ...setup().equipped, '1': disc },
+      target: [{ tag: own.final.atk.tag, multiplier: 1 }],
+    },
+    { minimum: 1, filters }
+  )
+  const check = (copy: ICachedDisc) =>
+    getDiscAdvice(copy, [
+      {
+        agent: support,
+        trial: { status: 'done', useful: [] },
+        comparison: { status: 'done', upgrade: score(copy) },
+      },
+    ])
+  expect(check(disc)).toMatchObject({
+    pendingLock: true,
+    primary: {
+      lockReason: 'threshold',
+      comparison: { upgrade: { chance: 0.5 } },
+    },
+  })
+  const worse = {
+    ...disc,
+    substats: disc.substats.map((s) =>
+      s.key === 'atk_' ? { ...s, upgrades: 1 } : s
+    ),
+  }
+  expect(check(worse).pendingLock).toBe(false)
+  const finished = {
+    ...disc,
+    level: 15,
+    substats: disc.substats.map((s) =>
+      s.key === 'atk' ? { ...s, upgrades: 3 } : s
+    ),
+  }
+  const result = check(finished)
+  expect(result).toMatchObject({
+    pendingLock: true,
+    primary: {
+      lockReason: 'immediate',
+      comparison: { upgrade: { kind: 'exact' } },
+    },
+  })
+  expect(result.primary.comparison?.upgrade).not.toHaveProperty('chance')
+})
+
+test('reserved gear and missing Targets cannot turn into a miss or a lock', async () => {
+  const piece = { ...candidate, location: 'Billy' as const }
+  const limits = {
+    filters: { ...filters, useEquipped: true },
+    keepsGear: ['Billy' as const],
+  }
+  for (const [input, status] of [
+    [setup(), 'reserved'],
+    [{ ...setup(), target: [] }, 'unavailable'],
+  ] as const) {
+    const compare = createDiscComparison(input, limits)
+    const { value: batch } = await compare(
+      [piece],
+      new AbortController().signal
+    ).next()
+    if (!batch) throw new Error('Expected a comparison')
+    expect(batch[0]).toMatchObject({ disc: piece, status })
+    expect(
+      getDiscAdvice(piece, [
+        {
+          agent: support,
+          trial: { status: 'done', useful: [] },
+          comparison: batch[0],
+        },
+      ]).verdict
+    ).toBeUndefined()
+  }
+})
+
+test('unknown substat odds supply eligible bounds but never prove a likely gain', async () => {
+  const compare = createDiscComparison(setup(), { filters, keepsGear: [] })
+  const piece: ICachedDisc = {
+    ...candidate,
+    level: 0,
+    substats: candidate.substats
+      .slice(1)
+      .map(({ key }) => ({ key, upgrades: 1 })),
+  }
+  const { value: batch } = await compare(
+    [piece],
+    new AbortController().signal
+  ).next()
+  if (!batch) throw new Error('Expected a comparison')
+  expect(batch[0]).toMatchObject({
+    status: 'done',
+    upgrade: { kind: 'unknown', eligibleBest: expect.any(Number) },
+  })
+  expect(batch[0].upgrade).not.toHaveProperty('chance')
+  expect(batch[0].upgrade).not.toHaveProperty('goalChance')
+  const advice = getDiscAdvice(piece, [
+    {
+      agent: support,
+      trial: { status: 'done', useful: [] },
+      comparison: batch[0],
+    },
+  ])
+  expect(advice.pendingLock).toBe(false)
+  expect(advice.verdict).toBe('consider')
+  expect(advice.primary.complete).toBe(false)
 })

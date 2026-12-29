@@ -6,6 +6,7 @@ export {
 } from './buildSolver'
 export type { TargetFrame } from './config'
 export {
+  balancedChance,
   type DiscAdvice,
   getDiscAdvice,
   type SubstatAdvice,
@@ -20,7 +21,10 @@ export {
 export { combinableDiscs } from './filters'
 export { type GearEffectArgs, gearCanChange } from './gearEffect'
 export {
+  createDiscComparison,
   createGoalDiscScorer,
+  type DiscComparison,
+  type DiscUpgrade,
   findGoalUpgrades,
   type GoalUpgrade,
 } from './goalUpgrades'

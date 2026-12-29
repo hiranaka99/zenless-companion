@@ -9,9 +9,38 @@ const piece = {
   mainStatKey: 'crit_dmg_',
   substats: [{ key: 'atk_', upgrades: 1 }],
 } satisfies Parameters<typeof getDiscAdvice>[0]
+// Synthetic, finished Swap tied with the equipped build.
+const tied = {
+  status: 'done',
+  upgrade: {
+    disc: {
+      ...piece,
+      id: 'copy',
+      level: 15,
+      rarity: 'S',
+      location: '',
+      lock: false,
+      trash: false,
+    },
+    equipped: undefined,
+    current: 1,
+    kind: 'exact',
+    value: 1,
+    eligibleBest: 1,
+    swap: { value: 1 },
+  },
+} satisfies WatchEvidence['comparison']
 const watches: WatchEvidence[] = [
-  { agent: 'Billy', trial: { status: 'done', useful: ['atk_'] } },
-  { agent: 'Ellen', trial: { status: 'done', useful: ['atk_'] } },
+  {
+    agent: 'Billy',
+    trial: { status: 'done', useful: ['atk_'] },
+    comparison: tied,
+  },
+  {
+    agent: 'Ellen',
+    trial: { status: 'done', useful: ['atk_'] },
+    comparison: tied,
+  },
 ]
 
 test('only sufficient evidence can request a lock, and confirmation leaves the evidence intact', () => {
@@ -22,7 +51,18 @@ test('only sufficient evidence can request a lock, and confirmation leaves the e
   })
   const eligible: WatchEvidence[] = [
     watches[0],
-    { ...watches[1], lockReason: 'immediate' },
+    {
+      ...watches[1],
+      comparison: {
+        status: 'done',
+        upgrade: {
+          ...tied.upgrade,
+          value: 2,
+          eligibleBest: 2,
+          swap: { value: 2 },
+        },
+      },
+    },
   ]
   expect(getDiscAdvice(piece, eligible, false)).toMatchObject({
     verdict: 'lock',
@@ -49,7 +89,7 @@ test('limits No match to completed checks and preserves each gap alongside a fit
   ] as const) {
     const incomplete: WatchEvidence[] = [
       watches[0],
-      { agent: 'Ellen', trial: { status, useful: [] } },
+      { ...watches[1], trial: { status, useful: [] } },
     ]
     expect(getDiscAdvice(miss, incomplete).verdict).toBeUndefined()
     expect(getDiscAdvice(piece, incomplete)).toMatchObject({
@@ -74,4 +114,21 @@ test('checks the set on fixed slots and ignores unverified rolls', () => {
     verdict: 'future',
     primary: { complete: false, useful: [] },
   })
+})
+
+test('a missing or unfinished comparison leaves a profile miss unresolved', () => {
+  const miss = { ...piece, mainStatKey: 'hp_' as const }
+  for (const status of [
+    undefined,
+    'working',
+    'partial',
+    'unavailable',
+    'failed',
+  ] as const) {
+    const advice = getDiscAdvice(miss, [
+      { ...watches[0], comparison: status && { status } },
+    ])
+    expect(advice.verdict).toBeUndefined()
+    expect(advice.checks[0].comparison?.status).toBe(status ?? 'unavailable')
+  }
 })

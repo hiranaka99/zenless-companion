@@ -1,7 +1,11 @@
-import { allDiscSlotKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSlotKeys,
+  type CharacterKey,
+  type DiscSetKey,
+} from '@zenless-companion/zzz/consts'
 import type { ICachedDisc, OptimizationGoal } from '@zenless-companion/zzz/db'
 import { forEachRoll, isBetter, remainingRolls } from './discRolls'
-import { getEligibleEquipment, mayUseDisc } from './eligibility'
+import { getEligibleEquipment, mayUseDisc, mayUseGearOf } from './eligibility'
 import { scoreTolerance } from './tolerance'
 import {
   createSlotEvaluator,
@@ -22,11 +26,23 @@ export function findGoalUpgrades(
   )
 }
 
-export type GoalUpgrade = Upgrade & {
+export type DiscUpgrade = Upgrade & {
+  swap: {
+    value: number
+    blocked?: DiscUpgrade['blocked']
+    lostSet?: { key: DiscSetKey; count: number }
+    meetsGoal?: boolean
+  }
   /** Bounds and averages cover all rolls. Both chances count eligible builds only. */
   eligibleBest?: number
-  meetsGoal: boolean
+  meetsGoal?: boolean
+  goalChance?: number
   blocked?: 'sets' | 'main' | 'limits' | 'engine'
+}
+
+export type GoalUpgrade = DiscUpgrade & {
+  meetsGoal: boolean
+  swap: { meetsGoal: boolean }
 } & ({ kind: 'rolled'; goalChance: number } | { kind: 'unknown' | 'exact' })
 
 // Unlike a full Search the fixed build can have empty slots. With rainbow
@@ -64,9 +80,19 @@ function fixedRestriction(
 /** Hold all other slots fixed. A companion build can still compare with today's value. */
 export function createGoalDiscScorer(
   setup: UpgradeSetup,
-  { filters, minimum }: DiscGoal,
+  goal: DiscGoal,
   baseline?: number
-): (disc: ICachedDisc) => GoalUpgrade {
+): (disc: ICachedDisc) => GoalUpgrade
+export function createGoalDiscScorer(
+  setup: UpgradeSetup,
+  rules: { filters: DiscGoal['filters']; minimum?: number },
+  baseline?: number
+): (disc: ICachedDisc) => DiscUpgrade
+export function createGoalDiscScorer(
+  setup: UpgradeSetup,
+  { filters, minimum }: { filters: DiscGoal['filters']; minimum?: number },
+  baseline?: number
+): (disc: ICachedDisc) => DiscUpgrade {
   const slot = createSlotEvaluator(setup, filters.statFilters)
   const engineBlocked =
     filters.optWengine &&
@@ -77,13 +103,35 @@ export function createGoalDiscScorer(
       [],
       setup.wengine ? [setup.wengine] : []
     ).wengines.length
-  const threshold = minimum - scoreTolerance(minimum)
+  const threshold =
+    minimum === undefined ? undefined : minimum - scoreTolerance(minimum)
   return (disc) => {
     const evaluator = slot(disc.slotKey)
     const restriction = engineBlocked
       ? 'engine'
       : fixedRestriction(setup, filters, disc)
     const current = baseline ?? evaluator.current
+    const eligible = (values: number[]) =>
+      !restriction && values.every((stat, i) => stat >= evaluator.minimum[i])
+    const today = evaluator.score(disc)
+    const equipped = setup.equipped[disc.slotKey]
+    // Even when rainbow permits this Swap, identify an active set it loses.
+    // Same set thresholds as the fixed-build requirements above.
+    const key = equipped?.setKey
+    const count =
+      key && key !== disc.setKey
+        ? Object.values(setup.equipped).filter((d) => d?.setKey === key).length
+        : 0
+    const swap = {
+      value: today[0],
+      lostSet: key && (count === 2 || count === 4) ? { key, count } : undefined,
+      blocked:
+        restriction ?? (eligible(today) ? undefined : ('limits' as const)),
+      meetsGoal:
+        threshold !== undefined
+          ? eligible(today) && today[0] >= threshold
+          : undefined,
+    }
     let best = Number.NEGATIVE_INFINITY
     let worst = Number.POSITIVE_INFINITY
     let eligibleBest: number | undefined
@@ -100,31 +148,34 @@ export function createGoalDiscScorer(
         const value = values[0]
         best = Math.max(best, value)
         worst = Math.min(worst, value)
-        const eligible =
-          !restriction &&
-          values.every((stat, i) => stat >= evaluator.minimum[i])
-        if (eligible)
+        const allowed = eligible(values)
+        if (allowed)
           eligibleBest = Math.max(
             eligibleBest ?? Number.NEGATIVE_INFINITY,
             value
           )
         if (probability === undefined) return
         average += value * probability
-        if (eligible && isBetter(value, current)) chance += probability
+        if (allowed && isBetter(value, current)) chance += probability
         else alwaysBetter = false
-        if (eligible && value >= threshold) goalChance += probability
+        if (threshold !== undefined && allowed && value >= threshold)
+          goalChance += probability
         else alwaysMeets = false
       }
     )
     const result = {
       disc,
-      equipped: setup.equipped[disc.slotKey],
+      equipped,
       current,
+      swap,
       eligibleBest,
       blocked:
         restriction ??
         (eligibleBest === undefined ? ('limits' as const) : undefined),
-      meetsGoal: eligibleBest !== undefined && eligibleBest >= threshold,
+      meetsGoal:
+        threshold !== undefined
+          ? eligibleBest !== undefined && eligibleBest >= threshold
+          : undefined,
     }
     if (kind === 'exact') return { ...result, kind, value: best }
     if (kind === 'unknown') return { ...result, kind, worst, best }
@@ -135,7 +186,56 @@ export function createGoalDiscScorer(
       best,
       average,
       chance: alwaysBetter ? 1 : chance,
-      goalChance: alwaysMeets ? 1 : goalChance,
+      ...(threshold !== undefined && {
+        goalChance: alwaysMeets ? 1 : goalChance,
+      }),
     }
   }
+}
+
+type ComparisonRules = {
+  filters: DiscGoal['filters']
+  minimum?: number
+  keepsGear: readonly CharacterKey[]
+}
+
+export type DiscComparison =
+  | { status: 'done'; upgrade: DiscUpgrade }
+  | {
+      status: 'working' | 'unavailable' | 'partial' | 'failed' | 'reserved'
+      upgrade?: never
+    }
+
+/** Keep one compiled evaluator per slot as new copies arrive. As with Upgrade
+ * candidates, levels don't filter out unfinished discs. */
+export function createDiscComparison(
+  setup: UpgradeSetup,
+  rules: ComparisonRules
+) {
+  let score: ((disc: ICachedDisc) => DiscUpgrade) | undefined
+  function compare(disc: ICachedDisc): DiscComparison & { disc: ICachedDisc } {
+    if (!setup.target.length) return { disc, status: 'unavailable' }
+    if (
+      !mayUseGearOf(
+        disc.location,
+        setup.characterKey,
+        rules.keepsGear,
+        rules.filters.useEquipped
+      )
+    )
+      return { disc, status: 'reserved' }
+    score ??= createGoalDiscScorer(setup, rules)
+    const upgrade = score(disc)
+    if (
+      ![
+        upgrade.current,
+        upgrade.swap.value,
+        ...(upgrade.kind === 'exact' ? [] : [upgrade.best, upgrade.worst]),
+      ].every(Number.isFinite)
+    )
+      return { disc, status: 'unavailable' }
+    return { disc, status: 'done', upgrade }
+  }
+  return (discs: readonly ICachedDisc[], signal: AbortSignal) =>
+    scoreInBatches(setup, discs, signal, () => compare)
 }

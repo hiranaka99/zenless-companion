@@ -17,13 +17,15 @@ const host = 'https://static.nanoka.cc/'
 
 // Cut down from the answers of 24 December 2026, with their real IDs, levels,
 // dates and markup.
-const monsters = (list: Record<number, [id: number, name: string]>) => ({
+const monsters = (
+  list: Record<number, [id: number, name: string, image?: string]>
+) => ({
   1: {
     waves_num: 1,
     monster_list: Object.fromEntries(
-      Object.entries(list).map(([variant, [id, name]]) => [
+      Object.entries(list).map(([variant, [id, name, image = '']]) => [
         variant,
-        { id, name, image: '', element: {}, stats: {} },
+        { id, name, image, element: {}, stats: {} },
       ])
     ),
   },
@@ -373,7 +375,7 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
         name: 'Room 1',
         monster_level: 70,
         layer_room: monsters({
-          39999: [49999, name],
+          39999: [49999, name, 'Monster_FutureBoss.png'],
           32001: [30056, 'Metamorphosed - Tepes'],
         }),
       },
@@ -382,6 +384,9 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
   const before = savedEnemy(database)
   const shiyu = /^Shiyu Defense/
   const unknown = optionIn(shiyu, /^Boss of 3\.5/)
+  expect(within(unknown).getByAltText('').getAttribute('src')).toBe(
+    `${host}assets/zzz/Monster_FutureBoss.webp`
+  )
   expect(unknown.textContent).toContain('Lv. 70Room 1')
   expect(unknown.textContent).toContain('come with an update')
   expect(unknown.getAttribute('aria-disabled')).toBe('true')

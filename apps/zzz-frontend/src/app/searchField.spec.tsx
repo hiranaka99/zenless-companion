@@ -82,6 +82,7 @@ it.each([
       'Discs',
       'W-Engines',
       'Squads',
+      'Endgame',
       'Plan',
       'Pulls',
       'Settings',

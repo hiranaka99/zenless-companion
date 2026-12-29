@@ -16,10 +16,12 @@ import { processText } from './util'
 
 export function dumpChars(fileDir: string) {
   const charNames = {} as Record<CharacterKey, string>
+  const fullNames = {} as Record<CharacterKey, string>
 
   Object.entries(getCharactersDetailedJSONData()).forEach(
     ([charKey, charData]) => {
       charNames[charKey] = charData.name
+      fullNames[charKey] = charData.fullname
       const skills = getSkillStrings(charKey, charData.skills)
       // Row 1561021 has one unnamed total. Label its damage breakdown for
       // both the calculator and saved Optimize targets in formula index order.
@@ -50,6 +52,7 @@ export function dumpChars(fileDir: string) {
     }
   )
   dumpFile(`${fileDir}/charNames_gen.json`, charNames)
+  dumpFile(`${fileDir}/charFullNames_gen.json`, fullNames)
 }
 
 function getSkillStrings(charKey: CharacterKey, data: CharacterData['skills']) {

@@ -1,5 +1,4 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
-import { type AttributeKey, elementalData } from '@zenless-companion/zzz/consts'
+import { elementalData } from '@zenless-companion/zzz/consts'
 import type {
   EndgameMode,
   EndgameRoom,
@@ -7,42 +6,29 @@ import type {
 } from '@zenless-companion/zzz/db'
 import {
   type EndgameFight,
-  type EndgameStage,
+  EnemyPortrait,
+  type Period,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@zenless-companion/zzz/kit/popover'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { AttributeIcon } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
 import { CircleAlertIcon } from 'lucide-react'
-import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
 import { agentsMatching, overlapsOf, type RoomPlace } from './endgame'
-import { SquadEditor } from './SquadEditor'
+import { RecommendedTeams } from './RecommendedTeams'
+import type { Recommendations } from './recommendations'
 import { useNames } from './useNames'
 
 const attributeOf = (key: Parameters<typeof getCharacterMeta>[0]) =>
   getCharacterMeta(key).attribute
 
-const attributeText: Record<AttributeKey, string> = {
-  fire: 'text-fire',
-  ice: 'text-ice',
-  electric: 'text-electric',
-  physical: 'text-physical',
-  ether: 'text-ether',
-  wind: 'text-wind',
-  lumiflux: 'text-lumiflux',
-}
-
 type FightProps = {
   mode: EndgameMode
   place: RoomPlace
-  stages: readonly EndgameStage[]
+  period: Period
   room: EndgameRoom
 }
 
@@ -53,65 +39,100 @@ function usePlaceName(mode: EndgameMode) {
     t('endgame.room', { number: index })
 }
 
-export function FightRow(props: FightProps) {
+export function FightRow({
+  result,
+  ...props
+}: FightProps & { result?: Recommendations | null }) {
   const { mode, place, room } = props
   const { fight } = place
   const { t } = useTranslation('page_squads')
-  const names = useNames()
-  const { namedSquads, chars } = useDatabaseContext().database
-  useDataManagerValues(chars)
+  const { namedSquads } = useDatabaseContext().database
   const title = usePlaceName(mode)(place)
   const squad = namedSquads.inRoom(room)
-  const enemies = [...new Set(fight.enemies.map(({ name }) => name))]
-  const matching = agentsMatching(chars.keys, fight, attributeOf)
+  const supportsTeams = ['trial', 'adversity', 'lastFrontier'].includes(
+    place.stage.kind
+  )
   return (
-    <div className="grid gap-x-8 gap-y-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
-      <div>
-        <h4 className="font-semibold text-base text-heading">{title}</h4>
-        <p className="text-muted-foreground text-sm">
-          {[
-            t('endgame.level', { level: fight.level }),
-            ...enemies.filter((name) => name !== title),
-          ].join(', ')}
-        </p>
-      </div>
-      <dl className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-4 gap-y-0.5 text-sm">
+    <div className="grid gap-x-6 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-cols-[minmax(0,1fr)_minmax(10rem,0.6fr)_minmax(0,1.25fr)]">
+      <FightEnemies title={title} fight={fight} />
+      <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm lg:grid lg:content-center lg:gap-y-2">
         <Attributes label={t('endgame.weak')} keys={fight.weaknesses} />
         <Attributes label={t('endgame.resists')} keys={fight.resistances} />
-        {!!fight.weaknesses?.length && (
-          <>
-            <dt className="mt-1.5 text-muted-foreground">
-              {t('endgame.matching')}
-            </dt>
-            <dd className="mt-1.5">
-              {matching.length ? (
-                <ul className="flex flex-wrap gap-1">
-                  {matching.map((key) => (
-                    <li key={key}>
-                      <AgentPortrait
-                        agent={key}
-                        name={names.agent(key)}
-                        className="size-8"
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                t('endgame.noneMatching')
-              )}
-            </dd>
-          </>
-        )}
       </dl>
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        {squad && (
-          <div className="min-w-0 flex-1 basis-48">
-            <SquadSummary squad={squad} />
-            <SquadFacts squad={squad} {...props} />
-          </div>
-        )}
-        <SquadChooser squad={squad} title={title} {...props} />
+      {(supportsTeams || squad) && (
+        <div className="min-w-0 md:col-start-2 md:row-span-2 md:row-start-1 lg:col-start-3 lg:row-span-1">
+          <RecommendedTeams
+            title={title}
+            result={supportsTeams ? result : null}
+            {...props}
+          >
+            {squad && (
+              <>
+                <SquadSummary squad={squad} />
+                <div className="flex flex-wrap items-start justify-between gap-x-3">
+                  <SquadFacts squad={squad} {...props} />
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto h-11 text-muted-foreground md:h-8"
+                    aria-label={t('endgame.clearFor', { place: title })}
+                    onClick={() => namedSquads.assign(room, undefined)}
+                  >
+                    {t('endgame.clear')}
+                  </Button>
+                </div>
+              </>
+            )}
+          </RecommendedTeams>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FightEnemies({
+  title,
+  fight,
+}: {
+  title: string
+  fight: EndgameFight
+}) {
+  const { t } = useTranslation('page_squads')
+  const enemies = new Map(
+    fight.enemies.map(({ name, portrait }) => [name, portrait])
+  )
+  const heading = (
+    <h4 className="font-semibold text-base text-heading">{title}</h4>
+  )
+  const level = t('endgame.level', { level: fight.level })
+  if (enemies.size === 1) {
+    const [[name, portrait]] = enemies
+    return (
+      <div className="flex items-center gap-3 self-center">
+        <EnemyPortrait src={portrait} className="h-16 w-14" />
+        <div>
+          {heading}
+          <p className="text-muted-foreground text-sm">
+            {name === title ? level : [level, name].join(', ')}
+          </p>
+        </div>
       </div>
+    )
+  }
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        {heading}
+        <span className="text-muted-foreground text-sm">{level}</span>
+      </div>
+      <ul className="mt-2 space-y-1.5 text-sm">
+        {Array.from(enemies, ([name, portrait]) => (
+          <li key={name} className="flex items-center gap-2">
+            <EnemyPortrait src={portrait} className="size-8" />
+            {name}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -126,18 +147,24 @@ function Attributes({
   const { t } = useTranslation('page_squads')
   if (!keys) return null
   return (
-    <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="flex flex-wrap gap-x-2">
+    <div className="flex items-center gap-2 lg:gap-3">
+      <dt className="shrink-0 text-muted-foreground lg:w-14">{label}</dt>
+      <dd className="flex flex-wrap gap-x-1.5">
         {keys.length
           ? keys.map((key) => (
-              <span key={key} className={cn('font-medium', attributeText[key])}>
-                {elementalData[key]}
+              <span
+                key={key}
+                role="img"
+                aria-label={elementalData[key]}
+                title={elementalData[key]}
+                className="inline-flex text-lg"
+              >
+                <AttributeIcon attribute={key} />
               </span>
             ))
           : t('endgame.nothing')}
       </dd>
-    </>
+    </div>
   )
 }
 
@@ -165,13 +192,12 @@ function SquadSummary({ squad }: { squad: ICachedNamedSquad }) {
 
 /**
  * What is known about a squad in this fight. It never says which is better.
- * Only phrases, as it can be in a button.
  */
 function SquadFacts({
   squad,
   mode,
   place,
-  stages,
+  period,
   room,
 }: FightProps & { squad: ICachedNamedSquad }) {
   const { t } = useTranslation('page_squads')
@@ -179,7 +205,7 @@ function SquadFacts({
   const nameOf = usePlaceName(mode)
   const { namedSquads } = useDatabaseContext().database
   const matching = agentsMatching(squad.agents, place.fight, attributeOf)
-  const overlaps = overlapsOf(mode, stages, place, squad, ({ id }) =>
+  const overlaps = overlapsOf(mode, period.stages, place, squad, ({ id }) =>
     namedSquads.inRoom({ ...room, room: id })
   )
   if (!matching.length && !overlaps.length) return null
@@ -217,97 +243,5 @@ function SquadFacts({
         </span>
       ))}
     </span>
-  )
-}
-
-function SquadChooser({
-  squad,
-  title,
-  ...props
-}: FightProps & { squad?: ICachedNamedSquad; title: string }) {
-  const { t } = useTranslation('page_squads')
-  const { namedSquads } = useDatabaseContext().database
-  const [open, setOpen] = useState(false)
-  const [creating, setCreating] = useState(false)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const squads = namedSquads.list
-  const choose = (id: string | undefined) => {
-    namedSquads.assign(props.room, id)
-    setOpen(false)
-  }
-  return (
-    <>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            ref={trigger}
-            variant={squad ? 'ghost' : 'outline'}
-            className="h-11 md:h-9"
-            aria-label={t(squad ? 'endgame.changeFor' : 'endgame.chooseFor', {
-              place: title,
-            })}
-          >
-            {t(squad ? 'endgame.change' : 'endgame.choose')}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          align="end"
-          collisionPadding={16}
-          aria-label={t('endgame.chooseFor', { place: title })}
-          className="flex max-h-[min(28rem,var(--radix-popover-content-available-height))] w-[min(26rem,calc(100vw-2rem))] flex-col p-2"
-        >
-          {squads.length ? (
-            <ul className="min-h-0 overflow-y-auto">
-              {squads.map((option) => (
-                <li key={option.id}>
-                  <button
-                    type="button"
-                    aria-pressed={option.id === squad?.id}
-                    onClick={() => choose(option.id)}
-                    className={cn(
-                      'w-full rounded-sm p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset',
-                      option.id === squad?.id && 'bg-accent'
-                    )}
-                  >
-                    <SquadSummary squad={option} />
-                    <SquadFacts squad={option} {...props} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="p-2">{t('endgame.noSquads')}</p>
-          )}
-          <div className="mt-1 flex flex-wrap gap-1 border-t pt-2">
-            <Button
-              variant="ghost"
-              className="h-11 text-primary md:h-9"
-              onClick={() => {
-                setOpen(false)
-                setCreating(true)
-              }}
-            >
-              {t('new')}
-            </Button>
-            {squad && (
-              <Button
-                variant="ghost"
-                className="h-11 md:h-9"
-                onClick={() => choose(undefined)}
-              >
-                {t('endgame.clear')}
-              </Button>
-            )}
-          </div>
-        </PopoverContent>
-      </Popover>
-      {creating && (
-        <SquadEditor
-          opener={trigger}
-          onClose={() => setCreating(false)}
-          onSaved={(id) => namedSquads.assign(props.room, id)}
-        />
-      )}
-    </>
   )
 }

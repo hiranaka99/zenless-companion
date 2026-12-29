@@ -27,6 +27,7 @@ const entries = [
   { name: 'optimize', pages: ['/optimize'] },
   { name: 'gear', pages: ['/discs', '/wengines'] },
   { name: 'squads', pages: ['/squads'] },
+  { name: 'endgame', pages: ['/endgame'] },
   { name: 'plan', pages: ['/plan'] },
   { name: 'pulls', pages: ['/pulls'] },
 ] as const
@@ -38,6 +39,7 @@ export const titledPages = [
   'discs',
   'wengines',
   'squads',
+  'endgame',
   'plan',
   'pulls',
   'settings',
@@ -77,7 +79,7 @@ function HeaderContent() {
     <header
       ref={headerRef}
       id={scrollTopAnchorId}
-      className="sticky top-0 z-40 flex h-14 items-center gap-6 bg-background/95 px-4 md:h-16 md:px-8"
+      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-background/95 px-4 md:h-16 md:px-8 2xl:gap-6"
     >
       <Link
         to="/"
@@ -88,12 +90,12 @@ function HeaderContent() {
         <img
           src="./favicon.svg"
           alt=""
-          className="size-8 lg:max-[69rem]:hidden xl:max-[84rem]:hidden"
+          className="size-8 max-[22rem]:hidden lg:max-[72rem]:hidden xl:max-[86rem]:hidden"
         />
         <span className="truncate">
           {t('pageTitle')}
           {shouldShowDevComponents && (
-            <span className="max-sm:hidden"> (Dev Mode)</span>
+            <span className="max-sm:hidden lg:max-2xl:hidden"> (Dev Mode)</span>
           )}
         </span>
       </Link>
@@ -133,7 +135,7 @@ function HeaderContent() {
 }
 
 const linkStyle =
-  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8'
+  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[84rem]:px-2'
 
 function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation('header')

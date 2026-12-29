@@ -13,6 +13,7 @@ describe('Enemy table', () => {
     expect(getEnemy(thrall)).toMatchObject({
       ...thrall,
       name: 'Ye Shiyuan the Thrall',
+      image: 'Monster_Awakener.png',
       boss: true,
       values: {
         def: 953,

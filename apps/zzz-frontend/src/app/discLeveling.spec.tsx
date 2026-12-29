@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import {
@@ -59,9 +59,9 @@ it('keeps the locked copy open through a decision, undo and the final roll, with
   act(() => {
     db.discs.set(id, observation(12))
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
   expect(await screen.findByText(/25% chance to beat/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
   act(() => {
     db.discs.set(id, observation(discMaxLevel.S))
   })
@@ -69,7 +69,9 @@ it('keeps the locked copy open through a decision, undo and the final roll, with
   expect(screen.getByText('Locked in Inventory')).toBeTruthy()
   expect(screen.getByText('Upgraded')).toBeTruthy()
   expect(screen.queryByRole('button', { name: /leveling/i })).toBeNull()
-  expect(screen.queryByText(/chance to beat/)).toBeNull()
+  expect(
+    within(screen.getByRole('article')).queryByText(/chance to beat/)
+  ).toBeNull()
 })
 
 it('compares consecutive estimates after reload, and recalculates both if the Target changes', async () => {
@@ -120,13 +122,49 @@ it('compares another owned candidate outside Review and refreshes when it leaves
       name: /Compare leveling options for Ellen/,
     })
   )
-  expect(
-    await screen.findByText(/Astral Voice.*Slot 1.*Level 9.*44%/)
-  ).toBeTruthy()
+  const alternative = await screen.findByText(
+    /Astral Voice.*Slot 1.*Level 9.*44%/
+  )
+  expect(alternative.textContent).toMatch(/Copy .*PEN.*CRIT Rate/)
   act(() => {
     db.discs.remove(spare)
   })
   expect(screen.queryByText(/Astral Voice/)).toBeNull()
   expect(await screen.findByText(/No other owned disc/)).toBeTruthy()
   expect(screen.getByText(/Level 12.*25%/)).toBeTruthy()
+})
+
+it('keeps new-line odds unknown and replaces that observation on the next enhancement', async () => {
+  const { db } = inventory()
+  const substats = observation(9).substats.map((s) => ({ ...s, upgrades: 1 }))
+  const id = addDisc(db, '1', { substats: substats.slice(0, 3) })
+  const copy = db.discReviews.copyKey(db.discReviews.get().rows[0])
+  renderPage(db, {
+    route: `/discs?view=review&copy=${copy}`,
+    element: <PageDiscs />,
+  })
+  expect(await screen.findByText(/New substat odds are unknown/)).toBeTruthy()
+  act(() => {
+    db.discs.set(id, { level: 3, substats })
+  })
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: /Compare leveling options for Ellen/,
+    })
+  )
+  const earlier = await screen.findByText(/Previous.*Level 0.*odds are unknown/)
+  expect(earlier.textContent).not.toContain('%')
+  expect(screen.getByText(/Level 3.*68%/)).toBeTruthy()
+  act(() => {
+    db.discs.set(id, {
+      level: 6,
+      substats: substats.map((s) =>
+        s.key === 'atk' ? { ...s, upgrades: 2 } : s
+      ),
+    })
+  })
+  expect(await screen.findByText(/Previous.*Level 3.*68%/)).toBeTruthy()
+  expect(screen.getByText(/Now.*Level 6.*58%/)).toBeTruthy()
+  expect(screen.queryByText(/New substat odds are unknown/)).toBeNull()
+  expect(screen.queryByText(/setup changed/i)).toBeNull()
 })

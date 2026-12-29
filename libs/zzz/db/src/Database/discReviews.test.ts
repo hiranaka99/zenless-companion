@@ -312,3 +312,22 @@ it('retains the preceding confirmed observation apart from decisions across impo
     preceding,
   })
 })
+
+it('ignores a contradictory observation in a backup without losing the review', () => {
+  const db = newDatabase()
+  const id = db.discs.new(disc)
+  db.discReviews.select([id])
+  db.discs.set(id, {
+    level: 3,
+    substats: [...disc.substats, { key: 'crit_dmg_', upgrades: 1 }],
+  })
+  db.discReviews.decide(id, 'keep')
+  const backup = file(db)
+  const [row] = backup.discReviews.rows
+  row.preceding.substats[0].upgrades = 2
+  const restored = newDatabase()
+  importFile(restored, backup)
+  const [copy] = restored.discReviews.get().rows
+  expect(copy.decision).toBe('keep')
+  expect(copy.preceding).toBeUndefined()
+})

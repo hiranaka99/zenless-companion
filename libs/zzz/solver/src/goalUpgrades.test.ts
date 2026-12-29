@@ -351,8 +351,8 @@ test('uses the same equipped PEN for both observations and an eligible alternati
   const rules = {
     agent: support,
     filters: { ...filters, useEquipped: true },
-    keepsGear: ['Billy' as const],
-  }
+    keepsGear: ['Billy'],
+  } as const
   const compare = createDiscComparison(setup(), rules)
   const signal = new AbortController().signal
   const after = {

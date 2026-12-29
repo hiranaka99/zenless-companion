@@ -12,6 +12,7 @@ import {
   type DiscUpgrade,
   findDiscAlternative,
 } from '@zenless-companion/zzz/solver'
+import { discStatName, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import type { AgentComparisons } from '@zenless-companion/zzz/ui/disc-advice'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -128,12 +129,7 @@ function Alternative({
   disc: ICachedDisc
   target: ResolvedOptTarget
 }) {
-  const { t } = useTranslation([
-    'disc',
-    'discNames_gen',
-    'charNames_gen',
-    'statKey_gen',
-  ])
+  const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const { database } = useDatabaseContext()
   const inventory = useDataManagerValues(database.discs)
   const [found, setFound] = useState<{
@@ -176,7 +172,10 @@ function Alternative({
     t('slotName', { slotKey }),
     t('review.stats', { rank: rarity, level }),
     t('duplicateCopy', { number: id.replace(/^zzz_disc_/, '') }),
-    t(`statKey_gen:${mainStatKey}`),
+    discStatName(mainStatKey),
+    ...discSubstats(result.disc).map(
+      ({ key, value }) => `${discStatName(key)} ${value}`
+    ),
     location &&
       t('editor.equippedBy', { owner: t(`charNames_gen:${location}`) }),
   ]

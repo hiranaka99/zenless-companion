@@ -14,6 +14,17 @@ const reviewed = z.object({
   level: z.number().int().nonnegative(),
   substats: z.array(substatSchema),
 })
+function isEnhancement(before: z.infer<typeof reviewed>, disc: ICachedDisc) {
+  return (
+    disc.level > before.level &&
+    before.substats.every((s) =>
+      disc.substats.some(
+        (next) => next.key === s.key && next.upgrades >= s.upgrades
+      )
+    )
+  )
+}
+
 const choice = z.object({
   decision: z.enum(reviewDecisions).optional(),
   lastReviewed: reviewed.optional(),
@@ -33,7 +44,7 @@ const reviewSchema = z.object({
   ...choice.shape,
   previous: choice.optional(),
   // One observation per copy, independent of the last local decision.
-  preceding: reviewed.optional(),
+  preceding: reviewed.optional().catch(undefined),
 })
 const section = z.object({ rows: z.array(reviewSchema), lastCopy: copyId })
 export type DiscReview = z.infer<typeof reviewSchema>
@@ -78,6 +89,12 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       const disc = this.database.discs.get(id)
       if (!disc || signature(disc) !== row.signature) return []
       seen.add(id)
+      const { preceding } = row
+      if (
+        preceding &&
+        (row.source !== 'upgraded' || !isEnhancement(preceding, disc))
+      )
+        return [{ ...row, id, preceding: undefined }]
       return [{ ...row, id }]
     })
   }
@@ -253,14 +270,7 @@ export class DiscReviewsEntry extends DataEntry<'discReviews', History> {
       const old = rows.get(id)
       rows.delete(id)
       const upgraded =
-        before &&
-        sameGroup(before, disc) &&
-        disc.level > before.level &&
-        before.substats.every((s) =>
-          disc.substats.some(
-            (next) => next.key === s.key && next.upgrades >= s.upgrades
-          )
-        )
+        before && sameGroup(before, disc) && isEnhancement(before, disc)
       if (!upgraded) forget(id)
       if (!upgraded || !old) lastCopy = nextCopyId(lastCopy)
       incoming.push({

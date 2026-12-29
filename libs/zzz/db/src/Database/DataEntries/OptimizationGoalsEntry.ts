@@ -11,6 +11,12 @@ import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import type { OptConfig } from '../DataManagers/OptConfigDataManager'
 import type { Team } from '../DataManagers/TeamDataManager'
+import {
+  type EquippedReading,
+  type GoalHistory,
+  observeEquipped,
+  readGoalHistory,
+} from '../goalHistory'
 
 /** Only the comparison is saved. Equipment and levels come from the roster. */
 export type OptimizationGoal = {
@@ -18,6 +24,7 @@ export type OptimizationGoal = {
   minimum: number
   team: Team
   filters: Omit<OptConfig, 'generatedBuildListId'>
+  history?: GoalHistory
 }
 
 type OptimizationGoals = { goals: OptimizationGoal[] }
@@ -29,6 +36,7 @@ const goalRow = z.object({
     frames: z.tuple([z.looseObject({ ref: z.unknown() })]),
   }),
   filters: z.unknown(),
+  history: z.unknown().optional(),
 })
 
 export class OptimizationGoalsEntry extends DataEntry<
@@ -56,7 +64,8 @@ export class OptimizationGoalsEntry extends DataEntry<
     if (!ref || !isDamageRef(ref)) return
     team.frames[0].ref = ref
     const { generatedBuildListId, ...filters } = rules
-    return { agent, minimum, team, filters }
+    const history = readGoalHistory(row.history)
+    return { agent, minimum, team, filters, ...(history && { history }) }
   }
   override validate(raw: unknown) {
     const rows = z.object({ goals: z.array(z.unknown()) }).safeParse(raw).data
@@ -69,12 +78,24 @@ export class OptimizationGoalsEntry extends DataEntry<
     return { goals: [...goals.values()] }
   }
   put(value: OptimizationGoal) {
-    const goal = this.read(value)
+    const goal = this.read({ ...value, history: undefined })
     if (!goal) return false
     const goals = [...this.data.goals]
     const index = goals.findIndex(({ agent }) => agent === goal.agent)
+    if (goals[index]?.history) goal.history = goals[index].history
     goals[index < 0 ? goals.length : index] = goal
     return this.replace({ goals })
+  }
+  recordEquipped(goal: OptimizationGoal, reading: EquippedReading) {
+    if (this.database.isStaging) return false
+    // The exact row must still be active in this slot after React commits.
+    const index = this.data.goals.indexOf(goal)
+    if (index < 0) return false
+    const history = observeEquipped(goal, reading)
+    if (!history) return false
+    const goals = [...this.data.goals]
+    goals[index] = { ...goal, history }
+    return this.replace({ ...this.data, goals })
   }
   stop(agent: CharacterKey) {
     return this.replace({

@@ -29,6 +29,7 @@ import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { TargetPicker } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EquippedObservation } from './GoalHistory'
 
 export type GoalSetup = Omit<OptimizationGoal, 'minimum'>
 
@@ -127,9 +128,11 @@ function NeedsReview({
 export function GoalProgress({
   team,
   minimum,
+  trackedGoal,
 }: {
   team: Team
   minimum?: number
+  trackedGoal?: OptimizationGoal
 }) {
   const { t, i18n } = useTranslation('page_plan')
   const calc = useZzzCalcContext()!
@@ -164,6 +167,13 @@ export function GoalProgress({
         <NeedsReview minimum={minimum} />
       ) : (
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 tabular-nums">
+          {trackedGoal && (
+            <EquippedObservation
+              goal={trackedGoal}
+              target={target}
+              value={value}
+            />
+          )}
           <strong className="text-heading">
             {t('optimization.equipped', { value: format(value) })}
           </strong>

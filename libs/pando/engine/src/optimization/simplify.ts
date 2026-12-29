@@ -1,6 +1,6 @@
 import type { AnyNode, Const, NumNode, StrNode, OP as TaggedOP } from '../node'
 import { calculation, constant, mapBottomUp } from '../node'
-import { ArrayMap, assertUnreachable } from '../util'
+import { assertUnreachable } from '../util'
 
 type OP = Exclude<TaggedOP, 'tag' | 'dtag' | 'vtag'>
 const { arithmetic } = calculation
@@ -126,46 +126,61 @@ export function deduplicate<I extends OP>(
 }
 
 export function interner<I extends OP>(options?: DedupOptions) {
-  type Key = string | number | undefined | string[] | number[]
   const nodeIds = new Map<AnyNode<I>, number>()
-  const nodeByKey = new ArrayMap<Key, AnyNode<I>>()
+  const nodeByKey = new Map<string, AnyNode<I>>()
+  // Encode arbitrary strings and table references as IDs. Map equality
+  // distinguishes numeric and string constants, NaN and table identities.
+  const fields = new Map<unknown, number>()
+  function field(value: unknown) {
+    let id = fields.get(value)
+    if (id === undefined) {
+      id = fields.size
+      fields.set(value, id)
+    }
+    return id
+  }
+  const id = (node: AnyNode<I>) => nodeIds.get(node)!
   return (n: AnyNode<I>): AnyNode<I> => {
     if (nodeIds.has(n)) return n
     const { op } = n
-    const xIds = n.x.map((n) => nodeIds.get(n)!)
-    const brIds = n.br.map((n) => nodeIds.get(n)!)
-    let key: Key[]
+    let key: string
     switch (op) {
       case 'read': {
-        const cats = Object.keys(n.tag!).sort()
-        key = [op, n.ex, ...cats, ...cats.map((cat) => n.tag![cat])]
+        key = `${op}:${field(n.ex)}`
+        const tag = n.tag!
+        for (const cat of Object.keys(tag).sort())
+          key += `:${field(cat)},${field(tag[cat])}`
         break
       }
       case 'sum':
       case 'prod':
       case 'min':
-      case 'max':
-        if (!options?.preserveOrder) xIds.sort((a, b) => a - b)
-        key = [op, ...xIds]
+      case 'max': {
+        const args = n.x.map(id)
+        if (!options?.preserveOrder) args.sort((a, b) => a - b)
+        key = `${op}:${args}`
+        break
+      }
+      case 'const':
+        key = `${op}:${field(n.ex)}`
         break
       case 'thres':
       case 'custom':
       case 'sumfrac':
       case 'lookup':
       case 'subscript':
-      case 'const':
-        key = [op, n.ex, ...xIds, ...brIds]
+      case 'match': {
+        const branches = n.br.map(id)
+        if (op === 'match') branches.sort((a, b) => a - b)
+        key = `${op}:${field(n.ex)}:${n.x.map(id)}:${branches}`
         break
-      case 'match':
-        key = [op, n.ex, ...xIds, ...brIds.sort((a, b) => a - b)]
-        break
+      }
       default:
         assertUnreachable(op)
     }
-
-    const ref = nodeByKey.ref(key)
-    if ('value' in ref) return ref.value!
-    ref.value = n
+    const cached = nodeByKey.get(key)
+    if (cached) return cached
+    nodeByKey.set(key, n)
     nodeIds.set(n, nodeIds.size)
     return n
   }

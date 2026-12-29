@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import {
+  goalSetup,
   hitGoalSetup,
   initialWengine,
   loadLiveImport,
@@ -199,6 +200,39 @@ it('shares an in-flight check across page visits but discards it on a database s
   await act(async () => replies[2](second.ids))
   expect(screen.queryByText(/Best owned/)).toBeNull()
   expect(screen.queryByText(/Checking owned gear/)).toBeNull()
+})
+
+it('reuses completed advice across pages until the saved teammate changes off page', async () => {
+  const app = await testApp()
+  const { database, ids } = setup()
+  const { chars, teams, optimizationGoals } = database
+  chars.getOrCreate('Ellen')
+  teams.getOrCreate('Ellen')
+  teams.setTeammate('Ellen', 'Anby', 0)
+  teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+  optimizationGoals.put({
+    ...goalSetup(database, 'Anby', 'Ellen'),
+    minimum: 1e9,
+  })
+  const replies = delayedSearches()
+  const view = render(app(database, <PageHome />))
+  await vi.waitFor(() => expect(replies).toHaveLength(1), 5000)
+  await act(async () => replies[0](ids))
+  const best = /^Best owned .* Final ATK$/
+  const before = screen.getByText(best).textContent
+  view.rerender(app(database, <div>Other page</div>))
+  view.rerender(app(database, <PagePlan />))
+  expect((await screen.findByText(best)).textContent).toBe(before)
+  expect(replies).toHaveLength(1)
+
+  view.rerender(app(database, <div>Other page</div>))
+  chars.set('Ellen', { level: 20, promotion: 1, core: 0 })
+  view.rerender(app(database, <PagePlan />))
+  await screen.findByText(/^Equipped .* Final ATK$/)
+  expect(screen.queryByText(best)).toBeNull()
+  await vi.waitFor(() => expect(replies).toHaveLength(2))
+  await act(async () => replies[1](ids))
+  expect(screen.getByText(best).textContent).not.toBe(before)
 })
 
 it('keeps only one goal running and starts the waiting goal when the first is cancelled', async () => {

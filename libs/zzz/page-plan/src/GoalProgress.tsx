@@ -88,7 +88,7 @@ export function GoalFight({
   )
 }
 
-function GoalMinimum({ minimum }: { minimum: number }) {
+export function GoalMinimum({ minimum }: { minimum: number }) {
   const { t, i18n } = useTranslation('page_plan')
   const format = getNumberFormat(
     i18n.language,

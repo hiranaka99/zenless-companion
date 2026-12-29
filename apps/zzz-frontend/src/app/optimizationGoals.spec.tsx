@@ -85,6 +85,7 @@ it('tracks an own hit independently of Optimize, reaches the exact minimum and r
   expect(goal.contains(document.activeElement)).toBe(true)
   expect(within(goal).getByText(/DMG to go/)).toBeTruthy()
   fireEvent.click(button('Stop tracking'))
+  fireEvent.click(button('Delete goal'))
   expect(screen.queryByText(/DMG to go/)).toBeNull()
 })
 

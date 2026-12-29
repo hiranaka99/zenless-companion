@@ -40,7 +40,7 @@ export default function PagePlan() {
   const { t, i18n } = useTranslation('page_plan')
   const { t: tName } = useTranslation('charNames_gen')
   const { database } = useDatabaseContext()
-  const { goals } = useDataEntryBase(database.optimizationGoals)
+  const { goals, archived } = useDataEntryBase(database.optimizationGoals)
   const [creating, setCreating] = useState<CharacterKey>()
   const { views, total, stock, characters, roster } = usePlans()
   const [openAgent, setOpenAgent] = useState<CharacterKey>()
@@ -153,10 +153,11 @@ export default function PagePlan() {
           {t('add.button')}
         </Picker>
       </div>
-      {(creating || goals.length > 0) && (
+      {(creating || goals.length > 0 || archived.length > 0) && (
         <Suspense fallback={<Skeleton className="mt-6 h-32" />}>
           <OptimizationGoals
             goals={goals}
+            archived={archived}
             creating={creating}
             onClose={() => setCreating(undefined)}
           />

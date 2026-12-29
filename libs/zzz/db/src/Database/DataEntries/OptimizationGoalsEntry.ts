@@ -197,6 +197,12 @@ export class OptimizationGoalsEntry extends DataEntry<
       archived: current ? [current, ...remaining] : remaining,
     })
   }
+  removeArchived(goal: OptimizationGoal) {
+    return this.replace({
+      ...this.data,
+      archived: this.data.archived.filter((row) => row !== goal),
+    })
+  }
   stop(agent: CharacterKey) {
     return this.replace({
       ...this.data,

@@ -313,11 +313,13 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     deleted,
     reload(),
     new ZzzDatabase(1, new SandboxStorage(ZzzDatabase.loadBackup(1))),
-  ])
+  ]) {
+    expect(slot.optimizationGoals.get().goals).toEqual([])
     expect(content(slot)).toEqual({
       ...empty,
       dbMeta: { ...empty.dbMeta, lastEdit },
     })
+  }
   expect(Object.keys(records()).sort()).toEqual([
     'zzz_accountData',
     'zzz_dbIndex',
@@ -326,6 +328,7 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',
+    'zzz_optimizationGoals',
     'zzz_plans',
     'zzz_pullHistory',
   ])

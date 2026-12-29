@@ -102,6 +102,21 @@ describe('optimization', () => {
     expect(roots[0].x[1]).toBe(roots[1])
   })
 
+  test('compiled table scores keep literal keys and reselect arms on every roll', () => {
+    const key = subscript(read0, ['__proto__', 'base', 'missing'])
+    const score = compile(
+      [
+        lookup(key, { ['__proto__']: 7, base: 2 }, -1),
+        lookup(key, { base: read1 }, 3),
+      ],
+      'q',
+      1
+    )
+    expect(score([{ 0: 0 }])).toEqual([7, 3])
+    expect(score([{ 0: 1, 1: 9 }])).toEqual([2, 9])
+    expect(score([{ 0: 2 }])).toEqual([-1, 3])
+  })
+
   test('compile', () => {
     const compiled = compile(x, 'q', 2)
 

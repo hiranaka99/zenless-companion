@@ -57,7 +57,7 @@ export function prepareGroupedGraph<ID>(
       [Number.NEGATIVE_INFINITY, ...minimum.slice(1)],
       candidates,
       cat,
-      global.tables
+      global.plans
     )
     filter.cndRanges = global.cndRanges
     pruneRange(filter)
@@ -65,25 +65,24 @@ export function prepareGroupedGraph<ID>(
   }
 
   function prepare(graph: NumTagFree[]) {
-    const plan = new RangePlan(
-      graph.slice(0, minimum.length),
-      cat,
-      global.tables,
-      budget
-    )
+    // A budget tightens only the upper bound. Branch folding and
+    // dominance must still use the ordinary intervals.
+    const plan =
+      budget || graph.length > minimum.length
+        ? new RangePlan(
+            graph.slice(0, minimum.length),
+            cat,
+            global.plans.tables,
+            budget
+          )
+        : global.plans.get(graph)
     const outputs = minimum.map((_, i) => plan.indices.get(graph[i])!)
     let pruneSlot: ReturnType<typeof dominance<ID>> | undefined
     return {
       nodes: graph,
       get pruneSlot() {
         if (!pruneSlot) {
-          const state = new State(
-            graph,
-            minimum,
-            candidates,
-            cat,
-            global.tables
-          )
+          const state = new State(graph, minimum, candidates, cat, global.plans)
           state.cndRanges = global.cndRanges
           pruneSlot = dominance(state)
         }
@@ -101,7 +100,7 @@ export function prepareGroupedGraph<ID>(
   }
   const plans = new ArrayMap<NumTagFree, ReturnType<typeof prepare>>()
   function specialize(roots: NumTagFree[], ranges: SlotRanges) {
-    const state = new State(roots, minimum, candidates, cat, global.tables)
+    const state = new State(roots, minimum, candidates, cat, global.plans)
     state.cndRanges = ranges
     pruneBranches(state)
     const graph = simplify(state.nodes, intern)
@@ -110,13 +109,14 @@ export function prepareGroupedGraph<ID>(
   const base = prepare(nodes)
   plans.ref(nodes).value = base
 
+  const groupKeys = new Set(groupReadKeys)
   function partition(base: ReturnType<typeof prepare>, ranges: SlotRanges) {
     const { nodes } = base
     const active = new Set<string>()
     traverse(nodes, (node, visit) => {
       if (node.op === 'read') {
         const key = node.tag[cat]!
-        if (groupReadKeys.includes(key)) active.add(key)
+        if (groupKeys.has(key)) active.add(key)
       }
       node.br.forEach(visit)
       node.x.forEach(visit)
@@ -124,17 +124,13 @@ export function prepareGroupedGraph<ID>(
     const cache = new Map<string, typeof base>()
     function forGroup(slots: SlotRanges, different?: [number, number]) {
       if (!active.size) return base
-      if (different) {
-        // The two slots cannot both supply any one set. Collapse their
-        // count interval to [0,1] (or [1,1] with a fixed contributor).
-        // Only specialization sees this relaxation, never leaf reads.
+      // At most one rainbow slot can contribute a given set. Prefer
+      // the fixed contributor and apply the same rule on a cache miss.
+      function excludedSlot(key: string) {
+        if (!different) return -1
         const [a, b] = different
-        slots = slots.slice()
-        slots[a] = { ...slots[a] }
-        slots[b] = { ...slots[b] }
-        for (const key of active)
-          if (slots[a][key] && slots[b][key])
-            delete slots[slots[a][key].min ? b : a][key]
+        if (!slots[a][key] || !slots[b][key]) return -1
+        return slots[a][key].min ? b : a
       }
       // Two rainbow slots can make a count variable while guaranteeing a
       // four-piece bonus. Share graphs only when both endpoints agree.
@@ -143,8 +139,10 @@ export function prepareGroupedGraph<ID>(
         let min = 0,
           max = 0
         let integer = true
-        for (const slot of slots) {
-          const range = slot[key]
+        const excluded = excludedSlot(key)
+        for (let i = 0; i < slots.length; i++) {
+          if (i === excluded) continue
+          const range = slots[i][key]
           if (!range) continue
           min += range.min
           max += range.max
@@ -158,7 +156,8 @@ export function prepareGroupedGraph<ID>(
       const localRanges = ranges.map((slot, i) => {
         const local = { ...slot }
         for (const key of active) {
-          if (slots[i][key]) local[key] = slots[i][key]
+          if (slots[i][key] && i !== excludedSlot(key))
+            local[key] = slots[i][key]
           else delete local[key]
         }
         return local

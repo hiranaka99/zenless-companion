@@ -296,6 +296,15 @@ test.each([1, 6])(
     })
     idle()
     const worker = computeBatch(messages)
+    if (topN === 1) {
+      // The unpruned slot ranges travel at init. Even when a worker needs
+      // them to recover the rounding order, its assignment contains only IDs.
+      const batch = messages.find((m) => m.ty === 'add')!
+      expect(batch.works[0].originalRanges).toEqual([
+        expect.any(Number),
+        expect.any(Number),
+      ])
+    }
     // Applying the multiplier after adding the two slots rounds one ULP higher.
     expect(worker.builds[0].value).toBe(1 * 0.1 + 5 * 0.1)
   }

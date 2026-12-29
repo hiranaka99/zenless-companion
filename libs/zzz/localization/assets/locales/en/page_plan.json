@@ -132,7 +132,6 @@
     "value": "Projected {{value}}",
     "swap": "Swap alone · {{value}}",
     "unavailable": "This target is unavailable with the planned upgrades.",
-    "damage": "{{value}} DMG",
     "gap": "{{value}} to go after upgrades",
     "tiny": "Less than {{value}} to go after upgrades",
     "limits": "Outside the saved stat limits · {{stats}}",

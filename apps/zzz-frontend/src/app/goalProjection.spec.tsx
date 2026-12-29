@@ -1,5 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
+import {
+  goalSetup,
+  hitGoalSetup,
+  initialWengine,
+} from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
@@ -21,6 +25,45 @@ const row = async () =>
       name: 'Optimization goal for Anby',
     })
   )
+
+it('projects the support’s planned levels in the teammate’s saved stat and unit', async () => {
+  const app = await testApp()
+  function squad() {
+    const db = setup()
+    // Same support setup as agentCalculator.test.tsx, another squad member’s setup.
+    db.chars.getOrCreate('Ellen')
+    db.chars.getOrCreate('Soukaku')
+    db.teams.getOrCreate('Ellen')
+    db.teams.setTeammate('Ellen', 'Soukaku', 0)
+    db.teams.setConditional(
+      'Ellen',
+      'Soukaku',
+      'flyTheFlag',
+      'Soukaku',
+      null,
+      1
+    )
+    db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+    return db
+  }
+  const db = squad()
+  db.chars.set('Soukaku', { level: 20, core: 0, promotion: 1 })
+  const reference = squad()
+  const minimum = (await calculateAgent(reference, 'Ellen'))!.value!
+  expect((await calculateAgent(db, 'Ellen'))!.value).toBeLessThan(minimum)
+  db.optimizationGoals.put({ ...goalSetup(db, 'Soukaku', 'Ellen'), minimum })
+  db.plans.put({ ...reference.chars.get('Soukaku')!, agent: 'Soukaku' })
+  db.teams.setTargetHits('Ellen', [])
+  render(app(db, <PagePlan />, '/plan'))
+  const expected = new Intl.NumberFormat('en', {
+    maximumFractionDigits: 2,
+  }).format(minimum)
+  expect(
+    await screen.findByText(`Projected ${expected} Final ATK`)
+  ).toBeTruthy()
+  expect(screen.getByText('The plan would meet your goal.')).toBeTruthy()
+  expect(screen.queryByText('Reached')).toBeNull()
+})
 
 it('matches a separately upgraded build at the exact minimum without applying any upgrades', async () => {
   const app = await testApp()

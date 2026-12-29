@@ -67,6 +67,25 @@ const pages = (
 const click = async (name: string) =>
   fireEvent.click(await screen.findByRole('button', { name }))
 
+it('labels the best owned value and remaining gap in the saved stat', async () => {
+  const app = await testApp()
+  const { database } = await setup()
+  database.optimizationGoals.put({
+    ...hitGoalSetup(database, 'Anby', {
+      sheet: 'stat',
+      name: 'atk',
+      dim: 'final',
+    }),
+    minimum: 1e9,
+  })
+  render(app(database, pages, '/plan'))
+  await click('Search owned gear')
+  expect((await screen.findByText(/^Best owned /)).textContent).toMatch(
+    / Final ATK$/
+  )
+  expect(screen.getByText(/Final ATK short of the goal/)).toBeTruthy()
+})
+
 it('only advances equipped progress after reviewing and confirming the owned swap, then reopens on undo', async () => {
   const app = await testApp()
   const { database, results, old, disc } = await setup()

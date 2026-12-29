@@ -9,12 +9,9 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   presetRows,
   resolveOptTarget,
-  targetMetricKey,
-  targetUnit,
   targetValue,
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
-import { getNumberFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   BlockingLimits,
@@ -29,6 +26,7 @@ import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useGoalMetric } from './useGoalMetric'
 import { useOwnedBuilds } from './useOwnedBuilds'
 
 type Props = { goal: OptimizationGoal; account: boolean }
@@ -47,12 +45,9 @@ export function OwnedGear(props: Props) {
 }
 
 function OwnedSearch({ goal, account }: Props) {
-  const { t, i18n } = useTranslation([
-    'page_plan',
-    'charNames_gen',
-    'page_optimize',
-  ])
+  const { t } = useTranslation(['page_plan', 'charNames_gen'])
   const { team, agent, minimum } = goal
+  const { amount: format } = useGoalMetric(team)
   const calc = useZzzCalcContext()!
   const { state, search, cancel, isCurrent } = useOwnedBuilds(goal)
   const target = useMemo(() => {
@@ -77,23 +72,6 @@ function OwnedSearch({ goal, account }: Props) {
   const build = state?.result?.builds[0]
   const gap = state?.result?.gap
   const ready = gap === 0
-  const unit = targetUnit(target)
-  const metric =
-    target.ref?.sheet === 'stat'
-      ? ''
-      : t([
-          `page_optimize:${targetMetricKey(target)}`,
-          'page_optimize:unknownMetric',
-        ])
-  const format = (value: number) => {
-    const number = getNumberFormat(i18n.language, {
-      style: unit === '%' ? 'percent' : 'decimal',
-      ...(value > 0 && value < 0.01
-        ? { maximumSignificantDigits: 3 }
-        : { maximumFractionDigits: 2 }),
-    }).format(value)
-    return [number, metric].filter(Boolean).join(' ')
-  }
   const running = state?.status === 'running'
   return (
     <div className="space-y-2">

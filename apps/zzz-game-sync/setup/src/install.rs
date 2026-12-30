@@ -196,6 +196,15 @@ pub fn verify() -> io::Result<()> {
         &setup.capture_image,
         Identity::LocalSystem,
     )?;
+    if let Some(payload) = PAYLOAD {
+        for (name, expected) in payload {
+            if std::fs::read(setup.folder.live.join(name))? != expected {
+                return Err(io::Error::other(
+                    "Installed service files differ from this setup.",
+                ));
+            }
+        }
+    }
     let player = account::look_up(&setup.folder.player()?)?;
     if !setup.firewall().blocked()? {
         return Err(io::Error::other(

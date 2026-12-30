@@ -15,6 +15,8 @@ mod install;
 #[cfg(windows)]
 mod scm;
 #[cfg(windows)]
+mod signature;
+#[cfg(windows)]
 mod system;
 
 #[cfg(windows)]
@@ -25,12 +27,13 @@ fn main() -> std::process::ExitCode {
         ["player"] => {
             account::signed_in().map(|player| println!("{}\t{}", player.sid, player.name))
         }
-        ["install", sid] => install::install(sid),
+        ["check-package"] => signature::check(),
+        ["install", sid] => signature::check().and_then(|()| install::install(sid)),
         ["verify"] => install::verify(),
-        ["revoke"] => install::revoke(),
-        ["remove"] => install::remove(),
+        ["revoke"] => signature::check().and_then(|()| install::revoke()),
+        ["remove"] => signature::check().and_then(|()| install::remove()),
         _ => Err(std::io::Error::other(
-            "usage: player | install <SID> | verify | revoke | remove",
+            "usage: player | check-package | install <SID> | verify | revoke | remove",
         )),
     };
     match result {

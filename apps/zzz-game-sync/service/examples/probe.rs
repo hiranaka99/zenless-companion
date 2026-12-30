@@ -52,19 +52,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(e) => return Err(e.into()),
             Ok(_) => panic!("unexpected access to the service"),
         },
-        Some("revoke") => {
+        Some(action @ ("revoke" | "update")) => {
             let mut client = Client::connect()?;
             assert_eq!(client.start()?, RunStatus::Running);
-            println!(
-                "Running. Execute fetcher-service-setup.exe revoke as administrator within two minutes."
-            );
+            println!("Running. Start {action} as administrator within two minutes.");
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
             while let Ok(status) = client.status() {
                 assert_eq!(status, RunStatus::Running);
-                assert!(std::time::Instant::now() < deadline, "revocation timed out");
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "service stop timed out"
+                );
                 std::thread::sleep(std::time::Duration::from_millis(250));
             }
             drop(client);
+            if action == "update" {
+                println!(
+                    "PASS: update disconnected the active Run. Check Idle with exercise after setup."
+                );
+                return Ok(());
+            }
             check_rights(false)?;
             assert_eq!(
                 Client::connect().err().unwrap().kind(),

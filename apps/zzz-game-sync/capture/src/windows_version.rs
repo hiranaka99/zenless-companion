@@ -7,7 +7,11 @@ const WINDOWS_11: u32 = 22_000;
 /// Whether this PC can run the services at all.
 #[must_use]
 pub fn supported() -> bool {
-    build() >= WINDOWS_11
+    supported_build(build())
+}
+
+fn supported_build(number: u32) -> bool {
+    number >= WINDOWS_11
 }
 
 /// The real build number, whatever compatibility mode the process is in.
@@ -28,6 +32,14 @@ fn build() -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_windows_10_and_unknown_versions() {
+        assert!(!supported_build(0));
+        assert!(!supported_build(19045));
+        assert!(!supported_build(WINDOWS_11 - 1));
+        assert!(supported_build(WINDOWS_11));
+    }
 
     #[test]
     fn reads_the_same_build_as_the_command_line() {

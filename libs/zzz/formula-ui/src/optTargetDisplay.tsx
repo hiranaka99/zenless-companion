@@ -191,20 +191,30 @@ function AbilityOptTargetLabel({
 export function OptTargetCategorySectionHeader({
   category,
   collapse,
+  headings,
   children,
 }: {
   children?: ReactNode
   collapse: ReturnType<typeof useOptCategoryCollapse>
   category: TalentSheetElementKey
+  headings?: boolean
 }) {
   const skill = isSkillKey(category)
   const icon = skill
     ? commonDefIcon(`${category}Flat`)
     : talentSheetElementIcon(category)
   return (
-    <OptCollapsibleSectionHeader sectionKey={category} collapse={collapse}>
-      {icon && <ImgIcon src={icon} size={1.25} />}
-      {skill ? st(`skills.${category}`) : talentSheetElementLabel(category)}
+    <OptCollapsibleSectionHeader
+      sectionKey={category}
+      collapse={collapse}
+      headings={headings}
+      title={
+        <>
+          {icon && <ImgIcon src={icon} size={1.25} />}
+          {skill ? st(`skills.${category}`) : talentSheetElementLabel(category)}
+        </>
+      }
+    >
       {children}
     </OptCollapsibleSectionHeader>
   )

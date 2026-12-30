@@ -2,9 +2,7 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { MenuButton } from '@zenless-companion/zzz/kit/menu-button'
 import { ArrowDownWideNarrowIcon, ArrowUpNarrowWideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { type CharacterSortKey, characterSortMap } from './CharacterSort'
-
-const choices = Object.keys(characterSortMap) as CharacterSortKey[]
+import { type CharacterSortKey, characterSortKeys } from './CharacterSort'
 
 export function AgentSort({
   value,
@@ -27,7 +25,7 @@ export function AgentSort({
         className="h-11 md:h-9"
         value={value}
         onSelect={onChange}
-        choices={choices.map((key) => ({
+        choices={characterSortKeys.map((key) => ({
           value: key,
           label: t(`sortMap.${key}`),
         }))}

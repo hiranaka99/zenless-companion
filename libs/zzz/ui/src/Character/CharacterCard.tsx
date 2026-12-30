@@ -15,6 +15,7 @@ import {
 import type { ICachedCharacter } from '@zenless-companion/zzz/db'
 import {
   useCharacter,
+  useDiscSets,
   useDiscs,
   useKeepGear,
   useWengine,
@@ -62,53 +63,56 @@ export function AgentPortrait({
 export const equippedDiscCount = ({ equippedDiscs }: ICachedCharacter) =>
   allDiscSlotKeys.filter((slot) => equippedDiscs[slot]).length
 
-/** The W-Engine and Drive Discs an Agent has, and hollow marks for the rest. */
+/** The W-Engine and Drive Disc sets an Agent has, and hollow marks for the rest. */
 export function GearMarks({ character }: { character: ICachedCharacter }) {
   const wengine = useWengine(character.equippedWengine)
-  const discs = useDiscs(character.equippedDiscs)
+  const sets = Object.entries(useDiscSets(useDiscs(character.equippedDiscs)))
+  sets.sort(([, a], [, b]) => b - a)
+  const missing = allDiscSlotKeys.length - equippedDiscCount(character)
   return (
-    <span aria-hidden className="flex items-center gap-px md:gap-0.5">
-      <GearMark
-        src={wengine && wengineThumbnail(wengine.key)}
-        className="mr-0.5 size-3.5 rounded-[2px]"
-      />
-      {allDiscSlotKeys.map((slot) => {
-        const disc = discs[slot]
-        return (
-          <GearMark
-            key={slot}
-            src={disc && discDefIcon(disc.setKey)}
-            className="size-3 rounded-full"
-          />
-        )
-      })}
+    <span
+      aria-hidden
+      className="flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-muted-foreground tabular-nums leading-5"
+    >
+      {wengine ? (
+        <GearMark src={wengineThumbnail(wengine.key)} />
+      ) : (
+        <HollowMark className="size-4 rounded-[2px]" />
+      )}
+      {sets.map(([key, count]) => (
+        <span key={key} className="flex items-center gap-0.5">
+          <GearMark src={discDefIcon(key)} />
+          {count > 1 && count}
+        </span>
+      ))}
+      {!!missing && (
+        <span className="flex items-center gap-0.5">
+          {Array.from({ length: missing }, (_, index) => (
+            <HollowMark key={index} className="size-3 rounded-full" />
+          ))}
+        </span>
+      )}
     </span>
   )
 }
 
-function GearMark({
-  src,
-  className,
-}: {
-  src: string | undefined
-  className: string
-}) {
-  return src ? (
-    <img
-      data-mark="filled"
-      src={src}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      className={cn('shrink-0 object-contain', className)}
-    />
-  ) : (
-    <span
-      data-mark="hollow"
-      className={cn('block shrink-0 border border-input', className)}
-    />
-  )
-}
+const GearMark = ({ src }: { src: string }) => (
+  <img
+    data-mark="filled"
+    src={src}
+    alt=""
+    loading="lazy"
+    decoding="async"
+    className="size-5 shrink-0 object-contain"
+  />
+)
+
+const HollowMark = ({ className }: { className: string }) => (
+  <span
+    data-mark="hollow"
+    className={cn('block shrink-0 border border-input', className)}
+  />
+)
 
 export function useAgentDescription(character: ICachedCharacter | undefined) {
   const { t } = useTranslation('page_characters')
@@ -178,7 +182,7 @@ export const CharacterCard = memo(function CharacterCard({
             className="ml-auto text-[0.8125rem]"
           />
         </span>
-        <span className="mt-2 flex h-4 items-center">
+        <span className="mt-2 flex min-h-5 items-center pointer-coarse:pr-16">
           <GearMarks character={character} />
         </span>
         <span id={descriptionId} hidden>
@@ -189,7 +193,7 @@ export const CharacterCard = memo(function CharacterCard({
       <OptimizeLink
         characterKey={characterKey}
         variant="link"
-        className="absolute -right-1 -bottom-3.5 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+        className="absolute -right-1 -bottom-3 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
       />
     </>
   )
@@ -210,7 +214,7 @@ export const CompactCharacterCard = memo(function CompactCharacterCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       <img
         loading="eager"

@@ -28,7 +28,8 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FilterGroup, FilterIcon, FilterToggle, Tally } from './FilterToggle'
 
-const useNarrow = () => useMedia('(max-width: 767.98px)')
+/** Whether `CharacterFilters` is a button that opens a sheet. */
+export const useNarrowFilters = () => useMedia('(max-width: 767.98px)')
 
 /** The filters in a row, and on a phone in a sheet behind a button. */
 export function CharacterFilters({
@@ -43,7 +44,7 @@ export function CharacterFilters({
   children: ReactNode
 }) {
   const { t } = useTranslation('ui')
-  if (!useNarrow())
+  if (!useNarrowFilters())
     return <div className="flex flex-wrap gap-x-5 gap-y-2">{children}</div>
   return (
     <Sheet>
@@ -107,7 +108,7 @@ function CharacterFilterToggle<Key extends string>({
   icon: (key: Key) => ReactNode
 }) {
   const { t } = useTranslation('page_characters')
-  const narrow = useNarrow()
+  const narrow = useNarrowFilters()
   const toggle = handleMultiSelect([...keys])
   return (
     <FilterGroup
@@ -123,12 +124,17 @@ function CharacterFilterToggle<Key extends string>({
       )}
       {keys.map((key) => {
         const title = name(key)
+        const filtering = value.length !== keys.length
         return (
           <FilterToggle
             key={key}
             title={title}
             aria-label={t('filter.option', { name: title, tally: totals[key] })}
-            filtering={value.length !== keys.length}
+            filtering={filtering}
+            // Nobody would be left. A choice made earlier can still be undone.
+            disabled={
+              !Number(totals[key]) && !(filtering && value.includes(key))
+            }
             pressed={value.includes(key)}
             onPressedChange={() => onChange(toggle(value, key))}
             className={narrow ? 'justify-start px-3' : undefined}

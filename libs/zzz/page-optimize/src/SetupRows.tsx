@@ -3,6 +3,7 @@ import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { isDiscSetKey } from '@zenless-companion/zzz/consts'
 import {
+  activeConditionals,
   getMainCharacterKey,
   getTeamEnemy,
   getTeamTarget,
@@ -33,7 +34,7 @@ import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
 import { type ComponentProps, Fragment, Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
-import { activeConditionals, stunnedText } from './assumptions'
+import { stunnedText } from './assumptions'
 import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'

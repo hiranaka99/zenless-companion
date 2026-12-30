@@ -1,4 +1,8 @@
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import {
+  alignedValue,
+  getUnitStr,
+  valueString,
+} from '@zenless-companion/common/util'
 import {
   type CharacterKey,
   isDiscSetKey,
@@ -21,7 +25,6 @@ import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import { useDeferredValue, useMemo } from 'react'
 import { useTargetAgent } from '../targetChoice'
-import { statValue } from './format'
 
 /** The build that the other rows are compared with, instead of equipped gear. */
 export type PinnedBuild = {
@@ -148,7 +151,7 @@ function KeyStatValues({
           <dt className={cn('text-muted-foreground', cells && 'sr-only')}>
             {statKeyTextMap[stat]}
           </dt>
-          <dd>{statValue(values[i], getUnitStr(stat))}</dd>
+          <dd>{alignedValue(values[i], getUnitStr(stat))}</dd>
         </div>
       ))}
     </dl>

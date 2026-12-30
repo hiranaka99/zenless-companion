@@ -47,8 +47,6 @@ export function FilterToggles<Key extends string | number>({
     itemClassName
   )
   const pressed = 'data-[state=on]:border-primary data-[state=on]:text-heading'
-  const unfiltered =
-    'data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:hover:bg-accent'
   const toggle = (key: Key) =>
     offWhenEmpty
       ? toggleArr([...value], key)
@@ -59,7 +57,7 @@ export function FilterToggles<Key extends string | number>({
       role="group"
       aria-label={label}
       spacing={1}
-      value={[...(all && off ? ['all'] : []), ...value.map(String)]}
+      value={off ? ['all'] : value.map(String)}
       className={cn('max-w-full flex-wrap', className)}
     >
       {all && (
@@ -80,7 +78,7 @@ export function FilterToggles<Key extends string | number>({
           aria-label={itemLabel?.(key)}
           title={itemTitle?.(key)}
           onClick={() => onChange(toggle(key))}
-          className={cn(item, off ? unfiltered : pressed)}
+          className={cn(item, off ? 'text-foreground' : pressed)}
         >
           {children(key)}
           {totals && (

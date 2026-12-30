@@ -67,5 +67,17 @@
     "frost": "Frost",
     "wind": "Wind",
     "lumiflux": "Lumiflux"
+  },
+  "sections": {
+    "stats": "Stats",
+    "other": "Other",
+    "core": "Core",
+    "potential": "Potential",
+    "mindscape": "Mindscape {{level}}"
+  },
+  "columns": {
+    "dmg": "DMG",
+    "daze": "Daze",
+    "anomaly": "Anom"
   }
 }

@@ -8,12 +8,15 @@ import { useTranslation } from 'react-i18next'
 export function AgentSearch({
   value,
   onChange,
+  onSubmit,
   inputRef,
   autoFocus,
   className,
 }: {
   value: string
   onChange: (value: string) => void
+  /** On Enter */
+  onSubmit?: () => void
   inputRef: RefObject<HTMLInputElement | null>
   autoFocus?: boolean
   className?: string
@@ -31,6 +34,11 @@ export function AgentSearch({
         autoFocus={autoFocus}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        onKeyDown={(event) => {
+          // Enter also accepts a word from an input method, which isn't a choice.
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing)
+            onSubmit?.()
+        }}
         aria-label={label}
         placeholder={label}
         className="h-11 pr-11 pl-9 md:h-9"

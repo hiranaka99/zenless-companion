@@ -27,18 +27,18 @@ it('saves skill changes at once and retains them on reopening', async () => {
   await openEditor()
   const skills = within(screen.getByRole('group', { name: 'Skills' }))
   for (const name of [
-    'Basic Lv. 1',
-    'Dodge Lv. 1',
-    'Assist Lv. 1',
-    'Special Lv. 1',
-    'Chain Lv. 1',
+    'Basic Lv. 12',
+    'Dodge Lv. 12',
+    'Assist Lv. 12',
+    'Special Lv. 12',
+    'Chain Lv. 12',
     'Core Lv. 6',
   ]) {
     expect(skills.getByRole('button', { name })).toBeTruthy()
   }
   expect(screen.queryByText(/Changes are saved in this browser/)).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
-  const next = await screen.findByRole('menuitem', { name: '2' })
+  fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 12' }))
+  const next = await screen.findByRole('menuitem', { name: '11' })
   const { level } = database.chars.get('Soldier0Anby')!
   expect(screen.getAllByRole('menuitem')).toHaveLength(skillByLevel(level))
   expect(document.activeElement).toBe(next)
@@ -48,7 +48,7 @@ it('saves skill changes at once and retains them on reopening', async () => {
   expect(screen.getAllByRole('menuitem')).toHaveLength(coreByLevel(level) + 1)
   fireEvent.click(firstCore)
   expect(new ZzzDatabase(1, storage).chars.get('Soldier0Anby')).toMatchObject({
-    basic: 2,
+    basic: 11,
     core: 0,
   })
   await backToRoster()
@@ -56,7 +56,7 @@ it('saves skill changes at once and retains them on reopening', async () => {
   view.unmount()
   renderPage(new ZzzDatabase(1, storage))
   await openEditor()
-  expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Basic Lv. 11' })).toBeTruthy()
 })
 
 it('protects an Agent’s gear and benches them while Live Import locks the inventory', async () => {
@@ -180,8 +180,8 @@ it('names every empty Drive Disc slot and offers only discs for the chosen slot'
     4: 'spare4',
     6: '',
   })
-  fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 1' }))
-  fireEvent.click(await screen.findByRole('menuitem', { name: '2' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Basic Lv. 12' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: '11' }))
   fireEvent.click(
     screen.getByRole('button', { name: 'Swap Drive Disc in slot 4' })
   )

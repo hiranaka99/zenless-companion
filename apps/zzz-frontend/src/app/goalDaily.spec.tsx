@@ -16,7 +16,7 @@ import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
-import { setupAnby, testApp } from './optimizeTestUtils'
+import { setupAnby, testApp, untrained } from './optimizeTestUtils'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -78,6 +78,7 @@ async function openHunts() {
     ['Billy', 'SwingJazz', 'TheBrimstone'],
   ] as const) {
     db.chars.getOrCreate(agent)
+    db.chars.set(agent, untrained)
     db.teams.getOrCreate(agent)
     db.teams.setTargetHit(agent, ref)
     db.wengines.new({ ...initialWengine(engine), location: agent })
@@ -229,6 +230,7 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   db.enableFormulaValidation(validation)
   for (const agent of ['Anby', 'Ellen'] as const) {
     db.chars.getOrCreate(agent)
+    db.chars.set(agent, untrained)
     db.teams.getOrCreate(agent)
     const ref = {
       sheet: agent,

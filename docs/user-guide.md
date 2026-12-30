@@ -14,7 +14,12 @@ Start with **Import your account** to load a backup or an export from [ZZZ-Fetch
 
 ## Agents
 
-Open an Agent to edit levels, skills, Mindscapes and gear. Edits save as you make them. **Keep this Agent’s gear** protects their discs and W-Engine from other Agents’ searches. Protecting a squad adds its current members to the protected list. Editing the squad later leaves those protections in place.
+Open an Agent to edit levels, skills, Mindscapes and gear. Edits save as you make them. **Keep this Agent’s gear** protects their discs and W-Engine from other Agents’ searches. Protecting a squad adds its current members to the protected list. Editing the squad later leaves those protections in place. A shield marks protected gear when you swap by hand, which can still take it.
+
+- **Previous** and **Next** follow the order and filters of the roster, including a column you sorted in the table. Press Back to return to the same list.
+- Lowering a level also lowers the skills and Core that need the higher one. Choose **Undo** in the message to get them back. An empty level box keeps the old level.
+- **Stats and damage** uses the squad, enemy and conditions saved in Optimize, which the line below the heading sums up. After a swap, each changed value shows the difference from the previous gear for as long as you can undo it.
+- An Agent you add by hand starts at level 60 with Core 6 and the other skills at 12. Change what differs in your game.
 
 ## Drive Discs and W-Engines
 

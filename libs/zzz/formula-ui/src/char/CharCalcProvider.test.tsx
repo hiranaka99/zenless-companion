@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import type { Calculator } from '@zenless-companion/game-opt/engine'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
@@ -270,7 +270,7 @@ it.each([
           if (grantLabel)
             expect(
               view.getByText(grantLabel).closest('li')?.textContent
-            ).toContain(valueString(grant))
+            ).toContain(groupedValue(grant))
         },
         toggle: () =>
           fireEvent.click(view.getByRole('button', { name: control })),
@@ -279,7 +279,7 @@ it.each([
           expect(value).toBeGreaterThan(0)
           expect(
             view.container.querySelector('[data-stat="atk"]')?.textContent
-          ).toContain(valueString(value))
+          ).toContain(groupedValue(value))
           return value
         },
         unmount: view.unmount,
@@ -338,7 +338,7 @@ it('shows only one Delusion Reprise grant on the squad and saved ATK target', {
     expect(state.score()).toBeCloseTo(baseline + grant)
     expect(
       state.view.container.querySelector('[data-stat="atk"]')?.textContent
-    ).toContain(valueString(baseline + grant))
+    ).toContain(groupedValue(baseline + grant))
     expect(state.view.queryAllByText('50')).toHaveLength(grant ? 1 : 0)
   }
   const toggle = (name: RegExp) =>
@@ -574,7 +574,7 @@ it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync',
     const rows = state.view
       .getAllByText('1st-Hit')
       .map((el) => el.closest('li')?.textContent)
-    expect(rows).toContainEqual(expect.stringContaining(valueString(damage)))
+    expect(rows).toContainEqual(expect.stringContaining(groupedValue(damage)))
   }
   function reload(damage: number) {
     check(damage)
@@ -701,7 +701,7 @@ it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', 
     const row = state.view.queryByText('Cat’s Gaze')
     if (active) {
       expect(current.score).toBeCloseTo(expected)
-      expect(row?.closest('li')?.textContent).toContain(valueString(expected))
+      expect(row?.closest('li')?.textContent).toContain(groupedValue(expected))
     } else {
       expect(current.tag).toBeUndefined()
       expect(current.score).toBeUndefined()
@@ -1551,7 +1551,7 @@ it('shows Perfect Pitch Abloom’s bonuses, source and damage on the sheet and i
   const damage = () => {
     const score = state.score()!
     expect(score).toBeGreaterThan(0)
-    expect(row('Perfect Pitch Abloom DMG')).toContain(valueString(score))
+    expect(row('Perfect Pitch Abloom DMG')).toContain(groupedValue(score))
     return score
   }
   const unavailable = (reason: string) => {

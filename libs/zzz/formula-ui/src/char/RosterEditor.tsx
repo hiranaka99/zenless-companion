@@ -9,6 +9,8 @@ import { readRosterSheets } from '../teamSheets'
 import { AgentBuild } from './AgentBuild'
 import { CharCalcProvider } from './CharCalcProvider'
 import { CharStatsDisplay } from './CharStatsDisplay'
+import { GearChangeComparison } from './GearChangeComparison'
+import { SetupSummary } from './SetupSummary'
 
 export function RosterEditor({ characterKey }: { characterKey: CharacterKey }) {
   const character = useCharacter(characterKey)
@@ -18,6 +20,7 @@ export function RosterEditor({ characterKey }: { characterKey: CharacterKey }) {
   return (
     <AgentBuild
       characterKey={characterKey}
+      setup={<SetupSummary team={team} />}
       stats={
         <TagContext.Provider value={tag}>
           <CharCalcProvider
@@ -28,7 +31,9 @@ export function RosterEditor({ characterKey }: { characterKey: CharacterKey }) {
             discIds={character.equippedDiscs}
           >
             <ResolvedOptTargetProvider team={team}>
-              <CharStatsDisplay />
+              <GearChangeComparison character={character} team={team}>
+                <CharStatsDisplay headings />
+              </GearChangeComparison>
             </ResolvedOptTargetProvider>
           </CharCalcProvider>
         </TagContext.Provider>

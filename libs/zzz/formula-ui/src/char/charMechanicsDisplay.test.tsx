@@ -7,7 +7,7 @@ import {
   within,
 } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import {
   ConditionalValuesContext,
@@ -206,7 +206,7 @@ function checkLuminize(label: string, attribute: string) {
   for (const container of [row, output.parentElement!]) {
     expect(attributeOfText(within(container).getByText(label))).toBe(key)
   }
-  expect(within(row).getByText(valueString(damage))).toBeTruthy()
+  expect(within(row).getByText(groupedValue(damage))).toBeTruthy()
   return damage
 }
 
@@ -389,7 +389,7 @@ it('shows a saved full store while every kind it holds is available', async () =
   const full = Number(equipped())
   expectLuminizeRows('fullStore')
   expect(full).toBeGreaterThan(0)
-  expect(row()?.textContent).toContain(valueString(full))
+  expect(row()?.textContent).toContain(groupedValue(full))
   // 1 ordinary Voidflare leaves 2 Special ones
   fireEvent.click(screen.getByRole('button', { name: /Stored Voidflares/ }))
   fireEvent.click(
@@ -399,7 +399,7 @@ it('shows a saved full store while every kind it holds is available', async () =
   const mixed = Number(equipped())
   expect(mixed).toBeGreaterThan(0)
   expect(mixed).not.toBe(full)
-  expect(row()?.textContent).toContain(valueString(mixed))
+  expect(row()?.textContent).toContain(groupedValue(mixed))
   // Solo, the ordinary Voidflare has no source
   setTeammate(null)
   expect(equipped()).toBe('')
@@ -627,7 +627,7 @@ it('refills an empty Special Voidflare store at M4', () => {
     { target: { value: '4' } }
   )
   expect(equipped()).toBe('0')
-  expect(specialRow()?.textContent).toContain(valueString(0))
+  expect(specialRow()?.textContent).toContain(groupedValue(0))
   choose(specialSources.refill)
   expect(screen.getByText(/Full refill/).textContent).toBe('Full refill (3)')
   bold('3')

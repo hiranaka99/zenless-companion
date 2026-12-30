@@ -18,7 +18,9 @@
     "title": "Agents",
     "view": "View",
     "grid": "Portraits",
-    "table": "Table"
+    "table": "Table",
+    "import": "Import your account",
+    "deleted": "Deleted {{name}}"
   },
   "charLevel": "Lv. {{level}}",
   "characterCard": {
@@ -56,12 +58,14 @@
   "characterEditor": {
     "done": "Done",
     "keepGear": "Keep this Agent’s gear",
+    "keepGearDescription": "Other Agents’ searches leave it out.",
     "notBuilding": "Not building this Agent",
     "notBuildingDescription": "Home won’t ask for their gear.",
     "skills": "Skills",
+    "skillsLowered": "Level {{level}} lowered this Agent’s skills.",
     "delete": "Delete Agent",
     "deleteTitle": "Delete {{name}}?",
-    "deleteDescription": "This removes the Agent from your roster. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
+    "deleteDescription": "This removes the Agent from your roster, with their levels and skills. Their W-Engine and Drive Discs will be unequipped and kept in your inventory.",
     "deleteSavedBuilds_one": "Their saved build will be deleted.",
     "deleteSavedBuilds_other": "Their {{count}} saved builds will be deleted.",
     "cancel": "Cancel",
@@ -73,6 +77,23 @@
     "previous": "Previous Agent: {{name}}",
     "next": "Next Agent: {{name}}",
     "others": "Other Agents"
+  },
+  "setup": {
+    "teammates": "With {{names}}",
+    "noTeammates": "No teammates",
+    "def": "DEF {{value}}",
+    "stunned": "Stunned",
+    "notStunned": "Not stunned",
+    "conditionals_one": "{{count}} conditional on",
+    "conditionals_other": "{{count}} conditionals on",
+    "bonusStats_one": "{{count}} bonus stat",
+    "bonusStats_other": "{{count}} bonus stats",
+    "change": "Change in Optimize"
+  },
+  "gearChange": {
+    "compared": "Compared with the gear before your change",
+    "before": "Previous gear",
+    "now": "Current gear"
   },
   "basic": "Basic Lv. {{level}}",
   "dodge": "Dodge Lv. {{level}}",
@@ -87,6 +108,7 @@
     "chooseWengine": "Choose a W-Engine",
     "chooseDisc": "Choose a Drive Disc for slot {{slotKey}}",
     "swapDisc": "Swap Drive Disc in slot {{slotKey}}",
+    "editDisc": "Edit Drive Disc in slot {{slotKey}}",
     "swapWengine": "Swap W-Engine",
     "editWengine": "Edit W-Engine"
   },

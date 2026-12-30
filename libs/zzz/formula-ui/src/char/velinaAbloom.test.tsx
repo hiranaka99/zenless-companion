@@ -1,5 +1,5 @@
 import { fireEvent, render, within } from '@testing-library/react'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import type { SetConditionalFunc } from '@zenless-companion/game-opt/sheet-ui'
 import {
   conditionalEntries,
@@ -83,7 +83,7 @@ function renderSheet(mate: 'Roxy' | 'Severian' | 'Piper' | 'Anby') {
     expect(state.damage).toBeGreaterThan(0)
     field('Wind Abloom DMG Multiplier', mult)
     field('Share of Windswept multiplier', share)
-    field('Wind Abloom DMG', valueString(state.damage!))
+    field('Wind Abloom DMG', groupedValue(state.damage!))
     return state.damage
   }
   return { view, refresh, choose, check, damage: () => state.damage }

@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ICachedCharacter } from '../Interfaces'
 import type { ZzzDatabase } from './Database'
 import { initialCharacterData } from './DataManagers/CharacterDataManager'
@@ -8,7 +8,13 @@ import { configIds, isUntouchedSquad } from './squadImport'
 function isUntouchedAgent({ chars }: ZzzDatabase, key: CharacterKey) {
   const stored = (agent: ICachedCharacter) =>
     JSON.stringify(chars.validate(chars.deCache(agent)))
-  return stored(chars.get(key)!) === stored(initialCharacterData(key))
+  const agent = stored(chars.get(key)!)
+  const initial = initialCharacterData(key)
+  // Earlier versions added Agents whose skills were all level 1.
+  const untrained = Object.fromEntries(allSkillKeys.map((skill) => [skill, 1]))
+  return (
+    agent === stored(initial) || agent === stored({ ...initial, ...untrained })
+  )
 }
 
 /**

@@ -102,7 +102,11 @@ export function NoticeSnackbar({
       <Notice
         {...notice}
         tone={severity}
-        className="bg-popover py-2 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95"
+        className={cn(
+          'bg-popover py-2 shadow-lg motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95',
+          // The close button alone always fits beside the text.
+          !action && 'flex-nowrap'
+        )}
         action={
           action || (
             <Button

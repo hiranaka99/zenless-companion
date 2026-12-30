@@ -243,7 +243,7 @@ export function SearchableList<T>({
                 setCursor(rows[next].key)
               }
             }}
-            className="h-11 w-full rounded-md border border-input bg-transparent pr-11 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[0.9375rem]"
+            className="h-11 w-full rounded-md border border-input bg-transparent pr-11 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-[0.9375rem]"
           />
           {search.query && (
             <Button

@@ -35,8 +35,9 @@ function useOwnDraft(level: number, save: (level: number) => void) {
     onChange: setTyped,
     commit() {
       setTyped(undefined)
-      if (typed !== undefined && typed !== String(level))
-        save(Number.parseInt(typed) || 1)
+      // Without a level to save, such as in an empty field, the old one stays.
+      const next = Number.parseInt(typed ?? '')
+      if (next > 0 && next !== level) save(next)
     },
   }
 }
@@ -77,7 +78,7 @@ export function LevelSelect({
           id={id}
           type="number"
           inputMode="numeric"
-          min={draft ? 1 : 0}
+          min={1}
           max={maxLevel}
           value={value}
           aria-invalid={!!error}

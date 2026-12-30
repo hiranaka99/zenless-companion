@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert'
-import { objMap } from '@zenless-companion/common/util'
+import { objKeyMap, objMap } from '@zenless-companion/common/util'
 import {
   allDiscSetKeys,
+  allSkillKeys,
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
 import { initialCharacterData } from '@zenless-companion/zzz/db'
@@ -92,6 +93,8 @@ export async function benchmarkSearches() {
       level: 60,
       promotion: 5,
       core: 6,
+      // Keeps results comparable with those of earlier versions.
+      ...objKeyMap(allSkillKeys, () => 1),
     })
   const calc = zzzCalculatorWithEntries([
     ...teamData([key]),

@@ -1,15 +1,18 @@
 import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import {
+  type CharacterKey,
   type LocationKey,
   type Raritykey,
   type StatKey,
   statKeyTextMap,
 } from '@zenless-companion/zzz/consts'
+import { useKeepGear } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
-import { PencilIcon } from 'lucide-react'
+import { PencilIcon, ShieldIcon } from 'lucide-react'
 import { type ReactNode, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CharacterName } from '../Character/CharacterTrans'
 import { StatDisplay } from '../Character/StatDisplay'
 
@@ -212,7 +215,7 @@ export function GearCard({
           <button
             type="button"
             onClick={onClick}
-            className="flex flex-1 rounded-lg p-3 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="flex flex-1 rounded-lg p-3 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             {children}
           </button>
@@ -222,11 +225,25 @@ export function GearCard({
         {(owner || actions) && (
           <div className="mx-3 flex min-h-11 items-center gap-1 border-t py-1">
             <div className="min-w-0 flex-1 text-sm">{owner}</div>
+            {location && <ProtectedMark characterKey={location} />}
             {actions}
           </div>
         )}
       </div>
     </Suspense>
+  )
+}
+
+/** Says that the player keeps an Agent's gear, which a swap still takes. */
+function ProtectedMark({ characterKey }: { characterKey: CharacterKey }) {
+  const { t } = useTranslation('page_characters')
+  if (!useKeepGear(characterKey)) return null
+  const label = t('characterCard.protected')
+  return (
+    <span title={label}>
+      <ShieldIcon aria-hidden className="size-4 text-muted-foreground" />
+      <span className="sr-only">{label}</span>
+    </span>
   )
 }
 

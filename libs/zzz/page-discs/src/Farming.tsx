@@ -57,8 +57,8 @@ export function Farming() {
     )
       selected.current?.focus()
   }, [hunt, requested, preview])
-  function watch(agent: CharacterKey | null) {
-    if (agent) database.discFarming.set({ manual: [...manual, agent] })
+  function watch(agent: CharacterKey) {
+    database.discFarming.set({ manual: [...manual, agent] })
   }
   const [adding, setAdding] = useState(false)
   const addButton = useRef<HTMLButtonElement>(null)
@@ -214,7 +214,10 @@ export function Farming() {
         show={adding}
         onHide={() => setAdding(false)}
         characterFilter={(key) => !manual.includes(key)}
-        onSelect={watch}
+        onSelect={(agent) => {
+          setAdding(false)
+          if (agent) watch(agent)
+        }}
       />
       <HuntExample goals={goals} ref={hunt ? selected : undefined} />
       {agents.length > 0 && <GuideFilters agents={agents} stages={stages} />}

@@ -114,6 +114,7 @@ const pages = (
 
 it('previews an unowned Agent from Agents and watches them in the same list without adding them to the roster', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.chars.getOrCreate('Anby')
   db.discFarming.set({ manual: ['Billy'] })
   const { router } = renderPage(db, { element: pages })
   fireEvent.click(button('Farm for an Agent'))
@@ -125,7 +126,7 @@ it('previews an unowned Agent from Agents and watches them in the same list with
     within(preview).getByRole('button', { name: 'Watch · Ellen' })
   )
   expect(db.discFarming.get().manual).toEqual(['Billy', 'Ellen'])
-  expect(db.chars.size).toBe(0)
+  expect(db.chars.keys).toEqual(['Anby'])
   expect(screen.getAllByRole('region', { name: 'Ellen' })).toHaveLength(1)
   fireEvent.click(button('Stop watching · Ellen'))
   expect(db.discFarming.get().manual).toEqual(['Billy'])

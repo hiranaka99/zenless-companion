@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { own } from '@zenless-companion/zzz/formula'
@@ -37,7 +37,7 @@ function m4Rows(
   view.unmount()
   return {
     rows,
-    extraDmg: `Quick Assist Flat DMG Bonus${valueString(3 * atk)}`,
+    extraDmg: `Quick Assist Flat DMG Bonus${groupedValue(3 * atk)}`,
   }
 }
 const buildup = 'Quick Assist Anomaly Buildup50%'

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import type { SetConditionalFunc } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { own, ownBuff } from '@zenless-companion/zzz/formula'
@@ -116,8 +116,8 @@ function expectAttribute(
     expect(row.textContent).toContain(`${attribute} · ${title}`)
     expect(attributeOfText(within(row).getByText(title))).toBe(color)
     const [dmg, buildup] = values(name, flavorMatch, squad)
-    expect(within(row).getByText(valueString(dmg))).toBeTruthy()
-    expect(within(row).getByText(valueString(buildup))).toBeTruthy()
+    expect(within(row).getByText(groupedValue(dmg))).toBeTruthy()
+    expect(within(row).getByText(groupedValue(buildup))).toBeTruthy()
 
     for (const place of ['option', 'target']) {
       const target = screen.getByTestId(`${place}-${name}`)

@@ -86,7 +86,8 @@ export function EquippedGrid() {
           cancelEdit={closeDisc}
         />
       )}
-      <div>
+      {/* The rows follow this width: a wide window can have a narrow column. */}
+      <div className="@container/gear">
         <ul className="border-b">
           <WengineCredit
             wengine={wengine}
@@ -126,22 +127,24 @@ function Credit({
   actions: ReactNode
 }) {
   return (
-    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t py-2.5 md:grid-cols-[4.5rem_3rem_minmax(0,11rem)_minmax(0,1fr)_auto] md:gap-x-4">
-      <span className="hidden text-right text-muted-foreground text-sm md:block">
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 @min-[52rem]/gear:grid-cols-[4.5rem_3rem_minmax(11rem,16rem)_minmax(24rem,40rem)_minmax(5.5rem,1fr)] @min-[52rem]/gear:gap-x-4 border-t py-2.5">
+      <span className="@min-[52rem]/gear:block hidden text-right text-muted-foreground text-sm">
         {role}
       </span>
       {art}
       <div className="min-w-0">
         <div className="font-semibold text-heading">{title}</div>
         <div className="flex min-w-0 flex-wrap gap-x-1.5 text-muted-foreground text-sm">
-          <span className="md:hidden">{role}</span>
+          <span className="@min-[52rem]/gear:hidden">{role}</span>
           {details}
         </div>
       </div>
-      <dl className="col-span-2 col-start-2 row-start-2 grid grid-cols-2 gap-x-6 gap-y-0.5 text-sm md:col-span-1 md:col-start-4 md:row-start-1">
+      <dl className="@min-[52rem]/gear:col-span-1 col-span-2 @min-[52rem]/gear:col-start-4 col-start-2 @min-[52rem]/gear:row-start-1 row-start-2 grid @min-[52rem]/gear:max-w-none max-w-[34rem] grid-cols-2 gap-x-6 gap-y-0.5 text-sm">
         {stats}
       </dl>
-      <div className="flex md:col-start-5">{actions}</div>
+      <div className="@min-[52rem]/gear:col-start-5 flex justify-end">
+        {actions}
+      </div>
     </li>
   )
 }
@@ -157,11 +160,16 @@ function Stat({
 }) {
   return (
     <div data-stat={statKey} className="flex min-w-0 items-baseline gap-1.5">
-      <dt className="min-w-0 truncate text-muted-foreground">
+      <dt className="min-w-0 text-muted-foreground">
         <StatDisplay statKey={statKey} disableIcon />
-        {!!rolls && <span className="ml-1 text-positive">+{rolls}</span>}
+        {!!rolls && (
+          <>
+            {' '}
+            <span className="whitespace-nowrap text-positive">+{rolls}</span>
+          </>
+        )}
       </dt>
-      <dd className="ml-auto">{value}</dd>
+      <dd className="ml-auto whitespace-nowrap">{value}</dd>
     </div>
   )
 }
@@ -314,7 +322,10 @@ const DiscCredit = memo(function DiscCredit({
       )}
       actions={
         <>
-          <EditButton label={t('disc:edit')} onClick={() => onEdit(id)} />
+          <EditButton
+            label={t('tabEquip.editDisc', { slotKey })}
+            onClick={() => onEdit(id)}
+          />
           {swap}
         </>
       }
@@ -323,7 +334,11 @@ const DiscCredit = memo(function DiscCredit({
 })
 
 function EmptyCredit({ children }: { children: ReactNode }) {
-  return <li className="border-t py-2.5 md:pl-[5.5rem]">{children}</li>
+  return (
+    <li className="border-t @min-[52rem]/gear:pl-[5.5rem] py-2.5">
+      {children}
+    </li>
+  )
 }
 
 function SetCredits({ sets }: { sets: ReturnType<typeof useDiscSets> }) {
@@ -332,7 +347,7 @@ function SetCredits({ sets }: { sets: ReturnType<typeof useDiscSets> }) {
   if (!entries.length) return null
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3">
-      <span className="text-muted-foreground text-sm md:w-[4.5rem] md:text-right">
+      <span className="@min-[52rem]/gear:w-[4.5rem] @min-[52rem]/gear:text-right text-muted-foreground text-sm">
         {t('tabEquip.sets')}
       </span>
       {entries.map(([setKey, count]) => (

@@ -5,6 +5,7 @@ import {
 } from '@zenless-companion/common/util'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import {
+  activeConditionals,
   type GeneratedBuild,
   type GeneratedBuildList,
   isStunnedConditional,
@@ -47,7 +48,6 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  activeConditionals,
   bangbooText,
   countConditionals,
   idleFourPiece,

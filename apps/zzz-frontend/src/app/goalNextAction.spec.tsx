@@ -9,7 +9,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 import { measurePenDisc } from './goalTestUtils'
-import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
+import {
+  setupAnby,
+  targetTurboVolt,
+  testApp,
+  untrained,
+} from './optimizeTestUtils'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -40,6 +45,7 @@ it('suggests leveling a shared unfinished copy once, even with unknown odds', as
   const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
   for (const agent of ['Anby', 'Billy'] as const) {
     db.chars.getOrCreate(agent)
+    db.chars.set(agent, untrained)
     db.teams.getOrCreate(agent)
     db.teams.setTargetHit(agent, ref)
     const saved = hitGoalSetup(db, agent, ref)

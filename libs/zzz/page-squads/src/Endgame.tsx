@@ -189,7 +189,7 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
       {list(main)}
       {main.length && earlier.length ? (
         <Collapsible className="mt-6 border-t pt-2">
-          <CollapsibleTrigger className="group flex min-h-11 items-center gap-2 rounded-sm font-medium text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <CollapsibleTrigger className="group flex min-h-11 items-center gap-2 rounded-sm font-medium text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
             {t('endgame.earlier')}
             <ChevronDownIcon
               aria-hidden

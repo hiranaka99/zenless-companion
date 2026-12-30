@@ -78,14 +78,14 @@ function SelectDisc({
         aria-label={`${labels.select} ${labels.names[setKey]} ${labels.slots[slotKey]}, ${labels.level} ${level}`}
         checked={selected}
         onChange={(event) => onSelect(id, event.target.checked)}
-        className="size-5 cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="size-5 cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
       />
     </label>
   )
 }
 
 const nameButton =
-  'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+  'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring'
 
 /** What a disc is and what it gives, with a button that explains its set. */
 export function DiscRowFace({

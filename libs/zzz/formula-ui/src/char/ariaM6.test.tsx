@@ -1,5 +1,5 @@
 import { render, within } from '@testing-library/react'
-import { valueString } from '@zenless-companion/common/util'
+import { groupedValue } from '@zenless-companion/common/util'
 import { initialCharacterData } from '@zenless-companion/zzz/db'
 import {
   charTagMapNodeEntries,
@@ -80,7 +80,7 @@ function expectDamage(
   expect(state.damage(name), name).toBeCloseTo(expected, 6)
   const row = view.getAllByText(title).find((el) => el.closest('li'))!
   expect(
-    within(row.closest('li')!).getByText(valueString(expected))
+    within(row.closest('li')!).getByText(groupedValue(expected))
   ).toBeTruthy()
 }
 

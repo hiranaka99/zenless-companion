@@ -94,7 +94,7 @@ function SquadAgent({ agent }: { agent: CharacterKey }) {
     <li className="relative flex min-w-0 flex-col items-center px-1 pt-(--art) text-center">
       <Link
         to={`/characters/${agent}`}
-        className="mt-3 max-w-full rounded-sm font-display text-2xl text-heading leading-none outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50 md:text-3xl"
+        className="mt-3 max-w-full rounded-sm font-display text-2xl text-heading leading-none outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-[3px] focus-visible:after:ring-ring md:text-3xl"
       >
         {names.agent(agent)}
       </Link>

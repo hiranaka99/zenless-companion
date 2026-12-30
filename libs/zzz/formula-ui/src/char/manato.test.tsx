@@ -23,7 +23,7 @@ function healRows(squad: CharacterKey[]) {
 describe('Manato — heals', () => {
   const exSpecial = {
     section: 'EX Special Attack: Return to Ashes - Fall',
-    row: 'EX Special Attack: Return to Ashes - Fall Healing6600',
+    row: 'EX Special Attack: Return to Ashes - Fall Healing6,600',
   }
   const ability = {
     section: 'Additional Ability: Rekindled Heart',

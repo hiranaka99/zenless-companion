@@ -30,7 +30,7 @@ fn with_service(case: &str, sid: &str, check: impl FnOnce(&str)) {
 }
 
 #[test]
-#[ignore = "requires a sole interactive local console on Windows 10 or 11"]
+#[ignore = "requires a sole interactive local console on Windows 11"]
 fn sole_console_player_can_start_a_run() {
     let name = format!(r"\\.\pipe\FetcherConsoleTest-{}", process::id());
     let server = host::Server::bind(&name, &current_sid()).unwrap();

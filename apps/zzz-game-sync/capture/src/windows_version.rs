@@ -1,5 +1,5 @@
 //! Game sync needs Windows 11: only its capture interface can run beside
-//! other captures. Windows 10 players use portable Fetcher.
+//! other captures. Companion desktop has the same minimum version.
 
 /// The first Windows 11 release.
 const WINDOWS_11: u32 = 22_000;

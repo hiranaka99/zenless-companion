@@ -3,7 +3,7 @@
 Two small Windows services that let Zenless Companion capture inventory
 without administrator rights. Companion's installer will bundle them. ZZZ-Fetcher
 does not use them. See [ADR 0003](../../docs/adr/0003-own-the-game-sync-service.md).
-Windows 11 only.
+The desktop app and Game sync both require [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md).
 
 Only the [private pilot](#private-signing) is signed. Game sync is
 [not signed off for players](SECURITY.md) yet. Default

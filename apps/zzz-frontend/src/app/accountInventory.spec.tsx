@@ -20,7 +20,7 @@ function inventory(route: string) {
 }
 
 // Synthetic stock, with IDs from inventory_gen.json (ZZZ 3.4 ItemTemplateTb).
-it('distinguishes missing from empty stock, updates counts and finds every kind of item', async () => {
+it('distinguishes missing stock and limits counts, search and filters to visible categories', async () => {
   const receive = inventory('/items')
   const tab = () => screen.getByRole('link', { current: 'page' }).textContent
   expect(tab()).toBe('Items')
@@ -28,31 +28,46 @@ it('distinguishes missing from empty stock, updates counts and finds every kind 
   receive({ items: [], interKnotLevel: 60, gameVersion: '3.4' })
   screen.getByText('Inter-Knot Level 60 · ZZZ 3.4')
   expect(tab()).toBe('Items 0')
-  screen.getByText('No items in this inventory.')
+  screen.getByText('No currencies, resources or materials to show.')
+  const hidden = [
+    { id: 130, count: 12 }, // Cloud Crest has no icon
+    { id: 220, count: 8 }, // Formerly in Other items
+    { id: 99999999, count: 7 },
+  ]
+  receive({ items: hidden })
+  expect(tab()).toBe('Items 0')
+  screen.getByText('No currencies, resources or materials to show.')
+  expect(screen.queryByRole('textbox')).toBeNull()
   receive({
     items: [
       { id: 10, count: 1234567 },
       { id: 501, count: 0, recoveredAt: 1766000000 },
       { id: 300001, count: 45 },
       { id: 100110, count: 20 },
-      { id: 99999999, count: 7 },
+      ...hidden,
     ],
   })
-  expect(tab()).toBe('Items 5')
-  expect(screen.getAllByRole('listitem')).toHaveLength(5)
+  expect(tab()).toBe('Items 4')
+  expect(screen.getAllByRole('listitem')).toHaveLength(4)
   screen.getByText('1,234,567')
   screen.getByText('0', { selector: 'strong' })
   screen.getByText(/Last recovery/)
   screen.getByText('Basic Physical Chip')
-  screen.getByText('Item #99999999')
+  expect(screen.queryByText('Other items')).toBeNull()
   const search = (value: string) =>
     fireEvent.change(screen.getByRole('textbox'), { target: { value } })
   search('investigator')
   expect(screen.getByRole('listitem').textContent).toContain(
     'Trainee Investigator Log'
   )
-  search('99999999')
-  expect(screen.getByRole('listitem').textContent).toContain('Item #99999999')
+  search('100110')
+  expect(screen.getByRole('listitem').textContent).toContain(
+    'Basic Physical Chip'
+  )
+  for (const term of ['Cloud Crest', ...hidden.map(({ id }) => String(id))]) {
+    search(term)
+    screen.getByText('No matches')
+  }
   search('Dennies')
   receive({ bangboo: [] })
   screen.getByText('1,234,567')
@@ -65,9 +80,11 @@ it('distinguishes missing from empty stock, updates counts and finds every kind 
   expect(within(screen.getByRole('listitem')).getByText('100')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
-  fireEvent.click(
-    await screen.findByRole('option', { name: 'Level-up materials' })
-  )
+  const leveling = await screen.findByRole('option', {
+    name: 'Level-up materials',
+  })
+  expect(screen.queryByRole('option', { name: 'Other items' })).toBeNull()
+  fireEvent.click(leveling)
   expect(screen.getByRole('listitem').textContent).toContain(
     'Trainee Investigator Log'
   )
@@ -78,7 +95,13 @@ it('distinguishes missing from empty stock, updates counts and finds every kind 
 
 it('shows reported Bangboo details and keeps unfamiliar IDs searchable', () => {
   const receive = inventory('/bangboo')
-  receive({ items: [] })
+  receive({
+    items: [
+      { id: 10, count: 50 },
+      { id: 220, count: 1 },
+    ],
+  })
+  screen.getByRole('link', { name: 'Items 1' })
   screen.getByText('Bangboo haven’t been imported')
   const shark = {
     id: 54001,

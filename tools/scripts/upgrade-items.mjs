@@ -55,25 +55,64 @@ ${items.map(([id, item]) => `  ${id}: ${JSON.stringify(item)},`).join('\n')}
 `
 )
 
-// Keep the full name index in the lazy inventory page. Class is the fourth
-// field of ItemTemplateTb. A name with game substitutions needs more data to
-// resolve, so show the ID instead of exposing the template to the player.
+// Inventory also shows currencies, batteries, disc and Bangboo materials.
+const pictureIds = [
+  ...items.map(([id]) => id),
+  100,
+  101,
+  111,
+  115,
+  116,
+  117,
+  118,
+  119,
+  142,
+  201,
+  301, // W-Engine Chip
+  501,
+  502,
+  503,
+  100942,
+  100943,
+  100944,
+  102010,
+  102020,
+  102030,
+  103020,
+  103030,
+  103040,
+  104001,
+  104002,
+  104003,
+  302001,
+  302002,
+  302003,
+  303001,
+  303002,
+  303003,
+].sort((a, b) => a - b)
+// Only show currencies and resources with icons. Master Tape and Boopon
+// already have pictures in common/item.
+const resourceIcons = new Set([...pictureIds, 110, 112])
+
+// Class is the fourth field of ItemTemplateTb. Only index the categories
+// displayed in Inventory, and skip names that need game substitutions.
 function inventoryGroup(type) {
   if (type === 8) return 'bangboo'
   if ([1, 2, 36].includes(type)) return 'resources'
   if ([12, 13, 14, 17].includes(type)) return 'leveling'
   if ([4, 6, 9, 10, 29, 71, 73, 92].includes(type)) return 'materials'
-  return 'other'
 }
 const names = {
   resources: {},
   leveling: {},
   materials: {},
-  other: {},
   bangboo: {},
 }
 for (const row of rows) {
   const [id, key, , type] = Object.values(row)
+  const group = inventoryGroup(type)
+  if (!group || (group === 'resources' && !resourceIcons.has(id))) continue
   const name = text[key]?.replace(/<[^>]+>/g, '').trim()
   if (
     !name ||
@@ -82,18 +121,18 @@ for (const row of rows) {
     name.startsWith('test-')
   )
     continue
-  const group = inventoryGroup(type)
   names[group][id] = name
 }
 if (
   names.resources[10] !== 'Denny' ||
+  names.resources[301] !== 'W-Engine Chip' ||
   !names.leveling[300001] ||
   !names.bangboo[54001]
 )
   throw new Error('Check the item classes and English TextMap')
 const source = `https://git.mero.moe/dimbreath/ZenlessData/src/commit/${git('--format=%H')}`
 writeFileSync(
-  new URL('../../page-inventory/src/inventory_gen.json', stats),
+  new URL('inventory_gen.json', stats),
   `${JSON.stringify(
     {
       build: git('--format=%s'),
@@ -123,42 +162,6 @@ const pictures = new URL(
   import.meta.url
 )
 mkdirSync(pictures, { recursive: true })
-// Inventory also shows currencies, batteries, disc and Bangboo materials.
-// Master Tape and Boopon already have pictures in common/item.
-const pictureIds = [
-  ...items.map(([id]) => id),
-  100,
-  101,
-  111,
-  115,
-  116,
-  117,
-  118,
-  119,
-  142,
-  201,
-  501,
-  502,
-  503,
-  100942,
-  100943,
-  100944,
-  102010,
-  102020,
-  102030,
-  103020,
-  103030,
-  103040,
-  104001,
-  104002,
-  104003,
-  302001,
-  302002,
-  302003,
-  303001,
-  303002,
-  303003,
-].sort((a, b) => a - b)
 // Those of bosses are animated: a sheet of frames in cells of this size.
 const cell = 156
 const lacking = pictureIds.filter(

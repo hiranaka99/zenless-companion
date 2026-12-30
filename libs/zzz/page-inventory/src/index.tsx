@@ -23,6 +23,12 @@ import {
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
 import {
+  bangbooNames,
+  inventoryGroups as groups,
+  type InventoryItem,
+  inventoryItem,
+} from '@zenless-companion/zzz/stats/inventory'
+import {
   CommandBar,
   CommandBarCount,
   CommandBarSearch,
@@ -36,17 +42,11 @@ import { Link, useMatch } from 'react-router-dom'
 // biome-ignore lint/style/noRestrictedImports: only the ID map
 import { BangbooIdMap } from '../../dm/src/dm/bangboo/consts'
 import page_inventory from '../../localization/assets/locales/en/page_inventory.json'
-import catalog from './inventory_gen.json'
 
 registerEnglish({ page_inventory })
 
-type Item = NonNullable<AccountData['items']>[number]
+type Item = NonNullable<AccountData['items']>[number] & InventoryItem
 type Bangboo = NonNullable<AccountData['bangboo']>[number]
-const groups = ['resources', 'leveling', 'materials', 'other'] as const
-const names: Record<
-  (typeof groups)[number] | 'bangboo',
-  Record<number, string>
-> = catalog
 const bangbooKeys: Record<string, BangbooKey | undefined> = BangbooIdMap
 
 function icon(id: number) {
@@ -69,7 +69,13 @@ export default function PageInventory() {
   const { database } = useDatabaseContext()
   const page = useMatch('/bangboo') ? 'bangboo' : 'items'
   const account = useDataEntryBase(database.accountData)
-  const entries = account[page]
+  const entries =
+    page === 'bangboo'
+      ? account.bangboo
+      : account.items?.flatMap((item) => {
+          const info = inventoryItem(item.id)
+          return info ? [{ ...item, ...info }] : []
+        })
   const { t, i18n } = useTranslation(['page_inventory', 'header'])
   const { interKnotLevel, gameVersion, updatedAt } = account
   // The timestamp covers the account as a whole. Lists may be older.
@@ -121,14 +127,12 @@ function Collection({
   let count = 0
   for (const entry of entries) {
     const { id } = entry
-    const group =
-      'count' in entry
-        ? (groups.find((key) => names[key][id]) ?? 'other')
-        : 'bangboo'
+    const group = 'count' in entry ? entry.group : 'bangboo'
     if (category !== 'all' && group !== category) continue
     const name =
-      names[group][id] ??
-      t(group === 'bangboo' ? 'unknownBangboo' : 'unknownItem', { id })
+      'count' in entry
+        ? entry.name
+        : (bangbooNames[id] ?? t('unknownBangboo', { id }))
     if (!name.toLowerCase().includes(search) && !String(id).includes(search))
       continue
     const section = sections.get(group) ?? []
@@ -204,7 +208,7 @@ function Collection({
                   className="flex min-w-0 items-center gap-3 border-b py-2.5"
                 >
                   {'count' in entry ? (
-                    <ItemRow item={entry} name={name} />
+                    <ItemRow item={entry} />
                   ) : (
                     <BangbooRow bangboo={entry} name={name} />
                   )}
@@ -218,7 +222,7 @@ function Collection({
   )
 }
 
-function ItemRow({ item, name }: { item: Item; name: string }) {
+function ItemRow({ item }: { item: Item }) {
   const { t, i18n } = useTranslation('page_inventory')
   const src = icon(item.id)
   const recovered =
@@ -239,7 +243,7 @@ function ItemRow({ item, name }: { item: Item; name: string }) {
         </span>
       )}
       <div className="min-w-0 wrap-anywhere text-[0.9375rem]">
-        {name}
+        {item.name}
         {recovered && (
           <p className="text-sm text-muted-foreground">
             {t('recovered', { date: recovered })}

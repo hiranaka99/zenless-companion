@@ -4,6 +4,7 @@ import {
 } from '@zenless-companion/common/database-ui'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
+import { inventoryItem } from '@zenless-companion/zzz/stats/inventory'
 import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -20,7 +21,10 @@ export function InventoryHeading({
   const counts = {
     discs: useDataManagerSize(database.discs),
     wengines: useDataManagerSize(database.wengines),
-    items: useDataEntryBase(database.accountData, (data) => data.items?.length),
+    items: useDataEntryBase(
+      database.accountData,
+      (data) => data.items?.filter(({ id }) => inventoryItem(id)).length
+    ),
     bangboo: useDataEntryBase(
       database.accountData,
       (data) => data.bangboo?.length

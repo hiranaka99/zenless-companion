@@ -135,6 +135,21 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
   expect(backup.exportZOOD()).toEqual(live.exportZOOD())
 })
 
+it('rejects a malformed source instead of leaving a previous upload confirmable', async () => {
+  settings()
+  const update = await openUpload(2)
+  fireEvent.change(screen.getByRole('textbox', { name: 'Or paste its text' }), {
+    target: { value: '{"format":"ZOD","source":{"name":"broken"}}' },
+  })
+  expect((await screen.findByRole('alert')).textContent).toContain(
+    'can’t read this file'
+  )
+  expect(update.disabled).toBe(true)
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(slotRow(2).getByText('Empty')).toBeTruthy()
+})
+
 it('previews large file uploads without placing the file in the paste box', async () => {
   settings()
   fireEvent.click(screen.getAllByText('Upload')[0])

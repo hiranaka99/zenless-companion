@@ -31,7 +31,13 @@ function menu(app: ChildProcess, invoke = '') {
         $enabled = ([Native.Menu]::GetMenuState($menu, $j, 1024) -band 3) -eq 0
         "$enabled $text"
         if ($enabled -and '${invoke}' -and $text.ToString().StartsWith('${invoke}')) {
-          [void][Native.Menu]::PostMessage($element.Current.NativeWindowHandle, 273, [Native.Menu]::GetMenuItemID($menu, $j), 0)
+          # Simulate rapid duplicate Start/Stop commands before Windows can
+          # redraw the menu. The notice itself only needs one invocation.
+          $id = [Native.Menu]::GetMenuItemID($menu, $j)
+          [void][Native.Menu]::PostMessage($element.Current.NativeWindowHandle, 0x111, $id, 0)
+          if ('${invoke}' -ne 'Choose &America') {
+            [void][Native.Menu]::PostMessage($element.Current.NativeWindowHandle, 0x111, $id, 0)
+          }
         }
       }
     }

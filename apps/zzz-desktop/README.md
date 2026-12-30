@@ -49,7 +49,7 @@ On Windows 11 x64 build 26300 with WebView2 159.0.4402.78, the [example screensh
 
 At 100%, canceling the picker showed the native permission alert with the debugger disconnected. The test window produced an incomplete scan and paused. Stop ended the video track and OCR worker. Closing the editor ended a second share. A dummy MCP invitation opened Settings without pairing. The external link check rejected a lookalike host, verified the GitHub destination and chose **No** in the native prompt.
 
-The file chooser and paste event use test data. The Windows clipboard and final launch of a real default browser still need a separate pilot, along with Windows 10 and physical monitor scaling.
+In a separate Windows Sandbox run with networking and clipboard redirection disabled, pasting the example image from the guest's Windows clipboard opened the expected editable scan. Canceling left the inventory empty. Confirming the credits link opened Microsoft Edge with the expected GitHub URL and left Companion on Discs. The offline check covered browser handoff only. Windows 10 and physical monitor scaling remain unverified.
 
 ## Initial comparison
 

@@ -32,4 +32,6 @@ yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts database.window
 
 The [Windows tests](../zzz-frontend/e2e/database.windows.mts) use disposable profiles, a synthetic browser database and intercepted Fetcher messages. They save JSON downloads under `dist/e2e-windows` and compare every exported field except the last edit time, sorting ID-keyed collections while preserving IDs and ordered lists. The quota check fills only the disposable origin's WebView2 storage.
 
-On Windows 11 build 26300 with WebView2 159.0.4402.78, the transfer, replacement, quota failure and Pre-sync recovery checks passed. Playwright supplies the file chooser selection, HTML drop and paste-field text. Native Explorer interactions, the system clipboard, Windows 10 and a physically full disk remain unverified.
+On Windows 11 build 26300 with WebView2 159.0.4402.78, the transfer, replacement, quota failure and Pre-sync recovery checks passed. Playwright supplies the file chooser selection, HTML drop and paste-field text.
+
+In a separate offline Windows Sandbox run, choosing the synthetic browser download through the native Open dialog showed the squads, plans and Account data in the preview. Canceling left the destination empty. Dragging from Explorer, pasting JSON from the system clipboard, Windows 10 and a physically full disk remain unverified.

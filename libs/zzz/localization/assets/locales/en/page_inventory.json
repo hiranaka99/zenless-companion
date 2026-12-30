@@ -12,10 +12,8 @@
     "all": "All categories",
     "resources": "Currencies and resources",
     "leveling": "Level-up materials",
-    "materials": "Upgrade materials",
-    "other": "Other items"
+    "materials": "Upgrade materials"
   },
-  "unknownItem": "Item #{{id}}",
   "unknownBangboo": "Bangboo #{{id}}",
   "recovered": "Last recovery · {{date}}",
   "level": "Level {{level}}",
@@ -29,7 +27,7 @@
   },
   "import": "Use Live Import or upload a file from ZZZ-Fetcher 1.9.0 or later.",
   "empty": {
-    "items": "No items in this inventory.",
+    "items": "No currencies, resources or materials to show.",
     "bangboo": "No Bangboo in this inventory."
   },
   "noResults": "No matches",

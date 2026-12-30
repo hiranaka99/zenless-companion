@@ -141,6 +141,12 @@ test('Inventory opens the items and Bangboo from a Fetcher file on a phone', asy
     )
   )
   const accountData = example.steps[4].message.data
+  // Only W-Engine Chip has an icon among these additional items.
+  accountData.items.push(
+    { id: 301, count: 127 },
+    { id: 130, count: 12 },
+    { id: 99999999, count: 7 }
+  )
   await page
     .getByRole('button', { name: 'Upload', exact: true })
     .first()
@@ -158,7 +164,16 @@ test('Inventory opens the items and Bangboo from a Fetcher file on a phone', asy
     await page.getByRole('dialog').getByRole('link', { name }).click()
   }
   await menu('Inventory')
-  await page.getByRole('link', { name: 'Items 2' }).click()
+  await page.getByRole('link', { name: 'Items 3' }).click()
+  const chip = page.getByRole('listitem').filter({ hasText: 'W-Engine Chip' })
+  await expect(chip).toContainText('127')
+  await expect(chip.locator('img')).toBeVisible()
+  await expect
+    .poll(() =>
+      chip.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth)
+    )
+    .toBeGreaterThan(0)
+  await expect(page.getByText('Cloud Crest')).toHaveCount(0)
   await expect(
     page.getByRole('listitem').filter({ hasText: 'Polychrome' })
   ).toContainText('16,000')

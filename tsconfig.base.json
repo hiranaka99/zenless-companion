@@ -241,6 +241,9 @@
       "@zenless-companion/zzz/stats/enemies": [
         "./libs/zzz/stats/src/enemies.ts"
       ],
+      "@zenless-companion/zzz/stats/inventory": [
+        "./libs/zzz/stats/src/inventory.ts"
+      ],
       "@zenless-companion/zzz/stats/recommended-discs": [
         "./libs/zzz/stats/src/recommendedDiscs.ts"
       ],

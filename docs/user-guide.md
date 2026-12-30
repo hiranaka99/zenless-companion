@@ -23,7 +23,7 @@ Open an Agent to edit levels, skills, Mindscapes and gear. Edits save as you mak
 
 ## Inventory
 
-**Items** shows the last reported quantities of currencies, Battery Charge, level-up materials and other items. Search by name or game ID, or filter by category. The tab count is the number of different items. **Bangboo** shows level, rank, promotion, skills and acquisition dates when available. Unrecognized items and Bangboo appear by ID.
+**Items** shows the last reported quantities of currencies and resources with icons, plus level-up and upgrade materials. Search by name or game ID, or filter by category. The tab counts distinct items in these categories. **Bangboo** shows level, rank, promotion, skills and acquisition dates when available. Unrecognized Bangboo appear by ID.
 
 Both lists are read-only. [ZZZ-Fetcher 1.9.0 and later](https://github.com/hiranaka99/ZZZ-Fetcher/blob/3c3fb79d30716e7f4408cf49a3220b0399fd3240/docs/reference.md#account-data-in-the-export) can supply them through a file or Live Import. A missing list leaves the previous list in place. After a capture gap, quantities can stay at their earlier values until the game sends the full list again.
 

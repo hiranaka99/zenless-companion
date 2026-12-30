@@ -10,6 +10,7 @@ import m118 from './118.png'
 import m119 from './119.png'
 import m142 from './142.png'
 import m201 from './201.png'
+import m301 from './301.png'
 import m501 from './501.png'
 import m502 from './502.png'
 import m503 from './503.png'
@@ -143,6 +144,7 @@ const materials: Record<string, string> = {
   119: m119,
   142: m142,
   201: m201,
+  301: m301,
   501: m501,
   502: m502,
   503: m503,

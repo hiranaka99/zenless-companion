@@ -72,6 +72,7 @@ describe('readSquadSetup', () => {
             conditional('Lucy', 'cheerOn'),
             conditional('Soldier11', 'fireSuppression_triggered'),
             conditional('Rina', 'minions_onField'),
+            { ...conditional('Lucy', 'windswept'), sheet: 'anomaly' as const },
           ],
         },
       ],

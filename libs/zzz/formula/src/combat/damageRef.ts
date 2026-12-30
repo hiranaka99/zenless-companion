@@ -19,3 +19,22 @@ export function damageRef(sheet: CharacterKey, name: string): FormulaRef {
   }
   throw new Error(`Unknown damage formula: ${sheet} ${name}`)
 }
+
+/** The skill of a row: `Skill_0` and `Skill_aftershock0` both belong to `Skill` */
+export const skillOfRow = (row: string) =>
+  row.replace(/_(?:aftershock)?\d+$/, '')
+
+/**
+ * The row that this build has for a recorded one. From Potential Lv. 1, Soldier
+ * 0 - Anby's Chain Attack and Ultimate are other rows, which count as Aftershocks.
+ * @returns undefined if the build can't deal it
+ */
+export const rowOfBuild = (
+  sheet: CharacterKey,
+  name: string,
+  available: (sheet: CharacterKey, formula: FormulaRef) => boolean
+): string | undefined =>
+  [name, name.replace(/_(\d+)$/, '_aftershock$1')].find(
+    (row) =>
+      formulaCatalog[sheet]?.[row] && available(sheet, damageRef(sheet, row))
+  )

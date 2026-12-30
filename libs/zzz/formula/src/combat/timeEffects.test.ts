@@ -46,10 +46,33 @@ function windows(
       ...owned,
     },
   ])
-  return trial.events.flatMap((e) =>
-    e.type === 'effect' ? [`${e.atMs}-${e.atMs + e.durationMs} ${e.value}`] : []
-  )
+  const effects = trial.events.flatMap((e) => (e.type === 'effect' ? [e] : []))
+  return effects.map(({ atMs, durationMs, value }, i) => {
+    // Each one stays until the next one has replaced it.
+    const next = effects[i + 1]?.atMs ?? Number.POSITIVE_INFINITY
+    return `${atMs}-${Math.min(atMs + durationMs, next)} ${value}`
+  })
 }
+
+it('keeps the old stacks for the hit that renews them', () => {
+  const events = [0, 1000].map((ms) => at(ms, basic))
+  const rule = { on: [{ hit: ['basic'] }], ms: 5000, max: 2 } as const
+  const { trial } = timeEffects(
+    { active: 'Soldier11', durationMs: 20000, events },
+    [0, 1],
+    [
+      {
+        actor: 'Soldier11',
+        sheet: 'TheBrimstone',
+        condition: 'test',
+        mindscape: 0,
+        rule,
+      },
+    ]
+  )
+  const [first, second] = trial.events.filter((e) => e.type === 'effect')
+  expect(first.atMs + first.durationMs).toBeGreaterThan(second.atMs)
+})
 
 it('restarts all stacks together, or runs each on its own time', () => {
   const events = [0, 1000, 2000].map((ms) => at(ms, basic))
@@ -60,7 +83,7 @@ it('restarts all stacks together, or runs each on its own time', () => {
   ])
   // The third stack replaces the oldest.
   expect(windows({ on, ms: 5000, max: 2, timers: 'separate' }, events)).toEqual(
-    ['0-1000 1', '1000-2000 2', '2000-6000 2', '6000-7000 1']
+    ['0-1000 1', '1000-6000 2', '6000-7000 1']
   )
   expect(windows({ on, ms: 5000, max: 3, timers: 'decay' }, events)).toEqual([
     '0-1000 1',
@@ -80,7 +103,7 @@ it('counts one stack per member', () => {
   }
   expect(
     windows(rule, [at(0, basic), at(1000, basic), at(2000, lucyEx)])
-  ).toEqual(['0-1000 1', '1000-2000 1', '2000-6000 2', '6000-7000 1'])
+  ).toEqual(['0-2000 1', '2000-6000 2', '6000-7000 1'])
 })
 
 it('respects cooldowns and one trigger per action', () => {
@@ -338,4 +361,87 @@ describe('follow-up attacks', () => {
       ])
     ).toEqual(['1500 Lucy m6_dmg', '2500 Lucy m6_dmg'])
   })
+})
+
+const anomaly = (attribute: string, durationMs: number) => ({
+  type: 'anomaly',
+  actor: 'Lucy',
+  attribute,
+  durationMs,
+})
+const contaminated: EffectRule = {
+  while: { contaminatedBy: ['fire', 'ice', 'electric', 'physical', 'ether'] },
+}
+
+it('keeps Windswept through other Anomalies, until the next one', () => {
+  const events = [
+    at(0, anomaly('fire', 10000)),
+    at(1000, anomaly('wind', 15000)),
+    at(2000, anomaly('ice', 1)),
+    at(9000, anomaly('wind', 5000)),
+  ]
+  expect(windows({ while: { anomaly: 'wind' } }, events)).toEqual([
+    '1000-14000 1',
+  ])
+  // Windswept takes the Burn away.
+  expect(windows({ while: { anomaly: 'fire' } }, events)).toEqual(['0-1000 1'])
+})
+
+it('contaminates a Windswept enemy with the first other attribute', () => {
+  const ice = row('BasicAttackArcticAmbush_0', 'Ellen')
+  const events = [
+    at(0, basic),
+    at(1000, anomaly('wind', 10000)),
+    at(2000, basic),
+    at(3000, ice),
+    // Another Windswept starts anew.
+    at(8000, anomaly('wind', 10000)),
+    at(9000, ice),
+  ]
+  expect(windows(contaminated, events)).toEqual(['2000-8000 1', '9000-18000 2'])
+})
+
+it('counts one stack per kind of trigger', () => {
+  const rule: EffectRule = {
+    on: [{ hit: ['basic'] }, { hit: ['exSpecial'] }],
+    ms: 5000,
+    max: 2,
+    timers: 'trigger',
+  }
+  const events = [at(0, basic), at(1000, basic), at(2000, ex)]
+  expect(windows(rule, events)).toEqual([
+    '0-2000 1',
+    '2000-6000 2',
+    '6000-7000 1',
+  ])
+})
+
+it('lasts longer at full stacks, and switches on a choice of a list', () => {
+  const on = [{ hit: ['basic'] }] as const
+  const events = [at(0, basic), at(1000, basic)]
+  expect(windows({ on, ms: 3000, max: 2, fullMs: 9000 }, events)).toEqual([
+    '0-1000 1',
+    '1000-10000 2',
+  ])
+  expect(windows({ on, ms: 3000, level: 2 }, events)).toEqual(['0-4000 2'])
+})
+
+it('starts and holds effects by what the kit does', () => {
+  // Her Entry Skill activates an Ether Veil for 40s.
+  const veil = row('EntrySkillBurstOfFrost_0', 'Zhao')
+  const zhao = {
+    actor: 'Zhao',
+    sheet: 'Zhao',
+    active: 'Zhao',
+    durationMs: 60000,
+  } as const
+  const events = [at(1000, veil)]
+  expect(
+    windows({ on: [{ starts: 'etherVeil' }], ms: 5000 }, events, zhao)
+  ).toEqual(['1000-6000 1'])
+  expect(windows({ while: 'etherVeil', lingerMs: 2000 }, events, zhao)).toEqual(
+    ['1000-43000 1']
+  )
+  // Soldier 11 has none.
+  expect(windows({ while: 'etherVeil' }, [at(1000, basic)])).toEqual([])
 })

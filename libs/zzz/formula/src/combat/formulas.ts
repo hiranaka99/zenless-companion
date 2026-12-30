@@ -11,14 +11,16 @@ import {
   isDiscSetKey,
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import type { Calculator } from '../calculator'
 import { getConditional, sheetConditionals } from '../conditionalUtil'
+import { squadWindsweptDuration } from '../data/common/vortexTiming'
 import { conditionalEntries, isSheet, own, type Sheet } from '../data/util'
 import { isDamageRef, lookupFormulaRef } from '../formulaRef'
 import type { FormulaRef } from '../persistence'
 import { type RowInputs, rowCompiler, rowReader } from './compiledRows'
-import { discRules, wengineRules } from './effectRules'
-import { kitRules } from './kitRules'
+import { discRules, enemyRules, wengineRules } from './effectRules'
+import { kitRules, ruleFor } from './kitRules'
 import {
   type CombatEffect,
   type CombatHit,
@@ -40,7 +42,10 @@ export type HeldCondition = {
   value: number
 }
 
-/** A setting of a member's kit or worn gear, with the rule that times it */
+/**
+ * A setting of a member's kit or worn gear, or of an Anomaly on the enemy, with
+ * the rule that times it
+ */
 export type OwnedCondition = Omit<OwnedRule, 'rule'> & {
   rule?: OwnedRule['rule']
 }
@@ -53,8 +58,16 @@ export const conditionId = ({
   `${actor}:${sheet}:${condition}`
 
 function validateEffect({ actor, sheet, condition, value }: CombatEffect) {
-  if (sheet && sheet !== actor && !isWengineKey(sheet) && !isDiscSetKey(sheet))
-    throw new Error(`Only the actor's kit and gear can be timed: ${sheet}`)
+  if (
+    sheet &&
+    sheet !== actor &&
+    sheet !== 'anomaly' &&
+    !isWengineKey(sheet) &&
+    !isDiscSetKey(sheet)
+  )
+    throw new Error(
+      `Only Anomalies and the actor's kit and gear can be timed: ${sheet}`
+    )
   const rule = getConditional(sheet ?? actor, condition)
   if (!rule) throw new Error(`Unknown condition: ${condition}`)
   if (
@@ -181,8 +194,18 @@ export function squadReplayer(
   /** By the settings that a replay controls. Trials of one squad share them. */
   const compilers = new Map<string, ReturnType<typeof rowCompiler>>()
 
+  let windswept: number | undefined
+  /** How long Windswept lasts on the enemy, with what the squad adds */
+  function windsweptMs() {
+    windswept ??=
+      makeCalculator(entries)
+        .withTag({ src: members[0], dst: members[0], preset: 'preset0' })
+        .compute(squadWindsweptDuration).val * 1000
+    return windswept
+  }
+
   let owned: OwnedCondition[] | undefined
-  /** Everything that the kits and the gear of the squad can switch on */
+  /** Everything that the squad's kits, gear and Anomalies can switch on */
   function conditions() {
     if (owned) return owned
     const calc = makeCalculator(entries)
@@ -205,10 +228,18 @@ export function squadReplayer(
           sheet,
           condition,
           mindscape,
-          rule: rules?.[condition],
+          rule: ruleFor(actor, rules?.[condition]),
         }))
       )
     })
+    // These settings belong to the enemy, so one member is enough for each.
+    for (const { condition, attribute, rule } of enemyRules) {
+      const actor = members.find(
+        (key) => getCharacterMeta(key).attribute === attribute
+      )
+      if (actor)
+        owned.push({ actor, sheet: 'anomaly', condition, mindscape: 0, rule })
+    }
     return owned
   }
 
@@ -361,5 +392,5 @@ export function squadReplayer(
     })
     return { ...result, held }
   }
-  return { members, available, conditions, replay }
+  return { members, available, conditions, windsweptMs, replay }
 }

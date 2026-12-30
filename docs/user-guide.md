@@ -96,7 +96,7 @@ Save a named squad with its Agents and optional Bangboo. Sending a squad to Opti
 
 **Simulate** is experimental and not very accurate yet. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
 
-Read the total as a rough estimate. In [four recorded fights](../libs/zzz/docs/generated-rotations.md#how-good-it-is), direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
+Read the total as a rough estimate. In [78 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 21% too low, or 11% if no damage was missing. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
 
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.
 

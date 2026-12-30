@@ -1,0 +1,72 @@
+# Simulation benchmark
+
+How close does a [simulation](generated-rotations.md) come to the game, and for which Agents? [benchmark-simulation.mjs](../formula/benchmark-simulation.mjs) plays every recorded fight from its button presses and compares the damage with what the game dealt. Run it before and after a change to the engine, the actions or the rules.
+
+## How it works
+
+Nothing is entered by hand. For each log:
+
+1. **Setup.** [recorded-setup.mjs](../formula/recorded-setup.mjs) reads the build from the log: Mindscape, Potential, skill levels, W-Engine with its Phase, 4-piece set and Slot 5 DMG Bonus. The other Drive Disc stats are what is missing to the stats that the game reported at the start. For the four fights in [recordings.mjs](../formula/recordings.mjs), this gives the gear that was entered by hand.
+2. **Actions.** They are learned from the other fights, so no fight is tested with its own recording.
+3. **Replay.** The recorded presses are played with the same rules for buffs, Stuns and Anomalies as on the Squads page.
+4. **Comparison.** Recorded hits count with their average crit, so luck plays no part.
+
+This tests the simulation, not the search for a rotation. Conditions without a rule are off, while the Squads page keeps them as the player set them. A second run has all of them at their highest.
+
+19 older logs don't list who is on the field. There, it is the member with the last action that a player starts.
+
+## Results
+
+78 of 135 fights with 52 Agents, each about three minutes long:
+
+|                                            | Fights | Median error | Middle 80%      | Within 25% |
+| ------------------------------------------ | -----: | -----------: | --------------- | ---------: |
+| All                                        |     78 |       −21.2% | −79.4% to −4.7% |        59% |
+| With the recorded Stuns                    |     78 |       −12.6% | −78.6% to +0.3% |        64% |
+| Conditions without a rule at their highest |     78 |       −21.4% | −74.1% to −3.8% |        56% |
+| Squads without missing damage              |     44 |       −11.2% | −23.2% to −3.6% |        93% |
+
+**Ranking squads.** How often the squad with more simulated damage per second also dealt more in the recording, by how far apart the simulation puts them:
+
+|                       | Below 1.25× | 1.25× to 1.5× | 1.5× to 2× | From 2× |
+| --------------------- | ----------: | ------------: | ---------: | ------: |
+| Neither misses damage |         74% |           98% |       100% |    100% |
+| Both miss damage      |         49% |           60% |        60% |     65% |
+
+The fights have different players and builds, so this isn't a ranking of Agents.
+
+**Some rules were checked against the same fights.** Causes and durations come from the game's text. Where it leaves a time open, such as how long Jane's Passion lasts, the rule uses what these recordings show. Expect somewhat larger errors for other squads.
+
+**Where the error comes from**, as columns of the table for each Agent:
+
+| Column      | What it isolates                                                    | Finding                                                                           |
+| ----------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `actions`   | Learned hits instead of the recorded ones                           | Within 5% for 40 of 52 Agents. Not the problem.                                   |
+| `effects`   | The recorded hits and Stuns, with buffs timed by rules              | Within 10% for 40 Agents. Pyrois, Jane and Remielle are still 15% to 20% too low. |
+| `missing`   | What [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists | More than 2% of the damage of 13 Agents, up to 95%.                               |
+| `Anomalies` | Damage of the Anomalies and Disorders that are simulated            | 10% to 69% too low for 12 of the 13 Agents who rely on them.                      |
+| `Stuns`     | Simulated Stuns instead of the recorded ones                        | 10% to 32% too low for several Agents who deal most of their damage in Stuns.     |
+
+Moves that a build should have but can't use are listed at the end.
+
+## Left out
+
+- 27 fights have an Agent that Companion doesn't have yet, and in 15 Robin joins as a fourth one.
+- 7 have an Agent without another recorded fight. Kafka's logs don't list her actions.
+- 8 have gear or skill levels that the log doesn't tell or the game data can't explain.
+- The enemy is the same boss in all of them, and Bangboo aren't simulated.
+
+Many Agents have only one to three fights. Read their figures as a hint. For two W-Engines, the log doesn't tell the Phase, so the benchmark assumes Phase 1. The results list them in `assumed`.
+
+## Running it
+
+Get the logs as described for [recorded Agent actions](agent-actions.md#updating-them) and keep them outside the repo. It takes about a minute with six workers and used 1.6 GB of memory.
+
+```sh
+node_modules/.bin/esbuild libs/zzz/formula/benchmark-simulation.mjs --tsconfig=tsconfig.base.json --bundle --platform=node --format=esm --banner:js="import{createRequire as r}from'node:module';const require=r(import.meta.url);" --outfile="$HOME/.cache/benchmark-simulation.mjs"
+node "$HOME/.cache/benchmark-simulation.mjs" <logs> --out before.json
+node "$HOME/.cache/benchmark-simulation.mjs" <logs> --compare before.json   # after a change
+node "$HOME/.cache/benchmark-simulation.mjs" <logs> --only <run id>         # one fight
+```
+
+`--out` also writes the build, the damage per member and the Stuns of every fight. If the results change, update this page, the [user guide](../../../docs/user-guide.md) and `result.accuracy` in `page_simulate.json`.

@@ -4,8 +4,13 @@ import { getConditional } from '../conditionalUtil'
 import type { Sheet } from '../data/util'
 import { formulaCatalog } from '../meta/formulaCatalog'
 import { damageRef } from './damageRef'
-import { discRules, type EffectRule, wengineRules } from './effectRules'
-import { kitFollowUps, kitRules } from './kitRules'
+import {
+  discRules,
+  type EffectRule,
+  enemyRules,
+  wengineRules,
+} from './effectRules'
+import { kitFollowUps, kitRules, kitStates, ruleFor } from './kitRules'
 
 const locale = (name: string) =>
   JSON.parse(
@@ -41,6 +46,8 @@ it.each([...list(discRules), ...list(wengineRules), ...list(kitRules)])(
     expect(setting).toBeDefined()
     if ('while' in rule) return expect(setting!.type).toBe('bool')
     expect(rule.max ?? 1).toBe(setting!.type === 'num' ? setting!.max : 1)
+    const choices = setting!.type === 'list' ? setting!.list.length : 1
+    expect(rule.level ?? 1).toBeLessThanOrEqual(choices)
   }
 )
 
@@ -59,6 +66,7 @@ it.each(gear)('states the times of %s %s', (_, __, rule, text) => {
       expect(effect).toMatch(
         new RegExp(`every ${`${rule.everyMs / 1000}`.replace('.', '\\.')}s`)
       )
+    if (rule.fullMs) expect(effect).toMatch(seconds(rule.fullMs))
     if (rule.growEveryMs) expect(effect).toMatch(seconds(rule.growEveryMs))
     if (rule.oncePerAction)
       expect(effect).toMatch(
@@ -67,14 +75,16 @@ it.each(gear)('states the times of %s %s', (_, __, rule, text) => {
     if (rule.timers === 'separate')
       expect(effect).toMatch(/calculated separately/)
     else if (/calculated separately/.test(effect))
-      // Kaboom the Cannon also limits stacks to one per member.
-      expect(['member', undefined]).toContain(rule.timers)
+      // Kaboom the Cannon also limits stacks to one per member, and Woodpecker
+      // Electro to one per kind of attack.
+      expect(['member', 'trigger', undefined]).toContain(rule.timers)
   }
 })
 
 type On = Extract<EffectRule, { on: unknown }>
-const kits = list(kitRules).flatMap(([key, condition, rule]) =>
-  'on' in rule ? [[key as CharacterKey, condition, rule] as const] : []
+const kits = [...list(kitRules), ...list(kitStates)].flatMap(
+  ([key, condition, rule]) =>
+    'on' in rule ? [[key as CharacterKey, condition, rule] as const] : []
 )
 const triggersOf = ({ on, prolong, end }: On) => [
   ...on,
@@ -101,9 +111,11 @@ it.each(kits)('starts %s %s with existing rows', (key, _, rule) => {
  */
 const derived = new Set([
   'Cissia venom',
+  'Jane passion',
   'JuFufu tigers_roar_hit',
   'Manato moltenEdge',
   'Rina minions_onField',
+  'Yidhari etherVeil',
   'Yuzuha sweet_scare',
 ])
 it.each(kits.filter(([key, condition]) => !derived.has(`${key} ${condition}`)))(
@@ -147,3 +159,27 @@ it.each(Object.entries(kitFollowUps))(
     }
   }
 )
+
+it('times what Anomalies do to the enemy', () => {
+  for (const { condition, rule } of enemyRules) {
+    const setting = getConditional('anomaly', condition)!
+    const state = 'while' in rule && rule.while
+    const choices =
+      typeof state === 'object' && 'contaminatedBy' in state
+        ? state.contaminatedBy
+        : []
+    // An attribute that the setting lacks would switch on another one.
+    expect(setting.type === 'list' ? setting.list : []).toEqual(choices)
+  }
+})
+
+it('leaves an effect to the player if the kit is not what causes it', () => {
+  // Anyone can stand behind the enemy, but only Nekomata counts as doing so.
+  const behind = wengineRules.SteelCushion!['hit_behind']
+  expect(ruleFor('Corin', behind)).toBeUndefined()
+  expect(ruleFor('Nekomata', behind)).toBe(behind)
+  // Only kits activate an Ether Veil.
+  const veil = discRules.WhiteWaterBallad
+  for (const rule of Object.values(veil!))
+    expect(ruleFor('Corin', rule)).toBe(rule)
+})

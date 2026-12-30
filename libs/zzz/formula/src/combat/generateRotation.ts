@@ -8,7 +8,7 @@ import {
 } from './agentActions'
 import { availableActions } from './availableActions'
 import { type RotationResult, replayRotation } from './compare'
-import { damageRef } from './damageRef'
+import { rowOfBuild } from './damageRef'
 import { type Enemy, recordedEnemy } from './enemy'
 import type { squadReplayer } from './formulas'
 import { kitResources } from './kitResources'
@@ -209,7 +209,7 @@ export function* searchRotation(
     const { key, actions } = member
     if (!actions) return member
     const own = availableActions(actions, (formula) =>
-      replayer.available(key, damageRef(key, formula))
+      rowOfBuild(key, formula, replayer.available)
     )
     unavailable.push(...own.unavailable.map((name) => `${key}.${name}`))
     return { ...member, actions: own.actions }

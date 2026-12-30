@@ -65,7 +65,7 @@ export function readSquadSetup(
             ({ sheet, src, dst, condKey }) =>
               includes(src) &&
               (!dst || includes(dst)) &&
-              !isTimedCondition(sheet, condKey)
+              !isTimedCondition(src, sheet, condKey)
           ),
         },
         // The squad decides on the Bangboo, and Optimize on its settings.

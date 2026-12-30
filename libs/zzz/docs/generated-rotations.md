@@ -50,7 +50,7 @@ A fight of three minutes with 120 tries took 50 to 140 seconds with four searche
 - `startSimulation` runs a search or replays a rotation in a worker.
 - `SimulationReport` is what the page shows. It is plain data and much smaller than the replay.
 
-Results stay in memory until the site is reloaded. The accuracy note and the limit of 25% on the page repeat the numbers [below](#how-good-it-is), so change both together.
+Results stay in memory until the site is reloaded. The accuracy note on the page repeats numbers of the [benchmark](simulation-benchmark.md), so change both together.
 
 ## How it works
 
@@ -71,40 +71,43 @@ Results stay in memory until the site is reloaded. The accuracy note and the lim
 [enemy.ts](../formula/src/combat/enemy.ts) has the numbers of the Newborn Dead End Butcher, the boss of all 135 recorded fights:
 
 - 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts 16.75 seconds on the fight's clock, the median of 424. That includes the slowed time of Chain Attacks and Ultimates.
-- An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by 2%, up to nine times.
-- Members share an Anomaly's damage by their buildup. Another Anomaly causes a Disorder, which the owners of the first one deal. Wind doesn't cause Disorder.
+- An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by about 2%, up to nine times. The first two Windswept need only 1,875 and 3,375. The numbers come from a table in the game data and match the recorded fights.
+- Windswept lasts 30 seconds, or 50 with Roxy's Additional Ability, the Anomaly of Miyabi's Frost 20 and the others 10.
+- Members share an Anomaly's damage by their buildup. Another Anomaly causes a Disorder, which the owners of the first one deal. With Windswept it is a Vortex instead: it takes the other Anomaly away, Windswept stays, and its damage is still missing.
 
 ## How good it is
 
-For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
+**Usually too low.** In 78 recorded fights with 52 Agents, the squad's damage had a median of 21% below the game's, or 11% for squads without [missing damage](#what-is-missing). The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+
+**The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
 | Squad                                 | Presses | Generated      |
 | ------------------------------------- | ------: | -------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   46.8M | 47.9M to 49.5M |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   12.6M | 16.7M to 18.6M |
-| [Armorer][c]: Sunbringer, Norma, Rina |   76.1M | 82.7M to 84.5M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   58.9M | 60.9M to 68.4M |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   51.2M | 49.7M to 54.3M |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   14.0M | 18.1M to 18.8M |
+| [Armorer][c]: Sunbringer, Norma, Rina |   81.1M | 88.9M to 89.8M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.2M | 63.3M to 66.1M |
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, it stays up to 6% behind the player.
 
-**The simulation has its own error.** It compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
+**The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
 | Squad   | Direct damage | Anomaly and Disorder | Stuns, recorded and simulated                 |
 | ------- | ------------: | -------------------: | --------------------------------------------- |
-| Attack  |        −12.6% |               −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
-| Anomaly |        −25.0% |               −30.0% | 53, 119 s and 68, 144 s                       |
-| Armorer |         +0.8% |  +46.8%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
-| Rupture |        −21.8% |  +25.0%, very little | 24, 61, 96, 131, 165 s and 26, 62, 102, 148 s |
+| Attack  |         −4.0% |               −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
+| Anomaly |        −12.3% |               −13.2% | 53, 119 s and 68, 144 s                       |
+| Armorer |         +1.5% |  +48.4%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
+| Rupture |        −20.5% |  +21.5%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 148 s |
 
-In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.4%.
+In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.3%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within about 25% of each other, or whose `notSimulated` lists differ.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 98% of cases, and all larger ones were. Smaller gaps were right in 74%. With missing damage, even large gaps were right in only about 60%.
 
 ## What is missing
 
 - **Damage types:** Abloom, Vortex, Remielle's Luminize, Yanagi's Polarity Disorder and Sunbringer's Emberburst. In recorded fights, Luminize was 95% of Remielle's damage and Abloom up to 74% of Aria's.
-- **Recordings:** Anby, Ben, Caesar, Kafka, Pulchra, Qingyi, Seth and Zhu Yuan have none, so they only add their passive buffs. Robin and Astra Yao have few.
-- **Kits:** Yidhari's Decibels from lost HP, some extra attacks from Mindscapes, longer Anomalies, and Decibels from Abloom, Contamination or an Ether Veil.
+- **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, and Kafka's five don't list her actions. So they only add their passive buffs. Robin and Astra Yao have few.
+- **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, some extra attacks from Mindscapes, longer Anomalies, and Decibels from Abloom, Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.
 
 [a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json

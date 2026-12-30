@@ -101,7 +101,12 @@ export function replayRotation(
       { ...rotation, events: [...events, ...caused] },
       choose
     )
-    const next = enemyEvents(result.ledger, enemy, withDecibels)
+    const next = enemyEvents(
+      result.ledger,
+      enemy,
+      withDecibels,
+      replayer.windsweptMs()
+    )
     const settled = JSON.stringify(next) === JSON.stringify(caused)
     if (settled || pass === maxPasses) return { ...result, caused, settled }
     caused = next

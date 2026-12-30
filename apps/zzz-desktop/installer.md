@@ -2,6 +2,8 @@
 
 This test package installs Companion for the current player. The desktop starts only synthetic Runs. The bundled 0.5.0 services are the same private testing build used for [service verification](../zzz-game-sync/README.md#private-signing). They include real capture support that a separate authorized client can request. Keep the entire kit off player machines pending [security review](../zzz-game-sync/SECURITY.md). Use a clean, disposable offline VM with WebView2, a standard player at the console and a separate administrator. Keep the installer and certificate private.
 
+See the [joint pilot report](joint-pilot.md) for the signed builds, test results and release decision.
+
 ## Build and verify
 
 1. From a reviewed checkout, install the [desktop prerequisites](README.md#build-and-launch) and Windows SDK Signing Tools. Run `yarn install --immutable` and `yarn desktop:pilot` at the repository root.

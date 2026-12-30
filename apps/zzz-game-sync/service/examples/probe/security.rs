@@ -24,9 +24,7 @@ use windows_sys::Win32::{
     System::Pipes::{ConnectNamedPipe, CreateNamedPipeW, PIPE_NOWAIT, PIPE_REJECT_REMOTE_CLIENTS},
 };
 
-const LOCAL: &str = r"\\.\pipe\ZZZFetcher-v1";
-const SMB: &str = r"\\localhost\pipe\ZZZFetcher-v1";
-const OTHER_VM: &str = r"\\ZZZ-TEST-VM\pipe\ZZZFetcher-v1";
+const LOCAL: &str = fetcher_service::names::CONTROL_PIPE;
 
 pub fn ineligible() {
     for _ in 0..2 {
@@ -88,7 +86,8 @@ pub fn rights() -> io::Result<()> {
 pub fn remote() -> io::Result<()> {
     drop(Client::connect()?);
     thread::sleep(Duration::from_millis(250));
-    denied(SMB, FILE_READ_DATA | FILE_WRITE_DATA)?;
+    let pipe = LOCAL.replacen(r"\\.", r"\\localhost", 1);
+    denied(&pipe, FILE_READ_DATA | FILE_WRITE_DATA)?;
     println!("PASS: loopback SMB access denied");
     Ok(())
 }
@@ -96,7 +95,8 @@ pub fn remote() -> io::Result<()> {
 // Only run on a second disposable guest on the private test network.
 // The installed library has no remote transport or configurable host.
 pub fn peer() -> io::Result<()> {
-    denied(OTHER_VM, FILE_READ_DATA | FILE_WRITE_DATA)?;
+    let pipe = LOCAL.replacen(r"\\.", r"\\ZZZ-TEST-VM", 1);
+    denied(&pipe, FILE_READ_DATA | FILE_WRITE_DATA)?;
     println!("PASS: remote pipe access denied");
     Ok(())
 }

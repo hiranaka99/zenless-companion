@@ -5,10 +5,10 @@ members = ["capture", "service", "setup"]
 # Fetcher's decoding, exports and patched PktMon. One commit for all four, on
 # Fetcher's `main`. See the README before changing it.
 [workspace.dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "b9b6571d219a67998361b976597d01d20c9fee4f" }
-fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "b9b6571d219a67998361b976597d01d20c9fee4f" }
-live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "b9b6571d219a67998361b976597d01d20c9fee4f" }
-pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "b9b6571d219a67998361b976597d01d20c9fee4f" }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "bb9762d57560244504d6c9da20bde32a7abb339f" }
+fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "bb9762d57560244504d6c9da20bde32a7abb339f" }
+live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "bb9762d57560244504d6c9da20bde32a7abb339f" }
+pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "bb9762d57560244504d6c9da20bde32a7abb339f" }
 
 [workspace.lints.clippy]
 # Protocol parsing is full of integer conversions; make lossy ones explicit.

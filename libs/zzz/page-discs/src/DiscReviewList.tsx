@@ -26,6 +26,7 @@ import {
 } from '@zenless-companion/zzz/kit/select'
 import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
 import {
+  type DiscAdvice,
   discActions,
   pendingDiscActions,
 } from '@zenless-companion/zzz/solver/disc-advice'
@@ -36,7 +37,7 @@ import {
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
-import { CheckIcon } from 'lucide-react'
+import { CheckIcon, ChevronDownIcon } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -129,6 +130,7 @@ function DiscReviewList() {
       : rows.find((row) => database.discReviews.copyKey(row) === copy)
   const filter = filters.find((key) => key === params.get('filter')) ?? 'all'
   const [focused, setFocused] = useState<string>()
+  const [showUnmatched, setShowUnmatched] = useState(false)
   const action = discActions.find((key) => key === filter)
   function setFilter(value: string) {
     const next = new URLSearchParams(params)
@@ -172,25 +174,80 @@ function DiscReviewList() {
         <p className="py-6 text-muted-foreground">{t('review.empty')}</p>
       </>
     )
-  const visible = selected
-    ? [selected]
-    : rows.filter((row) => {
-        if (filter === 'all' || filter === row.decision) return true
-        // A late result can change this action while the player is still
-        // using the row. Keep its controls mounted until focus leaves.
-        if (action && focused === database.discReviews.copyKey(row)) return true
-        if (row.decision) return false
-        if (!action) return filter === 'pending' || filter === row.source
-        const disc = database.discs.get(row.id)
-        return disc && pendingDiscActions(disc, advise(disc)).includes(action)
-      })
+  const matches: ReactNode[] = []
+  const unmatched: ReactNode[] = []
+  for (const row of selected ? [selected] : rows) {
+    const key = database.discReviews.copyKey(row)
+    const disc = database.discs.get(row.id)
+    if (!disc) continue
+    // A late result can change the action while the player is using the row.
+    const checkFilter =
+      !selected &&
+      filter !== 'all' &&
+      filter !== row.decision &&
+      !(action && focused === key)
+    if (
+      checkFilter &&
+      (row.decision ||
+        (!action && filter !== 'pending' && filter !== row.source))
+    )
+      continue
+    const advice = advise(disc)
+    if (
+      checkFilter &&
+      action &&
+      !pendingDiscActions(disc, advice).includes(action)
+    )
+      continue
+    const other = !selected && agents.length > 0 && !advice.primary
+    const group = other ? unmatched : matches
+    group.push(
+      <ReviewRow
+        key={key}
+        row={row}
+        advice={advice}
+        hidden={other && !showUnmatched && focused !== key}
+        references={references}
+        setFocused={setFocused}
+      />
+    )
+  }
+  const total = matches.length + unmatched.length
+  // Keep the keyed rows in one list so new results can move a disc without
+  // resetting its open details or leveling history.
+  const visible = [...matches]
+  if (unmatched.length) {
+    if (matches.length)
+      visible.unshift(
+        <h3 key="matches" className="pb-2 font-semibold text-heading">
+          {t('review.matches')} · {matches.length}
+        </h3>
+      )
+    visible.push(
+      <h3 key="unmatched" className="border-t">
+        <button
+          type="button"
+          className="flex min-h-11 w-full items-center gap-2 py-3 text-left font-semibold text-heading hover:text-primary"
+          aria-expanded={showUnmatched}
+          onClick={() => setShowUnmatched(!showUnmatched)}
+        >
+          <ChevronDownIcon
+            aria-hidden
+            className={showUnmatched ? 'size-4' : 'size-4 -rotate-90'}
+          />
+          {t('review.unmatched')} · {unmatched.length}
+        </button>
+      </h3>,
+      ...unmatched
+    )
+  }
   return (
     <div>
       {stale}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3 text-muted-foreground text-sm">
           <h2 className="font-display text-3xl text-heading">
-            {t('review.title')} · {visible.length}
+            {t('review.title')} · {total}
           </h2>
           {!agents.length && (
             <Link
@@ -231,29 +288,22 @@ function DiscReviewList() {
           </Select>
         )}
       </div>
-      {visible.length ? (
-        visible.map((row) => (
-          <ReviewRow
-            key={database.discReviews.copyKey(row)}
-            row={row}
-            references={references}
-            setFocused={setFocused}
-          />
-        ))
-      ) : (
-        <p role="status">{t('inventory.noMatches')}</p>
-      )}
+      {total ? visible : <p role="status">{t('inventory.noMatches')}</p>}
     </div>
   )
 }
 
 function ReviewRow({
   row,
+  advice,
+  hidden,
   references,
   setFocused,
 }: {
   setFocused: (key?: string) => void
   row: DiscReview
+  advice: DiscAdvice
+  hidden: boolean
   references: ReadonlyMap<string, string[]>
 }) {
   const saved = references.get(row.id)
@@ -273,6 +323,7 @@ function ReviewRow({
   const copy = t('duplicateCopy', { number: gearCopyNumber(id) })
   return (
     <article
+      hidden={hidden}
       onFocus={() => setFocused(database.discReviews.copyKey(row))}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused()
@@ -321,7 +372,7 @@ function ReviewRow({
           )}
         </div>
       </div>
-      <Advice disc={disc} row={row} references={references} />
+      <Advice advice={advice} disc={disc} row={row} references={references} />
       <div className="space-y-2 @2xl:col-span-full @5xl:col-span-1 @5xl:col-start-3">
         {!decision && source !== 'ambiguous' && (
           <p className="text-muted-foreground">{t(`review.${source}`)}</p>

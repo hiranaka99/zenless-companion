@@ -14,9 +14,11 @@ import { Route, Routes } from 'react-router-dom'
 import { vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc, addSearchDiscs } from './gearTestUtils'
+import { addDisc, addSearchDiscs, expandUnmatchedDiscs } from './gearTestUtils'
 
 async function expandDiscs() {
+  await screen.findByRole('heading', { name: /^Review ·/ })
+  expandUnmatchedDiscs()
   const toggles = await screen.findAllByRole('button', {
     name: 'Details & Optimize',
     expanded: false,
@@ -82,11 +84,11 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
     translations,
     width: 320,
   })
+  await expandDiscs()
   const number = pin.replace(/^zzz_disc_/, '')
   const row = await screen.findByRole('article', {
     name: new RegExp(`Copy ${number}$`),
   })
-  await expandDiscs()
   const open = await within(row).findByRole('button', {
     name: 'Try in Optimize · Anby',
   })

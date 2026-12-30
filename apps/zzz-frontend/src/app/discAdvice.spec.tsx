@@ -10,7 +10,7 @@ import PageDiscs from '@zenless-companion/zzz/page-discs'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import { vi } from 'vitest'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc } from './gearTestUtils'
+import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
 
 // Synthetic drops. Shared picks in the generated in-game recommendations
 // (ZZZ 3.4, libs/zzz/stats/src/recommendedDiscs_gen.json, Billy and Ellen).
@@ -93,6 +93,72 @@ it('matches arriving copies across watches, keeps focus and follows the priority
   )
 })
 
+it('groups incomplete checks below matches and moves a copy up when a keep rule matches', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.discFarming.set({ manual: ['Ellen'] })
+  renderPage(db, {
+    route: '/discs?view=review',
+    element: <PageDiscs />,
+    width: 320,
+  })
+  await screen.findByText(/No discs to review/)
+  act(() => {
+    db.discs.new(drop)
+    db.discs.new({ ...drop, mainStatKey: 'hp_' })
+  })
+  const match = screen.getByRole('article')
+  expect(match.textContent).toContain('Future potential')
+  expect(
+    screen.getByRole('heading', { name: 'Farming matches · 1' })
+  ).toBeTruthy()
+  const toggle = screen.getByRole('button', {
+    name: 'No current farming match · 1',
+    expanded: false,
+  })
+  fireEvent.click(toggle)
+  const [, other] = screen.getAllByRole('article')
+  expect(other.textContent).toContain('Profile checks incomplete')
+  expect(
+    match.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  expect(
+    toggle.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  const details = within(other).getByRole('button', {
+    name: 'Details & Optimize',
+  })
+  fireEvent.click(details)
+  fireEvent.click(within(other).getByRole('button', { name: 'Keep' }))
+  fireEvent.click(toggle)
+  expect(screen.getAllByRole('article')).toEqual([match])
+  expect(screen.getByRole('heading', { name: 'Review · 2' })).toBeTruthy()
+  act(() => {
+    db.discFarming.set({
+      rules: [
+        {
+          agent: 'Ellen',
+          name: 'Spare',
+          enabled: true,
+          future: false,
+          sets: [],
+          slots: ['4'],
+          mains: { 4: ['hp_'] },
+          required: [],
+          preferred: [],
+          starting: 0,
+        },
+      ],
+    })
+  })
+  expect(screen.getAllByRole('article')).toEqual([other, match])
+  expect(screen.queryByText(/No current farming match/)).toBeNull()
+  expect(other.textContent).toContain('Lock')
+  expect(details.getAttribute('aria-expanded')).toBe('true')
+  expect(
+    within(other).getByRole('button', { name: 'Keep', pressed: true })
+  ).toBeTruthy()
+})
+
 it('uses supported Trial changes across all watches', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
@@ -142,9 +208,16 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
       .getAttribute('href')
   ).toBe('/discs?view=farming')
   expect(row.textContent).not.toContain('No match')
+  expect(screen.queryByText(/No current farming match/)).toBeNull()
   act(() => {
     db.discFarming.set({ manual: ['Ellen'] })
   })
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: 'No current farming match · 1',
+      expanded: false,
+    })
+  )
   expect(row.textContent).toContain('Checking substats')
   expect(
     await within(row).findByText(/New substat odds are unknown/)
@@ -158,6 +231,9 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
     })
   })
   expect(await within(row).findByText('No match')).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: 'No current farming match · 1' })
+  ).toBeTruthy()
   expect(row.textContent).toContain('watched')
   // An unavailable saved Target, as in the Farming guide tests.
   act(() => {
@@ -206,6 +282,7 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
       ],
     })
   })
+  expandUnmatchedDiscs()
   const row = screen.getByRole('article')
   const keep = within(row).getByRole('button', { name: 'Keep' })
   act(() => keep.focus())

@@ -12,7 +12,7 @@ import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { vi } from 'vitest'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc } from './gearTestUtils'
+import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
 
 /** The row in Review while the guide stays the current view. */
 function reviewed() {
@@ -159,6 +159,7 @@ it('separates a reached minimum from improvement and drops a late result when th
       ],
     })
   })
+  expandUnmatchedDiscs()
   const row = screen.getByRole('article')
   await within(row).findByText(/Equipped .*Swap now/)
   expect(row.textContent).toMatch(
@@ -364,6 +365,12 @@ it('opens a localized hunt directly and checks a different set and slot against 
     addDisc(db, '1', { setKey: 'BranchBladeSong', level: 15 })
   })
   fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: /No current farming match/,
+      expanded: false,
+    })
+  )
   const drop = within(await screen.findByRole('article'))
   await drop.findByText('Minimum 1 · This Swap meets the goal now.')
   act(() => {

@@ -47,7 +47,7 @@ async function renderDrop() {
       ],
     })
   })
-  const row = screen.getByRole('article')
+  const row = await screen.findByRole('article')
   await within(row).findByText(/25% chance to beat/)
   return { db, equipped, row }
 }

@@ -48,6 +48,8 @@ In **Gear → Discs → Farming**, choose **Watch an Agent** or select an active
 
 New and upgraded discs appear in **Review**. To add other copies, select them in **Inventory** and choose **Send to Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
 
+Review shows **Lock**, **Consider** and **Future potential** first. Expand **No current farming match** to see the remaining discs, including those with incomplete checks. They move up if a check finds a match for any watched Agent.
+
 **Decisions stay in the current database.** Lock or discard the disc in the game yourself. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
 
 - In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.

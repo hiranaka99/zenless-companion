@@ -4,7 +4,7 @@ import { type DiscRule, ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { i18n, renderPage } from './characterTestUtils'
-import { addDisc } from './gearTestUtils'
+import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
 
 const rule: DiscRule = {
   agent: 'Ellen',
@@ -23,6 +23,7 @@ const button = (name: string) => screen.getByRole('button', { name })
 /** The row in Review while the guide stays the current view. */
 function reviewed() {
   fireEvent.click(screen.getByRole('link', { name: /^Review/ }))
+  expandUnmatchedDiscs()
   const text = screen.getByRole('article').textContent
   fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
   return text
@@ -81,6 +82,7 @@ it('previews, edits and disables rules independently without changing equipment 
   act(() => {
     addDisc(db, '4')
   })
+  expandUnmatchedDiscs()
   fireEvent.click(button('Keep'))
   fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
   await screen.findByRole('region', { name: 'Ellen' })

@@ -1,6 +1,7 @@
 # Game sync service security review
 
-**Decision: keep real Runs disabled.** Everything here is unsigned.
+**Decision: keep real Runs disabled for players.** The private pilot uses a
+self-signed certificate trusted only in a disposable guest.
 Default builds hold no capture or decoding code. Real Runs need both
 executables built with `real-capture`. They must not reach players before an
 independent Windows review and a signed pilot. [#151](https://github.com/hiranaka99/zenless-companion/issues/151)
@@ -31,7 +32,9 @@ below are from its history there, which is partly unpublished.
   account until the player approves an elevation prompt, which already gives
   it everything. The setup program refuses groups and built-in identities.
 - Setup runs elevated from Companion's installer, which must unpack it where
-  only administrators can write. It stages
+  only administrators can write. The caller must verify the exact package
+  before launch. Setup checks Windows Authenticode trust and the pinned leaf
+  on every mutating command. It stages
   into a new protected folder, refuses links and services it did not create,
   and restores the previous version when an update does not start.
 - The [pipe DACL](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights)
@@ -165,6 +168,29 @@ Remaining risks for the reviewer:
 - A packet that PktMon misses is lost. Standalone Fetcher can use Npcap too.
 - Real Runs need the realtime PktMon interface of Windows 11. The helper
   refuses to capture on anything older, and setup refuses to install.
+
+## Private signed setup trial (#152)
+
+On 2026-12-30 two independently self-signed 0.5.0 builds (capture 0.2.0,
+Fetcher `bb9762d57560244504d6c9da20bde32a7abb339f`) ran in an offline
+Windows 11 Home x64 guest, build 26300.9457. The host rejected an untrusted
+signer, an incorrect manifest digest and changes to each file. In the guest,
+both packages passed all three Authenticode checks. Unsigned setup refused
+installation before either service appeared.
+
+A separate administrator installed for a standard console user. A locked
+executable prevented update and the previous installation verified after
+release. An unlocked update disconnected an active synthetic Run. The new
+files verified and the next controller began Idle. Both services remained
+stopped and on demand across reboot. Revocation ended another Run and
+denied reconnect. Removal, reinstall, synthetic inventory and final removal
+passed. Service registrations, processes, firewall rules and installation
+folder were gone. Inventory and standalone Fetcher sentinel files survived.
+The keys and VM were removed.
+
+This trial used separate administrator credentials through PowerShell Direct.
+It did not test the Companion UAC flow, a real game login, public trust or
+a Windows 10 installation. The Windows 10 boundary has a version unit test.
 
 ## Installed verification matrix
 

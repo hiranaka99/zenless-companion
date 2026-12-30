@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted
+Accepted. [ADR 0004](0004-windows-11-desktop-support.md) supersedes the Windows 10 fallback decision.
 
 ## Context
 
@@ -16,7 +16,7 @@ That service was first built in ZZZ-Fetcher, to be released there and pinned her
 
 - The service, its Rust client and its setup program live here, in `apps/zzz-game-sync`. They are built, tested and released with the Windows app, from the same commit.
 - Decoding, game data, the export format and the patched PktMon binding stay in ZZZ-Fetcher. The service builds them from one pinned commit of it.
-- The service needs Windows 11, because Windows 10 has no capture interface that can share. On Windows 10, Companion works without Game sync, or with standalone ZZZ-Fetcher.
+- The service needs Windows 11, because Windows 10 has no capture interface that can share.
 - A small helper runs as LocalSystem and only passes packets on, because no lesser account may open PktMon. Decoding runs as LocalService. See the [security review](../../apps/zzz-game-sync/SECURITY.md).
 - The installer enrolls the Windows account that is signed in, also when it is an administrator, as on most home PCs. The service accepts only that account, alone at the physical console.
 

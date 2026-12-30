@@ -1,4 +1,6 @@
-# Windows x64 desktop preview
+# Windows 11 x64 desktop preview
+
+The desktop app requires [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md), even when Game sync is turned off.
 
 This unsigned standalone executable runs as the current user without a server or Game sync. See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
 
@@ -49,7 +51,7 @@ On Windows 11 x64 build 26300 with WebView2 159.0.4402.78, the [example screensh
 
 At 100%, canceling the picker showed the native permission alert with the debugger disconnected. The test window produced an incomplete scan and paused. Stop ended the video track and OCR worker. Closing the editor ended a second share. A dummy MCP invitation opened Settings without pairing. The external link check rejected a lookalike host, verified the GitHub destination and chose **No** in the native prompt.
 
-In a separate Windows Sandbox run with networking and clipboard redirection disabled, pasting the example image from the guest's Windows clipboard opened the expected editable scan. Canceling left the inventory empty. Confirming the credits link opened Microsoft Edge with the expected GitHub URL and left Companion on Discs. The offline check covered browser handoff only. Windows 10 and physical monitor scaling remain unverified.
+In a separate Windows Sandbox run with networking and clipboard redirection disabled, pasting the example image from the guest's Windows clipboard opened the expected editable scan. Canceling left the inventory empty. Confirming the credits link opened Microsoft Edge with the expected GitHub URL and left Companion on Discs. The offline check covered browser handoff only. Physical monitor scaling remains unverified.
 
 ## Initial comparison
 
@@ -65,4 +67,4 @@ On Windows 11 Pro x64 build 26300, Chromium 161.0.8219.4 and WebView2 159.0.4402
 
 Both showed 92% of 6.6T combinations checked or ruled out when **Stop and keep best** was requested, then a partial result of 804.78 and the early-stop warning. Timing can change both progress and the best partial result. The test checks those transitions independently and compares completed rankings exactly.
 
-Keyboard navigation, focus and layout passed at 100%, 125% and 150% using WebView2 scale overrides. A second launch restored the minimized window to the foreground. Windows 10, physical monitor DPI changes and clean-machine setup still need separate verification.
+Keyboard navigation, focus and layout passed at 100%, 125% and 150% using WebView2 scale overrides. A second launch restored the minimized window to the foreground. Physical monitor DPI changes and clean-machine setup still need separate verification.

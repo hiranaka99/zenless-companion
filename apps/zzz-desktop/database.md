@@ -40,4 +40,4 @@ The WebView2 crash reports for a file drop and a same-session quota failure both
 
 In an offline Windows Sandbox with the same WebView2 version, a standard account and no RivaTuner module loaded, all nine checks passed. Three runs each covered HTML file drop and recovery after exhausting storage with same-session and previously saved edits. A separate run pasted synthetic Fetcher JSON from the Sandbox clipboard with Ctrl+V and verified both slots through replacement and Restore.
 
-Choosing the synthetic browser download through the native Open dialog also showed the squads, plans and Account data in the preview. Canceling left the destination empty. Dragging from Explorer, Windows 10 and a physically full disk remain unverified.
+Choosing the synthetic browser download through the native Open dialog also showed the squads, plans and Account data in the preview. Canceling left the destination empty. Dragging from Explorer and a physically full disk remain unverified.

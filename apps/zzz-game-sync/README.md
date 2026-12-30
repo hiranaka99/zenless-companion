@@ -3,9 +3,10 @@
 Two small Windows services that let Zenless Companion capture inventory
 without administrator rights. Companion's installer will bundle them. ZZZ-Fetcher
 does not use them. See [ADR 0003](../../docs/adr/0003-own-the-game-sync-service.md).
-Windows 11 only.
+The desktop app and Game sync both require [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md).
 
-It is unsigned and [not signed off for players](SECURITY.md) yet. Default
+Only the [private pilot](#private-signing) is signed. Game sync is
+[not signed off for players](SECURITY.md) yet. Default
 builds only replay synthetic inventory and hold no code that reads or decodes
 game traffic. Real Runs need the `real-capture` feature. The service never
 opens a network endpoint or writes player files. The Rust client can save
@@ -208,8 +209,9 @@ executables. Companion's installer runs it elevated:
 | Command | Effect |
 | --- | --- |
 | `player` | Prints the SID and name of the account signed in to this desktop, separated by a tab. Show the name to the player. |
+| `check-package` | Checks Windows trust and the pinned setup signer without installing anything |
 | `install <SID>` | Installs or updates the services for that account and starts each once. If anything fails, the previous version is back, or nothing is left. |
-| `verify` | Checks registration, enrollment and firewall rules |
+| `verify` | Checks registration, enrollment, firewall rules and installed files against the packaged services |
 | `revoke` | Stops and disables the services and forgets the account |
 | `remove` | Removes services, firewall rules and folder |
 
@@ -217,9 +219,46 @@ Exit code 0 means success. Otherwise the last line says why, in words a
 player can read. The services are `ZenlessCompanionSync` and
 `ZenlessCompanionCapture`, in `Program Files\Zenless Companion Service`.
 
-`yarn game-sync:build` builds it to
-`apps\zzz-game-sync\target\setup\release\fetcher-service-setup.exe`. Bundle
-it with the client from the same commit.
+An unsigned `yarn game-sync:build` can inspect the machine. Only signed setup
+can install, update, revoke or remove. Use the same commit as the client.
+
+### Private signing
+
+Use a reviewed checkout on Windows with the x64 Windows SDK Signing Tools.
+Run `yarn game-sync:pilot` locally. Keep the printed manifest SHA-256 separately
+from the files in `target\pilot\<id>`. Each build generates a new 30-day,
+non-exportable code-signing key in the current user's personal store. It signs
+copies of both services, checks that setup embeds those copies and the public
+certificate, signs setup, then deletes the key. It refuses CI. There is no
+timestamp or public trust. Finish the trial and remove the services before expiry.
+If the certificate expires, use a newly verified pilot to remove them.
+
+From this directory, run the negative checks on the untrusted build host with
+the output folder and digest from that build.
+
+```powershell
+.\test-pilot.ps1 -Directory $folder -ManifestSha256 $digest
+```
+
+Use a disposable offline Windows 11 guest only. Keep the package on read-only
+media or in an administrator-controlled folder. Before trusting anything,
+compare the SHA-256 of `manifest.json` with the separately recorded digest,
+then the hash of `signer.cer` with its manifest entry. Only in that guest,
+trust the verified public certificate for the trial. Neither setup nor the
+verification script installs trust. Never import it on a player or build PC.
+
+Run the following from the trusted checkout in the guest **before launching
+setup**. It checks all four files, Windows trust and the exact signer. Discard
+the package on any failure. A check inside setup cannot protect the caller
+from executing a replacement program.
+
+```powershell
+.\verify-pilot.ps1 -Directory $folder -ManifestSha256 $digest
+```
+
+For #138, pin the approved setup's full-file hash, publisher and version in
+the installer and verify them before elevation. Do not trust a digest from
+the same unverified download. Keep all pilot binaries private.
 
 ## Identity and rights
 
@@ -290,11 +329,11 @@ made-up login over the real network adapter and follows it.
 
 Prepare a local administrator and two standard local accounts (`Player` and
 `Other`). Keep a snapshot. Use a reviewed build from a trusted machine. Put
-these two files together on a read-only VM drive such as `D:\` and run each
-command below from that drive. The VM needs no Rust toolchain. Do not run
-setup from a player-writable location.
+the [verified pilot](#private-signing) and the probe together on a read-only
+VM drive such as `D:\` and run each command below from that drive. The VM
+needs no Rust toolchain. Do not run setup from a player-writable location.
 
-- `target\setup\release\fetcher-service-setup.exe`
+- `target\pilot\<id>\fetcher-service-setup.exe`
 - `target\debug\examples\probe.exe`
 
 1. **Player, ordinary window.** Read the Windows SID locally.
@@ -340,14 +379,22 @@ setup from a player-writable location.
    and saves nothing.
    Any nonzero exit code or unexpected elevation fails the check.
 
-4. **Player, ordinary window.** Run `.\probe.exe revoke`. While it reports
+4. **Update.** Verify a second signed pilot. With the installed control
+   executable held open for reading without delete sharing, try the update.
+   Release the lock. The old setup must still verify if the update failed.
+   Run `.\probe.exe update` as Player and install the new package for the
+   same SID as administrator while the synthetic Run is active. Require
+   disconnection, successful verification with the new setup, and initial
+   Idle on `.\probe.exe exercise`.
+
+5. **Player, ordinary window.** Run `.\probe.exe revoke`. While it reports
    Running, issue `.\fetcher-service-setup.exe revoke` in the elevated window within
    two minutes. Expect the active controller to disconnect, further access
    to fail, and the service to be disabled and stopped with no process.
    Run `.\probe.exe denied` again as Player. Revocation removes the SID file
    and the service grant.
 
-5. **Administrator, elevated window.** Run
+6. **Administrator, elevated window.** Run
    `.\fetcher-service-setup.exe remove`. Require a
    missing registration (SCM error 1060), absent service registry key, no
    process and absent install directory. Close any open Services consoles

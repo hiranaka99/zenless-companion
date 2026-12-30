@@ -1,6 +1,6 @@
 //! The finished setup program carries both service executables, so one
-//! signature covers everything it installs. `yarn game-sync:build` sets these.
-//! Other builds can only inspect and remove.
+//! signature covers everything it installs. The pilot also pins its signer.
+//! Unsigned builds can only inspect.
 fn main() {
     println!("cargo:rustc-check-cfg=cfg(payload)");
     let mut complete = true;
@@ -14,6 +14,16 @@ fn main() {
             Err(_) => complete = false,
         }
     }
+    println!("cargo:rerun-if-env-changed=GAME_SYNC_SIGNER");
+    let signer = if let Ok(path) = std::env::var("GAME_SYNC_SIGNER") {
+        assert!(complete, "The signed setup needs both services");
+        println!("cargo:rerun-if-changed={path}");
+        std::fs::read(path).expect("read public signing certificate")
+    } else {
+        Vec::new()
+    };
+    let out = std::path::PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    std::fs::write(out.join("signer.cer"), signer).unwrap();
     if complete {
         println!("cargo:rustc-cfg=payload");
     }

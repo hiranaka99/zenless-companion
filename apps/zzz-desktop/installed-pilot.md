@@ -39,4 +39,4 @@ The test used a fresh, offline Hyper-V guest running Windows 11 Pro x64 build 26
 
 The standalone Fetcher inventory probe also verified resubscription, login changes and recovery from queue overflow. The Companion build in this test exercised native controls only. It did not receive inventory or save exports.
 
-The test used synthetic data throughout. Windows 10, switching interactive sessions, suspension, installed version mismatch, deliberate heartbeat loss and real capture remain outside this result. The disposable VM and its disk were removed.
+The test used synthetic data throughout. Switching interactive sessions, suspension, installed version mismatch, deliberate heartbeat loss and real capture remain outside this result. The disposable VM and its disk were removed.

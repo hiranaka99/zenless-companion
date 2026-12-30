@@ -1,3 +1,4 @@
+import { fireEvent, screen } from '@testing-library/react'
 import { objKeyMap } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
@@ -7,6 +8,15 @@ import {
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc, ZzzDatabase } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
+
+/** A pending check can move a disc between groups while Review is open. */
+export function expandUnmatchedDiscs() {
+  const toggle = screen.queryByRole('button', {
+    name: /No current farming match/,
+    expanded: false,
+  })
+  if (toggle) fireEvent.click(toggle)
+}
 
 /** With an explicit ID, store the disc as-is. Only new discs get a generated ID and date. */
 export function addDisc(

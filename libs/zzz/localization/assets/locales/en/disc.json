@@ -273,6 +273,8 @@
   },
   "review": {
     "title": "Review",
+    "matches": "Farming matches",
+    "unmatched": "No current farming match",
     "connection": {
       "live": "Live Import connected",
       "off": "Live Import is off.",

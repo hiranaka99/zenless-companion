@@ -52,10 +52,12 @@ function AdviceLoading() {
 }
 
 export function Advice({
+  advice,
   disc,
   row,
   references,
 }: {
+  advice: DiscAdvice
   references: ReadonlyMap<string, string[]>
   disc: ICachedDisc
   row: DiscReview
@@ -63,7 +65,6 @@ export function Advice({
   const { t } = useTranslation(['disc', 'charNames_gen'])
   const [expanded, setExpanded] = useState(false)
   const details = useId()
-  const advice = useDiscAdvice()(disc)
   const { primary, alternatives, checks } = advice
   if (!checks.length) return null
   return (

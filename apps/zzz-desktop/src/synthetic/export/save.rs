@@ -34,10 +34,14 @@ impl Export {
     }
 
     fn finish_with(self, mut client: Client, before_commit: impl FnOnce()) -> io::Result<String> {
-        // 0.3.0 preserves the position of an existing subscription. At Stop
-        // the worker no longer needs to forward events to a live consumer.
+        // A repeated subscription keeps its position. Drain at most one
+        // queue so ongoing game traffic cannot postpone Finish indefinitely.
         client.subscribe()?;
-        while client.poll_inventory()?.is_some() {}
+        for _ in 0..64 {
+            if client.poll_inventory()?.is_none() {
+                break;
+            }
+        }
         let history = if self.history {
             History::Synthetic
         } else {

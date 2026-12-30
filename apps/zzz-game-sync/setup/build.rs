@@ -14,9 +14,32 @@ fn main() {
             Err(_) => complete = false,
         }
     }
+    println!("cargo:rustc-check-cfg=cfg(bundle)");
+    let mut bundle = true;
+    for name in [
+        "COMPANION_DESKTOP",
+        "COMPANION_SETUP",
+        "COMPANION_DESKTOP_SHA256",
+        "COMPANION_SETUP_SHA256",
+        "COMPANION_CLIENT_VERSION",
+    ] {
+        println!("cargo:rerun-if-env-changed={name}");
+        match std::env::var(name) {
+            Ok(value) => {
+                if matches!(name, "COMPANION_DESKTOP" | "COMPANION_SETUP") {
+                    println!("cargo:rerun-if-changed={value}");
+                }
+                println!("cargo:rustc-env={name}={value}");
+            }
+            Err(_) => bundle = false,
+        }
+    }
+    if bundle {
+        println!("cargo:rustc-cfg=bundle");
+    }
     println!("cargo:rerun-if-env-changed=GAME_SYNC_SIGNER");
     let signer = if let Ok(path) = std::env::var("GAME_SYNC_SIGNER") {
-        assert!(complete, "The signed setup needs both services");
+        assert!(complete || bundle, "The signed setup needs both services");
         println!("cargo:rerun-if-changed={path}");
         std::fs::read(path).expect("read public signing certificate")
     } else {

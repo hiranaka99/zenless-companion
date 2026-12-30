@@ -1,7 +1,7 @@
 # Game sync service
 
 Two small Windows services that let Zenless Companion capture inventory
-without administrator rights. Companion's installer will bundle them. ZZZ-Fetcher
+without administrator rights. The [private installer](../zzz-desktop/installer.md) bundles them. ZZZ-Fetcher
 does not use them. See [ADR 0003](../../docs/adr/0003-own-the-game-sync-service.md).
 The desktop app and Game sync both require [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md).
 
@@ -248,7 +248,7 @@ trust the verified public certificate for the trial. Neither setup nor the
 verification script installs trust. Never import it on a player or build PC.
 
 Run the following from the trusted checkout in the guest **before launching
-setup**. It checks all four files, Windows trust and the exact signer. Discard
+setup**. It checks each file, Windows trust and the exact signer. Discard
 the package on any failure. A check inside setup cannot protect the caller
 from executing a replacement program.
 

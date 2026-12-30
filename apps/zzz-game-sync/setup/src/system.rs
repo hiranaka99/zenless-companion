@@ -38,9 +38,13 @@ pub unsafe fn from_wide(text: *const u16) -> String {
 }
 
 pub fn program_files() -> io::Result<PathBuf> {
+    known_folder(&FOLDERID_ProgramFiles)
+}
+
+pub fn known_folder(id: &windows_sys::core::GUID) -> io::Result<PathBuf> {
     let mut raw = null_mut();
     // SAFETY: a static folder ID and a writable output pointer.
-    let result = unsafe { SHGetKnownFolderPath(&FOLDERID_ProgramFiles, 0, null_mut(), &mut raw) };
+    let result = unsafe { SHGetKnownFolderPath(id, 0, null_mut(), &mut raw) };
     // SAFETY: on success the shell returned a NUL-terminated string. It must
     // be freed in either case.
     let path = unsafe {
@@ -50,7 +54,7 @@ pub fn program_files() -> io::Result<PathBuf> {
     };
     if result != 0 || path.is_empty() {
         return Err(io::Error::other(
-            "Windows did not report the Program Files folder.",
+            "Windows did not report the requested folder.",
         ));
     }
     Ok(path.into())

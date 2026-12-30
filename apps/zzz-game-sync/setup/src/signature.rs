@@ -8,12 +8,16 @@ use windows_sys::Win32::Security::WinTrust::*;
 const SIGNER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/signer.cer"));
 
 pub fn check() -> io::Result<()> {
+    check_file(&std::env::current_exe()?)
+}
+
+pub fn check_file(file: &std::path::Path) -> io::Result<()> {
     if SIGNER.is_empty() {
         return Err(io::Error::other(
             "Unsigned build. Use a signed Game sync setup.",
         ));
     }
-    let path = wide(std::env::current_exe()?);
+    let path = wide(file);
     let mut file = WINTRUST_FILE_INFO {
         cbStruct: size_of::<WINTRUST_FILE_INFO>().try_into().unwrap(),
         pcwszFilePath: path.as_ptr(),

@@ -2,3 +2,7 @@
 export function useInventorySource() {
   return { kind: 'hosted' } as const
 }
+
+export function loadSettingsPage() {
+  return import('@zenless-companion/zzz/page-settings')
+}

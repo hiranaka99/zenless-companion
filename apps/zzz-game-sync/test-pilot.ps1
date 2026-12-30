@@ -19,6 +19,10 @@ Assert-Refused $Directory $ManifestSha256 'Untrusted Game sync signature'
 Assert-Refused $Directory ('0' * 64) 'Wrong Game sync manifest'
 $temp = Join-Path ([IO.Path]::GetTempPath()) "pilot-$([guid]::NewGuid())"
 $names = 'signer.cer','fetcher-service.exe','fetcher-capture.exe','fetcher-service-setup.exe'
+$manifest = Get-Content -LiteralPath (Join-Path $Directory 'manifest.json') -Raw | ConvertFrom-Json
+if ($manifest.PSObject.Properties['desktop'] -and $manifest.desktop) {
+    $names += 'companion-installed.exe', 'companion-installer.exe'
+}
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
     foreach ($name in $names + 'manifest.json') {
@@ -36,4 +40,4 @@ try {
     }
     [IO.Directory]::Delete($temp)
 }
-Write-Output 'Refused untrusted publisher, wrong manifest and all four modified files.'
+Write-Output 'Refused untrusted publisher, wrong manifest and all modified files.'

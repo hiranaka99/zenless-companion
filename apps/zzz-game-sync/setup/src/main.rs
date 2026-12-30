@@ -7,17 +7,13 @@
 //! fetcher-service-setup verify|revoke|remove
 //! ```
 #[cfg(windows)]
-mod account;
+use fetcher_setup::{account, signature, system};
 #[cfg(windows)]
 mod files;
 #[cfg(windows)]
 mod install;
 #[cfg(windows)]
 mod scm;
-#[cfg(windows)]
-mod signature;
-#[cfg(windows)]
-mod system;
 
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {

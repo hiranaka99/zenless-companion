@@ -54,7 +54,7 @@ const managedInventory: LiveImportTransport = {
   },
 }
 
-// The menu invalidates our selection. The notification carries no authority:
+// The host invalidates our selection. The notification carries no authority:
 // only the host can tell us which source and opt-in session are current.
 const listeners = new Set<() => void>()
 function subscribe(notify: () => void) {
@@ -94,4 +94,8 @@ if ('__COMPANION_GAME_SYNC__' in window) {
 
 export function useInventorySource() {
   return useSyncExternalStore(subscribe, () => selection)
+}
+
+export function loadSettingsPage() {
+  return import('./DesktopSettingsPage.js')
 }

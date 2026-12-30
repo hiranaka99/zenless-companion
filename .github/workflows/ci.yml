@@ -115,7 +115,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       # Includes real Runs, with made-up traffic.
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --features fetcher-setup/installer
 
   gen-file:
     runs-on: ubuntu-latest

@@ -2,6 +2,8 @@
 
 The desktop app requires [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md), even when Game sync is turned off.
 
+For the signed, synthetic Game sync trial, see the [private installer](installer.md).
+
 This unsigned standalone executable runs as the current user without a server or Game sync. See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
 
 ## Build and launch

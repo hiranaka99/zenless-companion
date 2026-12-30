@@ -1,25 +1,18 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { createContext, useCallback, useContext } from 'react'
-import type pagePlan from '../../localization/assets/locales/en/page_plan.json'
 import { useDatabaseContext } from './context'
 
-// CNPRODWin3.4.0_R21487683_S21467143_D21467143. Routine Cleanup quest IDs
+// CNPRODWin3.4.0_R21614404_S21467143_D21614404. Routine Cleanup quest IDs
 // and drops, checked against the handbook and dm/src/dm/disc/discIdMap.json.
-// The English stage names in page_plan.discLocations come from the TextMap.
-// Quest 12251016 (Monument of the Star, Bloodwing Nocturne) has no English
-// name there. Leave that destination unresolved.
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/DoubleEliteQuestTemplateTb.json#L1-L413
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/HBEquipBreakMaterialTemplateTb.json#L81-L320
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L122902-L122916
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/QuestConfigTemplateTb.json#L176900-L177231
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/TeleportConfigTemplateTb.json#L3491-L3761
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/DoubleEliteQuestTemplateTb.json#L1-L413
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/HBEquipBreakMaterialTemplateTb.json#L81-L320
 const version = '3.4'
 
 export { version as discLocationVersion }
 export type DiscStage = {
-  id: keyof typeof pagePlan.discLocations.stages
-  sets: readonly DiscSetKey[]
+  id: string
+  sets: readonly [DiscSetKey, DiscSetKey]
 }
 export const DiscStages = createContext<readonly DiscStage[]>([
   { id: '12251001', sets: ['SwingJazz', 'ChaoticMetal'] },
@@ -37,7 +30,12 @@ export const DiscStages = createContext<readonly DiscStage[]>([
   { id: '12251013', sets: ['BunnyInWonderland', 'NotesFromTheChained'] },
   { id: '12251014', sets: ['WutheringSalon', 'TheSkyAblaze'] },
   { id: '12251015', sets: ['FeatheredFate', 'ThornedRose'] },
+  { id: '12251016', sets: ['MonumentOfTheStar', 'BloodwingNocturne'] },
 ])
+
+export function pairedDiscSet({ sets }: DiscStage, set: DiscSetKey) {
+  return sets[0] === set ? sets[1] : sets[0]
+}
 
 type DiscLocations = {
   version: string

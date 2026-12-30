@@ -1,6 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
-import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   allCharacterKeys,
   allDiscSlotKeys,
@@ -40,17 +39,8 @@ export function Farming() {
   const { manual, ignoredGoals, rules } = useDataEntryBase(database.discFarming)
   const { goals } = useDataEntryBase(database.optimizationGoals)
   const { agents: watched, goals: active } = useDiscWatches()
-  const {
-    agents,
-    hunt,
-    requested,
-    preview,
-    stages,
-    slot,
-    matches,
-    unavailable,
-    warning,
-  } = useGuide(rules)
+  const { agents, hunt, requested, preview, params, partners, slot, matches } =
+    useGuide(rules)
   const selected = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (
@@ -156,7 +146,6 @@ export function Farming() {
         {goal && <GoalWatch goal={goal} />}
         {(profile.sets.length > 0 ||
           profile.planSets.length > 0 ||
-          profile.issues.length > 0 ||
           !profile.rules.length) && (
           <Recommendations {...profile} slot={slot} />
         )}
@@ -222,20 +211,13 @@ export function Farming() {
         }}
       />
       <HuntExample goals={goals} ref={hunt ? selected : undefined} />
-      {agents.length > 0 && <GuideFilters agents={agents} stages={stages} />}
-      {warning && <p role="status">{warning}</p>}
-      {agents.length > 0 && !matches.length && !unavailable.length && (
+      {agents.length > 0 && (
+        <GuideFilters agents={agents} params={params} partners={partners} />
+      )}
+      {agents.length > 0 && !matches.length && (
         <p role="status">{t('farming.noMatches')}</p>
       )}
       {matches.map(renderProfile)}
-      {unavailable.length > 0 && (
-        <section className="space-y-3" aria-label={t('farming.unavailable')}>
-          <h2 className="font-display text-3xl text-heading">
-            {t('farming.unavailable')}
-          </h2>
-          {unavailable.map(renderProfile)}
-        </section>
-      )}
     </div>
   )
 }
@@ -244,8 +226,6 @@ function Recommendations({
   agent,
   sets,
   planSets,
-  issues,
-  stageName,
   slot,
 }: GuideProfile & { slot?: DiscSlotKey }) {
   const { t, i18n } = useTranslation('disc')
@@ -256,7 +236,7 @@ function Recommendations({
   const others = sets.filter((key) => !planSets.includes(key))
   const setRows = [
     planSets.length > 0 && { label: t('farming.planSets'), keys: planSets },
-    (others.length > 0 || (!planSets.length && !issues.length)) && {
+    (others.length > 0 || !planSets.length) && {
       label: t(
         planSets.length ? 'farming.otherSets' : 'autocompleteLabels.sets'
       ),
@@ -265,33 +245,14 @@ function Recommendations({
   ].filter((row) => !!row)
   return (
     <dl className="mt-3 grid gap-3 sm:grid-cols-3">
-      {setRows.map(({ label, keys }, index) => (
+      {setRows.map(({ label, keys }) => (
         <div key={label} className="sm:col-span-3">
-          <dt className="text-muted-foreground text-sm">
-            {label}
-            {index === 0 && stageName && <> · {stageName}</>}
-          </dt>
+          <dt className="text-muted-foreground text-sm">{label}</dt>
           <dd className="mt-1">
             {keys.length ? <FarmingSets sets={keys} /> : missing}
           </dd>
         </div>
       ))}
-      {issues.length > 0 && (
-        <div className="sm:col-span-3">
-          <dt className="text-sm text-muted-foreground">
-            {t('farming.unavailable')}
-          </dt>
-          {issues.map(({ key, message }) => (
-            <dd
-              key={key}
-              className="mt-1 flex items-center gap-2 wrap-anywhere"
-            >
-              <img src={discDefIcon(key)} alt="" className="size-8 shrink-0" />
-              {message}
-            </dd>
-          ))}
-        </div>
-      )}
       {(slot ? [slot] : allDiscSlotKeys).map((slotKey) => {
         const { fixed, stats } = recommendedMainStats(picks, slotKey)
         if (fixed) return null

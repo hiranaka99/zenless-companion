@@ -60,42 +60,35 @@ async function openReplacement(slot: 4 | 6 = 4, stages?: DiscStage[]) {
   return { db, example }
 }
 
-it('opens the full profile with a Routine Cleanup that drops the requested set', async () => {
+it('shows the other Routine Cleanup drop with the replacement', async () => {
   const { example } = await openReplacement()
   expect(
     example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
   ).toMatch(/Astral Voice.*ATK%/)
   expect(example.getByText(/PEN ×/)).toBeTruthy()
-  expect(
-    example.getByText(
-      /Routine Cleanup.*Monster Duet.*can drop Astral Voice.*3\.4/
-    )
-  ).toBeTruthy()
-  expect(example.queryByText(/Monster and Weirdo/)).toBeNull()
+  expect(example.getByText(/Also drops Branch & Blade Song.*3\.4/)).toBeTruthy()
+  expect(example.queryByText(/Also drops Swing Jazz/)).toBeNull()
 })
 
-it('keeps the requirements when the requested set has no named destination', async () => {
+it('pairs Bloodwing Nocturne with Monument of the Star', async () => {
   const { example } = await openReplacement(6)
   expect(
     example.getByRole('group', { name: 'Slot 6 · Empty slot' }).textContent
   ).toMatch(/Bloodwing Nocturne.*ATK%/)
   expect(example.getByText(/PEN ×/)).toBeTruthy()
-  expect(
-    example.getByText(/No verified farming location for Bloodwing Nocturne/)
-  ).toBeTruthy()
-  expect(example.queryByText(/Routine Cleanup/)).toBeNull()
+  expect(example.getByText(/Also drops Monument of the Star/)).toBeTruthy()
 })
 
-it('withdraws a stale stage as soon as the account reports another game version', async () => {
+it('withdraws a stale pairing as soon as the account reports another game version', async () => {
   const { db, example } = await openReplacement()
   const report = (gameVersion: string) =>
     act(() => {
       db.accountData.receive({ version: 1, gameVersion })
     })
   report('3.4')
-  expect(example.getByText(/Monster Duet/)).toBeTruthy()
+  expect(example.getByText(/Also drops Branch & Blade Song/)).toBeTruthy()
   report('3.5')
-  expect(example.queryByText(/Monster Duet/)).toBeNull()
+  expect(example.queryByText(/Also drops Branch & Blade Song/)).toBeNull()
   expect(
     example.getByText(/Astral Voice.*only verified for ZZZ 3\.4/)
   ).toBeTruthy()
@@ -105,20 +98,18 @@ it('withdraws a stale stage as soon as the account reports another game version'
 })
 
 // Synthetic drop tables exercise combinations absent from the bundled data.
-it('lists every distinct destination for the set and skips unrelated stages', async () => {
+it('lists every distinct pair for the set and skips unrelated sets', async () => {
   const { example } = await openReplacement(4, [
     { id: '12251001', sets: ['AstralVoice', 'SwingJazz'] },
-    { id: '12251002', sets: ['FangedMetal'] },
+    { id: '12251002', sets: ['FangedMetal', 'HormonePunk'] },
     { id: '12251008', sets: ['BranchBladeSong', 'AstralVoice'] },
   ])
-  expect(
-    example.getByText(/Monster and Weirdo can drop Astral Voice/)
-  ).toBeTruthy()
-  expect(example.getByText(/Monster Duet can drop Astral Voice/)).toBeTruthy()
-  expect(example.queryByText(/Fist and Gun/)).toBeNull()
+  expect(example.getByText(/Also drops Swing Jazz/)).toBeTruthy()
+  expect(example.getByText(/Also drops Branch & Blade Song/)).toBeTruthy()
+  expect(example.queryByText(/Also drops Fanged Metal/)).toBeNull()
 })
 
-it('flags conflicting drop tables and only lists undisputed destinations once', async () => {
+it('flags conflicting drop tables and only lists undisputed pairs once', async () => {
   const { example } = await openReplacement(4, [
     { id: '12251001', sets: ['AstralVoice', 'SwingJazz'] },
     { id: '12251001', sets: ['SwingJazz', 'ChaoticMetal'] },
@@ -128,27 +119,33 @@ it('flags conflicting drop tables and only lists undisputed destinations once', 
   expect(
     example.getByText(/conflicting drop data for Astral Voice/i)
   ).toBeTruthy()
-  expect(example.queryByText(/Monster and Weirdo/)).toBeNull()
-  expect(example.getByText(/Monster Duet can drop Astral Voice/)).toBeTruthy()
+  expect(example.queryByText(/Also drops Swing Jazz/)).toBeNull()
+  expect(example.getByText(/Also drops Branch & Blade Song/)).toBeTruthy()
   expect(
     example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
   ).toMatch(/Astral Voice.*ATK%/)
 })
 
-it('opens Farming for the Plan example without restricting drops to its set or slot', async () => {
+it('opens Farming with both sets and all slots for a Plan example', async () => {
   const { db, example } = await openReplacement()
   const preferences = db.discFarming.get()
   fireEvent.click(
-    example.getByRole('link', { name: 'Open Farming at Monster Duet for Anby' })
+    example.getByRole('link', {
+      name: 'Open Farming for Anby · Astral Voice + Branch & Blade Song',
+    })
   )
-  const stage = await screen.findByRole<HTMLSelectElement>('combobox', {
-    name: 'Stage',
+  const set = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Disc set',
   })
-  expect(stage.selectedOptions[0].textContent).toBe('Monster Duet')
+  expect(set.value).toBe('AstralVoice')
+  const paired = screen.getByRole<HTMLInputElement>('checkbox', {
+    name: 'Include paired set (Branch & Blade Song)',
+  })
+  expect(paired.checked).toBe(true)
   expect(document.activeElement).toBe(
     screen.getByText(/Anby’s Plan goal.*Astral Voice.*Slot 4.*ATK%/)
   )
-  for (const name of ['Disc set', 'Slot'])
+  for (const name of ['Agent', 'Slot'])
     expect(
       screen.getByRole<HTMLSelectElement>('combobox', { name }).value
     ).toBe('')
@@ -158,22 +155,23 @@ it('opens Farming for the Plan example without restricting drops to its set or s
   expect(db.discFarming.get()).toEqual(preferences)
 })
 
-it('keeps a locationless Plan profile readable and offers a way out after archiving', async () => {
-  const { db, example } = await openReplacement(6)
+it('keeps a Plan profile without a verified pair readable and offers a way out after archiving', async () => {
+  const { db, example } = await openReplacement(6, [])
+  expect(
+    example.getByText('No verified pair for Bloodwing Nocturne.')
+  ).toBeTruthy()
   fireEvent.click(example.getByRole('link', { name: 'Open Farming for Anby' }))
   const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
     name: 'Agent',
   })
   expect(agent.value).toBe('Anby')
   expect(
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Stage' }).value
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc set' }).value
   ).toBe('')
   expect(
     screen.getByText(/Anby’s Plan goal.*Bloodwing Nocturne.*Slot 6.*ATK%/)
   ).toBeTruthy()
-  expect(
-    screen.getByText(/No verified farming location for Bloodwing Nocturne/)
-  ).toBeTruthy()
+  expect(screen.queryByText(/No verified pair/)).toBeNull()
   act(() => {
     db.optimizationGoals.archive('Anby')
   })

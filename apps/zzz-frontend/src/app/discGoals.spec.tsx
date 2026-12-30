@@ -333,7 +333,7 @@ it('opens a localized hunt directly and checks a different set and slot against 
     'farming.example',
     'Plan example for {{name}} · {{set}}'
   )
-  // Monster Duet and its sets are verified in db-ui/src/discLocations.ts.
+  // Older Plan links used the quest ID from db-ui/src/discLocations.ts.
   const { router } = renderPage(db, {
     route:
       '/discs?view=farming&hunt=Anby&example=AstralVoice.4.atk_&stage=12251008&agent=Anby',
@@ -348,6 +348,15 @@ it('opens a localized hunt directly and checks a different set and slot against 
     name: 'Agent',
   })
   expect(filter.selectedOptions[0].textContent).toBe('Anby')
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc set' }).value
+  ).toBe('AstralVoice')
+  expect(
+    screen.getByRole('checkbox', {
+      name: 'Include paired set (Branch & Blade Song)',
+      checked: true,
+    })
+  ).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Show guide' }))
   expect(screen.getByText('Plan example for Anby · Astral Voice')).toBeTruthy()
   expect(screen.getByRole('region', { name: 'Anby' })).toBeTruthy()

@@ -28,7 +28,7 @@ function reviewed() {
   return text
 }
 
-it('shows custom alternatives in the stage guide and explains multiple matches without equipment', async () => {
+it('shows custom alternatives for the paired set and explains multiple matches without equipment', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({
     manual: ['Ellen'],
@@ -39,7 +39,7 @@ it('shows custom alternatives in the stage guide and explains multiple matches w
   // ZZZ 3.4 stage pairing from db-ui/src/discLocations.ts. Ellen’s game
   // recommendations are verified in discFarming.spec.tsx.
   renderPage(db, {
-    route: '/discs?view=farming&stage=12251001&slot=1',
+    route: '/discs?view=farming&set=ChaoticMetal&paired=SwingJazz&slot=1',
     element: <PageDiscs />,
     translations,
     width: 320,

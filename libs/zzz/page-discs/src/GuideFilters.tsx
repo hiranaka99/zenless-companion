@@ -1,5 +1,5 @@
 import { useMedia } from '@zenless-companion/common/react-util'
-import { objKeyMap } from '@zenless-companion/common/util'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
@@ -10,12 +10,7 @@ import {
   isDiscSetKey,
 } from '@zenless-companion/zzz/consts'
 import type { DiscRule, OptimizationGoal } from '@zenless-companion/zzz/db'
-import {
-  type DiscStage,
-  discLocationVersion,
-  useDiscLocations,
-} from '@zenless-companion/zzz/db-ui'
-import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { pairedDiscSet, useDiscLocations } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Sheet,
@@ -30,147 +25,97 @@ import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
 import type { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
-import page_plan from '../../localization/assets/locales/en/page_plan.json'
-
-registerEnglish({ page_plan })
 
 export type GuideProfile = {
   agent: CharacterKey
   sets: DiscSetKey[]
   planSets: DiscSetKey[]
   rules: DiscRule[]
-  issues: { key: DiscSetKey; message: string }[]
-  stageName?: string
 }
 
 export function useGuide(saved: DiscRule[]) {
   const { agents: watched, goals } = useDiscWatches()
-  const { t } = useTranslation(['disc', 'discNames_gen', 'page_plan'])
-  const [params] = useSearchParams()
+  const locations = useDiscLocations()
+  const [search] = useSearchParams()
+  const params = new URLSearchParams(search)
+  const exampleSet = params.get('example')?.split('.')[0]
+  // Bookmarks and older Plan links identified a pair by its quest ID.
+  if (params.has('stage') && !params.has('set')) {
+    const stage = allDiscSetKeys
+      .flatMap((key) => locations(key).locations)
+      .find(({ id }) => id === params.get('stage'))
+    if (stage) {
+      const set =
+        isDiscSetKey(exampleSet) && stage.sets.includes(exampleSet)
+          ? exampleSet
+          : stage.sets[0]
+      params.set('set', set)
+      params.set('paired', pairedDiscSet(stage, set))
+    }
+  }
+  params.delete('stage')
+  const set = params.get('set')
+  const partners = isDiscSetKey(set)
+    ? locations(set).locations.map((stage) => pairedDiscSet(stage, set))
+    : []
+  const included = partners.filter((key) =>
+    params.getAll('paired').includes(key)
+  )
+  const matchesSet = (key: DiscSetKey) =>
+    !isDiscSetKey(set) || set === key || included.includes(key)
   const agentParam = params.get('agent')
   const requested = isCharacterKey(agentParam) ? agentParam : undefined
   const preview =
     requested && !watched.includes(requested) ? requested : undefined
   const agents = preview ? [preview, ...watched] : watched
-  const destinations = objKeyMap(allDiscSetKeys, useDiscLocations())
-  const stagesById = new Map<string, DiscStage>()
-  let stale = false
-  for (const key of allDiscSetKeys) {
-    const { locations, issue } = destinations[key]
-    if (issue === 'stale') stale = true
-    for (const stage of locations) stagesById.set(stage.id, stage)
-  }
-  const stages = [...stagesById.values()].sort((a, b) =>
-    a.id.localeCompare(b.id)
-  )
-  const stage = stagesById.get(params.get('stage') ?? '')
-  const stageName = stage && t(`page_plan:discLocations.stages.${stage.id}`)
-  const set = params.get('set')
   const hunt = params.get('hunt')
-  const exampleSet = params.get('example')?.split('.')[0]
   const slot = allDiscSlotKeys.find((key) => key === params.get('slot'))
   const matches: GuideProfile[] = []
-  const unavailable: GuideProfile[] = []
   for (const agent of requested ? [requested] : agents) {
     const picks = getRecommendedDiscs(agent)
     const filters = goals.get(agent)?.filters
     const planned = new Set(
       filters && [...filters.setFilter4, ...filters.setFilter2]
     )
-    const planSets: DiscSetKey[] = []
-    const sets: DiscSetKey[] = []
-    const issues: GuideProfile['issues'] = []
-    for (const key of new Set([...picks.sets, ...planned])) {
-      if (isDiscSetKey(set) && set !== key) continue
-      const { locations, issue } = destinations[key]
-      if (issue) {
-        const name = t(`discNames_gen:${key}`)
-        issues.push({
-          key,
-          message:
-            issue === 'stale'
-              ? name
-              : t(`page_plan:discLocations.${issue}`, { set: name }),
-        })
-      }
-      if (locations.length && (!stage || stage.sets.includes(key))) {
-        if (planned.has(key)) planSets.push(key)
-        if (picks.sets.includes(key)) sets.push(key)
-      }
-    }
+    const planSets = [...planned].filter(matchesSet)
+    const sets = picks.sets.filter(matchesSet)
     const rules = saved.filter(
       (rule) =>
         rule.agent === agent &&
         agent !== preview &&
         (!slot || rule.slots.includes(slot)) &&
-        (rule.sets.length ? rule.sets : allDiscSetKeys).some(
-          (key) =>
-            (!isDiscSetKey(set) || set === key) &&
-            (!stage ||
-              destinations[key].locations.some(
-                (location) => location.id === stage.id
-              ))
-        )
+        (rule.sets.length ? rule.sets : allDiscSetKeys).some(matchesSet)
     )
-    const profile = { agent, sets, planSets, issues, rules }
-    // A replacement may use a set outside both the game's suggestions and
-    // the goal's named set bonuses. Keep its Agent in the stage guide.
+    // A replacement may fall outside the game's suggestions and the goal's set bonuses.
     const linked =
       filters &&
       agent === hunt &&
       isDiscSetKey(exampleSet) &&
-      (!set || set === exampleSet) &&
-      stage?.sets.includes(exampleSet)
+      matchesSet(exampleSet)
     if (
       sets.length ||
       planSets.length ||
       linked ||
-      rules.some((rule) => rule.enabled)
+      rules.some((rule) => rule.enabled) ||
+      (!isDiscSetKey(set) && !picks.sets.length)
     )
-      matches.push({ ...profile, stageName })
-    else if (issues.length || !picks.sets.length) unavailable.push(profile)
+      matches.push({ agent, sets, planSets, rules })
   }
-  const warning = stale
-    ? t('farming.stale', { version: discLocationVersion })
-    : params.has('stage') && !stage
-      ? t('farming.invalidStage')
-      : undefined
-  return {
-    agents,
-    hunt,
-    requested,
-    preview,
-    stages,
-    slot,
-    matches,
-    unavailable,
-    warning,
-  }
+  return { agents, hunt, requested, preview, slot, matches, params, partners }
 }
 
 export function GuideFilters({
   agents,
-  stages,
+  params,
+  partners,
 }: {
   agents: CharacterKey[]
-  stages: DiscStage[]
+  params: URLSearchParams
+  partners: DiscSetKey[]
 }) {
-  const { t } = useTranslation([
-    'disc',
-    'charNames_gen',
-    'discNames_gen',
-    'page_plan',
-  ])
-  const [params, setParams] = useSearchParams()
+  const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
+  const [, setParams] = useSearchParams()
   const filters = [
-    {
-      key: 'stage',
-      label: t('farming.stage'),
-      options: stages.map(({ id }) => [
-        id,
-        t(`page_plan:discLocations.stages.${id}`),
-      ]),
-    },
     {
       key: 'set',
       label: t('autocompleteLabels.set'),
@@ -192,9 +137,10 @@ export function GuideFilters({
   ]
   function update(key?: string, value?: string) {
     const next = new URLSearchParams(params)
+    if (!key || key === 'set') next.delete('paired')
     if (
       !key ||
-      key === 'stage' ||
+      key === 'set' ||
       (key === 'agent' && value !== params.get('hunt'))
     ) {
       next.delete('hunt')
@@ -202,37 +148,57 @@ export function GuideFilters({
     }
     if (!key) {
       for (const filter of filters) next.delete(filter.key)
+    } else if (key === 'paired' && value) {
+      if (next.getAll(key).includes(value)) next.delete(key, value)
+      else next.append(key, value)
     } else if (value) next.set(key, value)
     else next.delete(key)
     setParams(next, { preventScrollReset: true })
   }
   const phone = useMedia('(max-width: 639.95px)')
   const controls = (
-    <div className="grid items-end gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto_auto]">
+    <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]">
       {filters.map(({ key, label, options }) => (
-        <label
-          key={key}
-          className="grid min-w-0 gap-1 text-sm text-muted-foreground"
-        >
-          {label}
-          <select
-            className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9 pointer-coarse:h-11"
-            disabled={!options.length}
-            value={params.get(key) ?? ''}
-            onChange={(event) => update(key, event.target.value)}
-          >
-            <option value="">{t('farming.all')}</option>
-            {options.map(([value, name]) => (
-              <option key={value} value={value}>
-                {name}
-              </option>
+        <div key={key} className="min-w-0">
+          <label className="grid min-w-0 gap-1 text-sm text-muted-foreground">
+            {label}
+            <select
+              className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9 pointer-coarse:h-11"
+              disabled={!options.length}
+              value={params.get(key) ?? ''}
+              onChange={(event) => update(key, event.target.value)}
+            >
+              <option value="">{t('farming.all')}</option>
+              {options.map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {key === 'set' &&
+            partners.map((partner) => (
+              <label
+                key={partner}
+                className="flex min-h-11 items-center gap-2 text-sm md:min-h-9 pointer-coarse:min-h-11"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-primary"
+                  checked={params.getAll('paired').includes(partner)}
+                  onChange={() => update('paired', partner)}
+                />
+                <img src={discDefIcon(partner)} alt="" className="size-5" />
+                {t('farming.includePaired', {
+                  set: t(`discNames_gen:${partner}`),
+                })}
+              </label>
             ))}
-          </select>
-        </label>
+        </div>
       ))}
       <Button
         variant="ghost"
-        className="h-11 md:h-9 pointer-coarse:h-11"
+        className="h-11 sm:mt-6 md:h-9 pointer-coarse:h-11"
         onClick={() => update()}
       >
         {t('resetFilters')}

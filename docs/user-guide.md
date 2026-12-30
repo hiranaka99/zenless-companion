@@ -41,7 +41,7 @@ For discs with all substats known, the average and chance to improve include eve
 
 In **Gear → Discs → Farming**, choose **Watch an Agent** or select an active **Plan goal**. You can watch Agents you don’t own. Manual watches come first, followed by goals in Plan order. If both include the same Agent, the goal supplies the Target and Search filters.
 
-- **Guide filters** narrow the sets, slots and main stats you see. An example from Plan is one possible drop. Review still checks other drops against all watched Agents.
+- **Guide filters** narrow the sets, slots and main stats you see. Choose a **Disc set** and check **Include paired set** to see both sets that drop together in Routine Cleanup. Changing the set clears the checkbox. Farming links from Home and Plan include both sets when the pair is verified for your game version. The example is one possible drop. Review still checks all drops against all watched Agents.
 - **Useful substats** compares one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
 
 ### Review drops and upgrades
@@ -117,7 +117,7 @@ Set the desired levels and skills. Plans consume shared items from top to bottom
 
 Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Home and Plan share the choice for the current session. Changing it leaves your inventory untouched.
 
-The [farming calculator](../libs/zzz/page-plan/src/farming.ts) uses the highest difficulty and natural daily Battery recovery. It includes rank conversions for chips, seals and components and excludes incidental Dennies from other stages. Weekly hunts are tracked separately. Disc hunting reserves no Battery Charge. Routine Cleanup prioritizes the highest unmet goal and breaks ties by the number of goals a stage helps.
+The [farming calculator](../libs/zzz/page-plan/src/farming.ts) uses the highest difficulty and natural daily Battery recovery. It includes rank conversions for chips, seals and components and excludes incidental Dennies from other stages. Weekly hunts are tracked separately. Disc hunting reserves no Battery Charge. Routine Cleanup prioritizes the highest unmet goal and breaks ties by the number of goals a disc set pair helps.
 
 ## Pulls
 

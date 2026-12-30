@@ -1,5 +1,10 @@
-import { type DiscStage, useDiscLocations } from '@zenless-companion/zzz/db-ui'
-import { useContext } from 'react'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import {
+  type DiscStage,
+  pairedDiscSet,
+  useDiscLocations,
+} from '@zenless-companion/zzz/db-ui'
+import { Fragment, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActionContext } from './AccountActions'
 import { FarmingLink } from './FarmingLink'
@@ -31,21 +36,24 @@ export function DiscHunts() {
     ]
   })
   if (!needs.length) return null
-  const stages = new Map<DiscStage['id'], typeof needs>()
+  const stages = new Map<string, { stage: DiscStage; group: typeof needs }>()
   for (const need of needs)
-    for (const { id } of need.locations) {
-      const group = stages.get(id) ?? []
-      group.push(need)
-      stages.set(id, group)
+    for (const stage of need.locations) {
+      const entry = stages.get(stage.id)
+      if (entry) entry.group.push(need)
+      else stages.set(stage.id, { stage, group: [need] })
     }
-  const ranked = [...stages].sort(
-    ([, a], [, b]) => a[0].priority - b[0].priority || b.length - a.length
+  const ranked = [...stages.values()].sort(
+    ({ group: a }, { group: b }) =>
+      a[0].priority - b[0].priority || b.length - a.length
   )
-  const farm = (
-    { agent, disc }: (typeof needs)[number],
-    stage?: DiscStage['id']
-  ) => (
-    <FarmingLink key={agent} agent={agent} disc={disc} stage={stage}>
+  const farm = ({ agent, disc }: (typeof needs)[number], stage?: DiscStage) => (
+    <FarmingLink
+      key={agent}
+      agent={agent}
+      disc={disc}
+      paired={stage && pairedDiscSet(stage, disc.setKey)}
+    >
       {t(`charNames_gen:${agent}`)}
     </FarmingLink>
   )
@@ -60,12 +68,20 @@ export function DiscHunts() {
           {t('discHunts.order', { version: needs[0].version })}
         </span>
       )}
-      {ranked.map(([id, group]) => (
-        <div key={id} className="flex flex-wrap items-baseline gap-x-2">
+      {ranked.map(({ stage, group }) => (
+        <div key={stage.id} className="flex flex-wrap items-center gap-x-2">
           <h4 className="font-semibold text-heading">
-            {t(`discLocations.stages.${id}`)}
+            {stage.sets.map((key, index) => (
+              <Fragment key={key}>
+                {index > 0 && ' + '}
+                <span className="inline-flex items-center gap-1 align-middle">
+                  <img src={discDefIcon(key)} alt="" className="size-5" />
+                  {t(`discNames_gen:${key}`)}
+                </span>
+              </Fragment>
+            ))}
           </h4>
-          {group.map((need) => farm(need, id))}
+          {group.map((need) => farm(need, stage))}
         </div>
       ))}
       {needs.map(

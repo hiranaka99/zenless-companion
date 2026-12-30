@@ -1,6 +1,6 @@
 # Private Windows Game sync pilot
 
-[#134](https://github.com/hiranaka99/zenless-companion/issues/134) supplies native Run controls. [#135](https://github.com/hiranaka99/zenless-companion/issues/135) connects the synthetic Run to Settings. Keep both unsigned executables and the source kit private. Use disposable profiles. Never run Companion elevated. Use the installed variant only in an isolated disposable guest.
+[#134](https://github.com/hiranaka99/zenless-companion/issues/134) supplies native Run controls. [#135](https://github.com/hiranaka99/zenless-companion/issues/135) connects the synthetic Run to Settings. [#137](export.md) adds optional exports on Stop or close. Keep both unsigned executables and the source kit private. Use disposable profiles. Never run Companion elevated. Use the installed variant only in an isolated disposable guest.
 
 The [ordinary build](README.md) needs no Fetcher checkout. It and the website keep standalone Live Import and file imports. The private pilot uses only managed inventory. Only its local main window can subscribe, read the next v1 frame and unsubscribe. The pilot removes the loopback socket from the connection policy. Neither the website nor the Live Import switch can start or stop a Run.
 
@@ -19,7 +19,7 @@ $env:ZZZ_SYNTHETIC_FAKE = '1'
 yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts synthetic.windows.mts
 ```
 
-The packaged test copies only `companion-fake.exe` into a temporary directory and redirects WebView2 storage there. Close other Companion instances in the session first. The in-memory `Client::fake()` bypasses SCM, pipe authentication and installed timeouts.
+The packaged test copies only `companion-fake.exe` into a temporary directory and redirects WebView2 storage and native preferences there. Close other Companion instances in the session first. The in-memory `Client::fake()` bypasses SCM, pipe authentication and installed timeouts.
 
 ## Review a synthetic inventory
 
@@ -29,7 +29,7 @@ The packaged test copies only `companion-fake.exe` into a temporary directory an
 
 The [private control contract](https://github.com/hiranaka99/ZZZ-Fetcher/blob/17e15376e8c6482ee245fa58b0535d7044c1f7e2/contracts/control/v1/README.md) defines these steps and the exact lease label `https://synthetic.invalid`. The app never navigates there. Each read receives one Rust-validated v1 message. The [Live Import client](../../libs/zzz/db-ui/src/liveImport/client.ts) revalidates the frames, lease, login and sequence. A gap in delivery replaces the subscription and retains the minimum sequence. A capture gap needs a new login.
 
-The [pinned client](https://github.com/hiranaka99/ZZZ-Fetcher/blob/17e15376e8c6482ee245fa58b0535d7044c1f7e2/crates/fetcher-service/README.md) checks the Account data capability and verified snapshot before sending a request. The worker refreshes Account data after inventory changes with history disabled. Missing sections remain unknown. No game traffic, Pull history request or end-of-Run export is involved. Standalone v1 keeps the existing exact browser origin check and only requests Account data when advertised.
+The [pinned client](https://github.com/hiranaka99/ZZZ-Fetcher/blob/17e15376e8c6482ee245fa58b0535d7044c1f7e2/crates/fetcher-service/README.md) checks the Account data capability and verified snapshot before sending a request. The worker refreshes Account data after inventory changes with history disabled. Missing sections remain unknown. Only the optional export can request synthetic Pull history, with separate consent. The pilot captures no game traffic. Standalone v1 keeps the existing exact browser origin check and only requests Account data when advertised.
 
 ## Build for an installed test service
 

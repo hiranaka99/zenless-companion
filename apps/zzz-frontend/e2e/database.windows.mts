@@ -1,32 +1,20 @@
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { test } from './desktop.mjs'
 import {
   browserDownload,
   button,
+  confirm,
   desktopDownloads,
   example,
+  fetcher,
   normalized,
+  paste,
+  settings,
   slot,
-} from './inventoryDownloads.mjs'
+  upload,
+} from './desktop-database.mjs'
 import { discs, seed } from './seed.mjs'
 import { serveBuild } from './server.mjs'
-
-async function upload(page: Page, number: number) {
-  await button(slot(page, number), 'Upload').click()
-  const dialog = page.getByRole('dialog', { name: 'Upload a file' })
-  await expect(dialog.getByText(`in slot ${number}.`)).toBeVisible()
-  return dialog
-}
-
-async function confirm(dialog: Locator) {
-  await button(dialog, 'Update database').click()
-  await expect(dialog).toBeHidden()
-}
-
-async function settings(page: Page) {
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
-  await expect(slot(page, 1)).toBeVisible()
-}
 
 const link = 'Europe:90000001'
 const secret = 'ab'.repeat(32)
@@ -169,24 +157,6 @@ test('a reviewed browser download survives a desktop edit and restart in slot 2'
     await server.close()
   }
 })
-
-const fetcher = {
-  source: 'ZZZ-Fetcher',
-  format: 'ZOD',
-  version: 1,
-  characters: [],
-  wengines: [],
-  discs: [discs[0]],
-}
-
-async function paste(page: Page, number: number, data: object) {
-  const dialog = await upload(page, number)
-  // Exercise the paste field without touching the player's system clipboard.
-  await dialog.getByRole('textbox').focus()
-  await page.keyboard.insertText(JSON.stringify(data))
-  await expect(dialog.getByText(fetcher.source, { exact: true })).toBeVisible()
-  return dialog
-}
 
 async function restore(page: Page, number: number) {
   const row = slot(page, number)

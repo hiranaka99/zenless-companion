@@ -210,10 +210,10 @@ executables. Companion's installer runs it elevated:
 | --- | --- |
 | `player` | Prints the SID and name of the account signed in to this desktop, separated by a tab. Show the name to the player. |
 | `check-package` | Checks Windows trust and the pinned setup signer without installing anything |
-| `install <SID>` | Installs or updates the services for that account and starts each once. If anything fails, the previous version is back, or nothing is left. |
+| `install <SID>` | Installs or updates the idle service pair for that account. Starts each once to check health. An update refuses another player's enrollment. |
 | `verify` | Checks registration, enrollment, firewall rules and installed files against the packaged services |
 | `revoke` | Stops and disables the services and forgets the account |
-| `remove` | Removes services, firewall rules and folder |
+| `remove` | Removes the idle services, firewall rules and service files for the whole machine |
 
 Exit code 0 means success. Otherwise the last line says why, in words a
 player can read. The services are `ZenlessCompanionSync` and
@@ -221,6 +221,17 @@ player can read. The services are `ZenlessCompanionSync` and
 
 An unsigned `yarn game-sync:build` can inspect the machine. Only signed setup
 can install, update, revoke or remove. Use the same commit as the client.
+
+Close Companion and wait for both services to stop before updating or
+removing them. The control service can take a minute to exit after Stop.
+An active Run blocks both operations. Revocation still ends a Run immediately.
+Only one player can be enrolled at a time. Changing players requires a separate
+administrator decision to revoke the existing enrollment.
+
+If the new services fail to start, setup tries to restore the previous signed
+files and enrollment. If interrupted or unable to restore them, rerun the
+verified installer with Game sync, then run `verify`. See [desktop recovery
+and removal](../zzz-desktop/installer.md#update-repair-and-removal).
 
 ### Private signing
 
@@ -384,8 +395,10 @@ needs no Rust toolchain. Do not run setup from a player-writable location.
    Release the lock. The old setup must still verify if the update failed.
    Run `.\probe.exe update` as Player and install the new package for the
    same SID as administrator while the synthetic Run is active. Require
-   disconnection, successful verification with the new setup, and initial
-   Idle on `.\probe.exe exercise`.
+   setup to refuse. Press Enter in the probe. It checks that the original
+   Run is still Running and stops it. Wait for the service to exit, retry
+   the update, then require successful verification with the new setup
+   and initial Idle on `.\probe.exe exercise`.
 
 5. **Player, ordinary window.** Run `.\probe.exe revoke`. While it reports
    Running, issue `.\fetcher-service-setup.exe revoke` in the elevated window within

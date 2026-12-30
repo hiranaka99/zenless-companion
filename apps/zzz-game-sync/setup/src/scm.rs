@@ -158,6 +158,29 @@ impl Manager {
 pub struct Service(Handle);
 
 impl Service {
+    pub fn require_stopped(&self) -> io::Result<()> {
+        if self.state()? != SERVICE_STOPPED {
+            return Err(io::Error::other(
+                "Game sync is in use. Finish the Run, close Companion, wait a minute and try again.",
+            ));
+        }
+        Ok(())
+    }
+
+    /// Close the gap between observing an idle service and disabling starts.
+    /// A client that raced us keeps its Run and the original start mode.
+    pub fn disable_if_idle(&self) -> io::Result<()> {
+        if self.config()?.start == SERVICE_DISABLED {
+            return self.require_stopped();
+        }
+        self.set_start(Start::Disabled)?;
+        if let Err(error) = self.require_stopped() {
+            self.set_start(Start::OnDemand)?;
+            return Err(error);
+        }
+        Ok(())
+    }
+
     pub fn config(&self) -> io::Result<Config> {
         let mut buffer = [0_u64; 1024]; // aligned, and the 8 KiB maximum
         let mut needed = 0;

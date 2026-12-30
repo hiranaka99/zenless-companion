@@ -102,7 +102,7 @@ pub fn dispatch() -> windows_service::Result<()> {
 
 define_windows_service!(service_main, run);
 
-fn run(_: Vec<OsString>) {
+fn run(arguments: Vec<OsString>) {
     let (shutdown, stop) = mpsc::sync_channel(1);
     let handler = move |control| match control {
         ServiceControl::Stop
@@ -136,6 +136,14 @@ fn run(_: Vec<OsString>) {
         process_id: None,
     };
     let result = (|| {
+        // SCM ignores the dispatch table name for an own-process service, but
+        // supplies the actual registered name as the first ServiceMain argument.
+        // Refuse a swapped executable before reporting Running to setup.
+        if !arguments.first().is_some_and(|name| {
+            name.eq_ignore_ascii_case(std::ffi::OsStr::new(names::CAPTURE_SERVICE))
+        }) {
+            return Err(io::Error::other("Unexpected Game sync service name"));
+        }
         let server = Server::bind(names::CAPTURE_PIPE, names::CONTROL_SERVICE_SID)?;
         handle
             .set_service_status(status.clone())

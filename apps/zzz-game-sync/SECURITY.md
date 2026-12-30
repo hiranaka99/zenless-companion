@@ -188,7 +188,11 @@ passed. Service registrations, processes, firewall rules and installation
 folder were gone. Inventory and standalone Fetcher sentinel files survived.
 The keys and VM were removed.
 
-This trial used separate administrator credentials through PowerShell Direct.
+The [#139 recovery checks](../zzz-desktop/installer.md#december-2026-recovery-verification)
+supersede the active Run behavior above. Updates and removal now refuse while
+either service is running. Administrative revocation can still end a Run.
+
+The #152 trial used separate administrator credentials through PowerShell Direct.
 It did not test the Companion UAC flow, a real game login, public trust or
 a Windows 10 installation. The Windows 10 boundary has a version unit test.
 

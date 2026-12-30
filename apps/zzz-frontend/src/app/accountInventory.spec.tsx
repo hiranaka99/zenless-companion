@@ -76,7 +76,7 @@ it('distinguishes missing from empty stock, updates counts and finds every kind 
   expect(screen.getAllByRole('listitem')).toHaveLength(2)
 })
 
-it('shows reported Bangboo details and keeps unfamiliar IDs searchable', () => {
+it('excludes Eous from the inventory and keeps unfamiliar Bangboo searchable', () => {
   const receive = inventory('/bangboo')
   receive({ items: [] })
   screen.getByText('Bangboo haven’t been imported')
@@ -88,22 +88,30 @@ it('shows reported Bangboo details and keeps unfamiliar IDs searchable', () => {
     skills: [{ type: 2, level: 5 }],
     obtainedAt: 1730000000,
   }
+  const eous = { id: 50001, level: 1, promotion: 0, rank: 1, skills: [] }
   receive({
     bangboo: [
+      eous,
       shark,
       { ...shark, id: 99999999, skills: [], obtainedAt: undefined },
     ],
   })
+  expect(screen.queryByText('Eous')).toBeNull()
   screen.getByRole('link', { current: 'page', name: 'Bangboo 2' })
   screen.getByText('Sharkboo')
   screen.getByText('Skill 2 · Level 5')
   screen.getByText(/Obtained/)
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '50001' } })
+  screen.getByText('No matches')
   fireEvent.change(screen.getByRole('textbox'), {
     target: { value: '99999999' },
   })
   expect(screen.getByRole('listitem').textContent).toMatch(
     /Bangboo #99999999.*Level 60 · Rank 2 · Promotion 5/
   )
+  receive({ bangboo: [eous] })
+  screen.getByRole('link', { current: 'page', name: 'Bangboo 0' })
+  screen.getByText('No Bangboo in this inventory.')
   receive({ bangboo: [] })
   screen.getByText('No Bangboo in this inventory.')
 })

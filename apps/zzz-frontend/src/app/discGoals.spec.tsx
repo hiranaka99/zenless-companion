@@ -177,8 +177,10 @@ it('separates a reached minimum from improvement and drops a late result when th
   expect(within(row).queryByText(/chance to beat equipped gear/)).toBeNull()
   expect(row.textContent).toContain('Goal odds 0%')
   expect(row.textContent).not.toContain('current level falls outside')
+  // A finished miss is in a separate group from the initial pending check.
+  expandUnmatchedDiscs()
   const details = within(row).getByRole('button', {
-    name: 'Details & Optimize',
+    name: /^Details & Optimize · /,
   })
   act(() => details.focus())
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -349,7 +351,7 @@ it('opens a localized hunt directly and checks a different set and slot against 
     width: 320,
   })
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Filter the guide' })
+    await screen.findByRole('button', { name: /^Filter the guide · / })
   )
   const filter = await screen.findByRole('combobox', {
     name: 'Agent',
@@ -373,7 +375,7 @@ it('opens a localized hunt directly and checks a different set and slot against 
   fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   fireEvent.click(
     await screen.findByRole('button', {
-      name: /No current farming match/,
+      name: /Incomplete checks|No current farming match/,
       expanded: false,
     })
   )

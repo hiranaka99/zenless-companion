@@ -53,6 +53,13 @@ const Checks = createContext<{
   request: (key: string) => void
 } | null>(null)
 
+/** A collapsed review row still needs to flag failures in its hidden comparisons. */
+export function useCombinationFailed(disc: ICachedDisc) {
+  const { results } = useContext(Checks)!
+  return (agent: CharacterKey) =>
+    results.get(keyOf(disc, agent))?.result.status === 'failed'
+}
+
 export function useCombination(
   row: DiscReview,
   disc: ICachedDisc,

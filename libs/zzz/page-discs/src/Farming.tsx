@@ -1,4 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { useMedia } from '@zenless-companion/common/react-util'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
   allCharacterKeys,
@@ -6,18 +7,32 @@ import {
   type CharacterKey,
   type DiscSlotKey,
 } from '@zenless-companion/zzz/consts'
+import { type DiscRule, sameRule } from '@zenless-companion/zzz/db'
 import {
   discLocationVersion,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@zenless-companion/zzz/kit/dropdown-menu'
 import { recommendedMainStats } from '@zenless-companion/zzz/stats/recommended-discs'
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 import { DiscStatList } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react'
+import { inventoryState } from '@zenless-companion/zzz/ui/inventory-grid'
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  EllipsisIcon,
+  PlusIcon,
+} from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { FarmingSets } from './FarmingSets'
 import { GoalWatch } from './GoalWatch'
 import { GuideEditor } from './GuideEditor'
@@ -27,8 +42,12 @@ import {
   HuntExample,
   useGuide,
 } from './GuideFilters'
-import { KeepRules } from './KeepRules'
+import { KeepRules, useRuleDrafts } from './KeepRules'
 import { TrialSubstats } from './TrialSubstats'
+
+const useRemovedRule = inventoryState<
+  { rule: DiscRule; index: number } | undefined
+>(undefined)
 
 export function Farming() {
   const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
@@ -40,6 +59,30 @@ export function Farming() {
   const { agents: watched, goals: active } = useDiscWatches()
   const { agents, hunt, requested, preview, params, partners, slot, matches } =
     useGuide(rules)
+  const phone = useMedia('(max-width: 639.95px)')
+  const [, setParams] = useSearchParams()
+  const [drafts, setDrafts] = useRuleDrafts()
+  const { key: locationKey } = useLocation()
+  const [saved, setSaved] = useState<{
+    locationKey: string
+    agent: CharacterKey
+    rule?: DiscRule
+  }>()
+  const [removed, setRemoved] = useRemovedRule()
+  const savedProfile = matches.find(({ agent }) => agent === saved?.agent)
+  const savedRule = saved?.rule
+  const hidden =
+    saved?.locationKey === locationKey &&
+    (!savedProfile ||
+      (savedRule &&
+        !savedProfile.rules.some((rule) => sameRule(rule, savedRule))))
+  const feedback = useRef<HTMLParagraphElement>(null)
+  const added = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    if (hidden) feedback.current?.focus()
+    else if (saved?.locationKey === locationKey && !saved.rule)
+      added.current?.focus()
+  }, [hidden, saved, locationKey])
   const selected = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
     if (
@@ -51,6 +94,7 @@ export function Farming() {
       selected.current?.focus()
   }, [hunt, requested, preview])
   function watch(agent: CharacterKey) {
+    setSaved({ locationKey, agent })
     database.discFarming.set({ manual: [...manual, agent] })
   }
   const [adding, setAdding] = useState(false)
@@ -61,11 +105,11 @@ export function Farming() {
     focusAfterEdit.current = null
   }, [manual])
 
-  function move(index: number, to: number, button: HTMLButtonElement) {
+  function move(index: number, to: number, button?: HTMLButtonElement) {
     if (to < 0 || to >= manual.length) return
     const next = [...manual]
     next.splice(to, 0, ...next.splice(index, 1))
-    focusAfterEdit.current = button
+    focusAfterEdit.current = button ?? null
     database.discFarming.set({ manual: next })
   }
 
@@ -76,11 +120,29 @@ export function Farming() {
     const name = t(`charNames_gen:${agent}`)
     const add = t(agent === preview ? 'farming.watch' : 'goalWatch.manual')
     const remove = t(goal ? 'goalWatch.removeManual' : 'farming.remove')
+    function stopWatching() {
+      focusAfterEdit.current = addButton.current
+      setSaved(undefined)
+      if (agent === requested && !goal && !hunt) {
+        const next = new URLSearchParams(params)
+        next.delete('agent')
+        setParams(next, { replace: true })
+      }
+      database.discFarming.set({
+        manual: manual.filter((key) => key !== agent),
+      })
+    }
     return (
       <section
         key={agent}
         aria-label={name}
-        ref={!hunt && agent === requested ? selected : undefined}
+        ref={
+          !hunt && agent === requested
+            ? selected
+            : agent === saved?.agent
+              ? added
+              : undefined
+        }
         tabIndex={-1}
         className="scroll-mt-24 rounded-lg border p-4 focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -108,6 +170,46 @@ export function Farming() {
               >
                 {add}
               </Button>
+            ) : phone ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    aria-label={t('farming.manage', { name })}
+                    className="size-11"
+                  >
+                    <EllipsisIcon />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {manual.length > 1 && (
+                    <>
+                      <DropdownMenuItem
+                        className="min-h-11"
+                        disabled={index === 0}
+                        onSelect={() => move(index, index - 1)}
+                      >
+                        <ArrowUpIcon />
+                        {t('farming.moveUp', { name })}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="min-h-11"
+                        disabled={index === manual.length - 1}
+                        onSelect={() => move(index, index + 1)}
+                      >
+                        <ArrowDownIcon />
+                        {t('farming.moveDown', { name })}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                  <DropdownMenuItem
+                    className="min-h-11"
+                    onSelect={stopWatching}
+                  >
+                    {remove}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : (
               <>
                 {manual.length > 1 && (
@@ -138,13 +240,7 @@ export function Farming() {
                   variant="ghost"
                   aria-label={`${remove} · ${name}`}
                   className="max-md:h-11 pointer-coarse:h-11"
-                  onClick={() => {
-                    focusAfterEdit.current =
-                      agent === requested ? null : addButton.current
-                    database.discFarming.set({
-                      manual: manual.filter((key) => key !== agent),
-                    })
-                  }}
+                  onClick={stopWatching}
                 >
                   {remove}
                 </Button>
@@ -156,12 +252,55 @@ export function Farming() {
         {(profile.sets.length > 0 ||
           profile.planSets.length > 0 ||
           !profile.rules.length) && (
-          <Recommendations {...profile} slot={slot} />
+          <Recommendations
+            {...profile}
+            slot={slot}
+            editable={agent !== preview}
+          />
         )}
-        {agent !== preview && <KeepRules agent={agent} rules={profile.rules} />}
+        {agent !== preview && (
+          <KeepRules
+            agent={agent}
+            rules={profile.rules}
+            editing={drafts[agent]}
+            edit={(value) => setDrafts((old) => ({ ...old, [agent]: value }))}
+            onSaved={(rule) => setSaved({ locationKey, agent, rule })}
+            onRemoved={(rule, index) => {
+              setSaved(undefined)
+              setRemoved({ rule, index })
+            }}
+          />
+        )}
+        {removed?.rule.agent === agent && undo}
       </section>
     )
   }
+  const undo = removed &&
+    !rules.some((rule) => sameRule(rule, removed.rule)) && (
+      <p
+        role="status"
+        className="flex flex-wrap items-center gap-x-3 text-sm wrap-anywhere"
+      >
+        {t('rules.removed', { name: removed.rule.name })}
+        <Button
+          variant="ghost"
+          className="text-primary underline max-md:h-11 pointer-coarse:h-11"
+          onClick={() => {
+            const next = [...rules]
+            next.splice(removed.index, 0, removed.rule)
+            database.discFarming.set({ rules: next })
+            setRemoved(undefined)
+            setSaved({
+              locationKey,
+              agent: removed.rule.agent,
+              rule: removed.rule,
+            })
+          }}
+        >
+          {t('rules.undo')}
+        </Button>
+      </p>
+    )
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -178,7 +317,7 @@ export function Farming() {
         </Button>
       </div>
       {agents.length > 0 && (
-        <p className="text-muted-foreground text-sm">
+        <p className="text-balance text-muted-foreground text-sm">
           {t('farming.source', { version: discLocationVersion })}
         </p>
       )}
@@ -223,6 +362,30 @@ export function Farming() {
       {agents.length > 0 && (
         <GuideFilters agents={agents} params={params} partners={partners} />
       )}
+      {saved && hidden && (
+        <p
+          ref={feedback}
+          role="status"
+          tabIndex={-1}
+          className="scroll-mt-24 text-sm wrap-anywhere"
+        >
+          {saved.rule
+            ? t('rules.savedHidden', { name: saved.rule.name })
+            : t('farming.savedHidden', {
+                name: t(`charNames_gen:${saved.agent}`),
+              })}{' '}
+          <Link
+            className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
+            to={`/discs?view=farming&agent=${saved.agent}`}
+            onClick={() => setSaved(undefined)}
+          >
+            {t(saved.rule ? 'rules.show' : 'farming.show')}
+          </Link>
+        </p>
+      )}
+      {removed &&
+        !matches.some(({ agent }) => agent === removed.rule.agent) &&
+        undo}
       {agents.length > 0 && !matches.length && (
         <p role="status">{t('farming.noMatches')}</p>
       )}
@@ -237,7 +400,8 @@ function Recommendations({
   planSets,
   picks,
   slot,
-}: GuideProfile & { slot?: DiscSlotKey }) {
+  editable,
+}: GuideProfile & { slot?: DiscSlotKey; editable: boolean }) {
   const { t } = useTranslation('disc')
   const mains = slot && recommendedMainStats(picks, slot).stats
   const missing = t('farming.missing')
@@ -280,6 +444,7 @@ function Recommendations({
         <dd>
           <TrialSubstats
             agent={agent}
+            picks={editable ? picks : undefined}
             selected={picks.useful}
             main={mains?.length === 1 ? mains[0] : undefined}
           />

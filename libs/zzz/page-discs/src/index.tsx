@@ -206,6 +206,7 @@ function DiscViews() {
           </InventoryHeading>
         ) : (
           <PageNavigation
+            stackOnPhone
             title={t('header:tabs.liveFarming')}
             links={[
               {

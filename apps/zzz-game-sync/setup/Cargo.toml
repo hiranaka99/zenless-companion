@@ -1,0 +1,31 @@
+[package]
+name = "fetcher-setup"
+version = "0.5.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Installs, updates and removes Zenless Companion's Game sync service"
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.dependencies]
+fetcher-capture = { path = "../capture" }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Services",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "fetcher-service-setup"
+path = "src/main.rs"

@@ -1,0 +1,152 @@
+//! Windows Sandbox only. Plays a made-up login over the real network adapter
+//! and follows it through the installed services, as the enrolled player.
+//! Usage: replay.exe <address of another machine, such as the gateway>
+use fetcher_core::frame::GAME_PORT;
+use fetcher_core::kcp::ConnectionId;
+use fetcher_core::testutil::LiveSessionBuilder;
+use fetcher_service::{
+    Client, Finish, History, RunStatus,
+    inventory::{ServerMessage, SessionState, SnapshotMessage},
+};
+use std::io::{Error, Result};
+use std::net::UdpSocket;
+use std::thread::sleep;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const WAIT: Duration = Duration::from_secs(15);
+
+struct Game {
+    // What this socket sends leaves port 20501, so it reads as a reply from
+    // the game server to `player`, which only holds the client's port.
+    server: UdpSocket,
+    player: UdpSocket,
+    peer: String,
+}
+
+impl Game {
+    fn send(&self, packets: impl IntoIterator<Item = Vec<u8>>) -> Result<()> {
+        let to = (self.peer.as_str(), self.player.local_addr()?.port());
+        for packet in packets {
+            self.server.send_to(&packet, to)?;
+            sleep(Duration::from_millis(20));
+        }
+        Ok(())
+    }
+}
+
+fn login(conversation: u32) -> LiveSessionBuilder {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    LiveSessionBuilder::new(
+        ConnectionId {
+            conversation,
+            token: 1,
+        },
+        "Europe",
+        conversation.into(),
+        now.as_secs().try_into().unwrap(),
+    )
+}
+
+fn until<T>(what: &str, mut check: impl FnMut() -> Result<Option<T>>) -> Result<T> {
+    let started = Instant::now();
+    loop {
+        if let Some(found) = check()? {
+            println!("  {what} after {} ms", started.elapsed().as_millis());
+            return Ok(found);
+        }
+        if started.elapsed() > WAIT {
+            return Err(Error::other(format!("no {what}")));
+        }
+        sleep(Duration::from_millis(5));
+    }
+}
+
+fn start(client: &mut Client) -> Result<()> {
+    until("start", || match client.start_real() {
+        Err(e) if e.kind() == std::io::ErrorKind::ResourceBusy => Ok(None),
+        other => other.map(Some),
+    })?;
+    until("Running", || {
+        let status = client.status()?;
+        if status == RunStatus::Unavailable {
+            return Err(Error::other("capture unavailable"));
+        }
+        Ok((status == RunStatus::Running).then_some(()))
+    })?;
+    client.subscribe()
+}
+
+fn snapshot(client: &mut Client) -> Result<SnapshotMessage> {
+    until("snapshot", || {
+        Ok(match client.poll_inventory()? {
+            Some(ServerMessage::Snapshot(snapshot)) => Some(snapshot),
+            _ => None,
+        })
+    })
+}
+
+fn main() -> Result<()> {
+    let peer = std::env::args().nth(1).expect("peer address");
+    let game = Game {
+        server: UdpSocket::bind(("0.0.0.0", GAME_PORT))?,
+        player: UdpSocket::bind("0.0.0.0:0")?,
+        peer,
+    };
+    let mut client = Client::connect()?;
+    assert!(client.offers_real_runs());
+    assert_eq!(client.status()?, RunStatus::Idle);
+
+    start(&mut client)?;
+    let mut session = login(101);
+    game.send(session.complete_packets(Some(42), 100, 200))?;
+    let first = snapshot(&mut client)?;
+    assert_eq!((first.discs.len(), first.wengines.len()), (1, 1));
+    println!("PASS: verified snapshot through the capture helper");
+
+    game.send([session.player_sync(&[(100, 31041, 3)], &[], &[])])?;
+    let delta = until("update", || {
+        Ok(match client.poll_inventory()? {
+            Some(ServerMessage::Delta(delta)) => Some(delta),
+            _ => None,
+        })
+    })?;
+    assert_eq!(delta.base_seq, first.seq);
+    client.request_account_data(History::Disabled)?;
+    println!("PASS: ordered update");
+
+    let mut other = login(102);
+    game.send(other.complete_packets(Some(43), 7, 8))?;
+    let second = snapshot(&mut client)?;
+    assert!(second.capture_session > first.capture_session);
+    assert_ne!(second.account, first.account);
+    let Finish::Backup(backup) = client.finish()? else {
+        return Err(Error::other("no backup"));
+    };
+    assert_eq!(backup.snapshot().discs, second.discs);
+    assert_eq!(client.status()?, RunStatus::Idle);
+    println!("PASS: new login replaced the account, one backup on Stop");
+
+    // Nobody in the player's session holds this port.
+    start(&mut client)?;
+    let unowned = {
+        let socket = UdpSocket::bind("0.0.0.0:0")?;
+        socket.local_addr()?.port()
+    };
+    for packet in login(103).complete_packets(Some(44), 1, 2) {
+        game.server
+            .send_to(&packet, (game.peer.as_str(), unowned))?;
+        sleep(Duration::from_millis(20));
+    }
+    sleep(Duration::from_secs(1));
+    while let Some(event) = client.poll_inventory()? {
+        if let ServerMessage::Status(status) = event {
+            assert_eq!(status.state, SessionState::WaitingForLogin);
+        }
+    }
+    println!("PASS: traffic without an owner in this session was ignored");
+
+    // Leave without Stop. The helper must close with the controller.
+    drop(client);
+    println!("PASS: controller left an active Run");
+    Ok(())
+}

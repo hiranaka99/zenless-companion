@@ -246,6 +246,24 @@ _Avoid_: Backup, snapshot, history
 Moving one piece of a build onto its Agent. Whoever wore the piece gets the one that the Agent wore in that slot, or is left with an empty slot. The app makes all swaps of a build at once, except while Live Import is on: then the player makes them in the game, and for a Saved build or a Plan goal the app lists them and ticks off those that the game reports. A player can also swap a single piece by hand, without a build.
 _Avoid_: Transfer, change
 
+### Game sync
+
+**Game sync**:
+Reading the player's gear from the game while Companion for Windows is open, without a separate ZZZ-Fetcher window. An optional part of the Windows app.
+_Avoid_: Live Import (the connection that delivers the gear, also from standalone ZZZ-Fetcher)
+
+**Run**:
+One capture for **Game sync**, from Start to Stop. It belongs to the player who started it and ends when their Companion closes. A **Real Run** reads the game's traffic, a **Synthetic Run** replays built-in examples.
+_Avoid_: Search, session
+
+**Control service**:
+The Windows service that decodes game traffic during a **Run** and gives Companion the validated result. It serves one enrolled Windows account and has no right to capture traffic itself.
+_Avoid_: Backend, daemon
+
+**Capture helper**:
+The small privileged Windows service that passes the game's packets, unread, to the **Control service** while a Real Run is active.
+_Avoid_: Driver, agent
+
 ### Databases
 
 **Account data**:

@@ -7,6 +7,7 @@
     "preinstall": "node tools/scripts/check-node.mjs",
     "frontend": "nx serve zzz-frontend",
     "desktop:build": "ZZZ_WASM=1 nx run zzz-solver:build-wasm && ZZZ_WASM=1 vite build apps/zzz-frontend --mode desktop && cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked",
+    "game-sync:build": "node apps/zzz-game-sync/build-setup.mjs",
     "desktop:test": "ZZZ_WASM=1 nx run zzz-frontend:build:production && playwright test -c apps/zzz-frontend/e2e/windows.config.mts",
     "mini-ci": "nx affected -t format && nx affected -t typecheck && nx affected -t lint && CI=true nx affected -t test",
     "update-dm": "git submodule update --remote",

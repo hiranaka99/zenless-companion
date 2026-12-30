@@ -42,6 +42,7 @@ Before using a shared clone, run its updater with a 10-minute timeout. Leave Git
 - keys or rules for Agents, W-Engines, Drive Discs and stats: Fetcher bundles them from a pinned commit of this repo
 - the address of the site, which Fetcher allows by its exact origin
 - text or docs that describe what Fetcher does
+- `apps/zzz-game-sync`: it builds Fetcher's decoding from a pinned commit. Fix decoding, game data or the PktMon binding in Fetcher, then [move the pin](apps/zzz-game-sync/README.md#fetchers-code)
 
 If a local checkout of ZZZ-Fetcher is available, run `git fetch origin` there and read `origin/main`. Don't edit it or switch its branch. Otherwise, read the files on [GitHub](https://github.com/hiranaka99/ZZZ-Fetcher/tree/main).
 

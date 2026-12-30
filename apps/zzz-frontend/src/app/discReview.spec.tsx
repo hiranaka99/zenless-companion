@@ -39,7 +39,7 @@ const disc: IDisc = {
   trash: false,
 }
 
-it('reviews copies separately, filters decisions by keyboard and preserves the Inventory selection', async () => {
+it('reviews copies separately, filters by source using the keyboard and preserves the Inventory selection', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const first = db.discs.new({ ...disc, location: 'Anby' })
   const second = db.discs.new(disc)
@@ -59,7 +59,7 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
     },
   })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
-  translations.addResource('en', 'disc', 'review.keep', 'Save for later use')
+  translations.addResource('en', 'disc', 'review.all', 'Every disc')
   render(page(db, <DiscsWithHeader />, translations))
   fireEvent.change(screen.getByLabelText('Search discs'), {
     target: { value: 'Astral' },
@@ -86,28 +86,52 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
   expect(worn.getAttribute('aria-label')).not.toBe(
     spare.getAttribute('aria-label')
   )
-  const keep = within(worn).getByRole('button', { name: 'Save for later use' })
-  fireEvent.click(keep)
-  expect(keep.getAttribute('aria-pressed')).toBe('true')
+  expect(
+    screen.queryByRole('button', {
+      name: /^(Keep|Try leveling|Review later|Reviewed|Undo)$/,
+    })
+  ).toBeNull()
+  expect(screen.queryByText('Decisions saved locally only')).toBeNull()
   expect(db.discs.get(first)).toMatchObject({
     lock: false,
     trash: false,
     location: 'Anby',
   })
-  fireEvent.click(within(worn).getByRole('button', { name: 'Undo' }))
-  expect(keep.getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(within(spare).getByRole('button', { name: 'Review later' }))
+  // An old local decision must not hide a copy or suppress its source.
+  act(() => db.discReviews.decide(second, 'keep'))
+  expect(spare.textContent).toContain('Selected')
+  act(() => {
+    db.discs.set(second, {
+      level: 3,
+      substats: [...disc.substats, { key: 'pen', upgrades: 1 }],
+    })
+  })
   const filter = screen.getByRole('combobox', { name: 'Show discs' })
+  expect(filter.textContent).toContain('Every disc')
   act(() => filter.focus())
   fireEvent.keyDown(filter, { key: 'Enter' })
-  await screen.findByRole('listbox')
+  const list = await screen.findByRole('listbox')
+  expect(
+    within(list)
+      .getAllByRole('option')
+      .map((o) => o.textContent)
+  ).toEqual([
+    'Every disc',
+    'Pending locks',
+    'Leveling candidates',
+    'To assess',
+    'Selected',
+    'New',
+    'Upgraded',
+    'Uncertain match',
+  ])
   fireEvent.keyDown(document.activeElement!, { key: 'End' })
   await waitFor(() =>
-    expect(document.activeElement?.textContent).toBe('Reviewed')
+    expect(document.activeElement?.textContent).toBe('Uncertain match')
   )
   fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
   await waitFor(() =>
-    expect(document.activeElement?.textContent).toBe('Review later')
+    expect(document.activeElement?.textContent).toBe('Upgraded')
   )
   fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
   expect(screen.getAllByRole('article')).toEqual([spare])
@@ -136,8 +160,6 @@ it('resumes in the right database and reopens only a real upgrade while Review i
     id = db.discs.new(disc)
   })
   expect(screen.getByRole('article').textContent).toContain('New')
-  const level = screen.getByRole('button', { name: 'Try leveling' })
-  fireEvent.click(level)
   open('Inventory')
   act(() => {
     db.discs.set(id, { lock: true, location: 'Anby' })
@@ -145,9 +167,10 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   })
   open('Live Farming')
   fireEvent.click(await screen.findByRole('link', { name: /^Disc Review/ }))
-  expect(
-    screen.getByRole('button', { name: 'Try leveling', pressed: true })
-  ).toBeTruthy()
+  expect(screen.getByRole('article').textContent).toContain('New')
+  expect(screen.getByRole('article').textContent).toContain(
+    'Locked in Inventory'
+  )
   rerender(page(other, <DiscsWithHeader />))
   expect(screen.queryByRole('article')).toBeNull()
   act(() => {
@@ -163,9 +186,6 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   expect(row.textContent).toContain('PEN')
   expect(row.textContent).toContain('Locked in Inventory')
   expect(row.textContent).not.toContain('Last reported in game')
-  expect(
-    screen.getByRole('button', { name: 'Try leveling', pressed: false })
-  ).toBeTruthy()
   act(() => {
     db.discs.remove(id)
   })

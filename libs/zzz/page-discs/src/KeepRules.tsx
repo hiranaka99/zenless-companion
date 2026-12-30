@@ -19,9 +19,9 @@ import { DiscStat, discStatName } from '@zenless-companion/zzz/ui/disc'
 import { ChevronDownIcon } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { CopyPreview } from './CopyPreview'
 import { Choices, SetPicker, toggle } from './DiscChoices'
 import { InfoButton } from './InfoButton'
-import { CopyPreview } from './LockPreferences'
 import { RuleResult, RuleSummary } from './RuleDetails'
 
 export function KeepRules({
@@ -322,7 +322,7 @@ function RuleEditor({
             variant="ghost"
             onClick={() => close()}
           >
-            {t('strictness.cancel')}
+            {t('editor.cancel')}
           </Button>
           {original.name && (
             <Button
@@ -351,7 +351,7 @@ function RuleEditor({
             return (
               <>
                 <p className="mb-3">
-                  {t('strictness.current', { verdict: t(`advice.${verdict}`) })}
+                  {t('rules.current', { verdict: t(`advice.${verdict}`) })}
                 </p>
                 {check && !issue && (
                   <RuleResult

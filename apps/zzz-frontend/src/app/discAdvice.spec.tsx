@@ -61,13 +61,11 @@ it('matches arriving copies across watches, keeps focus and follows the priority
   ).toBe('/characters/Billy')
   fireEvent.click(details)
   expect(within(row).queryByRole('link', { name: 'Set up Billy' })).toBeNull()
-  const keep = within(row).getByRole('button', { name: 'Keep' })
-  act(() => keep.focus())
-  fireEvent.click(keep)
+  act(() => details.focus())
   act(() => {
     db.discs.new(drop)
   })
-  expect(document.activeElement).toBe(keep)
+  expect(document.activeElement).toBe(details)
   fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Move Ellen up' }))
   expect(screen.queryByRole('article')).toBeNull()
@@ -78,9 +76,6 @@ it('matches arriving copies across watches, keeps focus and follows the priority
     expect(copy.textContent).toMatch(
       /For a future build.*Ellen.*Also fits Billy/
     )
-  expect(
-    screen.getAllByRole('button', { name: 'Keep', pressed: true })
-  ).toHaveLength(1)
   act(() => {
     db.discs.set(first, {
       level: 3,
@@ -89,7 +84,7 @@ it('matches arriving copies across watches, keeps focus and follows the priority
   })
   expect(screen.getAllByRole('article')).toHaveLength(2)
   expect(screen.getAllByRole('article')[0].textContent).toMatch(
-    /Level 3.*For a future build.*Ellen.*Upgraded/
+    /Level 3.*Upgraded.*For a future build.*Ellen/
   )
 })
 
@@ -128,7 +123,6 @@ it('groups incomplete checks below matches and moves a copy up when a lock rule 
     name: 'Details & Optimize',
   })
   fireEvent.click(details)
-  fireEvent.click(within(other).getByRole('button', { name: 'Keep' }))
   fireEvent.click(toggle)
   expect(screen.getAllByRole('article')).toEqual([match])
   expect(screen.getByRole('heading', { name: 'Disc Review · 2' })).toBeTruthy()
@@ -154,9 +148,6 @@ it('groups incomplete checks below matches and moves a copy up when a lock rule 
   expect(screen.queryByText(/No current farming match/)).toBeNull()
   expect(other.textContent).toContain('Lock')
   expect(details.getAttribute('aria-expanded')).toBe('true')
-  expect(
-    within(other).getByRole('button', { name: 'Keep', pressed: true })
-  ).toBeTruthy()
 })
 
 it('uses supported Trial changes across all watches', async () => {
@@ -178,7 +169,7 @@ it('uses supported Trial changes across all watches', async () => {
     db.discs.new(drop)
   })
   const row = screen.getByRole('article')
-  const review = within(row).getByRole('button', { name: 'Review later' })
+  const review = within(row).getByRole('button', { name: 'Details & Optimize' })
   act(() => review.focus())
   expect(await within(row).findByText(/Consider.*Ellen/)).toBeTruthy()
   expect(row.textContent).toMatch(/Trial.*ATK%.*Also fits Billy/)
@@ -289,14 +280,23 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
   })
   expandUnmatchedDiscs()
   const row = screen.getByRole('article')
-  const keep = within(row).getByRole('button', { name: 'Keep' })
-  act(() => keep.focus())
-  expect(await within(row).findByText(/25% chance to beat/)).toBeTruthy()
+  const details = within(row).getByRole('button', {
+    name: 'Details & Optimize',
+  })
+  act(() => details.focus())
+  const chance = await within(row).findByText(
+    '25% chance to beat equipped gear at max level'
+  )
+  expect(details.getAttribute('aria-expanded')).toBe('false')
+  expect(chance.closest('[hidden]')).toBeNull()
+  await within(row).findByText(/Best eligible result/)
   expect(row.textContent).toMatch(
     /PEN.*Today (\S+) → \1.*Maximum level.*Best eligible/
   )
   expect(row.textContent).toContain('Consider')
-  expect(screen.getByText(/Balanced · Lock at 50%/)).toBeTruthy()
+  expect(
+    screen.queryByText(/Lock at|Lock threshold|Disc Review settings/)
+  ).toBeNull()
   act(() => {
     db.discs.set(copy, {
       level: 15,
@@ -306,12 +306,13 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
     })
   })
   expect(row.textContent).not.toContain('25% chance')
-  expect(await within(row).findByText(/Lock.*Ellen/)).toBeTruthy()
-  expect(row.textContent).toContain('This Swap improves')
+  await within(row).findByText(/This Swap improves/)
+  expect(row.textContent).toContain('Consider · Ellen')
+  expect(row.textContent).not.toContain('Lock · Ellen')
   expect(row.textContent).not.toMatch(
     /Maximum level|chance to beat|Best eligible/
   )
-  expect(document.activeElement).toBe(keep)
+  expect(document.activeElement).toBe(details)
   expect(db.chars.get('Ellen')!.equippedDiscs['1']).toBe(equipped)
   expect(db.generatedBuildList.values).toHaveLength(0)
 })
@@ -332,8 +333,10 @@ it('ignores a late Swap after the Search filters change while keeping focus', as
   })
   const row = screen.getByRole('article')
   await within(row).findByText(/This Swap improves/)
-  const keep = within(row).getByRole('button', { name: 'Keep' })
-  act(() => keep.focus())
+  const details = within(row).getByRole('button', {
+    name: 'Details & Optimize',
+  })
+  act(() => details.focus())
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   try {
     act(() => {
@@ -344,7 +347,7 @@ it('ignores a late Swap after the Search filters change while keeping focus', as
       await vi.advanceTimersByTimeAsync(1)
     })
     expect(row.textContent).toContain('Checking this Swap')
-    // An in-flight check would issue a lock if this edit reached the screen late.
+    // An in-flight check would report an upgrade if this edit reached the screen late.
     act(() => {
       db.optConfigs.set(id, { allowRainbow: true })
     })
@@ -362,6 +365,6 @@ it('ignores a late Swap after the Search filters change while keeping focus', as
   }
   expect(await within(row).findByText(/required set incomplete/)).toBeTruthy()
   expect(row.textContent).not.toContain('This Swap improves')
-  expect(document.activeElement).toBe(keep)
+  expect(document.activeElement).toBe(details)
   expect(db.optConfigs.get(id)?.setFilter4).toEqual(['SwingJazz'])
 })

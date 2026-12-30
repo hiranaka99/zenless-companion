@@ -101,9 +101,10 @@ it('ranks unlevelled, partly levelled and finished discs, and says what the numb
       /Average gain\+[\d.]+%.*Chance to beat100%.*Best case\+[\d.]+%/
     )
 
-  // Its odds are unknown, so it comes last although its best case may be higher.
+  // No average gain is assumed across fourth stats, so it still comes last.
   expect(list[4]).toMatch(/Slot 1.*Best case\+[\d.]+%.*Worst case\+[\d.]+%/)
-  expect(list[4]).not.toMatch(/chance|average/i)
+  expect(list[4]).toContain('100% chance to beat equipped gear at max level')
+  expect(list[4]).not.toMatch(/unknown|average/i)
 
   const panel = screen.getByRole('region', { name: 'Upgrade candidates' })
   expect(

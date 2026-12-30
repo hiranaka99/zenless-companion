@@ -2,7 +2,7 @@ import type {
   CharacterKey,
   DiscSubStatKey,
 } from '@zenless-companion/zzz/consts'
-import type { DiscRule, LockStrictness } from '@zenless-companion/zzz/db'
+import type { DiscRule } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import {
   type DiscGuide,
@@ -13,24 +13,35 @@ import {
 import { isBetter } from './discRolls'
 import type { DiscComparison, DiscUpgrade } from './goalUpgrades'
 
-/** Product preferences in whole percentage points, independent of the roll model. */
-export const lockPresets = {
-  generous: { chance: 25, useful: 0, otherSets: true },
-  balanced: { chance: 50, useful: 1, otherSets: false },
-  strict: { chance: 75, useful: 2, otherSets: false },
-} as const
-
 export type { DiscComparison } from './goalUpgrades'
 
-function improvement(chance: number, upgrade?: DiscUpgrade, projected = false) {
-  if (!upgrade) return
-  const { current, swap, eligibleBest } = upgrade
-  if (!projected && !swap.blocked && isBetter(swap.value, current))
+function couldImprove(upgrade?: DiscUpgrade) {
+  return (
+    upgrade?.eligibleBest !== undefined &&
+    isBetter(upgrade.eligibleBest, upgrade.current)
+  )
+}
+
+function improvement(
+  upgrade: DiscUpgrade | undefined,
+  combination: WatchEvidence['combination']
+) {
+  if (
+    upgrade &&
+    !upgrade.swap.blocked &&
+    isBetter(upgrade.swap.value, upgrade.current)
+  )
     return 'immediate'
-  if (eligibleBest === undefined || !isBetter(eligibleBest, current)) return
-  if (upgrade.kind === 'rolled' && upgrade.chance >= chance / 100)
-    return 'threshold'
-  return 'possible'
+  const result = combination === 'incomplete' ? undefined : combination
+  if (
+    upgrade &&
+    result?.value !== undefined &&
+    isBetter(result.value, upgrade.current)
+  )
+    return 'rearranged'
+  return couldImprove(upgrade) || couldImprove(result?.projection)
+    ? 'potential'
+    : undefined
 }
 
 export type SubstatAdvice = {
@@ -84,7 +95,14 @@ export function checkDiscRule(
       : startingKeys &&
         useful.filter((key) => startingKeys.includes(key)).length
   const upgrade = comparison.upgrade
-  const chance = upgrade?.kind === 'rolled' ? upgrade.chance : undefined
+  // Use the unrounded mean of the same scenarios shown in Disc Review.
+  // This assumes equal weights for all legal fourth stats, including misses.
+  const fourth = upgrade?.fourthChances
+  const chance = fourth?.length
+    ? fourth.reduce((sum, outcome) => sum + outcome.chance, 0) / fourth.length
+    : upgrade?.kind === 'rolled'
+      ? upgrade.chance
+      : undefined
   const chanceMet =
     rule.chance !== undefined && chance !== undefined
       ? chance >= rule.chance / 100
@@ -110,6 +128,7 @@ export function checkDiscRule(
     starting,
     minimum,
     chance,
+    averaged: !!fourth?.length,
     chanceMet,
     unknown,
     matched: !misses && !unknown,
@@ -123,12 +142,9 @@ export function getDiscAdvice(
   disc: RuleDisc,
   watches: readonly WatchEvidence[],
   confirmedLock?: boolean,
-  strictness: LockStrictness = 'balanced',
   startingKeys?: readonly DiscSubStatKey[]
 ) {
   const { setKey, slotKey, mainStatKey, substats } = disc
-  const criteria =
-    typeof strictness === 'string' ? lockPresets[strictness] : strictness
   const checks = watches.map(
     ({
       agent,
@@ -138,27 +154,10 @@ export function getDiscAdvice(
       combination,
       rules: savedRules = [],
     }) => {
-      const gain = improvement(criteria.chance, comparison.upgrade)
-      const result = combination === 'incomplete' ? undefined : combination
-      const potential = improvement(criteria.chance, result?.projection, true)
+      const gain = improvement(comparison.upgrade, combination)
       const rules = savedRules
         .filter((rule) => rule.enabled && rule.agent === agent)
         .map((rule) => checkDiscRule(rule, disc, comparison, startingKeys))
-      function measuredGain() {
-        if (gain === 'immediate') return gain
-        if (
-          result?.value !== undefined &&
-          comparison.upgrade &&
-          isBetter(result.value, comparison.upgrade.current)
-        )
-          return 'rearranged' as const
-        if (gain === 'threshold') return gain
-        if (potential === 'threshold') return 'projected' as const
-        return undefined
-      }
-      const lockReason =
-        measuredGain() ??
-        (rules.some((result) => result.matched) ? 'rule' : undefined)
       const picks = guide ?? getRecommendedDiscs(agent)
       const { stats: mains } = recommendedMainStats(picks, slotKey)
       const fits = picks.sets.includes(setKey) && mains.includes(mainStatKey)
@@ -173,17 +172,13 @@ export function getDiscAdvice(
           stat !== mainStatKey &&
           substats.some(({ key, upgrades }) => key === stat && upgrades)
       )
-      const considerProfile = fits && useful.length >= criteria.useful
-      const otherSet =
-        criteria.otherSets &&
-        !fits &&
-        mains.includes(mainStatKey) &&
-        useful.length > 0
-      const verdict: keyof typeof priority | undefined = lockReason
+      // Only a watched Agent’s enabled rules can recommend a lock.
+      const matchedRule = rules.find((result) => result.matched)?.rule
+      const verdict: keyof typeof priority | undefined = matchedRule
         ? 'lock'
-        : gain === 'possible' || potential === 'possible' || considerProfile
+        : gain || (fits && useful.length > 0)
           ? 'consider'
-          : fits || otherSet
+          : fits
             ? 'future'
             : undefined
       const profileComplete =
@@ -206,17 +201,11 @@ export function getDiscAdvice(
         manualSubstats: !!selected,
         profileComplete,
         comparison,
-        lockReason,
+        gain,
+        matchedRule,
         rules,
-        belowCutoff:
-          !lockReason &&
-          ((gain === 'possible' && comparison.upgrade?.kind === 'rolled') ||
-            (potential === 'possible' && result?.projection?.kind === 'rolled'))
-            ? criteria.chance
-            : undefined,
         useful,
         fits,
-        otherSet,
         verdict,
         complete,
       }

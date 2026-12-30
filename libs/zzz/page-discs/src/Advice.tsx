@@ -1,16 +1,16 @@
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { type CharacterKey, discMaxLevel } from '@zenless-companion/zzz/consts'
-import type {
-  DiscReview,
-  ICachedDisc,
-  LockStrictness,
-} from '@zenless-companion/zzz/db'
+import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
-import { DiscStat, DiscStatList } from '@zenless-companion/zzz/ui/disc'
+import {
+  DiscStat,
+  DiscStatList,
+  UpgradeChance,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
 import {
   type DiscAdviceSetup,
-  useDiscAdvice,
   useDiscComparisons,
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
@@ -23,10 +23,6 @@ import { RuleResult } from './RuleDetails'
 
 const Outcome = lazy(() =>
   import('./Outcome.js').then(({ Outcome }) => ({ default: Outcome }))
-)
-
-const Chance = lazy(() =>
-  import('./Outcome.js').then(({ Chance }) => ({ default: Chance }))
 )
 
 const Combination = lazy(() =>
@@ -154,7 +150,7 @@ function Verdict({
               )}{' '}
               · {t(`charNames_gen:${primary.agent}`)}
             </strong>
-            <MatchReason check={primary} />
+            <MatchReason check={primary} primary />
           </>
         ) : verdict === 'noMatch' ? (
           <>
@@ -167,34 +163,6 @@ function Verdict({
         {children}
       </div>
     </div>
-  )
-}
-
-/** What a draft preference would say about a copy. Its details stay in Review. */
-export function AdvicePreview({
-  disc,
-  preference,
-}: {
-  disc: ICachedDisc
-  preference: LockStrictness
-}) {
-  const { t } = useTranslation('disc')
-  const advice = useDiscAdvice()(disc, preference)
-  const { primary } = advice
-  const upgrade = primary?.comparison.upgrade
-  return (
-    <Verdict advice={advice}>
-      {upgrade?.kind === 'rolled' && upgrade.eligibleBest !== undefined && (
-        <Suspense fallback={null}>
-          <p>
-            <Chance chance={upgrade.chance} />
-          </p>
-        </Suspense>
-      )}
-      {primary?.belowCutoff !== undefined && (
-        <p>{t('strictness.below', { chance: primary.belowCutoff })}</p>
-      )}
-    </Verdict>
   )
 }
 
@@ -258,18 +226,33 @@ function CompareLevels({
 
 type Check = DiscAdvice['checks'][number]
 
-function MatchReason({ check }: { check: Check }) {
+function MatchReason({ check, primary }: { check: Check; primary?: boolean }) {
   const { t } = useTranslation('disc')
-  if (check.lockReason) return <p>{t(`advice.${check.lockReason}`)}</p>
-  if (check.otherSet) return <p>{t('strictness.otherMatch')}</p>
-  if (check.fits) return <p>{t('advice.guideMatch')}</p>
-  return <p>{t('advice.potential')}</p>
+  const { matchedRule, gain, comparison } = check
+  const upgrade = primary ? comparison.upgrade : undefined
+  const odds = upgradeOdds(upgrade)
+  return (
+    <>
+      {matchedRule ? (
+        <p className="wrap-anywhere">
+          {t('advice.rule', { name: matchedRule.name })}
+        </p>
+      ) : gain === 'potential' && odds ? (
+        !odds.possible && <p>{t('advice.combinationPotential')}</p>
+      ) : (
+        <p>{t(`advice.${gain ?? 'guideMatch'}`)}</p>
+      )}
+      {odds && <UpgradeChance odds={odds} />}
+      {!odds &&
+        upgrade?.eligibleBest !== undefined &&
+        upgrade.kind === 'unknown' && <p>{t('advice.pendingSubstat')}</p>}
+    </>
+  )
 }
 
 function Reason({ check, primary }: { check: Check; primary?: boolean }) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
-  const { agent, useful, fits, otherSet, trial, profileComplete, comparison } =
-    check
+  const { agent, useful, fits, trial, profileComplete, comparison } = check
   const work = useDiscComparisons(agent)
   const { missing } = useDiscWatches()
   const absent = missing.get(agent)
@@ -279,7 +262,7 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
       {absent && (
         <p>{t('goalWatch.missing', { name: t(`charNames_gen:${absent}`) })}</p>
       )}
-      {!primary && check.verdict && check.lockReason !== 'rule' && (
+      {!primary && check.verdict && check.verdict !== 'lock' && (
         <MatchReason check={check} />
       )}
       {check.rules
@@ -299,10 +282,7 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
             ))}
         </details>
       )}
-      {check.belowCutoff !== undefined && (
-        <p>{t('strictness.below', { chance: check.belowCutoff })}</p>
-      )}
-      {(fits || otherSet) && useful.length > 0 && (
+      {fits && useful.length > 0 && (
         <p>
           <Trans
             t={t}
@@ -317,6 +297,7 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
             <Outcome
               target={work.target}
               upgrade={comparison.upgrade}
+              showChance={!primary}
               minimum={work.setup.minimum}
             />
           </Suspense>

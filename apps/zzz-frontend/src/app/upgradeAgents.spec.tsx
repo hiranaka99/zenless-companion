@@ -144,6 +144,33 @@ const numbers = (text: string) =>
 
 const agents = ['Anby', 'Billy', 'Miyabi', 'Nicole', 'Yanagi'] as const
 
+it('shows the same fourth-stat range and best stat in Inventory and Optimize', async () => {
+  const { database, add } = setup('Anby')
+  database.teams.setTargetHit('Anby', {
+    sheet: 'stat',
+    name: 'pen',
+    dim: 'final',
+  })
+  add('1', {
+    substats: [
+      { key: 'atk', upgrades: 1 },
+      { key: 'atk_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+    ],
+  })
+  const view = await renderDiscs(database)
+  await openCheck('1')
+  await upgradesChecked(/^1 disc checked for 1 agent/)
+  const range = /0%–100% upgrade chance at max level.*Best fourth substat · PEN/
+  expect(upgradeRows()[0]).toMatch(range)
+  view.unmount()
+  database.dbMeta.set({ optCharKey: 'Anby' })
+  await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: 'Upgrade candidates' }))
+  await upgradesChecked(/^1 disc checked/)
+  expect(optimizeRows()[0]).toMatch(range)
+})
+
 it('shows the same numbers as each Agent’s Optimize page, and writes nothing', async () => {
   const { database, add } = setup(...agents)
   const { teams } = database

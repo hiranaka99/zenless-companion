@@ -122,13 +122,19 @@ describe('a disc with three substats', () => {
       { key: 'pen', upgrades: 1 },
     ],
   })
-  test('has only a worst and a best case', () => {
+  test('keeps odds conditional on the fourth stat and preserves the score range', () => {
     // One roll adds the substat, and four can raise it.
-    expect(scoreRolls(three, 5, critRolls, 0)).toEqual({
+    const result = scoreRolls(three, 5, critRolls, 0)
+    expect(result).toMatchObject({
       kind: 'unknown',
       worst: 0,
       best: 5,
     })
+    expect(result.fourthChances).toHaveLength(6)
+    for (const { key, chance } of result.fourthChances!)
+      expect(chance).toBe(key === 'crit_' ? 1 : 0)
+    expect(result).not.toHaveProperty('average')
+    expect(result).not.toHaveProperty('chance')
   })
   test('never gains a second copy of a substat or its own main stat', () => {
     const gained = new Set<string>()

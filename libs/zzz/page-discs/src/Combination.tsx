@@ -7,10 +7,14 @@ import {
 } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { targetUnit } from '@zenless-companion/zzz/formula-ui'
-import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { useCombination } from '@zenless-companion/zzz/page-optimize/combinations'
 import type { DiscUpgrade } from '@zenless-companion/zzz/solver'
+import {
+  BestFourth,
+  goalOdds,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
 import { useDiscComparisons } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { useTranslation } from 'react-i18next'
@@ -56,6 +60,8 @@ export function Combination({
       (item) => 'slotKey' in item && item.setKey === lostSet.key
     ).length >= lostSet.count
   const projection = status === 'done' ? result.projection : undefined
+  const odds = upgradeOdds(projection)
+  const goal = projection && goalOdds(projection)
   const rows = changes.map(({ incoming, displaced }) => ({
     incoming,
     saved: getListFormat(i18n.language, { type: 'unit' }).format(
@@ -163,23 +169,19 @@ export function Combination({
           {projection && (
             <>
               <p className="text-muted-foreground">{t('combinations.fixed')}</p>
-              {projection.kind === 'rolled' && (
+              {odds && (
                 <p>
-                  {t('advice.chance', {
-                    chance: chanceText(projection.chance),
+                  {t(odds.bestFourth ? 'advice.fourthRange' : 'advice.chance', {
+                    chance: odds.text,
                   })}
                 </p>
               )}
-              {projection.goalChance !== undefined && (
-                <p>
-                  {t('goalWatch.chance', {
-                    chance: chanceText(projection.goalChance),
-                  })}
-                </p>
-              )}
+              {odds?.bestFourth && <BestFourth stats={odds.bestFourth} />}
+              {goal && <p>{t('goalWatch.chance', { chance: goal.text })}</p>}
+              {goal?.bestFourth && <BestFourth goal stats={goal.bestFourth} />}
               {projection.kind === 'unknown' && (
                 <p>
-                  {t('advice.unknown', {
+                  {t(odds ? 'advice.scoreRange' : 'advice.unknown', {
                     worst: format(projection.worst),
                     best: format(projection.best),
                   })}

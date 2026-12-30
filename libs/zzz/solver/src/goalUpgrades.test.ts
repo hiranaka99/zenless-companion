@@ -73,7 +73,7 @@ test('a known final value can match the goal without improving, unless the fixed
   })
 })
 
-test('a teammate’s total has only bounds when the last roll adds an unknown substat', async () => {
+test('a teammate’s final roll gives a separate goal outcome for every possible fourth stat', async () => {
   // B-Rank with one starting substat, two gained and one left (discSubstatRollData).
   const known = candidate.substats
     .slice(1)
@@ -117,6 +117,11 @@ test('a teammate’s total has only bounds when the last roll adds an unknown su
   if (results[0].kind !== 'unknown') throw Error('Expected bounds')
   expect(results[0].worst).toBeCloseTo(Math.min(...outcomes), 8)
   expect(results[0].best).toBeCloseTo(minimum, 8)
+  const chances = results[0].fourthGoalChances
+  expect(chances).toHaveLength(outcomes.length)
+  expect(chances?.map(({ chance }) => chance)).toEqual(
+    outcomes.map((value) => Number(Math.abs(value - minimum) < 1e-8))
+  )
 })
 
 test('a disc that breaks a required set stays visible without claiming a solution', () => {
@@ -225,7 +230,7 @@ test('a direct Swap must meet limits today, even when some finished rolls qualif
   })
 })
 
-test('Balanced accepts equality and keeps lower odds separate from a guaranteed Swap', () => {
+test('reports projected odds and immediate upgrades without recommending a lock', () => {
   // One roll left. ATK and ATK% each improve this Target, the other two tie.
   const disc: ICachedDisc = {
     ...candidate,
@@ -255,9 +260,10 @@ test('Balanced accepts equality and keeps lower odds separate from a guaranteed 
       },
     ])
   expect(check(disc)).toMatchObject({
-    pendingLock: true,
+    pendingLock: false,
+    verdict: 'consider',
     primary: {
-      lockReason: 'threshold',
+      gain: 'potential',
       comparison: { upgrade: { chance: 0.5 } },
     },
   })
@@ -277,9 +283,10 @@ test('Balanced accepts equality and keeps lower odds separate from a guaranteed 
   }
   const result = check(finished)
   expect(result).toMatchObject({
-    pendingLock: true,
+    pendingLock: false,
+    verdict: 'consider',
     primary: {
-      lockReason: 'immediate',
+      gain: 'immediate',
       comparison: { upgrade: { kind: 'exact' } },
     },
   })
@@ -315,7 +322,7 @@ test('reserved gear and missing Targets cannot turn into a miss or a lock', asyn
   }
 })
 
-test('unknown substat odds supply eligible bounds but never prove a likely gain', async () => {
+test('a fourth stat gets its own upgrade odds without assuming its drop weight', async () => {
   const compare = createDiscComparison(setup(), { filters, keepsGear: [] })
   const piece: ICachedDisc = {
     ...candidate,
@@ -324,17 +331,29 @@ test('unknown substat odds supply eligible bounds but never prove a likely gain'
       .slice(1)
       .map(({ key }) => ({ key, upgrades: 1 })),
   }
-  const { value: batch } = await compare(
+  const { value: batch, done } = await compare(
     [piece],
     new AbortController().signal
   ).next()
-  if (!batch) throw new Error('Expected a comparison')
+  if (done) throw new Error('Expected a comparison')
   expect(batch[0]).toMatchObject({
     status: 'done',
     upgrade: { kind: 'unknown', eligibleBest: expect.any(Number) },
   })
   expect(batch[0].upgrade).not.toHaveProperty('chance')
   expect(batch[0].upgrade).not.toHaveProperty('goalChance')
+  const chances = batch[0].upgrade?.fourthChances
+  if (!chances) throw new Error('Expected fourth-stat chances')
+  expect(chances.map(({ key }) => key)).toEqual(
+    allDiscSubStatKeys.filter(
+      (key) =>
+        key !== piece.mainStatKey && !piece.substats.some((s) => s.key === key)
+    )
+  )
+  // Only PEN as the fourth stat can win, and it needs at least one of the
+  // remaining four enhancements. The first roll reveals the fourth stat.
+  for (const { key, chance } of chances)
+    expect(chance).toBeCloseTo(key === 'pen' ? 1 - (3 / 4) ** 4 : 0, 12)
   const advice = getDiscAdvice(piece, [
     {
       agent: support,
@@ -345,6 +364,56 @@ test('unknown substat odds supply eligible bounds but never prove a likely gain'
   expect(advice.pendingLock).toBe(false)
   expect(advice.verdict).toBe('consider')
   expect(advice.primary.complete).toBe(false)
+})
+
+test('fourth-stat odds count misses against filters and require exactly three known stats', () => {
+  const piece = {
+    ...candidate,
+    level: 0,
+    substats: candidate.substats
+      .slice(1)
+      .map(({ key }) => ({ key, upgrades: 1 })),
+  }
+  const cap = targetTotal(
+    squad(
+      build({
+        ...candidate,
+        substats: candidate.substats.map((s) =>
+          s.key === 'pen' ? { ...s, upgrades: 2 } : s
+        ),
+      })
+    ),
+    target
+  )
+  const score = createGoalDiscScorer(setup(), {
+    minimum: targetTotal(squad(build(candidate)), target),
+    filters: {
+      ...filters,
+      statFilters: [
+        {
+          tag: { q: 'pen', qt: 'final' },
+          value: cap,
+          isMax: true,
+          disabled: false,
+        },
+      ],
+    },
+  })
+  const odds = score(piece).fourthChances
+  // Only exactly one PEN enhancement beats the equipped build under this cap.
+  expect(odds?.find((s) => s.key === 'pen')?.chance).toBeCloseTo(
+    4 * (1 / 4) * (3 / 4) ** 3,
+    12
+  )
+  // A tie also meets the goal, but rolls above the cap still fail.
+  const goal = score(piece).fourthGoalChances
+  expect(goal?.find((s) => s.key === 'pen')?.chance).toBeCloseTo(
+    (3 / 4) ** 4 + 4 * (1 / 4) * (3 / 4) ** 3,
+    12
+  )
+  expect(
+    score({ ...piece, substats: piece.substats.slice(1) }).fourthChances
+  ).toBeUndefined()
 })
 
 test('uses the same equipped PEN for both observations and an eligible alternative with rolls left', async () => {
@@ -481,7 +550,7 @@ test('a watched goal applies its level range separately to the Swap and projecte
     chance: 1,
     goalChance: 1,
   })
-  expect(future.primary.lockReason).toBe('threshold')
+  expect(future.primary.gain).toBe('potential')
   const now = await check(0, 12, 1)
   expect(now.checks[0].comparison.upgrade).toMatchObject({
     swap: { meetsGoal: true },
@@ -489,9 +558,9 @@ test('a watched goal applies its level range separately to the Swap and projecte
     chance: 0,
     goalChance: 0,
   })
-  expect(now.primary.lockReason).toBe('immediate')
+  expect(now.primary.gain).toBe('immediate')
   const excluded = await check(10, 12, 1)
   expect(excluded.pendingLock).toBe(false)
   expect(excluded.checks[0].comparison.upgrade?.eligibleBest).toBeUndefined()
-  expect((await check(10, 12)).primary.lockReason).toBe('immediate')
+  expect((await check(10, 12)).primary.gain).toBe('immediate')
 })

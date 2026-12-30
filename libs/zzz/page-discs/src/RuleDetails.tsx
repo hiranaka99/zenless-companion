@@ -68,6 +68,13 @@ export function RuleResult({ result }: { result: Result }) {
     matched,
   } = result
   const required = rule.required.filter((stat) => !missing.includes(stat))
+  const oddsLabel = result.averaged
+    ? result.chanceMet
+      ? 'rules.averagePass'
+      : 'rules.averageFail'
+    : result.chanceMet
+      ? 'rules.oddsPass'
+      : 'rules.oddsFail'
   // A match passes every requirement by definition.
   const requirements = [
     set ? t('rules.setPass') : t('rules.setFail'),
@@ -75,6 +82,7 @@ export function RuleResult({ result }: { result: Result }) {
     slot && (main ? t('rules.mainPass') : t('rules.mainFail')),
     required.length > 0 && (
       <Trans
+        key="present"
         t={t}
         i18nKey="rules.present"
         components={{ stats: <DiscStatList stats={required} /> }}
@@ -82,6 +90,7 @@ export function RuleResult({ result }: { result: Result }) {
     ),
     missing.length > 0 && (
       <Trans
+        key="missing"
         t={t}
         i18nKey="rules.missing"
         components={{ stats: <DiscStatList stats={missing} /> }}
@@ -92,6 +101,7 @@ export function RuleResult({ result }: { result: Result }) {
     ...(matched ? [] : requirements),
     preferred.length > 0 && (
       <Trans
+        key="preferredFound"
         t={t}
         i18nKey="rules.preferredFound"
         components={{ stats: <DiscStatList stats={preferred} /> }}
@@ -104,7 +114,7 @@ export function RuleResult({ result }: { result: Result }) {
     rule.chance &&
       (chance === undefined
         ? t('rules.unknownOdds')
-        : t(result.chanceMet ? 'rules.oddsPass' : 'rules.oddsFail', {
+        : t(oddsLabel, {
             value: getNumberFormat(i18n.resolvedLanguage, {
               style: 'percent',
               maximumFractionDigits: 2,

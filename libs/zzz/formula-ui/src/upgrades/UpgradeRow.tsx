@@ -8,7 +8,12 @@ import {
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { isMaxLevel, type Upgrade } from '@zenless-companion/zzz/solver'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
-import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
+import {
+  DiscSetName,
+  UpgradeChance,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
+import { chanceText } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
 import { memo, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -31,6 +36,7 @@ export const UpgradeRow = memo(function UpgradeRow({
 }) {
   const { t } = useTranslation('upgrades')
   const { disc } = upgrade
+  const odds = upgrade.kind === 'unknown' ? upgradeOdds(upgrade) : undefined
   return (
     <li
       tabIndex={-1}
@@ -52,7 +58,8 @@ export const UpgradeRow = memo(function UpgradeRow({
           </p>
           <DiscDetails disc={disc} />
           <ComparedWith upgrade={upgrade} />
-          {upgrade.kind === 'unknown' && (
+          {odds && <UpgradeChance odds={odds} />}
+          {upgrade.kind === 'unknown' && !odds && (
             <p className="text-muted-foreground">{t('row.unknownOdds')}</p>
           )}
         </div>
@@ -194,12 +201,4 @@ function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
       ))}
     </dl>
   )
-}
-
-/** Never rounds a chance to certain or impossible. */
-export function chanceText(chance: number) {
-  const percent = Math.round(chance * 100)
-  if (percent === 0 && chance > 0) return '<1%'
-  if (percent === 100 && chance < 1) return '>99%'
-  return `${percent}%`
 }

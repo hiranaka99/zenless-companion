@@ -148,7 +148,7 @@ function Draft({ agent, picks }: Props) {
               variant="outline"
               className="max-sm:px-2 max-md:h-11 pointer-coarse:h-11"
             >
-              {t('strictness.cancel')}
+              {t('editor.cancel')}
             </Button>
           </SheetClose>
           <SheetClose asChild>

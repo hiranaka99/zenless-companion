@@ -204,18 +204,15 @@ it('limits automatic checks, explains the recovered set and lets a skipped twin 
     element: <PageDiscs />,
     translations,
   })
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Disc Review settings' })
-  )
   const limit = await screen.findByRole('combobox', {
     name: 'Automatic combination checks',
   })
   fireEvent.change(limit, { target: { value: '1' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Save preference' }))
+  expect(db.discFarming.get().combinationLimit).toBe(1)
   await expandDiscs()
   await screen.findByText(/With other gear/)
   const [first, second] = screen.getAllByRole('article')
-  expect(first.textContent).toMatch(/Lock.*Anby.*restores.*Astral Voice/i)
+  expect(first.textContent).toMatch(/Consider.*Anby.*restores.*Astral Voice/i)
   expect(first.textContent).toMatch(/Slot 5.*Billy.*Saved builds.*Reserve/)
   expect(second.textContent).not.toContain('With other gear')
   expect(second.textContent).not.toContain('No match')
@@ -322,7 +319,12 @@ it('keeps both manual checks across Review and Home only for the same equipment 
   }
   expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
   await act(() => router.navigate('/'))
-  await screen.findByRole('link', { name: '2 to lock' })
+  await waitFor(() =>
+    expect(
+      screen.getAllByRole('link', { name: /Anby.*Consider/ })
+    ).toHaveLength(2)
+  )
+  expect(screen.queryByRole('link', { name: /to lock/ })).toBeNull()
   fireEvent.click(screen.getByRole('link', { name: 'Open Disc Review' }))
   await waitFor(() =>
     expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
@@ -341,7 +343,7 @@ it('keeps both manual checks across Review and Home only for the same equipment 
   expect(screen.queryByText(/With other gear now/)).toBeNull()
 })
 
-it('keeps focus in the assessment queue when a check turns a copy into a Lock', async () => {
+it('keeps focus in the assessment queue when a combination improves a build', async () => {
   const { db } = inventory()
   db.discFarming.set({ combinationLimit: 0 })
   renderPage(db, {
@@ -357,11 +359,10 @@ it('keeps focus in the assessment queue when a check turns a copy into a Lock', 
   await screen.findByText(/With other gear now/)
   expect(document.activeElement).toBe(check)
   act(() => screen.getByRole('combobox', { name: 'Show discs' }).focus())
-  expect(screen.getAllByRole('article')).toHaveLength(1)
+  expect(screen.getAllByRole('article')).toHaveLength(2)
   // Manual work ends at completion. A changed eligibility rule invalidates
   // its evidence and cannot quietly restart a Search at a work limit of zero.
   act(() => db.charMeta.set('Billy', { keepGear: true }))
-  await expandDiscs()
   await waitFor(() =>
     expect(
       screen.getAllByRole('button', {

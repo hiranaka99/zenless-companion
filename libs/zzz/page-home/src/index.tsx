@@ -72,8 +72,9 @@ function PendingDiscs() {
   const { t } = useTranslation('page_home')
   const { database } = useDatabaseContext()
   useEffect(() => database.discReviews.watch(), [database])
-  const pending = useDataEntryBase(database.discReviews, ({ rows }) =>
-    rows.some((row) => !row.decision)
+  const pending = useDataEntryBase(
+    database.discReviews,
+    ({ rows }) => rows.length > 0
   )
   useDataEntryBase(database.discFarming)
   useDataEntryBase(database.optimizationGoals)

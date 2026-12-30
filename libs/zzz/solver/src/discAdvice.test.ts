@@ -47,35 +47,36 @@ const watches: WatchEvidence[] = [
   },
 ]
 
-test('only sufficient evidence can request a lock, and confirmation leaves the evidence intact', () => {
-  expect(getDiscAdvice(piece, watches)).toMatchObject({
-    verdict: 'consider',
-    primary: { agent: 'Billy' },
-    pendingLock: false,
-  })
-  const eligible: WatchEvidence[] = [
-    watches[0],
-    {
-      ...watches[1],
-      comparison: {
-        status: 'done',
-        upgrade: {
-          ...tied.upgrade,
-          value: 2,
-          eligibleBest: 2,
-          swap: { value: 2 },
-        },
+test('only enabled rules for a watched Agent request a lock, even with an immediate upgrade', () => {
+  const better = {
+    ...watches[1],
+    comparison: {
+      ...tied,
+      upgrade: {
+        ...tied.upgrade,
+        value: 2,
+        eligibleBest: 2,
+        swap: { value: 2 },
       },
     },
-  ]
+  }
+  const rule = { ...futureRule, starting: 0, agent: better.agent }
+  for (const rules of [[], [{ ...rule, enabled: false }], [futureRule]]) {
+    expect(getDiscAdvice(piece, [{ ...better, rules }])).toMatchObject({
+      verdict: 'consider',
+      primary: { agent: 'Ellen', gain: 'immediate' },
+      pendingLock: false,
+    })
+  }
+  const eligible = [watches[0], { ...better, rules: [rule] }]
   expect(getDiscAdvice(piece, eligible, false)).toMatchObject({
     verdict: 'lock',
-    primary: { agent: 'Ellen' },
+    primary: { agent: 'Ellen', matchedRule: rule },
     pendingLock: true,
   })
   expect(getDiscAdvice(piece, eligible, true)).toMatchObject({
     verdict: 'lock',
-    primary: { agent: 'Ellen', lockReason: 'immediate', useful: ['atk_'] },
+    primary: { agent: 'Ellen', gain: 'immediate', useful: ['atk_'] },
     pendingLock: false,
   })
 })
@@ -155,13 +156,8 @@ test('a missing or unfinished comparison leaves a profile miss unresolved', () =
   }
 })
 
-test('lock cutoffs are inclusive and ordered without changing the measured chance', () => {
-  for (const [chance, expected] of [
-    [0.2499, ['consider', 'consider', 'consider']],
-    [0.25, ['lock', 'consider', 'consider']],
-    [0.5, ['lock', 'lock', 'consider']],
-    [0.75, ['lock', 'lock', 'lock']],
-  ] as const) {
+test('even a guaranteed improvement at max level needs a rule to recommend Lock', () => {
+  for (const chance of [0.25, 0.5, 0.75, 1]) {
     const evidence: WatchEvidence[] = [
       {
         ...watches[0],
@@ -180,99 +176,27 @@ test('lock cutoffs are inclusive and ordered without changing the measured chanc
         },
       },
     ]
-    const presets = ['generous', 'balanced', 'strict'] as const
-    const advice = presets.map((preset) =>
-      getDiscAdvice(piece, evidence, false, preset)
-    )
-    expect(advice.map((a) => a.verdict)).toEqual(expected)
-    for (const a of advice)
-      expect(a.primary.comparison.upgrade).toMatchObject({
-        chance,
-        goalChance: 1,
-      })
-    expect(getDiscAdvice(piece, evidence).verdict).toBe(expected[1])
-  }
-})
-
-test('broader settings include more future needs without promising a gain', () => {
-  const otherSet = { ...piece, setKey: 'SwingJazz' as const }
-  const presets = ['generous', 'balanced', 'strict'] as const
-  const compare = (disc: typeof piece | typeof otherSet) =>
-    presets.map((preset) => getDiscAdvice(disc, watches, false, preset).verdict)
-  expect(compare(piece)).toEqual(['consider', 'consider', 'future'])
-  expect(compare({ ...piece, substats: [] })).toEqual([
-    'consider',
-    'future',
-    'future',
-  ])
-  expect(compare(otherSet)).toEqual(['future', 'noMatch', 'noMatch'])
-  expect(compare({ ...otherSet, substats: [] })).toEqual([
-    'noMatch',
-    'noMatch',
-    'noMatch',
-  ])
-  expect(
-    getDiscAdvice(piece, watches, false, {
-      chance: 80,
-      useful: 1,
-      otherSets: true,
-    }).verdict
-  ).toBe('consider')
-})
-
-test('Custom explains near misses without assigning a probability to unknown odds or overriding a keep rule', () => {
-  const criteria = { chance: 26, useful: 1, otherSets: false }
-  const bounds = { ...tied.upgrade, worst: 1, best: 2, eligibleBest: 2 }
-  const watch: WatchEvidence = {
-    ...watches[0],
-    comparison: {
-      status: 'done',
-      upgrade: {
-        ...bounds,
-        kind: 'rolled',
-        chance: 0.25,
-        average: 1.25,
+    expect(getDiscAdvice(piece, evidence)).toMatchObject({
+      verdict: 'consider',
+      pendingLock: false,
+      primary: {
+        gain: 'potential',
+        comparison: { upgrade: { chance, goalChance: 1 } },
       },
-    },
+    })
   }
-  expect(getDiscAdvice(piece, [watch], false, criteria)).toMatchObject({
-    verdict: 'consider',
-    primary: { belowCutoff: 26 },
-  })
-  expect(
-    getDiscAdvice(piece, [watch], false, { ...criteria, chance: 25 })
-      .pendingLock
-  ).toBe(true)
-  const unknown: WatchEvidence = {
-    ...watch,
-    comparison: { status: 'done', upgrade: { ...bounds, kind: 'unknown' } },
-  }
-  const possible = getDiscAdvice(piece, [unknown], false, {
-    ...criteria,
-    chance: 1,
-  })
-  expect(possible.verdict).toBe('consider')
-  expect(possible.primary.belowCutoff).toBeUndefined()
-  expect(possible.primary.comparison.upgrade).not.toHaveProperty('chance')
-  expect(
-    getDiscAdvice(
-      piece,
-      [{ ...unknown, rules: [{ ...futureRule, starting: 0 }] }],
-      false,
-      'strict'
-    )
-  ).toMatchObject({
-    pendingLock: true,
-    primary: { lockReason: 'rule' },
-  })
 })
 
-test('keeps untested combinations open and only locks for eligible gains on the watched Target', () => {
+test('keeps untested combinations open and suggests upgrades without recommending a lock', () => {
   const miss = { ...piece, mainStatKey: 'hp_' as const }
   const advice = (combination: WatchEvidence['combination']) =>
     getDiscAdvice(miss, [{ ...watches[0], combination }])
   expect(advice('incomplete').verdict).toBeUndefined()
-  expect(advice({ value: 2 }).primary.lockReason).toBe('rearranged')
+  expect(advice({ value: 2 })).toMatchObject({
+    verdict: 'consider',
+    pendingLock: false,
+    primary: { gain: 'rearranged' },
+  })
   const projection = {
     ...tied.upgrade,
     kind: 'rolled' as const,
@@ -285,9 +209,11 @@ test('keeps untested combinations open and only locks for eligible gains on the 
   }
   // The current level may be outside the Search range.
   expect(advice({ projection }).verdict).toBe('consider')
-  expect(
-    advice({ projection: { ...projection, chance: 0.5 } }).primary.lockReason
-  ).toBe('projected')
+  expect(advice({ projection: { ...projection, chance: 1 } })).toMatchObject({
+    verdict: 'consider',
+    pendingLock: false,
+    primary: { gain: 'potential' },
+  })
 })
 
 const futureRule = {
@@ -315,12 +241,12 @@ test('one copy can satisfy overlapping keep rules without a build or measured ga
       { ...futureRule, name: 'Other', agent: 'Ellen' },
     ],
   }
-  const advice = getDiscAdvice({ ...piece, level: 0 }, [watch], false, 'strict')
+  const advice = getDiscAdvice({ ...piece, level: 0 }, [watch])
   expect(advice).toMatchObject({
     verdict: 'lock',
     pendingLock: true,
     primary: {
-      lockReason: 'rule',
+      matchedRule: futureRule,
       comparison: { status: 'unavailable' },
       complete: false,
       rules: [
@@ -408,24 +334,43 @@ test('rule cutoffs include equality, use improvement odds and leave missing evid
     level = 0,
     starting = 0
   ) =>
-    getDiscAdvice(
-      { ...piece, level },
-      [
-        {
-          ...watches[0],
-          comparison,
-          rules: [{ ...futureRule, chance, starting }],
-        },
-      ],
-      false,
-      'strict'
-    )
+    getDiscAdvice({ ...piece, level }, [
+      {
+        ...watches[0],
+        comparison,
+        rules: [{ ...futureRule, chance, starting }],
+      },
+    ])
   const known = { status: 'done', upgrade: rolled } as const
   expect(evaluate(25, known)).toMatchObject({
     pendingLock: true,
-    primary: { lockReason: 'rule', rules: [{ matched: true, chance: 0.25 }] },
+    primary: { rules: [{ matched: true, chance: 0.25 }] },
   })
   expect(evaluate(26, known).pendingLock).toBe(false)
+  // Use the unrounded mean, including outcomes that cannot improve.
+  const estimated = (high: number) =>
+    evaluate(25, {
+      status: 'done',
+      upgrade: {
+        ...tied.upgrade,
+        kind: 'unknown',
+        worst: 1,
+        best: 2,
+        eligibleBest: 2,
+        fourthChances: [
+          { key: 'pen', chance: high },
+          { key: 'def', chance: 0 },
+        ],
+      },
+    })
+  expect(estimated(0.5)).toMatchObject({
+    pendingLock: true,
+    primary: { rules: [{ matched: true, averaged: true, chance: 0.25 }] },
+  })
+  expect(estimated(0.499)).toMatchObject({
+    pendingLock: false,
+    primary: { rules: [{ chanceMet: false, unknown: false }] },
+  })
   for (const comparison of [
     undefined,
     tied,
@@ -446,8 +391,13 @@ test('rule cutoffs include equality, use improvement odds and leave missing evid
     status: 'done',
     upgrade: { ...rolled, swap: { value: 2 } },
   } as const
+  expect(evaluate(26, improved)).toMatchObject({
+    verdict: 'consider',
+    pendingLock: false,
+  })
   expect(evaluate(25, improved)).toMatchObject({
-    primary: { lockReason: 'immediate', rules: [{ matched: true }] },
+    verdict: 'lock',
+    primary: { gain: 'immediate', rules: [{ matched: true }] },
   })
 })
 
@@ -491,5 +441,5 @@ test('a custom guide replaces sets, main stats and trial picks without overridin
         },
       },
     ]).verdict
-  ).toBe('lock')
+  ).toBe('consider')
 })

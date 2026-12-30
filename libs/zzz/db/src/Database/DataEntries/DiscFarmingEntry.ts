@@ -3,7 +3,7 @@ import {
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
 import type { DiscGuide } from '@zenless-companion/zzz/stats/recommended-discs'
-import { z } from 'zod'
+import type { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
 import { discGuides } from './discGuides'
@@ -16,16 +16,6 @@ export {
   sameRule,
 } from './discRules'
 
-const strictnessSchema = z.union([
-  z.enum(['generous', 'balanced', 'strict']),
-  z.object({
-    chance: z.number().int().min(1).max(100),
-    useful: z.number().int().min(0).max(4),
-    otherSets: z.boolean(),
-  }),
-])
-export type LockStrictness = z.infer<typeof strictnessSchema>
-
 export const combinationLimits: readonly number[] = [0, 1, 2, 4, 8]
 export const defaultCombinationLimit = 2
 
@@ -35,11 +25,6 @@ type DiscFarming = {
   manual: CharacterKey[]
   rules: DiscRule[]
   ignoredGoals: CharacterKey[]
-  strictness: LockStrictness
-}
-
-export function readLockStrictness(value: unknown) {
-  return strictnessSchema.safeParse(value).data
 }
 
 /** Manual watches in priority order, independent of the owned roster. */
@@ -55,21 +40,18 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
         ignoredGoals: [],
         guides: {},
         rules: [],
-        strictness: 'balanced',
       }),
       initial
     )
   }
   get isEmpty() {
-    const { combinationLimit, manual, rules, ignoredGoals, strictness } =
-      this.data
+    const { combinationLimit, manual, rules, ignoredGoals } = this.data
     return (
       combinationLimit === defaultCombinationLimit &&
       !Object.keys(this.data.guides).length &&
       !manual.length &&
       !rules.length &&
-      !ignoredGoals.length &&
-      strictness === 'balanced'
+      !ignoredGoals.length
     )
   }
   /** Manual priority first. A matching Plan goal supplies the comparison
@@ -98,8 +80,6 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     if (!value || typeof value !== 'object' || !('manual' in value)) return
     const { manual } = value
     if (!Array.isArray(manual) || !manual.every(isCharacterKey)) return
-    const strictness =
-      'strictness' in value ? readLockStrictness(value.strictness) : undefined
     const rules =
       'rules' in value ? discRules.safeParse(value.rules).data : undefined
     const guides =
@@ -129,7 +109,6 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       ignoredGoals: [...new Set(ignoredGoals)],
       guides: guides ?? fallback?.guides ?? {},
       rules: rules ?? fallback?.rules ?? [],
-      strictness: strictness ?? fallback?.strictness ?? 'balanced',
     }
   }
   receive(value: unknown, keepNotInImport: boolean) {

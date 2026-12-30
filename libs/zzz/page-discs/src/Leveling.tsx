@@ -6,13 +6,18 @@ import {
   type ResolvedOptTarget,
   targetUnit,
 } from '@zenless-companion/zzz/formula-ui'
-import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
 import {
   type DiscUpgrade,
   findDiscAlternative,
 } from '@zenless-companion/zzz/solver'
 import { joinLabels } from '@zenless-companion/zzz/ui/components'
-import { DiscStat, discSubstats } from '@zenless-companion/zzz/ui/disc'
+import {
+  BestFourth,
+  DiscStat,
+  discSubstats,
+  goalOdds,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
 import type { AgentComparisons } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -92,6 +97,8 @@ function Estimate({
   const { t } = useTranslation('disc')
   const format = (n: number) => groupedValue(n, targetUnit(target))
   const details = [label]
+  const odds = upgradeOdds(upgrade)
+  const goal = goalOdds(upgrade)
   const blocked =
     upgrade.blocked &&
     t(
@@ -109,26 +116,28 @@ function Estimate({
     if (upgrade.eligibleBest !== undefined)
       details.push(t('leveling.best', { value: format(upgrade.eligibleBest) }))
     else if (blocked) details.push(blocked)
-    if (upgrade.kind === 'rolled') {
-      details.push(t('leveling.odds', { chance: chanceText(upgrade.chance) }))
-      if (upgrade.goalChance !== undefined)
-        details.push(
-          t('goalWatch.chance', { chance: chanceText(upgrade.goalChance) })
-        )
-    } else {
+    if (odds) details.push(t('leveling.odds', { chance: odds.text }))
+    if (goal) details.push(t('goalWatch.chance', { chance: goal.text }))
+    if (upgrade.kind === 'unknown') {
       details.push(
-        t('advice.unknown', {
+        t(odds ? 'advice.scoreRange' : 'advice.unknown', {
           worst: format(upgrade.worst),
           best: format(upgrade.best),
         })
       )
-      if (upgrade.meetsGoal !== undefined)
+      if (!goal && upgrade.meetsGoal !== undefined)
         details.push(
           t(upgrade.meetsGoal ? 'goalWatch.unknown' : 'goalWatch.unreachable')
         )
     }
   }
-  return <p>{joinLabels(details)}</p>
+  return (
+    <div>
+      <p>{joinLabels(details)}</p>
+      {odds?.bestFourth && <BestFourth stats={odds.bestFourth} />}
+      {goal?.bestFourth && <BestFourth goal stats={goal.bestFourth} />}
+    </div>
+  )
 }
 
 function Alternative({

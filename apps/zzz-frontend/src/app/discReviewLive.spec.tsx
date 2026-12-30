@@ -95,12 +95,12 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   delta(2, { upsert: [first] })
   const row = screen.getByRole('article')
   expect(row.textContent).toMatch(/Lock unknown.*Discard status unknown/)
-  const level = within(row).getByRole('button', { name: 'Try leveling' })
-  act(() => level.focus())
+  const filter = screen.getByRole('combobox', { name: 'Show discs' })
+  act(() => filter.focus())
   delta(3, { upsert: [{ ...first, lock: false }] })
   expect(row.textContent).toContain('Unlocked')
   delta(4, { upsert: [twin] })
-  expect(document.activeElement).toBe(level)
+  expect(document.activeElement).toBe(filter)
   const other = screen.getAllByRole('article').find((item) => item !== row)!
   expect(other.textContent).toContain('Lock unknown')
   delta(5, {
@@ -111,9 +111,7 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   })
   expect(other.textContent).toContain('Marked for discard')
   expect(row.textContent).toContain('Game lock confirmed')
-  const sent = [...socket.sent]
-  fireEvent.click(level)
-  expect(socket.sent).toEqual(sent)
+  expect(within(row).queryByRole('button')).toBeNull()
   expect(
     db.discs.values.find((disc) => db.liveImport.gameId(disc.id) === first.id)
       ?.lock
@@ -127,8 +125,6 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   delta(6, { upsert: [upgraded] })
   expect(row.textContent).toContain('Upgraded')
   expect(row.textContent).toContain('Game lock confirmed')
-  expect(level.getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(level)
   act(() => socket.onclose?.({ code: 1006 }))
   expect(screen.getByText(/Disconnected.*last known/i)).toBeTruthy()
   expect(row.textContent).toContain('Game lock confirmed')
@@ -149,7 +145,6 @@ it('follows individual game marks and upgrades in Review through a disconnect an
   })
   expect(row.textContent).toContain('Unlocked')
   expect(other.textContent).not.toMatch(/discard/i)
-  expect(level.getAttribute('aria-pressed')).toBe('true')
   delta(8, { remove: [first.id] })
   expect(screen.getAllByRole('article')).toEqual([other])
   delta(9, { upsert: [first] })
@@ -158,10 +153,5 @@ it('follows individual game marks and upgrades in Review through a disconnect an
     .find((item) => item !== other)!
   expect(replacement.textContent).toContain('New')
   expect(replacement.textContent).toContain('Lock unknown')
-  expect(
-    within(replacement).getByRole('button', {
-      name: 'Try leveling',
-      pressed: false,
-    })
-  ).toBeTruthy()
+  expect(within(replacement).queryByRole('button')).toBeNull()
 })

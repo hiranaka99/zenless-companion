@@ -34,12 +34,14 @@ MCP pairing and paired comparisons require a browser running Companion on `local
 
 ## Verify the packaged build
 
-Close other instances in this Windows session and keep the desktop unlocked for the foreground check. After building, run these commands from the workspace root.
+Use a non-elevated terminal so WebView2 accepts the test arguments. Close other instances in this Windows session and keep the desktop unlocked for the foreground check. After building, run these commands from the workspace root.
 
 ```powershell
 yarn playwright install --only-shell chromium
 yarn desktop:test
 ```
+
+[Windows CI](../../.github/workflows/desktop.yml) runs the same build and tests. The [Playwright configuration](../zzz-frontend/e2e/windows.config.mts) excludes `@interactive` checks in CI. Run the full commands above on an unlocked Windows desktop for foreground activation, native picker and external link prompts. The [private pilot](synthetic.md) has its own opt-in tests for managed Settings and export. Those tests skip on the standalone preview.
 
 The [fixture](../zzz-frontend/e2e/desktop.mts) copies only the executable into a temporary directory, redirects WebView2 to a disposable profile and disables DNS resolution. It reads the temporary debugging port from that profile. Ordinary launches do not enable debugging. The browser comparison uses a separate production build served on loopback. The tests use Windows UI Automation for the native window and Playwright for both renderers.
 

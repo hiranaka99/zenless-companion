@@ -78,7 +78,7 @@ Each library checks imported source with its own compiler settings. Enable optio
 
 </details>
 
-Publishing a GitHub release deploys that version to the public site. See [Releasing](RELEASING.md) for the checks and deployment steps.
+The release workflow tests both platforms, publishes the Windows preview on GitHub and deploys the site. See [Releasing](RELEASING.md) for the checks and deployment steps.
 
 ## Credits
 

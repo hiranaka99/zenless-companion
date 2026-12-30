@@ -16,6 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  windows:
+    uses: ./.github/workflows/desktop.yml
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10

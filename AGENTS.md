@@ -58,6 +58,12 @@ If a local checkout of ZZZ-Fetcher is available, run `git fetch origin` there an
 
 If a change needs work in ZZZ-Fetcher, say so and offer to do it there too. In the final report, say what you checked in ZZZ-Fetcher and which versions work together. Release the side that must accept the new data first, unless older versions already ignore it.
 
+## Web and Windows parity
+
+Build shared features in `apps/zzz-frontend` and the shared libraries. Check both the hosted site and the packaged Windows app for changes to player workflows, storage, workers or assets. Add or extend a shared scenario in `apps/zzz-frontend/e2e/*.windows.mts` for changed behaviour. Compare player outcomes and document intentional platform differences.
+
+Settings shares database operations. Test hosted Live Import and Windows Game sync (built-in Fetcher) controls separately according to the host's capabilities. The standard desktop preview does not bundle the managed service yet. Keep the managed pilot tests separate and never ship a synthetic executable. See [desktop checks](apps/zzz-desktop/README.md#verify-the-packaged-build).
+
 ## Releasing
 
 Releases and the public site follow `RELEASING.md`. Tags are `vX.Y.Z`; ignore tags without the `v`, which older clones inherited.

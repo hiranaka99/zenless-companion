@@ -6,6 +6,8 @@ Date: 2026-12-14
 
 Accepted. [ADR 0002](0002-independent-repository.md) moved the releases to `hiranaka99/zenless-companion`.
 
+The [current release process](../../RELEASING.md) supersedes the publication trigger below. A tag-scoped workflow tests both platforms before publishing the draft and deploying Pages.
+
 ## Context
 
 This repo is a fork of frzyc/genshin-optimizer. Upstream releases Zenless Optimizer with a pipeline of its own:

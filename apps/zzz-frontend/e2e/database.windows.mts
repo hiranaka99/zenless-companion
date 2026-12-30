@@ -60,6 +60,28 @@ const browserData = {
   zzz_pullHistory: { channels: [], pulls: ['7,2,1011,3,5'] },
 }
 
+// Compare the shared Settings workflow. Live Import controls depend on the
+// inventory source and have separate hosted and managed tests.
+test('Settings previews the same file and cancels without changing the active slot', async ({
+  comparison,
+  desktop,
+  page,
+}) => {
+  await page.goto(comparison.url)
+  for (const target of [page, (await desktop.open()).page]) {
+    await settings(target)
+    const dialog = await paste(target, 2, fetcher)
+    await expect(
+      dialog.getByRole('heading', { name: 'Drive Discs: 1' })
+    ).toBeVisible()
+    await expect(button(dialog, 'Update database')).toBeEnabled()
+    await target.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(slot(target, 1)).toContainText('In use')
+    await expect(button(slot(target, 2), 'Restore')).toHaveCount(0)
+  }
+})
+
 test('a reviewed browser download survives a desktop edit and restart in slot 2', async ({
   comparison,
   desktop,

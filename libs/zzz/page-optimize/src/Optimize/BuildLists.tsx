@@ -29,14 +29,12 @@ export function BuildLists({
   results,
   current,
   assumptions,
-  openSetConditionals,
   children,
 }: {
   results: GeneratedBuildList | undefined
   current: boolean
   /** What the next search takes for granted. */
   assumptions: ReactNode
-  openSetConditionals: () => void
   /** Takes the place of missing results. */
   children: ReactNode
 }) {
@@ -64,7 +62,6 @@ export function BuildLists({
           generatedBuildList={results}
           pinned={pinned}
           onPin={comparable ? setPin : undefined}
-          openSetConditionals={openSetConditionals}
         />
       ) : (
         children
@@ -161,9 +158,12 @@ function ComparingWith({
         className="h-11 md:h-9"
         onClick={() => {
           // This button goes away. Keep the keyboard focus in the lists.
-          document
-            .getElementById(pinnedButtonId)
-            ?.focus({ preventScroll: true })
+          const list = document.getElementById('opt-result-list')
+          const next =
+            document.getElementById(pinnedButtonId) ??
+            list?.querySelector<HTMLElement>('button[aria-expanded="true"]') ??
+            list?.querySelector<HTMLElement>('button[aria-expanded]')
+          next?.focus()
           onPin(undefined)
         }}
       >

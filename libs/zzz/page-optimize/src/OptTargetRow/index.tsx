@@ -1,5 +1,9 @@
 import { teamCharacterKeys } from '@zenless-companion/zzz/db'
-import { useCharacterContext, useTeamSlice } from '@zenless-companion/zzz/db-ui'
+import {
+  useCharacterContext,
+  useTargetSetting,
+  useTeamSlice,
+} from '@zenless-companion/zzz/db-ui'
 import {
   SetupOwnerTag,
   useResolvedOptTarget,
@@ -40,9 +44,21 @@ export const OptTargetRow = memo(function OptTargetRow({
   const [choosing, setChoosing] = useState(false)
   const chosen = useContext(TargetChoiceContext).agent
   const agent = useTargetAgent() ?? chosen
-  const teammates = useTeamSlice(useCharacterContext()!.key, hasTeammates)
+  const key = useCharacterContext()!.key
+  const teammates = useTeamSlice(key, hasTeammates)
+  const mode = useTargetSetting(key, 'critMode')
   const { hits, several } = useResolvedOptTarget()
   const id = useId()
+  const addHits = !several && (
+    <Button
+      variant="outline"
+      onClick={() => setEditing(true)}
+      className="h-11 lg:h-9"
+    >
+      <ListPlusIcon />
+      {t('hitList.add')}
+    </Button>
+  )
   return (
     <SetupOwnerTag>
       <OptSelector
@@ -52,7 +68,7 @@ export const OptTargetRow = memo(function OptTargetRow({
         onChooseAgent={() => setChoosing(true)}
       />
       {!agent && (
-        <div className="space-y-2 pb-3">
+        <div className="flex flex-wrap items-center gap-2 pb-3">
           {phone && (
             <Button
               id={targetOptionsId}
@@ -63,24 +79,18 @@ export const OptTargetRow = memo(function OptTargetRow({
               className="h-11"
             >
               <SlidersHorizontalIcon />
-              {t('targetOptions')}
+              {t('targetOptions', { mode: t(`hitModes.${mode}`) })}
             </Button>
           )}
+          {phone && addHits}
           {(!phone || open) && (
-            <div id={id} className="flex flex-wrap items-center gap-2">
+            <div
+              id={id}
+              className="flex basis-full flex-wrap items-center gap-2"
+            >
               {!several && <HitOptions hit={hits[0]} index={0} />}
               <CritModeSelector />
-              {/* The row itself opens the list of several hits. */}
-              {!several && (
-                <Button
-                  variant="outline"
-                  onClick={() => setEditing(true)}
-                  className="h-11 lg:h-9"
-                >
-                  <ListPlusIcon />
-                  {t('hitList.add')}
-                </Button>
-              )}
+              {!phone && addHits}
               {teammates && (
                 <Button
                   variant="outline"

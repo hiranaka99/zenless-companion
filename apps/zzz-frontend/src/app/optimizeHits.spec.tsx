@@ -73,7 +73,7 @@ const button = (name: string | RegExp) =>
 const click = (name: string | RegExp) => fireEvent.click(button(name))
 /** With several hits, the target itself opens the list. */
 async function openList(opener: 'Add hits' | 'Target') {
-  const name = opener === 'Target' ? /^Target / : opener
+  const name = opener === 'Target' ? /^Target (?!options)/ : opener
   // As in a browser, so that closing the list has a place for the focus.
   act(() => button(name).focus())
   click(name)
@@ -472,8 +472,12 @@ it('edits the list at phone width, from the target and its options', async () =>
   stubPhone()
   const { database } = setup(turboVolt)
   await renderOptimize(database, false)
-  expect(screen.queryByRole('button', { name: 'Add hits' })).toBeNull()
-  click('Metric and hit mode')
+  expect(
+    screen.getByRole('button', {
+      name: 'Target options · Crit Hit',
+      expanded: false,
+    })
+  ).toBeTruthy()
   const list = await openList('Add hits')
   await add(list, 'electro engine')
   setCount(count(list, 2), '2')

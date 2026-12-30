@@ -749,7 +749,7 @@ it('works on a phone', async () => {
   expect(
     screen.queryByRole('button', { name: 'Use a teammate’s target' })
   ).toBeNull()
-  click('Metric and hit mode')
+  click('Target options · Average')
   const picker = await openPicker()
   await row(picker, 'Ellen’s target')
   fireEvent.click(picker.getByRole('button', { name: 'Use Ellen’s target' }))
@@ -757,7 +757,7 @@ it('works on a phone', async () => {
   await waitFor(() => expect(document.activeElement).toBe(targetButton()))
   expect(targetButton().textContent).toMatch(/^Ellen’s target/)
   expect(
-    screen.queryByRole('button', { name: 'Metric and hit mode' })
+    screen.queryByRole('button', { name: 'Target options · Average' })
   ).toBeNull()
 })
 

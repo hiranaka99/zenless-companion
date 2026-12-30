@@ -27,13 +27,18 @@ export const searchFeedbackClass =
   'scroll-mt-[calc(var(--zo-header-h,0px)+var(--zo-commandbar-h,0px)+0.5rem)] scroll-mb-[calc(var(--zo-searchbar-h,0px)+0.5rem)] rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring lg:scroll-mb-2'
 
 /** Show the response to a search between the sticky bars. */
-export function revealSearchFeedback(node: HTMLElement, focus: boolean) {
+export function revealSearchFeedback(
+  node: HTMLElement,
+  focus: boolean,
+  first?: HTMLElement | null
+) {
   if (focus) node.focus({ preventScroll: true })
   const box = node.getBoundingClientRect()
   const style = getComputedStyle(node)
   const top = Number.parseFloat(style.scrollMarginTop) || 0
   const bottom = Number.parseFloat(style.scrollMarginBottom) || 0
-  if (box.top >= top && box.bottom <= window.innerHeight - bottom) return
+  const end = first?.getBoundingClientRect().bottom ?? box.bottom
+  if (box.top >= top && end <= window.innerHeight - bottom) return
   node.scrollIntoView({
     block: 'start',
     behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches

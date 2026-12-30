@@ -191,6 +191,27 @@ async function startSearch() {
   return Worker
 }
 
+it('marks the fewest swaps among exact ties without changing the order', async () => {
+  const { database, discIds, buildIds } = await openSearch(1)
+  const worn = discIds('BloodwingNocturne')[0]
+  act(() => {
+    database.discs.set(worn, { location: 'Anby' })
+  })
+  const Worker = await startSearch()
+  await act(async () => {
+    Worker.mock.instances[0].report(30, [
+      { ids: buildIds, value: 12345 },
+      { ids: [buildIds[0], worn, ...buildIds.slice(2)], value: 12345 },
+    ])
+  })
+  expect(screen.getByRole('group', { name: 'Build 2' }).textContent).toContain(
+    'Fewest swaps'
+  )
+  expect(
+    screen.getByRole('group', { name: 'Best Result' }).textContent
+  ).not.toContain('Fewest swaps')
+})
+
 it('distinguishes equipment in collapsed builds tied at displayed precision', async () => {
   const { database, configId, discIds } = await openSearch(1)
   const engine = database.wengines.values[0].id
@@ -220,11 +241,12 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
   })
   const first = screen.getByRole('group', { name: 'Best Result' })
   expect(first.textContent).toContain('DMG 12,345')
-  expect(first.textContent).toContain('Demara Battery Mark II')
-  expect(first.textContent).toContain('4× Astral Voice (slots 1, 2, 3, 4)')
-  expect(first.textContent).toContain('2× Bloodwing Nocturne')
+  const panel = () => screen.getByRole('group', { name: /^Selected build ·/ })
+  expect(panel().textContent).toContain('Demara Battery Mark II')
+  expect(panel().textContent).toContain('4× Astral Voice (slots 1, 2, 3, 4)')
+  expect(panel().textContent).toContain('2× Bloodwing Nocturne')
   const selected = within(
-    within(first).getByRole('list', { name: 'Selected gear' })
+    within(panel()).getByRole('list', { name: 'Selected gear' })
   )
   expect(
     selected
@@ -253,17 +275,18 @@ it('distinguishes equipment in collapsed builds tied at displayed precision', as
     within(second).getByRole('img', { name: '4p set · Astral Voice' })
   )
   expect(
-    within(first).queryByRole('list', { name: 'Selected gear' })
+    screen.queryByRole('group', { name: 'Selected build · Best Result' })
   ).toBeNull()
   expect(
-    within(second).getByRole('list', { name: 'Selected gear' })
+    within(panel()).getByRole('list', { name: 'Selected gear' })
   ).toBeTruthy()
-  expect(second.textContent).toContain('4× Astral Voice (slots 3, 4, 5, 6)')
-  expect(second.textContent).toContain('Demara Battery Mark II')
+  expect(panel().textContent).toContain('4× Astral Voice (slots 3, 4, 5, 6)')
+  expect(panel().textContent).toContain('Demara Battery Mark II')
   click(/^collapse build 2$/i)
   expect(second.textContent).toContain('2 changes to equip')
   expect(second.textContent).toContain('DMG 12,345')
   expect(first.textContent).toContain('Tied with build 2 after rounding')
+  expect(screen.queryByText('Fewest swaps')).toBeNull()
   expect(second.textContent).toContain(
     'Tied with the best result after rounding'
   )
@@ -332,17 +355,25 @@ it('keeps the collapsed build score without a percentage when equipped PEN is ze
   expect(score.textContent).not.toMatch(/Turbo Volt|DMG|vs equipped|your gear/i)
 })
 
-it('shows missing gear and focuses its remedies before the filters when starting from Setup', async () => {
+it('shows empty inventory shortcuts on Setup and before the filters on the results tab', async () => {
   const { database } = setupAnby({})
   targetTurboVolt(database)
   await renderOptimize(database, false)
-  // Taps do not focus buttons on every browser.
-  click(/^optimize$/i)
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Optimize' }).disabled
+  ).toBe(true)
+  expect(screen.getByRole('link', { name: 'W-Engine inventory' })).toBeTruthy()
+  expect(
+    screen.getByRole('link', { name: 'Drive Disc inventory' })
+  ).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: 'Optimize & Builds' }))
   const inventory = await screen.findByRole('link', {
     name: 'W-Engine inventory',
   })
   const requirements = inventory.closest('[role="status"]')!
-  expect(document.activeElement).toBe(requirements)
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Optimize' }).disabled
+  ).toBe(true)
   const filters = screen.getByRole('region', { name: 'Search controls' })
   expect(
     requirements.compareDocumentPosition(filters) &
@@ -358,7 +389,9 @@ it('moves focus from Optimize to the result, but never from another control', as
   const finish = () =>
     act(async () => Worker.mock.instances[0].report(30, [{ ids, value: 42 }]))
   await finish()
-  const heading = screen.getByRole('heading', { name: 'Best build' })
+  const heading = screen.getByRole('heading', {
+    name: 'Best match for these filters',
+  })
   expect(document.activeElement).toBe(heading.parentElement)
   expect(document.activeElement?.querySelector('button')).toBe(
     screen.getByRole('button', { name: 'Search details' })
@@ -579,7 +612,7 @@ it('stops a search early with its best builds and says that better ones may exis
   // The search had no set conditional on, so the build may be underrated.
   const row = screen.getByRole('group', { name: 'Best Result' })
   const idleSet = within(row).getByRole('button', {
-    name: '4p conditionals were off',
+    name: 'Astral Voice 4p conditionals were off',
   })
   expect(
     idleSet.compareDocumentPosition(
@@ -587,7 +620,7 @@ it('stops a search early with its best builds and says that better ones may exis
     ) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy()
   fireEvent.click(idleSet)
-  // They are on the Setup tab.
+  // The set opens directly on the selected result.
   await afterPaint()
   expect(screen.getByRole('dialog', { name: 'Conditionals' })).toBeTruthy()
   fireEvent.keyDown(document, { key: 'Escape' })
@@ -647,9 +680,15 @@ it('keeps results current after equipping one, and compares builds with a pinned
   click(/^use as baseline \(build 2\)$/i)
   click(/^collapse build 2$/i)
   expect(screen.getByText(/comparing with build 2/i)).toBeTruthy()
+  expect(screen.queryByRole('group', { name: /^Selected build/ })).toBeNull()
   expect(
     screen.getByRole('group', { name: 'Best Result' }).textContent
-  ).toMatch(/\+100(\.0)?% vs build 2.*Changed slots: 5, 6/)
+  ).toMatch(/\+100(\.0)?% vs build 2/)
+  click(/^expand the best result$/i)
+  expect(
+    screen.getByRole('group', { name: 'Selected build · Best Result' })
+      .textContent
+  ).toContain('Changed slots: 5, 6')
   expect(screen.queryByText(/your gear:/i)).toBeNull()
   expect(equipped()).toBe(initial)
   click(/^compare with equipped$/i)
@@ -767,13 +806,17 @@ it('shows the details of a search that ruled out every build', async () => {
     name: 'Search details',
     expanded: false,
   })
-  expect(screen.queryByText(/^Computed:/)).toBeNull()
+  expect(screen.queryByText(/^Evaluated individually:/)).toBeNull()
   fireEvent.click(details)
   expect(details.getAttribute('aria-expanded')).toBe('true')
-  expect(screen.getByText(/^Computed:/).textContent).toBe('Computed: 0')
-  expect(screen.getByText(/^Skipped:/).textContent).toBe('Skipped: 64')
+  expect(screen.getByText(/^Evaluated individually:/).textContent).toBe(
+    'Evaluated individually: 0'
+  )
+  expect(screen.getByText(/^Ruled out early:/).textContent).toBe(
+    'Ruled out early: 64'
+  )
   fireEvent.click(details)
-  expect(screen.queryByText(/^Computed:/)).toBeNull()
+  expect(screen.queryByText(/^Evaluated individually:/)).toBeNull()
 })
 
 it('reloads once when the search worker cannot load, then shows a reload message if it still fails', async () => {
@@ -828,4 +871,19 @@ it('shows the load error without reloading when offline', async () => {
   expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i)
   expect(screen.queryByRole('progressbar')).toBeNull()
   expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+})
+
+it('distinguishes a lower filtered result from an improvement and reports the loss', async () => {
+  const { buildIds } = await openSearch(1)
+  const Worker = await startSearch()
+  await act(async () =>
+    Worker.mock.instances[0].report(30, [{ ids: buildIds, value: 1 }])
+  )
+  expect(
+    screen.getByRole('heading', { name: 'Best match for these filters' })
+  ).toBeTruthy()
+  expect(screen.getByText(/^-[\d.]+% vs your gear/)).toBeTruthy()
+  click(equipName(1))
+  await afterPaint()
+  expect(screen.getByText(/% lower/)).toBeTruthy()
 })

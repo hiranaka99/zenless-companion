@@ -100,7 +100,12 @@ function shareLists(name: string) {
   const build = within(row(name).closest<HTMLElement>('[data-slot="build"]')!)
   const expand = build.queryByRole('button', { name: /^Expand / })
   if (expand) fireEvent.click(expand)
-  return build.queryAllByRole('list', { name: /Share of each hit/ })
+  const panel = screen.queryByRole('group', {
+    name: `Selected build · ${name}`,
+  })
+  return (panel ? within(panel) : build).queryAllByRole('list', {
+    name: /Share of each hit/,
+  })
 }
 type Share = { label: string; share?: string; change?: string }
 /** What a list says about each hit. */

@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
@@ -172,19 +173,20 @@ it('optionally includes the paired set on a phone without an import and resets t
     fireEvent.click(open)
     return within(screen.getByRole('dialog', { name: 'Guide filters' }))
   }
-  const choose = (name: string, option: string) => {
+  const choose = async (name: string, option: string, icon: string) => {
     const sheet = showFilters()
     const field = sheet.getByRole('combobox', { name })
-    const { value } = within(field).getByRole<HTMLOptionElement>('option', {
-      name: option,
-    })
     act(() => field.focus())
-    fireEvent.change(field, { target: { value } })
-    expect(document.activeElement).toBe(field)
+    fireEvent.keyDown(field, { key: 'Enter' })
+    const item = screen.getByRole('option', { name: option })
+    expect(within(item).getByAltText('').getAttribute('src')).toBe(icon)
+    fireEvent.click(item)
+    await waitFor(() => expect(document.activeElement).toBe(field))
+    expect(within(field).getByAltText('').getAttribute('src')).toBe(icon)
     fireEvent.click(sheet.getByRole('button', { name: 'Show guide' }))
   }
   const profile = (name: string) => screen.queryByRole('region', { name })
-  choose('Disc set', 'Polar Metal')
+  await choose('Disc set', 'Polar Metal', discDefIcon('PolarMetal'))
   expect(profile('Grace')).toBeNull()
   const paired = () =>
     showFilters().getByRole<HTMLInputElement>('checkbox', {
@@ -199,16 +201,18 @@ it('optionally includes the paired set on a phone without an import and resets t
   expect(profile('Ellen')?.textContent).not.toContain('Woodpecker Electro')
   expect(profile('Grace')?.textContent).toContain('Freedom Blues')
   expect(profile('Billy')).toBeNull()
-  choose('Slot', 'Slot 5')
+  const slot = showFilters().getByRole('combobox', { name: 'Slot' })
+  fireEvent.change(slot, { target: { value: '5' } })
+  fireEvent.click(button('Show guide'))
   expect(router.state.location.search).toContain('paired=FreedomBlues')
   fireEvent.click(paired())
   fireEvent.click(button('Show guide'))
   expect(profile('Grace')).toBeNull()
-  choose('Agent', 'Ellen')
+  await choose('Agent', 'Ellen', characterSelections.Ellen)
   expect(profile('Ellen')?.textContent).toMatch(/Polar Metal.*Slot 5.*Ice DMG/)
   expect(profile('Ellen')?.textContent).not.toContain('Slot 4')
   expect(router.state.location.search).not.toContain('paired=')
-  choose('Agent', 'Grace')
+  await choose('Agent', 'Grace', characterSelections.Grace)
   expect(
     screen.getByText('No recommendations match these filters.')
   ).toBeTruthy()
@@ -240,8 +244,11 @@ it('keeps Sunbringer’s full recommendations independent of pair availability',
   }
   expectAllSets(profile)
   const set = screen.getByRole('combobox', { name: 'Disc set' })
-  const select = (value: string) => fireEvent.change(set, { target: { value } })
-  select('BloodwingNocturne')
+  const select = (name: string) => {
+    fireEvent.keyDown(set, { key: 'Enter' })
+    fireEvent.click(screen.getByRole('option', { name }))
+  }
+  select('Bloodwing Nocturne')
   expect(screen.queryByRole('region', { name: 'Sunbringer' })).toBeNull()
   fireEvent.click(
     screen.getByRole('checkbox', {
@@ -251,7 +258,7 @@ it('keeps Sunbringer’s full recommendations independent of pair availability',
   expect(
     screen.getByRole('region', { name: 'Sunbringer' }).textContent
   ).toMatch(/Monument of the Star.*Slot 4/)
-  select('MonumentOfTheStar')
+  select('Monument of the Star')
   expect(router.state.location.search).not.toContain('paired=')
   expect(
     screen.getByRole<HTMLInputElement>('checkbox', {

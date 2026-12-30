@@ -1,4 +1,5 @@
 import { useMedia } from '@zenless-companion/common/react-util'
+import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   allDiscSetKeys,
@@ -13,6 +14,13 @@ import type { DiscRule, OptimizationGoal } from '@zenless-companion/zzz/db'
 import { pairedDiscSet, useDiscLocations } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
+import {
   Sheet,
   SheetClose,
   SheetContent,
@@ -22,7 +30,7 @@ import {
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
-import type { Ref } from 'react'
+import { type Ref, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 
@@ -115,24 +123,25 @@ export function GuideFilters({
 }) {
   const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
   const [, setParams] = useSearchParams()
+  const id = useId()
   const filters = [
     {
       key: 'set',
       label: t('autocompleteLabels.set'),
-      options: allDiscSetKeys.map((key) => [key, t(`discNames_gen:${key}`)]),
+      options: allDiscSetKeys.map((value) => ({
+        value,
+        name: t(`discNames_gen:${value}`),
+        icon: discDefIcon(value),
+      })),
     },
     {
       key: 'agent',
       label: t('farming.agent'),
-      options: agents.map((key) => [key, t(`charNames_gen:${key}`)]),
-    },
-    {
-      key: 'slot',
-      label: t('slot'),
-      options: allDiscSlotKeys.map((slotKey) => [
-        slotKey,
-        t('slotName', { slotKey }),
-      ]),
+      options: agents.map((value) => ({
+        value,
+        name: t(`charNames_gen:${value}`),
+        icon: characterSelections[value],
+      })),
     },
   ]
   function update(key?: string, value?: string) {
@@ -148,6 +157,7 @@ export function GuideFilters({
     }
     if (!key) {
       for (const filter of filters) next.delete(filter.key)
+      next.delete('slot')
     } else if (key === 'paired' && value) {
       if (next.getAll(key).includes(value)) next.delete(key, value)
       else next.append(key, value)
@@ -160,22 +170,47 @@ export function GuideFilters({
     <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto_auto]">
       {filters.map(({ key, label, options }) => (
         <div key={key} className="min-w-0">
-          <label className="grid min-w-0 gap-1 text-sm text-muted-foreground">
+          <label
+            htmlFor={id + key}
+            className="mb-1 block text-sm text-muted-foreground"
+          >
             {label}
-            <select
-              className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9 pointer-coarse:h-11"
-              disabled={!options.length}
-              value={params.get(key) ?? ''}
-              onChange={(event) => update(key, event.target.value)}
-            >
-              <option value="">{t('farming.all')}</option>
-              {options.map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </select>
           </label>
+          <Select
+            disabled={!options.length}
+            value={
+              options.find(({ value }) => value === params.get(key))?.value ??
+              'all'
+            }
+            onValueChange={(value) =>
+              update(key, value === 'all' ? undefined : value)
+            }
+          >
+            <SelectTrigger
+              id={id + key}
+              className="w-full px-2 max-md:min-h-11 pointer-coarse:min-h-11 dark:bg-background"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent position="popper">
+              <SelectItem
+                value="all"
+                className="max-md:min-h-11 pointer-coarse:min-h-11"
+              >
+                {t('farming.all')}
+              </SelectItem>
+              {options.map(({ value, name, icon }) => (
+                <SelectItem
+                  key={value}
+                  value={value}
+                  className="max-md:min-h-11 pointer-coarse:min-h-11"
+                >
+                  <img src={icon} alt="" className="size-6 shrink-0" />
+                  <span className="truncate">{name}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           {key === 'set' &&
             partners.map((partner) => (
               <label
@@ -196,6 +231,21 @@ export function GuideFilters({
             ))}
         </div>
       ))}
+      <label className="grid min-w-0 gap-1 text-sm text-muted-foreground">
+        {t('slot')}
+        <select
+          className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 text-foreground focus-visible:ring-2 focus-visible:ring-ring md:h-9 pointer-coarse:h-11"
+          value={params.get('slot') ?? ''}
+          onChange={(event) => update('slot', event.target.value)}
+        >
+          <option value="">{t('farming.all')}</option>
+          {allDiscSlotKeys.map((slotKey) => (
+            <option key={slotKey} value={slotKey}>
+              {t('slotName', { slotKey })}
+            </option>
+          ))}
+        </select>
+      </label>
       <Button
         variant="ghost"
         className="h-11 sm:mt-6 md:h-9 pointer-coarse:h-11"

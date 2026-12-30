@@ -140,10 +140,10 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
       name: 'Open Farming for Ellen · Branch & Blade Song + Astral Voice',
     })
   )
-  const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
+  const agent = await screen.findByRole('combobox', {
     name: 'Agent',
   })
-  expect(agent.value).toBe('')
+  expect(agent.textContent).toBe('All')
   const profile = (name: string) => screen.queryByRole('region', { name })
   expect(profile('Grace')?.textContent).toContain('Spare build')
   expect(profile('Ellen')?.textContent).toContain('Branch & Blade Song')
@@ -151,7 +151,9 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   expect(
     screen.getByText(/Ellen’s Plan goal.*Branch & Blade Song/)
   ).toBeTruthy()
-  fireEvent.change(agent, { target: { value: 'Anby' } })
+  act(() => agent.focus())
+  fireEvent.keyDown(agent, { key: 'a' })
+  expect(document.activeElement).toBe(agent)
   expect(profile('Grace')).toBeNull()
   expect(profile('Ellen')).toBeNull()
   expect(profile('Anby')).toBeTruthy()
@@ -161,9 +163,9 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   await screen.findByRole('region', { name: 'Ellen' })
   fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
   expect(screen.queryByText(/Ellen’s Plan goal/)).toBeNull()
-  expect(
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc set' }).value
-  ).toBe('')
+  expect(screen.getByRole('combobox', { name: 'Disc set' }).textContent).toBe(
+    'All'
+  )
   previous()
   await screen.findByText(/Ellen’s Plan goal/)
   previous()

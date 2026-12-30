@@ -345,13 +345,13 @@ it('opens a localized hunt directly and checks a different set and slot against 
   fireEvent.click(
     await screen.findByRole('button', { name: 'Filter the guide' })
   )
-  const filter = await screen.findByRole<HTMLSelectElement>('combobox', {
+  const filter = await screen.findByRole('combobox', {
     name: 'Agent',
   })
-  expect(filter.selectedOptions[0].textContent).toBe('Anby')
-  expect(
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc set' }).value
-  ).toBe('AstralVoice')
+  expect(filter.textContent).toBe('Anby')
+  expect(screen.getByRole('combobox', { name: 'Disc set' }).textContent).toBe(
+    'Astral Voice'
+  )
   expect(
     screen.getByRole('checkbox', {
       name: 'Include paired set (Branch & Blade Song)',

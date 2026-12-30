@@ -19,6 +19,8 @@ export function PageTitle() {
   const tab = titledPages.find((name) => name === page)
   const exists =
     agent === undefined ||
+    // The rest of its address is a squad.
+    page === 'simulate' ||
     (agent && (page === 'optimize' || page === 'characters'))
 
   const names = [t('ui:pageTitle')]

@@ -61,7 +61,7 @@ it('only claims eligibility for supported lineup requirements', () => {
       members,
       'When another character in your squad can activate Defensive Assist:'
     )
-  ).toBeNull()
+  ).toBe(true)
   expect(requirementMet('Anby', members, 'Unrecognized game text')).toBeNull()
 })
 
@@ -266,7 +266,7 @@ it('surfaces a teammate trigger in candidate search only when its gate is met', 
   const rows = result.targets[0].candidates
   expect(rows).toHaveLength(3)
   expect(rows.filter((r) => r.enables)).toMatchObject([
-    { teammates: ['Dialyn', 'Sunna'], enables: ['swordForce'] },
+    { teammates: ['Dialyn', 'Sunna'], enables: ['swordForce', 'catsGaze'] },
   ])
   expect(result.mechanicsVersion).toBe(result.gameVersion)
 })

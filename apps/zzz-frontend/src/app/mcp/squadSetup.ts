@@ -1,14 +1,22 @@
 import {
   allCharacterKeys,
+  allDiscSetKeys,
+  allWengineKeys,
   bangbooMaxLevels,
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
-import { withEnemyStunned, type ZzzDatabase } from '@zenless-companion/zzz/db'
+import {
+  getTeamTarget,
+  targetAgentIssue,
+  withEnemyStunned,
+  type ZzzDatabase,
+} from '@zenless-companion/zzz/db'
 import {
   type AgentSetup,
   loadCalculatorSheets,
   readAgentSetup,
 } from '@zenless-companion/zzz/formula-ui'
+import { veilEventTypes } from '@zenless-companion/zzz/synergy'
 import { z } from 'zod'
 import { applyCombatPreset } from './combatPresets'
 
@@ -19,10 +27,27 @@ export const squadRequest = z.strictObject({
   preset: z.enum(['active', 'saved', 'off']).optional(),
   teammates: z.array(key).max(2).optional(),
   squadId: z.string().min(1).max(100).optional(),
+  timeline: z
+    .strictObject({
+      at: z.number().nonnegative(),
+      events: z
+        .array(
+          z.strictObject({
+            type: z.enum(veilEventTypes),
+            actor: key,
+            at: z.number().nonnegative(),
+            stunMultiplier: z.number().min(100).optional(),
+          })
+        )
+        .max(64),
+    })
+    .optional(),
   conditions: z
     .array(
       z.strictObject({
         agent: key,
+        equipment: z.enum([...allDiscSetKeys, ...allWengineKeys]).optional(),
+        recipient: key.optional(),
         name: z.string().min(1).max(100),
         value: z.number(),
       })
@@ -41,6 +66,32 @@ function requireSetup(db: ZzzDatabase, agent: CharacterKey) {
   return setup
 }
 
+// Optimize follows one explicit choice. Do not follow a second target
+// selected on the teammate's own page, or silently change the objective.
+export function savedSearchTarget(db: ZzzDatabase, wearer: CharacterKey) {
+  const team = db.teams.get(wearer)
+  const target = team && getTeamTarget(team).agent
+  if (!target) return wearer
+  const issue = targetAgentIssue(db, wearer, target)
+  if (issue)
+    throw new Error(
+      `Saved Optimize target ${target} for ${wearer} is unavailable (${issue}). Check both squads in Optimize or specify a trial squad.`
+    )
+  return target
+}
+
+// Calculations put the target first. Rotate so every member still has the
+// same next Agent, including when a teammate's own hits are being scored.
+export function cyclicTeammates(
+  members: readonly CharacterKey[],
+  target: CharacterKey
+) {
+  const i = members.indexOf(target)
+  if (i < 0)
+    throw new Error('Choose a saved squad containing the target Agent.')
+  return [...members.slice(i + 1), ...members.slice(0, i)]
+}
+
 // Start with the target owner's Optimize settings. A named squad contains
 // membership and a Bangboo, but no target or assumptions about buff uptime.
 function compose(
@@ -51,12 +102,11 @@ function compose(
   if (squadId && teammates)
     throw new Error('Specify a squad ID or teammates exclusively.')
   const named = squadId ? db.namedSquads.get(squadId) : undefined
-  if (squadId && !named?.agents?.includes(target))
+  if (squadId && !named)
     throw new Error('Choose a saved squad containing the target Agent.')
-  const others =
-    named?.agents.filter((k) => k !== target) ??
-    teammates ??
-    base.squad.members.slice(1)
+  const others = named
+    ? cyclicTeammates(named.agents, target)
+    : (teammates ?? base.squad.members.slice(1))
   const members = [target, ...others]
   if (new Set(members).size !== members.length)
     throw new Error('Squad members must be unique.')
@@ -69,14 +119,16 @@ function compose(
     ),
   }
   const bangboo =
-    named?.bangboo && named.bangboo !== squad.bangboo?.key
-      ? { key: named.bangboo, ...bangbooMaxLevels, conditionals: [] }
-      : squad.bangboo && {
-          ...squad.bangboo,
-          conditionals: squad.bangboo.conditionals.filter((c) =>
-            includes(c.src)
-          ),
-        }
+    named && !named.bangboo
+      ? undefined
+      : named?.bangboo && named.bangboo !== squad.bangboo?.key
+        ? { key: named.bangboo, ...bangbooMaxLevels, conditionals: [] }
+        : squad.bangboo && {
+            ...squad.bangboo,
+            conditionals: squad.bangboo.conditionals.filter((c) =>
+              includes(c.src)
+            ),
+          }
   return {
     ...base,
     teammates: others.map((k) => requireSetup(db, k).agent),
@@ -109,12 +161,13 @@ export async function prepareSquad(
   db: ZzzDatabase,
   spec: SquadRequest,
   signal?: AbortSignal,
-  anchor = spec.target
+  anchor = spec.target,
+  searchWearer?: CharacterKey
 ) {
   const base = compose(db, spec)
   await loadCalculatorSheets(base)
   signal?.throwIfAborted()
-  return applyCombatPreset(base, spec, anchor)
+  return applyCombatPreset(base, spec, anchor, searchWearer)
 }
 
 export function trialStates(state: z.infer<typeof enemyStates>) {

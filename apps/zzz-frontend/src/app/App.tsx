@@ -37,6 +37,7 @@ const PageWengines = lazyPage('/wengines')
 const PageSettings = lazyPage('/settings')
 const PageSquads = lazyPage('/squads')
 const PageEndgame = lazyPage('/endgame')
+const PageSimulate = lazyPage('/simulate')
 const PagePlan = lazyPage('/plan')
 const PagePulls = lazyPage('/pulls')
 
@@ -218,6 +219,11 @@ function Content() {
                 caseSensitive
                 path="/squads"
                 element={<PageSquads key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/simulate/:squadId"
+                element={<PageSimulate key={slot} />}
               />
               <Route
                 caseSensitive

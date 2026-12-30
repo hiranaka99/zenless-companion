@@ -19,3 +19,7 @@ The roster checks names, dimensions and allowed overrides against the generated 
 Read a squad's target with `getTeamTarget` from `@zenless-companion/zzz/db`: its hits, and the settings they share. `resolveOptTarget` in `@zenless-companion/zzz/formula-ui` adds the calculator tag of each hit that is available. This needs the full catalog.
 
 Run `node tools/scripts/measure-startup.mjs --check` from the repository root to verify the production graph. The script follows static imports and counts each JavaScript chunk once. To compare with an earlier revision, run the same script there without `--check`.
+
+## Squad combat replay
+
+See [Squad combat replay](../docs/combat-replay.md) for the event contract, example and limits of `replaySquadCombat`.

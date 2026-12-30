@@ -32,6 +32,7 @@ import {
   Read,
   recommendedTarget,
   remielleFluxAttribute,
+  replaySquadCombat,
 } from '@zenless-companion/zzz/formula'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { findUpgrades } from '@zenless-companion/zzz/solver'
@@ -522,6 +523,31 @@ describe('a target with several hits', () => {
       teams.setTargetHits('Billy', ([first]) => [first])
       state(database, 'Billy', false)
       expect(setup().squad).not.toHaveProperty('bothStates')
+    })
+
+    it('replays the equipped squad across Stun expiry without changing saved settings', async () => {
+      const { storage, database } = roster()
+      const { calc, target, value } = await calculate(database, [
+        { ...basic, count: 1, stunned: true },
+        { ...basic, count: 1, stunned: false },
+      ])
+      const before = Object.fromEntries(storage.entries)
+      const hit = { type: 'hit', owner: 'Billy', formula: basic.ref } as const
+      const result = replaySquadCombat(calc, {
+        durationMs: 2000,
+        active: 'Billy',
+        events: [
+          { type: 'stun', atMs: 0, durationMs: 1000 },
+          { ...hit, atMs: 999 },
+          { ...hit, atMs: 1000 },
+        ],
+      })
+      expect(result.failure).toBeUndefined()
+      expect(result.ledger.slice(1).map((row) => row.hit?.damage)).toEqual(
+        target.hits.map(({ calcRead }) => calc.compute(calcRead!).val)
+      )
+      expect(result.damage).toBe(value)
+      expect(Object.fromEntries(storage.entries)).toEqual(before)
     })
 
     it('still shares every other setting', async () => {

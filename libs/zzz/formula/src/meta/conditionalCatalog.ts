@@ -482,6 +482,7 @@ export const conditionalCatalog = {
     shinrabanshou: 0,
     thrusts: 5,
   },
+  YeShunguang: { outsideVerdict: 0, verdictEntry: 26 },
   YesterdayCalls: { offField: 0, physExSpecialUsed: 4 },
   Yidhari: {
     crushingStrikeCharge: 14,
@@ -505,6 +506,7 @@ export const conditionalCatalog = {
     inEtherVeil: 0,
     offField: 0,
     recoversHp: 0,
+    wellspringAtkLingers: 0,
   },
   ZhuYuan: { ex_chain_ult_used: 0, shotshells_hit: 7, suppresive_mode: 0 },
   anomaly: {

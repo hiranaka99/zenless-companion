@@ -34,7 +34,7 @@ export const incompleteCharSheets: Partial<
     issues: [260, 261, 262],
   },
   Sunna: {
-    note: 'Cat’s Gaze scores one full trigger for Attack and Anomaly agents, and for Sunna during Focused Creation! at Mindscape 6. Skill-specific bonuses are excluded because the hit types are unverified. Set combat states and stacks manually. The optimizer does not track timers, trigger counts, marks, Claw Sharpener or Energy.',
+    note: 'Cat’s Gaze scores one full trigger for Attack and Anomaly agents, and for Sunna during Focused Creation! at Mindscape 6. Skill-specific bonuses are excluded because the hit types are unverified. Optimize uses manual combat states, prior DEF reduction stacks and trigger counts. A trial timeline can track marks, Claw Sharpeners and buff timers. Energy costs are outside the replay.',
     issues: [466],
   },
   ZhuYuan: {

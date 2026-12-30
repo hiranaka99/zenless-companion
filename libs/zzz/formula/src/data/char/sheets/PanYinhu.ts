@@ -1,15 +1,10 @@
-import {
-  cmpGE,
-  min,
-  prod,
-  subscript,
-  sum,
-} from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import dm, { data_gen } from '@zenless-companion/zzz/stats/char/PanYinhu'
 import {
   allBoolConditionals,
   customHeal,
+  initialStatGrant,
   notOwnBuff,
   own,
   percent,
@@ -42,9 +37,20 @@ const depletedQi = (dmg_: number) =>
     depleted_qi.ifOn(dmg_)
   )
 
+const { amount: flowSheerForce, objective } = initialStatGrant({
+  stat: 'atk',
+  grant: 'sheerForce',
+  cap: cmpGE(char.mindscape, 6, dm.m6.max_sheerForce, dm.core.max_sheerForce),
+  scale: sum(
+    percent(subscript(char.core, dm.core.sheerForce)),
+    cmpGE(char.mindscape, 6, percent(dm.m6.sheerForce))
+  ),
+})
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
 
   ...registerAllDmgDazeAndAnom(key, dm),
 
@@ -83,25 +89,7 @@ const sheet = register(
     'core_sheerForce',
     // From initial ATK. HakushinData c89ce79, character/1421.json:1532,1582, and:
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_ExSP_DimMak.json#L601-L632
-    notOwnBuff.combat.sheerForce.add(
-      meridian_flow.ifOn(
-        min(
-          cmpGE(
-            char.mindscape,
-            6,
-            dm.m6.max_sheerForce,
-            dm.core.max_sheerForce
-          ),
-          prod(
-            own.initial.atk,
-            sum(
-              percent(subscript(char.core, dm.core.sheerForce)),
-              cmpGE(char.mindscape, 6, percent(dm.m6.sheerForce))
-            )
-          )
-        )
-      )
-    )
+    notOwnBuff.combat.sheerForce.add(meridian_flow.ifOn(flowSheerForce))
   ),
   registerBuff(
     'ability_common_dmg_',

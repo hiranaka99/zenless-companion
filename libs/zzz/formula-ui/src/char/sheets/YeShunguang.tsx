@@ -1,14 +1,31 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import * as YeShunguang from '@zenless-companion/zzz/formula/meta/char/YeShunguang'
 import dm from '@zenless-companion/zzz/stats/char/YeShunguang'
-import { fieldForBuff } from '../../util'
+import { fieldForBuff, trans } from '../../util'
 import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'YeShunguang'
 const buff = YeShunguang.buffs
+const [, ch] = trans('char', key)
 
 const sheet = createBaseSheet(key, dm, {
   core: [
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('verdictEntry'),
+        metadata: YeShunguang.conditionals.verdictEntry,
+        fields: [],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('outsideVerdict'),
+        metadata: YeShunguang.conditionals.outsideVerdict,
+        fields: [],
+      },
+    },
     {
       type: 'fields',
       fields: [

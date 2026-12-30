@@ -206,6 +206,11 @@ export const ownTag = {
     anom_lvl_mult_: fixed,
   },
   formula: {
+    verdictSnapshot: agg,
+    supportCap: agg,
+    supportFlat: agg,
+    supportAtkScale: agg,
+    supportHpScale: agg,
     standardDmgBase: agg,
     sheerDmgBase: agg,
     sharpDmgBase: agg,

@@ -19,6 +19,7 @@ const imports = {
     ])
     return page
   },
+  '/simulate': () => import('@zenless-companion/zzz/page-squads/simulate'),
   '/squads': () => import('@zenless-companion/zzz/page-squads'),
   '/wengines': () => import('@zenless-companion/zzz/page-wengines'),
 }

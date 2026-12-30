@@ -1,0 +1,895 @@
+{
+  "source": "https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json",
+  "fromMs": 28800,
+  "squad": {
+    "enemy": {
+      "def": 952.8,
+      "stun": 1.5
+    },
+    "members": [
+      {
+        "key": "Soldier11",
+        "mindscape": 1,
+        "potential": 6,
+        "wengine": {
+          "key": "TheBrimstone",
+          "phase": 1
+        },
+        "sets": {
+          "InfernoMetal": 4,
+          "PufferElectro": 2
+        },
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2199.2958,
+          "atk": 1199.6608199999998,
+          "def": 183.3961999999999,
+          "impact": 0,
+          "crit_": 0.528,
+          "crit_dmg_": 0.6719999999999999,
+          "pen_": 0.24,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18,
+          "enerRegen": 0
+        }
+      },
+      {
+        "key": "Norma",
+        "mindscape": 0,
+        "wengine": {
+          "key": "ChiefSidekick",
+          "phase": 1
+        },
+        "sets": {
+          "KingOfTheSummit": 4
+        },
+        "dmg_": ["fire", 0.3],
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2891.0941000000003,
+          "atk": 795.5886,
+          "def": 268.4267,
+          "impact": 0,
+          "crit_": 0.56,
+          "crit_dmg_": 0.6719999999999999,
+          "pen_": 0,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18,
+          "enerRegen": 0.72
+        }
+      },
+      {
+        "key": "Lucy",
+        "mindscape": 6,
+        "wengine": {
+          "key": "KaboomTheCannon",
+          "phase": 5
+        },
+        "sets": {
+          "MoonlightLullaby": 4
+        },
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2199.0337,
+          "atk": 1045.0430000000001,
+          "def": 183.3961999999999,
+          "impact": 0,
+          "crit_": 0.5279999999999999,
+          "crit_dmg_": 0.6719999999999999,
+          "pen_": 0,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18,
+          "enerRegen": 1.2479999999999998
+        }
+      }
+    ]
+  },
+  "durationMs": 2200,
+  "events": [
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 148800,
+      "actor": "Norma",
+      "condition": "enNahBarrage",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 17856,
+      "actor": "Norma",
+      "condition": "techDivide",
+      "value": 10
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 2993,
+      "actor": "Norma",
+      "sheet": "KingOfTheSummit",
+      "condition": "launchExSpecialOrChain",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 3744,
+      "actor": "Norma",
+      "sheet": "ChiefSidekick",
+      "condition": "fireExSpecialUsed",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 3541,
+      "actor": "Lucy",
+      "sheet": "KaboomTheCannon",
+      "condition": "allyHitsEnemy",
+      "value": 4
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 5852,
+      "actor": "Lucy",
+      "sheet": "MoonlightLullaby",
+      "condition": "exSpecial_ult_used",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 4056,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 352,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 8
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 70,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 7,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 70,
+      "durationMs": 1,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 70,
+      "owner": "Soldier11",
+      "share": 0.11110999999999999,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "DodgeCounterBackdraft_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 71,
+      "durationMs": 451,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 85,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 116,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 210,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 273,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 304,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 352,
+      "durationMs": 170,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 7
+    },
+    {
+      "type": "hit",
+      "atMs": 412,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 475,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 506,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 522,
+      "durationMs": 579,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 8
+    },
+    {
+      "type": "effect",
+      "atMs": 522,
+      "durationMs": 1,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 522,
+      "owner": "Soldier11",
+      "share": 0.13333,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 523,
+      "durationMs": 124,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 615,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 647,
+      "durationMs": 1,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 647,
+      "owner": "Soldier11",
+      "share": 0.066667,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 648,
+      "durationMs": 46,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 678,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 694,
+      "durationMs": 1,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 694,
+      "owner": "Soldier11",
+      "share": 0.13333,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 695,
+      "durationMs": 109,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 709,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 787,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "stun",
+      "atMs": 787,
+      "durationMs": 17069
+    },
+    {
+      "type": "effect",
+      "atMs": 819,
+      "durationMs": 93,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 819,
+      "owner": "Soldier11",
+      "share": 0.066667,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 881,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 912,
+      "durationMs": 1,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 912,
+      "owner": "Soldier11",
+      "share": 0.13333,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 913,
+      "durationMs": 109,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1022,
+      "durationMs": 1,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1022,
+      "owner": "Soldier11",
+      "share": 0.066667,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1023,
+      "durationMs": 7863,
+      "actor": "Soldier11",
+      "sheet": "InfernoMetal",
+      "condition": "hitting_burning_enemy",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1084,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1101,
+      "durationMs": 124,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 7
+    },
+    {
+      "type": "effect",
+      "atMs": 1225,
+      "durationMs": 579,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 8
+    },
+    {
+      "type": "hit",
+      "atMs": 1225,
+      "owner": "Soldier11",
+      "share": 0.13333,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1272,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1334,
+      "owner": "Soldier11",
+      "share": 0.066667,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1381,
+      "owner": "Soldier11",
+      "share": 0.13333,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1475,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1600,
+      "owner": "Soldier11",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_4",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1662,
+      "owner": "Soldier11",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_4",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1662,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1804,
+      "durationMs": 92,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 7
+    },
+    {
+      "type": "effect",
+      "atMs": 1896,
+      "durationMs": 531,
+      "actor": "Soldier11",
+      "sheet": "TheBrimstone",
+      "condition": "hit_basic_dash_dodge",
+      "value": 8
+    },
+    {
+      "type": "hit",
+      "atMs": 1896,
+      "owner": "Soldier11",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_4",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1958,
+      "owner": "Soldier11",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Soldier11",
+        "name": "BasicAttackFireSuppression_4",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2036,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    }
+  ],
+  "hits": [
+    {
+      "index": 9,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 11,
+      "crit": "crit",
+      "damage": 9575
+    },
+    {
+      "index": 13,
+      "crit": "crit",
+      "damage": 2650
+    },
+    {
+      "index": 14,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 15,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 16,
+      "crit": "nonCrit",
+      "damage": 1167
+    },
+    {
+      "index": 17,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 19,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 20,
+      "crit": "crit",
+      "damage": 2650
+    },
+    {
+      "index": 21,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 24,
+      "crit": "crit",
+      "damage": 20631
+    },
+    {
+      "index": 26,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 28,
+      "crit": "crit",
+      "damage": 10316
+    },
+    {
+      "index": 30,
+      "crit": "crit",
+      "damage": 2650
+    },
+    {
+      "index": 32,
+      "crit": "crit",
+      "damage": 20631
+    },
+    {
+      "index": 34,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 35,
+      "crit": "crit",
+      "damage": 5579
+    },
+    {
+      "index": 38,
+      "crit": "crit",
+      "damage": 20219
+    },
+    {
+      "index": 39,
+      "crit": "nonCrit",
+      "damage": 2100
+    },
+    {
+      "index": 41,
+      "crit": "crit",
+      "damage": 40437
+    },
+    {
+      "index": 44,
+      "crit": "crit",
+      "damage": 20219
+    },
+    {
+      "index": 46,
+      "crit": "nonCrit",
+      "damage": 2100
+    },
+    {
+      "index": 49,
+      "crit": "crit",
+      "damage": 40437
+    },
+    {
+      "index": 50,
+      "crit": "crit",
+      "damage": 4770
+    },
+    {
+      "index": 51,
+      "crit": "crit",
+      "damage": 20219
+    },
+    {
+      "index": 52,
+      "crit": "crit",
+      "damage": 40437
+    },
+    {
+      "index": 53,
+      "crit": "crit",
+      "damage": 4770
+    },
+    {
+      "index": 54,
+      "crit": "crit",
+      "damage": 19662
+    },
+    {
+      "index": 55,
+      "crit": "crit",
+      "damage": 19662
+    },
+    {
+      "index": 56,
+      "crit": "crit",
+      "damage": 4770
+    },
+    {
+      "index": 59,
+      "crit": "crit",
+      "damage": 19662
+    },
+    {
+      "index": 60,
+      "crit": "crit",
+      "damage": 19662
+    },
+    {
+      "index": 61,
+      "crit": "crit",
+      "damage": 4770
+    }
+  ]
+}

@@ -51,7 +51,7 @@ export async function listCandidates(
   const agents = roster.map((agent) => {
     const c = db.chars.get(agent)!
     const { specialty, attribute } = getCharacterMeta(agent)
-    const { requirement } = abilityGate(agent, [agent])
+    const { requirement } = abilityGate(agent, [agent], { [agent]: c })
     const engine = db.wengines.get(c.equippedWengine)
     const discs = allDiscSlotKeys.flatMap(
       (slot) => db.discs.get(c.equippedDiscs[slot]) ?? []
@@ -63,6 +63,7 @@ export async function listCandidates(
       level: c.level,
       core: c.core,
       mindscape: c.mindscape,
+      potential: c.potential,
       equipped: !!engine && discs.length === allDiscSlotKeys.length,
       wengine: engine
         ? { key: engine.key, level: engine.level, phase: engine.phase }

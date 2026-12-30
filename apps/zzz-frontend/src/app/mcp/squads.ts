@@ -3,18 +3,26 @@ import {
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
+import { effectiveConditionals } from '@zenless-companion/zzz/formula'
+import {
+  type AgentSetup,
+  calculateSetup,
+} from '@zenless-companion/zzz/formula-ui'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import {
   abilityGate,
   changesBetween,
+  type Interaction,
   interactions,
   mechanicsVersion,
+  type Progression,
 } from '@zenless-companion/zzz/synergy'
 import { z } from 'zod'
 import { score } from './calculate'
 import { comparableGain, setsOf } from './gearMetrics'
 import { hitName, skillTextLink } from './skills'
 import {
+  cyclicTeammates,
   enemyState,
   enemyStates,
   prepareSquad,
@@ -41,12 +49,13 @@ export type SquadOptions = z.infer<typeof squadOptions>
 
 export async function ability(
   agent: CharacterKey,
-  members: readonly CharacterKey[]
+  members: readonly CharacterKey[],
+  progression: Progression
 ) {
   const ns = `char_${agent}_gen`
   await i18n.loadNamespaces(ns).catch(() => undefined)
   return {
-    ...abilityGate(agent, members),
+    ...abilityGate(agent, members, progression),
     name: i18n.getResourceBundle('en', ns)?.ability?.name as string | undefined,
     source: skillTextLink(agent),
   }
@@ -63,6 +72,7 @@ function equipment(db: ZzzDatabase, agent: CharacterKey) {
     agent,
     level: c.level,
     mindscape: c.mindscape,
+    potential: c.potential,
     core: c.core,
     wengine: engine
       ? {
@@ -76,6 +86,69 @@ function equipment(db: ZzzDatabase, agent: CharacterKey) {
     sets: setsOf(discs),
     missing: allDiscSlotKeys.filter((s) => !discs.some((d) => d.slot === s)),
   }
+}
+
+// A requested switch can be locked, gated, irrelevant to this hit or
+// superseded by a snapshot. Measure its marginal effect with the same gear,
+// entry snapshot and enemy state. Zero says nothing about other targets.
+function switchEffects(
+  setup: AgentSetup,
+  result: Awaited<ReturnType<typeof score>>,
+  mechanics: Interaction[],
+  timed: boolean
+) {
+  const { squad } = setup
+  const { settings } = squad
+  const effects = mechanics.flatMap(({ condition, owner, status }) => {
+    if (!condition) return []
+    const remaining = settings.conditionals.filter(
+      (c) =>
+        !(
+          c.src === owner &&
+          c.sheet === owner &&
+          c.condKey === condition &&
+          c.condValue
+        )
+    )
+    const requested = remaining.length !== settings.conditionals.length
+    const member = [setup.agent, ...setup.teammates].find(
+      (m) => m.character.key === owner
+    )!
+    const unlocked = effectiveConditionals(owner, member.character).has(
+      condition
+    )
+    const without = requested
+      ? calculateSetup({
+          ...setup,
+          squad: {
+            ...squad,
+            settings: { ...settings, conditionals: remaining },
+          },
+        }).value
+      : result.value
+    return [
+      {
+        owner,
+        condition,
+        requested,
+        unlocked,
+        eligible: status === 'unknown' ? null : status === 'available',
+        history:
+          timed &&
+          (condition === 'daydreamersCounterpoint' ||
+            condition === 'focusedCreation')
+            ? 'timeline'
+            : 'unverified',
+        delta:
+          result.value == null ||
+          without == null ||
+          !result.availableHits.every(Boolean)
+            ? null
+            : result.value - without,
+      },
+    ]
+  })
+  return effects.length ? effects : undefined
 }
 
 export async function compareSquads(
@@ -109,17 +182,39 @@ export async function compareSquads(
     const { squad } = before
     const { members, settings } = squad
     for (const k of members) roster.add(k)
-    const abilities = await Promise.all(members.map((k) => ability(k, members)))
+    const progression = Object.fromEntries(
+      members.map((k) => [k, db.chars.get(k)!])
+    )
+    const abilities = await Promise.all(
+      members.map((k) => ability(k, members, progression))
+    )
+    const mechanics = interactions(members, progression)
     const trials = []
     for (const state of trialStates(options.enemyState)) {
       signal?.throwIfAborted()
-      const current = await score(
+      const currentSetup =
         state === undefined ? before : enemyState(before, state)
-      )
+      const proposedSetup =
+        after === before
+          ? currentSetup
+          : state === undefined
+            ? after
+            : enemyState(after, state)
+      const current = await score(currentSetup, before.combat.gazeShortfall)
       const proposed =
         after === before
           ? current
-          : await score(state === undefined ? after : enemyState(after, state))
+          : await score(proposedSetup, after.combat.gazeShortfall)
+      const currentEffects = switchEffects(
+        currentSetup,
+        current,
+        mechanics,
+        !!spec.timeline
+      )
+      const proposedEffects =
+        after === before
+          ? currentEffects
+          : switchEffects(proposedSetup, proposed, mechanics, !!spec.timeline)
       trials.push({
         state: current.hits.some(
           (h) => h.stunned !== undefined && h.stunned !== current.enemyStunned
@@ -128,8 +223,16 @@ export async function compareSquads(
           : current.enemyStunned
             ? 'stunned'
             : 'unstunned',
-        before: { ...current, names: current.hits.map((h) => hitName(h.ref)) },
-        after: { ...proposed, names: proposed.hits.map((h) => hitName(h.ref)) },
+        before: {
+          ...current,
+          switchEffects: currentEffects,
+          names: current.hits.map((h) => hitName(h.ref)),
+        },
+        after: {
+          ...proposed,
+          switchEffects: proposedEffects,
+          names: proposed.hits.map((h) => hitName(h.ref)),
+        },
         percent: comparableGain(current, proposed),
       })
     }
@@ -137,7 +240,7 @@ export async function compareSquads(
       target: spec.target,
       members,
       abilities,
-      mechanics: interactions(members).map((m) => ({
+      mechanics: mechanics.map((m) => ({
         ...m,
         conditionEnabled: m.condition
           ? settings.conditionals.some(
@@ -157,7 +260,10 @@ export async function compareSquads(
         enemyStats: settings.enemyStats,
         bonusStats: settings.bonusStats,
         bangboo: squad.bangboo,
-        combat: before.combat,
+        combat: {
+          ...before.combat,
+          proposedDerived: after !== before ? after.combat.derived : undefined,
+        },
         overrides: before.combat.overrides,
         conditions: settings.conditionals.filter(
           (c) =>
@@ -165,6 +271,26 @@ export async function compareSquads(
         ),
       },
     }
+  }
+  type Evaluation = Awaited<ReturnType<typeof evaluate>>
+  function differences(primary: Evaluation, other: Evaluation) {
+    const inputs = ({ assumptions: a, trials }: Evaluation) => ({
+      critMode: a.critMode,
+      enemyDef: a.enemyDef,
+      enemyStunMultiplier: a.enemyStunMultiplier,
+      enemyStats: a.enemyStats,
+      bonusStats: a.bonusStats,
+      bangboo: a.bangboo,
+      preset: a.combat.preset,
+      timeline: a.combat.timeline,
+      conditions: a.conditions.map((c) => JSON.stringify(c)).sort(),
+      enemyState: trials.map((t) => t.state),
+    })
+    const a = inputs(primary)
+    const b = inputs(other)
+    return (Object.keys(a) as (keyof typeof a)[]).filter(
+      (key) => JSON.stringify(a[key]) !== JSON.stringify(b[key])
+    )
   }
   const squads = []
   for (const spec of options.squads) {
@@ -183,10 +309,12 @@ export async function compareSquads(
         ...lineup,
         preset: choice.preset ?? spec.preset,
         conditions: choice.conditions,
+        timeline: choice.timeline,
         target: spec.target,
       })
       alternatives.push({
         ...candidate,
+        assumptionChanges: differences(row, candidate),
         trials: candidate.trials.map((trial, i) => ({
           ...trial,
           versusPrimary: comparableGain(row.trials[i].after, trial.after),
@@ -202,14 +330,17 @@ export async function compareSquads(
           target,
           ...(spec.squadId
             ? { squadId: spec.squadId }
-            : { teammates: row.members.filter((k) => k !== target) }),
+            : { teammates: cyclicTeammates(row.members, target) }),
           preset: spec.preset,
           conditions: spec.conditions,
+          timeline: spec.timeline,
         },
         spec.target
       )
       teammateTargets.push({
         target,
+        members: other.members,
+        assumptionChanges: differences(row, other),
         assumptions: other.assumptions,
         trials: other.trials,
       })
@@ -254,6 +385,7 @@ export async function compareSquads(
         members: a.members,
         removed: a.removed,
         outcome: a.review,
+        assumptionChanges: a.assumptionChanges,
         mechanicChanges: a.mechanicChanges,
         disabledConditions: a.mechanics
           .filter(
@@ -305,7 +437,7 @@ export async function compareSquads(
         .map((a) => a.agent),
     })),
     guidance:
-      'Active assumes a hypothetical combat window. Check assumptions.combat for applied, skipped and overridden switches. Off clears Agent switches only. Compare mechanicChanges first. A lost resource trigger can outweigh a higher hit. Check disabled conditions before drawing conclusions. Mechanic coverage is partial, outside effects have no frequency model. Explain every highlighted alternative, conflicts, inactive or unknown abilities, and lost teammate contributions. Only primary lineups count toward independence. Teammate targets use each member’s own settings with the same lineup and explicit overrides. Never add their scores. Check missing gear and conflicts before recommending. Each trial compares current and proposed gear in the same lineup. Alternatives use the same proposed allocation and compare against that primary target. Their conflicts list members already needed in other primary squads. Review changed buffs and equal results. Eligibility checks lineup requirements only. Unknown requirements or unavailable gains are null. These are selected targets under assumed conditions, not rotation DPS or a ranking of all squads. Never sum targets or claim strongest teams.',
+      'Support objectives measure capacity on activation or progress to a cap, even with switches off. Compare actual teammate hits separately. Active assumes a hypothetical combat window. An explicit timeline replaces the related switches and expires them at the requested time. Equipment switches otherwise remain saved unless overridden. Each switchEffects delta measures only that switch on this target with entry held fixed. Check recipients, warnings and assumptionChanges. Listed switches do not establish activation, timing or uptime. Check assumptions.combat for applied, skipped and overridden switches. Off clears Agent switches only. Compare mechanicChanges first. A lost resource trigger can outweigh a higher hit. Check disabled conditions before drawing conclusions. Mechanic coverage is partial, outside effects have no frequency model. Explain every highlighted alternative, conflicts, inactive or unknown abilities, and lost teammate contributions. Only primary lineups count toward independence. Teammate targets use each member’s own settings with the same lineup and explicit overrides. Never add their scores. Check missing gear and conflicts before recommending. Each trial compares current and proposed gear in the same lineup. Alternatives use the same proposed allocation and compare against that primary target. Their conflicts list members already needed in other primary squads. Review changed buffs and equal results. Eligibility checks lineup requirements only. Unknown requirements or unavailable gains are null. These are selected targets under assumed conditions, not rotation DPS or a ranking of all squads. Never sum targets or claim strongest teams.',
     squads: lineups,
     roster: gear,
   }

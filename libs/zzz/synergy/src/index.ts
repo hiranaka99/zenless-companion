@@ -1,9 +1,17 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import english from '../../localization/assets/locales/en/synergy.json'
-import { abilityGate } from './requirements'
+import { abilityGate, type Progression } from './requirements'
+import { canTriggerGaze } from './sunnaTimeline'
+import { veilSources } from './veilTimeline'
 
-export { abilityGate, requirementMet } from './requirements'
+export {
+  abilityGate,
+  hasDefensiveAlly,
+  type Progression,
+  requirementMet,
+} from './requirements'
+export * from './veilTimeline'
 
 type Mechanic = keyof typeof english.effects
 type Event = 'activateEtherVeil' | 'triggerMaim'
@@ -17,16 +25,9 @@ function source(key: CharacterKey, line: number) {
   return `https://github.com/genshin-optimizer/zzz-hakushin-data/blob/${revision}/character/${getCharacterMeta(key).id}.json#L${line}`
 }
 const providers: Record<Event, Partial<Record<CharacterKey, number>>> = {
-  activateEtherVeil: {
-    Aria: 1335,
-    Cissia: 1013,
-    Lucia: 1741,
-    NangongYu: 1014,
-    Sunna: 706,
-    YeShunguang: 1963,
-    Yidhari: 1232,
-    Zhao: 810,
-  },
+  activateEtherVeil: Object.fromEntries(
+    Object.entries(veilSources).map(([agent, source]) => [agent, source.line])
+  ),
   triggerMaim: { Claret: 2018, Sunbringer: 2721 },
 }
 
@@ -37,7 +38,7 @@ type Rule = {
   teammatesOnly?: boolean
   additional?: boolean
   condition?: string
-  coverage: 'outside' | 'conditional' | 'modeled'
+  coverage: 'outside' | 'conditional' | 'modeled' | 'selectable'
 }
 const rules: Record<Mechanic, Rule> = {
   swordForce: {
@@ -53,6 +54,13 @@ const rules: Record<Mechanic, Rule> = {
     line: 1570,
     additional: true,
     condition: 'daydreamersCounterpoint',
+    coverage: 'conditional',
+  },
+  catsGaze: { owner: 'Sunna', line: 1569, coverage: 'selectable' },
+  focusedGaze: {
+    owner: 'Sunna',
+    line: 1703,
+    condition: 'focusedCreation',
     coverage: 'conditional',
   },
   ultimate: { owner: 'Dialyn', line: 1696, coverage: 'outside' },
@@ -99,6 +107,13 @@ export function enablingEvents(
   eligible: boolean | null
 ) {
   return ids.filter((id) => {
+    if (id === 'catsGaze')
+      return (
+        members.includes('Sunna') &&
+        (target === 'Sunna'
+          ? members.some(canTriggerGaze)
+          : canTriggerGaze(target))
+      )
     const rule = rules[id]
     return (
       rule.owner === target &&
@@ -108,21 +123,32 @@ export function enablingEvents(
     )
   })
 }
-export function interactions(members: readonly CharacterKey[]) {
+export function interactions(
+  members: readonly CharacterKey[],
+  progression: Progression = {}
+) {
   return ids
-    .filter((id) => members.includes(rules[id].owner))
+    .filter(
+      (id) =>
+        members.includes(rules[id].owner) &&
+        (id !== 'focusedGaze' || progression.Sunna?.mindscape === 6)
+    )
     .map((id) => {
       const r = rules[id]
       const enabled = r.additional
-        ? abilityGate(r.owner, members).eligible
+        ? abilityGate(r.owner, members, progression).eligible
         : true
-      const sources = members.filter((k) => hasSource(r, k))
+      // These Agents supply the triggering hits and own their damage.
+      const sources =
+        id === 'catsGaze'
+          ? members.filter(canTriggerGaze)
+          : members.filter((k) => hasSource(r, k))
       const status =
         enabled === null
           ? 'unknown'
           : !enabled
             ? 'blocked'
-            : r.event && !sources.length
+            : (r.event || id === 'catsGaze') && !sources.length
               ? 'missing'
               : 'available'
       const anomalyCount =
@@ -138,7 +164,11 @@ export function interactions(members: readonly CharacterKey[]) {
         event: r.event,
         sources,
         source: source(r.owner, r.line),
-        evidence: sources.map((k) => source(k, providers[r.event!][k]!)),
+        evidence: sources.map((k) =>
+          id === 'catsGaze'
+            ? source(r.owner, r.line)
+            : source(k, providers[r.event!][k]!)
+        ),
         coverage: r.coverage,
         condition: r.condition,
         anomalyCount,
@@ -190,22 +220,27 @@ export type InteractionChange = ReturnType<typeof changesBetween>[number]
 // mechanics alone are not evidence of synergy with this squad.
 export function teammateOptions(
   members: readonly CharacterKey[],
-  candidates: readonly CharacterKey[]
+  candidates: readonly CharacterKey[],
+  progression: Progression = {}
 ) {
   if (!members.length || members.length >= 3) return []
-  const before = interactions(members)
+  const before = interactions(members, progression)
   const missing = members.filter(
-    (k) => abilityGate(k, members).eligible === false
+    (k) => abilityGate(k, members, progression).eligible === false
   )
   return candidates.flatMap((agent) => {
     if (members.includes(agent)) return []
     const next = [...members, agent]
-    const enabled = changesBetween(before, interactions(next)).filter(
+    const enabled = changesBetween(
+      before,
+      interactions(next, progression)
+    ).filter(
       (c) =>
-        members.includes(c.owner) && (c.kind === 'gained' || c.kind === 'tier')
+        (members.includes(c.owner) || c.id === 'catsGaze') &&
+        (c.kind === 'gained' || c.kind === 'tier')
     )
     const activates = missing.filter(
-      (k) => abilityGate(k, next).eligible === true
+      (k) => abilityGate(k, next, progression).eligible === true
     )
     return enabled.length || activates.length
       ? [{ agent, enabled, activates }]

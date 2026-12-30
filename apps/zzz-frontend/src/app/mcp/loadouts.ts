@@ -258,20 +258,42 @@ export function summarizeComparison(report: Comparison) {
     | Squad
     | Squad['alternatives'][number]
     | Squad['teammateTargets'][number]
-  function result({ target, trials, assumptions }: Row) {
+  // Only the label and kind describe both builds. A cap gap belongs to
+  // one specific score and is available on each side in the full report.
+  function supportLabel(score: (typeof impacts)[number]['before']) {
+    const objective = score.supportObjective
+    return objective && { kind: objective.kind, label: objective.label }
+  }
+  function result(row: Row) {
+    const { target, trials, assumptions, members } = row
     return {
       target,
+      members,
+      assumptionChanges:
+        'assumptionChanges' in row ? row.assumptionChanges : undefined,
+      bangboo: assumptions.bangboo?.key ?? null,
       combat: assumptions.combat,
       savedConditions: assumptions.conditions.filter(
         (c) =>
-          !assumptions.combat.applied.some(
-            (a) => a.agent === c.sheet && a.name === c.condKey
+          ![
+            ...assumptions.combat.applied,
+            ...(assumptions.combat.derived ?? []),
+          ].some(
+            (a) =>
+              a.agent === c.src &&
+              (a.equipment ?? a.agent) === c.sheet &&
+              a.name === c.condKey
           ) &&
           !assumptions.overrides.some(
-            (a) => a.agent === c.sheet && a.name === c.condKey
+            (a) =>
+              a.agent === c.src &&
+              (a.equipment ?? a.agent) === c.sheet &&
+              a.name === c.condKey
           )
       ),
       recommended: trials[0].before.recommended,
+      supportObjective: supportLabel(trials[0].before),
+      gazeAssumptions: trials[0].before.gazeAssumptions,
       hits: trials[0].before.names,
       unit: trials[0].before.unit,
       trials: trials.map((t) => ({
@@ -279,6 +301,7 @@ export function summarizeComparison(report: Comparison) {
         before: t.before.availableHits.every(Boolean) ? t.before.value : null,
         after: t.after.availableHits.every(Boolean) ? t.after.value : null,
         percent: t.percent,
+        switchEffects: t.after.switchEffects,
         versusPrimary: 'versusPrimary' in t ? t.versusPrimary : undefined,
       })),
     }
@@ -294,6 +317,8 @@ export function summarizeComparison(report: Comparison) {
         beforeSets,
         afterSets,
         hits: before.hits,
+        supportObjective: supportLabel(before),
+        gazeAssumptions: before.gazeAssumptions,
       })
     ),
     plan: {
@@ -301,14 +326,12 @@ export function summarizeComparison(report: Comparison) {
       squads: plan.squads.map((row) => ({
         ...result(row),
         number: row.number,
-        members: row.members,
         abilities: row.abilities,
         mechanics: row.mechanics,
         teammateTargets: row.teammateTargets.map(result),
         alternatives: row.alternatives.map((a) => ({
           ...result(a),
           number: a.number,
-          members: a.members,
           conflicts: a.conflicts,
           review: a.review,
           mechanicChanges: a.mechanicChanges,

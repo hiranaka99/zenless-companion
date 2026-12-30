@@ -252,6 +252,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportGrant: {
+    sheet: 'JuFufu',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'crit_dmg_',
+      sheet: 'JuFufu',
+      name: 'supportGrant',
+    },
+  },
   m6_dmg: {
     sheet: 'JuFufu',
     name: 'm6_dmg',

@@ -17,8 +17,10 @@ import { z } from 'zod'
 import {
   citationGuidance,
   gameVersion,
+  gazeAssumptions,
   optimizeLink,
   skillTextLink,
+  supportObjectiveInfo,
 } from './skills'
 import {
   enemyState,
@@ -61,6 +63,11 @@ function trials(setup: AgentSetup) {
   return {
     stunned: target.enemyStunned,
     hits: target.list,
+    gazeAssumptions: gazeAssumptions(target.list),
+    supportObjective:
+      !target.several && target.ref
+        ? supportObjectiveInfo(target.ref)
+        : undefined,
     recommended: target.recommended,
     unavailableHits: target.hits.flatMap((hit, i) =>
       hit.available ? [] : [i + 1]
@@ -116,6 +123,7 @@ export async function analyzeUpgrades(
       }
     }
     const setup = await prepareSquad(db, { preset: 'saved', ...spec }, signal)
+    if (setup.combat.gazeShortfall) throw new Error(setup.combat.gazeShortfall)
     const { squad } = setup
     for (const member of [setup.agent, ...setup.teammates]) {
       const { key, level } = member.character
@@ -152,6 +160,7 @@ export async function analyzeUpgrades(
         (spec.teammates !== undefined && !confirmed) ||
         setup.combat.preset !== 'saved' ||
         !!spec.conditions?.length ||
+        !!spec.timeline ||
         options.enemyState !== 'saved',
       combat: setup.combat,
       conditionOverrides: spec.conditions,
@@ -192,6 +201,7 @@ export async function analyzeUpgrades(
     personalGain: boolean
     supports: CharacterKey[]
   }
+  const supportObjectives = []
   const confirmedTeams: TeamGain[] = []
   const conditionalTeams: TeamGain[] = []
   for (const [index, analysis] of analyses.entries()) {
@@ -201,6 +211,16 @@ export async function analyzeUpgrades(
         : trial.changes.filter((c) => c.percent !== null && c.percent > 0)
     )
     if (!gains.length) continue
+    const objective = analysis.trials[0].supportObjective
+    if (objective) {
+      supportObjectives.push({
+        target: analysis.target,
+        ...objective,
+        members: analysis.members,
+        improvedBy: [...new Set(gains.map((c) => c.agent))],
+      })
+      continue
+    }
     if (analysis.teamEvidence === 'solo') {
       personal.add(analysis.target)
       continue
@@ -232,10 +252,11 @@ export async function analyzeUpgrades(
     },
     advice: {
       personal: [...personal],
+      supportObjectives,
       confirmedTeams,
       conditionalTeams,
       guidance:
-        'These are unranked candidates with positive measured changes. Keep personal gains, confirmed teams and hypothetical pairings separate. State the target, trigger and stun state. Never combine these into a universal spending order.',
+        'These are unranked candidates with positive measured changes. Report supportObjectives separately. These measure capacity on activation or progress to a cap. Verify actual impact on a teammate’s own hits. Keep personal gains, confirmed teams and hypothetical pairings separate. State the target, trigger and stun state. Never combine these into a universal spending order.',
       conclusion: confirmed
         ? 'Prioritize the specified lineup only for the stated rotation. Explain when the choice changes.'
         : 'Give separate conditional picks. End with what would change the pick or ask which teams the player uses before giving one spending order.',
@@ -274,6 +295,8 @@ export async function analyzeUpgrades(
                 wengine: agent.wengine,
                 teammates: members.length > 1 ? members.slice(1) : undefined,
                 activeConditions: conditions.length || undefined,
+                supportObjective: trials[0].supportObjective,
+                gazeAssumptions: trials[0].gazeAssumptions,
                 metric: hits.length === 1 ? hits[0].ref.dim : 'multiple hits',
                 hit: hits.length === 1 ? hits[0].ref.name : undefined,
                 trials: trials.map((row) => ({

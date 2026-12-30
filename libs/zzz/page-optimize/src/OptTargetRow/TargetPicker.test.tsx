@@ -33,6 +33,7 @@ import labels from '../../../localization/assets/locales/en/char_Sunna.json'
 import vivianLabels from '../../../localization/assets/locales/en/char_Vivian.json'
 import optimize from '../../../localization/assets/locales/en/page_optimize.json'
 import sheet from '../../../localization/assets/locales/en/sheet.json'
+import { TargetTile } from '../TargetTile'
 import { HitOptions } from './HitOptions'
 import { OptSelector } from './OptSelector'
 
@@ -57,7 +58,7 @@ const Options = () => (
   <HitOptions hit={useResolvedOptTarget().hits[0]} index={0} />
 )
 
-function Team() {
+function Team({ tile }: { tile: boolean }) {
   const character = useCharacterContext()!
   const team = useTeam(character.key)!
   return (
@@ -70,19 +71,20 @@ function Team() {
         <OptSelector onEditHits={() => {}} onChooseAgent={() => {}} />
         <Options />
         <Score />
+        {tile && <TargetTile />}
       </ResolvedOptTargetProvider>
     </CharCalcProvider>
   )
 }
 
-function open(database: ZzzDatabase, key: CharacterKey) {
+function open(database: ZzzDatabase, key: CharacterKey, tile = false) {
   const character = database.chars.get(key)!
   return render(
     <DatabaseContext.Provider value={testDatabaseContext(database)}>
       <CharacterContext.Provider value={character}>
         <TagContext.Provider value={{ src: key, dst: key, preset: 'preset0' }}>
           <Suspense fallback={null}>
-            <Team />
+            <Team tile={tile} />
           </Suspense>
         </TagContext.Provider>
       </CharacterContext.Provider>
@@ -243,11 +245,16 @@ it.each([
     teams.setTargetSettings(key, { critMode: 'nonCrit' })
     teams.setConditional(key, 'Sunna', 'focusedCreation', 'Sunna', null, 1)
 
-    const view = open(database, key)
+    const view = open(database, key, true)
     const search = await openPicker()
     fireEvent.change(search, { target: { value: 'gaze' } })
     fireEvent.click(screen.getByRole('option', { name: /Cat’s Gaze/ }))
     function check() {
+      expect(
+        screen.getByText(
+          /assumes your selected trigger count.*tags are unverified/
+        )
+      ).toBeTruthy()
       expect(screen.getByRole('button', { name: /Cat’s Gaze/ })).toBeTruthy()
       expect(Number(screen.getByRole('status').textContent)).toBeCloseTo(
         expected
@@ -269,7 +276,7 @@ it.each([
       name: 'catsGaze',
       dim: 'standardDmg',
     })
-    open(saved, key)
+    open(saved, key, true)
     check()
   },
   20000
@@ -388,6 +395,34 @@ it('finds and picks Evelyn’s Mindscape 6 follow-up by its title', async () => 
   expect(
     screen.getByRole('button', {
       name: `Target ${evelynLabels.m6_follow_up_dmg}`,
+    })
+  ).toBeTruthy()
+}, 20000)
+
+it('offers a named capped support target and persists an explicit choice on reload', async () => {
+  const storage = new SandboxStorage()
+  const db = new ZzzDatabase(1, storage)
+  db.chars.getOrCreate('Sunna')
+  db.teams.getOrCreate('Sunna')
+  const view = open(db, 'Sunna', true)
+  expect(
+    await screen.findByText(/Cap of 1050 at 3500 initial ATK/)
+  ).toBeTruthy()
+  await openPicker()
+  const pinned = within(
+    screen.getByRole('group', { name: 'Recommended' })
+  ).getByRole('option')
+  expect(pinned.textContent).toContain('Angelic Chord-ination ATK grant')
+  expect(pinned.textContent).toContain(optimize.recommendedReason.Sunna)
+  fireEvent.click(pinned)
+  expect(db.teams.get('Sunna')?.frames[0].ref).toEqual(
+    recommendedTarget('Sunna')
+  )
+  view.unmount()
+  open(new ZzzDatabase(1, storage), 'Sunna')
+  expect(
+    await screen.findByRole('button', {
+      name: /^Target .*Angelic Chord-ination ATK grant/,
     })
   ).toBeTruthy()
 }, 20000)

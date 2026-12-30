@@ -1,0 +1,288 @@
+// Enable the same strict tag validation as the rest of the formula suite,
+// including when this file runs alone.
+import '../data/testCalculator'
+import {
+  allCharacterKeys,
+  type CharacterKey,
+} from '@zenless-companion/zzz/consts'
+import {
+  type CombatEvent,
+  type CombatTrial,
+  charTagMapNodeEntries,
+  conditionalEntries,
+  discTagMapNodeEntries,
+  enemy,
+  type FormulaRef,
+  formulaCatalog,
+  isDmgQ,
+  loadFormulaSheets,
+  own,
+  replaySquadCombat,
+  teamData,
+  withMember,
+  withPreset,
+  zzzCalculatorWithEntries,
+} from '..'
+import { listedTargetValue } from '../data/char/listedTargetValue'
+
+// Synthetic schedules and builds. These test equivalence to the live calculator,
+// without asserting game timings, resource costs or feasible input sequences.
+beforeAll(async () => {
+  await loadFormulaSheets(allCharacterKeys, [])
+}, 30000)
+
+function build(
+  members: readonly CharacterKey[],
+  saved = false,
+  extraAttack = 0
+) {
+  return zzzCalculatorWithEntries([
+    ...teamData(members),
+    ...members.flatMap((key) =>
+      withMember(
+        key,
+        ...charTagMapNodeEntries({
+          key,
+          level: 60,
+          promotion: 5,
+          basic: 11,
+          dodge: 11,
+          special: 11,
+          chain: 11,
+          assist: 11,
+          mindscape: 0,
+          potential: 0,
+          core: 6,
+        }),
+        ...discTagMapNodeEntries(
+          { atk: key === members[0] ? extraAttack : 0 },
+          {}
+        )
+      )
+    ),
+    enemy.common.def.add(953),
+    enemy.common.stun_.add(1.5),
+    enemy.common.unstun_.add(1),
+    ...withPreset('preset0', own.common.critMode.add('avg')),
+    ...(saved
+      ? withPreset(
+          'preset0',
+          conditionalEntries('enemy', 'Anby', null)('isStunned', 1),
+          conditionalEntries('Zhao', 'Zhao', null)('wellspringAtkLingers', 1)
+        )
+      : []),
+  ])
+}
+
+function basic(
+  owner: CharacterKey,
+  atMs: number
+): CombatEvent & { type: 'hit' } {
+  const entry = Object.values(formulaCatalog[owner]!).find(
+    (row) => row.skill === 'basic' && Object.keys(row.dims).some(isDmgQ)
+  )!
+  return {
+    type: 'hit',
+    owner,
+    atMs,
+    formula: {
+      sheet: owner,
+      name: entry.name,
+      dim: Object.keys(entry.dims).find(isDmgQ)!,
+    },
+  }
+}
+
+it('replays a Basic from every sheet with one shared enemy and matches independent live reads', () => {
+  const dimensions = new Set<string>()
+  for (let i = 0; i < allCharacterKeys.length; i += 3) {
+    const squad = allCharacterKeys.slice(i, i + 3)
+    const calc = build(squad)
+    const before = squad.map((key) => basic(key, 0))
+    const result = replaySquadCombat(calc, {
+      active: squad[0],
+      durationMs: 2000,
+      events: [
+        ...before,
+        { type: 'stun', atMs: 0, durationMs: 1000 },
+        ...before,
+      ],
+    })
+    expect(result.failure).toBeUndefined()
+    expect(result.agents.map((a) => a.owner)).toEqual(squad)
+    for (const [j, { owner, formula }] of before.entries()) {
+      dimensions.add(formula.dim)
+      const normal = listedTargetValue(
+        calc.withTag({ preset: 'preset0' }),
+        owner,
+        formula.name
+      )
+      expect(result.ledger[j].hit?.damage, owner).toBe(normal)
+      const stunned = result.ledger[j + squad.length + 1].hit!.damage
+      expect(stunned, owner).toBeGreaterThan(normal)
+      expect(result.agents[j].damage).toBe(normal + stunned)
+    }
+    expect(result.dps).toBe(result.damage / 2)
+  }
+  expect(dimensions).toEqual(new Set(['standardDmg', 'sheerDmg', 'sharpDmg']))
+}, 30000)
+
+it('keeps contributions separate across swaps, refresh, expiry and build changes', () => {
+  // Existing 3.4 condition documented in docs/combat-events.md.
+  const members = ['Anby', 'Zhao'] as const
+  const calc = build(members, true)
+  const hit = basic('Anby', 0)
+  const buff = {
+    type: 'effect',
+    actor: 'Zhao',
+    condition: 'wellspringAtkLingers',
+    value: 1,
+    durationMs: 200,
+  } as const
+  const trial: CombatTrial = {
+    active: 'Anby',
+    durationMs: 1000,
+    events: [
+      hit,
+      { ...buff, atMs: 0 },
+      hit,
+      { type: 'swap', to: 'Zhao', atMs: 100 },
+      { ...buff, atMs: 150 },
+      { ...hit, atMs: 200, trigger: 'Zhao' },
+      { ...hit, atMs: 350 },
+      basic('Zhao', 350),
+      { ...hit, atMs: 1000 },
+    ],
+  }
+  const original = listedTargetValue(
+    calc.withTag({ preset: 'preset0' }),
+    'Anby',
+    hit.formula.name
+  )
+  const result = replaySquadCombat(calc, trial)
+  expect(result.failure).toBeUndefined()
+  const hits = result.ledger.flatMap((row) => (row.hit ? [row.hit.damage] : []))
+  expect(hits).toHaveLength(5)
+  expect(result.uptime).toEqual([
+    {
+      actor: buff.actor,
+      sheet: buff.actor,
+      condition: buff.condition,
+      activeMs: 350,
+    },
+  ])
+  expect(result.breakdown).toHaveLength(2)
+  expect(result.breakdown[0]).toMatchObject({
+    count: 4,
+    damage: result.agents[0].damage,
+    formula: hit.formula,
+  })
+  expect(hits[1]).toBeGreaterThan(hits[0])
+  expect(hits[2]).toBe(hits[1])
+  expect(hits[3]).toBe(hits[0])
+  expect(result.agents[0].fieldMs).toBe(100)
+  expect(result.agents[1]).toEqual({
+    owner: 'Zhao',
+    fieldMs: 900,
+    damage: hits[4],
+  })
+  expect(result.damage).toBe(hits.reduce((a, b) => a + b))
+  expect(replaySquadCombat(build(members), trial)).toEqual(result)
+  const alternative = replaySquadCombat(build(members, true, 500), trial)
+  expect(alternative.damage).toBeGreaterThan(result.damage)
+  expect(alternative.agents[1]).toEqual(result.agents[1])
+  expect(replaySquadCombat(calc, trial)).toEqual(result)
+  expect(
+    listedTargetValue(
+      calc.withTag({ preset: 'preset0' }),
+      'Anby',
+      hit.formula.name
+    )
+  ).toBe(original)
+})
+
+it('reports Daze and buildup separately and counts only the requested Anomaly damage', () => {
+  const calc = build(['Piper', 'Anby'])
+  const formula: FormulaRef = {
+    sheet: 'Piper',
+    name: 'anomalyDmgInst',
+    dim: 'anomalyDmg',
+  }
+  const result = replaySquadCombat(calc, {
+    durationMs: 2000,
+    active: 'Piper',
+    events: [
+      basic('Piper', 0),
+      { type: 'hit', owner: 'Piper', atMs: 500, formula },
+      {
+        type: 'hit',
+        owner: 'Piper',
+        trigger: 'Anby',
+        atMs: 800,
+        formula: { ...formula, name: 'disorderDmgInst_physical' },
+      },
+    ],
+  })
+  expect(result.failure).toBeUndefined()
+  const [first, second, third] = result.ledger
+  expect(first.hit?.daze).toBeGreaterThan(0)
+  expect(first.hit?.buildup).toBeGreaterThan(0)
+  expect(second.hit?.damage).toBeGreaterThan(0)
+  expect(third.hit?.damage).toBeGreaterThan(0)
+  expect(result.damage).toBe(
+    first.hit!.damage + second.hit!.damage + third.hit!.damage
+  )
+  expect(result.agents[1].damage).toBe(0)
+})
+
+it('stops at a missing, unavailable or non-damage row without scoring the rest', () => {
+  const calc = build(['Anby', 'Zhao'])
+  const hit = basic('Anby', 0)
+  for (const formula of [
+    { ...hit.formula, name: 'missing' },
+    { ...hit.formula, dim: 'dazeBuildup' },
+    basic('Zhao', 0).formula,
+  ]) {
+    const result = replaySquadCombat(calc, {
+      active: 'Anby',
+      durationMs: 1000,
+      events: [hit, { ...hit, formula }, hit],
+    })
+    expect(result.status).toBe('partial')
+    expect(result.failure?.index).toBe(1)
+    expect(result.ledger).toHaveLength(1)
+    expect(result.dps).toBeUndefined()
+  }
+})
+
+it('rejects invalid timed controls and missing squad builds', () => {
+  const calc = build(['Zhao'])
+  for (const [condition, value] of [
+    ['missing', 1],
+    ['wellspringAtkLingers', 2],
+    ['chargeTime', -1],
+  ] as const) {
+    const result = replaySquadCombat(calc, {
+      active: 'Zhao',
+      durationMs: 1000,
+      events: [
+        {
+          type: 'effect',
+          actor: 'Zhao',
+          atMs: 0,
+          durationMs: 100,
+          condition,
+          value,
+        },
+      ],
+    })
+    expect(result.failure?.reason).toContain(condition)
+  }
+  expect(() =>
+    replaySquadCombat(zzzCalculatorWithEntries(teamData(['Zhao'], [])), {
+      active: 'Zhao',
+      durationMs: 1000,
+      events: [],
+    })
+  ).toThrow(/Missing build/)
+})

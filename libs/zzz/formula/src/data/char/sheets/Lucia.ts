@@ -1,7 +1,6 @@
 import {
   cmpGE,
   constant,
-  min,
   prod,
   subscript,
   sum,
@@ -11,6 +10,7 @@ import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Lucia'
 import {
   allBoolConditionals,
   customHeal,
+  initialStatGrant,
   own,
   ownBuff,
   percent,
@@ -71,9 +71,21 @@ const harmony_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
 const harmonyBuffs = [m2_harmony_dmg_, harmony_crit_, harmony_crit_dmg_]
 const harmonyFinisherBuffs = [exSpecial_harmony_dmg_, ...harmonyBuffs]
 
+const { amount: darkbreakerSheerForce, objective } = initialStatGrant({
+  stat: 'hp',
+  grant: 'sheerForce',
+  cap: sum(constant(612), prod(char.special, constant(24))),
+  scale: prod(
+    constant(0.005),
+    sum(constant(5), prod(char.special, constant(0.2)))
+  ),
+  flat: 12,
+})
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -204,21 +216,7 @@ const sheet = register(
 
   registerBuffFormula(
     'exSpecial_sheerForce',
-    teamBuff.combat.sheerForce.add(
-      darkbreaker.ifOn(
-        min(
-          sum(constant(612), prod(char.special, constant(24))),
-          sum(
-            constant(12),
-            prod(
-              own.initial.hp,
-              constant(0.005),
-              sum(constant(5), prod(char.special, constant(0.2)))
-            )
-          )
-        )
-      )
-    )
+    teamBuff.combat.sheerForce.add(darkbreaker.ifOn(darkbreakerSheerForce))
   ),
   listHitBonus('exSpecial_harmony_dmg_', exSpecial_harmony_dmg_),
   registerBuff(

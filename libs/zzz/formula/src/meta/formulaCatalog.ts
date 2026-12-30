@@ -554,6 +554,7 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
         },
       },
     },
+    { dims: { atk: { et: 'display', qt: 'combat', q: 'atk' } } },
     { dims: { heal: { et: 'own', qt: 'formula', q: 'heal' } } },
     {
       dims: {
@@ -1284,6 +1285,7 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
       },
       skill: 'special',
     },
+    { dims: { crit_dmg_: { et: 'display', qt: 'combat', q: 'crit_dmg_' } } },
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
@@ -1315,6 +1317,9 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
       },
     },
     {
+      dims: { common_dmg_: { et: 'display', qt: 'combat', q: 'common_dmg_' } },
+    },
+    {
       dims: {
         standardDmg: {
           et: 'own',
@@ -1325,6 +1330,7 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
         },
       },
     },
+    { dims: { sheerForce: { et: 'display', qt: 'combat', q: 'sheerForce' } } },
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
@@ -1355,7 +1361,6 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
       },
       skill: 'assist',
     },
-    { dims: { sheerForce: { et: 'display', qt: 'combat', q: 'sheerForce' } } },
     {
       dims: {
         standardDmg: {
@@ -1836,6 +1841,8 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
         },
       },
     },
+    { dims: { pen_: { et: 'display', qt: 'combat', q: 'pen_' } } },
+    { dims: { hp: { et: 'display', qt: 'combat', q: 'hp' } } },
     {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
@@ -2363,9 +2370,6 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
           damageType2: 'abloom',
         },
       },
-    },
-    {
-      dims: { common_dmg_: { et: 'display', qt: 'combat', q: 'common_dmg_' } },
     },
     { dims: { anomMas: { et: 'display', qt: 'combat', q: 'anomMas' } } },
     {

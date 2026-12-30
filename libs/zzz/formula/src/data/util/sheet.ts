@@ -1,9 +1,17 @@
 import { tag } from '@zenless-companion/game-opt/engine'
-import type { AnyNode, NumNode, StrNode } from '@zenless-companion/pando/engine'
+import {
+  type AnyNode,
+  min,
+  type NumNode,
+  prod,
+  type StrNode,
+  sum,
+} from '@zenless-companion/pando/engine'
 import type { PandoStatKey } from '@zenless-companion/zzz/consts'
 import { type AbilityDim, type DmgQ, isHitDmgQ } from '../../formulaMeta'
 import type { Read, Tag } from '.'
 import {
+  own,
   ownBuff,
   reader,
   type TagMapNodeEntries,
@@ -109,6 +117,52 @@ export function registerDmgTypeBuff(
     types.flatMap((type) => stat.addWithDmgType(type, value)),
     { cond }
   )
+}
+
+/**
+ * Score the amount a support could provide on activation. Only the owner
+ * lists this read. Never apply the entry to anyone's stats or infer uptime.
+ * The live buff uses the same expression behind its actual conditions.
+ */
+export function supportObjective(
+  entry: TagMapNodeEntry,
+  name: 'supportGrant' | 'supportProgress' = 'supportGrant'
+): TagMapNodeEntries {
+  const { listing, item, value } = listedBuff(name, entry, 'infer', false)
+  return [listing.formulas.add(item), value]
+}
+
+/**
+ * A linear grant and its break point share the exact same progression and
+ * switch inputs. Only the amount participates in Search and the live buff.
+ */
+export function initialStatGrant({
+  stat,
+  grant,
+  cap,
+  scale,
+  flat = 0,
+}: {
+  stat: 'atk' | 'hp'
+  grant: 'atk' | 'sheerForce'
+  cap: NumNode | number
+  scale: NumNode
+  flat?: NumNode | number
+}) {
+  // Keep the original factor order. Pre-multiplying Lucia’s coefficients
+  // introduces a fractional rounding residue on whole Sheer Force grants.
+  const factors = scale.op === 'prod' ? scale.x : [scale]
+  const amount = min(cap, sum(flat, prod(own.initial[stat], ...factors)))
+  const formula = ownBuff.formula
+  const objective = [
+    ...supportObjective(ownBuff.combat[grant].add(amount)),
+    formula.supportCap.add(cap),
+    formula.supportFlat.add(flat),
+    (stat === 'atk' ? formula.supportAtkScale : formula.supportHpScale).add(
+      scale
+    ),
+  ]
+  return { amount, objective }
 }
 
 /** Also list the buff as an optimization target. */

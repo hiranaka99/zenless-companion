@@ -152,17 +152,18 @@ function Report({ data }: { data: BuildPreview }) {
                         {t(agent)}
                       </h2>
                       <p className="break-all text-xs text-muted-foreground">
-                        {before.hits
-                          .map(({ count, ref }) =>
-                            [
-                              count > 1 ? `${count}×` : '',
-                              ref.name.replace(/([a-z])([A-Z])/g, '$1 $2'),
-                              ref.dim.replace(/([a-z])([A-Z])/g, '$1 $2'),
-                            ]
-                              .filter(Boolean)
-                              .join(' ')
-                          )
-                          .join(' + ')}{' '}
+                        {before.supportObjective?.label ??
+                          before.hits
+                            .map(({ count, ref }) =>
+                              [
+                                count > 1 ? `${count}×` : '',
+                                ref.name.replace(/([a-z])([A-Z])/g, '$1 $2'),
+                                ref.dim.replace(/([a-z])([A-Z])/g, '$1 $2'),
+                              ]
+                                .filter(Boolean)
+                                .join(' ')
+                            )
+                            .join(' + ')}{' '}
                         · {before.recommended ? 'Recommended' : 'Saved'}
                       </p>
                     </div>
@@ -228,6 +229,12 @@ function Report({ data }: { data: BuildPreview }) {
                     <p className="text-primary">
                       Some target hits are unavailable. These scores may be
                       incomplete.
+                    </p>
+                  )}
+                  {before.supportObjective && (
+                    <p className="text-primary">
+                      This measures support capacity. Check the recipient’s own
+                      target for combat impact.
                     </p>
                   )}
                   {before.hits.some((h) => h.ref.dim === 'final') && (

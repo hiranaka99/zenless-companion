@@ -114,6 +114,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportGrant: {
+    sheet: 'PanYinhu',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'sheerForce',
+      sheet: 'PanYinhu',
+      name: 'supportGrant',
+    },
+  },
   ultimate_heal: {
     sheet: 'PanYinhu',
     name: 'ultimate_heal',

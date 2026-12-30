@@ -1,6 +1,5 @@
 import {
   cmpGE,
-  min,
   type NumNode,
   prod,
   subscript,
@@ -12,6 +11,7 @@ import { summonCritMult } from '../../common/summonDmg'
 import {
   allBoolConditionals,
   hitDmgPart,
+  initialStatGrant,
   own,
   ownBuff,
   percent,
@@ -38,17 +38,13 @@ const { char } = own
 
 const { cheerOn } = allBoolConditionals(key)
 
-const cheerOnAtk = min(
-  600,
-  sum(
-    prod(
-      sum(percent(0.13), prod(char.special, percent(0.008))),
-      own.initial.atk
-    ),
-    40,
-    prod(char.special, 4)
-  )
-)
+const { amount: cheerOnAtk, objective } = initialStatGrant({
+  stat: 'atk',
+  grant: 'atk',
+  cap: 600,
+  scale: sum(percent(0.13), prod(char.special, percent(0.008))),
+  flat: sum(40, prod(char.special, 4)),
+})
 // The boars inherit Lucy's ATK, so add only their extra share of Cheer On!
 // HakushinData c89ce79, character/1151.json:1688-1772.
 const core_atk = ownBuff.combat.atk.add(
@@ -122,6 +118,7 @@ const boarHit = (
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
 
   ...registerAllDmgDazeAndAnom(
     key,

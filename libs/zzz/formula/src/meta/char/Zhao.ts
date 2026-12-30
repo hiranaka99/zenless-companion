@@ -167,6 +167,11 @@ export const conditionals = {
   inEtherVeil: { sheet: 'Zhao', name: 'inEtherVeil', type: 'bool' },
   offField: { sheet: 'Zhao', name: 'offField', type: 'bool' },
   recoversHp: { sheet: 'Zhao', name: 'recoversHp', type: 'bool' },
+  wellspringAtkLingers: {
+    sheet: 'Zhao',
+    name: 'wellspringAtkLingers',
+    type: 'bool',
+  },
 } as const
 export const formulas = {
   standardDmgInst: {
@@ -242,6 +247,17 @@ export const formulas = {
       sheet: 'Zhao',
       attribute: 'ice',
       name: 'dazeInst',
+    },
+  },
+  supportGrant: {
+    sheet: 'Zhao',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Zhao',
+      name: 'supportGrant',
     },
   },
   special_heal: {

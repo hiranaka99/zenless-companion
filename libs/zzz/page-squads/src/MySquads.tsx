@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger,
 } from '@zenless-companion/zzz/kit/dropdown-menu'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
-import { SquadSynergy } from '@zenless-companion/zzz/ui/synergy'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -20,7 +19,9 @@ import {
 } from 'lucide-react'
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { OptimizeDialog } from './OptimizeDialog'
+import { RosterSynergy } from './RosterSynergy'
 import { SquadFigures } from './SquadFigures'
 import { useNames } from './useNames'
 
@@ -163,6 +164,16 @@ const SquadRow = memo(function SquadRow({
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {!!squad.agents.length && (
+            <Button asChild variant="outline" className="h-11 md:h-9">
+              <Link
+                to={`/simulate/${squad.id}`}
+                aria-label={t('squad.simulateNamed', { name })}
+              >
+                {t('squad.simulate')}
+              </Link>
+            </Button>
+          )}
+          {!!squad.agents.length && (
             <Button
               variant="outline"
               className="h-11 md:h-9"
@@ -226,7 +237,7 @@ const SquadRow = memo(function SquadRow({
       />
       {!!squad.agents.length && (
         <div className="min-w-0 max-w-4xl lg:col-start-2">
-          <SquadSynergy members={squad.agents} />
+          <RosterSynergy members={squad.agents} />
         </div>
       )}
       {optimizing && (

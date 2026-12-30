@@ -1,0 +1,1331 @@
+{
+  "source": "https://assets.analytics.moe/runs/run_1794513172918_ge300ip/combat-log.json",
+  "fromMs": 4000,
+  "squad": {
+    "enemy": {
+      "def": 952.8,
+      "stun": 1.5
+    },
+    "members": [
+      {
+        "key": "Yixuan",
+        "mindscape": 0,
+        "wengine": {
+          "key": "QingmingBirdcage",
+          "phase": 1
+        },
+        "sets": {
+          "YunkuiTales": 4,
+          "BranchBladeSong": 2
+        },
+        "dmg_": ["ether", 0.3],
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 7446.593060000001,
+          "atk": 449.42520000000013,
+          "def": 255.88549999999998,
+          "impact": 0,
+          "crit_": 0.48000000000000004,
+          "crit_dmg_": 0.6719999999999998,
+          "pen_": 0,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18
+        }
+      },
+      {
+        "key": "Dialyn",
+        "mindscape": 0,
+        "wengine": {
+          "key": "YesterdayCalls",
+          "phase": 1
+        },
+        "sets": {
+          "KingOfTheSummit": 4
+        },
+        "dmg_": ["physical", 0.3],
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2918.4128999999994,
+          "atk": 706.7952,
+          "def": 271.3961999999999,
+          "impact": 0,
+          "crit_": 0.528,
+          "crit_dmg_": 0.6719999999999999,
+          "pen_": 0,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18
+        }
+      },
+      {
+        "key": "JuFufu",
+        "mindscape": 0,
+        "potential": 6,
+        "wengine": {
+          "key": "ChiefSidekick",
+          "phase": 1
+        },
+        "sets": {
+          "SwingJazz": 4
+        },
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2199.4128999999994,
+          "atk": 1923.3407,
+          "def": 183.4085,
+          "impact": 0,
+          "crit_": 0.192,
+          "crit_dmg_": 0.2879999999999999,
+          "pen_": 0,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 0
+        }
+      }
+    ]
+  },
+  "durationMs": 10000,
+  "events": [
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 344,
+      "actor": "Yixuan",
+      "sheet": "YunkuiTales",
+      "condition": "uponLaunchExSpecialChainOrUlt",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 344,
+      "actor": "Yixuan",
+      "sheet": "QingmingBirdcage",
+      "condition": "qingmingCompanionStacks",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 7789,
+      "actor": "JuFufu",
+      "sheet": "ChiefSidekick",
+      "condition": "fireExSpecialUsed",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 13834,
+      "actor": "Dialyn",
+      "condition": "overwhelmingly_positive",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 13834,
+      "actor": "Dialyn",
+      "sheet": "KingOfTheSummit",
+      "condition": "launchExSpecialOrChain",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 63,
+      "owner": "Dialyn",
+      "share": 0.14286,
+      "formula": {
+        "sheet": "Dialyn",
+        "name": "BasicAttackRockPaperScissors_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 141,
+      "owner": "Dialyn",
+      "share": 0.14286,
+      "formula": {
+        "sheet": "Dialyn",
+        "name": "BasicAttackRockPaperScissors_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 219,
+      "owner": "Dialyn",
+      "share": 0.14286,
+      "formula": {
+        "sheet": "Dialyn",
+        "name": "BasicAttackRockPaperScissors_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 297,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 329,
+      "owner": "Dialyn",
+      "share": 0.14286,
+      "formula": {
+        "sheet": "Dialyn",
+        "name": "BasicAttackRockPaperScissors_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 344,
+      "durationMs": 7648,
+      "actor": "Yixuan",
+      "sheet": "YunkuiTales",
+      "condition": "uponLaunchExSpecialChainOrUlt",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 344,
+      "durationMs": 1,
+      "actor": "Yixuan",
+      "sheet": "QingmingBirdcage",
+      "condition": "qingmingCompanionStacks",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 345,
+      "durationMs": 7647,
+      "actor": "Yixuan",
+      "sheet": "QingmingBirdcage",
+      "condition": "qingmingCompanionStacks",
+      "value": 2
+    },
+    {
+      "type": "hit",
+      "atMs": 391,
+      "owner": "Dialyn",
+      "share": 0.14286,
+      "formula": {
+        "sheet": "Dialyn",
+        "name": "BasicAttackRockPaperScissors_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 922,
+      "owner": "Yixuan",
+      "share": 0.26667,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 985,
+      "owner": "Yixuan",
+      "share": 0.26667,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1017,
+      "owner": "Yixuan",
+      "share": 0.26667,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1095,
+      "owner": "Yixuan",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackCloudShaper_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1189,
+      "owner": "Yixuan",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackCloudShaper_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1330,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1470,
+      "owner": "JuFufu",
+      "share": 1,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "BasicAttackHuWei_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1486,
+      "durationMs": 9159,
+      "actor": "JuFufu",
+      "condition": "tigers_roar",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1517,
+      "durationMs": 35164,
+      "actor": "JuFufu",
+      "condition": "tigers_roar_hit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1517,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1626,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1751,
+      "owner": "Yixuan",
+      "share": 0.4,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2064,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_2",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2159,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_2",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2268,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_2",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2299,
+      "durationMs": 9158,
+      "actor": "JuFufu",
+      "sheet": "SwingJazz",
+      "condition": "chain_or_ult",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2362,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_2",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2362,
+      "owner": "JuFufu",
+      "share": 0.2,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2456,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_2",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2487,
+      "owner": "JuFufu",
+      "share": 0.4,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2581,
+      "owner": "JuFufu",
+      "share": 0.2,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2627,
+      "owner": "JuFufu",
+      "share": 0.04,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2690,
+      "owner": "JuFufu",
+      "share": 0.04,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2752,
+      "owner": "JuFufu",
+      "share": 0.04,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2752,
+      "owner": "JuFufu",
+      "share": 0.04,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2768,
+      "owner": "JuFufu",
+      "share": 0.04,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "ChainAttackSuppressingTigerCauldron_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2877,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_3",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3034,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_3",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3127,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_3",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3190,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_3",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3253,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_3",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3582,
+      "owner": "JuFufu",
+      "share": 1,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "DashAttackTigerSevenFormsMountainKingsGameMomentum_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3925,
+      "owner": "Yixuan",
+      "share": 0.4,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_4",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 4082,
+      "owner": "Yixuan",
+      "share": 0.6,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_4",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 4364,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 4473,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 4598,
+      "owner": "Yixuan",
+      "share": 0.4,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 4754,
+      "owner": "JuFufu",
+      "share": 1,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "DashAttackTigerSevenFormsMountainKingsGameMomentum_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5022,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5084,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5178,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5256,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5350,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5428,
+      "owner": "Yixuan",
+      "share": 0.25,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5584,
+      "owner": "Yixuan",
+      "share": 0.25,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5771,
+      "owner": "JuFufu",
+      "share": 0.25,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "AssistFollowUpFeralBlazingMaw_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 5975,
+      "owner": "JuFufu",
+      "share": 0.25,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "AssistFollowUpFeralBlazingMaw_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 6944,
+      "owner": "JuFufu",
+      "share": 0.5,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "AssistFollowUpFeralBlazingMaw_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 7789,
+      "durationMs": 29859,
+      "actor": "JuFufu",
+      "sheet": "ChiefSidekick",
+      "condition": "fireExSpecialUsed",
+      "value": 2
+    },
+    {
+      "type": "hit",
+      "atMs": 7789,
+      "owner": "JuFufu",
+      "share": 0.15,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 7930,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "BasicAttackCirrusStrike_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 7992,
+      "durationMs": 5373,
+      "actor": "Yixuan",
+      "sheet": "YunkuiTales",
+      "condition": "uponLaunchExSpecialChainOrUlt",
+      "value": 3
+    },
+    {
+      "type": "effect",
+      "atMs": 7992,
+      "durationMs": 1,
+      "actor": "Yixuan",
+      "sheet": "QingmingBirdcage",
+      "condition": "qingmingCompanionStacks",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 7993,
+      "durationMs": 5372,
+      "actor": "Yixuan",
+      "sheet": "QingmingBirdcage",
+      "condition": "qingmingCompanionStacks",
+      "value": 2
+    },
+    {
+      "type": "hit",
+      "atMs": 8148,
+      "owner": "JuFufu",
+      "share": 0.15,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8523,
+      "owner": "Yixuan",
+      "share": 0.26667,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8586,
+      "owner": "Yixuan",
+      "share": 0.26667,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8602,
+      "owner": "JuFufu",
+      "share": 0.2,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8633,
+      "owner": "Yixuan",
+      "share": 0.26667,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8695,
+      "owner": "Yixuan",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackCloudShaper_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8789,
+      "owner": "Yixuan",
+      "share": 0.05,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackCloudShaper_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8805,
+      "owner": "JuFufu",
+      "share": 0.2,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8931,
+      "owner": "Yixuan",
+      "share": 0.2,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "EXSpecialAttackAshenInkBecomesShadows_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 8962,
+      "owner": "JuFufu",
+      "share": 0.3,
+      "formula": {
+        "sheet": "JuFufu",
+        "name": "EXSpecialAttackTigerSevenFormsAltMountainDescendingSavageTiger_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 9196,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 9321,
+      "owner": "Yixuan",
+      "share": 0.3,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DashAttackSkybreaker_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 9831,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 9909,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 9987,
+      "owner": "Yixuan",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Yixuan",
+        "name": "DodgeCounterBanishingBlow_0",
+        "dim": "sheerDmg"
+      }
+    }
+  ],
+  "hits": [
+    {
+      "index": 5,
+      "crit": "crit",
+      "damage": 1472
+    },
+    {
+      "index": 6,
+      "crit": "crit",
+      "damage": 1472
+    },
+    {
+      "index": 7,
+      "crit": "crit",
+      "damage": 1472
+    },
+    {
+      "index": 8,
+      "crit": "crit",
+      "damage": 3995
+    },
+    {
+      "index": 9,
+      "crit": "crit",
+      "damage": 1472
+    },
+    {
+      "index": 13,
+      "crit": "crit",
+      "damage": 1472
+    },
+    {
+      "index": 14,
+      "crit": "crit",
+      "damage": 25874
+    },
+    {
+      "index": 15,
+      "crit": "nonCrit",
+      "damage": 9831
+    },
+    {
+      "index": 16,
+      "crit": "crit",
+      "damage": 25874
+    },
+    {
+      "index": 17,
+      "crit": "crit",
+      "damage": 13913
+    },
+    {
+      "index": 18,
+      "crit": "crit",
+      "damage": 13913
+    },
+    {
+      "index": 19,
+      "crit": "crit",
+      "damage": 19405
+    },
+    {
+      "index": 20,
+      "crit": "crit",
+      "damage": 10574
+    },
+    {
+      "index": 23,
+      "crit": "crit",
+      "damage": 4754
+    },
+    {
+      "index": 24,
+      "crit": "crit",
+      "damage": 4754
+    },
+    {
+      "index": 25,
+      "crit": "crit",
+      "damage": 6339
+    },
+    {
+      "index": 26,
+      "crit": "crit",
+      "damage": 5522
+    },
+    {
+      "index": 27,
+      "crit": "nonCrit",
+      "damage": 1763
+    },
+    {
+      "index": 28,
+      "crit": "crit",
+      "damage": 5522
+    },
+    {
+      "index": 30,
+      "crit": "crit",
+      "damage": 5939
+    },
+    {
+      "index": 31,
+      "crit": "nonCrit",
+      "damage": 5261
+    },
+    {
+      "index": 32,
+      "crit": "nonCrit",
+      "damage": 1897
+    },
+    {
+      "index": 33,
+      "crit": "nonCrit",
+      "damage": 10522
+    },
+    {
+      "index": 34,
+      "crit": "crit",
+      "damage": 13616
+    },
+    {
+      "index": 35,
+      "crit": "crit",
+      "damage": 2724
+    },
+    {
+      "index": 36,
+      "crit": "nonCrit",
+      "damage": 1053
+    },
+    {
+      "index": 37,
+      "crit": "crit",
+      "damage": 2724
+    },
+    {
+      "index": 38,
+      "crit": "nonCrit",
+      "damage": 1053
+    },
+    {
+      "index": 39,
+      "crit": "crit",
+      "damage": 2724
+    },
+    {
+      "index": 40,
+      "crit": "crit",
+      "damage": 7136
+    },
+    {
+      "index": 41,
+      "crit": "crit",
+      "damage": 7136
+    },
+    {
+      "index": 42,
+      "crit": "crit",
+      "damage": 7136
+    },
+    {
+      "index": 43,
+      "crit": "crit",
+      "damage": 7136
+    },
+    {
+      "index": 44,
+      "crit": "crit",
+      "damage": 7136
+    },
+    {
+      "index": 45,
+      "crit": "nonCrit",
+      "damage": 1174
+    },
+    {
+      "index": 46,
+      "crit": "crit",
+      "damage": 15473
+    },
+    {
+      "index": 47,
+      "crit": "crit",
+      "damage": 23209
+    },
+    {
+      "index": 48,
+      "crit": "crit",
+      "damage": 5113
+    },
+    {
+      "index": 49,
+      "crit": "crit",
+      "damage": 5113
+    },
+    {
+      "index": 50,
+      "crit": "crit",
+      "damage": 6818
+    },
+    {
+      "index": 51,
+      "crit": "crit",
+      "damage": 3038
+    },
+    {
+      "index": 52,
+      "crit": "crit",
+      "damage": 7455
+    },
+    {
+      "index": 53,
+      "crit": "crit",
+      "damage": 7455
+    },
+    {
+      "index": 54,
+      "crit": "crit",
+      "damage": 7455
+    },
+    {
+      "index": 55,
+      "crit": "crit",
+      "damage": 7455
+    },
+    {
+      "index": 56,
+      "crit": "crit",
+      "damage": 7455
+    },
+    {
+      "index": 57,
+      "crit": "crit",
+      "damage": 18637
+    },
+    {
+      "index": 58,
+      "crit": "crit",
+      "damage": 18637
+    },
+    {
+      "index": 59,
+      "crit": "crit",
+      "damage": 15877
+    },
+    {
+      "index": 60,
+      "crit": "nonCrit",
+      "damage": 6135
+    },
+    {
+      "index": 61,
+      "crit": "nonCrit",
+      "damage": 12270
+    },
+    {
+      "index": 63,
+      "crit": "nonCrit",
+      "damage": 5111
+    },
+    {
+      "index": 64,
+      "crit": "crit",
+      "damage": 4955
+    },
+    {
+      "index": 68,
+      "crit": "nonCrit",
+      "damage": 5111
+    },
+    {
+      "index": 69,
+      "crit": "crit",
+      "damage": 36903
+    },
+    {
+      "index": 70,
+      "crit": "crit",
+      "damage": 36903
+    },
+    {
+      "index": 71,
+      "crit": "crit",
+      "damage": 17635
+    },
+    {
+      "index": 72,
+      "crit": "crit",
+      "damage": 36903
+    },
+    {
+      "index": 73,
+      "crit": "crit",
+      "damage": 19844
+    },
+    {
+      "index": 74,
+      "crit": "crit",
+      "damage": 19844
+    },
+    {
+      "index": 75,
+      "crit": "nonCrit",
+      "damage": 6815
+    },
+    {
+      "index": 76,
+      "crit": "crit",
+      "damage": 27677
+    },
+    {
+      "index": 77,
+      "crit": "crit",
+      "damage": 26453
+    },
+    {
+      "index": 78,
+      "crit": "crit",
+      "damage": 5954
+    },
+    {
+      "index": 79,
+      "crit": "crit",
+      "damage": 5954
+    },
+    {
+      "index": 80,
+      "crit": "crit",
+      "damage": 8681
+    },
+    {
+      "index": 81,
+      "crit": "crit",
+      "damage": 8681
+    },
+    {
+      "index": 82,
+      "crit": "crit",
+      "damage": 8681
+    }
+  ]
+}

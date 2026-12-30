@@ -19,6 +19,7 @@ import {
   percent,
   register,
   registerBuff,
+  supportObjective,
   team,
   teamBuff,
 } from '../../util'
@@ -37,8 +38,13 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { etherVeilWellspring, inEtherVeil, offField, recoversHp } =
-  allBoolConditionals(key)
+const {
+  etherVeilWellspring,
+  wellspringAtkLingers,
+  inEtherVeil,
+  offField,
+  recoversHp,
+} = allBoolConditionals(key)
 const { chargeTime } = allNumConditionals(key, true, 0, 5)
 
 // The Additional Ability needs Zhao in a zone with the generic tag `ThemeSpace`,
@@ -101,9 +107,25 @@ const healBase = prod(
   own.final.hp,
   sum(percent(0.01), prod(char.special, percent(0.0006)))
 )
+const veilDmg = min(
+  percent(dm.ability.maxDmg_),
+  sum(
+    percent(dm.ability.dmg_),
+    max(
+      0,
+      prod(
+        sum(own.initial.hp, -dm.ability.hpThreshold),
+        percent(1 / dm.ability.hpStep),
+        percent(dm.ability.dmg_step)
+      )
+    )
+  )
+)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  supportObjective(ownBuff.combat.common_dmg_.add(veilDmg)),
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -184,32 +206,19 @@ const sheet = register(
   registerBuff(
     'core_atk',
     teamBuff.combat.atk.add(
-      etherVeilWellspring.ifOn(subscript(char.core, dm.core.atk))
+      // The ATK timer survives Wellspring and refreshes without stacking.
+      // HakushinData c89ce79, character/1341.json:1625.
+      cmpGE(
+        max(etherVeilWellspring.ifOn(1), wellspringAtkLingers.ifOn(1)),
+        1,
+        subscript(char.core, dm.core.atk)
+      )
     )
   ),
   registerBuff(
     'ability_common_dmg_',
     teamBuff.combat.common_dmg_.add(
-      cmpGE(
-        inAnyEtherVeil,
-        1,
-        abilityCheck(
-          min(
-            percent(dm.ability.maxDmg_),
-            sum(
-              percent(dm.ability.dmg_),
-              max(
-                0,
-                prod(
-                  sum(own.initial.hp, -dm.ability.hpThreshold),
-                  percent(1 / dm.ability.hpStep),
-                  percent(dm.ability.dmg_step)
-                )
-              )
-            )
-          )
-        )
-      )
+      cmpGE(inAnyEtherVeil, 1, abilityCheck(veilDmg))
     )
   ),
   // `DamageResistModifier` ignores All-Attribute RES in `OnHitOther`, which only

@@ -91,7 +91,20 @@ export const buffs = {
     },
   },
 } as const
-export const conditionals = {} as const
+export const conditionals = {
+  outsideVerdict: {
+    sheet: 'YeShunguang',
+    name: 'outsideVerdict',
+    type: 'bool',
+  },
+  verdictEntry: {
+    sheet: 'YeShunguang',
+    name: 'verdictEntry',
+    type: 'num',
+    int_only: false,
+    min: 0,
+  },
+} as const
 export const formulas = {
   standardDmgInst: {
     sheet: 'YeShunguang',

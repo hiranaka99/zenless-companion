@@ -554,7 +554,8 @@ it('keeps Sunna’s combat states and Anby’s displayed and saved hit in sync',
   teams.setConditional('Anby', 'enemy', 'isStunned', 'Anby', null, 1)
 
   const counterpoint = /Daydreamer’s Counterpoint.*40s/
-  const stacks = /Cat’s Gaze stacks.*40s/
+  const stacks =
+    /M1 DEF reduction stacks.*Cat’s Gaze damage.*independently.*40s/
   const ultimate = /after Sunna’s Ultimate.*60s/
   const open = () => openSheet(storage, 'Sunna', 'Anby', <CharStatsDisplay />)
   let state = open()
@@ -698,7 +699,7 @@ it('suspends and restores Sunna’s saved Cat’s Gaze with Focused Creation!', 
     const { current } = state.target
     expect(current.ref).toEqual(ref)
     expect(current.options).toEqual(active ? [ref] : [])
-    const row = state.view.queryByText('Cat’s Gaze')
+    const row = state.view.queryByText('Cat’s Gaze (estimate)')
     if (active) {
       expect(current.score).toBeCloseTo(expected)
       expect(row?.closest('li')?.textContent).toContain(valueString(expected))

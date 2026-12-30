@@ -10,6 +10,7 @@ import {
   type InteractionChange,
   interactions,
   mechanicsVersion,
+  type Progression,
   teammateOptions,
 } from '@zenless-companion/zzz/synergy'
 import { ChevronDown, ExternalLink, Plus, Waypoints } from 'lucide-react'
@@ -74,17 +75,19 @@ export function MechanicChanges({
 
 function Suggestions({
   members,
+  progression,
   owned,
   onAdd,
 }: {
   members: readonly CharacterKey[]
+  progression?: Progression
   owned: readonly CharacterKey[]
   onAdd: (agent: CharacterKey) => void
 }) {
   const { t, name } = useSynergy()
   const options = useMemo(
     () =>
-      teammateOptions(members, allCharacterKeys)
+      teammateOptions(members, allCharacterKeys, progression)
         .sort(
           (a, b) =>
             Number(owned.includes(b.agent)) - Number(owned.includes(a.agent)) ||
@@ -92,7 +95,7 @@ function Suggestions({
             b.activates.length - a.activates.length
         )
         .slice(0, 3),
-    [members, owned]
+    [members, owned, progression]
   )
   if (!options.length) return null
   return (
@@ -133,6 +136,7 @@ function Suggestions({
 type Calculation = Interaction & { conditionEnabled?: boolean }
 export function SquadSynergy({
   members,
+  progression,
   previous,
   mechanics,
   changes,
@@ -140,6 +144,7 @@ export function SquadSynergy({
   onAdd,
 }: {
   members: readonly CharacterKey[]
+  progression?: Progression
   previous?: readonly CharacterKey[]
   mechanics?: readonly Calculation[]
   changes?: readonly InteractionChange[]
@@ -147,14 +152,20 @@ export function SquadSynergy({
   onAdd?: (agent: CharacterKey) => void
 }) {
   const { t, name } = useSynergy()
-  const gates = members.map((k) => abilityGate(k, members))
-  const effects: readonly Calculation[] = mechanics ?? interactions(members)
+  const gates = members.map((k) => abilityGate(k, members, progression))
+  const effects: readonly Calculation[] =
+    mechanics ?? interactions(members, progression)
   const diff =
-    changes ?? (previous ? changesBetween(interactions(previous), effects) : [])
+    changes ??
+    (previous
+      ? changesBetween(interactions(previous, progression), effects)
+      : [])
   const eligibilityChanges = previous
     ? gates.filter((g) => {
         if (!previous.includes(g.agent) || g.eligible === null) return false
-        return abilityGate(g.agent, previous).eligible === !g.eligible
+        return (
+          abilityGate(g.agent, previous, progression).eligible === !g.eligible
+        )
       })
     : []
   const unknown = gates.filter((g) => g.eligible === null).length
@@ -303,10 +314,12 @@ export function SquadSynergy({
                       target="_blank"
                       rel="noreferrer"
                     >
-                      {t('via', {
-                        names: name(agent),
-                        recipient: name(m.owner),
-                      })}
+                      {m.id === 'catsGaze'
+                        ? t('trigger', { names: name(agent) })
+                        : t('via', {
+                            names: name(agent),
+                            recipient: name(m.owner),
+                          })}
                     </a>
                   ))}
                   {m.status === 'available' && <span>{t(m.coverage)}</span>}
@@ -327,7 +340,12 @@ export function SquadSynergy({
         </details>
       )}
       {onAdd && owned && !!members.length && (
-        <Suggestions members={members} owned={owned} onAdd={onAdd} />
+        <Suggestions
+          members={members}
+          progression={progression}
+          owned={owned}
+          onAdd={onAdd}
+        />
       )}
     </div>
   )

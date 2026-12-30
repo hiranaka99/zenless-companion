@@ -182,6 +182,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportProgress: {
+    sheet: 'Robin',
+    name: 'supportProgress',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'hp',
+      sheet: 'Robin',
+      name: 'supportProgress',
+    },
+  },
   allVoices_shield: {
     sheet: 'Robin',
     name: 'allVoices_shield',

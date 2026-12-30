@@ -28,7 +28,12 @@ import { compare, score } from './calculate'
 import { comparableGain, gain, setsOf } from './gearMetrics'
 import { discSets, loadoutRequest, stageLoadouts } from './loadouts'
 import { gameVersion } from './skills'
-import { enemyState, prepareSquad, squadRequest } from './squadSetup'
+import {
+  enemyState,
+  prepareSquad,
+  savedSearchTarget,
+  squadRequest,
+} from './squadSetup'
 
 const key = z.enum(allCharacterKeys)
 const request = z.object({
@@ -143,9 +148,12 @@ async function search(
   const db = reserved.length ? stageLoadouts(snapshot, reserved).next : snapshot
   const base = await prepareSquad(
     db,
-    options.squad ?? { target: agent, preset: 'saved' },
-    signal
+    options.squad ?? { target: savedSearchTarget(db, agent), preset: 'saved' },
+    signal,
+    undefined,
+    agent
   )
+  if (base.combat.gazeShortfall) throw new Error(base.combat.gazeShortfall)
   const setup =
     options.enemyState === 'saved'
       ? base
@@ -346,8 +354,15 @@ async function search(
     signal?.removeEventListener('abort', cancel)
     solver.cancel()
   }
+  // Only order the returned ties. A limited solver run need not enumerate
+  // every build at the cap, and the objective value stays unchanged.
+  const swaps = (build: SolvedBuild) =>
+    allDiscSlotKeys.filter((slot) => build.discIds[slot] !== worn[slot]).length
   const sorted = [...selected.values()].sort(
-    (a, b) => b.build.value - a.build.value
+    (a, b) =>
+      b.build.value - a.build.value ||
+      owners(a.build).length - owners(b.build).length ||
+      swaps(a.build) - swaps(b.build)
   )
   const builds = []
   const baseline = await score(setup)
@@ -396,6 +411,8 @@ async function search(
       donors,
       sets: setsOf(discs),
       value: proposed.value,
+      supportObjective: proposed.supportObjective,
+      gazeAssumptions: proposed.gazeAssumptions,
       percent: comparableGain(baseline, proposed),
       changes: discs
         .filter((d) => d.location !== agent)
@@ -487,6 +504,6 @@ async function search(
     builds,
     discSets: compact ? undefined : await discSets([...sets]),
     guidance:
-      'Run and build indices start at zero. Tradeoffs compare the highest returned score per donor count with the preceding row. The donors may differ. Only a completed run proves the best score within its specific filters and allowed owners. Restricted runs sample smaller owner pools, not every combination. Show spare and intermediate options with marginal gains. Scores measure the specified target in its squad after reservations. Direct swaps use donors’ saved targets and may break sets. Recheck the whole plan with compare_squads. Check replacements jointly with compare_loadouts and link preview_build. A stat target cannot establish team impact.',
+      'Run and build indices start at zero. Tradeoffs compare the highest returned score per donor count with the preceding row. The donors may differ. Only a completed run proves the best score within its specific filters and allowed owners. Restricted runs sample smaller owner pools, not every combination. Show spare and intermediate options with marginal gains. Scores measure the specified target in its squad after reservations. Direct swaps use donors’ saved targets and may break sets. Recheck the whole plan with compare_squads. Check replacements jointly with compare_loadouts and link preview_build. A stat target cannot establish team impact. A support objective scores capacity on activation or progress to a cap. Returned ties prefer fewer donors, then fewer changes. Check a teammate’s hits before borrowing.',
   }
 }

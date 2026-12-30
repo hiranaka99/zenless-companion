@@ -13,6 +13,8 @@
   "partial": "No additional interactions verified for this lineup.",
   "outside": "Outside hit calculation",
   "conditional": "Requires a calculator setting",
+  "selectable": "Select the trigger hit to include its damage",
+  "trigger": "Triggered by {{names}}",
   "modeled": "Included in calculation",
   "conditionOff": "Off in this calculation",
   "conditionOn": "On in this calculation",
@@ -36,6 +38,14 @@
     "counterpoint": {
       "title": "Daydreamer’s Counterpoint",
       "text": "A hit inside Delusion Reprise raises the enemy’s Stun DMG Multiplier by 30% for 40s. The calculator applies this effect during Stun when enabled."
+    },
+    "catsGaze": {
+      "title": "Cat’s Gaze",
+      "text": "Attack and Anomaly Agents share one mark. Only the Agent who triggers it deals the damage. Optimize assumes the chosen trigger count and excludes unverified skill bonuses."
+    },
+    "focusedGaze": {
+      "title": "Cat’s Gaze during Focused Creation!",
+      "text": "At M6, Sunna can also trigger her own mark during Focused Creation! Select her trigger hit separately."
     },
     "ultimate": {
       "title": "Chain Attack to Ultimate",

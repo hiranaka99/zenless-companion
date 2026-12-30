@@ -13,10 +13,12 @@ import {
 } from '@zenless-companion/zzz/db'
 import {
   type AgentSetup,
+  agentValue,
   calculateSetup,
   loadCalculatorSheets,
   readAgentSetup,
   setupAfterEquip,
+  supportLimits,
   targetUnit,
 } from '@zenless-companion/zzz/formula-ui'
 import {
@@ -25,16 +27,34 @@ import {
 } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { getEligibleEquipment } from '@zenless-companion/zzz/solver'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { citationGuidance, gameVersion, skillTextLink } from './skills'
+import {
+  citationGuidance,
+  gameVersion,
+  gazeAssumptions,
+  skillTextLink,
+  supportObjectiveInfo,
+} from './skills'
+import { savedSearchTarget } from './squadSetup'
 
-export async function score(setup: AgentSetup) {
+export async function score(setup: AgentSetup, gazeShortfall?: string) {
   await loadCalculatorSheets(setup)
-  const { value, target } = calculateSetup(setup)
+  const { calc, value, target } = calculateSetup(setup)
+  const objective =
+    !target.several && target.ref ? supportObjectiveInfo(target.ref) : undefined
   return {
-    value: value ?? null,
+    value: gazeShortfall ? null : (value ?? null),
     unit: targetUnit(target),
     hits: target.list,
-    availableHits: target.hits.map((hit) => hit.available),
+    gazeAssumptions: gazeAssumptions(target.list),
+    supportObjective: objective && {
+      ...objective,
+      ...supportLimits(target, value, (read) =>
+        agentValue(calc, target.agent, read)
+      ),
+    },
+    availableHits: target.hits.map(
+      (hit) => hit.available && !(gazeShortfall && hit.ref?.name === 'catsGaze')
+    ),
     recommended: target.recommended,
     enemyStunned: target.enemyStunned,
   }
@@ -79,7 +99,6 @@ export async function calculate(
   tool: string,
   pieces?: string[]
 ) {
-  const setup = readAgentSetup(db, key)!
   if (pieces) {
     const plan = compare(db, key, pieces)
     const owners = [key, ...takenPieces(plan).keys()]
@@ -104,6 +123,9 @@ export async function calculate(
       impacts,
     }
   }
+  const targetAgent =
+    tool === 'inspect_agent' ? savedSearchTarget(db, key) : key
+  const setup = readAgentSetup(db, targetAgent)!
   const current = await score(setup)
   if (tool === 'check_upgrades')
     return {
@@ -131,6 +153,11 @@ export async function calculate(
   const results = db.generatedBuildList.results(config.generatedBuildListId)
   return {
     ...setup,
+    targetAgent,
+    agent: readAgentSetup(db, key)!.agent,
+    teammates: [setup.agent, ...setup.teammates].filter(
+      (m) => m.character.key !== key
+    ),
     current,
     search: config,
     eligibleBeforeSetAndStatLimits: {

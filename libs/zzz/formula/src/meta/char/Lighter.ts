@@ -217,6 +217,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportGrant: {
+    sheet: 'Lighter',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'common_dmg_',
+      sheet: 'Lighter',
+      name: 'supportGrant',
+    },
+  },
   m6_blazing_impact_dmg: {
     sheet: 'Lighter',
     name: 'm6_blazing_impact_dmg',

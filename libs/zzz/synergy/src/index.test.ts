@@ -29,9 +29,13 @@ it('distinguishes lineup eligibility from an actual teammate trigger', () => {
   expect(changesBetween(before, after).map((m) => [m.id, m.kind])).toEqual([
     ['swordForce', 'lost'],
     ['counterpoint', 'lost'],
+    ['catsGaze', 'lost'],
     ['chain', 'gained'],
   ])
-  expect(enablingEvents('YeShunguang', original, true)).toEqual(['swordForce'])
+  expect(enablingEvents('YeShunguang', original, true)).toEqual([
+    'swordForce',
+    'catsGaze',
+  ])
   expect(enablingEvents('YeShunguang', alternative, true)).toEqual([])
 })
 
@@ -48,7 +52,7 @@ it('preserves another provider, ignores reordering and checks the ability gate',
     status: 'blocked',
     sources: ['Cissia'],
   })
-  expect(abilityGate('Caesar', ['Caesar', 'Nicole']).eligible).toBeNull()
+  expect(abilityGate('Caesar', ['Caesar', 'Nicole']).eligible).toBe(true)
 })
 
 it('handles distinct Maim recipients and Anomaly tiers', () => {
@@ -79,7 +83,7 @@ it('only suggests additions that help existing members', () => {
     { agent: 'AstraYao', enabled: [], activates: ['YeShunguang'] },
     {
       agent: 'Sunna',
-      enabled: [{ id: 'swordForce' }],
+      enabled: [{ id: 'swordForce' }, { id: 'catsGaze' }],
       activates: ['YeShunguang'],
     },
   ])
@@ -96,6 +100,46 @@ it('distinguishes a self-activation from an extra teammate provider', () => {
     changesBetween(base, interactions(['Aria', 'Nicole', 'Sunna']))
   ).toMatchObject([
     { id: 'counterpoint', kind: 'gained' },
+    { id: 'catsGaze', kind: 'gained' },
     { id: 'fandom', kind: 'retained', after: ['Aria', 'Sunna'] },
   ])
+})
+
+it('resolves known kit gates and preserves uncertainty for unowned Agents', () => {
+  const members = ['Ellen', 'Anby', 'Sunna'] as const
+  expect(abilityGate('Ellen', members).eligible).toBeNull()
+  for (const potential of [0, 1])
+    expect(
+      abilityGate('Ellen', members, { Ellen: { potential } }).eligible
+    ).toBe(potential > 0)
+  expect(abilityGate('Ellen', ['Ellen', 'Lycaon']).eligible).toBe(true)
+  expect(abilityGate('Caesar', ['Caesar', 'Sunna']).eligible).toBe(true)
+  expect(abilityGate('Caesar', ['Caesar', 'Billy']).eligible).toBe(false)
+  expect(abilityGate('Caesar', ['Caesar', 'Pulchra']).eligible).toBe(true)
+})
+
+it('tracks mark triggers independently of Additional Ability and M6 self triggers', () => {
+  const before = interactions(['Piper', 'Sunna', 'Nicole'])
+  expect(before.find((m) => m.id === 'catsGaze')).toMatchObject({
+    status: 'available',
+    sources: ['Piper'],
+    coverage: 'selectable',
+  })
+  expect(
+    changesBetween(before, interactions(['Piper', 'Lucy', 'Nicole']))
+  ).toContainEqual(
+    expect.objectContaining({ id: 'catsGaze', kind: 'lost', before: ['Piper'] })
+  )
+  expect(
+    enablingEvents('Piper', ['Piper', 'Sunna', 'Nicole'], false)
+  ).toContain('catsGaze')
+  expect(
+    interactions(['Sunna', 'Nicole']).find((m) => m.id === 'catsGaze')?.status
+  ).toBe('missing')
+  expect(before.some((m) => m.id === 'focusedGaze')).toBe(false)
+  expect(
+    interactions(['Sunna'], { Sunna: { mindscape: 6 } }).find(
+      (m) => m.id === 'focusedGaze'
+    )
+  ).toMatchObject({ condition: 'focusedCreation' })
 })

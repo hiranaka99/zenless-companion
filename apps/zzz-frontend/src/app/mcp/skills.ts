@@ -15,6 +15,7 @@ import {
   own,
   parseAbilityHitFromName,
 } from '@zenless-companion/zzz/formula'
+import { conditionalCatalog } from '@zenless-companion/zzz/formula/meta/conditionalCatalog'
 import {
   agentValue,
   calculateSetup,
@@ -23,8 +24,12 @@ import {
 } from '@zenless-companion/zzz/formula-ui'
 import { agentChanges } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { i18n } from '@zenless-companion/zzz/i18n'
+import sunnaStats from '@zenless-companion/zzz/stats/char/Sunna'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { abilityGate } from '@zenless-companion/zzz/synergy'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
+import sunnaText from '../../../../../libs/zzz/localization/assets/locales/en/char_Sunna.json'
+import supportTargets from '../../../../../libs/zzz/localization/assets/locales/en/supportTargets.json'
 
 declare const __COMPANION_GAME_VERSION__: string | null
 export const gameVersion = __COMPANION_GAME_VERSION__
@@ -40,6 +45,7 @@ type SkillText = Record<
   fullName: string
   core: { name: string; desc: Description[] }
   ability: Text
+  mindscapes: Record<string, Text>
 }
 
 export function plain(desc: Description) {
@@ -48,8 +54,44 @@ export function plain(desc: Description) {
     .replace(/<\/?(?:ct|tooltip)\b[^>]*>/g, '')
 }
 
+// A build objective describes capacity under stated assumptions. Squad
+// comparisons must still measure the intended recipient with live switches.
+export function supportObjectiveInfo(ref: FormulaRef) {
+  if (!Object.hasOwn(supportTargets, ref.sheet)) return undefined
+  const label = supportTargets[ref.sheet as keyof typeof supportTargets]
+  switch (ref.name) {
+    case 'supportGrant':
+      return { kind: 'onActivation', label }
+    case 'supportProgress':
+      return { kind: 'progressToCap', label }
+    case 'core_shield':
+      return { kind: 'shield', label }
+    default:
+      return undefined
+  }
+}
+
+const sunnaNotes = {
+  catsGazeStacks: sunnaText.catsGazeStacks.replace(
+    '{{duration}}',
+    String(sunnaStats.m1.duration)
+  ),
+  catsGaze: sunnaText.gazeAssumptions,
+  timing:
+    'Use bubblegumBarrage, photography followed by activate, or sunnaUltimate to time combat windows. Only explicit gazeHeavyHit events advance marks. Confirm each damaging detonation with gazeDamage.',
+}
+
+export function gazeAssumptions(hits: readonly { ref: FormulaRef }[]) {
+  return hits.some((h) => h.ref.name === 'catsGaze')
+    ? sunnaText.gazeAssumptions
+    : undefined
+}
+
 // Squad reports have already loaded the Agent namespaces for ability checks.
 export function hitName(ref: FormulaRef) {
+  if (ref.name === 'catsGaze') return 'Cat’s Gaze · estimate'
+  const objective = supportObjectiveInfo(ref)
+  if (objective) return objective.label
   if (!isCharacterKey(ref.sheet)) return statKeyTextMap[ref.name] ?? ref.name
   const bundle = i18n.getResourceBundle('en', `char_${ref.sheet}_gen`) as
     | SkillText
@@ -88,6 +130,21 @@ function currentLevels(character: Record<SkillKey | 'core', number>) {
   )
 }
 
+function equipmentConditions({
+  wengine,
+  discs,
+}: NonNullable<ReturnType<typeof readAgentSetup>>['agent']) {
+  const sheets = new Set(discs.map((d) => d.setKey))
+  const keys = [...sheets, ...(wengine ? [wengine.key] : [])]
+  return keys.flatMap((equipment) => {
+    if (!(equipment in conditionalCatalog)) return []
+    const names = Object.keys(
+      conditionalCatalog[equipment as keyof typeof conditionalCatalog]
+    )
+    return names.map((name) => getConditional(equipment, name)).filter(Boolean)
+  })
+}
+
 // Shortlisting only needs the condition names/ranges and unlocks. Avoid
 // loading localized move descriptions and evaluating every equipped setup.
 export async function skillBriefs(
@@ -108,6 +165,7 @@ export async function skillBriefs(
         attribute,
         specialty,
         skillText: skillTextLink(agent),
+        modeling: agent === 'Sunna' ? sunnaNotes : undefined,
       }
       if (!setup) return { ...info, owned: false }
       const { character } = setup.agent
@@ -125,6 +183,9 @@ export async function skillBriefs(
       return {
         ...info,
         owned: true,
+        potential: character.potential,
+        mindscape: character.mindscape,
+        equipmentConditions: equipmentConditions(setup.agent),
         current: skill
           ? { [skill]: character[skill] }
           : currentLevels(character),
@@ -136,7 +197,7 @@ export async function skillBriefs(
       }
     }),
     guidance:
-      'Controls are available, uptime unknown. Use 0/1 for off/on or 1-based list indices. Use detail full for descriptions or thresholds. Cite skillText for effects.',
+      'Controls are available, uptime unknown. For equipmentConditions use the sheet as equipment. Gear effects require that item or set. Use 0/1 for off/on or 1-based list indices. Use detail full for descriptions or thresholds. Cite skillText for effects.',
   }
 }
 
@@ -165,6 +226,7 @@ export async function describeSkills(
   return {
     agent,
     detail: 'full',
+    modeling: agent === 'Sunna' ? sunnaNotes : undefined,
     name: text.fullName,
     skillText: skillTextLink(agent),
     citations: citationGuidance,
@@ -176,6 +238,15 @@ export async function describeSkills(
     },
     owned: !!character,
     currentLevels: character && currentLevels(character),
+    potential: character?.potential,
+    mindscape: character?.mindscape,
+    equipmentConditions: setup && equipmentConditions(setup.agent),
+    mindscapes: Object.entries(text.mindscapes ?? {}).map(([level, row]) => ({
+      level: Number(level),
+      unlocked: character ? character.mindscape >= Number(level) : null,
+      name: row.name,
+      description: plain(row.desc),
+    })),
     optimize: character && optimizeLink(agent),
     nextAvailable:
       setup &&
@@ -200,6 +271,11 @@ export async function describeSkills(
     },
     additionalAbility: {
       name: text.ability.name,
+      requirement: abilityGate(
+        agent,
+        [agent],
+        character ? { [agent]: character } : {}
+      ).requirement,
       description: plain(text.ability.desc),
     },
     skill:
@@ -220,6 +296,6 @@ export async function describeSkills(
         .map((key) => getConditional(agent, key))
         .filter(Boolean),
     guidance:
-      'Core levels use 0 then A through F. Text describes possible effects. Only nextAvailable can be tried at the current level. For analyze_upgrades conditions, use the exact name, 0 for off, 1 for on or the 1-based choice index for lists. Effects still depend on the squad and target.',
+      'Core levels use 0 then A through F. Generated descriptions may show the enhanced kit. Use requirement for the current gate. Text describes possible effects. Only nextAvailable can be tried at the current level. For analyze_upgrades conditions, use the exact name, 0 for off, 1 for on or the 1-based choice index for lists. Effects still depend on the squad and target.',
   }
 }

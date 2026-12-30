@@ -1,0 +1,181 @@
+import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { ZzzDatabase } from '@zenless-companion/zzz/db'
+import * as validation from '@zenless-companion/zzz/formula/validation'
+import { SolverWorker } from '../../../../tools/testing/SolverWorker.js'
+import {
+  readSquadSetup,
+  type SimulationReport,
+  type SquadSetup,
+  simulate,
+  startSimulation,
+} from './index.js'
+
+const agents: CharacterKey[] = ['Soldier11', 'Norma', 'Lucy']
+
+function setup() {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  database.enableFormulaValidation(validation)
+  for (const key of agents) {
+    database.chars.getOrCreate(key)
+    database.chars.set(key, { level: 60, promotion: 5, core: 6 })
+  }
+  return database
+}
+function ready(database: ZzzDatabase, squad = { agents }) {
+  const found = readSquadSetup(database, squad)
+  if ('missing' in found) throw new Error('Missing Agents')
+  return found
+}
+
+describe('readSquadSetup', () => {
+  it('names the Agents that are not in the roster', () => {
+    const database = setup()
+    database.chars.remove('Lucy')
+    expect(readSquadSetup(database, { agents })).toEqual({ missing: ['Lucy'] })
+  })
+
+  it('uses the settings of the member whose squad in Optimize it is', () => {
+    const database = setup()
+    expect(ready(database).settingsOf).toBe('Soldier11')
+
+    database.teams.setTeammate('Norma', 'Soldier11', 0)
+    database.teams.setTeammate('Norma', 'Lucy', 1)
+    database.teams.set('Norma', { enemyDef: 1200 })
+    const { settingsOf, inputs } = ready(database)
+    expect(settingsOf).toBe('Norma')
+    expect(inputs.squad.members).toEqual(['Norma', 'Lucy', 'Soldier11'])
+    expect(inputs.agent.character.key).toBe('Norma')
+    expect(inputs.teammates.map((m) => m.character.key)).toEqual([
+      'Lucy',
+      'Soldier11',
+    ])
+    expect(inputs.squad.enemyDef).toBe(1200)
+  })
+
+  it('leaves out settings that the simulation times, and those of others', () => {
+    const database = setup()
+    const conditional = (src: CharacterKey, condKey: string) => ({
+      sheet: src,
+      src,
+      dst: null,
+      condKey,
+      condValue: 1,
+    })
+    const team = database.teams.getOrCreate('Soldier11')
+    database.teams.set('Soldier11', {
+      frames: [
+        {
+          ...team.frames[0],
+          critMode: 'crit',
+          conditionals: [
+            conditional('Lucy', 'cheerOn'),
+            conditional('Soldier11', 'fireSuppression_triggered'),
+            conditional('Rina', 'minions_onField'),
+          ],
+        },
+      ],
+    })
+    const { settings } = ready(database).inputs.squad
+    expect(settings.critMode).toBe('avg')
+    expect(settings.conditionals.map((c) => c.condKey)).toEqual([
+      'fireSuppression_triggered',
+    ])
+  })
+})
+
+async function reportOf(
+  { inputs }: SquadSetup,
+  stopAfter = 4
+): Promise<SimulationReport> {
+  let tries = 0
+  for await (const answer of simulate(
+    { type: 'search', inputs, durationMs: 60000, tries: 20 },
+    () => tries >= stopAfter
+  )) {
+    if (answer.type === 'progress') tries = answer.progress.done
+    if (answer.type === 'report') {
+      expect(tries).toBe(stopAfter)
+      return answer.report
+    }
+  }
+  throw new Error('No report')
+}
+const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
+
+it('reports who did what, and where the damage comes from', async () => {
+  const database = setup()
+  const found = ready(database)
+  const report = await reportOf(found)
+  const { damage } = report
+  expect(damage).toBeGreaterThan(0)
+  expect(report.dps).toBeCloseTo(damage / 60)
+  expect(sum(report.agents.map((a) => a.damage))).toBeCloseTo(damage, 0)
+  expect(sum(report.rows.map((r) => r.damage))).toBeCloseTo(damage, 0)
+  expect(sum(report.slices)).toBeCloseTo(damage, 0)
+  expect(report.visits[0].atMs).toBe(0)
+  for (const [i, { endMs, moves }] of report.visits.entries()) {
+    expect(moves.length).toBeGreaterThan(0)
+    expect(endMs).toBe(report.visits[i + 1]?.atMs ?? 60000)
+  }
+  // These need Soldier 11's Potential.
+  expect(report.unavailable).toContainEqual({
+    id: 'Soldier11.BasicAttackFireSuppression5thHit',
+    row: 'BasicAttackFireSuppression_4',
+    kind: 'basic',
+  })
+  expect(JSON.stringify(report).length).toBeLessThan(500_000)
+
+  // The same rotation is worth the same with the same gear, and more with more.
+  const replay = async () => {
+    const { inputs } = ready(database)
+    const { rotation } = structuredClone(report)
+    for await (const answer of simulate({ type: 'replay', inputs, rotation }))
+      return answer
+    return undefined
+  }
+  expect(await replay()).toMatchObject({
+    type: 'report',
+    report: { visits: report.visits, agents: report.agents },
+  })
+  database.teams.set('Soldier11', { enemyDef: 0 })
+  const easier = await replay()
+  expect(easier?.type === 'report' && easier.report.damage).toBeGreaterThan(
+    damage
+  )
+}, 60000)
+
+it('says when nobody has recorded actions', async () => {
+  const database = setup()
+  database.chars.getOrCreate('Kafka')
+  const { inputs } = ready(database, { agents: ['Kafka'] })
+  const answers = []
+  for await (const answer of simulate({
+    type: 'search',
+    inputs,
+    durationMs: 60000,
+    tries: 1,
+  }))
+    answers.push(answer)
+  expect(answers).toEqual([{ type: 'failed', failure: 'noRecordings' }])
+})
+
+it('runs in a worker, and can finish early', async () => {
+  vi.stubGlobal('self', globalThis)
+  vi.stubGlobal('Worker', SolverWorker)
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  const { inputs } = ready(setup())
+  const seen: number[] = []
+  const run = startSimulation(
+    { type: 'search', inputs, durationMs: 30000, tries: 1000 },
+    ({ done }) => {
+      seen.push(done)
+      if (done === 2) run.finish()
+    }
+  )
+  const answer = await run.result
+  expect('report' in answer && answer.report.damage).toBeGreaterThan(0)
+  expect(seen.length).toBeLessThan(20)
+}, 60000)

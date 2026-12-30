@@ -1,7 +1,9 @@
-import { cmpGE, subscript } from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript } from '@zenless-companion/pando/engine'
 import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
 import dm, { data_gen } from '@zenless-companion/zzz/stats/char/YeShunguang'
 import {
+  allBoolConditionals,
+  allNumConditionals,
   type DamageType,
   own,
   ownBuff,
@@ -23,13 +25,21 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
+// An observed full Stun multiplier at entry, in percent. Zero keeps the
+// existing live estimate for setups with no history. See docs/combat-events.md.
+const { verdictEntry } = allNumConditionals(key, false, 0)
+const { outsideVerdict } = allBoolConditionals(key)
+
 const core_veilVulnerabilityCap_ = ownBuff.combat.veilVulnerabilityCap_.add(
-  percent(
-    cmpGE(
-      char.mindscape,
-      4,
-      dm.m4.vulnerabilityBonusCap_,
-      dm.core.veilVulnerabilityCap_
+  outsideVerdict.ifOn(
+    0,
+    percent(
+      cmpGE(
+        char.mindscape,
+        4,
+        dm.m4.vulnerabilityBonusCap_,
+        dm.core.veilVulnerabilityCap_
+      )
     )
   )
 )
@@ -74,6 +84,7 @@ function hitWithVeilCap<S extends SkillKey>(
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  ownBuff.formula.verdictSnapshot.add(prod(verdictEntry, 0.01)),
 
   ...registerAllDmgDazeAndAnom(
     key,

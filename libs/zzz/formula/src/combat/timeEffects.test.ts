@@ -1,0 +1,341 @@
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { EffectRule, FollowUp } from './effectRules'
+import type { CombatEvent } from './replay'
+import { type OwnedRule, timeEffects } from './timeEffects'
+
+const row = (name: string, owner: CharacterKey = 'Soldier11') =>
+  ({
+    type: 'hit',
+    owner,
+    formula: { sheet: owner, name, dim: 'standardDmg' },
+  }) as const
+const basic = row('BasicAttackFireSuppression_0')
+const ex = row('EXSpecialAttackFerventFire_0')
+const lucyEx = row('EXSpecialAttackHomeRun_0', 'Lucy')
+const at = (atMs: number, event: object) => ({ ...event, atMs }) as CombatEvent
+const cast = (kind: string, actor: CharacterKey = 'Soldier11', costs = {}) => ({
+  type: 'action',
+  actor,
+  key: kind,
+  kind,
+  costs,
+})
+
+/** The windows as `from-to value`. Origins are the events' positions */
+function windows(
+  rule: EffectRule,
+  events: CombatEvent[],
+  {
+    durationMs = 20000,
+    origins = events.map((_, i) => i) as (number | undefined)[],
+    active = 'Soldier11' as CharacterKey,
+    ...owned
+  }: Partial<OwnedRule> & {
+    durationMs?: number
+    origins?: (number | undefined)[]
+    active?: CharacterKey
+  } = {}
+) {
+  const { trial } = timeEffects({ active, durationMs, events }, origins, [
+    {
+      actor: 'Soldier11',
+      sheet: 'TheBrimstone',
+      condition: 'test',
+      mindscape: 0,
+      rule,
+      ...owned,
+    },
+  ])
+  return trial.events.flatMap((e) =>
+    e.type === 'effect' ? [`${e.atMs}-${e.atMs + e.durationMs} ${e.value}`] : []
+  )
+}
+
+it('restarts all stacks together, or runs each on its own time', () => {
+  const events = [0, 1000, 2000].map((ms) => at(ms, basic))
+  const on = [{ hit: ['basic'] }] as const
+  expect(windows({ on, ms: 5000, max: 2 }, events)).toEqual([
+    '0-1000 1',
+    '1000-7000 2',
+  ])
+  // The third stack replaces the oldest.
+  expect(windows({ on, ms: 5000, max: 2, timers: 'separate' }, events)).toEqual(
+    ['0-1000 1', '1000-2000 2', '2000-6000 2', '6000-7000 1']
+  )
+  expect(windows({ on, ms: 5000, max: 3, timers: 'decay' }, events)).toEqual([
+    '0-1000 1',
+    '1000-2000 2',
+    '2000-7000 3',
+    '7000-12000 2',
+    '12000-17000 1',
+  ])
+})
+
+it('counts one stack per member', () => {
+  const rule: EffectRule = {
+    on: [{ hit: 'any', by: 'squad' }],
+    ms: 5000,
+    max: 4,
+    timers: 'member',
+  }
+  expect(
+    windows(rule, [at(0, basic), at(1000, basic), at(2000, lucyEx)])
+  ).toEqual(['0-1000 1', '1000-2000 1', '2000-6000 2', '6000-7000 1'])
+})
+
+it('respects cooldowns and one trigger per action', () => {
+  const events = [0, 400, 600].map((ms) => at(ms, basic))
+  const on = [{ hit: 'any' }] as const
+  expect(windows({ on, ms: 1000, max: 9, everyMs: 500 }, events)).toEqual([
+    '0-600 1',
+    '600-1600 2',
+  ])
+  expect(
+    windows({ on, ms: 1000, max: 9, oncePerAction: true }, events, {
+      origins: [0, 0, 1],
+    })
+  ).toEqual(['0-600 1', '600-1600 2'])
+})
+
+it('starts an effect after the hit that grants it', () => {
+  const events = [at(100, ex), at(100, basic)]
+  const { trial, origins } = timeEffects(
+    { active: 'Soldier11', durationMs: 1000, events },
+    [7, 8],
+    [
+      {
+        actor: 'Soldier11',
+        sheet: 'Soldier11',
+        condition: 'test',
+        mindscape: 0,
+        rule: { on: [{ hit: ['exSpecial'] }], ms: 500 },
+      },
+    ]
+  )
+  expect(trial.events.map((e) => e.type)).toEqual(['hit', 'effect', 'hit'])
+  expect(origins).toEqual([7, 7, 8])
+})
+
+it('reads actions, their costs and attacks without an action', () => {
+  const rule: EffectRule = { on: [{ cast: ['exSpecial'] }], ms: 1000 }
+  expect(
+    windows(rule, [
+      at(0, cast('exSpecial')),
+      at(2000, cast('basic')),
+      at(4000, cast('exSpecial', 'Lucy')),
+      at(6000, ex),
+      at(8000, { ...ex, automatic: true }),
+    ])
+  ).toEqual(['0-1000 1', '8000-9000 1'])
+  const spent = [at(0, cast('exSpecial', 'Soldier11', { energy: 45 }))]
+  expect(windows({ on: [{ energy: 25 }], ms: 1000, max: 9 }, spent)).toEqual([
+    '0-1000 1',
+  ])
+  expect(
+    windows({ on: [{ energy: 10, each: true }], ms: 1000, max: 9 }, spent)
+  ).toEqual(['0-1000 4'])
+})
+
+it('keeps attribute, member and Mindscape limits', () => {
+  const events = [at(0, ex), at(2000, lucyEx)]
+  const only = (trigger: object) =>
+    windows({ on: [{ hit: 'any', ...trigger }], ms: 1000 }, events, {
+      mindscape: 1,
+    })
+  expect(only({ attribute: 'own' })).toEqual(['0-1000 1'])
+  expect(only({ attribute: 'ice' })).toEqual([])
+  expect(only({ by: 'others' })).toEqual(['2000-3000 1'])
+  expect(only({ by: 'squad' })).toHaveLength(2)
+  expect(only({ mindscape: 2 })).toEqual([])
+})
+
+it('follows the field, Anomalies and Stuns', () => {
+  const swaps = [
+    at(1000, { type: 'swap', to: 'Lucy' }),
+    at(3000, { type: 'swap', to: 'Soldier11' }),
+    at(4000, { type: 'swap', to: 'Lucy' }),
+    at(5000, { type: 'swap', to: 'Soldier11' }),
+  ]
+  const short = { durationMs: 6000 }
+  expect(windows({ while: 'offField' }, swaps, short)).toEqual([
+    '1000-3000 1',
+    '4000-5000 1',
+  ])
+  expect(
+    windows({ while: 'offField', lingerMs: 500, lingerEveryMs: 7500 }, swaps)
+  ).toEqual(['1000-3000 1', '3000-3500 1', '4000-5000 1'])
+  expect(
+    windows({ on: [{ enter: true }], ms: 500, everyMs: 4000 }, swaps, short)
+  ).toEqual(['0-500 1', '5000-5500 1'])
+
+  const burn = {
+    type: 'anomaly',
+    actor: 'Lucy',
+    attribute: 'fire',
+    durationMs: 5000,
+  }
+  const events = [
+    at(0, basic),
+    at(1000, burn),
+    at(2000, basic),
+    at(3000, { ...burn, attribute: 'physical' }),
+    at(4000, basic),
+    at(5000, { type: 'stun', durationMs: 4000 }),
+  ]
+  expect(windows({ while: { anomaly: 'fire' } }, events)).toEqual([
+    '1000-3000 1',
+  ])
+  expect(
+    windows({ on: [{ hit: 'any', during: 'fire' }], ms: 1000 }, events)
+  ).toEqual(['2000-3000 1'])
+  // Until the enemy recovers
+  expect(
+    windows(
+      { on: [{ anomaly: 'any', by: 'squad' }], ms: 'stun', max: 4 },
+      events
+    )
+  ).toEqual(['1000-3000 1', '3000-9000 2'])
+})
+
+it('extends, prolongs and grows effects', () => {
+  const casts = [0, 5000, 6000].map((ms) => at(ms, cast('ult')))
+  const on = [{ cast: ['ult'] }] as const
+  // 5 s are left, then 14 s
+  expect(
+    windows({ on, ms: 10000, extend: { ms: 10000, belowMs: 9000 } }, casts, {
+      durationMs: 60000,
+    })
+  ).toEqual(['0-20000 1'])
+
+  const prolong = {
+    on: { hit: 'any', by: 'others' },
+    ms: 1000,
+    times: 2,
+  } as const
+  const hits = [500, 600, 700].map((ms) => at(ms, lucyEx))
+  expect(
+    windows({ on, ms: 2000, prolong }, [at(0, cast('ult')), ...hits])
+  ).toEqual(['0-4000 1'])
+  // Without the effect there is nothing to prolong.
+  expect(windows({ on, ms: 2000, prolong }, hits)).toEqual([])
+
+  expect(
+    windows({ on: [{ hit: 'any' }], ms: 1200, max: 2, growEveryMs: 500 }, [
+      at(0, basic),
+      at(1000, basic),
+    ])
+  ).toEqual(['500-1000 1', '1000-2200 2'])
+})
+
+it('counts heavy attacks, refreshes and conditions of a trigger', () => {
+  const heavy = { ...basic, heavy: true }
+  expect(
+    windows({ on: [{ hit: 'any', heavy: true }], ms: 1000 }, [
+      at(0, basic),
+      at(2000, heavy),
+    ])
+  ).toEqual(['2000-3000 1'])
+  // A refresh needs a running effect.
+  const on = [
+    { hit: ['exSpecial'] },
+    { hit: ['basic'], refreshes: true },
+  ] as const
+  expect(
+    windows({ on, ms: 1000 }, [at(0, basic), at(2000, ex), at(2500, basic)])
+  ).toEqual(['2000-3500 1'])
+  const stun = at(1000, { type: 'stun', durationMs: 1000 })
+  expect(
+    windows({ on: [{ hit: 'any', during: 'stun' }], ms: 500 }, [
+      at(0, basic),
+      stun,
+      at(1500, basic),
+      at(3000, basic),
+    ])
+  ).toEqual(['1500-2000 1'])
+})
+
+it('ends effects, and caps what a trigger adds', () => {
+  expect(
+    windows(
+      {
+        on: [{ hit: ['exSpecial'] }],
+        ms: 'fight',
+        end: { on: [{ hit: ['basic'] }], lingerMs: 300 },
+      },
+      [at(0, ex), at(1000, basic)]
+    )
+  ).toEqual(['0-1300 1'])
+  expect(
+    windows({ on: [{ hit: 'any' }], ms: 4000, extend: { capMs: 5000 } }, [
+      at(0, basic),
+      at(1000, basic),
+    ])
+  ).toEqual(['0-6000 1'])
+})
+
+describe('follow-up attacks', () => {
+  const start = {
+    actor: 'Lucy' as const,
+    sheet: 'Lucy' as const,
+    condition: 'cheerOn',
+    mindscape: 6,
+    rule: { on: [{ hit: ['exSpecial'] }], ms: 2500 } as EffectRule,
+  }
+  const answersOf = (followUp: FollowUp, events: CombatEvent[]) =>
+    timeEffects(
+      { active: 'Soldier11', durationMs: 10000, events },
+      events.map((_, i) => i),
+      [start],
+      { Lucy: [followUp] }
+    ).trial.events.flatMap((e) =>
+      e.type === 'hit' && e.automatic
+        ? [`${e.atMs} ${e.owner} ${e.formula.name}`]
+        : []
+    )
+  const followUp = {
+    row: 'm6_dmg',
+    everyMs: 2000,
+    on: { hit: 'any', by: 'squad' },
+  } as const
+  const events = [0, 1000, 2000, 3000, 4000].map((ms) => at(ms, basic))
+
+  it('answer attacks, faster in a Stun and only after their start', () => {
+    expect(answersOf({ ...followUp, afterMs: 100 }, events)).toEqual([
+      '100 Lucy m6_dmg',
+      '2100 Lucy m6_dmg',
+      '4100 Lucy m6_dmg',
+    ])
+    expect(
+      answersOf({ ...followUp, stunEveryMs: 1000 }, [
+        events[0],
+        at(1500, { type: 'stun', durationMs: 5000 }),
+        ...events.slice(2),
+      ])
+    ).toHaveLength(4)
+    expect(
+      answersOf({ ...followUp, since: { hit: ['exSpecial'] } }, [
+        ...events.slice(0, 3),
+        at(2500, lucyEx),
+        ...events.slice(3),
+      ])
+    ).toEqual(['2500 Lucy m6_dmg'])
+  })
+
+  it('belong to the trigger, or repeat during an effect', () => {
+    expect(
+      answersOf(
+        {
+          ...followUp,
+          row: 'BasicAttackFireSuppression_0',
+          dealtByTrigger: true,
+        },
+        [events[0]]
+      )
+    ).toEqual(['0 Soldier11 BasicAttackFireSuppression_0'])
+    expect(
+      answersOf({ row: 'm6_dmg', everyMs: 1000, while: 'cheerOn' }, [
+        at(500, lucyEx),
+      ])
+    ).toEqual(['1500 Lucy m6_dmg', '2500 Lucy m6_dmg'])
+  })
+})

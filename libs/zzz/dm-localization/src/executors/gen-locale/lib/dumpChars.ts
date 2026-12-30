@@ -17,6 +17,12 @@ import { processText } from './util'
 export function dumpChars(fileDir: string) {
   const charNames = {} as Record<CharacterKey, string>
   const requirements = {} as Record<CharacterKey, string>
+  const capabilities: Partial<
+    Record<
+      CharacterKey,
+      { baseRequirement?: string; defensiveAssist?: boolean }
+    >
+  > = {}
   const fullNames = {} as Record<CharacterKey, string>
 
   Object.entries(getCharactersDetailedJSONData()).forEach(
@@ -46,6 +52,21 @@ export function dumpChars(fileDir: string) {
       const gate =
         typeof ability.desc === 'string' ? ability.desc : ability.desc[0]
       requirements[charKey] = (gate ?? '').replace(/<[^>]*>/g, '').trim()
+      // The skill text above normally picks the enhanced kit. Keep a
+      // distinct base gate when Potential changes who can activate it.
+      const base = Object.values(charData.cores.Level)
+        .find((level) => level.Potential.includes(0))
+        ?.Desc[1]?.split('\n')[0]
+        .replace(/<[^>]*>/g, '')
+        .trim()
+      const headers = Object.keys(skills.assist)
+      const defensive = headers.some((k) => k.startsWith('DefensiveAssist'))
+      const evasive = headers.some((k) => k.startsWith('EvasiveAssist'))
+      capabilities[charKey] = {
+        baseRequirement:
+          base && base !== requirements[charKey] ? base : undefined,
+        defensiveAssist: defensive === evasive ? undefined : defensive,
+      }
       dumpFile(`${fileDir}/char_${charKey}_gen.json`, {
         name: charData.name,
         fullName: charData.fullname,
@@ -57,6 +78,7 @@ export function dumpChars(fileDir: string) {
       })
     }
   )
+  dumpFile(`${fileDir}/charCapabilities_gen.json`, capabilities)
   dumpFile(`${fileDir}/charNames_gen.json`, charNames)
   dumpFile(`${fileDir}/charRequirements_gen.json`, requirements)
   dumpFile(`${fileDir}/charFullNames_gen.json`, fullNames)

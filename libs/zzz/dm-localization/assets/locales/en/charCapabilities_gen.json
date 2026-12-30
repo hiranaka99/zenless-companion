@@ -1,0 +1,202 @@
+{
+  "Anby": {
+    "defensiveAssist": true
+  },
+  "Nekomata": {
+    "baseRequirement": "When another character in your squad shares the same Attribute or Faction:",
+    "defensiveAssist": true
+  },
+  "Nicole": {
+    "defensiveAssist": true
+  },
+  "Soldier11": {
+    "defensiveAssist": true
+  },
+  "Yidhari": {
+    "defensiveAssist": true
+  },
+  "Corin": {
+    "defensiveAssist": true
+  },
+  "Caesar": {
+    "defensiveAssist": true
+  },
+  "Billy": {
+    "defensiveAssist": false
+  },
+  "Miyabi": {
+    "defensiveAssist": true
+  },
+  "Koleda": {
+    "baseRequirement": "When another character in your squad shares the same Attribute or Faction or is a Rupture character:",
+    "defensiveAssist": true
+  },
+  "Anton": {
+    "defensiveAssist": true
+  },
+  "Ben": {
+    "defensiveAssist": true
+  },
+  "Soukaku": {
+    "defensiveAssist": true
+  },
+  "Lycaon": {
+    "baseRequirement": "When another character in your squad shares the same Attribute or Faction:",
+    "defensiveAssist": true
+  },
+  "Lucy": {
+    "defensiveAssist": true
+  },
+  "Lighter": {
+    "defensiveAssist": true
+  },
+  "Burnice": {
+    "defensiveAssist": true
+  },
+  "Grace": {
+    "baseRequirement": "When another character in your squad shares the same Attribute or Faction:",
+    "defensiveAssist": false
+  },
+  "Ellen": {
+    "baseRequirement": "When another character in your squad shares the same Attribute or Faction:",
+    "defensiveAssist": true
+  },
+  "Harumasa": {
+    "defensiveAssist": true
+  },
+  "Rina": {
+    "defensiveAssist": false
+  },
+  "Yanagi": {
+    "defensiveAssist": true
+  },
+  "ZhuYuan": {
+    "defensiveAssist": false
+  },
+  "Qingyi": {
+    "defensiveAssist": true
+  },
+  "Jane": {
+    "defensiveAssist": true
+  },
+  "Seth": {
+    "defensiveAssist": true
+  },
+  "Piper": {
+    "defensiveAssist": true
+  },
+  "Hugo": {
+    "defensiveAssist": true
+  },
+  "OrphieMagus": {
+    "defensiveAssist": true
+  },
+  "AstraYao": {
+    "defensiveAssist": false
+  },
+  "Evelyn": {
+    "defensiveAssist": true
+  },
+  "Vivian": {
+    "defensiveAssist": true
+  },
+  "Zhao": {
+    "defensiveAssist": true
+  },
+  "Pulchra": {
+    "defensiveAssist": false
+  },
+  "Trigger": {
+    "defensiveAssist": true
+  },
+  "Yixuan": {
+    "defensiveAssist": true
+  },
+  "Soldier0Anby": {
+    "defensiveAssist": true
+  },
+  "JuFufu": {
+    "defensiveAssist": true
+  },
+  "Alice": {
+    "defensiveAssist": true
+  },
+  "Yuzuha": {
+    "defensiveAssist": true
+  },
+  "PanYinhu": {
+    "defensiveAssist": true
+  },
+  "YeShunguang": {
+    "defensiveAssist": true
+  },
+  "Manato": {
+    "defensiveAssist": true
+  },
+  "Lucia": {
+    "defensiveAssist": true
+  },
+  "Seed": {
+    "defensiveAssist": true
+  },
+  "Banyue": {
+    "defensiveAssist": true
+  },
+  "Dialyn": {
+    "defensiveAssist": true
+  },
+  "Sunna": {
+    "defensiveAssist": true
+  },
+  "Aria": {
+    "defensiveAssist": true
+  },
+  "NangongYu": {
+    "defensiveAssist": true
+  },
+  "Cissia": {
+    "defensiveAssist": true
+  },
+  "StarlightBilly": {
+    "defensiveAssist": true
+  },
+  "Promeia": {
+    "defensiveAssist": true
+  },
+  "Pyrois": {
+    "defensiveAssist": true
+  },
+  "Velina": {
+    "defensiveAssist": true
+  },
+  "Norma": {
+    "defensiveAssist": true
+  },
+  "Remielle": {
+    "defensiveAssist": true
+  },
+  "Sigrid": {
+    "defensiveAssist": true
+  },
+  "Sunbringer": {
+    "defensiveAssist": true
+  },
+  "Claret": {
+    "defensiveAssist": true
+  },
+  "Roxy": {
+    "defensiveAssist": true
+  },
+  "Severian": {
+    "defensiveAssist": true
+  },
+  "Phoenix": {
+    "defensiveAssist": true
+  },
+  "Kafka": {
+    "defensiveAssist": true
+  },
+  "Robin": {
+    "defensiveAssist": true
+  }
+}

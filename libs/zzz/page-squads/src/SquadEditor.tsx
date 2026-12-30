@@ -28,7 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
-import { SquadSynergy } from '@zenless-companion/zzz/ui/synergy'
 import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import {
@@ -41,6 +40,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
+import { RosterSynergy } from './RosterSynergy'
 import { useNames } from './useNames'
 
 const noBangboo = 'none'
@@ -276,7 +276,7 @@ const AgentChoice = memo(function AgentChoice({
           onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
         />
       </div>
-      <SquadSynergy
+      <RosterSynergy
         members={agents}
         previous={previous}
         owned={chars.keys}

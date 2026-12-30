@@ -1,4 +1,6 @@
 {
+  "verdictEntry": "Stun DMG Multiplier at Verdict entry (%). Enter the full value, or 0 to use the current multiplier.",
+  "outsideVerdict": "Enemy has no Veil Vulnerability. Ignore the entry value and use ordinary Stun rules.",
   "core_veilVulnerabilityCap_": "Enlightened Mind skills and Ultimates • Veil Vulnerability cap",
   "m2_exSpecial_defIgn_": "EX Special Attack: Enlightened Mind - Soaring Light DEF ignore",
   "m2_ult_defIgn_": "Ultimate: Cleaving Heavens DEF ignore",

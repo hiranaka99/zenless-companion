@@ -16,6 +16,7 @@ import {
   percent,
   register,
   registerBuff,
+  supportObjective,
   team,
   teamBuff,
 } from '../../util'
@@ -39,9 +40,26 @@ const {
   exSpecial_chain_ult_hit,
 } = allBoolConditionals(key)
 
+const sharedPen = prod(
+  cmpGE(
+    char.mindscape,
+    1,
+    within_10m.ifOn(percent(dm.m1.core_buff_), percent(1)),
+    percent(1)
+  ),
+  min(
+    percent(dm.core.max_pen_),
+    sum(
+      prod(own.final.pen_, percent(dm.core.pen_scaling)),
+      percent(subscript(char.core, dm.core.pen_))
+    )
+  )
+)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  supportObjective(ownBuff.combat.pen_.add(sharedPen)),
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -98,25 +116,7 @@ const sheet = register(
 
   registerBuff(
     'core_pen_',
-    notOwnBuff.final.pen_.add(
-      minions_onField.ifOn(
-        prod(
-          cmpGE(
-            char.mindscape,
-            1,
-            within_10m.ifOn(percent(dm.m1.core_buff_), percent(1)),
-            percent(1)
-          ),
-          min(
-            percent(dm.core.max_pen_),
-            sum(
-              prod(own.final.pen_, percent(dm.core.pen_scaling)),
-              percent(subscript(char.core, dm.core.pen_))
-            )
-          )
-        )
-      )
-    )
+    notOwnBuff.final.pen_.add(minions_onField.ifOn(sharedPen))
   ),
   registerBuff(
     'ability_electric_dmg_',

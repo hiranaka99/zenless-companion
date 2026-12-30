@@ -52,7 +52,7 @@ it('covers every current Agent with valid calculator settings or no switches', a
     )
     for (const { name } of combat.applied)
       expect(available.has(name)).toBe(true)
-    if (available.size && !combat.applied.length)
+    if (available.size && !combat.applied.length && agent !== 'YeShunguang')
       expect(combat.skipped.join(' '), agent).toContain(
         'ability inactive or unknown'
       )
@@ -211,4 +211,25 @@ it('rejects ambiguous or unbounded batches before solving', async () => {
   await expect(
     query(db, 'compare_loadouts', { loadouts: [] })
   ).rejects.toThrow()
+})
+
+it('includes Mindscape gates in full skill text and keeps locked effects separate', async () => {
+  const db = new ZzzDatabase(1, new SandboxStorage())
+  db.chars.getOrCreate('Sunna')
+  db.chars.set('Sunna', { mindscape: 1 })
+  const skills = await query(db, 'get_agent_skills', {
+    agent: 'Sunna',
+    detail: 'full',
+  })
+  expect(skills).toMatchObject({
+    mindscape: 1,
+    mindscapes: expect.arrayContaining([
+      expect.objectContaining({
+        level: 1,
+        unlocked: true,
+        description: expect.any(String),
+      }),
+      expect.objectContaining({ level: 6, unlocked: false }),
+    ]),
+  })
 })

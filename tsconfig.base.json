@@ -130,6 +130,9 @@
       "@zenless-companion/zzz/formula-ui": [
         "./libs/zzz/formula-ui/src/index.ts"
       ],
+      "@zenless-companion/zzz/formula-ui/calculator": [
+        "./libs/zzz/formula-ui/src/agentCalculator.ts"
+      ],
       "@zenless-companion/zzz/formula-ui/roster-editor": [
         "./libs/zzz/formula-ui/src/char/RosterEditor.tsx"
       ],
@@ -178,6 +181,9 @@
       "@zenless-companion/zzz/page-squads/endgame": [
         "./libs/zzz/page-squads/src/Endgame.tsx"
       ],
+      "@zenless-companion/zzz/page-squads/simulate": [
+        "./libs/zzz/page-squads/src/simulate/index.tsx"
+      ],
       "@zenless-companion/zzz/page-home": [
         "./libs/zzz/page-home/src/index.tsx"
       ],
@@ -197,6 +203,9 @@
         "./libs/zzz/page-wengines/src/index.tsx"
       ],
       "@zenless-companion/zzz/schema": ["./libs/zzz/schema/src/index.ts"],
+      "@zenless-companion/zzz/simulation": [
+        "./libs/zzz/simulation/src/index.ts"
+      ],
       "@zenless-companion/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
       "@zenless-companion/zzz/solver/backend": [
         "./libs/zzz/solver/src/wasm/backend.mts"
@@ -242,7 +251,9 @@
         "./libs/zzz/stats/src/mappedStats/wengine/maps/*.ts"
       ],
       "@zenless-companion/zzz/synergy": ["./libs/zzz/synergy/src/index.ts"],
-      "@zenless-companion/zzz/ui/synergy": ["./libs/zzz/ui/src/SquadSynergy.tsx"],
+      "@zenless-companion/zzz/ui/synergy": [
+        "./libs/zzz/ui/src/SquadSynergy.tsx"
+      ],
       "@zenless-companion/zzz/svgicons/stat": [
         "./libs/zzz/svgicons/src/components/StatIcon.tsx"
       ],

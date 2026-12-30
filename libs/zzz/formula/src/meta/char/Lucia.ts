@@ -208,6 +208,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportGrant: {
+    sheet: 'Lucia',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'sheerForce',
+      sheet: 'Lucia',
+      name: 'supportGrant',
+    },
+  },
   ult_heal: {
     sheet: 'Lucia',
     name: 'ult_heal',

@@ -1,0 +1,140 @@
+import { compileRotation, type Rotation, type RotationAction } from './rotation'
+
+// Arbitrary timings and actors, independent of any playable kit.
+const formula = { sheet: 'Anby', name: 'test', dim: 'standardDmg' } as const
+const hitAt = (atMs: RotationAction['durationMs']) =>
+  ({ type: 'hit', owner: 'Anby', formula, atMs }) as const
+const slash: RotationAction = {
+  actor: 'Anby',
+  durationMs: 1000,
+  swapMs: 300,
+  costs: { energy: 40 },
+  events: [hitAt(200), hitAt(900)],
+  timing: 'assumed',
+}
+const cast: RotationAction = {
+  actor: 'Zhao',
+  durationMs: 400,
+  events: [],
+  timing: 'measured',
+  source: 'test',
+}
+const rotation: Rotation = {
+  active: 'Anby',
+  actions: { slash, cast },
+  steps: [
+    { action: 'slash' },
+    { swap: 'Zhao' },
+    { action: 'cast' },
+    { swap: 'Anby' },
+    { action: 'slash' },
+  ],
+}
+const line = (r: Rotation, ...args: [Parameters<typeof compileRotation>[1]?]) =>
+  compileRotation(r, ...args).trial.events.map(
+    ({ atMs, type }) => `${atMs} ${type}`
+  )
+
+it('keeps hits that land after a swap and makes a returning member finish first', () => {
+  const { trial, steps, origins, assumed, cutOff } = compileRotation(rotation)
+  expect(line(rotation)).toEqual([
+    '0 action',
+    '200 hit',
+    '300 swap',
+    '300 action',
+    '700 swap',
+    '900 hit',
+    // Anby returns at 700 but is busy until 1000.
+    '1000 action',
+    '1200 hit',
+    '1900 hit',
+  ])
+  expect(trial.durationMs).toBe(2000)
+  expect(steps.map((s) => s.atMs)).toEqual([0, 300, 300, 700, 1000])
+  expect(origins).toEqual([0, 0, 1, 2, 3, 0, 4, 4, 4])
+  expect(assumed).toEqual(['slash'])
+  expect(cutOff).toEqual([])
+})
+
+it('is plain data that survives JSON', () => {
+  expect(compileRotation(JSON.parse(JSON.stringify(rotation)))).toEqual(
+    compileRotation(rotation)
+  )
+})
+
+it('repeats the steps and reports what falls after the end', () => {
+  const { trial, cutOff, steps } = compileRotation({
+    ...rotation,
+    steps: [{ action: 'slash' }, { waitMs: 500 }],
+    loops: 2,
+    durationMs: 2400,
+  })
+  expect(steps).toEqual([
+    { index: 0, loop: 0, atMs: 0 },
+    { index: 1, loop: 0, atMs: 1000 },
+    { index: 0, loop: 1, atMs: 1500 },
+    { index: 1, loop: 1, atMs: 2500 },
+  ])
+  expect(trial.events).toHaveLength(5)
+  expect(cutOff).toEqual([hitAt(2400)])
+})
+
+it('opens a window before the hits at the same time', () => {
+  const stun = { type: 'stun', atMs: 200, durationMs: 100 } as const
+  expect(line({ ...rotation, events: [stun] }).slice(0, 3)).toEqual([
+    '0 action',
+    '200 stun',
+    '200 hit',
+  ])
+})
+
+it('moves only the chosen range and lists the ones in use', () => {
+  const ranged: Rotation = {
+    ...rotation,
+    actions: {
+      slash: {
+        ...slash,
+        swapMs: undefined,
+        durationMs: { ms: 1000, min: 900, max: 1100 },
+        events: [hitAt({ ms: 200, min: 150, max: 200 })],
+      },
+      unused: { ...cast, durationMs: { ms: 5, min: 1, max: 9 } },
+    },
+    steps: [{ action: 'slash' }, { action: 'slash' }],
+  }
+  const { ranges } = compileRotation(ranged)
+  expect(ranges).toEqual([
+    'actions.slash.durationMs',
+    'actions.slash.events.0.atMs',
+  ])
+  expect(line(ranged)).toEqual([
+    '0 action',
+    '200 hit',
+    '1000 action',
+    '1200 hit',
+  ])
+  expect(line(ranged, (path) => (path === ranges[0] ? 'max' : 'ms'))).toEqual([
+    '0 action',
+    '200 hit',
+    '1100 action',
+    '1300 hit',
+  ])
+})
+
+it('rejects unknown actions, bad timings and measurements without a source', () => {
+  const play = (action: Partial<RotationAction>) => () =>
+    compileRotation({
+      ...rotation,
+      actions: { slash: { ...slash, ...action } as RotationAction },
+      steps: [{ action: 'slash' }],
+    })
+  expect(play({ timing: 'measured' })).toThrow('needs a source: slash')
+  expect(play({ durationMs: -1 })).toThrow('actions.slash.durationMs')
+  expect(play({ durationMs: { ms: 5, min: 6, max: 7 } })).toThrow('durationMs')
+  for (const action of ['missing', 'toString'])
+    expect(() => compileRotation({ ...rotation, steps: [{ action }] })).toThrow(
+      `Unknown action: ${action}`
+    )
+  expect(() => compileRotation({ ...rotation, steps: [] })).toThrow('duration')
+  expect(() => compileRotation({ ...rotation, loops: 0 })).toThrow('loops')
+})

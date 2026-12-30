@@ -14,6 +14,10 @@ export function getConditional(
   return { sheet, name, ...conditionalRules[rules[name]] }
 }
 
+/** The names of all settings of a sheet */
+export const sheetConditionals = (sheet: Sheet) =>
+  Object.keys(bySheet[sheet] ?? {})
+
 /** Whether any effect of a sheet has to be switched on by the player. */
 export const hasConditionals = (sheet: Sheet) => !!bySheet[sheet]
 

@@ -1,7 +1,6 @@
 import {
   cmpEq,
   cmpGE,
-  min,
   type NumNode,
   prod,
   subscript,
@@ -14,6 +13,7 @@ import {
   allNumConditionals,
   customHeal,
   enemyDebuff,
+  initialStatGrant,
   notOwnBuff,
   own,
   ownBuff,
@@ -82,9 +82,22 @@ function m4QuickAssistBuff(
   )
 }
 
+const { amount: andanteAtk, objective } = initialStatGrant({
+  stat: 'atk',
+  grant: 'atk',
+  cap: sum(dm.core.max_atk, cmpGE(char.mindscape, 2, dm.m2.max_increase)),
+  // Mindscape 2 adds to the share of initial ATK:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Branch_Singing.json#L3465
+  scale: sum(
+    percent(subscript(char.core, dm.core.atk_)),
+    cmpGE(char.mindscape, 2, percent(dm.m2.atk_))
+  ),
+})
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -191,22 +204,7 @@ const sheet = register(
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1311.json#L283
   registerBuff(
     'core_atk',
-    teamBuff.combat.atk.add(
-      graceful_andante.ifOn(
-        min(
-          sum(dm.core.max_atk, cmpGE(char.mindscape, 2, dm.m2.max_increase)),
-          prod(
-            own.initial.atk,
-            // Mindscape 2 adds to the share of initial ATK:
-            // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/AstraAbility/Astra_Branch_Singing.json#L3465
-            sum(
-              percent(subscript(char.core, dm.core.atk_)),
-              cmpGE(char.mindscape, 2, percent(dm.m2.atk_))
-            )
-          )
-        )
-      )
-    )
+    teamBuff.combat.atk.add(graceful_andante.ifOn(andanteAtk))
   ),
   registerBuff(
     'm1_resRed_',

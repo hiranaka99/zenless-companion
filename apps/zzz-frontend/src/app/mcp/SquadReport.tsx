@@ -55,6 +55,22 @@ function Result({ trial }: { trial: Trial }) {
         <ArrowRight size={15} aria-label="Proposed" />
         <strong className="text-heading">{value(after)}</strong>
       </div>
+      {after.switchEffects
+        ?.filter((e) => e.requested)
+        .map((e) => (
+          <p key={e.condition} className="text-xs text-muted-foreground">
+            {label(e.condition)} ·{' '}
+            {!e.unlocked
+              ? 'Locked'
+              : e.eligible === false
+                ? 'Lineup ineligible'
+                : e.delta == null
+                  ? 'Unknown impact'
+                  : e.delta === 0
+                    ? 'No change to this target'
+                    : `Proposed target gain ${groupedValue(e.delta, after.unit)}`}
+          </p>
+        ))}
       {alternate && (
         <div className="text-xs text-muted-foreground">
           Gear change · {percent(trial.percent)}
@@ -167,6 +183,7 @@ function Lineup({
       </div>
       <div className="mt-3">
         <SquadSynergy
+          progression={Object.fromEntries(plan.roster.map((c) => [c.agent, c]))}
           members={row.members}
           mechanics={row.mechanics}
           changes={'mechanicChanges' in row ? row.mechanicChanges : undefined}
@@ -208,6 +225,7 @@ function TargetDetails({
   const { assumptions: a } = row
   const score = row.trials[0].before
   const hit = (s: Score) =>
+    s.supportObjective?.label ??
     s.hits
       .map(
         (h, i) =>
@@ -222,6 +240,84 @@ function TargetDetails({
           {t(row.target)} · {hit(score)}{' '}
           {score.recommended ? '(recommended)' : '(saved)'}
         </p>
+        {score.gazeAssumptions && (
+          <p className="text-muted-foreground">{score.gazeAssumptions}</p>
+        )}
+        {score.supportObjective && (
+          <p className="text-muted-foreground">
+            Support capacity assumes activation. Check the recipient’s own
+            target for combat impact.
+          </p>
+        )}
+        {'assumptionChanges' in row && row.assumptionChanges.length > 0 && (
+          <p className="text-primary">
+            Settings that differ from the primary target ·{' '}
+            {row.assumptionChanges.map(label).join(', ')}
+          </p>
+        )}
+        {a.combat.timeline && (
+          <details className="my-2">
+            <summary className="cursor-pointer">
+              Combat at {a.combat.timeline.at}s ·{' '}
+              {a.combat.timeline.active.length} active Veils
+            </summary>
+            {a.combat.timeline.active.map((v) => (
+              <p key={v.zone}>
+                {t(v.actor)} · {label(v.zone)} ·{' '}
+                {Number(v.remaining.toFixed(2))}s left {v.paused && '(paused)'}
+              </p>
+            ))}
+            {a.combat.timeline.entry && (
+              <p>
+                Verdict entry at {a.combat.timeline.entry.at}s ·{' '}
+                {a.combat.timeline.entry.stunMultiplier}% before cap
+              </p>
+            )}
+            {a.combat.timeline.sunna && (
+              <>
+                <p>
+                  Cat’s Gaze ·{' '}
+                  {a.combat.timeline.sunna.mark
+                    ? `stage ${a.combat.timeline.sunna.mark.stage}`
+                    : 'unmarked'}{' '}
+                  · {a.combat.timeline.sunna.claws} Claw Sharpeners left ·{' '}
+                  {a.combat.timeline.sunna.spent} spent
+                </p>
+                <p>
+                  M1 DEF reduction ·{' '}
+                  {a.combat.timeline.sunna.defReductionStacks} stacks
+                  {a.combat.timeline.sunna.defReductionRemaining?.map(
+                    (s) => ` · ${Number(s.toFixed(2))}s`
+                  ) ?? ' · expiry order uncertain'}
+                </p>
+                {a.combat.timeline.sunna.detonations.map((d) => (
+                  <p key={`${d.actor}-${d.at}`}>
+                    {d.at}s · {t(d.actor)} triggered Cat’s Gaze
+                    {d.reapplied && ' · mark reapplied'}
+                    {d.damageAt === undefined && ' · damage unconfirmed'}
+                  </p>
+                ))}
+              </>
+            )}
+            {a.combat.timeline.events.map((e, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: Replay order distinguishes identical simultaneous events.
+              <p key={`${i}-${e.at}`}>
+                {e.at}s · {t(e.actor)} · {label(e.type)}
+              </p>
+            ))}
+            {a.combat.timeline.resources.map((r, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: Identical grants can occur at the same instant.
+              <p key={`${i}-${r.effect}`}>
+                {r.at}s · {label(r.effect)} +{r.amount}
+              </p>
+            ))}
+          </details>
+        )}
+        {a.combat.warnings.map((warning) => (
+          <p key={warning} className="text-primary">
+            {warning}
+          </p>
+        ))}
         {changed && (
           <p className="text-primary">
             Proposed target · {hit(row.trials[0].after)}
@@ -253,23 +349,39 @@ function TargetDetails({
         <ul className="mt-2 grid gap-1">
           {a.conditions.map((c) => (
             <li key={JSON.stringify([c.src, c.dst, c.sheet, c.condKey])}>
-              {c.src} · {label(c.condKey)} ({c.condValue})
+              {t(c.src)}
+              {c.sheet !== c.src && ` · ${c.sheet}`}
+              {c.dst && ` → ${t(c.dst)}`} · {label(c.condKey)} ({c.condValue})
               {a.overrides.some(
-                (o) => o.agent === c.sheet && o.name === c.condKey
+                (o) =>
+                  o.agent === c.src &&
+                  (o.equipment ?? o.agent) === c.sheet &&
+                  o.name === c.condKey
               )
                 ? ' · override'
                 : a.combat.applied.some(
-                      (o) => o.agent === c.sheet && o.name === c.condKey
+                      (o) =>
+                        o.agent === c.src &&
+                        (o.equipment ?? o.agent) === c.sheet &&
+                        o.name === c.condKey
                     )
                   ? ' · preset'
-                  : ''}
+                  : a.combat.derived?.some(
+                        (o) =>
+                          o.agent === c.src &&
+                          (o.equipment ?? o.agent) === c.sheet &&
+                          o.name === c.condKey
+                      )
+                    ? ' · timeline'
+                    : ''}
             </li>
           ))}
           {a.overrides
             .filter((c) => c.value === 0)
             .map((c) => (
-              <li key={`${c.agent}/${c.name}`}>
-                {t(c.agent)} · {label(c.name)} off
+              <li key={`${c.agent}/${c.equipment}/${c.name}`}>
+                {t(c.agent)}
+                {c.equipment && ` · ${c.equipment}`} · {label(c.name)} off
               </li>
             ))}
         </ul>

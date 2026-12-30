@@ -141,4 +141,15 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportGrant: {
+    sheet: 'Soukaku',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Soukaku',
+      name: 'supportGrant',
+    },
+  },
 } as const

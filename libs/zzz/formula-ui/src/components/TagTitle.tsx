@@ -1,7 +1,10 @@
 import { evalIfFunc } from '@zenless-companion/common/util'
 import { elementalData } from '@zenless-companion/zzz/consts'
 import { Read, type Tag } from '@zenless-companion/zzz/formula'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { isValidElement, type ReactNode, useMemo } from 'react'
+import supportTargets from '../../../localization/assets/locales/en/supportTargets.json'
 import { isAbilityFormulaTag } from '../abilityTag'
 import { AbilityRowTitle } from '../char/abilityFormulaLabels'
 import { getCondMap, tagFieldSubset } from '../char/tagFieldMap'
@@ -10,6 +13,8 @@ import { useZzzCalcContext } from '../hooks/useZzzCalcContext'
 import { sheetRevision } from '../teamSheets'
 import { AttributeText } from './AttributeText'
 import { TagLabel } from './TagLabel'
+
+registerEnglish({ supportTargets })
 
 /** Whether a field's title is made from its tag, instead of written for it. */
 export function isTagTitleElement(node: ReactNode): boolean {
@@ -50,6 +55,11 @@ function TagTitleContent({
     () => (ability ? undefined : authoredSheetTitle(tag)),
     [ability, tag, revision]
   )
+  if (
+    tag.sheet &&
+    (tag.name === 'supportGrant' || tag.name === 'supportProgress')
+  )
+    return <Translate ns="supportTargets" key18={tag.sheet} />
   if (ability) return <AbilityRowTitle tag={tag} />
   if (ownedTitle) return ownedTitle
 

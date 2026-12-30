@@ -1,6 +1,20 @@
 import type { ChildProcess } from 'node:child_process'
 import { windows } from './desktop.mjs'
 
+// An idle UI thread can still have a posted command in its queue. Wait for
+// the specific owned window to close before sending another menu command.
+export const dialogCommand = `
+  Add-Type -Namespace Native -Name Dialog -MemberDefinition '
+    [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, int message, int id, int data);
+    [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
+    public static bool Choose(IntPtr dialog, int id) {
+      return PostMessage(dialog, 0x111, id, 0)
+        && System.Threading.SpinWait.SpinUntil(() => !IsWindow(dialog), 5000);
+    }
+  '
+`
+
 // Read the same Win32 menu labels, access keys and enabled states Windows
 // exposes to keyboard users. Never send input to another foreground app.
 export function menu(app: ChildProcess, invoke = '') {
@@ -58,18 +72,11 @@ export function notice(app: ChildProcess, title: string, accept: boolean) {
     if (!$notice) { throw 'Missing native notice' }
     $children = $notice.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
     $children | ForEach-Object { $_.Current.Name }
-    Add-Type -Namespace Native -Name Dialog -MemberDefinition '
-      [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr dialog, int id);
-      [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, int message, int id, int data);
-      [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr window);
-      public static bool Choose(IntPtr dialog, int id) {
-        return PostMessage(dialog, 0x111, id, 0)
-          && System.Threading.SpinWait.SpinUntil(() => !IsWindow(dialog), 5000);
-      }
-    '
-    $button = [Native.Dialog]::GetDlgItem($notice.Current.NativeWindowHandle, ${accept ? 1 : 2})
+    ${dialogCommand}
+    $dialog = $notice.Current.NativeWindowHandle
+    $button = [Native.Dialog]::GetDlgItem($dialog, ${accept ? 1 : 2})
     if (!$button.ToInt64()) { throw 'Missing dialog button' }
-    if (![Native.Dialog]::Choose($notice.Current.NativeWindowHandle, ${accept ? 1 : 2})) { throw 'Notice still open' }
+    if (![Native.Dialog]::Choose($dialog, ${accept ? 1 : 2})) { throw 'Notice still open' }
   `
   )
 }

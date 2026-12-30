@@ -1,3 +1,4 @@
+mod export;
 mod session;
 
 use fetcher_service::Client;
@@ -74,7 +75,7 @@ fn consent(window: &WebviewWindow) -> bool {
         MessageBoxW(
             owner.0,
             w!(
-                "Real game capture may put your account at risk and expose private data.\n\nThis synthetic pilot uses test inventory and Account data. No game traffic or Pull history is collected. Live Import can change linked databases. Use a disposable profile.\n\nChoose OK to select America, then Start to begin."
+                "Real game capture may put your account at risk and expose private data.\n\nThis synthetic pilot processes test inventory and Account data locally. No game traffic or external history requests. Real Pull history requires separate permission for online access in standalone Fetcher.\n\nLive Import can change linked databases. Use a disposable profile. If export is on, Stop or closing the app saves the last complete inventory, even before a gap. An existing file is copied before replacement. Use a private test folder.\n\nChoose OK to select America, then Start to begin."
             ),
             w!("Game sync privacy and account risk"),
             MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
@@ -93,7 +94,7 @@ fn confirm_switch(window: &WebviewWindow) -> bool {
         MessageBoxW(
             owner.0,
             w!(
-                "Stop the managed Run and turn off Live Import? Any pending inventory review will close. Standalone Fetcher will keep running independently."
+                "Stop the managed Run and turn off Live Import? Any pending inventory review will close. If export is on, Stop will save the last complete inventory. Standalone Fetcher will keep running independently."
             ),
             w!("Switch to standalone Fetcher?"),
             MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
@@ -120,6 +121,7 @@ struct Controls {
     stop: MenuItem<Wry>,
     advance: MenuItem<Wry>,
     status: MenuItem<Wry>,
+    export: export::Controls,
 }
 
 impl Controls {
@@ -143,6 +145,7 @@ impl Controls {
         let _ = self.standalone.set_enabled(!standalone);
         let _ = self.managed.set_enabled(standalone);
         let _ = self.region.set_enabled(!standalone);
+        self.export.set_enabled(!standalone);
         let _ = self.start.set_enabled(false);
         let _ = window.eval("window.dispatchEvent(new Event('inventory-source-changed'))");
     }
@@ -160,20 +163,27 @@ impl Controls {
     fn update(&self, window: &WebviewWindow, state: State) {
         let label = match state {
             State::Running => "Running — synthetic service",
-            State::Stopped => "Stopped — service disconnected",
-            State::Failed(reason) => reason,
+            State::Stopped(ref outcome) => {
+                self.export.complete(outcome.as_deref());
+                "Stopped — service disconnected"
+            }
+            State::Failed(reason) => {
+                self.export.complete(None);
+                reason
+            }
         };
         let _ = self.status.set_text(label);
         let _ = self.stop.set_enabled(state == State::Running);
         let _ = self.advance.set_enabled(state == State::Running);
         let _ = self.region.set_enabled(state != State::Running);
+        self.export.set_enabled(state != State::Running);
         let _ = self.standalone.set_enabled(true);
         if state != State::Running {
             window.state::<Owner>().lock().unwrap().take();
             let source = window.state::<Mutex<Source>>();
             let switch = std::mem::take(&mut source.lock().unwrap().switch_after_stop);
             // Only a confirmed return to Idle can complete a pending switch.
-            if switch && matches!(state, State::Stopped) {
+            if switch && matches!(state, State::Stopped(_)) {
                 self.select(window, true);
             }
         }
@@ -203,6 +213,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
     let advance = item("&Next synthetic update", false)?;
     let status = item("Service not connected", false)?;
     let link = item("Check Live Import in Settings for database links", false)?;
+    let export = export::Controls::new(app)?;
     let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[
         &source,
         &status,
@@ -210,6 +221,10 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         &standalone,
         &managed,
         &region,
+        &export.choose,
+        &export.disable,
+        &export.history,
+        &export.result,
         &start,
         &advance,
         &stop,
@@ -231,6 +246,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         advance,
         stop,
         status,
+        export,
     };
     let owner = app.state::<Owner>().inner().clone();
     let closing = owner.clone();
@@ -261,6 +277,12 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
             controls.select(&window, false);
         } else if selected(&controls.region) {
             controls.choose(&window);
+        } else if selected(&controls.export.history) {
+            controls.export.toggle(&window);
+        } else if selected(&controls.export.choose) || selected(&controls.export.disable) {
+            controls
+                .export
+                .destination(&window, selected(&controls.export.disable));
         } else if selected(&controls.start) {
             if !standalone_endpoint_free() {
                 let _ = controls
@@ -268,6 +290,12 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
                     .set_text("Port 23314 busy or unavailable — use standalone Fetcher or Upload");
                 return;
             }
+            let Ok(export) = controls.export.begin() else {
+                let _ = controls
+                    .status
+                    .set_text("Cannot record export status — check storage or disable export");
+                return;
+            };
             let _ = controls.standalone.set_enabled(false);
             let _ = controls.start.set_enabled(false);
             let _ = controls.status.set_text("Starting synthetic service…");
@@ -278,7 +306,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
             let connect = Client::connect;
             #[cfg(not(feature = "installed"))]
             let connect = Client::fake;
-            *owner.lock().unwrap() = Some(Run::start(connect, move |state| {
+            *owner.lock().unwrap() = Some(Run::start(connect, export, move |state| {
                 let view = view.clone();
                 let main = main.clone();
                 let _ = app.run_on_main_thread(move || view.update(&main, state));

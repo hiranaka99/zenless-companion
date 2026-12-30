@@ -10,7 +10,7 @@ class Desktop {
   private processes: ChildProcess[] = []
   private browser?: Browser
 
-  constructor(private readonly dir: string) {
+  constructor(readonly dir: string) {
     this.exe = join(dir, 'zenless-companion.exe')
     this.profile = join(dir, 'profile')
   }
@@ -30,6 +30,7 @@ class Desktop {
       cwd: this.dir,
       env: {
         ...process.env,
+        LOCALAPPDATA: this.dir,
         WEBVIEW2_USER_DATA_FOLDER: this.profile,
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=0 --host-resolver-rules="${rules}" --force-device-scale-factor=${scale}`,
         ...env,
@@ -63,7 +64,7 @@ class Desktop {
   async close() {
     await this.browser?.close()
     for (const app of this.processes) {
-      if (app.exitCode === null && app.pid) {
+      if (app.exitCode === null && app.signalCode === null && app.pid) {
         windows(app, '$window.Close()')
         await expect.poll(() => app.exitCode, { timeout: 5000 }).toBe(0)
       }

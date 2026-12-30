@@ -28,8 +28,10 @@ $mode = if ($Installed) { 'installed' } else { 'fake' }
 @"
 $manifest
 futures-channel = "0.3"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 socket2 = "0.6"
+tempfile = "3"
 
 [dependencies.fetcher-service]
 path = "$revision/crates/fetcher-service"
@@ -37,7 +39,7 @@ version = "=0.3.0"
 
 [features]
 default = ["$mode"]
-synthetic = ["tauri/tray-icon"]
+synthetic = ["tauri/tray-icon", "windows-sys/Win32_UI_Controls_Dialogs"]
 $mode = ["synthetic"]
 
 [[bin]]

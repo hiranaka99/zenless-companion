@@ -2,13 +2,14 @@ import { once } from 'node:events'
 import { expect, type Page } from '@playwright/test'
 import { type WebSocket, WebSocketServer } from 'ws'
 import { test } from './desktop.mjs'
-import { choose, menu, notice } from './gameSync.mjs'
 import {
   button,
   desktopDownloads,
   example,
+  settings,
   slot,
-} from './inventoryDownloads.mjs'
+} from './desktop-database.mjs'
+import { choose, menu, notice } from './native-menu.mjs'
 import { serveBuild } from './server.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
@@ -41,8 +42,8 @@ async function listen(...allowed: string[]) {
   }
 }
 
-async function settings(page: Page) {
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
+async function liveSwitch(page: Page) {
+  await settings(page)
   return page.getByLabel('Live Import', { exact: true })
 }
 
@@ -51,12 +52,14 @@ test('choosing standalone leaves connection off and a refused origin has recover
 }) => {
   await using fetcher = await listen()
   const { app, page } = await desktop.open(1, { loopback: true })
-  const live = await settings(page)
+  const live = await liveSwitch(page)
   expect(menu(app, 'Use standalone')).toContain('True Use standalone')
   const items = menu(app)
   expect(items).toContain('Source: standalone Fetcher')
   expect(items).toContain('False Choose &America')
   expect(items).toContain('False &Start')
+  expect(items).toContain('False &Export')
+  expect(items).toContain('False Pull &history')
   expect(items).toContain('False S&top')
   await expect(live).not.toBeChecked()
   expect(fetcher.attempts).toEqual([])
@@ -77,17 +80,20 @@ test('choosing standalone leaves connection off and a refused origin has recover
   await expect(button(slot(page, 1), 'Upload')).toBeEnabled()
 })
 
-test('switching during a managed review requires confirmation and a fresh standalone login', async ({
+test('switching during a managed review requires confirmation and a fresh standalone snapshot', async ({
   desktop,
 }) => {
-  const { app, page } = await desktop.open()
-  const live = await settings(page)
+  const { app, page } = await desktop.open(1, { loopback: true })
+  const live = await liveSwitch(page)
   choose(app, true)
   menu(app, '&Start')
   await live.click()
   await button(page, 'Review inventory').click()
   const confirm = button(page, 'Link and import')
   await expect(confirm).toBeVisible()
+  // The fake is already running. A standalone server appearing later must
+  // never receive a connection until both the source and switch are chosen.
+  await using fetcher = await listen(packaged)
   const prompt = 'Switch to standalone Fetcher?'
   expect(menu(app, 'Use standalone')).toContain('True Use standalone')
   expect(notice(app, prompt, false)).toMatch(/stop.*managed/i)
@@ -99,6 +105,23 @@ test('switching during a managed review requires confirmation and a fresh standa
   expect(menu(app)).toContain('Source: standalone Fetcher')
   await expect(slot(page, 1)).not.toContainText('Linked to')
   await expect(button(slot(page, 1), 'Upload')).toBeEnabled()
+  expect(fetcher.attempts).toEqual([])
+  const initial = await example('01-initial-connection')
+  const connection = once(fetcher.server, 'connection')
+  await live.click()
+  const [socket] = await connection
+  send(
+    socket,
+    { ...initial[0].message, serverVersion: '1.5.0' },
+    { ...initial[1].message, activeOrigin: packaged },
+    initial.at(-2).message
+  )
+  await expect(page.getByText(/Waiting for inventory/)).toBeVisible()
+  const review = button(page, 'Review inventory')
+  await expect(review).toBeHidden()
+  send(socket, initial.at(-1).message)
+  await expect(review).toBeVisible()
+  await live.click()
 })
 
 function send(socket: WebSocket, ...messages: object[]) {
@@ -114,7 +137,7 @@ test('authorized WebView2 negotiates Account data by capability and preserves om
   const { pullHistory: _history, ...data } = account[4].message.data
   const { app, page } = await desktop.open(1, { loopback: true })
   const download = await desktopDownloads(page)
-  const live = await settings(page)
+  const live = await liveSwitch(page)
   menu(app, 'Use standalone')
   await page.reload()
   const requests: unknown[] = []
@@ -179,7 +202,7 @@ test('switching back to managed releases only the desktop lease to the waiting b
     await using fetcher = await listen(packaged, origin)
     const steps = await example('08-competing-tabs-and-handover')
     const { app, page } = await desktop.open(1, { loopback: true })
-    const live = await settings(page)
+    const live = await liveSwitch(page)
     menu(app, 'Use standalone')
     const first = once(fetcher.server, 'connection')
     await live.click()
@@ -202,7 +225,7 @@ test('switching back to managed releases only the desktop lease to the waiting b
     )
     await browser.goto(site.url)
     const second = once(fetcher.server, 'connection')
-    await (await settings(browser)).click()
+    await (await liveSwitch(browser)).click()
     const [standby] = await second
     send(
       standby,

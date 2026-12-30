@@ -1,14 +1,18 @@
 import { expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { test, windows } from './desktop.mjs'
-import { choose, menu } from './gameSync.mjs'
 import {
   browserDownload,
   button,
+  confirm,
   desktopDownloads,
   example,
+  fetcher,
   normalized,
+  paste,
+  settings,
   slot,
-} from './inventoryDownloads.mjs'
+} from './desktop-database.mjs'
+import { choose, menu } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 import { serveBuild } from './server.mjs'
 
@@ -36,7 +40,7 @@ test('only native Start runs the fake, minimizing keeps it, and Stop releases it
   const { app, page } = await desktop.open()
   await page.routeWebSocket(/.*/, () => {})
   await page.reload()
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
+  await settings(page)
   choose(app, true)
   const live = page.getByLabel('Live Import', { exact: true })
   await live.click()
@@ -71,7 +75,7 @@ test('Settings reviews only the managed Run and retires a pending review on Stop
     socket.close()
   })
   await page.reload()
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
+  await settings(page)
   await page.getByLabel('Live Import', { exact: true }).click()
   await expect(
     page.getByRole('status').filter({ hasText: /Game sync/ })
@@ -85,30 +89,16 @@ test('Settings reviews only the managed Run and retires a pending review on Stop
   ).toBeVisible()
   await page.reload()
   await review.click()
-  const confirm = page.getByRole('button', { name: 'Link and import' })
-  await expect(confirm).toBeVisible()
+  const link = button(page, 'Link and import')
+  await expect(link).toBeVisible()
   menu(app, 'S&top')
-  await expect(confirm).toBeHidden()
+  await expect(link).toBeHidden()
   await expect(page.getByText(/Linked to America/)).toHaveCount(0)
   expect(sockets).toEqual([])
 })
 
 async function uploadDiscs(page: Page, initial: object[]) {
-  await button(slot(page, 1), 'Upload').click()
-  const dialog = page.getByRole('dialog', { name: 'Upload a file' })
-  await dialog.getByRole('textbox').focus()
-  await page.keyboard.insertText(
-    JSON.stringify({
-      source: 'ZZZ-Fetcher',
-      format: 'ZOD',
-      version: 1,
-      characters: [],
-      wengines: [],
-      discs: initial,
-    })
-  )
-  await button(dialog, 'Update database').click()
-  await expect(dialog).toBeHidden()
+  await confirm(await paste(page, 1, { ...fetcher, discs: initial }))
 }
 
 test('a managed mirror backs up first, catches up after disabling, and pauses for a different login', async ({
@@ -116,7 +106,7 @@ test('a managed mirror backs up first, catches up after disabling, and pauses fo
 }) => {
   const { page, app } = await desktop.open()
   await page.routeWebSocket(/.*/, (socket) => socket.close())
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
+  await settings(page)
   const download = await desktopDownloads(page)
   await uploadDiscs(page, [discs[0]])
   const original = await download(1, 'original')
@@ -198,10 +188,7 @@ test('manual matches, missing flags and Account data match a standalone download
         socket.send(JSON.stringify(message))
     })
     await site.goto(`${server.url}#/settings`)
-    await page
-      .getByRole('banner')
-      .getByRole('link', { name: 'Settings' })
-      .click()
+    await settings(page)
     choose(app, true)
     menu(app, '&Start')
     await expect.poll(() => menu(app)).toContain('Running')

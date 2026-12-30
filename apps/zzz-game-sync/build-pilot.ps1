@@ -3,6 +3,10 @@ param([switch]$Desktop)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($env:CI -or $env:GITHUB_ACTIONS) { throw 'Private signing is local only.' }
+# Yarn can pass a PowerShell 7 module path to Windows PowerShell 5.1.
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $env:PSModulePath = "$PSHOME\Modules;${env:ProgramFiles}\WindowsPowerShell\Modules"
+}
 Import-Module Microsoft.PowerShell.Security
 Set-Location -LiteralPath $PSScriptRoot
 

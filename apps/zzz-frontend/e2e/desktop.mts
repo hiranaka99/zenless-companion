@@ -1,5 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import { copyFile, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { once } from 'node:events'
+import { copyFile, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
@@ -25,15 +27,21 @@ class Desktop {
     await copyFile(binary, this.exe)
   }
 
-  launch(scale = 1, env: NodeJS.ProcessEnv = {}, loopback = false) {
+  launch(
+    scale = 1,
+    env: NodeJS.ProcessEnv = {},
+    loopback = false,
+    port?: number
+  ) {
     const rules = `MAP * ~NOTFOUND${loopback ? ', EXCLUDE 127.0.0.1' : ''}`
+    const debug = port ? `--remote-debugging-port=${port} ` : ''
     const app = spawn(this.exe, [], {
       cwd: this.dir,
       env: {
         ...process.env,
         LOCALAPPDATA: this.dir,
         WEBVIEW2_USER_DATA_FOLDER: this.profile,
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=0 --host-resolver-rules="${rules}" --force-device-scale-factor=${scale}`,
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `${debug}--host-resolver-rules="${rules}" --force-device-scale-factor=${scale}`,
         ...env,
       },
     })
@@ -42,12 +50,11 @@ class Desktop {
   }
 
   async open(scale = 1, { loopback = false } = {}) {
-    // Read the ephemeral port only from our own fresh WebView2 profile.
-    const portFile = join(this.profile, 'EBWebView', 'DevToolsActivePort')
-    await rm(portFile, { force: true })
-    const app = this.launch(scale, {}, loopback)
-    const port = await expectPort(app, portFile, this.profile)
-    this.browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, {
+    const port = await loopbackPort()
+    const app = this.launch(scale, {}, loopback, port)
+    const endpoint = `http://127.0.0.1:${port}`
+    await expectWebView(app, endpoint, this.profile)
+    this.browser = await chromium.connectOverCDP(endpoint, {
       noDefaults: true,
     })
     const [context] = this.browser.contexts()
@@ -78,12 +85,26 @@ class Desktop {
   }
 }
 
-async function expectPort(
+// Some WebView2 runtimes create EBWebView without writing DevToolsActivePort.
+// Ask Windows for a fresh port and release it immediately before launch.
+async function loopbackPort() {
+  const server = createServer()
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  await new Promise<void>((resolve, reject) =>
+    server.close((error) => (error ? reject(error) : resolve()))
+  )
+  if (!address || typeof address === 'string')
+    throw new Error('Missing TCP address')
+  return address.port
+}
+
+async function expectWebView(
   app: ChildProcess,
-  portFile: string,
+  endpoint: string,
   profile: string
 ) {
-  let port = ''
   try {
     await expect
       .poll(async () => {
@@ -91,20 +112,22 @@ async function expectPort(
           throw new Error(
             `Desktop exited before WebView2 started: ${app.exitCode ?? app.signalCode}`
           )
-        try {
-          port = (await readFile(portFile, 'utf8')).trim()
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
-        }
-        return port
+        const response = await fetch(`${endpoint}/json/list`, {
+          signal: AbortSignal.timeout(2000),
+          redirect: 'error',
+        }).catch(() => undefined)
+        if (!response?.ok) return []
+        const targets: { url: string }[] = await response.json()
+        return targets.map((target) => target.url)
       })
-      .toMatch(/^\d+/)
-    return Number.parseInt(port, 10)
+      .toContainEqual(expect.stringMatching(/^https:\/\/tauri\.localhost\//))
   } catch (cause) {
-    const files = await readdir(profile).catch(() => [])
+    const files = await readdir(join(profile, 'EBWebView')).catch(() => [])
     const message = windows(
       app,
       `
+      Get-CimInstance Win32_Process -Filter "ParentProcessId = ${app.pid} AND Name = 'msedgewebview2.exe'" |
+        ForEach-Object { "WebView2 PID $($_.ProcessId) debug flag: $($_.CommandLine -match '--remote-debugging-port=\\d+')" }
       $element.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
         Where-Object { $_.Current.ClassName -eq 'Static' } |
         ForEach-Object { $_.Current.Name }

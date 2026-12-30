@@ -12,6 +12,7 @@ import {
   allNumConditionals,
   customHeal,
   enemyDebuff,
+  initialStatGrant,
   own,
   ownBuff,
   percent,
@@ -49,10 +50,12 @@ const inVeil = squadEtherVeilOn(otherEtherVeil)
 
 // property(Attack) reads initial ATK. The grant remains fractional up to the cap.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_UniqueSkill.json#L215-L224
-const coreAtk = min(
-  subscript(own.char.core, dm.core.max_atk),
-  prod(own.initial.atk, percent(subscript(own.char.core, dm.core.atk_)))
-)
+const { amount: coreAtk, objective } = initialStatGrant({
+  stat: 'atk',
+  grant: 'atk',
+  cap: subscript(own.char.core, dm.core.max_atk),
+  scale: percent(subscript(own.char.core, dm.core.atk_)),
+})
 
 // Focused Creation! reads property(Attack) and forces CRIT on Sunna’s hits.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Summer_Talent_04.json#L66-L134
@@ -70,9 +73,8 @@ const counterpoint = cmpGE(
     team.common.count.withFaction(data_gen.faction)
   ),
   2,
-  // Apply the saved debuff only during Stun (#331). This manual model
-  // does not snapshot Veil Vulnerability on entry (HakushinData c89ce79,
-  // character/1431.json:2572).
+  // Current ordinary Stun only (#331). An explicit Verdict snapshot
+  // supplies the full multiplier independently in common/dmg.ts.
   // https://github.com/hiranaka99/zzz-optimizer/issues/59#issuecomment-7875687662
   daydreamersCounterpoint.ifOn(
     cmpGE(enemyStunned(key), 1, percent(dm.ability.stun_))
@@ -82,6 +84,7 @@ const counterpoint = cmpGE(
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
   ...registerAllDmgDazeAndAnom(
     key,
     dm,

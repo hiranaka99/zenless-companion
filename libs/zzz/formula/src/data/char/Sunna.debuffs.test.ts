@@ -75,7 +75,7 @@ it.each([
   [1, 3, 0.21],
   [1, 4, 0.21],
 ])(
-  'at M%i with %i Cat’s Gaze stacks, reduces DEF for the squad',
+  'at M%i with %i prior Cat’s Gaze detonations, reduces DEF for the squad',
   (mindscape, stacks, reduction) => {
     const off = withAnby(mindscape)
     const on = withAnby(mindscape, { catsGazeStacks: stacks })

@@ -67,6 +67,10 @@ For unfinished discs, the search can test maximum level when filters allow it. I
 
 Save a named squad with its Agents and optional Bangboo. Sending a squad to Optimize replaces the selected Agent’s squad and keeps their target and enemy. The Bangboo picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.
 
+**Simulate** is experimental and not very accurate yet. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
+
+Read the total as a rough estimate. In [four recorded fights](../libs/zzz/docs/generated-rotations.md#how-good-it-is), direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
+
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.
 
 ## Optimize

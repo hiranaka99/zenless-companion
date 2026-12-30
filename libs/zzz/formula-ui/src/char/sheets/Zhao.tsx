@@ -56,6 +56,14 @@ const sheet = createBaseSheet(key, dm, {
         fields: [fieldForBuff(buff.core_hp_), fieldForBuff(buff.core_atk)],
       },
     },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('wellspringAtkLingers'),
+        metadata: cond.wellspringAtkLingers,
+        fields: [],
+      },
+    },
   ],
   ability: [
     {

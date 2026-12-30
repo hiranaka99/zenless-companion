@@ -1,0 +1,410 @@
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { DamageType } from '../data/util'
+import type { FormulaRef } from '../persistence'
+import { decibelOwners, type Enemy, trackEnemy } from './enemy'
+import type { KitOpening } from './kitResources'
+import type { HitResult } from './replay'
+import type { Rotation, RotationStep, ScheduledEvent, Timing } from './rotation'
+
+/** Something to do with one Agent before the next switch */
+export type PlannedVisit = {
+  key: CharacterKey
+  /** Names in the rotation's `actions` */
+  actions: readonly string[]
+  /** Time from the start of each action to the next one */
+  afterMs: readonly number[]
+}
+
+/**
+ * What to do, in order and from the start again after the last one. Whatever
+ * isn't possible at the time is left out.
+ */
+export type Plan = {
+  normal: readonly PlannedVisit[]
+  /** From the start for every Stun */
+  stunned: readonly PlannedVisit[]
+  /** Actions to save for a Stun */
+  saved?: readonly string[]
+}
+
+/** What a hit does on average, by Agent and row */
+export type HitTable = {
+  get: (
+    owner: CharacterKey,
+    formula: FormulaRef,
+    stunned: boolean
+  ) => HitResult | undefined
+}
+
+export type WalkRules = {
+  /** Everything but the steps */
+  base: Omit<Rotation, 'steps' | 'events'> & { durationMs: number }
+  enemy: Enemy
+  /** Most uses of an action in any minute, if nothing that it costs limits it */
+  perMinute: Readonly<Record<string, number>>
+  /** Chain Attacks that need no switch */
+  inPlace?: ReadonlySet<string>
+  openings?: Partial<Record<CharacterKey, readonly KitOpening[]>>
+  hits: HitTable
+  /** Energy per second, by Agent */
+  regen: Partial<Record<CharacterKey, number>>
+  /** Resources to have left after paying, as a part of the cost */
+  reserve?: number
+  /** Known Stuns, instead of working them out from `hits` */
+  stuns?: readonly { from: number; to: number }[]
+}
+
+export type WalkedVisit = {
+  key: CharacterKey
+  actions: string[]
+  atMs: number
+  stunned: boolean
+}
+
+export type Walk = {
+  active: CharacterKey
+  steps: RotationStep[]
+  visits: WalkedVisit[]
+  /** Stuns, Anomalies and Disorders that the hits should cause */
+  caused: ScheduledEvent[]
+  /** A quick estimate for the whole squad */
+  damage: number
+}
+
+const mid = (timing: Timing) =>
+  typeof timing === 'number' ? timing : timing.ms
+
+/** These answer an attack of the enemy. */
+const answers: ReadonlySet<DamageType | undefined> = new Set<DamageType>([
+  'defensiveAssist',
+  'evasiveAssist',
+  'counterAssist',
+  'dodgeCounter',
+])
+/** These only happen while switching in. */
+const entries: ReadonlySet<DamageType | undefined> = new Set<DamageType>([
+  'chain',
+  'quickAssist',
+  'defensiveAssist',
+  'evasiveAssist',
+])
+const waitMs = 250
+
+/** Something that happens at a time */
+type Upcoming = { atMs: number; event: ScheduledEvent }
+type Prepared = { after: number; whileActing?: true; event: ScheduledEvent }[]
+
+/** The events of every action with plain times, since walks repeat them a lot */
+const prepared = new WeakMap<WalkRules['base'], Map<string, Prepared>>()
+function eventsOf(base: WalkRules['base'], id: string) {
+  const known = prepared.get(base) ?? new Map<string, Prepared>()
+  prepared.set(base, known)
+  const events =
+    known.get(id) ??
+    base.actions[id].events.map(({ whileActing, ...event }) => ({
+      after: mid(event.atMs),
+      whileActing,
+      event,
+    }))
+  known.set(id, events)
+  return events
+}
+
+/**
+ * Turn a plan into steps that the squad can afford and that the enemy allows.
+ * It only estimates Daze and Energy, which is much faster than a replay.
+ */
+export function walkPlan(
+  plan: Plan,
+  {
+    base,
+    enemy,
+    perMinute,
+    inPlace,
+    openings = {},
+    hits,
+    regen,
+    reserve = 0.02,
+    stuns,
+  }: WalkRules
+): Walk {
+  const { durationMs, actions, resources = [], background = [] } = base
+  const steps: RotationStep[] = []
+  const visits: WalkedVisit[] = []
+  let active = (plan.normal[0] ?? plan.stunned[0])?.key
+  if (!active) throw new Error('The plan is empty')
+  const first = active
+
+  const balances = new Map(
+    resources.map(({ owner, key, initial, cap, perSecond = 0 }) => [
+      `${owner}:${key}`,
+      {
+        owner,
+        key,
+        amount: initial,
+        cap,
+        perMs: (perSecond === 'enerRegen' ? regen[owner]! : perSecond) / 1000,
+      },
+    ])
+  )
+  const streams = background.map((stream) => ({
+    ...stream,
+    next: stream.everyMs,
+  }))
+  /** What still has to happen, soonest last */
+  const pending: Upcoming[] = []
+  const tracker = trackEnemy(enemy, decibelOwners(resources))
+  const caused: ScheduledEvent[] = []
+  let now = 0
+  let damage = 0
+  const windows: { from: number; to: number }[] = []
+  let stun = { from: -1, to: -1, chains: 0 }
+  /** What the kit of the active member opened for the next one */
+  let open: { by: KitOpening; step: number } | undefined
+
+  function place(atMs: number, event: ScheduledEvent) {
+    let at = pending.length
+    while (at && pending[at - 1].atMs <= atMs) at--
+    pending.splice(at, 0, { atMs, event })
+  }
+  function happen(atMs: number, event: ScheduledEvent) {
+    if (event.type === 'gain') {
+      for (const balance of balances.values()) {
+        if (balance.key !== event.key) continue
+        const part = balance.owner === event.owner ? 1 : (event.teammates ?? 0)
+        balance.amount = Math.min(
+          balance.cap,
+          balance.amount + event.amount * part
+        )
+      }
+      return
+    }
+    if (event.type !== 'hit') return
+    const { share = 1 } = event
+    const row = hits.get(event.owner, event.formula, isStunned(atMs))
+    if (!row) return
+    damage += row.damage * share
+    if (event.formula.dim === 'anomalyDmg') return
+    const effects = tracker.hit(
+      { ...event, atMs },
+      {
+        damage: 0,
+        daze: (row.daze ?? 0) * share,
+        buildup: (row.buildup ?? 0) * share,
+        attribute: row.attribute,
+      }
+    )
+    for (const effect of effects) {
+      if (effect.type === 'stun') {
+        // Known Stuns come from an exact replay.
+        if (stuns) continue
+        const from = mid(effect.atMs)
+        stun = { from, to: from + effect.durationMs, chains: 0 }
+        windows.push(stun)
+      }
+      caused.push(effect)
+      if (effect.type === 'gain') place(mid(effect.atMs), effect)
+    }
+  }
+  const isStunned = (at: number) => stun.from <= at && at < stun.to
+
+  /** Let everything up to `at` happen */
+  function advance(at: number) {
+    if (at <= now) return
+    for (;;) {
+      const next = pending.at(-1)
+      let stream: (typeof streams)[number] | undefined
+      for (const s of streams) if (!stream || s.next < stream.next) stream = s
+      if (stream && stream.next < (next?.atMs ?? Number.POSITIVE_INFINITY)) {
+        // On a tie, the replay plays the action first.
+        if (stream.next >= at) break
+        const atMs = stream.next
+        if (stream.stunned === undefined || stream.stunned === isStunned(atMs))
+          happen(atMs, stream.event as ScheduledEvent)
+        stream.next += stream.everyMs
+        continue
+      }
+      if (!next || next.atMs > at) break
+      pending.pop()
+      happen(next.atMs, next.event)
+    }
+    for (const balance of balances.values())
+      balance.amount = Math.min(
+        balance.cap,
+        balance.amount + balance.perMs * (at - now)
+      )
+    now = at
+    const known = stuns?.find((s) => s.from <= at && at < s.to)
+    if (known && known.from !== stun.from) stun = { ...known, chains: 0 }
+    if (known && known !== windows.at(-1)) windows.push(known)
+  }
+  function schedule(id: string, from: number, lengthMs: number) {
+    for (const { after, whileActing, event } of eventsOf(base, id))
+      if (!whileActing || after < lengthMs) place(from + after, event)
+  }
+
+  // The same clock as in compileRotation
+  let canSwap = 0
+  let canAct = 0
+  const busyUntil = new Map<CharacterKey, number>()
+  const used = new Map<string, number[]>()
+  let nextAttack = 0
+
+  /** What the member pays to start this now, or undefined if they can't */
+  function priceOf(id: string, at: number, before?: string) {
+    const { actor, kind, costs = {} } = actions[id]
+    const stunned = isStunned(at)
+    if (!stunned && plan.saved?.includes(id)) return undefined
+    const enters = !before && actor !== active
+    const alone = kind === 'chain' && inPlace?.has(id) && !enters
+    if (entries.has(kind) && !enters && !alone) return undefined
+    const window = stunned && stun.chains < enemy.chainAttacks
+    if (enters && open?.by.gives === 'ult' && kind === 'ult' && window)
+      return { costs: {}, opened: true }
+    if (kind === 'chain' && !alone && !window) {
+      if (open?.by.gives !== 'chain') return undefined
+      return { costs, opened: true }
+    }
+    // A Stunned enemy doesn't attack.
+    if (answers.has(kind) && (stunned || at < nextAttack)) return undefined
+    if (
+      kind === 'assistFollowUp' &&
+      (!before || !answers.has(actions[before].kind))
+    )
+      return undefined
+    const isPaid = kind === 'ult' && Object.keys(costs).length > 0
+    if (!isPaid && (kind !== 'chain' || alone)) {
+      const recent = (used.get(id) ?? []).filter((t) => t > at - 60000)
+      if (recent.length >= (perMinute[id] ?? Number.POSITIVE_INFINITY))
+        return undefined
+    }
+    return Object.entries(costs).every(([key, cost]) => {
+      const balance = balances.get(`${actor}:${key}`)
+      if (!balance) return true
+      return balance.amount >= Math.min(balance.cap, cost * (1 + reserve))
+    })
+      ? { costs }
+      : undefined
+  }
+
+  /** Take what the last member's kit offered, and let them pay for it */
+  function takeOpening({ by, step }: NonNullable<typeof open>) {
+    const opener = steps[step]
+    if (!('action' in opener)) return
+    const { actor, costs } = actions[opener.action]
+    const balance = balances.get(`${actor}:${by.resource}`)
+    if (balance) balance.amount -= by.costs
+    steps[step] = {
+      ...opener,
+      costs: { ...(opener.costs ?? costs), [by.resource]: by.costs },
+    }
+  }
+  /** What the member's kit opens with their last action */
+  function openingAfter(key: CharacterKey, id: string, at: number) {
+    const by = openings[key]?.find(
+      ({ actions: names, stunned, resource, needs }) =>
+        names.includes(id.slice(key.length + 1)) &&
+        (!stunned || isStunned(at)) &&
+        (balances.get(`${key}:${resource}`)?.amount ?? 0) >=
+          needs * (1 + reserve)
+    )
+    return by && { by, step: steps.length - 1 }
+  }
+
+  function wait(ms: number) {
+    steps.push({ waitMs: ms })
+    canAct += ms
+    canSwap = canAct
+  }
+
+  function visit({ key, actions: names, afterMs }: PlannedVisit) {
+    const stunnedBefore = isStunned(now)
+    const done: string[] = []
+    let start = 0
+    for (const [i, id] of names.entries()) {
+      const swaps = !i && key !== active
+      const at = swaps ? Math.max(canSwap, busyUntil.get(key) ?? 0) : canAct
+      if (at >= durationMs) break
+      // Members who are still busy would move the clock ahead. Only do that for
+      // something that they can already afford.
+      if (!i && at > now && !priceOf(id, at)) break
+      advance(at)
+      // Turn to the enemy's Stun as soon as it starts.
+      if (i && !stunnedBefore && isStunned(at) && plan.stunned.length) break
+      const price = priceOf(id, at, names[i - 1])
+      if (!price) {
+        if (!i && at > canSwap) wait(Math.max(0, at - canAct))
+        break
+      }
+      const { kind } = actions[id]
+      if (price.opened && open) takeOpening(open)
+      if (swaps) {
+        steps.push({ swap: key })
+        active = key
+      }
+      const action = actions[id]
+      if (!i) start = at
+      const isLast = i === names.length - 1
+      const length = isLast ? mid(action.durationMs) : afterMs[i]
+      steps.push({
+        action: id,
+        ...(!isLast && { forMs: length }),
+        ...(price.costs !== action.costs && { costs: price.costs }),
+      })
+      done.push(id)
+      for (const [resource, cost] of Object.entries(price.costs)) {
+        const balance = balances.get(`${key}:${resource}`)
+        if (balance) balance.amount = Math.max(0, balance.amount - cost)
+      }
+      used.set(id, [...(used.get(id) ?? []), at])
+      // An upgraded Chain Attack still uses up a Chain Attack of the Stun.
+      if (swaps && isStunned(at) && (kind === 'chain' || price.opened))
+        stun.chains++
+      open = openingAfter(key, id, at)
+      if (answers.has(action.kind)) nextAttack = at + enemy.attackEveryMs
+      schedule(id, at, length)
+      canAct = at + length
+      canSwap = Math.min(
+        canAct,
+        at + (action.swapMs === undefined ? length : mid(action.swapMs))
+      )
+      busyUntil.set(key, canAct)
+    }
+    if (done.length)
+      visits.push({ key, actions: done, atMs: start, stunned: stunnedBefore })
+    return done.length > 0
+  }
+
+  const next = { normal: 0, stunned: 0 }
+  let lastStun = -1
+  /** Play the next possible visit of a list */
+  function play(name: 'normal' | 'stunned') {
+    const list = plan[name]
+    for (let tried = 0; tried < list.length; tried++)
+      if (visit(list[next[name]++ % list.length])) return true
+    return false
+  }
+  while (canSwap < durationMs) {
+    advance(canSwap)
+    if (isStunned(now) && stun.from !== lastStun) {
+      lastStun = stun.from
+      next.stunned = 0
+    }
+    if (isStunned(now) && play('stunned')) continue
+    if (play('normal')) continue
+    wait(waitMs)
+  }
+  advance(durationMs)
+  caused.push(...tracker.end())
+  for (const { from, to } of stuns ?? [])
+    caused.push({ type: 'stun', atMs: from, durationMs: to - from })
+  for (const event of caused) {
+    if (event.type !== 'hit') continue
+    const at = mid(event.atMs)
+    if (at >= durationMs) continue
+    const stunned = windows.some((w) => w.from <= at && at < w.to)
+    const row = hits.get(event.owner, event.formula, stunned)
+    damage += (row?.damage ?? 0) * (event.share ?? 1)
+  }
+  return { active: first, steps, visits, caused, damage }
+}

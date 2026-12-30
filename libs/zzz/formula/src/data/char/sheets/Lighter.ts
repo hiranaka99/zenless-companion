@@ -21,6 +21,7 @@ import {
   percent,
   register,
   registerBuff,
+  supportObjective,
   team,
   teamBuff,
 } from '../../util'
@@ -42,31 +43,32 @@ const { morale_burst_hit, collapse } = allBoolConditionals(key)
 const { morale_consumed } = allNumConditionals(key, true, 0, dm.core.max_morale)
 const { elation } = allNumConditionals(key, true, 0, dm.ability.stacks)
 
+const elationPerStack = prod(
+  // The cap applies to each stack, not to the total:
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LighterAbility/Lighter_MathSkill.json#L56-L205
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L6141-L6148
+  min(
+    percent(dm.ability.max_ice_fire_dmg_ / dm.ability.stacks),
+    sum(
+      percent(dm.ability.ice_fire_dmg_),
+      prod(
+        max(0, sum(own.final.impact, -dm.ability.impact_threshold)),
+        percent(1 / dm.ability.impact_step),
+        percent(dm.ability.extra_ice_fire_dmg_)
+      )
+    )
+  ),
+  // Mindscape 2 scales both the value and the cap of each stack
+  cmpGE(char.mindscape, 2, percent(dm.m2.ability_buff_inc_), percent(1))
+)
+
 const ability_ice_fire_dmg_check = cmpGE(
   sum(
     team.common.count.withSpecialty('attack'),
     team.common.count.withFaction('SonsOfCalydon')
   ),
   2,
-  prod(
-    elation,
-    // The cap applies to each stack, not to the total:
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/LighterAbility/Lighter_MathSkill.json#L56-L205
-    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/FileCfg/AbilityConfigTemplateTb.json#L6141-L6148
-    min(
-      percent(dm.ability.max_ice_fire_dmg_ / dm.ability.stacks),
-      sum(
-        percent(dm.ability.ice_fire_dmg_),
-        prod(
-          max(0, sum(own.final.impact, -dm.ability.impact_threshold)),
-          percent(1 / dm.ability.impact_step),
-          percent(dm.ability.extra_ice_fire_dmg_)
-        )
-      )
-    ),
-    // Mindscape 2 scales both the value and the cap of each stack
-    cmpGE(char.mindscape, 2, percent(dm.m2.ability_buff_inc_), percent(1))
-  )
+  prod(elation, elationPerStack)
 )
 const m1_finishing_move_dmg_ = ownBuff.combat.common_dmg_.add(
   cmpGE(char.mindscape, 1, percent(dm.m1.final_hit_dmg_))
@@ -94,6 +96,7 @@ const m6BlazingImpactMult = hitDmgMult(
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  supportObjective(ownBuff.combat.common_dmg_.add(elationPerStack)),
 
   ...registerAllDmgDazeAndAnom(
     key,

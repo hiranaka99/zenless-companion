@@ -36,8 +36,9 @@ export function SquadFigures({
 }: {
   squad: ICachedNamedSquad
   lazy: boolean
-  onAdd: () => void
-  addLabel: string
+  /** Leave it out where the squad can't change */
+  onAdd?: () => void
+  addLabel?: string
 }) {
   const { t } = useTranslation('page_squads')
   return (
@@ -65,7 +66,7 @@ export function SquadFigures({
         {places.map((i) => {
           const agent = agents[i]
           if (agent) return <SquadAgent key={agent} agent={agent} />
-          if (i > agents.length) return null
+          if (i > agents.length || !onAdd) return null
           return (
             <li key="add" className="flex flex-col items-center pt-(--art)">
               <Button

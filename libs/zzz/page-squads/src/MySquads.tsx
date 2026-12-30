@@ -19,7 +19,9 @@ import {
 } from 'lucide-react'
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { OptimizeDialog } from './OptimizeDialog'
+import { RosterSynergy } from './RosterSynergy'
 import { SquadFigures } from './SquadFigures'
 import { useNames } from './useNames'
 
@@ -162,6 +164,16 @@ const SquadRow = memo(function SquadRow({
         )}
         <div className="flex flex-wrap items-center gap-2">
           {!!squad.agents.length && (
+            <Button asChild variant="outline" className="h-11 md:h-9">
+              <Link
+                to={`/simulate/${squad.id}`}
+                aria-label={t('squad.simulateNamed', { name })}
+              >
+                {t('squad.simulate')}
+              </Link>
+            </Button>
+          )}
+          {!!squad.agents.length && (
             <Button
               variant="outline"
               className="h-11 md:h-9"
@@ -223,6 +235,11 @@ const SquadRow = memo(function SquadRow({
         onAdd={() => onEdit(squad)}
         addLabel={t('squad.addAgentTo', { name })}
       />
+      {!!squad.agents.length && (
+        <div className="min-w-0 max-w-4xl lg:col-start-2">
+          <RosterSynergy members={squad.agents} />
+        </div>
+      )}
       {optimizing && (
         <OptimizeDialog squad={squad} onClose={() => setOptimizing(false)} />
       )}

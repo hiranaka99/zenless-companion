@@ -30,7 +30,7 @@ It is independent of frzyc/genshin-optimizer: changes from there are no longer m
 
 ## Operating Context
 
-- Top-level areas: Home, Discs (inventory, duplicate detection), Characters (agents), W-Engines, Optimize, Settings. The routes are in `apps/zzz-frontend/src/app/App.tsx`.
+- Top-level areas: Home, Discs (inventory, duplicate detection), Characters (agents), W-Engines, Optimize, Squads (with a damage simulation for each saved squad), Settings. The routes are in `apps/zzz-frontend/src/app/App.tsx`.
 - Optimize gathers the agent, W-Engine and disc set sheets, teammates, enemy stats, bonus stats, Anomaly settings, damage type and the optimization target, then runs the solver.
 - Discs come in through the screenshot scanner (`libs/zzz/disc-scanner`) or ZOOD import (`libs/zzz/db`). The database lives in the player's browser.
 - Game content is generated from data in Hakush.in's format, downloaded from Nanoka (`libs/zzz/dm`, `libs/zzz/stats`). Images come from Enka and nanoka.cc.

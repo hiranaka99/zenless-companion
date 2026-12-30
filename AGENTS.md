@@ -63,6 +63,10 @@ Releases and the public site follow `RELEASING.md`. Tags are `vX.Y.Z`; ignore ta
 
 ## Agent skills
 
+### Playable Agents
+
+For adding, auditing or updating a Zenless Zone Zero Agent, use [maintain-agent](tools/skills/maintain-agent/SKILL.md). Its implementation guide, evidence checks and read-only checker also work directly from this checkout when the harness has no skill loader. Keep audits read-only unless fixes are requested.
+
 ### Issue tracker
 
 GitHub Issues on `hiranaka99/zenless-companion`, via `gh`. Never use the archived `hiranaka99/zzz-optimizer` or `frzyc/genshin-optimizer`. See `docs/agents/issue-tracker.md`.

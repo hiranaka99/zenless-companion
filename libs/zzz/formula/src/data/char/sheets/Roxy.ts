@@ -24,6 +24,7 @@ import {
   percent,
   register,
   registerBuff,
+  supportObjective,
   target,
   team,
   teamBuff,
@@ -75,9 +76,15 @@ const m6_special_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   cmpGE(char.mindscape, 6, percent(dm.m6.dazeInc_))
 )
 
+const contaminationCritDmg = min(
+  percent(subscript(char.core, dm.core.max_crit_dmg_)),
+  prod(own.final.crit_, constant(100), percent(dm.core.crit_dmg_))
+)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  supportObjective(ownBuff.combat.crit_dmg_.add(contaminationCritDmg)),
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -133,14 +140,7 @@ const sheet = register(
     'core_crit_dmg_',
     teamBuff.combat.crit_dmg_,
     contamination.ifOn,
-    cmpNE(
-      target.char.specialty,
-      'armorer',
-      min(
-        percent(subscript(char.core, dm.core.max_crit_dmg_)),
-        prod(own.final.crit_, constant(100), percent(dm.core.crit_dmg_))
-      )
-    ),
+    cmpNE(target.char.specialty, 'armorer', contaminationCritDmg),
     true
   ),
   registerWindOrContaminatedBuff(

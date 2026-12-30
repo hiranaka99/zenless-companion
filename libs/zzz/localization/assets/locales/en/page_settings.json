@@ -1,5 +1,14 @@
 {
   "title": "Settings",
+  "mcp": {
+    "title": "AI app setup (experimental, local only)",
+    "access": "AI apps and conversations on this computer that share this pairing can read the entire selected database, including Pull history, while Companion is open. Your AI provider may receive the records you ask it to use. Only you can change your account. Anyone on this computer with a private comparison link can view that comparison for up to 15 minutes while the paired session is open.",
+    "repository": "Get the MCP server and setup guide on GitHub",
+    "setup": "In the zenless-companion-mcp folder, run npm ci. Add a local stdio server in your AI app using node and the absolute path to src/index.js. Ask the AI app to run companion_status to start the shared bridge.",
+    "pair": "If this browser is already paired, skip this step. Otherwise, in that folder, run node src/index.js pair. Open the private link in a new tab in this browser within five minutes. Keep the link out of chat.",
+    "verify": "Ask your AI app to run companion_status. Check the database name before asking for advice. Keep the paired tab open.",
+    "disconnect": "Close all paired tabs to pause access. Run node src/index.js unpair in the server folder to revoke access for all connected apps."
+  },
   "liveImport": {
     "title": "Live Import",
     "verified": "Verified account {{account}}",

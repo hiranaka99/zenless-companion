@@ -40,6 +40,7 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
+import { RosterSynergy } from './RosterSynergy'
 import { useNames } from './useNames'
 
 const noBangboo = 'none'
@@ -58,20 +59,33 @@ export function SquadEditorContent({
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const { namedSquads } = useDatabaseContext().database
-  const [agents, setAgents] = useState<readonly CharacterKey[]>(
-    squad?.agents ?? initialAgents ?? []
-  )
+  const [{ agents, baseline }, setLineup] = useState({
+    agents: squad?.agents ?? initialAgents ?? [],
+    baseline: squad?.agents ?? initialAgents,
+  })
+  const newLineup = !squad && !initialAgents?.length
   const [bangboo, setBangboo] = useState<BangbooKey | undefined>(squad?.bangboo)
   const [failed, setFailed] = useState(false)
   const id = useId()
   const full = agents.length === maxNamedSquadAgents
 
-  const toggle = useCallback((key: CharacterKey) => {
-    setAgents((agents) => {
-      if (agents.includes(key)) return agents.filter((other) => other !== key)
-      return agents.length < maxNamedSquadAgents ? [...agents, key] : agents
-    })
-  }, [])
+  const toggle = useCallback(
+    (key: CharacterKey) => {
+      setLineup((lineup) => {
+        const { agents } = lineup
+        const full = agents.length === maxNamedSquadAgents
+        if (agents.includes(key)) {
+          // For a new squad, compare substitutions to the last complete trio.
+          return {
+            agents: agents.filter((other) => other !== key),
+            baseline: newLineup && full ? agents : lineup.baseline,
+          }
+        }
+        return full ? lineup : { ...lineup, agents: [...agents, key] }
+      })
+    },
+    [newLineup]
+  )
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     // The dialog's portal is still a child of what opened it.
@@ -143,7 +157,12 @@ export function SquadEditorContent({
               </Select>
             </div>
           </div>
-          <AgentChoice agents={agents} full={full} toggle={toggle} />
+          <AgentChoice
+            previous={baseline}
+            agents={agents}
+            full={full}
+            toggle={toggle}
+          />
         </div>
         {failed && (
           <p role="alert" className="text-destructive text-sm">
@@ -169,10 +188,12 @@ export function SquadEditorContent({
 }
 
 const AgentChoice = memo(function AgentChoice({
+  previous,
   agents,
   full,
   toggle,
 }: {
+  previous?: readonly CharacterKey[]
   agents: readonly CharacterKey[]
   full: boolean
   toggle: (key: CharacterKey) => void
@@ -255,6 +276,12 @@ const AgentChoice = memo(function AgentChoice({
           onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
         />
       </div>
+      <RosterSynergy
+        members={agents}
+        previous={previous}
+        owned={chars.keys}
+        onAdd={full ? undefined : toggle}
+      />
       <div className="-mx-1 min-h-32 flex-1 overflow-y-auto px-1 sm:h-80 sm:flex-none sm:shrink">
         {!matches.length && (
           <p className="py-4 text-muted-foreground">{t('editor.noMatch')}</p>

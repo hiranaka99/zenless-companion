@@ -11,6 +11,8 @@
     "addAgent": "Add an Agent",
     "addAgentTo": "Add an Agent to {{name}}",
     "noBangboo": "No Bangboo",
+    "simulate": "Simulate",
+    "simulateNamed": "Simulate {{name}}",
     "use": "Use in Optimize",
     "useNamed": "Use {{name}} in Optimize",
     "edit": "Edit",

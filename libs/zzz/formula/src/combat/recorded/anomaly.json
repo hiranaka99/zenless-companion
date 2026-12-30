@@ -1,0 +1,1125 @@
+{
+  "source": "https://assets.analytics.moe/runs/run_1791770115104_r4uc9j0/combat-log.json",
+  "fromMs": 16000,
+  "squad": {
+    "enemy": {
+      "def": 952.8,
+      "stun": 1.5
+    },
+    "members": [
+      {
+        "key": "Phoenix",
+        "mindscape": 0,
+        "wengine": {
+          "key": "WeepingGemini",
+          "phase": 5
+        },
+        "sets": {
+          "FreedomBlues": 4
+        },
+        "dmg_": ["fire", 0.3],
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2884.2958,
+          "atk": 968.7824999999998,
+          "def": 271.3961999999999,
+          "impact": 0,
+          "crit_": 0.048,
+          "crit_dmg_": 0.09599999999999997,
+          "pen_": 0,
+          "pen": 54,
+          "anomMas": 57,
+          "anomProf": 218,
+          "enerRegen": 0
+        }
+      },
+      {
+        "key": "Piper",
+        "mindscape": 6,
+        "wengine": {
+          "key": "RoaringRide",
+          "phase": 5
+        },
+        "sets": {
+          "FangedMetal": 4
+        },
+        "dmg_": ["physical", 0.3],
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2199.0557,
+          "atk": 1264.9785000000002,
+          "def": 213.3961999999999,
+          "impact": 0,
+          "crit_": 0.048,
+          "crit_dmg_": 0.09599999999999997,
+          "pen_": 0,
+          "pen": 72,
+          "anomMas": 0,
+          "anomProf": 248,
+          "enerRegen": 0
+        }
+      },
+      {
+        "key": "Lucy",
+        "mindscape": 6,
+        "wengine": {
+          "key": "KaboomTheCannon",
+          "phase": 5
+        },
+        "sets": {
+          "MoonlightLullaby": 4
+        },
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2199.0337,
+          "atk": 1582.0430000000001,
+          "def": 183.3961999999999,
+          "impact": 0,
+          "crit_": 0.336,
+          "crit_dmg_": 0.2879999999999999,
+          "pen_": 0,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18,
+          "enerRegen": 1.2479999999999998
+        }
+      }
+    ]
+  },
+  "durationMs": 4000,
+  "events": [
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 2690,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 8680,
+      "actor": "Lucy",
+      "sheet": "MoonlightLullaby",
+      "condition": "exSpecial_ult_used",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 1471,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 1268,
+      "actor": "Lucy",
+      "sheet": "KaboomTheCannon",
+      "condition": "allyHitsEnemy",
+      "value": 4
+    },
+    {
+      "type": "effect",
+      "atMs": 2,
+      "durationMs": 9443,
+      "actor": "Phoenix",
+      "sheet": "WeepingGemini",
+      "condition": "anomaly_stack",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2,
+      "owner": "Phoenix",
+      "share": 0.25,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "BasicAttackSeverLife_3",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 34,
+      "durationMs": 164966,
+      "actor": "Phoenix",
+      "condition": "sear",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 190,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 393,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 487,
+      "durationMs": 78,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 487,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 565,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 565,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 566,
+      "durationMs": 108,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 580,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 674,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 674,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 675,
+      "durationMs": 93,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 768,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 768,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 769,
+      "durationMs": 108,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 784,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 877,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 877,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 878,
+      "durationMs": 93,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 971,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 971,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 972,
+      "durationMs": 108,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 987,
+      "owner": "Lucy",
+      "share": 0.11111,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "GuardBoarsSpinningSwing_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1080,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1080,
+      "owner": "Phoenix",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1081,
+      "durationMs": 62,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1143,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1143,
+      "owner": "Phoenix",
+      "share": 0.125,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1144,
+      "durationMs": 561,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1268,
+      "durationMs": 1,
+      "actor": "Lucy",
+      "sheet": "KaboomTheCannon",
+      "condition": "allyHitsEnemy",
+      "value": 4
+    },
+    {
+      "type": "hit",
+      "atMs": 1268,
+      "owner": "Piper",
+      "share": 1,
+      "formula": {
+        "sheet": "Piper",
+        "name": "BasicAttackLoadUpAndRollOut_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1269,
+      "durationMs": 1796,
+      "actor": "Lucy",
+      "sheet": "KaboomTheCannon",
+      "condition": "allyHitsEnemy",
+      "value": 4
+    },
+    {
+      "type": "effect",
+      "atMs": 1471,
+      "durationMs": 1,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1472,
+      "durationMs": 718,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1705,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1705,
+      "owner": "Phoenix",
+      "share": 0.1875,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1706,
+      "durationMs": 156,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 1862,
+      "durationMs": 1,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1862,
+      "owner": "Phoenix",
+      "share": 0.25,
+      "formula": {
+        "sheet": "Phoenix",
+        "name": "EXSpecialAttackFallingSun_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1863,
+      "durationMs": 6192,
+      "actor": "Phoenix",
+      "sheet": "FreedomBlues",
+      "condition": "exSpecialHit",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1955,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "BasicAttackLoadUpAndRollOut_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1987,
+      "owner": "Lucy",
+      "share": 1,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "m6_dmg",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2096,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "BasicAttackLoadUpAndRollOut_1",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2190,
+      "durationMs": 1,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 2191,
+      "durationMs": 827,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2424,
+      "owner": "Piper",
+      "share": 0.12195,
+      "formula": {
+        "sheet": "Piper",
+        "name": "SpecialAttackTireSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2627,
+      "owner": "Piper",
+      "share": 0.12195,
+      "formula": {
+        "sheet": "Piper",
+        "name": "SpecialAttackTireSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2674,
+      "owner": "Lucy",
+      "share": 1,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "m6_dmg",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2690,
+      "durationMs": 156,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 3
+    },
+    {
+      "type": "effect",
+      "atMs": 2690,
+      "durationMs": 9070,
+      "actor": "Piper",
+      "sheet": "RoaringRide",
+      "condition": "anomProf",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2690,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2846,
+      "durationMs": 78,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 4
+    },
+    {
+      "type": "hit",
+      "atMs": 2846,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2924,
+      "durationMs": 141,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 5
+    },
+    {
+      "type": "hit",
+      "atMs": 2924,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3018,
+      "durationMs": 1,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3019,
+      "durationMs": 609,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3065,
+      "durationMs": 78,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 7
+    },
+    {
+      "type": "effect",
+      "atMs": 3065,
+      "durationMs": 6178,
+      "actor": "Piper",
+      "sheet": "RoaringRide",
+      "condition": "atk_",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3065,
+      "durationMs": 1,
+      "actor": "Lucy",
+      "sheet": "KaboomTheCannon",
+      "condition": "allyHitsEnemy",
+      "value": 4
+    },
+    {
+      "type": "hit",
+      "atMs": 3065,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3066,
+      "durationMs": 6677,
+      "actor": "Lucy",
+      "sheet": "KaboomTheCannon",
+      "condition": "allyHitsEnemy",
+      "value": 4
+    },
+    {
+      "type": "effect",
+      "atMs": 3143,
+      "durationMs": 156,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 8
+    },
+    {
+      "type": "hit",
+      "atMs": 3143,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3299,
+      "durationMs": 94,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 10
+    },
+    {
+      "type": "hit",
+      "atMs": 3299,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3393,
+      "durationMs": 142,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 12
+    },
+    {
+      "type": "effect",
+      "atMs": 3393,
+      "durationMs": 8054,
+      "actor": "Piper",
+      "sheet": "RoaringRide",
+      "condition": "anomBuildup_",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 3393,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3518,
+      "owner": "Lucy",
+      "share": 1,
+      "formula": {
+        "sheet": "Lucy",
+        "name": "m6_dmg",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3535,
+      "durationMs": 93,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 14
+    },
+    {
+      "type": "hit",
+      "atMs": 3535,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3628,
+      "durationMs": 157,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 15
+    },
+    {
+      "type": "effect",
+      "atMs": 3628,
+      "durationMs": 1,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 3628,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3629,
+      "durationMs": 546,
+      "actor": "Lucy",
+      "condition": "cheerOn",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3785,
+      "durationMs": 78,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 16
+    },
+    {
+      "type": "hit",
+      "atMs": 3785,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3863,
+      "durationMs": 156,
+      "actor": "Piper",
+      "condition": "power",
+      "value": 18
+    },
+    {
+      "type": "hit",
+      "atMs": 3863,
+      "owner": "Piper",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Piper",
+        "name": "EXSpecialAttackEngineSpin_0",
+        "dim": "standardDmg"
+      }
+    }
+  ],
+  "hits": [
+    {
+      "index": 5,
+      "crit": "nonCrit",
+      "damage": 5203
+    },
+    {
+      "index": 6,
+      "crit": "crit",
+      "damage": 2554
+    },
+    {
+      "index": 8,
+      "crit": "crit",
+      "damage": 2554
+    },
+    {
+      "index": 9,
+      "crit": "nonCrit",
+      "damage": 1353
+    },
+    {
+      "index": 11,
+      "crit": "crit",
+      "damage": 3533
+    },
+    {
+      "index": 13,
+      "crit": "nonCrit",
+      "damage": 2083
+    },
+    {
+      "index": 15,
+      "crit": "crit",
+      "damage": 2554
+    },
+    {
+      "index": 17,
+      "crit": "nonCrit",
+      "damage": 2083
+    },
+    {
+      "index": 20,
+      "crit": "nonCrit",
+      "damage": 2083
+    },
+    {
+      "index": 22,
+      "crit": "nonCrit",
+      "damage": 1353
+    },
+    {
+      "index": 24,
+      "crit": "nonCrit",
+      "damage": 2083
+    },
+    {
+      "index": 27,
+      "crit": "nonCrit",
+      "damage": 2083
+    },
+    {
+      "index": 29,
+      "crit": "nonCrit",
+      "damage": 1353
+    },
+    {
+      "index": 31,
+      "crit": "nonCrit",
+      "damage": 2083
+    },
+    {
+      "index": 34,
+      "crit": "nonCrit",
+      "damage": 4166
+    },
+    {
+      "index": 37,
+      "crit": "nonCrit",
+      "damage": 4271
+    },
+    {
+      "index": 42,
+      "crit": "nonCrit",
+      "damage": 6248
+    },
+    {
+      "index": 45,
+      "crit": "nonCrit",
+      "damage": 8331
+    },
+    {
+      "index": 47,
+      "crit": "nonCrit",
+      "damage": 2849
+    },
+    {
+      "index": 48,
+      "crit": "nonCrit",
+      "damage": 6169
+    },
+    {
+      "index": 49,
+      "crit": "nonCrit",
+      "damage": 2849
+    },
+    {
+      "index": 52,
+      "crit": "nonCrit",
+      "damage": 2389
+    },
+    {
+      "index": 53,
+      "crit": "nonCrit",
+      "damage": 2389
+    },
+    {
+      "index": 54,
+      "crit": "nonCrit",
+      "damage": 6169
+    },
+    {
+      "index": 57,
+      "crit": "nonCrit",
+      "damage": 3383
+    },
+    {
+      "index": 59,
+      "crit": "nonCrit",
+      "damage": 3383
+    },
+    {
+      "index": 61,
+      "crit": "crit",
+      "damage": 5737
+    },
+    {
+      "index": 67,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 70,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 72,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 75,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 76,
+      "crit": "crit",
+      "damage": 11646
+    },
+    {
+      "index": 78,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 81,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 84,
+      "crit": "nonCrit",
+      "damage": 3701
+    },
+    {
+      "index": 86,
+      "crit": "nonCrit",
+      "damage": 3701
+    }
+  ]
+}

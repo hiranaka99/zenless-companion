@@ -19,6 +19,7 @@ import {
   register,
   registerBuff,
   statScaledBaseDmg,
+  supportObjective,
   team,
   teamBuff,
 } from '../../util'
@@ -85,9 +86,20 @@ const dashHuWei = huWeiHit(
   'DashAttackTigerSevenFormsMountainKingsGameHuWei'
 )
 
+const roarCritDmg = sum(
+  percent(subscript(char.core, dm.core.crit_dmg_)),
+  cappedInitialAtkBonus(
+    dm.core.atk_threshold,
+    dm.core.atk_step,
+    percent(dm.core.additional_crit_dmg_),
+    percent(dm.core.max_crit_dmg_)
+  )
+)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  supportObjective(ownBuff.combat.crit_dmg_.add(roarCritDmg)),
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -157,19 +169,7 @@ const sheet = register(
   ),
   registerBuff(
     'core_crit_dmg_',
-    teamBuff.combat.crit_dmg_.add(
-      tigers_roar.ifOn(
-        sum(
-          percent(subscript(char.core, dm.core.crit_dmg_)),
-          cappedInitialAtkBonus(
-            dm.core.atk_threshold,
-            dm.core.atk_step,
-            percent(dm.core.additional_crit_dmg_),
-            percent(dm.core.max_crit_dmg_)
-          )
-        )
-      )
-    )
+    teamBuff.combat.crit_dmg_.add(tigers_roar.ifOn(roarCritDmg))
   ),
   registerBuff(
     'core_chain_dmg_',

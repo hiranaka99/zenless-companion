@@ -1,0 +1,541 @@
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { FormulaRef } from '../persistence'
+import {
+  type AgentActions,
+  actionKind,
+  type SquadRotation,
+  squadRotation,
+} from './agentActions'
+import { availableActions } from './availableActions'
+import { type RotationResult, replayRotation } from './compare'
+import { damageRef } from './damageRef'
+import { type Enemy, recordedEnemy } from './enemy'
+import type { squadReplayer } from './formulas'
+import { kitResources } from './kitResources'
+import { type NotSimulated, notSimulated } from './notSimulated'
+import {
+  type HitTable,
+  type Plan,
+  type PlannedVisit,
+  type Walk,
+  type WalkRules,
+  walkPlan,
+} from './planWalker'
+import type { CombatRecord, HitResult } from './replay'
+import type { Rotation } from './rotation'
+
+export type GenerateOptions = {
+  squad: readonly {
+    key: CharacterKey
+    /** Defaults to 0 */
+    mindscape?: number
+    /** Without recordings, a member only adds their passive buffs */
+    actions?: AgentActions
+  }[]
+  /** Length of the fight */
+  durationMs?: number
+  enemy?: Enemy
+  /** How many rotations to try. More take longer and find better ones */
+  tries?: number
+  /** Another number searches in another order */
+  seed?: number
+  /** Return true to stop with the best rotation so far */
+  onProgress?: (done: number, best: number) => boolean | undefined
+}
+
+export type GeneratedRotation = {
+  rotation: Rotation
+  result: RotationResult
+  plan: Plan
+  /** Who did what, and when */
+  visits: Walk['visits']
+  /** Damage of the best rotation after each try */
+  history: number[]
+  notSimulated: NotSimulated[]
+  /** Recorded actions that these builds don't have, like `Soldier11.…` */
+  unavailable: string[]
+} & Pick<SquadRotation, 'unsteady' | 'unknownCosts'>
+
+/** Small and repeatable. https://en.wikipedia.org/wiki/Linear_congruential_generator */
+function randomizer(seed: number) {
+  let state = seed >>> 0
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 2 ** 32
+  }
+}
+
+type LedgerPart = readonly Pick<CombatRecord, 'event' | 'hit' | 'stunned'>[]
+
+/** Averages of what the rows did, from replays */
+function hitTable(): HitTable & {
+  learn: (ledger: LedgerPart, isBase?: true) => void
+} {
+  type Sum = {
+    share: number
+    damage: number
+    daze: number
+    buildup: number
+    attribute?: string
+  }
+  type Row = { normal: HitResult; stunned: HitResult; seen: boolean }
+  const base = new Map<string, HitResult>()
+  const rows = new Map<CharacterKey, Map<FormulaRef, Partial<Row>>>()
+  /** How much more than without buffs the rows of a member deal */
+  const boost = new Map<string, number>()
+  const state = (stunned: boolean) => (stunned ? 'stunned' : 'normal')
+  const rowOf = (owner: CharacterKey, formula: FormulaRef) => {
+    const own = rows.get(owner) ?? new Map<FormulaRef, Partial<Row>>()
+    rows.set(owner, own)
+    const row = own.get(formula) ?? {}
+    own.set(formula, row)
+    return row
+  }
+  const idOf = (owner: CharacterKey, { name }: FormulaRef) => `${owner}.${name}`
+  return {
+    get(owner, formula, stunned) {
+      const row = rowOf(owner, formula)
+      const name = state(stunned)
+      if (row[name]) return row[name]
+      const plain = base.get(idOf(owner, formula))
+      if (!plain) return undefined
+      const factor = boost.get(`${owner}.${name}`) ?? 1
+      const result = { ...plain, damage: plain.damage * factor }
+      return result
+    },
+    learn(ledger, isBase) {
+      const sums = new Map<
+        FormulaRef,
+        { owner: CharacterKey; normal?: Sum; stunned?: Sum }
+      >()
+      const all = new Map<string, { real: number; plain: number }>()
+      for (const { event, hit, stunned } of ledger) {
+        if (event.type !== 'hit' || !hit) continue
+        const { owner, formula, share = 1 } = event
+        const sum = sums.get(formula) ?? { owner }
+        sums.set(formula, sum)
+        const name = state(stunned)
+        const part = (sum[name] ??= {
+          share: 0,
+          damage: 0,
+          daze: 0,
+          buildup: 0,
+          attribute: hit.attribute,
+        })
+        part.share += share
+        part.damage += hit.damage
+        part.daze += hit.daze ?? 0
+        part.buildup += hit.buildup ?? 0
+      }
+      for (const [formula, sum] of sums)
+        for (const name of ['normal', 'stunned'] as const) {
+          const part = sum[name]
+          if (!part) continue
+          const { owner } = sum
+          const result = {
+            damage: part.damage / part.share,
+            daze: part.daze / part.share,
+            buildup: part.buildup / part.share,
+            attribute: part.attribute,
+          }
+          const id = idOf(owner, formula)
+          if (isBase) base.set(id, result)
+          else {
+            rowOf(owner, formula)[name] = result
+            const plain = base.get(id)
+            if (!plain?.damage) continue
+            const total = all.get(`${owner}.${name}`) ?? { real: 0, plain: 0 }
+            total.real += part.damage
+            total.plain += plain.damage * part.share
+            all.set(`${owner}.${name}`, total)
+          }
+        }
+      for (const [id, { real, plain }] of all) boost.set(id, real / plain)
+    },
+  }
+}
+
+/** Most visits in a list */
+const longestList = 14
+/** Estimates for every replay */
+const ideasPerTry = 60
+/** Short searches at the start */
+const searches = 4
+/** Rotations to repeat with exact Stuns at the end */
+const finalists = 4
+
+/**
+ * Look for a strong rotation. It is built from what players did in recorded
+ * fights, so it can't find a trick that nobody recorded, and it is the best of
+ * those that it tried, not the best possible one.
+ */
+export function generateRotation(
+  replayer: ReturnType<typeof squadReplayer>,
+  { onProgress, ...options }: GenerateOptions
+): GeneratedRotation {
+  const search = searchRotation(replayer, options)
+  let step = search.next()
+  while (!step.done)
+    step = search.next(!!onProgress?.(step.value.done, step.value.best))
+  return step.value
+}
+
+export type SearchProgress = {
+  done: number
+  /** Damage of the best rotation so far */
+  best: number
+}
+
+/**
+ * The same search, which pauses after every try. Pass `true` to `next` to stop
+ * with the best rotation so far.
+ */
+export function* searchRotation(
+  replayer: ReturnType<typeof squadReplayer>,
+  {
+    squad: recorded,
+    durationMs = 120000,
+    enemy = recordedEnemy,
+    tries = 120,
+    seed = 1,
+  }: Omit<GenerateOptions, 'onProgress'>
+): Generator<SearchProgress, GeneratedRotation, boolean | undefined> {
+  const random = randomizer(seed)
+  const pick = <T>(list: readonly T[]) =>
+    list[Math.floor(random() * list.length)]
+
+  const unavailable: string[] = []
+  const squad = recorded.map((member) => {
+    const { key, actions } = member
+    if (!actions) return member
+    const own = availableActions(actions, (formula) =>
+      replayer.available(key, damageRef(key, formula))
+    )
+    unavailable.push(...own.unavailable.map((name) => `${key}.${name}`))
+    return { ...member, actions: own.actions }
+  })
+  const known = squad.map(({ key, actions }) => ({
+    key,
+    visits: (actions?.visits ?? []).map(
+      ({
+        actions: names,
+        afterMs = [],
+        uses,
+      }): PlannedVisit & { uses: number } => ({
+        key,
+        actions: names.map((name) => `${key}.${name}`),
+        afterMs,
+        uses,
+      })
+    ),
+  }))
+  const members = known.filter(({ visits }) => visits.length)
+  if (!members.length) throw new Error('No recorded visits for this squad')
+
+  const all = [
+    ...new Set(members.flatMap((m) => m.visits.flatMap((v) => v.actions))),
+  ]
+  const {
+    rotation: { steps: _, ...parts },
+    unsteady,
+    unknownCosts,
+  } = squadRotation({ squad, steps: all.map((action) => ({ action })) })
+  const base = { ...parts, durationMs }
+
+  // What every row does without buffs, until replays know better
+  const hits = hitTable()
+  const rows = new Map(
+    [
+      ...Object.values(base.actions).flatMap(({ events }) => events),
+      ...(base.background ?? []).map(({ event }) => event),
+    ].flatMap((event) =>
+      event.type === 'hit' ? [[event.formula, event.owner] as const] : []
+    )
+  )
+  const rest = replayer.replay(
+    {
+      active: squad[0].key,
+      durationMs: 1000,
+      resources: squad.map(({ key }) => ({
+        owner: key,
+        key: 'energy',
+        initial: 0,
+        cap: 1000,
+        perSecond: 'enerRegen',
+      })),
+      events: [...rows].map(([formula, owner]) => ({
+        type: 'hit',
+        atMs: 0,
+        owner,
+        formula,
+      })),
+    },
+    replayer.conditions().filter((c) => c.rule)
+  )
+  if (rest.failure) throw new Error(rest.failure.reason)
+  hits.learn(rest.ledger, true)
+  const rules: WalkRules = {
+    base,
+    enemy,
+    hits,
+    perMinute: Object.fromEntries(
+      squad.flatMap(({ key, actions }) =>
+        Object.entries(actions?.actions ?? {}).map(([name, action]) => [
+          `${key}.${name}`,
+          action.perMinute,
+        ])
+      )
+    ),
+    inPlace: new Set(
+      squad.flatMap(({ key, actions }) =>
+        Object.entries(actions?.actions ?? {}).flatMap(([name, { inPlace }]) =>
+          inPlace ? [`${key}.${name}`] : []
+        )
+      )
+    ),
+    openings: Object.fromEntries(
+      squad.map((m) => [m.key, kitResources(m, squad).openings])
+    ),
+    regen: Object.fromEntries(
+      rest.balances.map(({ owner, generated }) => [owner, generated])
+    ),
+  }
+
+  type Tried = {
+    plan: Plan
+    walk: Walk
+    damage: number
+    result: RotationResult
+  }
+  const seen = new Set<string>()
+  type Walked = { plan: Plan; walk: Walk; id: string }
+  function walked(plan: Plan): Walked {
+    const walk = walkPlan(plan, rules)
+    return { plan, walk, id: JSON.stringify(walk.steps) }
+  }
+  function tryPlan({ plan, walk, id }: Walked): Tried {
+    seen.add(id)
+    const { active, steps, caused } = walk
+    const result = replayRotation(replayer, {
+      ...base,
+      active,
+      steps,
+      events: caused,
+    })
+    return { plan, walk, damage: result.damage, result }
+  }
+
+  const isChain = (v: PlannedVisit) =>
+    actionKind(v.actions[0].split('.')[1]) === 'chain'
+  const lists = ['normal', 'stunned'] as const
+  const chainsAnytime = Object.values(rules.openings ?? {}).some((list) =>
+    list.some(({ gives }) => gives === 'chain')
+  )
+  const anyVisit = (list: (typeof lists)[number]): PlannedVisit => {
+    const { visits } = pick(members)
+    const fitting = visits.filter(
+      (v) => list === 'stunned' || chainsAnytime || !isChain(v)
+    )
+    const found = pick(fitting.length ? fitting : visits)
+    // Leaving early is always possible.
+    return random() < 0.25 ? cut(found) : found
+  }
+  function cut(visit: PlannedVisit): PlannedVisit {
+    const length = 1 + Math.floor(random() * visit.actions.length)
+    return {
+      key: visit.key,
+      actions: visit.actions.slice(0, length),
+      afterMs: visit.afterMs.slice(0, length - 1),
+    }
+  }
+
+  /** Actions that cost something, so when to use them matters */
+  const costly = all.filter(
+    (id) => Object.keys(base.actions[id].costs ?? {})[0]
+  )
+
+  function change(plan: Plan): Plan {
+    const { saved = [] } = plan
+    if (costly.length && random() < 0.12) {
+      const id = pick(costly)
+      return {
+        ...plan,
+        saved: saved.includes(id)
+          ? saved.filter((other) => other !== id)
+          : [...saved, id],
+      }
+    }
+    const name = pick(lists)
+    const list = [...plan[name]]
+    const at = Math.floor(random() * list.length)
+    const kind = random()
+    if (!list.length || (kind < 0.35 && list.length < longestList))
+      list.splice(Math.floor(random() * (list.length + 1)), 0, anyVisit(name))
+    else if (kind < 0.6) list[at] = anyVisit(name)
+    else if (kind < 0.75) {
+      if (name === 'stunned' || list.length > 1) list.splice(at, 1)
+    } else if (kind < 0.85) list[at] = cut(list[at])
+    else {
+      const [moved] = list.splice(at, 1)
+      list.splice(Math.floor(random() * (list.length + 1)), 0, moved)
+    }
+    return { ...plan, [name]: list }
+  }
+
+  /** The most usual visits, and those with an Ultimate or EX Special Attack */
+  function usual(): Plan {
+    const has = (kind: string) => (v: PlannedVisit) =>
+      v.actions.some((id) => actionKind(id.split('.')[1]) === kind)
+    const normal = members.flatMap(({ visits }) => {
+      const free = visits.filter((v) => !isChain(v))
+      return [
+        ...new Set(
+          [free.find(has('ult')), free.find(has('exSpecial')), free[0]].filter(
+            (v) => v !== undefined
+          )
+        ),
+      ]
+    })
+    return {
+      normal: normal.length ? normal : members.map((m) => m.visits[0]),
+      stunned: members.flatMap(({ visits }) => visits.find(isChain) ?? []),
+    }
+  }
+
+  /** Something else to start from */
+  function anyPlan(): Plan {
+    const some = (name: (typeof lists)[number]) =>
+      Array.from({ length: 3 + Math.floor(random() * 5) }, () => anyVisit(name))
+    return { normal: some('normal'), stunned: some('stunned') }
+  }
+
+  /**
+   * Improve a plan step by step. This only uses estimates, which take a small
+   * part of the time of a replay and are close once the hit table knows the
+   * buffs of a similar rotation.
+   */
+  function improve(from: Walked, slack: number): Walked {
+    let now = from
+    let found: Walked | undefined
+    for (let i = 0; i < ideasPerTry; i++) {
+      let plan = change(now.plan)
+      // One change is often too small a step to get anywhere.
+      while (random() < 0.4) plan = change(plan)
+      const idea = walked(plan)
+      // Accept small losses, to get out of dead ends.
+      const least = now.walk.damage * (1 - slack * random() ** 2)
+      if (idea.walk.damage >= least) now = idea
+      if (!seen.has(idea.id) && idea.walk.damage > (found?.walk.damage ?? 0))
+        found = idea
+    }
+    return found ?? now
+  }
+
+  /** One change that costs little by the estimate */
+  function vary(from: Walked): Walked {
+    let last = from
+    for (let i = 0; i < ideasPerTry; i++) {
+      last = walked(change(from.plan))
+      if (!seen.has(last.id) && last.walk.damage > 0.95 * from.walk.damage)
+        break
+    }
+    return last
+  }
+
+  const history: number[] = []
+  let best = tryPlan(walked(usual()))
+  hits.learn(best.result.ledger)
+  /** The strongest ones so far, best first */
+  let top = [best]
+  let stopped = false
+
+  /** Improve one rotation, with up to this many replays */
+  function* search(
+    start: Tried,
+    replays: number
+  ): Generator<SearchProgress, Tried, boolean | undefined> {
+    let current = start
+    let own = start
+    for (let i = 0; i < replays && !stopped; i++) {
+      const slack = 0.04 * (1 - i / replays)
+      // The table knows more now than when this plan was walked.
+      const from = walked(current.plan)
+      // Estimates don't know what a buff is worth, so also try other changes
+      // that they don't reject outright.
+      const next = tryPlan(random() < 0.4 ? vary(from) : improve(from, slack))
+      hits.learn(next.result.ledger)
+      if (next.damage > current.damage * (1 - slack * random())) current = next
+      if (next.damage > own.damage) own = next
+      if (next.damage > best.damage) best = next
+      top = [...top, next]
+        .sort((a, b) => b.damage - a.damage)
+        .slice(0, finalists)
+      history.push(best.damage)
+      if (yield { done: history.length, best: best.damage }) stopped = true
+      if (i % 20 === 19) current = own
+    }
+    return own
+  }
+
+  // Where a search ends depends on where it starts, so begin with a few short
+  // ones and only go on with the best.
+  const short = Math.floor(tries / 2 / searches)
+  const firsts = [yield* search(best, short)]
+  while (firsts.length < searches && !stopped) {
+    const start = Array.from({ length: ideasPerTry }, () =>
+      walked(anyPlan())
+    ).reduce((a, b) => (b.walk.damage > a.walk.damage ? b : a))
+    firsts.push(yield* search(tryPlan(start), short))
+  }
+  yield* search(
+    firsts.reduce((a, b) => (b.damage > a.damage ? b : a)),
+    tries - searches * short
+  )
+  const playable = top.flatMap((tried) => settle(tried) ?? [])
+  if (!playable.length) throw new Error('No playable rotation found')
+  // Rather one whose Stuns are certain
+  const [settled] = playable.sort(
+    (a, b) =>
+      Number(b.result.settled) - Number(a.result.settled) ||
+      b.result.damage - a.result.damage
+  )
+  return {
+    ...settled,
+    history,
+    unsteady,
+    unknownCosts,
+    notSimulated: notSimulated(recorded),
+    unavailable,
+  }
+
+  /**
+   * The walk only estimated when the enemy is Stunned. Repeat it with the Stuns
+   * of the exact replay, until both agree.
+   */
+  function settle({ plan, walk }: Tried) {
+    let exact: ReturnType<typeof play> | undefined
+    let steps = walk
+    let reserve = rules.reserve ?? 0.02
+    for (let pass = 0; pass < 8; pass++) {
+      const next = play(steps)
+      if (next.result.failure) reserve += 0.05
+      else if (!exact || next.result.damage > exact.result.damage) exact = next
+      const stuns = (next.result.caused ?? []).flatMap((e) =>
+        e.type === 'stun'
+          ? [{ from: e.atMs as number, to: (e.atMs as number) + e.durationMs }]
+          : []
+      )
+      hits.learn(next.result.ledger)
+      const again = walkPlan(plan, { ...rules, reserve, stuns })
+      if (JSON.stringify(again.steps) === JSON.stringify(steps.steps)) break
+      steps = again
+    }
+    return exact
+
+    function play({ active, steps, visits, caused }: Walk) {
+      const rotation: Rotation = { ...base, active, steps, enemy }
+      const result = replayRotation(replayer, rotation, undefined, caused)
+      return { plan, rotation, result, visits }
+    }
+  }
+}

@@ -47,6 +47,8 @@ function workerSource(entry: string): string {
   const bundle: Bundle = JSON.parse(
     execFileSync(process.execPath, [bundler, fileURLToPath(entry)], {
       encoding: 'utf8',
+      // The simulation bundles every formula sheet and recorded action.
+      maxBuffer: 64 * 2 ** 20,
     })
   )
   mkdirSync(cache, { recursive: true })

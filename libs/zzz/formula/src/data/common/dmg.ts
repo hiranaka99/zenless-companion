@@ -91,7 +91,17 @@ export function critMult(
 const stunnedMult = cmpGT(
   own.final.veilVulnerabilityCap_,
   0,
-  min(sum(percent(1), own.final.veilVulnerabilityCap_), enemy.common.stun_),
+  // Verdict stores the full multiplier on application. Use the current
+  // enemy only for legacy setups without a snapshot. See docs/combat-events.md.
+  min(
+    sum(percent(1), own.final.veilVulnerabilityCap_),
+    cmpGT(
+      own.formula.verdictSnapshot,
+      0,
+      max(percent(1), own.formula.verdictSnapshot),
+      enemy.common.stun_
+    )
+  ),
   isStunned.ifOn(
     // A special Stun DMG Multiplier is a floor of 100% + bonus while
     // Stunned, and is added while not Stunned

@@ -18,6 +18,7 @@ import {
   percent,
   register,
   registerBuff,
+  supportObjective,
   target,
   team,
   teamBuff,
@@ -48,6 +49,7 @@ const textValues = {
   // (26,000 = 16,000 + 10 steps, so it follows from the rest.)
   guardianAria: {
     hpThreshold: 16000,
+    hpCap: 26000,
     hpStep: 1000,
     defPerStep: { base: 44, perLevel: 3 },
     maxDef: { base: 440, perLevel: 30 },
@@ -142,9 +144,14 @@ const harmonicShieldMax = prod(
   sumfrac(1, own.final.shield_)
 )
 
+// Guardian Aria grants no DEF below its threshold. Score progress
+// toward the HP cap even for an ungeared build. HakushinData 1661.json:593.
+const guardianProgress = min(own.initial.hp, guardianAriaValues.hpCap)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  supportObjective(ownBuff.combat.hp.add(guardianProgress), 'supportProgress'),
 
   ...registerAllDmgDazeAndAnom(
     key,

@@ -309,6 +309,20 @@ export function dmgDazeAndAnom(
   const dmg = arg.cond ? cmpNE(arg.cond, '', dmgBase) : dmgBase
   const daze = arg.cond ? cmpNE(arg.cond, '', dazeBase) : dazeBase
   const anom = arg.cond ? cmpNE(arg.cond, '', anomBase) : anomBase
+  // Daze-only parries have no damaging hit to receive flat DMG after
+  // Base DMG. Keep the listing, Daze and any separate damaging rows.
+  // HakushinData c89ce79 character/1491.json:1305 and 1441.json:1584.
+  const parry =
+    dmgTag.damageType1 === 'defensiveAssist' &&
+    [skillParam, skillParam.potential0].every(
+      (row) =>
+        !row ||
+        (row.DamagePercentage === 0 &&
+          row.DamagePercentageGrowth === 0 &&
+          row.StunRatio > 0 &&
+          row.AttributeInfliction === 0)
+    )
+  if (parry) extra.push(ownBuff.formula.standardDmg.add(0))
   return [
     stat === 'sheerForce'
       ? customSheerDmg(name, dmgTag, dmg, arg)

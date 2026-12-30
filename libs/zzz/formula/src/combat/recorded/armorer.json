@@ -1,0 +1,1187 @@
+{
+  "source": "https://assets.analytics.moe/runs/run_1795431427477_8os76il/combat-log.json",
+  "fromMs": 159000,
+  "squad": {
+    "enemy": {
+      "def": 952.8,
+      "stun": 1.5
+    },
+    "members": [
+      {
+        "key": "Sunbringer",
+        "mindscape": 0,
+        "wengine": {
+          "key": "DragonfireMirage",
+          "phase": 1
+        },
+        "sets": {
+          "ThornedRose": 4
+        },
+        "indep_dmg_": 0.05,
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2768.1133,
+          "atk": 390.97389999999996,
+          "def": 1146.9682199999997,
+          "impact": 0,
+          "crit_": 0.7760000000000002,
+          "crit_dmg_": 0.48,
+          "pen_": 0.24,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18,
+          "laceration_dmg_": 0
+        }
+      },
+      {
+        "key": "Norma",
+        "mindscape": 0,
+        "wengine": {
+          "key": "ChiefSidekick",
+          "phase": 1
+        },
+        "sets": {
+          "BloodwingNocturne": 4
+        },
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2891.0941000000003,
+          "atk": 795.5886,
+          "def": 268.4267,
+          "impact": 19,
+          "crit_": 0.56,
+          "crit_dmg_": 0.6719999999999999,
+          "pen_": 0.24,
+          "pen": 18,
+          "anomMas": 0,
+          "anomProf": 18
+        }
+      },
+      {
+        "key": "Rina",
+        "mindscape": 2,
+        "potential": 6,
+        "wengine": {
+          "key": "WeepingCradle",
+          "phase": 1
+        },
+        "sets": {
+          "MoonlightLullaby": 4
+        },
+        "skills": {
+          "basic": 12,
+          "dodge": 12,
+          "special": 12,
+          "chain": 12,
+          "assist": 12
+        },
+        "initial": {
+          "hp": 2940.7878,
+          "atk": 940.8141,
+          "def": 270.40840000000003,
+          "impact": 0,
+          "crit_": 0.048,
+          "crit_dmg_": 0.09599999999999997,
+          "pen_": 0.32000000000000006,
+          "pen": 54,
+          "anomMas": 0,
+          "anomProf": 218
+        }
+      }
+    ]
+  },
+  "durationMs": 4000,
+  "events": [
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 22000,
+      "actor": "Sunbringer",
+      "condition": "eternalDay",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 22000,
+      "actor": "Sunbringer",
+      "condition": "allWishesUnited",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 22000,
+      "actor": "Norma",
+      "condition": "enNahBarrage",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 1967,
+      "actor": "Rina",
+      "sheet": "MoonlightLullaby",
+      "condition": "exSpecial_ult_used",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 93,
+      "actor": "Rina",
+      "condition": "minions_onField",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 2248,
+      "actor": "Sunbringer",
+      "sheet": "DragonfireMirage",
+      "condition": "exSpecialOrEnterCombat",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 20934,
+      "actor": "Norma",
+      "condition": "techDivide",
+      "value": 10
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 4280,
+      "actor": "Norma",
+      "sheet": "BloodwingNocturne",
+      "condition": "launchExSpecialOrChain",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 0,
+      "durationMs": 5201,
+      "actor": "Norma",
+      "sheet": "ChiefSidekick",
+      "condition": "fireExSpecialUsed",
+      "value": 2
+    },
+    {
+      "type": "hit",
+      "atMs": 61,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 170,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 264,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 342,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 374,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 452,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 530,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 624,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 702,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 780,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 874,
+      "owner": "Norma",
+      "share": 0.072682,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 983,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1061,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1139,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1186,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1217,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1327,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1327,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1389,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1420,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1452,
+      "owner": "Norma",
+      "share": 0.070175,
+      "formula": {
+        "sheet": "Norma",
+        "name": "UltimateDoctrineOfSuperiorFirepower_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1514,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1623,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1716,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 1826,
+      "durationMs": 11938,
+      "actor": "Rina",
+      "condition": "active_char",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 1826,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 1919,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2029,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2091,
+      "owner": "Norma",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackThermalShutdown_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2107,
+      "owner": "Norma",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackTargetPractice_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2216,
+      "owner": "Norma",
+      "share": 0.5,
+      "formula": {
+        "sheet": "Norma",
+        "name": "SpecialAttackThermalShutdown_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2248,
+      "durationMs": 1,
+      "actor": "Sunbringer",
+      "sheet": "DragonfireMirage",
+      "condition": "exSpecialOrEnterCombat",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 2249,
+      "durationMs": 6528,
+      "actor": "Sunbringer",
+      "sheet": "DragonfireMirage",
+      "condition": "exSpecialOrEnterCombat",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2263,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2498,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2607,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2638,
+      "durationMs": 19362,
+      "actor": "Rina",
+      "condition": "minions_onField",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 2638,
+      "durationMs": 19362,
+      "actor": "Rina",
+      "sheet": "MoonlightLullaby",
+      "condition": "exSpecial_ult_used",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 2654,
+      "durationMs": 1345,
+      "actor": "Rina",
+      "condition": "within_10m",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2701,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 2794,
+      "durationMs": 500,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "attack",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 2794,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2873,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2904,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 2998,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3091,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3107,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3201,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3294,
+      "durationMs": 1,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "attack",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3294,
+      "durationMs": 1,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "stacks",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 3294,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3294,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3295,
+      "durationMs": 498,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "attack",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3295,
+      "durationMs": 498,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "stacks",
+      "value": 1
+    },
+    {
+      "type": "hit",
+      "atMs": 3357,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3388,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3513,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3591,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3715,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3715,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "effect",
+      "atMs": 3793,
+      "durationMs": 1,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "attack",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3793,
+      "durationMs": 1,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "stacks",
+      "value": 2
+    },
+    {
+      "type": "effect",
+      "atMs": 3794,
+      "durationMs": 502,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "attack",
+      "value": 1
+    },
+    {
+      "type": "effect",
+      "atMs": 3794,
+      "durationMs": 502,
+      "actor": "Rina",
+      "sheet": "WeepingCradle",
+      "condition": "stacks",
+      "value": 2
+    },
+    {
+      "type": "hit",
+      "atMs": 3809,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3825,
+      "owner": "Sunbringer",
+      "share": 0.1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "EXSpecialAttackKindledLightFadingDarkness_0",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "stun",
+      "atMs": 3825,
+      "durationMs": 17109
+    },
+    {
+      "type": "hit",
+      "atMs": 3840,
+      "owner": "Sunbringer",
+      "share": 1,
+      "formula": {
+        "sheet": "Sunbringer",
+        "name": "BasicAttackThornbreak_4",
+        "dim": "sharpDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3897,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    },
+    {
+      "type": "hit",
+      "atMs": 3971,
+      "owner": "Rina",
+      "share": 0.0625,
+      "formula": {
+        "sheet": "Rina",
+        "name": "EXSpecialAttackDimwitDisappearingTrick_0",
+        "dim": "standardDmg"
+      }
+    }
+  ],
+  "hits": [
+    {
+      "index": 9,
+      "crit": "crit",
+      "damage": 5897
+    },
+    {
+      "index": 10,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 11,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 12,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 13,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 14,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 15,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 16,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 17,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 18,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 19,
+      "crit": "crit",
+      "damage": 29057
+    },
+    {
+      "index": 20,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 21,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 22,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 23,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 24,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 25,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 26,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 27,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 28,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 29,
+      "crit": "crit",
+      "damage": 28055
+    },
+    {
+      "index": 30,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 31,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 32,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 34,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 35,
+      "crit": "crit",
+      "damage": 4034
+    },
+    {
+      "index": 36,
+      "crit": "crit",
+      "damage": 3588
+    },
+    {
+      "index": 37,
+      "crit": "crit",
+      "damage": 1396
+    },
+    {
+      "index": 38,
+      "crit": "crit",
+      "damage": 3588
+    },
+    {
+      "index": 39,
+      "crit": "crit",
+      "damage": 1396
+    },
+    {
+      "index": 42,
+      "crit": "doubleCrit",
+      "damage": 35557
+    },
+    {
+      "index": 43,
+      "crit": "doubleCrit",
+      "damage": 35557
+    },
+    {
+      "index": 44,
+      "crit": "doubleCrit",
+      "damage": 35557
+    },
+    {
+      "index": 48,
+      "crit": "doubleCrit",
+      "damage": 59114
+    },
+    {
+      "index": 50,
+      "crit": "nonCrit",
+      "damage": 2955
+    },
+    {
+      "index": 51,
+      "crit": "doubleCrit",
+      "damage": 62099
+    },
+    {
+      "index": 52,
+      "crit": "nonCrit",
+      "damage": 2955
+    },
+    {
+      "index": 53,
+      "crit": "nonCrit",
+      "damage": 2955
+    },
+    {
+      "index": 54,
+      "crit": "nonCrit",
+      "damage": 2955
+    },
+    {
+      "index": 55,
+      "crit": "doubleCrit",
+      "damage": 62099
+    },
+    {
+      "index": 56,
+      "crit": "crit",
+      "damage": 4716
+    },
+    {
+      "index": 59,
+      "crit": "doubleCrit",
+      "damage": 62099
+    },
+    {
+      "index": 60,
+      "crit": "nonCrit",
+      "damage": 2955
+    },
+    {
+      "index": 63,
+      "crit": "doubleCrit",
+      "damage": 62607
+    },
+    {
+      "index": 64,
+      "crit": "nonCrit",
+      "damage": 2982
+    },
+    {
+      "index": 65,
+      "crit": "nonCrit",
+      "damage": 2982
+    },
+    {
+      "index": 66,
+      "crit": "nonCrit",
+      "damage": 2982
+    },
+    {
+      "index": 67,
+      "crit": "doubleCrit",
+      "damage": 62607
+    },
+    {
+      "index": 68,
+      "crit": "nonCrit",
+      "damage": 2982
+    },
+    {
+      "index": 73,
+      "crit": "nonCrit",
+      "damage": 3009
+    },
+    {
+      "index": 74,
+      "crit": "doubleCrit",
+      "damage": 63114
+    },
+    {
+      "index": 76,
+      "crit": "doubleCrit",
+      "damage": 132992
+    },
+    {
+      "index": 77,
+      "crit": "nonCrit",
+      "damage": 5415
+    },
+    {
+      "index": 78,
+      "crit": "nonCrit",
+      "damage": 5415
+    }
+  ]
+}

@@ -135,6 +135,17 @@ export const formulas = {
       name: 'dazeInst',
     },
   },
+  supportGrant: {
+    sheet: 'Lucy',
+    name: 'supportGrant',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'atk',
+      sheet: 'Lucy',
+      name: 'supportGrant',
+    },
+  },
   m6_dmg: {
     sheet: 'Lucy',
     name: 'm6_dmg',

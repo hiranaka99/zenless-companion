@@ -8,14 +8,29 @@ import { constant, TagMapSubset } from '@zenless-companion/pando/engine'
 import {
   type BangbooKey,
   type CharacterKey,
+  isCharacterKey,
   isDiscSetKey,
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
 import { Calculator } from './calculator'
+import type { AgentActions } from './combat/agentActions'
+import { availableActions } from './combat/availableActions'
+import { compareRotation, replayRotation } from './combat/compare'
+import { damageRef } from './combat/damageRef'
+import { discRules, wengineRules } from './combat/effectRules'
+import { squadReplayer } from './combat/formulas'
+import {
+  type GenerateOptions,
+  generateRotation,
+  searchRotation,
+} from './combat/generateRotation'
+import { kitRules } from './combat/kitRules'
+import type { CombatTrial } from './combat/replay'
+import type { Rotation } from './combat/rotation'
 import { compileKeys } from './data/compile'
 import { compiledSheets } from './data/runtime'
 
-import type { Tag } from './data/util'
+import type { Sheet, Tag } from './data/util'
 import {
   type CandidateEquipment,
   candidateEquipmentEntries,
@@ -24,6 +39,53 @@ import {
 
 export { bangbooReach } from './bangbooReach'
 export { Calculator } from './calculator'
+export type {
+  AgentActions,
+  RecordedAction,
+  RecordedHit,
+  SquadRotation,
+  SquadRotationSpec,
+} from './combat/agentActions'
+export {
+  actionKind,
+  loadAgentActions,
+  squadRotation,
+} from './combat/agentActions'
+export type {
+  Change,
+  RotationComparison,
+  RotationResult,
+  ScheduleShift,
+  TimingCheck,
+} from './combat/compare'
+export { type Enemy, recordedEnemy } from './combat/enemy'
+export type { HeldCondition } from './combat/formulas'
+export type {
+  GeneratedRotation,
+  GenerateOptions,
+  SearchProgress,
+} from './combat/generateRotation'
+export type { NotSimulated } from './combat/notSimulated'
+export type { Plan, PlannedVisit, WalkedVisit } from './combat/planWalker'
+export type {
+  CombatEffect,
+  CombatEvent,
+  CombatHit,
+  CombatRecord,
+  CombatResource,
+  CombatResult,
+  CombatState,
+  CombatTrial,
+  Contribution,
+  HitResult,
+} from './combat/replay'
+export type {
+  Rotation,
+  RotationAction,
+  RotationStep,
+  ScheduledEvent,
+  Timing,
+} from './combat/rotation'
 export * from './conditionalUtil'
 export { moveCombinedAbloomTarget } from './data/char/abloomSource'
 export { ariaAbloomSelection } from './data/char/ariaAbloom'
@@ -80,6 +142,75 @@ function teamOf(calc: Calculator) {
   const team = teams.get(calc.nodes)
   if (!team) throw new Error('Expected a ZZZ team calculator')
   return team
+}
+
+const replayer = (calc: Calculator) =>
+  squadReplayer(teamOf(calc), zzzCalculatorWithEntries)
+
+/** Resolve a supplied combat history against an existing, fully built squad. */
+export function replaySquadCombat(calc: Calculator, trial: CombatTrial) {
+  return replayer(calc).replay(trial)
+}
+
+/**
+ * Recorded actions that the build of a squad member has. Generated rotations
+ * already leave out the others. Playing one by hand fails.
+ */
+export function availableAgentActions(
+  calc: Calculator,
+  key: CharacterKey,
+  actions: AgentActions
+) {
+  const { available } = replayer(calc)
+  return availableActions(actions, (formula) =>
+    available(key, damageRef(key, formula))
+  )
+}
+
+/** Whether a replay decides by itself when a condition is on */
+export function isTimedCondition(sheet: Sheet, condition: string): boolean {
+  const rules =
+    (isWengineKey(sheet) && wengineRules[sheet]) ||
+    (isDiscSetKey(sheet) && discRules[sheet]) ||
+    (isCharacterKey(sheet) && kitRules[sheet])
+  return !!rules && Object.hasOwn(rules, condition)
+}
+
+/** Play reusable actions in order with an existing, fully built squad. */
+export function replaySquadRotation(calc: Calculator, rotation: Rotation) {
+  return replayRotation(replayer(calc), rotation)
+}
+
+/**
+ * Look for a strong rotation with an existing, fully built squad. Members come
+ * in the order of the calculator. Takes about 20s to a minute per 100 tries, so
+ * run it in a worker.
+ */
+export function generateSquadRotation(
+  calc: Calculator,
+  options: GenerateOptions
+) {
+  return generateRotation(replayer(calc), options)
+}
+
+/** The same search, which pauses after every try. See `searchRotation` */
+export function searchSquadRotation(
+  calc: Calculator,
+  options: Omit<GenerateOptions, 'onProgress'>
+) {
+  return searchRotation(replayer(calc), options)
+}
+
+/**
+ * How much the whole squad gains or loses when the same rotation is played with
+ * a second build. Both calculators need the same members and enemy.
+ */
+export function compareSquadRotation(
+  before: Calculator,
+  after: Calculator,
+  rotation: Rotation
+) {
+  return compareRotation(rotation, replayer(before), replayer(after))
 }
 
 /** The same squad without the effect of its Bangboo */

@@ -333,3 +333,29 @@ it('does not offer Cat’s Gaze to Stun or Support agents', () => {
     expect(listedTargetNames(calc, member)).not.toContain('catsGaze')
   }
 })
+
+// Regression for the conservative tag policy. These synthetic bonuses do
+// not establish the missing in-game tags. See docs/sunna-events.md.
+it('accepts generic damage but excludes unverified skill-specific Gaze bonuses', () => {
+  const value = (
+    generic: number,
+    type?: 'basic' | 'special' | 'exSpecial' | 'ult'
+  ) => {
+    const { calc } = squad([
+      {
+        key,
+        core: 0,
+        stats: [
+          ownBuff.combat.common_dmg_.add(generic),
+          ...(type ? ownBuff.combat.dmg_.addWithDmgType(type, 0.5) : []),
+        ],
+      },
+      { key: 'Sunna', mindscape: 0 },
+    ])
+    return listedTargetValue(calc, key, 'catsGaze')
+  }
+  const base = value(0)
+  expect(value(0.5)).toBeCloseTo(base * 1.5)
+  for (const type of ['basic', 'special', 'exSpecial', 'ult'] as const)
+    expect(value(0, type)).toBeCloseTo(base)
+})

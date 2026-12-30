@@ -15,6 +15,7 @@ import {
   allNumConditionals,
   customDmg,
   enemyDebuff,
+  initialStatGrant,
   own,
   ownBuff,
   percent,
@@ -102,9 +103,17 @@ const sugarburst = defineHitOverride((hit) =>
   )
 )
 
+const { amount: wishAtk, objective } = initialStatGrant({
+  stat: 'atk',
+  grant: 'atk',
+  cap: subscript(char.core, dm.core.max_atk),
+  scale: percent(dm.core.atk),
+})
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -149,17 +158,7 @@ const sheet = register(
   ),
 
   listHitBonus('basic_anomBuildup_', basic_anomBuildup_),
-  registerBuff(
-    'core_atk',
-    teamBuff.combat.atk.add(
-      tanuki_wish.ifOn(
-        min(
-          subscript(char.core, dm.core.max_atk),
-          prod(own.initial.atk, percent(dm.core.atk))
-        )
-      )
-    )
-  ),
+  registerBuff('core_atk', teamBuff.combat.atk.add(tanuki_wish.ifOn(wishAtk))),
   registerBuff(
     'core_common_dmg_',
     teamBuff.combat.common_dmg_.add(tanuki_wish.ifOn(dm.core.common_dmg_))

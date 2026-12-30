@@ -77,13 +77,13 @@ export const neutralEnemy = [enemyDebuff.common.unstun_.add(1)]
  * skills 11, Core 6
  * @param extra Entries outside any member, e.g. `enemy.common.res_.ice.add(0.2)`
  */
-export function squadCalculator(
+export function squadEntries(
   members: readonly SquadMember[],
   extra: TagMapNodeEntries = [],
   critMode: CritMode = 'avg',
   target: TagMapNodeEntries = lv60Enemy
-) {
-  const data: TagMapNodeEntries = [
+): TagMapNodeEntries {
+  return [
     ...teamData(members.map(({ key }) => key)),
     ...members.flatMap(
       ({
@@ -123,8 +123,11 @@ export function squadCalculator(
     ...target,
     ...extra,
   ]
-  return testCalculator(data)
 }
+
+/** See `squadEntries` */
+export const squadCalculator = (...args: Parameters<typeof squadEntries>) =>
+  testCalculator(squadEntries(...args))
 
 /**
  * Reads any member's initial and final stats and formulas (hit DMG, shields),

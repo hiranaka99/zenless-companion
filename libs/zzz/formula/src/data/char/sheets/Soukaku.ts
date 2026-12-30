@@ -1,15 +1,10 @@
-import {
-  cmpGE,
-  min,
-  prod,
-  subscript,
-  sum,
-} from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Soukaku'
 import {
   allBoolConditionals,
   enemyDebuff,
+  initialStatGrant,
   own,
   ownBuff,
   percent,
@@ -38,9 +33,20 @@ const m6_dmg_ = ownBuff.combat.common_dmg_.add(
   cmpGE(char.mindscape, 6, frostedBanner.ifOn(percent(dm.m6.dmg_)))
 )
 
+const { amount: flagAtk, objective } = initialStatGrant({
+  stat: 'atk',
+  grant: 'atk',
+  cap: vortexConsumed.ifOn(dm.core.max_atk_more, dm.core.max_atk),
+  scale: prod(
+    percent(subscript(char.core, dm.core.atk_)),
+    vortexConsumed.ifOn(2, 1)
+  ),
+})
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
+  objective,
 
   ...registerAllDmgDazeAndAnom(
     key,
@@ -91,21 +97,7 @@ const sheet = register(
     'ult_crit_',
     ownBuff.combat.crit_.add(masked.ifOn(percent(0.15))) // No data in dm
   ),
-  registerBuff(
-    'core_atk',
-    teamBuff.combat.atk.add(
-      flyTheFlag.ifOn(
-        min(
-          vortexConsumed.ifOn(dm.core.max_atk_more, dm.core.max_atk),
-          prod(
-            own.initial.atk,
-            percent(subscript(char.core, dm.core.atk_)),
-            vortexConsumed.ifOn(2, 1)
-          )
-        )
-      )
-    )
-  ),
+  registerBuff('core_atk', teamBuff.combat.atk.add(flyTheFlag.ifOn(flagAtk))),
   registerBuff(
     'ability_ice_dmg_',
     teamBuff.combat.dmg_.ice.add(

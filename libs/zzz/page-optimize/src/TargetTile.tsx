@@ -4,10 +4,12 @@ import {
   OptTargetLabel,
   SetupOwnerTag,
   shareTexts,
+  supportLimits,
   targetMetricKey,
   targetUnit,
   useEquippedHitTotals,
   useEquippedOptTargetValue,
+  useEquippedValue,
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
 import { cn } from 'cn'
@@ -27,6 +29,7 @@ export function TargetTile() {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const resolved = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
+  const limits = supportLimits(resolved, value, useEquippedValue())
   const hitTotals = useEquippedHitTotals()
   const name = useTargetName()
   const geared = t(`charNames_gen:${useCharacterContext()!.key}`)
@@ -99,7 +102,29 @@ export function TargetTile() {
           </span>
         )}
       </div>
+      {resolved.list.some((hit) => hit.ref.name === 'catsGaze') && (
+        <GazeAssumptions />
+      )}
+      {limits && (
+        <p className="text-muted-foreground text-sm">
+          {t(limits.capped ? 'supportCapped' : 'supportRemaining', {
+            maximum: limits.maximum,
+            required: limits.required,
+            stat: limits.initialStat.toUpperCase(),
+            missing: limits.missing,
+          })}
+        </p>
+      )}
       {agent && <EquippedSecondStat />}
     </div>
+  )
+}
+
+function GazeAssumptions() {
+  const { t } = useTranslation(['page_optimize', 'char_Sunna'])
+  return (
+    <p className="text-muted-foreground text-sm">
+      {t('gazeCountAssumed')} {t('char_Sunna:gazeAssumptions')}
+    </p>
   )
 }

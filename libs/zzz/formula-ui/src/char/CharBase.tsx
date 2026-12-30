@@ -38,7 +38,7 @@ charBaseUiSheet.push(
   {
     // Attribute Flux uses a display entry for the same target.
     fieldRef: { qt: 'formula', q: 'standardDmg', name: 'catsGaze' },
-    title: sunna('catsGaze'),
+    title: sunna('gazeEstimate'),
   },
   // Generic direct damage shares the same attribute and damage-type labels.
   ...(['standardDmg', 'sharpDmg'] as const).flatMap((q) =>

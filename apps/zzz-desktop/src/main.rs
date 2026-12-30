@@ -1,5 +1,8 @@
 #![windows_subsystem = "windows"]
 
+#[cfg(feature = "synthetic")]
+mod synthetic;
+
 use tauri::{Manager, WebviewWindowBuilder, webview::NewWindowResponse};
 use windows_sys::{
     Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW},
@@ -40,7 +43,10 @@ fn main() {
                         && url.path() == "/"
                 })
                 .on_new_window(|_, _| NewWindowResponse::Deny);
-            if window.build().is_err() {
+            if let Ok(_window) = window.build() {
+                #[cfg(feature = "synthetic")]
+                synthetic::install(app, &_window)?;
+            } else {
                 runtime_error();
                 app.handle().exit(1);
             }

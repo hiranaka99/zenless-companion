@@ -4,11 +4,6 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
 
-const binary = resolve(
-  import.meta.dirname,
-  '../../zzz-desktop/target/release/zenless-companion.exe'
-)
-
 class Desktop {
   private readonly exe: string
   private readonly profile: string
@@ -20,7 +15,12 @@ class Desktop {
     this.profile = join(dir, 'profile')
   }
 
-  async install() {
+  async install(synthetic: boolean) {
+    const binary = resolve(
+      import.meta.dirname,
+      '../../zzz-desktop/target/release',
+      synthetic ? 'companion-fake.exe' : 'zenless-companion.exe'
+    )
     await copyFile(binary, this.exe)
   }
 
@@ -98,12 +98,12 @@ export function windows(app: ChildProcess, command: string) {
   ).trim()
 }
 
-export const test = base.extend<{ desktop: Desktop }>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires destructuring even without dependencies.
-  desktop: async ({}, use) => {
+export const test = base.extend<{ desktop: Desktop; synthetic: boolean }>({
+  synthetic: false,
+  desktop: async ({ synthetic }, use) => {
     const desktop = new Desktop(await mkdtemp(join(tmpdir(), 'companion-')))
     try {
-      await desktop.install()
+      await desktop.install(synthetic)
       await use(desktop)
     } finally {
       await desktop.dispose()

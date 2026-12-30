@@ -33,13 +33,17 @@ jobs:
             Start-Process $installer -ArgumentList '/silent','/install' -Wait
             if (!(Test-Path $runtime)) { throw 'WebView2 installation failed' }
           }
+          # The test isolates LOCALAPPDATA, so resolve the machine runtime first.
+          $browser = Get-Item $runtime | Sort-Object { [version]$_.Directory.Name } -Descending | Select-Object -First 1
+          Write-Host "Testing with $($browser.FullName)"
+          "WEBVIEW2_BROWSER_EXECUTABLE_FOLDER=$($browser.DirectoryName)" >> $env:GITHUB_ENV
       - name: Use the same release link as Pages
         if: github.ref_type == 'tag'
         run: echo "NX_URL_GITHUB_GO_CURRENT_VERSION=https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:GITHUB_REF_NAME" >> $env:GITHUB_ENV
       - run: yarn desktop:build
       - run: yarn playwright install --only-shell chromium
       - name: Compare packaged WebView2 with production Chromium
-        run: yarn desktop:test --grep-invert '@interactive'
+        run: yarn desktop:test --grep-invert '@interactive' --max-failures=3
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

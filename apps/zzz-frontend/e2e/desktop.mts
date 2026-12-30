@@ -1,5 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process'
-import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { copyFile, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
@@ -46,12 +46,7 @@ class Desktop {
     const portFile = join(this.profile, 'EBWebView', 'DevToolsActivePort')
     await rm(portFile, { force: true })
     const app = this.launch(scale, {}, loopback)
-    await expect
-      .poll(async () =>
-        (await readFile(portFile, 'utf8').catch(() => '')).trim()
-      )
-      .toMatch(/^\d+/)
-    const port = Number.parseInt(await readFile(portFile, 'utf8'), 10)
+    const port = await expectPort(app, portFile, this.profile)
     this.browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, {
       noDefaults: true,
     })
@@ -80,6 +75,45 @@ class Desktop {
       for (const app of this.processes) app.kill()
       await rm(this.dir, { recursive: true, force: true, maxRetries: 10 })
     }
+  }
+}
+
+async function expectPort(
+  app: ChildProcess,
+  portFile: string,
+  profile: string
+) {
+  let port = ''
+  try {
+    await expect
+      .poll(async () => {
+        if (app.exitCode !== null || app.signalCode !== null)
+          throw new Error(
+            `Desktop exited before WebView2 started: ${app.exitCode ?? app.signalCode}`
+          )
+        try {
+          port = (await readFile(portFile, 'utf8')).trim()
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        }
+        return port
+      })
+      .toMatch(/^\d+/)
+    return Number.parseInt(port, 10)
+  } catch (cause) {
+    const files = await readdir(profile).catch(() => [])
+    const message = windows(
+      app,
+      `
+      $element.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
+        Where-Object { $_.Current.ClassName -eq 'Static' } |
+        ForEach-Object { $_.Current.Name }
+    `
+    )
+    throw new Error(
+      `WebView2 startup failed. Profile entries: ${files.join(', ') || 'none'}. Dialog: ${message || 'none'}`,
+      { cause }
+    )
   }
 }
 

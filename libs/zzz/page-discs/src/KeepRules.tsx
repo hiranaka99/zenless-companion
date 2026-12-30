@@ -22,6 +22,7 @@ import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import { XIcon } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { InfoButton } from './InfoButton'
 import { CopyPreview } from './LockPreferences'
 import { RuleResult, RuleSummary } from './RuleDetails'
 
@@ -147,6 +148,7 @@ function RuleEditor({
   const nameId = useId()
   const chanceId = useId()
   const startingId = useId()
+  const futureHintId = useId()
   const nameInput = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => nameInput.current?.focus(), [])
   const patch = (value: Partial<DiscRule>) => setDraft({ ...draft, ...value })
@@ -169,15 +171,25 @@ function RuleEditor({
             onChange={(event) => patch({ name: event.target.value })}
           />
         </label>
-        <label className="flex min-h-11 items-center gap-2">
-          <input
-            type="checkbox"
-            className="size-4 accent-primary"
-            checked={draft.future}
-            onChange={() => patch({ future: !draft.future })}
+        <div className="flex items-center gap-1">
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              aria-describedby={futureHintId}
+              checked={draft.future}
+              onChange={() => patch({ future: !draft.future })}
+            />
+            {t('rules.labelFuture')}
+          </label>
+          <InfoButton
+            label={t('rules.futureInfo')}
+            text={t('rules.futureHint')}
           />
-          {t('rules.future')}
-        </label>
+          <span id={futureHintId} hidden>
+            {t('rules.futureHint')}
+          </span>
+        </div>
         <label className="grid gap-1">
           {t('rules.addSet')}
           <select

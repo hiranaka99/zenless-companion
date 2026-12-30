@@ -116,7 +116,12 @@ it('previews, edits and disables rules independently without changing equipment 
     screen.getByRole('spinbutton', { name: 'Minimum useful starting lines' }),
     { target: { value: '2' } }
   )
-  toggle('Future build')
+  toggle('Label as future build')
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  fireEvent.click(button('About the future build label'))
+  expect(screen.getByRole('tooltip').textContent).toMatch(
+    /Doesn’t change which discs match/
+  )
   expect(preview.textContent).toMatch(/Keep rule matched.*My team.*2 of 2/)
   fireEvent.click(save())
   expect(document.activeElement).toBe(add)

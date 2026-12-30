@@ -19,7 +19,6 @@ import {
   severalHits,
   squad,
   support,
-  targetTotal,
 } from './supportForDealerTestUtils'
 
 const anomProf: StatFilterTag = { q: 'anomProf', qt: 'final' }
@@ -37,25 +36,58 @@ type Known = {
   stat: (tag: StatFilterTag) => number
 }
 
+// Her DEF as part of what a search looks for
+const defHit: Tag = { ...StatFilterTagToTag(def), src: support, dst: support }
+
+/** All that the tests read of a build, by the tag they read it with */
+const reads = new Map<Tag | StatFilterTag, Tag>([
+  ...[anomProf, def, atk, iceDmg, enerRegen].map(
+    (tag) => [tag, StatFilterTagToTag(tag)] as const
+  ),
+  ...[...severalHits.map(({ tag }) => tag), defHit].map(
+    (tag) => [tag, tag] as const
+  ),
+])
+
+/**
+ * Per W-Engine. Only the numbers: a calculator takes over 1 MB, and keeping one
+ * per build needs more memory than Node allows by default.
+ */
+const values = new Map<string, Map<Tag | StatFilterTag, number>[]>()
+
 /** What the calculator of the sheets says about every build with a W-Engine. */
-const calculators = new Map<string, ReturnType<typeof squad>[]>()
 function every(target: Target, wengine = engine): Known[] {
-  let calcs = calculators.get(wengine.id)
-  if (!calcs)
-    calculators.set(
-      wengine.id,
-      (calcs = allBuilds.map((build) => squad(build, { wengine })))
-    )
-  return calcs.map((calc, i) => {
+  let ofBuilds = values.get(wengine.id)
+  if (!ofBuilds) {
+    ofBuilds = allBuilds.map((build) => {
+      const calc = squad(build, { wengine })
+      return new Map(
+        [...reads].map(([key, tag]) => [
+          key,
+          calc.compute(new Read(tag, undefined)).val,
+        ])
+      )
+    })
+    values.set(wengine.id, ofBuilds)
+  }
+  return ofBuilds.map((ofBuild, i) => {
     const sets: Known['sets'] = {}
     for (const { setKey } of allBuilds[i])
       sets[setKey] = (sets[setKey] ?? 0) + 1
+    const stat = (tag: Tag | StatFilterTag) => {
+      const value = ofBuild.get(tag)
+      if (value === undefined)
+        throw new Error(`Add ${JSON.stringify(tag)} to the reads`)
+      return value
+    }
     return {
       ids: [wengine, ...allBuilds[i]].map(({ id }) => id).join(),
       sets,
-      hit: targetTotal(calc, target),
-      stat: (tag) =>
-        calc.compute(new Read(StatFilterTagToTag(tag), undefined)).val,
+      hit: target.reduce(
+        (sum, { tag, multiplier }) => sum + multiplier * stat(tag),
+        0
+      ),
+      stat,
     }
   })
 }
@@ -272,8 +304,7 @@ test('chooses between W-Engines by the second stat too', async () => {
 test('never puts a build first that deals less, even by very little', async () => {
   // Her DEF adds next to nothing, so many builds are nearly the same. Those with
   // the most Anomaly Proficiency have less of it.
-  const defTag: Tag = { ...StatFilterTagToTag(def), src: support, dst: support }
-  const target: Target = [...severalHits, { tag: defTag, multiplier: 1e-7 }]
+  const target: Target = [...severalHits, { tag: defHit, multiplier: 1e-7 }]
   const builds = every(target)
   const [most] = [...builds].sort((a, b) => b.hit - a.hit)
   const near = builds.filter(({ hit }) => hit > most.hit * (1 - 1e-9))

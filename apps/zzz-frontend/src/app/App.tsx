@@ -25,7 +25,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
-import { inventoryTransport } from './inventorySource'
+import { useInventorySource } from './inventorySource'
 import { useCompanionBridge } from './mcp/useCompanionBridge'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
@@ -55,6 +55,7 @@ if (process.env.NODE_ENV === 'development')
 // or start a second pairing. In-app hash navigation keeps the paired tab alive.
 const previewOnly = location.hash.startsWith('#/mcp-preview/')
 export default function App() {
+  const source = useInventorySource()
   if (previewOnly)
     return (
       <WindowErrorBoundary>
@@ -73,7 +74,7 @@ export default function App() {
       <VersionCheck>
         <DatabaseProvider>
           <WindowErrorBoundary>
-            <LiveImportProvider transport={inventoryTransport}>
+            <LiveImportProvider {...source}>
               <HashRouter basename="/">
                 <PageTitle />
                 <Content />

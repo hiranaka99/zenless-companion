@@ -2,7 +2,7 @@
 
 [#134](https://github.com/hiranaka99/zenless-companion/issues/134) supplies native Run controls. [#135](https://github.com/hiranaka99/zenless-companion/issues/135) connects the synthetic Run to Settings. Keep both unsigned executables and the source kit private. Use disposable profiles. Never run Companion elevated. Use the installed variant only in an isolated disposable guest.
 
-The [ordinary build](README.md) needs no Fetcher checkout. It and the website keep standalone Live Import and file imports. The private pilot uses only managed inventory. Only its local main window can subscribe, read the next v1 frame and unsubscribe. The pilot removes the loopback socket from the connection policy. Neither the website nor the Live Import switch can start or stop a Run.
+The [ordinary build](README.md) needs no Fetcher checkout. It and the website keep standalone Live Import and file imports. In the private pilot, the native **Game sync** menu in the window and tray selects the source. Only the local main window can read the selection, subscribe, read the next managed v1 frame and unsubscribe. Neither the website nor the Live Import switch can start or stop a Run.
 
 ## Build the fake
 
@@ -17,9 +17,22 @@ cargo test --manifest-path $pilot --target-dir $target --locked --release --bin 
 yarn vite build apps/zzz-frontend --mode production
 $env:ZZZ_SYNTHETIC_FAKE = '1'
 yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts synthetic.windows.mts
+yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts standalone.windows.mts
 ```
 
 The packaged test copies only `companion-fake.exe` into a temporary directory and redirects WebView2 storage there. Close other Companion instances in the session first. The in-memory `Client::fake()` bypasses SCM, pipe authentication and installed timeouts.
+
+## Choose standalone Fetcher
+
+The pilot starts in managed mode with Live Import off. Select **Game sync → Use standalone Fetcher** (**F**). If a managed Run is active, confirm Stop or cancel to keep the Run and its review. Companion waits for the managed service to report Idle before changing sources. Standalone Fetcher remains under its own controls.
+
+Enable **Settings → Live Import** separately after choosing a source. Reloading keeps that choice for this window. Switching sources withdraws any pending review and turns Live Import off. **Use managed Game sync** (**M**) disconnects the standalone socket without stopping Fetcher.
+
+The [v1 origin policy](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v2.0.0/docs/live-import-contract.md#1-endpoint-transport-and-origins) requires explicit authorization with `--allow-origin https://tauri.localhost`. Other apps can use the same origin. Allow it only if you trust the apps running locally. The connection uses `ws://127.0.0.1:23314/ws`. If another tab holds the lease, turn off Live Import there to hand over.
+
+Native Start checks for an occupied port before contacting the service. This cannot detect a standalone Run with its server disabled or one started later. Check the owning app before retrying or turn Live Import off and use **Upload**.
+
+The [packaged tests](../zzz-frontend/e2e/standalone.windows.mts) need port 23314 free. They use a loopback stand-in with explicit origin checks and the shared v1 examples. The tests cover refusal, approval, browser handover, switching and cancellation. Downloads retain omitted sections across 1.5, 1.8, 1.9 and 2.0 handshakes. Only 1.9 and 2.0 fixtures advertising [Account data](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v1.9.0/docs/live-import-contract.md#7-account-data) receive the request. These are protocol checks without game capture.
 
 ## Review a synthetic inventory
 

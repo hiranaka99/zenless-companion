@@ -2,6 +2,7 @@ mod session;
 
 use fetcher_service::Client;
 use session::{Run, State};
+use socket2::{Domain, Socket, Type};
 use std::sync::{Arc, Mutex};
 use tauri::{
     App, Builder, Manager, WebviewWindow, WindowEvent, Wry,
@@ -17,16 +18,31 @@ use windows_sys::{
 
 type Owner = Arc<Mutex<Option<Run>>>;
 
-// Only the packaged main webview holds these three permissions. The Run
+#[derive(Default)]
+struct Source {
+    standalone: bool,
+    generation: u32,
+    switch_after_stop: bool,
+}
+
+// Only the packaged main webview holds these permissions. The Run
 // owner is created by the native menu, never by an inventory command.
 pub fn bind(builder: Builder<Wry>) -> Builder<Wry> {
     builder
         .manage(Owner::default())
+        .manage(Mutex::new(Source::default()))
         .invoke_handler(tauri::generate_handler![
+            inventory_source,
             subscribe_inventory,
             next_inventory,
             unsubscribe_inventory
         ])
+}
+
+#[tauri::command]
+fn inventory_source(source: tauri::State<'_, Mutex<Source>>) -> (bool, u32) {
+    let source = source.lock().unwrap();
+    (source.standalone, source.generation)
 }
 
 #[tauri::command]
@@ -66,8 +82,39 @@ fn consent(window: &WebviewWindow) -> bool {
     }
 }
 
+fn confirm_switch(window: &WebviewWindow) -> bool {
+    let Ok(owner) = window.hwnd() else {
+        return false;
+    };
+    let _ = window.unminimize();
+    let _ = window.set_focus();
+    // SAFETY: the owner is the main window and both strings are static UTF-16.
+    unsafe {
+        MessageBoxW(
+            owner.0,
+            w!(
+                "Stop the managed Run and turn off Live Import? Any pending inventory review will close. Standalone Fetcher will keep running independently."
+            ),
+            w!("Switch to standalone Fetcher?"),
+            MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
+        ) == IDOK
+    }
+}
+
+// Check only on native Start. Never connect to the process at this address,
+// listen for clients or reserve the standalone endpoint during a managed Run.
+fn standalone_endpoint_free() -> bool {
+    let address = std::net::SocketAddrV4::new(std::net::Ipv4Addr::LOCALHOST, 23314);
+    Socket::new(Domain::IPV4, Type::STREAM, None)
+        .and_then(|socket| socket.bind(&address.into()))
+        .is_ok()
+}
+
 #[derive(Clone)]
 struct Controls {
+    source: MenuItem<Wry>,
+    standalone: MenuItem<Wry>,
+    managed: MenuItem<Wry>,
     region: MenuItem<Wry>,
     start: MenuItem<Wry>,
     stop: MenuItem<Wry>,
@@ -76,7 +123,41 @@ struct Controls {
 }
 
 impl Controls {
-    fn update(&self, state: State) {
+    fn select(&self, window: &WebviewWindow, standalone: bool) {
+        {
+            let source = window.state::<Mutex<Source>>();
+            let mut source = source.lock().unwrap();
+            source.standalone = standalone;
+            source.generation += 1;
+        }
+        let _ = self.source.set_text(if standalone {
+            "Source: standalone Fetcher"
+        } else {
+            "Source: managed Game sync"
+        });
+        let _ = self.status.set_text(if standalone {
+            "Start Live Import in Fetcher, then enable it in Settings"
+        } else {
+            "Service not connected"
+        });
+        let _ = self.standalone.set_enabled(!standalone);
+        let _ = self.managed.set_enabled(standalone);
+        let _ = self.region.set_enabled(!standalone);
+        let _ = self.start.set_enabled(false);
+        let _ = window.eval("window.dispatchEvent(new Event('inventory-source-changed'))");
+    }
+
+    fn stop_run(&self, owner: &Owner) {
+        let _ = self.standalone.set_enabled(false);
+        let _ = self.advance.set_enabled(false);
+        let _ = self.stop.set_enabled(false);
+        let _ = self.status.set_text("Stopping synthetic run…");
+        if let Some(run) = owner.lock().unwrap().as_ref() {
+            run.stop();
+        }
+    }
+
+    fn update(&self, window: &WebviewWindow, state: State) {
         let label = match state {
             State::Running => "Running — synthetic service",
             State::Stopped => "Stopped — service disconnected",
@@ -86,6 +167,16 @@ impl Controls {
         let _ = self.stop.set_enabled(state == State::Running);
         let _ = self.advance.set_enabled(state == State::Running);
         let _ = self.region.set_enabled(state != State::Running);
+        let _ = self.standalone.set_enabled(true);
+        if state != State::Running {
+            window.state::<Owner>().lock().unwrap().take();
+            let source = window.state::<Mutex<Source>>();
+            let switch = std::mem::take(&mut source.lock().unwrap().switch_after_stop);
+            // Only a confirmed return to Idle can complete a pending switch.
+            if switch && matches!(state, State::Stopped) {
+                self.select(window, true);
+            }
+        }
     }
 
     fn choose(&self, window: &WebviewWindow) {
@@ -103,14 +194,26 @@ impl Controls {
 
 pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
     let item = |label, enabled| MenuItem::new(app, label, enabled, None::<&str>);
+    let source = item("Source: managed Game sync", false)?;
+    let standalone = item("Use standalone &Fetcher", true)?;
+    let managed = item("Use &managed Game sync", false)?;
     let region = item("Choose &America (synthetic)…", true)?;
     let start = item("&Start synthetic run", false)?;
     let stop = item("S&top synthetic run", false)?;
     let advance = item("&Next synthetic update", false)?;
     let status = item("Service not connected", false)?;
     let link = item("Check Live Import in Settings for database links", false)?;
-    let items: &[&dyn tauri::menu::IsMenuItem<_>] =
-        &[&status, &link, &region, &start, &advance, &stop];
+    let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[
+        &source,
+        &status,
+        &link,
+        &standalone,
+        &managed,
+        &region,
+        &start,
+        &advance,
+        &stop,
+    ];
     let sync = Submenu::with_items(app, "&Game sync", true, items)?;
     window.set_menu(Menu::with_items(app, &[&sync])?)?;
     let tray = Menu::with_items(app, items)?;
@@ -120,6 +223,9 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         .menu(&tray)
         .build(app)?;
     let controls = Controls {
+        source,
+        standalone,
+        managed,
         region,
         start,
         advance,
@@ -141,32 +247,48 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
     app.on_menu_event(move |app, event| {
         let selected =
             |item: &MenuItem<Wry>| event.id() == item.id() && item.is_enabled().unwrap_or(false);
-        if selected(&controls.region) {
+        if selected(&controls.standalone) {
+            if owner.lock().unwrap().is_none() {
+                controls.select(&window, true);
+            } else if confirm_switch(&window) && controls.stop.is_enabled().unwrap_or(false) {
+                app.state::<Mutex<Source>>()
+                    .lock()
+                    .unwrap()
+                    .switch_after_stop = true;
+                controls.stop_run(&owner);
+            }
+        } else if selected(&controls.managed) {
+            controls.select(&window, false);
+        } else if selected(&controls.region) {
             controls.choose(&window);
         } else if selected(&controls.start) {
+            if !standalone_endpoint_free() {
+                let _ = controls
+                    .status
+                    .set_text("Port 23314 busy or unavailable — use standalone Fetcher or Upload");
+                return;
+            }
+            let _ = controls.standalone.set_enabled(false);
             let _ = controls.start.set_enabled(false);
             let _ = controls.status.set_text("Starting synthetic service…");
             let app = app.clone();
             let view = controls.clone();
+            let main = window.clone();
             #[cfg(feature = "installed")]
             let connect = Client::connect;
             #[cfg(not(feature = "installed"))]
             let connect = Client::fake;
             *owner.lock().unwrap() = Some(Run::start(connect, move |state| {
                 let view = view.clone();
-                let _ = app.run_on_main_thread(move || view.update(state));
+                let main = main.clone();
+                let _ = app.run_on_main_thread(move || view.update(&main, state));
             }));
         } else if selected(&controls.advance) {
             if let Some(run) = owner.lock().unwrap().as_ref() {
                 run.advance();
             }
         } else if selected(&controls.stop) {
-            let _ = controls.advance.set_enabled(false);
-            let _ = controls.stop.set_enabled(false);
-            let _ = controls.status.set_text("Stopping synthetic run…");
-            if let Some(run) = owner.lock().unwrap().as_ref() {
-                run.stop();
-            }
+            controls.stop_run(&owner);
         }
     });
     Ok(())

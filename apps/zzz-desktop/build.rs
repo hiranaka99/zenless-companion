@@ -7,6 +7,7 @@ fn main() {
     println!("cargo:rerun-if-changed=../zzz-frontend/public/favicon.ico");
     if std::env::var_os("CARGO_FEATURE_SYNTHETIC").is_some() {
         let manifest = tauri_build::AppManifest::new().commands(&[
+            "inventory_source",
             "subscribe_inventory",
             "next_inventory",
             "unsubscribe_inventory",

@@ -17,10 +17,11 @@ if ($LASTEXITCODE) { throw 'Could not extract the synthetic client' }
 Copy-Item "$PSScriptRoot/build.rs", "$PSScriptRoot/Cargo.lock" -Destination $pilot
 $config = Get-Content "$PSScriptRoot/tauri.conf.json" -Raw | ConvertFrom-Json
 $config.app.security.capabilities[0].permissions = @(
+    'allow-inventory-source',
     'allow-subscribe-inventory', 'allow-next-inventory', 'allow-unsubscribe-inventory'
 )
-# No loopback socket permission in the managed-only pilot.
-$config.app.security.csp.'connect-src' = "'self' https://api.github.com https://ipc.localhost"
+# Keep the ordinary host's exact loopback endpoint for standalone Fetcher.
+$config.app.security.csp.'connect-src' += ' https://ipc.localhost'
 $config | ConvertTo-Json -Depth 20 | Set-Content "$pilot/tauri.conf.json" -Encoding ascii
 $manifest = Get-Content "$PSScriptRoot/Cargo.toml" -Raw
 $mode = if ($Installed) { 'installed' } else { 'fake' }
@@ -28,6 +29,7 @@ $mode = if ($Installed) { 'installed' } else { 'fake' }
 $manifest
 futures-channel = "0.3"
 serde_json = "1"
+socket2 = "0.6"
 
 [dependencies.fetcher-service]
 path = "$revision/crates/fetcher-service"

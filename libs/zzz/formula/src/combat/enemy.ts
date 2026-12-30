@@ -1,6 +1,19 @@
-import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
-import { lookupFormulaRef } from '../formulaRef'
-import { damageRef } from './damageRef'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { FormulaRef } from '../persistence'
+import { damageRef, skillOfRow } from './damageRef'
+import {
+  type Contributor,
+  type Dealt,
+  type Gauge,
+  gaugeOf,
+  luminize,
+  maxVibrato,
+  maxVoidflares,
+  type Reaction,
+  type Suffered,
+  vibrato as vibratoAbloom,
+  vortex,
+} from './reactions'
 import type {
   CombatEvent,
   CombatRecord,
@@ -11,7 +24,10 @@ import type { ScheduledEvent } from './rotation'
 
 /** What it takes to Stun an enemy and to inflict Attribute Anomalies */
 export type Enemy = {
-  /** Daze that Stuns the enemy. None builds up during a Stun */
+  /**
+   * Daze that Stuns the enemy. None builds up during a Stun. If it is infinite,
+   * the enemy is Stunned whenever the played events say so.
+   */
   daze: number
   stunMs: number
   /**
@@ -59,15 +75,43 @@ export const recordedEnemy: Enemy = {
   attackEveryMs: 21000,
 }
 
-/** Miyabi's Frost builds up on its own and reacts with Ice. */
-type Gauge = AttributeKey | 'frost'
+/** What the builds of a squad do to the Anomalies on an enemy */
+export type SquadAnomalies = {
+  mindscapes: ReadonlyMap<CharacterKey, number>
+  /** How long the Anomaly of a member lasts, in milliseconds */
+  lasts: (gauge: Gauge, by: CharacterKey) => number
+  /** Whether the member's build has this damage */
+  deals: (dealt: Dealt) => boolean
+  reactions: readonly { actor: CharacterKey; reaction: Reaction }[]
+}
 
-const anomalyMs = (gauge: Exclude<Gauge, 'wind'>) =>
-  gauge === 'frost' ? 20000 : 10000
+const usualMs = (gauge: Gauge) =>
+  gauge === 'wind' ? 30000 : gauge === 'frost' ? 20000 : 10000
+/** Without builds, everything lasts as long as usual and nothing reacts. */
+const noSquad: SquadAnomalies = {
+  mindscapes: new Map(),
+  lasts: usualMs,
+  deals: () => true,
+  reactions: [],
+}
 
-/** Burn does damage by itself. These two do it when an attack hits. */
-const hitTicks: Partial<Record<Gauge, number>> = { electric: 1000, ether: 500 }
 const burnTickMs = 500
+/**
+ * Shock and Corruption deal damage when an attack hits. In 78 recorded fights,
+ * Shock did so at most once a second, and only for heavy attacks and Vivian's
+ * Prophecy. Corruption took 0.5s to 1.5s, however often the enemy was hit and
+ * with whatever attack. Nothing in the game's files says why, so this is the
+ * time that gives the recorded number of hits.
+ */
+const hitTicks: Partial<
+  Record<Gauge, { everyMs: number; on?: (event: HitEvent) => boolean }>
+> = {
+  electric: {
+    everyMs: 1000,
+    on: ({ heavy, formula }) => !!heavy || formula.name === 'core_prophecy_dmg',
+  },
+  ether: { everyMs: 900 },
+}
 
 /**
  * Disorder counts the time left in whole seconds, or half seconds if its
@@ -78,20 +122,17 @@ const elapsed = (ms: number, gauge: Gauge) => {
   return Math.ceil(ms / step) * step
 }
 
-const hasRow = (owner: CharacterKey, name: string) =>
-  !!lookupFormulaRef({ sheet: owner, name, dim: 'anomalyDmg' })
-
-type Contributor = { owner: CharacterKey; share: number }
-
 /** The formulas count buildup in hundreds. */
 const buildupUnit = 100
 
 /** Everyone who built the Anomaly up and can deal its damage, by how much */
 function contributors(
   built: ReadonlyMap<CharacterKey, number>,
-  row: string
+  gauge: Gauge
 ): Contributor[] {
-  const able = [...built].filter(([owner]) => hasRow(owner, row))
+  // Some Agents have a few hits of another attribute. The formulas only know
+  // the Anomaly of their own.
+  const able = [...built].filter(([owner]) => gaugeOf(owner) === gauge)
   const total = able.reduce((sum, [, amount]) => sum + amount, 0)
   // Leave out tiny parts, which only slow the replay down.
   const kept = able.filter(([, amount]) => amount >= 0.02 * total)
@@ -106,43 +147,67 @@ export const decibelsForTeammates = 0.5
 /** For the member who causes it. An Anomaly gives this much only on a boss. */
 const decibels = { anomaly: 170, disorder: 85, stun: 20 }
 
+/** Velina gains Windbite at most this often. */
+const windbiteEveryMs = 3000
+
+/** Damage of an Anomaly, or of a reaction with one. No attack lands with it */
+export const isAnomalyHit = ({ dim }: FormulaRef) =>
+  dim === 'anomalyDmg' || dim === 'derivedDmg'
+
 type HitEvent = Extract<CombatEvent, { type: 'hit' }>
+type Active = Omit<Suffered, 'elapsedMs'> & { from: number; to: number }
 
 /**
- * Follow the hits of a fight and report the Stuns, Anomalies and Disorders that
- * they cause, and what those give. They start a millisecond after the hit, so it
- * doesn't profit from its own Stun.
+ * Follow the hits of a fight and report the Stuns and Anomalies that they cause,
+ * the damage of those, and what they give. They start a millisecond after the
+ * hit, so it doesn't profit from its own Stun.
  * @param withDecibels The members whose Decibels count
- * @param windsweptMs How long Windswept lasts, with what the squad adds
  */
 export function trackEnemy(
   { daze: maxDaze, stunMs, buildup }: Enemy,
   withDecibels: ReadonlySet<CharacterKey> = new Set(),
-  windsweptMs = 30000
+  { mindscapes, lasts, deals, reactions }: SquadAnomalies = noSquad
 ) {
   let daze = 0
   let stunnedUntil = 0
-  let windsweptUntil = 0
+  let stuns = 0
   const gauges = new Map<
     Gauge,
     { built: Map<CharacterKey, number>; amount: number; count: number }
   >()
-  let active:
-    | {
-        gauge: Gauge
-        from: number
-        to: number
-        by: ReadonlyMap<CharacterKey, number>
-        ready: number
-      }
-    | undefined
+  /** Windswept stays while others come and go. */
+  let windswept: Active | undefined
+  let active: (Active & { ready: number }) | undefined
+  let windbite = { points: 0, ready: 0 }
+  const withVelina = mindscapes.has('Velina')
+  /** Who built the Anomalies behind the latest Voidflares up */
+  let voidflares: (readonly Contributor[])[] = []
+  /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
+  let vibrato: number | undefined
+  const states = reactions.map(({ actor, reaction }) => ({
+    actor,
+    reaction,
+    used: 0,
+    ready: 0,
+    stun: 0,
+    left: 0,
+  }))
+
+  const place = (
+    dealt: readonly Dealt[],
+    atMs: number,
+    creditTo?: CharacterKey
+  ): ScheduledEvent[] =>
+    dealt
+      .filter(deals)
+      .map((d) => ({ type: 'hit', atMs, ...(creditTo && { creditTo }), ...d }))
   const deal = (
-    by: ReadonlyMap<CharacterKey, number>,
+    { by }: Pick<Suffered, 'by'>,
     row: string,
     atMs: number,
     { elapsedMs, from }: { elapsedMs?: number; from?: 'burn' | 'flare' } = {}
   ) =>
-    contributors(by, row).flatMap(({ owner, share }): ScheduledEvent[] =>
+    by.flatMap(({ owner, share }): ScheduledEvent[] =>
       // Sunbringer's Genesis Flare hits once where Burn ticks.
       from && (owner === 'Sunbringer') !== (from === 'flare')
         ? []
@@ -180,20 +245,191 @@ export function trackEnemy(
     if (active?.gauge !== 'fire') return events
     const end = Math.min(active.to, until)
     for (let at = active.from + burnTickMs; at <= end; at += burnTickMs)
-      events.push(...deal(active.by, 'anomalyDmgInst', at, { from: 'burn' }))
+      events.push(...deal(active, 'anomalyDmgInst', at, { from: 'burn' }))
+    return events
+  }
+  /** What the enemy suffers from. Another Anomaly comes before Windswept */
+  function suffered(atMs: number): Suffered | undefined {
+    const now = [active, windswept].find((a) => a && atMs < a.to)
+    return (
+      now && {
+        gauge: now.gauge,
+        by: now.by,
+        elapsedMs: elapsed(Math.max(0, atMs - now.from), now.gauge),
+      }
+    )
+  }
+  /** Nangong Yu clears Vibrato at four stacks or after the Stun. */
+  function clearVibrato(atMs: number): ScheduledEvent[] {
+    const now = suffered(atMs)
+    if (!vibrato || !now) return []
+    const events = place(vibratoAbloom(vibrato)(now), atMs + 1, 'NangongYu')
+    vibrato = undefined
+    return events
+  }
+  /** An Anomaly, Disorder or Abloom happened. */
+  function addVibrato(atMs: number): ScheduledEvent[] {
+    if (vibrato === undefined || atMs >= stunnedUntil) return []
+    vibrato = Math.min(maxVibrato, vibrato + 1)
+    return vibrato === maxVibrato ? clearVibrato(atMs) : []
+  }
+
+  /** The enemy gets an Anomaly. @param polarity It ignores buildup */
+  function inflict(
+    gauge: Gauge,
+    built: ReadonlyMap<CharacterKey, number>,
+    owner: CharacterKey,
+    atMs: number,
+    polarity = false
+  ): ScheduledEvent[] {
+    const at = atMs + 1
+    const events = settle(atMs)
+    const by = contributors(built, gauge)
+    const old = active && atMs < active.to ? active : undefined
+    // Another Anomaly on a Windswept enemy is Vortex. It takes the other one
+    // away at once, whichever came first, and Windswept stays.
+    const inWind = windswept && atMs < windswept.to ? windswept : undefined
+    const other = gauge === 'wind' ? old : inWind && { gauge, by, from: at }
+    const isVortex = !!other
+    const [first] = [...built].sort((a, b) => b[1] - a[1])
+    const anomaly: Active = {
+      gauge,
+      by,
+      from: at,
+      to: at + lasts(gauge, first[0]),
+    }
+    if (isVortex) {
+      const windBy = (inWind ?? anomaly).by
+      const spendsWindbite = windbite.points >= 2
+      if (windBy[0]?.owner === 'Velina') {
+        if (spendsWindbite) windbite = { ...windbite, points: 0 }
+        else if (atMs >= windbite.ready)
+          windbite = {
+            points: windbite.points + 1,
+            ready: atMs + windbiteEveryMs,
+          }
+      }
+      const elapsedMs =
+        gauge === 'wind' ? elapsed(at - other.from, other.gauge) : 0
+      if (windBy.length)
+        events.push(
+          ...place(
+            vortex({ ...other, elapsedMs }, windBy, {
+              withVelina,
+              spendsWindbite,
+            }),
+            at
+          )
+        )
+      events.push(...reward(owner, decibels.disorder, at), ...addVibrato(atMs))
+    } else if (old && (polarity || old.gauge !== gauge))
+      events.push(
+        ...deal(old, `disorderDmgInst_${old.gauge}`, at, {
+          elapsedMs: elapsed(atMs - old.from, old.gauge),
+        }),
+        ...reward(owner, decibels.disorder, at),
+        ...addVibrato(atMs)
+      )
+    events.push(
+      {
+        type: 'anomaly',
+        atMs: at,
+        actor: first[0],
+        attribute: gauge === 'frost' ? 'ice' : gauge,
+        durationMs:
+          isVortex && gauge !== 'wind' ? 1 : anomaly.to - anomaly.from,
+      },
+      ...reward(owner, decibels.anomaly, at)
+    )
+    if (gauge === 'wind') {
+      windswept = anomaly
+      active = undefined
+    } else active = isVortex ? undefined : { ...anomaly, ready: at }
+    // Lumiflux Buildup isn't simulated. Remielle nearly always keeps some on
+    // the enemy, so every Anomaly gives her a Voidflare.
+    if (by.length) voidflares = [...voidflares, by].slice(-maxVoidflares)
+    // These deal all of their damage at once.
+    if (gauge === 'fire')
+      events.push(...deal(anomaly, 'anomalyDmgInst', at, { from: 'flare' }))
+    else if (!hitTicks[gauge])
+      events.push(...deal(anomaly, 'anomalyDmgInst', at))
+    events.push(...addVibrato(atMs))
     return events
   }
 
+  function stun(atMs: number, durationMs: number) {
+    stunnedUntil = atMs + durationMs
+    stuns++
+    daze = 0
+    if (mindscapes.has('NangongYu')) vibrato = 0
+  }
+
+  /** What the kits let this attack do with the enemy's Anomaly */
+  function react(event: HitEvent): ScheduledEvent[] {
+    const { atMs, owner, formula, heavy, share = 1 } = event
+    const at = atMs + 1
+    return states.flatMap((state) => {
+      const { actor, reaction } = state
+      const { row, uses, everyMs = 0, perStun } = reaction
+      if (
+        owner !== actor ||
+        !(row.includes(formula.name) || row.includes(skillOfRow(formula.name)))
+      )
+        return []
+      if (uses) {
+        state.used += share
+        // Shares are rounded.
+        if (state.used < uses * 0.98) return []
+        state.used = Math.max(0, state.used - uses)
+      } else if (!heavy) return []
+      if (atMs < state.ready) return []
+      if (perStun) {
+        if (atMs >= stunnedUntil) return []
+        if (state.stun !== stuns) {
+          state.stun = stuns
+          state.left = perStun
+        }
+        if (!state.left) return []
+      }
+      if ('assault' in reaction) {
+        state.ready = atMs + everyMs
+        return inflict('physical', new Map([[actor, 1]]), actor, atMs, true)
+      }
+      if ('luminize' in reaction) {
+        const dealt = voidflares.flatMap((by) =>
+          by.map((part) => luminize(reaction.luminize, part))
+        )
+        if (reaction.spends) voidflares = []
+        return place(dealt, at, actor)
+      }
+      const now = suffered(atMs)
+      const events = now ? place(reaction.deal(now), at, actor) : []
+      if (!events.length) return []
+      state.ready = atMs + everyMs
+      state.left--
+      return [
+        ...events,
+        ...(reaction.decibels ? reward(actor, reaction.decibels, at) : []),
+        ...addVibrato(atMs),
+      ]
+    })
+  }
+
   return {
-    hit({ atMs, owner, formula }: HitEvent, hit: HitResult): ScheduledEvent[] {
-      if (formula.dim === 'anomalyDmg') return []
+    hit(event: HitEvent, hit: HitResult): ScheduledEvent[] {
+      const { atMs, owner, formula } = event
+      if (isAnomalyHit(formula)) return []
       const events: ScheduledEvent[] = []
       const at = atMs + 1
+      if (vibrato !== undefined && atMs >= stunnedUntil) {
+        events.push(...clearVibrato(atMs))
+        vibrato = undefined
+      }
       if (active && atMs < active.to && atMs >= active.ready) {
-        const everyMs = hitTicks[active.gauge]
-        if (everyMs) {
-          events.push(...deal(active.by, 'anomalyDmgInst', at))
-          active.ready = atMs + everyMs
+        const ticks = hitTicks[active.gauge]
+        if (ticks && (!ticks.on || ticks.on(event))) {
+          events.push(...deal(active, 'anomalyDmgInst', at))
+          active.ready = atMs + ticks.everyMs
         }
       }
       if (atMs >= stunnedUntil) {
@@ -203,10 +439,10 @@ export function trackEnemy(
             { type: 'stun', atMs: at, durationMs: stunMs },
             ...reward(owner, decibels.stun, at)
           )
-          stunnedUntil = at + stunMs
-          daze = 0
+          stun(at, stunMs)
         }
       }
+      events.push(...react(event))
       const { attribute } = hit
       if (!hit.buildup || !attribute) return events
       const gauge = (
@@ -231,49 +467,11 @@ export function trackEnemy(
       state.amount = 0
       state.count++
       state.built = new Map()
-
-      events.push(...settle(atMs))
-      // Another Anomaly on a Windswept enemy is Vortex. It takes the other one
-      // away at once, whichever came first, and Windswept stays.
-      const vortex = gauge !== 'wind' && atMs < windsweptUntil
-      if (
-        active &&
-        atMs < active.to &&
-        active.gauge !== gauge &&
-        gauge !== 'wind' &&
-        !vortex
-      )
-        events.push(
-          ...deal(active.by, `disorderDmgInst_${active.gauge}`, at, {
-            elapsedMs: elapsed(atMs - active.from, active.gauge),
-          }),
-          ...reward(owner, decibels.disorder, at)
-        )
-      const durationMs =
-        gauge === 'wind' ? windsweptMs : vortex ? 1 : anomalyMs(gauge)
-      if (gauge === 'wind') windsweptUntil = at + windsweptMs
-      const [first] = [...built].sort((a, b) => b[1] - a[1])
-      events.push(
-        {
-          type: 'anomaly',
-          atMs: at,
-          actor: first[0],
-          attribute: gauge === 'frost' ? 'ice' : gauge,
-          durationMs,
-        },
-        ...reward(owner, decibels.anomaly, at)
-      )
-      active =
-        gauge === 'wind' || vortex
-          ? undefined
-          : { gauge, from: at, to: at + durationMs, by: built, ready: at }
-      // These deal all of their damage at once.
-      if (gauge === 'fire')
-        events.push(...deal(built, 'anomalyDmgInst', at, { from: 'flare' }))
-      else if (!hitTicks[gauge])
-        events.push(...deal(built, 'anomalyDmgInst', at))
+      events.push(...inflict(gauge, built, owner, atMs))
       return events
     },
+    /** A Stun that the hits don't cause */
+    stun,
     /** What still happens after the last hit */
     end: () => settle(Number.POSITIVE_INFINITY),
   }
@@ -284,12 +482,14 @@ export function enemyEvents(
   ledger: readonly Pick<CombatRecord, 'event' | 'hit'>[],
   enemy: Enemy,
   withDecibels?: ReadonlySet<CharacterKey>,
-  windsweptMs?: number
+  squad?: SquadAnomalies
 ): ScheduledEvent[] {
-  const tracker = trackEnemy(enemy, withDecibels, windsweptMs)
-  const events = ledger.flatMap(({ event, hit }) =>
-    event.type === 'hit' && hit ? tracker.hit(event, hit) : []
-  )
+  const tracker = trackEnemy(enemy, withDecibels, squad)
+  const events = ledger.flatMap(({ event, hit }) => {
+    if (event.type === 'stun' && enemy.daze === Number.POSITIVE_INFINITY)
+      tracker.stun(event.atMs, event.durationMs)
+    return event.type === 'hit' && hit ? tracker.hit(event, hit) : []
+  })
   return [...events, ...tracker.end()]
 }
 

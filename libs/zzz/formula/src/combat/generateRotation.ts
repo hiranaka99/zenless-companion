@@ -268,6 +268,7 @@ export function* searchRotation(
         atMs: 0,
         owner,
         formula,
+        settings: replayer.needs(owner, formula),
       })),
     },
     replayer.conditions().filter((c) => c.rule)
@@ -278,6 +279,7 @@ export function* searchRotation(
     base,
     enemy,
     hits,
+    anomalies: replayer.anomalies(),
     perMinute: Object.fromEntries(
       squad.flatMap(({ key, actions }) =>
         Object.entries(actions?.actions ?? {}).map(([name, action]) => [

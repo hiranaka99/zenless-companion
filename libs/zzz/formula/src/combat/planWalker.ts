@@ -1,7 +1,13 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { DamageType } from '../data/util'
 import type { FormulaRef } from '../persistence'
-import { decibelOwners, type Enemy, trackEnemy } from './enemy'
+import {
+  decibelOwners,
+  type Enemy,
+  isAnomalyHit,
+  type SquadAnomalies,
+  trackEnemy,
+} from './enemy'
 import type { KitOpening } from './kitResources'
 import type { HitResult } from './replay'
 import type { Rotation, RotationStep, ScheduledEvent, Timing } from './rotation'
@@ -46,6 +52,8 @@ export type WalkRules = {
   inPlace?: ReadonlySet<string>
   openings?: Partial<Record<CharacterKey, readonly KitOpening[]>>
   hits: HitTable
+  /** What the builds do to Anomalies. Without it, nothing reacts with them */
+  anomalies?: SquadAnomalies
   /** Energy per second, by Agent */
   regen: Partial<Record<CharacterKey, number>>
   /** Resources to have left after paying, as a part of the cost */
@@ -123,6 +131,7 @@ export function walkPlan(
     inPlace,
     openings = {},
     hits,
+    anomalies,
     regen,
     reserve = 0.02,
     stuns,
@@ -153,7 +162,7 @@ export function walkPlan(
   }))
   /** What still has to happen, soonest last */
   const pending: Upcoming[] = []
-  const tracker = trackEnemy(enemy, decibelOwners(resources))
+  const tracker = trackEnemy(enemy, decibelOwners(resources), anomalies)
   const caused: ScheduledEvent[] = []
   let now = 0
   let damage = 0
@@ -184,7 +193,7 @@ export function walkPlan(
     const row = hits.get(event.owner, event.formula, isStunned(atMs))
     if (!row) return
     damage += row.damage * share
-    if (event.formula.dim === 'anomalyDmg') return
+    if (isAnomalyHit(event.formula)) return
     const effects = tracker.hit(
       { ...event, atMs },
       {

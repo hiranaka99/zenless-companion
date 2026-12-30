@@ -130,8 +130,11 @@ function lastingDmg(hits, element, suffix) {
       const value = pattern.exec(
         list.find((part) => part.startsWith(`${stat} `)) ?? ''
       )?.[1]
-      // Anomalies list their bonuses in another way.
-      return value && h.element === element && h.skill_id !== 'anomaly'
+      // Some logs leave out the element. Anomalies list their bonuses in another
+      // way.
+      return value &&
+        (h.element ?? element) === element &&
+        h.skill_id !== 'anomaly'
         ? [Number(read(Number(value), h).toFixed(3))]
         : []
     })

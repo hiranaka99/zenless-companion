@@ -155,7 +155,7 @@ it.each(Object.entries(kitFollowUps))(
         'on' in followUp && followUp.dealtByTrigger ? 'Soldier11' : key
       expect(() => damageRef(owner, followUp.row)).not.toThrow()
       const needs = 'on' in followUp ? followUp.on.with : followUp.while
-      if (needs) expect(kitRules[key]).toHaveProperty(needs)
+      if (typeof needs === 'string') expect(kitRules[key]).toHaveProperty(needs)
     }
   }
 )

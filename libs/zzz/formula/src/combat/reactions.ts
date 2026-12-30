@@ -1,0 +1,351 @@
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { type DisorderAttribute, enemyAnomalies } from '../data/common/anomaly'
+import { damageRef } from './damageRef'
+import type { CombatHit, CombatSetting } from './replay'
+
+/** Miyabi's Frost builds up on its own and reacts with Ice. */
+export type Gauge = DisorderAttribute
+/** Which Anomaly a member's own attribute builds up */
+export const gaugeOf = (key: CharacterKey) =>
+  key === 'Miyabi' ? 'frost' : getCharacterMeta(key).attribute
+
+export type Contributor = { owner: CharacterKey; share: number }
+
+/** An Anomaly that the enemy suffers from when an attack hits */
+export type Suffered = {
+  gauge: Gauge
+  by: readonly Contributor[]
+  /** How long it has lasted */
+  elapsedMs: number
+}
+
+/** Damage that an Anomaly deals or lets others deal */
+export type Dealt = Pick<
+  CombatHit,
+  'owner' | 'creditTo' | 'formula' | 'share' | 'settings' | 'elapsedMs'
+>
+type Deal = (suffered: Suffered) => readonly Dealt[]
+
+/** What an attack does to an enemy that suffers from an Anomaly */
+export type Reaction = {
+  /** The attacks of the Agent that cause it. Only heavy ones count */
+  row: readonly string[]
+  /**
+   * How much of the rows adds up to one reaction, where 1 is one use of a skill.
+   * For attacks that go on by themselves, whose last hit nothing marks. It also
+   * counts light hits.
+   */
+  uses?: number
+  /** Shortest time between two of them */
+  everyMs?: number
+  /** Only while the enemy is Stunned, and at most this often in each Stun */
+  perStun?: number
+  mindscape?: number
+} & (
+  | {
+      deal: Deal
+      /** What the Agent gains, on top of the usual */
+      decibels?: number
+    }
+  /** Triggers Assault without any buildup */
+  | { assault: true }
+  /** Deals the damage of the stored Voidflares */
+  | { luminize: string; spends?: true }
+)
+
+const gameId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
+
+/** Everyone who built the Anomaly up triggers their part, with their stats. */
+const abloom =
+  (source: CharacterKey, row: string, condition: string): Deal =>
+  ({ by }) =>
+    by.map(({ owner, share }) => ({
+      owner,
+      share,
+      formula: damageRef(source, row),
+      settings: [{ actor: source, condition, value: 1 }],
+    }))
+
+/** The Agent deals it with the stats of whoever built the Anomaly up. */
+const ownAbloom =
+  (
+    owner: CharacterKey,
+    row: string,
+    contributor: string,
+    settings: readonly CombatSetting[] = []
+  ): Deal =>
+  ({ by }) =>
+    by.map(({ owner: source, share }) => ({
+      owner,
+      share,
+      formula: damageRef(owner, row),
+      settings: [
+        ...settings,
+        { actor: owner, condition: contributor, value: gameId(source) },
+      ],
+    }))
+
+const windAbloom = (kind: 'condensed' | 'sweeping' | 'ultimate'): Deal => {
+  const value = ['condensed', 'sweeping', 'ultimate'].indexOf(kind) + 1
+  const deal = ownAbloom('Velina', 'windAbloomDmg', 'windContributor', [
+    { actor: 'Velina', condition: 'windAbloom', value },
+  ])
+  return (suffered) => (suffered.gauge === 'wind' ? deal(suffered) : [])
+}
+
+/** Which of the settings for the enemy's Anomaly it is */
+const enemyAnomaly = (gauge: Gauge, builder: CharacterKey) => {
+  const name = builder === 'Sunbringer' ? 'genesisFlare' : gauge
+  return (enemyAnomalies as readonly string[]).indexOf(name) + 1
+}
+const polarityDisorder =
+  (actor: CharacterKey, row: string): Deal =>
+  ({ gauge, by, elapsedMs }) =>
+    by.map(({ owner, share }) => ({
+      owner: actor,
+      share,
+      elapsedMs,
+      formula: damageRef(actor, row),
+      settings: [
+        {
+          actor,
+          sheet: 'anomaly',
+          condition: 'enemyAnomaly',
+          value: enemyAnomaly(gauge, owner),
+        },
+        {
+          actor,
+          sheet: 'anomaly',
+          condition: 'enemyAnomalyBuilder',
+          value: gameId(owner),
+        },
+      ],
+    }))
+/** Hers turns the Disorder of whoever built the Anomaly up into a smaller one. */
+const yanagiDisorder =
+  (value: number): Deal =>
+  ({ gauge, by, elapsedMs }) =>
+    by.map(({ owner, share }) => ({
+      owner,
+      share,
+      elapsedMs,
+      formula: damageRef(owner, `disorderDmgInst_${gauge}`),
+      settings: [{ actor: 'Yanagi', condition: 'polarityDisorder', value }],
+    }))
+
+/** How many Voidflares Remielle can store */
+export const maxVoidflares = 3
+/** One Voidflare. The rows would otherwise deal the damage of a full store. */
+export const luminize = (
+  row: string,
+  { owner: source, share }: Contributor
+): Dealt => ({
+  owner: 'Remielle',
+  share,
+  formula: damageRef('Remielle', row),
+  settings: [
+    // The choices count down from a full store.
+    { actor: 'Remielle', condition: 'storedVoidflares', value: maxVoidflares },
+    {
+      actor: 'Remielle',
+      condition: 'voidflareContributor1',
+      value: gameId(source),
+    },
+  ],
+})
+
+export const maxVibrato = 4
+/** Nangong Yu's Abloom when Vibrato is cleared */
+export const vibrato = (stacks: number): Deal => {
+  const deal = abloom('NangongYu', 'vibratoAbloomDmg', 'vibratoStacks')
+  return (suffered) =>
+    deal(suffered).map((dealt) => ({
+      ...dealt,
+      settings: [
+        { actor: 'NangongYu', condition: 'vibratoStacks', value: stacks },
+      ],
+    }))
+}
+
+/**
+ * Vortex deals the damage of the Anomaly that it takes away.
+ * @param windBy Who built Windswept up
+ * @param elapsedMs How long the other Anomaly had lasted. Nothing if Windswept
+ * was there first
+ */
+export const vortex = (
+  { gauge, by, elapsedMs }: Suffered,
+  windBy: readonly Contributor[],
+  { withVelina, spendsWindbite }: Record<string, boolean>
+): Dealt[] =>
+  by.map(({ owner, share }) => ({
+    owner,
+    creditTo: windBy[0].owner,
+    share,
+    elapsedMs,
+    formula: damageRef(owner, `vortexDmgInst_${gauge}`),
+    settings: [
+      ...(elapsedMs
+        ? []
+        : [
+            {
+              actor: owner,
+              sheet: 'anomaly' as const,
+              condition: 'vortexWindsweptFirst',
+              value: 1,
+            },
+          ]),
+      ...(withVelina
+        ? [
+            { condition: 'vortexOwner', value: gameId(windBy[0].owner) },
+            { condition: 'vortexContributor', value: gameId(owner) },
+            ...(spendsWindbite
+              ? [{ condition: 'spendWindbite', value: 1 }]
+              : []),
+          ].map((s) => ({ ...s, actor: 'Velina' as const }))
+        : []),
+    ],
+  }))
+
+/**
+ * The kit texts say which attack causes which of them. How often each one did in
+ * 78 recorded fights is in libs/zzz/docs/enemy-reactions.md.
+ */
+export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
+  {
+    // Nothing marks the finishing move in steady hits, so count uses.
+    Alice: [
+      { row: ['BasicAttackStarshineWaltz_2'], uses: 1, assault: true },
+      { row: ['UltimateStarfallFinale'], mindscape: 2, assault: true },
+    ],
+    Aria: [
+      {
+        row: ['BasicAttackPerfectPitch_2', 'BasicAttackPerfectPitch_4'],
+        deal: ownAbloom('Aria', 'perfectPitchAbloomDmg', 'abloomContributor'),
+      },
+    ],
+    Burnice: [
+      {
+        row: ['EXSpecialAttackIntenseHeatTossingMethod'],
+        deal: abloom('Burnice', 'exSpecialAbloomDmg', 'abloom'),
+      },
+    ],
+    Grace: [
+      {
+        row: ['PulseGrenadeMultiplier'],
+        deal: abloom('Grace', 'grenadeAbloomDmg', 'abloom'),
+      },
+    ],
+    // Two stacks of Dance Prowess for each Stun
+    NangongYu: [
+      {
+        row: [
+          'EXSpecialAttackTheUnbearableWeightOfLove',
+          'BasicAttackAdorableExplosiveImpact',
+          'QuickAssistEmergencySave',
+        ],
+        everyMs: 1000,
+        perStun: 2,
+        deal: polarityDisorder('NangongYu', 'polarityDisorder_dmg'),
+      },
+    ],
+    Phoenix: [
+      {
+        row: ['BasicAttackPurifyingFlame'],
+        everyMs: 1000,
+        deal: abloom('Phoenix', 'basicAbloomDmg', 'basicAbloom'),
+      },
+      {
+        row: ['SoulSearchingBlaze'],
+        everyMs: 1000,
+        deal: abloom('Phoenix', 'ultAbloomDmg', 'ultAbloom'),
+      },
+      {
+        row: ['BasicAttackPurifyingFlame', 'SoulSearchingBlaze'],
+        everyMs: 1000,
+        deal: abloom('Phoenix', 'm4AbloomDmg', 'm4Abloom'),
+      },
+    ],
+    // Recorded actions list Merciless Judgment as steady hits, so count uses.
+    Promeia: [
+      {
+        row: ['EXSpecialAttackExecutionMercilessJudgment'],
+        uses: 1,
+        deal: abloom(
+          'Promeia',
+          'mercilessJudgmentAbloomDmg',
+          'mercilessJudgmentAbloom'
+        ),
+        decibels: 100,
+      },
+      {
+        row: ['EXSpecialAttackExecutionMercilessJudgment'],
+        uses: 1,
+        everyMs: 15000,
+        deal: abloom(
+          'Promeia',
+          'promeiaM6AbloomDmg',
+          'mercilessJudgmentAbloom'
+        ),
+        decibels: 100,
+      },
+      {
+        row: ['ChainAttackHangingJudgment'],
+        everyMs: 1000,
+        deal: abloom(
+          'Promeia',
+          'hangingJudgmentAbloomDmg',
+          'hangingJudgmentAbloom'
+        ),
+        decibels: 100,
+      },
+      {
+        row: ['UltimateGlaciatingImpalement'],
+        everyMs: 1000,
+        deal: abloom(
+          'Promeia',
+          'glaciatingImpalementAbloomDmg',
+          'glaciatingImpalementAbloom'
+        ),
+        decibels: 100,
+      },
+    ],
+    Remielle: [
+      // She also does this one by herself, off-field.
+      {
+        row: ['AssistFlowerFeatherDance'],
+        uses: 1,
+        luminize: 'assist_luminize_dmg',
+      },
+      { row: ['UltimateDazzlingCurtainCall'], luminize: 'ult_luminize_dmg' },
+      {
+        row: ['BasicAttackRainbowsEnd'],
+        luminize: 'basic_rainbowsEnd_luminize_dmg',
+        spends: true,
+      },
+      {
+        row: ['BasicAttackFleetingGrace'],
+        luminize: 'basic_fleetingGrace_luminize_dmg',
+        spends: true,
+      },
+    ],
+    // The cyclones trigger it when they end. A Sweeping Cyclone hits ten times.
+    Velina: [
+      { row: ['CondensedCyclone'], uses: 1, deal: windAbloom('condensed') },
+      { row: ['SweepingCyclone'], uses: 10, deal: windAbloom('sweeping') },
+      { row: ['UltimateHeedTheTempest'], deal: windAbloom('ultimate') },
+    ],
+    // Every hit of one Featherbloom together
+    Vivian: [
+      {
+        row: ['BasicAttackFeatherbloom'],
+        uses: 1,
+        deal: abloom('Vivian', 'coreAbloomDmg', 'abloom'),
+      },
+    ],
+    Yanagi: [
+      { row: ['EXSpecialAttackGekkaRuten_1'], deal: yanagiDisorder(1) },
+      { row: ['UltimateRaieiTenge'], everyMs: 1000, deal: yanagiDisorder(2) },
+    ],
+  }

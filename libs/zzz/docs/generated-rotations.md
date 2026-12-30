@@ -36,11 +36,11 @@ const { rotation, result, visits, notSimulated, unavailable } =
 - **`result`** has the damage per Agent and per row, and the Stuns, Anomalies and Disorders in `caused`.
 - **`visits`** lists who did what and when.
 - **`notSimulated`** names larger parts of kits that are missing. Always show it next to the damage.
-- **`unavailable`** lists recorded moves that these builds don't have, for example because they need a Potential level. Jane's Aerial Sweep: Onslaught, Grace's Vortex Cluster Grenade and Velina's converted Sweeping Cyclone depend on a state that isn't simulated, so they need its saved setting.
+- **`unavailable`** lists recorded moves that these builds don't have, for example because they need a Potential level. Moves that need a state of the kit, such as Jane's Aerial Sweep: Onslaught in Passion, count as available if a rotation can switch it on.
 
 `searchSquadRotation` takes the same options and is a generator. It yields its progress after every try, so a worker can answer messages in between. `next(true)` ends the search with the best rotation so far.
 
-A fight of three minutes with 120 tries took 50 to 140 seconds with four searches side by side on a busy computer. Run it in a worker.
+A fight of three minutes with 120 tries took 40 to 60 seconds with five searches side by side. Run it in a worker.
 
 ## On the Squads page
 
@@ -72,42 +72,42 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 - 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts 16.75 seconds on the fight's clock, the median of 424. That includes the slowed time of Chain Attacks and Ultimates.
 - An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by about 2%, up to nine times. The first two Windswept need only 1,875 and 3,375. The numbers come from a table in the game data and match the recorded fights.
-- Windswept lasts 30 seconds, or 50 with Roxy's Additional Ability, the Anomaly of Miyabi's Frost 20 and the others 10.
-- Members share an Anomaly's damage by their buildup. Another Anomaly causes a Disorder, which the owners of the first one deal. With Windswept it is a Vortex instead: it takes the other Anomaly away, Windswept stays, and its damage is still missing.
+- Windswept lasts 30 seconds, Miyabi's Frost 20 and the others 10, plus what the squad's kits add.
+- Members share an Anomaly's damage by their buildup. Disorder, Vortex, Abloom, Polarity Disorder and Remielle's Luminize follow from the Anomalies. [What Anomalies do](enemy-reactions.md) has the rules and compares them with recordings.
 
 ## How good it is
 
-**Usually too low.** In 78 recorded fights with 52 Agents, the squad's damage had a median of 21% below the game's, or 11% for squads without [missing damage](#what-is-missing). The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Usually too low.** In 78 recorded fights with 52 Agents, the squad's damage had a median of 15% below the game's, or 8% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
 | Squad                                 | Presses | Generated      |
 | ------------------------------------- | ------: | -------------- |
 | [Attack][a]: Soldier 11, Norma, Lucy  |   51.2M | 49.7M to 54.3M |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   14.0M | 18.1M to 18.8M |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   17.1M | 20.5M to 23.2M |
 | [Armorer][c]: Sunbringer, Norma, Rina |   81.1M | 88.9M to 89.8M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.2M | 63.3M to 66.1M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.1M | 69.6M to 76.6M |
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, it stays up to 6% behind the player.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, the best seed fits in a fifth Stun, as the player did, while the player's own presses only reach four in the simulation.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
-| Squad   | Direct damage | Anomaly and Disorder | Stuns, recorded and simulated                 |
-| ------- | ------------: | -------------------: | --------------------------------------------- |
-| Attack  |         −4.0% |               −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
-| Anomaly |        −12.3% |               −13.2% | 53, 119 s and 68, 144 s                       |
-| Armorer |         +1.5% |  +48.4%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
-| Rupture |        −20.5% |  +21.5%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 148 s |
+| Squad   | Direct damage |      From Anomalies | Stuns, recorded and simulated                 |
+| ------- | ------------: | ------------------: | --------------------------------------------- |
+| Attack  |         −4.0% |              −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
+| Anomaly |        −11.0% |              −14.8% | 53, 119 s and 68, 144 s                       |
+| Armorer |         +1.5% | +48.4%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
+| Rupture |        −20.5% | −17.3%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 148 s |
 
 In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.3%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 98% of cases, and all larger ones were. Smaller gaps were right in 74%. With missing damage, even large gaps were right in only about 60%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 97% of cases, and all larger ones were. Smaller gaps were right in 74%.
 
 ## What is missing
 
-- **Damage types:** Abloom, Vortex, Remielle's Luminize, Yanagi's Polarity Disorder and Sunbringer's Emberburst. In recorded fights, Luminize was 95% of Remielle's damage and Abloom up to 74% of Aria's.
+- **Damage:** Sunbringer's Emberburst, about a quarter of the damage in recorded fights, Harumasa's Mindscape 6 explosion and a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
 - **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, and Kafka's five don't list her actions. So they only add their passive buffs. Robin and Astra Yao have few.
-- **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, some extra attacks from Mindscapes, longer Anomalies, and Decibels from Abloom, Contamination or an Ether Veil.
+- **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.
 
 [a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json

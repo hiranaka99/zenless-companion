@@ -38,8 +38,8 @@ export function rowReader(calc: Calculator, owner: CharacterKey) {
       if (target.ref[k] !== formula[k])
         throw new Error(`Unsupported formula overlay: ${k}`)
 
-    function read(dim: string) {
-      const resolved = lookupFormulaRef({ ...formula, dim })
+    function read(dim: string, name = formula.name) {
+      const resolved = lookupFormulaRef({ ...formula, name, dim })
       if (!resolved) return undefined
       const { tag: known, entry } = resolved
       const row = live.get(listingJoinId(known))
@@ -57,7 +57,10 @@ export function rowReader(calc: Calculator, owner: CharacterKey) {
         damage,
         attribute: damage.tag.attribute ?? undefined,
         daze: read('dazeBuildup'),
-        buildup: read('anomBuildup'),
+        // Burnice's Afterburn has its own row for the buildup.
+        buildup:
+          read('anomBuildup') ??
+          read('anomBuildup', formula.name.replace(/_dmg$/, '_anomBuildup')),
       }
     )
   }

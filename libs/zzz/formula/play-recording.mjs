@@ -179,7 +179,7 @@ export function pressPlayer({ replayer, presses, end, others = [] }) {
     return {
       timed: { trial, origins },
       result,
-      windsweptMs: replayer.windsweptMs(),
+      anomalies: replayer.anomalies(),
     }
   }
 }
@@ -201,7 +201,7 @@ export function playAgainst(play, enemy, stuns) {
         ? [{ from: atMs / 1000, to: (atMs + durationMs) / 1000 }]
         : []
     )
-    const { result, windsweptMs } = play(
+    const { result, anomalies } = play(
       windows,
       caused.map((event) => ({ event }))
     )
@@ -211,7 +211,7 @@ export function playAgainst(play, enemy, stuns) {
         result.ledger,
         stuns ? { ...enemy, daze: Number.POSITIVE_INFINITY } : enemy,
         undefined,
-        windsweptMs
+        anomalies
       ),
     ]
     const settled = JSON.stringify(next) === JSON.stringify(caused)

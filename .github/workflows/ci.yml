@@ -91,6 +91,32 @@ jobs:
       - name: Verify the lazy production asset and unchanged landing page
         run: node tools/scripts/measure-startup.mjs --check --compare-wasm
 
+  game-sync-service:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/zzz-game-sync
+    env:
+      CARGO_INCREMENTAL: 0
+      # Writing PDBs dominates link time, and CI never needs a debugger.
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v6
+      # Installs the channel and components pinned in rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/zzz-game-sync
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Check formatting and lints
+        run: |
+          cargo fmt --all --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      # Includes real Runs, with made-up traffic.
+      - run: cargo test --workspace --locked
+
   gen-file:
     runs-on: ubuntu-latest
     timeout-minutes: 15

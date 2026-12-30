@@ -1,0 +1,42 @@
+[package]
+name = "fetcher-capture"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Minimal privileged packet source for the Game sync service"
+
+[lints]
+workspace = true
+
+[features]
+# The pipe server. No capture code: it relays whatever source it is given.
+server = []
+# The helper executable. Off until real Runs have security sign-off.
+real-capture = ["server", "dep:pktmon", "dep:windows-service"]
+
+[[bin]]
+name = "fetcher-capture"
+required-features = ["real-capture"]
+
+[target.'cfg(windows)'.dependencies]
+pktmon = { workspace = true, optional = true }
+windows-service = { version = "0.8.1", optional = true }
+windows-sys = { version = "0.101", features = [
+    "Wdk_System_SystemServices",
+    "Win32_Foundation",
+    "Win32_System_SystemInformation",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+] }

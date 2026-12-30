@@ -55,15 +55,13 @@ export function InventorySurface({
       onPointerOver={(event) => {
         const button = trigger(event.target)
         if (!button || button === trigger(event.relatedTarget)) return
-        if (button.dataset['openOnClick'] && event.pointerType === 'touch')
-          return
+        if (event.pointerType === 'touch') return
         show(button)
       }}
       onPointerOut={(event) => {
         const button = trigger(event.target)
         if (!button || button === trigger(event.relatedTarget)) return
-        if (button.dataset['openOnClick'] && event.pointerType === 'touch')
-          return
+        if (event.pointerType === 'touch') return
         if (button === anchor) schedule(dismiss, 150)
         else cancel()
       }}
@@ -77,11 +75,9 @@ export function InventorySurface({
       onClick={(event) => {
         const button = trigger(event.target)
         if (!button) return
-        const openOnClick = button.dataset['openOnClick']
-        if (openOnClick) button.focus({ preventScroll: true })
+        button.focus({ preventScroll: true })
         dismiss()
-        if (anchor !== button && (openOnClick || event.detail === 0))
-          setAnchor(button)
+        if (anchor !== button) setAnchor(button)
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') dismiss()

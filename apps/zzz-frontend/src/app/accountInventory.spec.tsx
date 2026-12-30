@@ -79,6 +79,7 @@ it('distinguishes missing stock and limits counts, search and filters to visible
   })
   expect(within(screen.getByRole('listitem')).getByText('100')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+  expect(document.activeElement).toBe(screen.getByRole('textbox'))
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' })
   const leveling = await screen.findByRole('option', {
     name: 'Level-up materials',
@@ -90,6 +91,7 @@ it('distinguishes missing stock and limits counts, search and filters to visible
   )
   search('denny')
   fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+  expect(document.activeElement).toBe(screen.getByRole('textbox'))
   expect(screen.getAllByRole('listitem')).toHaveLength(2)
 })
 

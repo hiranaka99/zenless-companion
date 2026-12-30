@@ -9,7 +9,11 @@ import {
   discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
-import type { DiscFilterOption } from '@zenless-companion/zzz/util'
+import {
+  type DiscFilterOption,
+  discFilter,
+  initialDiscFilterOption,
+} from '@zenless-companion/zzz/util'
 import { LockIcon, LockOpenIcon } from 'lucide-react'
 import { memo, Suspense, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,22 +31,26 @@ const lockedValues = ['locked', 'unlocked'] as const
 const lineValues = [1, 2, 3, 4] as const
 
 interface DiscFilterPanelProps {
+  allDiscs: readonly ICachedDisc[]
   filterOption: DiscFilterOption
   filterOptionDispatch: (option: Partial<DiscFilterOption>) => void
   filteredIds: string[]
+  matchesSearch?: (disc: ICachedDisc) => boolean
   /** All discs are for one slot. */
   disableSlotFilter?: boolean
   /** Leaves out the slot, set and main stat, which are next to the panel. */
   barFilters?: boolean
 }
 
-/** How many of the shown discs each filter value has. */
+/** Inventory choices include discs excluded only by their own group.
+ * Swap dialogs supply their own fixed candidate list instead. */
 export function useDiscFilterTotals({
   allDiscs,
   filteredIds,
-}: {
-  allDiscs: readonly ICachedDisc[]
-  filteredIds: string[]
+  filterOption,
+  matchesSearch,
+}: Pick<DiscFilterPanelProps, 'allDiscs' | 'filteredIds' | 'matchesSearch'> & {
+  filterOption?: DiscFilterOption
 }) {
   return useMemo(() => {
     const totals = {
@@ -57,30 +65,60 @@ export function useDiscFilterTotals({
       locationTotal: objKeyMap(allLocationKeys, () => 0),
     }
     const shown = new Set(filteredIds)
+    const defaults = initialDiscFilterOption()
+    const without = (reset: Partial<DiscFilterOption>) =>
+      filterOption && discFilter({ ...filterOption, ...reset })
+    const slot = without({ slotKeys: defaults.slotKeys })
+    const set = without({ discSetKeys: [] })
+    const main = without({ mainStatKeys: [] })
+    const rank = without({ rarity: defaults.rarity })
+    const lock = without({ locked: defaults.locked })
+    const owner = without({
+      showEquipped: true,
+      showInventory: true,
+      locations: [],
+    })
+    const lines = without({ lines: defaults.lines })
     for (const disc of allDiscs) {
-      if (!shown.has(disc.id)) continue
+      const visible = shown.has(disc.id)
+      if (
+        !visible &&
+        (!filterOption || (matchesSearch && !matchesSearch(disc)))
+      )
+        continue
       const { location, substats } = disc
-      totals.rarityTotal[disc.rarity]++
-      totals.slotTotal[disc.slotKey]++
-      totals.lockedTotal[disc.lock ? 'locked' : 'unlocked']++
-      totals.equippedTotal[location ? 'equipped' : 'unequipped']++
-      totals.setTotal[disc.setKey]++
-      totals.mainStatTotal[disc.mainStatKey]++
-      totals.locationTotal[location]++
-      const lines = lineValues.find((value) => value === substats.length)
-      if (lines) totals.linesTotal[lines]++
-      for (const { key } of substats) if (key) totals.subStatTotal[key]++
+      if (visible || rank?.(disc)) totals.rarityTotal[disc.rarity]++
+      if (visible || slot?.(disc)) totals.slotTotal[disc.slotKey]++
+      if (visible || lock?.(disc))
+        totals.lockedTotal[disc.lock ? 'locked' : 'unlocked']++
+      if (visible || owner?.(disc)) {
+        totals.equippedTotal[location ? 'equipped' : 'unequipped']++
+        totals.locationTotal[location]++
+      }
+      if (visible || set?.(disc)) totals.setTotal[disc.setKey]++
+      if (visible || main?.(disc)) totals.mainStatTotal[disc.mainStatKey]++
+      const line = lineValues.find((value) => value === substats.length)
+      if (line && (visible || lines?.(disc))) totals.linesTotal[line]++
+      // Substats are required together. Adding one can only narrow the results.
+      if (visible)
+        for (const { key } of substats) if (key) totals.subStatTotal[key]++
     }
     return totals
-  }, [allDiscs, filteredIds])
+  }, [allDiscs, filteredIds, filterOption, matchesSearch])
 }
 
 export function DiscFilterPanel({
   allDiscs,
   filteredIds,
+  matchesSearch,
   ...props
-}: DiscFilterPanelProps & { allDiscs: readonly ICachedDisc[] }) {
-  const totals = useDiscFilterTotals({ allDiscs, filteredIds })
+}: DiscFilterPanelProps) {
+  const totals = useDiscFilterTotals({
+    allDiscs,
+    filteredIds,
+    matchesSearch,
+    filterOption: props.disableSlotFilter ? undefined : props.filterOption,
+  })
   return <DiscFilterControls {...props} totals={totals} />
 }
 
@@ -103,7 +141,14 @@ export function DiscSlotFilter({
       value={filterOption.slotKeys}
       onChange={(slotKeys) => filterOptionDispatch({ slotKeys })}
       totals={totals?.['slotTotal']}
-      itemLabel={totals ? undefined : (slotKey) => t('slotName', { slotKey })}
+      itemLabel={(slotKey) =>
+        totals
+          ? t('inventory.slotCount', {
+              slot: slotKey,
+              count: totals.slotTotal[slotKey],
+            })
+          : t('slotName', { slotKey })
+      }
     >
       {(slotKey) => slotKey}
     </FilterToggles>
@@ -141,7 +186,9 @@ export const DiscFilterControls = memo(function DiscFilterControls({
   disableSlotFilter = false,
   barFilters = false,
   totals,
-}: Omit<DiscFilterPanelProps, 'filteredIds'> & { totals: Totals }) {
+}: Omit<DiscFilterPanelProps, 'filteredIds' | 'allDiscs' | 'matchesSearch'> & {
+  totals: Totals
+}) {
   const { t } = useTranslation(['disc', 'ui'])
   const {
     discSetKeys,
@@ -229,6 +276,12 @@ export const DiscFilterControls = memo(function DiscFilterControls({
           value={lines}
           onChange={(lines) => filterOptionDispatch({ lines })}
           totals={totals['linesTotal']}
+          itemLabel={(lines) =>
+            t('inventory.lineCount', {
+              lines: t('inventory.lines', { count: lines }),
+              count: totals.linesTotal[lines],
+            })
+          }
         >
           {(key) => key}
         </FilterToggles>

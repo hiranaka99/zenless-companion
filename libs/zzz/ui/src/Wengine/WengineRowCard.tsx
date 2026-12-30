@@ -123,9 +123,8 @@ function NameButton({
     <button
       type="button"
       data-inventory-tooltip={id}
-      data-open-on-click
       className={cn(
-        'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
+        'cursor-help pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
         className
       )}
     >
@@ -177,25 +176,31 @@ export const WengineRowCard = memo(function WengineRowCard(
 })
 
 export const wengineTableColumns =
-  'grid gap-x-3 grid-cols-[minmax(16rem,1.6fr)_7.5rem_4.5rem_5rem_minmax(9rem,1fr)_minmax(12rem,1fr)_12rem_4.75rem] pointer-coarse:grid-cols-[minmax(16rem,1.6fr)_7.5rem_4.5rem_5rem_minmax(9rem,1fr)_minmax(12rem,1fr)_12rem_5.75rem]'
+  'grid gap-x-3 [--actions:4.75rem] pointer-coarse:[--actions:5.75rem] grid-cols-[4.5rem_13.5rem_7.5rem_4.5rem_5rem_minmax(9rem,1fr)_minmax(12rem,1fr)_var(--owner)_var(--actions)] md:grid-cols-[minmax(16rem,1.6fr)_7.5rem_4.5rem_5rem_minmax(9rem,1fr)_minmax(12rem,1fr)_12rem_var(--actions)]'
 
 /** The cells for one W-Engine in the table. */
 export const WengineTableRow = memo(function WengineTableRow(
-  props: WengineRowProps
+  props: WengineRowProps & { phone: boolean }
 ) {
   const { wengine, imagePriority, labels } = props
   const { row, owner, buttons } = useWengineRow(props)
+  const identity = (
+    <>
+      <GearArt
+        src={wengineThumbnail(wengine.key)}
+        imagePriority={imagePriority}
+        size="row"
+      />
+      <span className="w-3">
+        <WengineRank rarity={row.rarity} label={labels.rank} />
+      </span>
+    </>
+  )
   return (
     <>
+      {props.phone && <td className="gap-2">{identity}</td>}
       <td className="flex min-w-0 items-center gap-2">
-        <GearArt
-          src={wengineThumbnail(wengine.key)}
-          imagePriority={imagePriority}
-          size="row"
-        />
-        <span className="w-3">
-          <WengineRank rarity={row.rarity} label={labels.rank} />
-        </span>
+        {!props.phone && identity}
         <NameButton
           {...props}
           className="min-w-0 truncate font-medium text-heading"

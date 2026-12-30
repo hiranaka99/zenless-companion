@@ -350,8 +350,9 @@ describe('W-Engine specialty filters', () => {
     return within(screen.getByRole('group', { name: 'Specialty' }))
   }
 
-  it('identifies All as the choice and names every specialty even with no owned copies', () => {
+  it('identifies All and names specialties with no owned copies', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
+    db.wengines.new(initialWengine('TheVault'))
     render(page(db, <PageWengine />))
 
     const filters = within(screen.getByRole('group', { name: 'Specialty' }))
@@ -370,7 +371,7 @@ describe('W-Engine specialty filters', () => {
     ])
       expect(
         filters.getByRole('button', {
-          name: `${specialty}, 0 of 0 shown`,
+          name: `${specialty}, ${specialty === 'Support' ? '1 of 1' : '0 of 0'} shown`,
           pressed: false,
         })
       ).toBeTruthy()
@@ -841,7 +842,9 @@ describe('W-Engine inventory results and recovery', () => {
   })
 
   async function filterLocked() {
-    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /^(More filters|Filters)$/ })
+    )
     const drawer = within(
       await screen.findByRole('dialog', { name: 'W-Engine filters' })
     )
@@ -951,6 +954,12 @@ describe('W-Engine inventory results and recovery', () => {
         .disabled
     ).toBe(false)
     expect(screen.getByRole('status').textContent).toBe('0 W-Engines')
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(
+      screen
+        .getByRole('link', { name: 'Import from Settings' })
+        .getAttribute('href')
+    ).toBe('#/settings')
     expect(screen.queryByText('Clear all')).toBeNull()
   })
 })
@@ -985,7 +994,7 @@ describe('W-Engine controls on narrow screens', () => {
 
     const search = screen.getByRole('textbox')
     fireEvent.change(search, { target: { value: 'Lunar' } })
-    fireEvent.click(screen.getByRole('button', { name: 'More filters' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
     const excluded = screen.getByRole('button', {
       name: 'Support, 0 of 1 shown',
     })

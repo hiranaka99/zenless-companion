@@ -38,8 +38,12 @@ function DiscSetCommand({
     () =>
       allDiscSetKeys
         .map((key) => ({ key, name: t(`discNames_gen:${key}`) }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [t]
+        .sort(
+          (a, b) =>
+            Number(!!totals?.[b.key]) - Number(!!totals?.[a.key]) ||
+            a.name.localeCompare(b.name)
+        ),
+    [t, totals]
   )
   return (
     <Command

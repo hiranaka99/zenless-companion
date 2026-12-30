@@ -178,7 +178,7 @@ export function FilterDrawerButton({
   const button = (
     <Button variant="outline" className={cn('pointer-coarse:h-11', className)}>
       <SlidersHorizontalIcon aria-hidden />
-      {t('moreFilters')}
+      {t(phone ? 'filters' : 'moreFilters')}
     </Button>
   )
   const name = <span id={titleId}>{title ?? t('filters')}</span>

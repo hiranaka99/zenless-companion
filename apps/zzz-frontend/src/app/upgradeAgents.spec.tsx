@@ -441,7 +441,7 @@ it('drops a deleted disc from the selection, also if a new disc gets its ID', as
   expect(selection()).toBe('1 disc selected.')
 })
 
-it('selects discs with a checkbox each, and leaves none selected afterwards', async () => {
+it('shows the complete selection across filters and keeps it until explicitly cleared', async () => {
   const { database, add } = setup('Anby')
   add('1')
   add('2')
@@ -467,16 +467,21 @@ it('selects discs with a checkbox each, and leaves none selected afterwards', as
     })
   )
   expect(await screen.findAllByRole('checkbox')).toHaveLength(1)
-  expect(selection()).toBe('2 discs selected.')
+  expect(selection()).toBe('2 selected · 1 hidden')
+  fireEvent.click(screen.getByRole('button', { name: 'Show selected' }))
+  expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Back to results' }))
+  expect(screen.getAllByRole('checkbox')).toHaveLength(1)
   select('1')
-  expect(selection()).toBe('1 disc selected.')
+  expect(selection()).toBe('1 selected · 1 hidden')
   fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
   expect(check.disabled).toBe(true)
   select('1')
+  expect(mode.textContent).toBe('Done selecting')
   fireEvent.click(mode)
   fireEvent.click(mode)
   expect(check.isConnected).toBe(false)
   expect(
     screen.getByRole<HTMLInputElement>('checkbox', { name: /Slot 1/ }).checked
-  ).toBe(false)
+  ).toBe(true)
 })

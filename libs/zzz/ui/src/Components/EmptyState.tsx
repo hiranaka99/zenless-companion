@@ -12,7 +12,9 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
       {icon}
-      <h2 className="font-display text-3xl text-heading">{title}</h2>
+      <h2 className="max-w-full wrap-anywhere font-display text-3xl text-heading">
+        {title}
+      </h2>
       {children}
     </div>
   )

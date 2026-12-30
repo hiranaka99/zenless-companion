@@ -187,3 +187,55 @@ test('Inventory opens the items and Bangboo from a Fetcher file on a phone', asy
   await page.getByRole('link', { name: /^Disc Review/ }).click()
   await expect(page).toHaveTitle('Disc Review - Zenless Companion')
 })
+
+for (const [tab, width, query] of [
+  ['Discs', 1024, 'swing'],
+  ['W-Engines', 850, 'missing'],
+] as const) {
+  test(`${tab} leave room for the query when the result count appears`, async ({
+    site,
+  }) => {
+    const { page } = site
+    await page.setViewportSize({ width, height: 800 })
+    await site.open(tab)
+    const main = page.getByRole('main')
+    const search = main.getByRole('textbox')
+    await search.fill(query)
+    await expect(main.getByRole('status')).toContainText(' of ')
+    const room = await search.evaluate((input) => {
+      const style = getComputedStyle(input)
+      return (
+        Math.min(
+          input.getBoundingClientRect().width,
+          input.parentElement!.clientWidth
+        ) -
+        Number.parseFloat(style.paddingLeft) -
+        Number.parseFloat(style.paddingRight)
+      )
+    })
+    expect(room).toBeGreaterThan(100)
+  })
+}
+
+test('the phone disc table keeps slot and headings in view across both scroll axes', async ({
+  site,
+}) => {
+  const { page } = site
+  await page.setViewportSize({ width: 390, height: 700 })
+  await site.open('Discs')
+  await page.getByRole('radio', { name: 'Table' }).click()
+  const table = page.getByRole('table')
+  const rows = table.locator('tbody')
+  await rows.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth
+  })
+  await page.evaluate(() => window.scrollBy(0, 480))
+  const slot = table.getByRole('columnheader', { name: 'Slot' })
+  await expect(slot).toBeInViewport()
+  await expect(
+    table.getByRole('columnheader', { name: 'Owner' })
+  ).toBeInViewport()
+  const row = rows.getByRole('row').nth(10)
+  await expect(row.getByRole('cell').first()).toBeInViewport()
+  await expect(row.getByRole('button', { name: 'Edit disc' })).toBeInViewport()
+})

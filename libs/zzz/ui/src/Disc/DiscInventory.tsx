@@ -5,6 +5,7 @@ import {
   allDiscRarityKeys,
   allDiscSetKeys,
   allDiscSlotKeys,
+  allDiscSubStatKeys,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
@@ -45,6 +46,7 @@ import {
   FilterDrawerButton,
   GearViewToggle,
   InventoryGrid,
+  inventoryState,
   useGearView,
 } from '../Components'
 import { GEAR_TABLE_ROW_PX } from '../Components/GearCard'
@@ -84,8 +86,9 @@ function FilterTotals({
   return children(totals)
 }
 
-const statWords = objKeyMap(allDiscMainStatKeys, (key) =>
-  discStatName(key).toLowerCase()
+const statWords = objKeyMap(
+  [...allDiscMainStatKeys, ...allDiscSubStatKeys],
+  (key) => discStatName(key).toLowerCase()
 )
 
 /** Whether every word of the query starts a word that describes the disc. */
@@ -107,13 +110,28 @@ function useDiscSearch(search: string, { names, slots }: DiscInventoryLabels) {
       .filter(Boolean)
       .map((word) => ` ${word}`)
     if (!words.length) return
-    return ({ setKey, slotKey, mainStatKey, location }: ICachedDisc) => {
+    return ({
+      setKey,
+      slotKey,
+      mainStatKey,
+      location,
+      substats,
+    }: ICachedDisc) => {
       const owner = location && labels.owners[location]
       const text = ` ${labels.sets[setKey]} ${labels.slots[slotKey]} ${statWords[mainStatKey]} ${owner}`
-      return words.every((word) => text.includes(word))
+      return words.every(
+        (word) =>
+          text.includes(word) ||
+          substats.some(
+            ({ key, upgrades }) =>
+              key && upgrades && ` ${statWords[key]}`.includes(word)
+          )
+      )
     }
   }, [query, labels])
 }
+
+const useDiscQuery = inventoryState('')
 
 export type DiscInventoryProps = {
   onAdd?: () => void
@@ -121,7 +139,11 @@ export type DiscInventoryProps = {
   /** Shows a checkbox on each disc */
   selection?: DiscSelection
   /** Stays in view below the command bar's controls */
-  selectionBar?: ReactNode
+  selectionBar?: (
+    hidden: number,
+    showing: boolean,
+    toggle: () => void
+  ) => ReactNode
 }
 
 export type DiscSelection = {
@@ -149,7 +171,7 @@ export const DiscInventory = memo(function DiscInventory({
   const phone = useBelow('md')
   const view = useGearView()
   const searchInput = useRef<HTMLInputElement>(null)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useDiscQuery()
   const matchesSearch = useDiscSearch(search, labels)
   const discDisplayState = useDisplayDisc()
   const deferredDiscDisplayState = useDeferredValue(discDisplayState)
@@ -171,15 +193,33 @@ export const DiscInventory = memo(function DiscInventory({
     () => sortedDiscs.filter(matchesFilters),
     [sortedDiscs, matchesFilters]
   )
-  const discs = useMemo(
+  const results = useMemo(
     () => (matchesSearch ? filtered.filter(matchesSearch) : filtered),
     [filtered, matchesSearch]
   )
 
+  const [showing, setShowing] = useState(false)
+  if (showing && !selection?.ids.size) setShowing(false)
+  const selected = selection?.ids
+  const discs = useMemo(
+    () =>
+      showing && selected
+        ? sortedDiscs.filter((disc) => selected.has(disc.id))
+        : results,
+    [showing, selected, sortedDiscs, results]
+  )
+  const hidden = useMemo(() => {
+    if (!selected?.size || showing) return 0
+    return (
+      selected.size -
+      results.reduce((n, disc) => n + Number(selected.has(disc.id)), 0)
+    )
+  }, [selected, showing, results])
+
   // A new order starts at the first disc. Added and changed discs move to
   // their place without scrolling the page.
   const { sortType, ascending } = discDisplayState
-  const order = `${sortType} ${ascending}`
+  const order = `${sortType} ${ascending} ${showing}`
   const previousOrder = useRef(order)
   useEffect(() => {
     if (previousOrder.current === order) return
@@ -197,14 +237,16 @@ export const DiscInventory = memo(function DiscInventory({
   )
   function onReset() {
     database.displayDisc.set({ action: 'reset' })
+    setSearch('')
   }
   function clearAll() {
     onReset()
-    setSearch('')
     searchInput.current?.focus()
   }
   const filterInput = {
     allDiscs,
+    filterOption: deferredFilterOption,
+    matchesSearch,
     filteredIds: discIds,
   }
   const control = { filterOption, filterOptionDispatch }
@@ -239,107 +281,160 @@ export const DiscInventory = memo(function DiscInventory({
     onChange: database.displayDisc.set.bind(database.displayDisc),
   }
 
+  const slotHeading = (
+    <ColumnHeading sort={{ ...heading, key: 'slot' }}>
+      {t('slot')}
+    </ColumnHeading>
+  )
   return (
     <>
-      <CommandBar
-        chips={
-          <>
-            <ActiveFilterChips
-              chips={chips}
-              onClearAll={discIds.length ? clearAll : undefined}
-            />
-            {selectionBar}
-          </>
-        }
-      >
-        <div className="min-w-0 flex-1 md:max-w-60">
-          <CommandBarSearch
-            inputRef={searchInput}
-            value={search}
-            onChange={setSearch}
-            label={t('gear.search')}
-            clear={{
-              label: t('gear.clearSearch'),
-              onClick: () => {
-                setSearch('')
-                searchInput.current?.focus()
-              },
-            }}
-          />
-        </div>
-        {!phone && (
-          <>
-            <div className="flex items-center gap-2">
-              <span aria-hidden className="text-muted-foreground text-sm">
-                {t('slot')}
-              </span>
-              <DiscSlotFilter {...control} />
-            </div>
-            <FilterPopover label={t('filterSet')}>
-              <FilterTotals {...filterInput}>
-                {({ setTotal }) => (
-                  <DiscSetFilter
-                    totals={setTotal}
-                    discSetKeys={discSetKeys}
-                    setDiscSetKeys={(discSetKeys) =>
-                      filterOptionDispatch({ discSetKeys })
-                    }
-                  />
-                )}
-              </FilterTotals>
-            </FilterPopover>
-            <FilterPopover label={t('mainStat')} className="p-4">
-              <FilterTotals {...filterInput}>
-                {(totals) => (
-                  <DiscMainStatFilter {...control} totals={totals} />
-                )}
-              </FilterTotals>
-            </FilterPopover>
-          </>
-        )}
-        <FilterDrawerButton
-          title={t('discFilter')}
-          count={count}
-          onReset={onReset}
+      {!!totalDiscsNum && (
+        <CommandBar
+          chips={
+            <>
+              {!showing && (
+                <ActiveFilterChips
+                  chips={chips}
+                  onClearAll={discIds.length ? clearAll : undefined}
+                />
+              )}
+              {selectionBar?.(hidden, showing, () => setShowing(!showing))}
+            </>
+          }
         >
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-            <DiscFilterPanel
-              {...control}
-              allDiscs={allDiscs}
-              filteredIds={discIds}
-              barFilters={!phone}
-            />
-          </Suspense>
-        </FilterDrawerButton>
-        <div className="flex items-center justify-end gap-2 max-md:w-full md:ml-auto">
-          <div
-            className={cn(
-              'mr-auto md:mr-1',
-              // The tab above has the total.
-              discIds.length === totalDiscsNum && 'sr-only'
-            )}
-          >
-            {count}
+          {!showing && (
+            <>
+              <div className="min-w-0 flex-1 md:min-w-52 md:max-w-60">
+                <CommandBarSearch
+                  inputRef={searchInput}
+                  value={search}
+                  onChange={setSearch}
+                  label={t('gear.search')}
+                  clear={{
+                    label: t('gear.clearSearch'),
+                    onClick: () => {
+                      setSearch('')
+                      searchInput.current?.focus()
+                    },
+                  }}
+                />
+              </div>
+              {!phone && (
+                <>
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden className="text-muted-foreground text-sm">
+                      {t('slot')}
+                    </span>
+                    <DiscSlotFilter {...control} />
+                  </div>
+                  <FilterPopover label={t('filterSet')}>
+                    <FilterTotals {...filterInput}>
+                      {({ setTotal }) => (
+                        <DiscSetFilter
+                          totals={setTotal}
+                          discSetKeys={discSetKeys}
+                          setDiscSetKeys={(discSetKeys) =>
+                            filterOptionDispatch({ discSetKeys })
+                          }
+                        />
+                      )}
+                    </FilterTotals>
+                  </FilterPopover>
+                  <FilterPopover label={t('mainStat')} className="p-4">
+                    <FilterTotals {...filterInput}>
+                      {(totals) => (
+                        <DiscMainStatFilter {...control} totals={totals} />
+                      )}
+                    </FilterTotals>
+                  </FilterPopover>
+                </>
+              )}
+              <FilterDrawerButton
+                title={t('discFilter')}
+                count={count}
+                onReset={onReset}
+              >
+                {phone && search.trim() && (
+                  <div className="mb-4 flex items-center justify-between gap-2">
+                    <strong className="min-w-0 wrap-anywhere">{search}</strong>
+                    <Button
+                      variant="outline"
+                      className="pointer-coarse:h-11"
+                      onClick={() => setSearch('')}
+                    >
+                      {t('gear.clearSearch')}
+                    </Button>
+                  </div>
+                )}
+                <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+                  <DiscFilterPanel
+                    {...control}
+                    allDiscs={allDiscs}
+                    matchesSearch={matchesSearch}
+                    filteredIds={discIds}
+                    barFilters={!phone}
+                  />
+                </Suspense>
+              </FilterDrawerButton>
+            </>
+          )}
+          <div className="flex items-center flex-wrap justify-end gap-2 max-md:w-full md:ml-auto">
+            <div
+              className={cn(
+                'mr-auto md:mr-1',
+                // The tab above has the total.
+                discIds.length === totalDiscsNum && 'sr-only'
+              )}
+            >
+              {count}
+            </div>
+            <DiscSortButton table={view === 'table'} />
+            <GearViewToggle />
           </div>
-          <DiscSortButton table={view === 'table'} />
-          <GearViewToggle />
-        </div>
-      </CommandBar>
+        </CommandBar>
+      )}
       {moveNotice}
       {!discIds.length ? (
         totalDiscsNum ? (
-          <EmptyState title={t('inventory.noMatches')}>
-            <Button variant="outline" size="lg" onClick={clearAll}>
+          <EmptyState
+            title={
+              search.trim()
+                ? t('inventory.noSearchMatches', {
+                    query:
+                      search.trim().length > 40
+                        ? `${search.trim().slice(0, 40)}…`
+                        : search.trim(),
+                  })
+                : t('inventory.noMatches')
+            }
+          >
+            <Button
+              variant="outline"
+              size="lg"
+              className="pointer-coarse:min-h-11"
+              onClick={clearAll}
+            >
               {t('resetFilters')}
             </Button>
           </EmptyState>
         ) : (
           <EmptyState title={t('inventory.empty')}>
+            <span className="sr-only">{count}</span>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button size="lg" disabled={locked} onClick={onAdd}>
+              <Button
+                size="lg"
+                className="pointer-coarse:min-h-11"
+                disabled={locked}
+                onClick={onAdd}
+              >
                 {t('inventory.addOrScan')}
               </Button>
-              <Button size="lg" variant="outline" asChild>
+              <Button
+                size="lg"
+                className="pointer-coarse:min-h-11"
+                variant="outline"
+                asChild
+              >
                 <a href="#/settings">{t('inventory.import')}</a>
               </Button>
             </div>
@@ -356,15 +451,14 @@ export const DiscInventory = memo(function DiscInventory({
               table={{
                 label: t('gear.discs'),
                 columns: discTableColumns,
-                minWidth: 'min-w-[85rem]',
+                minWidth: 'min-w-[88rem] md:min-w-[85rem]',
                 head: (
                   <>
+                    {phone && slotHeading}
                     <ColumnHeading sort={{ ...heading, key: 'set' }}>
                       {t('filterSet')}
                     </ColumnHeading>
-                    <ColumnHeading sort={{ ...heading, key: 'slot' }}>
-                      {t('slot')}
-                    </ColumnHeading>
+                    {!phone && slotHeading}
                     <ColumnHeading sort={{ ...heading, key: 'level' }}>
                       {t('editor.level')}
                     </ColumnHeading>
@@ -379,6 +473,7 @@ export const DiscInventory = memo(function DiscInventory({
               }}
               renderCard={(disc, imagePriority) => (
                 <DiscTableRow
+                  phone={phone}
                   {...card}
                   imagePriority={imagePriority}
                   disc={disc}

@@ -1,4 +1,7 @@
-import { pendingDiscActions } from '@zenless-companion/zzz/solver/disc-advice'
+import {
+  checkDiscRule,
+  pendingDiscActions,
+} from '@zenless-companion/zzz/solver/disc-advice'
 import { expect, test } from 'vitest'
 import { getDiscAdvice, type WatchEvidence } from './index'
 
@@ -336,6 +339,56 @@ test('one copy can satisfy overlapping keep rules without a build or measured ga
     expect(
       getDiscAdvice({ ...piece, level: 0, ...change }, [watch]).pendingLock
     ).toBe(false)
+})
+
+test('the main stat meets its own requirement without counting as a starting line', () => {
+  const rule = {
+    ...futureRule,
+    slots: ['4', '6'],
+    mains: { 4: ['crit_'] },
+    required: ['crit_'],
+    preferred: ['crit_dmg_', 'atk_'],
+    starting: 2,
+  } satisfies import('@zenless-companion/zzz/db').DiscRule
+  const check = (
+    mainStatKey: 'crit_' | 'enerRegen_',
+    keys: ('crit_' | 'crit_dmg_' | 'atk_' | 'hp')[],
+    change = {}
+  ) =>
+    checkDiscRule(
+      { ...rule, ...change },
+      {
+        ...piece,
+        level: 0,
+        slotKey: mainStatKey === 'crit_' ? '4' : '6',
+        mainStatKey,
+        substats: keys.map((key) => ({ key, upgrades: 1 })),
+      },
+      { status: 'unavailable' }
+    )
+  expect(check('crit_', ['crit_dmg_', 'atk_'])).toMatchObject({
+    matched: true,
+    missing: [],
+    starting: 2,
+  })
+  expect(check('crit_', ['crit_dmg_', 'hp'])).toMatchObject({
+    matched: false,
+    starting: 1,
+    minimum: 2,
+  })
+  // Other main stats still need the substat.
+  expect(check('enerRegen_', ['crit_dmg_', 'atk_'])).toMatchObject({
+    matched: false,
+    missing: ['crit_'],
+  })
+  // Only one useful substat can appear beside this main stat.
+  const one = { preferred: ['crit_dmg_'] }
+  expect(check('crit_', ['crit_dmg_'], one)).toMatchObject({
+    matched: true,
+    minimum: 1,
+  })
+  expect(check('crit_', ['hp'], one).matched).toBe(false)
+  expect(check('enerRegen_', ['crit_'], one).matched).toBe(false)
 })
 
 test('rule cutoffs include equality, use improvement odds and leave missing evidence unresolved', () => {

@@ -71,13 +71,15 @@ export function ruleIssue(rule: DiscRule) {
     )
       return 'mainConflict'
   }
+  // The main stat meets its own requirement. Only refuse a requirement that
+  // every allowed disc already meets that way, or a minimum none can reach.
+  const allowed = slots.flatMap<string>(
+    (slot) => mains[slot] ?? discSlotToMainStatKeys[slot]
+  )
   if (
-    !slots.some((slot) =>
-      (mains[slot] ?? discSlotToMainStatKeys[slot]).some(
-        (main) =>
-          !required.some((stat) => stat === main) &&
-          useful.filter((stat) => stat !== main).length >= starting
-      )
+    required.some((stat) => allowed.every((main) => main === stat)) ||
+    !allowed.some(
+      (main) => useful.filter((stat) => stat !== main).length >= starting
     )
   )
     return 'mainConflict'

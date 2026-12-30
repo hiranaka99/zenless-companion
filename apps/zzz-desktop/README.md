@@ -1,6 +1,6 @@
 # Windows x64 desktop preview
 
-This is the unsigned standalone executable for [#131](https://github.com/hiranaka99/zenless-companion/issues/131). It runs as the current user without a server or Game sync. Installer, signing and native integrations are separate work.
+This unsigned standalone executable runs as the current user without a server or Game sync. See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
 
 ## Build and launch
 
@@ -14,7 +14,19 @@ yarn desktop:build
 
 Only the executable and WebView2 Runtime are needed to run offline. The build embeds the production site, local art, fonts, translations, workers and Rust WASM. The executable takes its product version from [the frontend](../zzz-frontend/package.json). The desktop Vite mode writes to a separate directory and inlines the nested Search worker because WebView2 aborts nested script requests to the packaged origin. The hosted build keeps its usual worker URLs and needs no Windows tooling.
 
-The [host configuration](tauri.conf.json) fixes the per-user profile identifier and the origin `https://tauri.localhost`. Changing either can strand saved data. Tauri stores WebView2 data under `%LOCALAPPDATA%\io.github.hiranaka99.zenless-companion`. Hash routing stays inside the main window. The [capability](https://v2.tauri.app/security/capabilities/) for that window grants no native commands. Popups and external navigations are blocked in this preview. Local MCP pairing remains limited to the browser on loopback.
+The [host configuration](tauri.conf.json) fixes the per-user profile identifier and the origin `https://tauri.localhost`. Changing either can strand saved data. Tauri stores WebView2 data under `%LOCALAPPDATA%\io.github.hiranaka99.zenless-companion`.
+
+## Scan a Drive Disc
+
+On **Discs**, choose **Add or scan a disc** or **Add disc**, then **Upload screenshot**. You can also paste an image on the Discs page. Review the editable result before adding it. **Cancel** asks before discarding a scan. The [OCR model and workers](../../libs/zzz/disc-scanner/README.md) run locally.
+
+For repeated scans, choose **Capture screen → Window**, select the game window and choose **Share**. Valid captures save automatically. An incomplete scan pauses the countdown while you review it. **Sharing continues during a pause.** Choose **Stop capture** or close the editor to end sharing. If sharing is unavailable or you cancel the picker, dismiss the alert and use a screenshot instead.
+
+## Links and pairing
+
+Only the packaged page can navigate inside the main window. Its [capability](tauri.conf.json) grants no native commands. The [host](src/main.rs) denies embedded popups. For HTTPS links to GitHub, Ko-fi, Hakushin, Enka and Labz55 it shows the destination first. Confirm to open it in your default browser. Declining leaves the page in place. Other hosts, credentials, nonstandard ports and other protocols are blocked.
+
+MCP pairing and paired comparisons require a browser running Companion on `localhost` or `127.0.0.1`. The desktop origin is excluded by the [pairing check](../zzz-frontend/src/app/mcp/useCompanionBridge.ts) and its connection policy. Opening a pairing fragment in the app cannot pair a desktop database.
 
 ## Verify the packaged build
 
@@ -28,6 +40,16 @@ yarn desktop:test
 The [fixture](../zzz-frontend/e2e/desktop.mts) copies only the executable into a temporary directory, redirects WebView2 to a disposable profile and disables DNS resolution. It reads the temporary debugging port from that profile. Ordinary launches do not enable debugging. The browser comparison uses a separate production build served on loopback. The tests use Windows UI Automation for the native window and Playwright for both renderers.
 
 Each run replaces `dist/e2e-windows` with the latest evidence. The two Search test folders each contain `browser.json` and `desktop.json`. The layout tests save a screenshot at each WebView2 scale factor. The runtime test points just its child process at a folder without WebView2.
+
+### Scanner checks
+
+The [scanner tests](../zzz-frontend/e2e/scanner.windows.mts) need an unlocked interactive session with English WebView2 controls. Leave the picker alone while they run. They select only a uniquely named, solid-color test window. No capture permission is pre-granted.
+
+On Windows 11 x64 build 26300 with WebView2 159.0.4402.78, the [example screenshot](../../libs/zzz/ui/src/Disc/DiscEditor/full-sc.png) matched the browser at 100%, 125% and 150% WebView2 scale. Each run loaded the English OCR model locally, allowed an edit, discarded it without adding a disc and restored keyboard focus.
+
+At 100%, canceling the picker showed the native permission alert with the debugger disconnected. The test window produced an incomplete scan and paused. Stop ended the video track and OCR worker. Closing the editor ended a second share. A dummy MCP invitation opened Settings without pairing. The external link check rejected a lookalike host, verified the GitHub destination and chose **No** in the native prompt.
+
+The file chooser and paste event use test data. The Windows clipboard and final launch of a real default browser still need a separate pilot, along with Windows 10 and physical monitor scaling.
 
 ## Initial comparison
 

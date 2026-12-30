@@ -1,26 +1,45 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { allSkillKeys, type CharacterKey } from '@zenless-companion/zzz/consts'
+import type { ICachedCharacter } from '@zenless-companion/zzz/db'
 import {
   useCharacter,
   useDatabaseContext,
   useInventoryLocked,
   useKeepGear,
 } from '@zenless-companion/zzz/db-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { Switch } from '@zenless-companion/zzz/kit/switch'
 import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
-import { useId } from 'react'
+import { XIcon } from 'lucide-react'
+import { useContext, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { NoticeSnackbar } from '../Components/NoticeSnackbar'
+import { GearMoveContext, NoticeButton } from '../GearMove'
 import { LevelSelect } from '../LevelSelect'
 import { PotentialSelect } from '../PotentialSelect'
 import { CharacterCompactMindscapeSelector } from './CharacterProfilePieces'
+
+const trainedKeys = [...allSkillKeys, 'core'] as const
 
 /** Level, Potential and Mindscape, which Live Import locks. */
 export function AgentProfile({ characterKey }: { characterKey: CharacterKey }) {
   const { database } = useDatabaseContext()
   const character = useCharacter(characterKey)
   const locked = useInventoryLocked()
+  const dismissMove = useContext(GearMoveContext)?.dismiss
+  // An Agent before and after a level that is too low for their skills.
+  const [lowered, setLowered] =
+    useState<Record<'before' | 'after', ICachedCharacter>>()
   if (!character) return null
   const { level, promotion, mindscape, potential } = character
+  function setLevel(changes: Pick<ICachedCharacter, 'level' | 'promotion'>) {
+    const before = character!
+    if (!database.chars.set(characterKey, changes)) return
+    const after = database.chars.get(characterKey)!
+    if (trainedKeys.every((key) => after[key] >= before[key])) return
+    dismissMove?.()
+    setLowered({ before, after })
+  }
   return (
     // The key closes open menus when the lock changes.
     <fieldset
@@ -31,8 +50,8 @@ export function AgentProfile({ characterKey }: { characterKey: CharacterKey }) {
       <LevelSelect
         level={level}
         milestone={promotion}
-        setBoth={({ level, milestone }) =>
-          database.chars.set(characterKey, { level, promotion: milestone })
+        setBoth={({ level: next = level, milestone = promotion }) =>
+          setLevel({ level: next, promotion: milestone })
         }
       />
       <CharacterCompactMindscapeSelector
@@ -50,7 +69,58 @@ export function AgentProfile({ characterKey }: { characterKey: CharacterKey }) {
           }
         />
       )}
+      {/* Any later change to the Agent makes this out of date. */}
+      {!locked && lowered?.after === character && (
+        <LoweredSkills
+          level={level}
+          onClose={() => setLowered(undefined)}
+          onUndo={() => {
+            const { level, promotion } = lowered.before
+            database.chars.set(characterKey, {
+              level,
+              promotion,
+              ...Object.fromEntries(
+                trainedKeys.map((key) => [key, lowered.before[key]])
+              ),
+            })
+            setLowered(undefined)
+          }}
+        />
+      )}
     </fieldset>
+  )
+}
+
+function LoweredSkills({
+  level,
+  onClose,
+  onUndo,
+}: {
+  level: number
+  onClose: () => void
+  onUndo: () => void
+}) {
+  const { t } = useTranslation(['page_characters', 'ui'])
+  return (
+    <NoticeSnackbar
+      severity="warning"
+      onClose={onClose}
+      action={
+        <>
+          <NoticeButton onClick={onUndo}>{t('ui:gearMove.undo')}</NoticeButton>
+          <Button
+            variant="ghost"
+            aria-label={t('ui:close')}
+            className="size-11"
+            onClick={onClose}
+          >
+            <XIcon />
+          </Button>
+        </>
+      }
+    >
+      {t('characterEditor.skillsLowered', { level })}
+    </NoticeSnackbar>
   )
 }
 
@@ -70,6 +140,7 @@ export function AgentSwitches({
     <div className="flex flex-col gap-3">
       <LabeledSwitch
         label={t('characterEditor.keepGear')}
+        description={t('characterEditor.keepGearDescription')}
         checked={useKeepGear(characterKey)}
         onChange={(keepGear) =>
           database.charMeta.set(characterKey, { keepGear })
@@ -106,12 +177,12 @@ function LabeledSwitch({
         checked={checked}
         onCheckedChange={onChange}
         aria-describedby={description && `${id}-description`}
-        className="mt-0.5"
+        className="mt-0.5 pointer-coarse:mt-2.5"
       />
       <div>
         <label
           htmlFor={id}
-          className="block cursor-pointer pointer-coarse:py-2"
+          className="block cursor-pointer pointer-coarse:relative pointer-coarse:pt-2 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-0 pointer-coarse:after:h-14"
         >
           {label}
         </label>

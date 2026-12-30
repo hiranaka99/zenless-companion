@@ -23,16 +23,20 @@ it('repairs saved targets when opening the roster without opening an Agent', asy
   })
 })
 
-it('offers adding or farming for an Agent on first use and after the last agent is removed', () => {
+it('offers importing or adding Agents on first use and after the last agent is removed', () => {
   const db = new ZzzDatabase(1, new SandboxStorage())
   renderPage(db)
   function expectEmptyRoster() {
     expect(
       screen.getByRole('heading', { name: 'You have no Agents yet' })
     ).toBeTruthy()
+    expect(
+      screen
+        .getByRole('link', { name: 'Import your account' })
+        .getAttribute('href')
+    ).toBe('/settings')
     expect(screen.getAllByRole('button')).toEqual([
       screen.getByRole('button', { name: 'Add Agent' }),
-      screen.getByRole('button', { name: 'Farm for an Agent' }),
     ])
     expect(screen.queryByRole('textbox')).toBeNull()
   }

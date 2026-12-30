@@ -17,9 +17,12 @@ import { useTranslation } from 'react-i18next'
 /** An Agent's gear and skills, and the stats and damage that come of them. */
 export function AgentBuild({
   characterKey,
+  setup,
   stats,
 }: {
   characterKey: CharacterKey
+  /** What the stats and damage take for granted */
+  setup: ReactNode
   /** May wait for the sheets of new gear. The gear and its focus stay. */
   stats: ReactNode
 }) {
@@ -45,9 +48,8 @@ export function AgentBuild({
           <AgentSkills />
         </fieldset>
         <section className="@container/stats [&_svg]:inline-block">
-          <SectionHeading className="mb-3">
-            {t('characterEditor.stats')}
-          </SectionHeading>
+          <SectionHeading>{t('characterEditor.stats')}</SectionHeading>
+          {setup}
           <div className="@max-[56rem]/stats:max-w-3xl">
             <Suspense fallback={<Skeleton className="h-96 w-full" />}>
               {stats}

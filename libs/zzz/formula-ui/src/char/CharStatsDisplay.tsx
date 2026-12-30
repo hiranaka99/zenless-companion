@@ -32,7 +32,10 @@ const genericBuildup: ReadonlySet<string> = new Set([
 
 export function CharStatsDisplay({
   statsClosed = false,
+  headings = false,
 }: {
+  /** Whether the sections belong in the outline of the page */
+  headings?: boolean
   /** Start without the stats, for this sheet only. */
   statsClosed?: boolean
 }) {
@@ -93,6 +96,7 @@ export function CharStatsDisplay({
         otherRows={otherRows}
         categorySections={catalog.categorySections}
         collapse={collapse}
+        headings={headings}
         renderRow={renderRow}
       />
     </div>
@@ -200,6 +204,7 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
         field={field}
         calcRead={read}
         showZero={false}
+        aligned
         data-stat={tagQStatKey || undefined}
       />
     )
@@ -211,6 +216,7 @@ const CatalogFieldRow = memo(function CatalogFieldRow({
       getRead={getRead}
       columns={isMove ? moveColumns : undefined}
       showZero={false}
+      aligned
       data-stat={tagQStatKey || undefined}
     />
   )

@@ -194,7 +194,7 @@ export function AgentCombobox<Key extends string>({
             show()
           }}
           className={cn(
-            'flex min-h-10 w-full min-w-0 cursor-text flex-wrap items-center gap-1.5 rounded-md border border-input px-2.5 transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 pointer-coarse:min-h-11',
+            'flex min-h-10 w-full min-w-0 cursor-text flex-wrap items-center gap-1.5 rounded-md border border-input px-2.5 transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring pointer-coarse:min-h-11',
             disabled && 'pointer-events-none opacity-50',
             className
           )}

@@ -37,6 +37,12 @@ export const groupedValue = (value: number, unit?: Unit) =>
     Number(whole).toLocaleString('en')
   )
 
+/** `groupedValue` with one decimal for every percentage, so that columns line up. */
+export const alignedValue = (value: number, unit?: Unit) =>
+  unit === '%' && Number.isFinite(value)
+    ? `${(value * 100).toFixed(1)}%`
+    : groupedValue(value, unit)
+
 export function getUnitStr(key: string): Unit {
   if (isPercentStat(key)) return '%'
   return ''

@@ -32,7 +32,7 @@ export function GearHeading({
               key={key}
               href={`#/${key}`}
               aria-current={key === page ? 'page' : undefined}
-              className="inline-flex h-9 items-center gap-2 border-transparent border-b-2 font-medium text-[0.9375rem] text-muted-foreground outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current]:border-primary aria-[current]:text-heading pointer-coarse:h-11"
+              className="inline-flex h-9 items-center gap-2 border-transparent border-b-2 font-medium text-[0.9375rem] text-muted-foreground outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring aria-[current]:border-primary aria-[current]:text-heading pointer-coarse:h-11"
             >
               {t(`gear.${key}`)}{' '}
               <span className="font-normal text-muted-foreground tabular-nums">

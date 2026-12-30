@@ -121,7 +121,7 @@ export const settingButtonStyle = cn(
   layout,
   // The hover and the focus ring need room around the text.
   '-mx-2 w-[calc(100%+1rem)] px-2',
-  'group rounded-sm outline-none transition-colors hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50'
+  'group rounded-sm outline-none transition-colors hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring'
 )
 const iconStyle =
   'size-4 text-muted-foreground transition-transform group-hover:text-foreground'

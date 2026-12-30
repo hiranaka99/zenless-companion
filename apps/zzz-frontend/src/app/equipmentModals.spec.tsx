@@ -602,7 +602,7 @@ it('keeps one message within the topmost dialog for gear moved from the W-Engine
 it('shares the message of the Agent editor with its disc editor, and refuses an outdated Undo', async () => {
   const db = await openAgentEditor()
   const editButton = within(agentEditor()).getByRole('button', {
-    name: disc.edit,
+    name: /^Edit Drive Disc in slot/,
   })
   fireEvent.click(editButton)
   await act(() => vi.dynamicImportSettled())

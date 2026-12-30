@@ -1,7 +1,7 @@
 import type { CharacterKey, LocationKey } from '@zenless-companion/zzz/consts'
 import type { GearSlot } from '@zenless-companion/zzz/db'
 import { createContext, type RefCallback, useContext } from 'react'
-import type { useGearMove } from './useGearMove'
+import type { GearMove, useGearMove } from './useGearMove'
 
 export type GearMoves = {
   saveDisc: ReturnType<typeof useGearMove>['saveDisc']
@@ -18,6 +18,11 @@ export type GearMoves = {
 }
 
 export const GearMoveContext = createContext<GearMoves | null>(null)
+
+/** The move that the message is about, for as long as the player can undo it. */
+export const LastGearMoveContext = createContext<GearMove | undefined>(
+  undefined
+)
 
 /** The move actions of the screen, which shows one message for all of them. */
 export function useGearMoves() {

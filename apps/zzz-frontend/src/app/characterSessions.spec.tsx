@@ -15,7 +15,7 @@ function filterBy(label: string) {
   fireEvent.click(
     screen.getByRole('button', {
       name: new RegExp(`^${label}, \\d+`),
-      pressed: true,
+      pressed: false,
     })
   )
 }

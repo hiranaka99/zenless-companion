@@ -1,4 +1,4 @@
-import { getUnitStr, valueString } from '@zenless-companion/common/util'
+import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CalcMeta, Tag } from '@zenless-companion/game-opt/engine'
 import type { CalcResult } from '@zenless-companion/pando/engine'
 import { useContext, useMemo } from 'react'
@@ -28,7 +28,7 @@ export function FormulaDetails({
   const formulaTextCache = useContext(FormulaTextCacheContext)
   const tag = computed.meta.tag!
   const name = tag['name'] || tag['q'] || ''
-  const valDisplay = valueString(computed.val, getUnitStr(name))
+  const valDisplay = groupedValue(computed.val, getUnitStr(name))
   const fText = useMemo(
     () => formulaText(computed as any, formulaTextCache),
     [computed, formulaText, formulaTextCache]

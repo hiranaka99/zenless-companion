@@ -1,8 +1,4 @@
-import {
-  handleMultiSelect,
-  objKeyMap,
-  sortFunction,
-} from '@zenless-companion/common/util'
+import { handleMultiSelect, objKeyMap } from '@zenless-companion/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -15,14 +11,10 @@ import {
 } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { type RefObject, useDeferredValue, useMemo } from 'react'
+import { type RefObject, useCallback, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components/CommandBar'
-import {
-  type CharacterSortKey,
-  characterSortConfigs,
-  characterSortMap,
-} from './CharacterSort'
+import { type CharacterSortKey, compareCharacters } from './CharacterSort'
 import { useCharacterNames } from './CharacterTrans'
 
 type CharacterFilters = {
@@ -51,23 +43,22 @@ export function useCharacterQuery(
     [names]
   )
   const deferredSearch = useDeferredValue(search)
-  return useMemo(() => {
-    const query = normalizeName(deferredSearch)
-    const results = filterCharacters(
-      candidates,
-      preferences,
-      (key) =>
+  const matchesName = useCallback(
+    (key: CharacterKey, search: string) => {
+      const query = normalizeName(search)
+      return (
         !query ||
         searchNames[key].includes(query) ||
         searchKeys[key].includes(query)
-    )
-    results.matches.sort(
-      sortFunction(
-        characterSortMap[preferences.sortType],
-        preferences.ascending,
-        characterSortConfigs(database, nameOrder)
       )
+    },
+    [searchNames]
+  )
+  const results = useMemo(() => {
+    const results = filterCharacters(candidates, preferences, (key) =>
+      matchesName(key, deferredSearch)
     )
+    results.matches.sort(compareCharacters(database, nameOrder, preferences))
     return { ...results, names }
   }, [
     candidates,
@@ -76,8 +67,13 @@ export function useCharacterQuery(
     database,
     names,
     nameOrder,
-    searchNames,
+    matchesName,
   ])
+  return {
+    ...results,
+    /** For the search as typed, which the matches can be behind. */
+    matchesSearch: (key: CharacterKey) => matchesName(key, search),
+  }
 }
 
 /** Each option counts candidates matching the search and all other groups. */

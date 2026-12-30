@@ -22,7 +22,7 @@ export function SheetSelect({
         disabled={disabled}
         value={value}
         onChange={({ target }) => onChange(Number(target.value))}
-        className="h-9 w-full min-w-0 appearance-none rounded-md border border-input bg-transparent pr-8 pl-3 text-sm outline-none hover:border-heading focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-11 [&>option]:bg-popover"
+        className="h-9 w-full min-w-0 appearance-none rounded-md border border-input bg-transparent pr-8 pl-3 text-sm outline-none hover:border-heading focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 pointer-coarse:h-11 [&>option]:bg-popover"
       >
         {children}
       </select>

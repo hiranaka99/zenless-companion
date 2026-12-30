@@ -971,6 +971,16 @@ export const isStunnedConditional = ({
 }: Pick<TeamConditional, 'sheet' | 'condKey'>) =>
   sheet === 'enemy' && condKey === 'isStunned'
 
+/** Those that are on and still belong to someone in the squad. */
+export function activeConditionals(team: Team): TeamConditional[] {
+  const members = new Set<string>(
+    team.teammates.map(({ characterKey }) => characterKey)
+  )
+  return getTeamTarget(team).settings.conditionals.filter(
+    ({ condValue, src }) => condValue && members.has(src)
+  )
+}
+
 /** Whether **Enemy is Stunned** is on for the Agent that the squad is for */
 export const isEnemyStunned = (
   conditionals: readonly TeamConditional[],

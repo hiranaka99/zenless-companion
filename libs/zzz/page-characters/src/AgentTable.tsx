@@ -15,6 +15,7 @@ import {
   useDatabaseContext,
   useDiscSets,
   useDiscs,
+  useKeepGear,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
@@ -29,11 +30,12 @@ import {
 import {
   AgentIcons,
   equippedDiscCount,
+  OptimizeLink,
   useAgentDescription,
 } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
-import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react'
-import { memo, useId, useMemo, useState } from 'react'
+import { ArrowDownIcon, ArrowUpIcon, ShieldIcon } from 'lucide-react'
+import { memo, useCallback, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 
@@ -47,7 +49,6 @@ const columns = [
   'missing',
 ] as const
 type Column = (typeof columns)[number]
-type Sort = { column: Column; ascending: boolean }
 
 // These two are also how the portraits are sorted, so they are saved with it.
 const savedSorts = { agent: 'name', level: 'level' } as const
@@ -56,34 +57,22 @@ const isSaved = (column: Column): column is keyof typeof savedSorts =>
 
 const textColumns: readonly Column[] = ['agent', 'wengine', 'sets']
 
-export function AgentTable({
-  agents,
-  names,
-  limit,
-}: {
-  /** In the saved order. */
-  agents: CharacterKey[]
-  limit: number
-  names: Record<CharacterKey, string>
-}) {
-  const { t } = useTranslation([
-    'page_characters',
-    'wengineNames_gen',
-    'discNames_gen',
-  ])
-  const { database } = useDatabaseContext()
-  const { sortType, ascending } = useDataEntryBase(database.displayCharacter)
-  const [ownSort, setOwnSort] = useState<Sort>()
-  const savedColumn = Object.entries(savedSorts).find(
-    ([, sort]) => sort === sortType
-  )?.[0]
-  const sort: Sort | undefined =
-    ownSort ??
-    (savedColumn ? { column: savedColumn as Column, ascending } : undefined)
+/** A sort that only the table has. Without one, the saved sort applies. */
+export type TableSort = { column: Column; ascending: boolean }
 
-  const rows = useMemo(() => {
-    if (!ownSort) return agents
-    const { column, ascending } = ownSort
+/** The Agents in the order of the table, given those in the saved order. */
+export function useTableOrder(
+  agents: CharacterKey[],
+  sort: TableSort | undefined
+) {
+  // The rows of the table have loaded these by the time it has a sort.
+  const { t } = useTranslation(
+    sort ? ['wengineNames_gen', 'discNames_gen'] : 'page_characters'
+  )
+  const { database } = useDatabaseContext()
+  return useCallback(() => {
+    if (!sort) return agents
+    const { column, ascending } = sort
     const values = new Map(
       agents.map((key) => [
         key,
@@ -103,71 +92,99 @@ export function AgentTable({
         typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y)
       return ascending ? order : -order
     })
-  }, [agents, ownSort, database, t])
+  }, [agents, sort, database, t])
+}
+
+export function AgentTable({
+  agents,
+  names,
+  limit,
+  tableSort,
+  setTableSort,
+}: {
+  /** In the order to show them. */
+  agents: readonly CharacterKey[]
+  limit: number
+  names: Record<CharacterKey, string>
+  tableSort: TableSort | undefined
+  setTableSort: (sort: TableSort | undefined) => void
+}) {
+  const { t } = useTranslation('page_characters')
+  const { database } = useDatabaseContext()
+  const { sortType, ascending } = useDataEntryBase(database.displayCharacter)
+  const savedColumn = Object.entries(savedSorts).find(
+    ([, sort]) => sort === sortType
+  )?.[0]
+  const sort: TableSort | undefined =
+    tableSort ??
+    (savedColumn ? { column: savedColumn as Column, ascending } : undefined)
 
   function sortBy(column: Column) {
     const next =
       sort?.column === column ? !sort.ascending : textColumns.includes(column)
     if (isSaved(column)) {
-      setOwnSort(undefined)
+      setTableSort(undefined)
       database.displayCharacter.set({
         sortType: savedSorts[column],
         ascending: next,
       })
-    } else setOwnSort({ column, ascending: next })
+    } else setTableSort({ column, ascending: next })
   }
 
   return (
-    <Table className="text-[0.9375rem]">
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          {columns.map((column) => {
-            const sorted = sort?.column === column
-            const number = isNumber(column)
-            return (
-              <TableHead
-                key={column}
-                aria-sort={
-                  sorted
-                    ? sort.ascending
-                      ? 'ascending'
-                      : 'descending'
-                    : undefined
-                }
-                className={cn(
-                  'px-0 font-normal',
-                  column === 'agent' && 'sticky left-0 z-10 bg-background pl-0'
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => sortBy(column)}
+    <div className="@container/table">
+      <Table className="text-[0.9375rem]">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            {columns.map((column) => {
+              const sorted = sort?.column === column
+              const number = isNumber(column)
+              return (
+                <TableHead
+                  key={column}
+                  aria-sort={
+                    sorted
+                      ? sort.ascending
+                        ? 'ascending'
+                        : 'descending'
+                      : undefined
+                  }
                   className={cn(
-                    'flex h-11 w-full items-center gap-1 rounded-md px-2 text-muted-foreground text-sm outline-none transition-colors hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/50',
-                    column === 'agent' && 'pl-0',
-                    number && 'flex-row-reverse',
-                    sorted && 'font-semibold text-heading'
+                    'px-0 font-normal',
+                    column === 'agent' &&
+                      'sticky left-0 z-10 bg-background pl-0'
                   )}
                 >
-                  {t(`table.${column}`)}
-                  {sorted &&
-                    (sort.ascending ? (
-                      <ArrowUpIcon aria-hidden className="size-3.5" />
-                    ) : (
-                      <ArrowDownIcon aria-hidden className="size-3.5" />
-                    ))}
-                </button>
-              </TableHead>
-            )
-          })}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.slice(0, limit).map((key) => (
-          <AgentRow key={key} characterKey={key} name={names[key]} />
-        ))}
-      </TableBody>
-    </Table>
+                  <button
+                    type="button"
+                    onClick={() => sortBy(column)}
+                    className={cn(
+                      'flex h-11 w-full items-center gap-1 rounded-md px-2 text-muted-foreground text-sm outline-none transition-colors hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring',
+                      column === 'agent' && 'pl-0',
+                      number && 'flex-row-reverse',
+                      sorted && 'font-semibold text-heading'
+                    )}
+                  >
+                    {t(`table.${column}`)}
+                    {sorted &&
+                      (sort.ascending ? (
+                        <ArrowUpIcon aria-hidden className="size-3.5" />
+                      ) : (
+                        <ArrowDownIcon aria-hidden className="size-3.5" />
+                      ))}
+                  </button>
+                </TableHead>
+              )
+            })}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {agents.slice(0, limit).map((key) => (
+            <AgentRow key={key} characterKey={key} name={names[key]} />
+          ))}
+        </TableBody>
+      </Table>
+    </div>
   )
 }
 
@@ -220,6 +237,7 @@ const AgentRow = memo(function AgentRow({
   const descriptionId = useId()
   const character = useCharacter(characterKey)
   const description = useAgentDescription(character)
+  const keepGear = useKeepGear(characterKey)
   if (!character) return null
   const { level, promotion } = character
   const cap = milestoneMaxLevel[promotion]
@@ -234,7 +252,7 @@ const AgentRow = memo(function AgentRow({
           data-agent={characterKey}
           aria-label={t('characterCard.edit', { name })}
           aria-describedby={descriptionId}
-          className="flex min-h-11 items-center gap-3 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="flex min-h-11 items-center gap-3 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <img
             src={characterCircles[characterKey]}
@@ -242,19 +260,31 @@ const AgentRow = memo(function AgentRow({
             loading="lazy"
             decoding="async"
             style={{ width: 36, height: 36 }}
-            className="hidden sm:block"
+            className="hidden max-w-none sm:block"
           />
           <span className="max-w-36 whitespace-normal font-semibold text-heading leading-tight group-hover:underline sm:max-w-none sm:whitespace-nowrap">
             {name}
           </span>
+          {keepGear && (
+            <span title={t('characterCard.protected')}>
+              <ShieldIcon className="size-4 text-muted-foreground" />
+            </span>
+          )}
           <AgentIcons
             characterKey={characterKey}
             className="hidden text-[0.8125rem] sm:flex"
           />
           <span id={descriptionId} hidden>
             {description}
+            {keepGear && ` ${t('characterCard.protectedDescription')}`}
           </span>
         </Link>
+        {/* Over the icons, as the table is wide enough. A finger opens the Agent. */}
+        <OptimizeLink
+          characterKey={characterKey}
+          variant="link"
+          className="absolute inset-y-1 right-0 rounded-none bg-background px-2 text-[0.8125rem] opacity-0 transition-opacity focus-visible:opacity-100 group-focus-within:opacity-100 group-hover:opacity-100 md:h-auto pointer-coarse:hidden"
+        />
       </th>
       <TableCell className="px-2 text-right">
         {level}
@@ -305,19 +335,31 @@ function SetsCell({ character }: { character: ICachedCharacter }) {
   return (
     <TableCell className="px-2">
       <span className="flex items-center gap-3">
-        {entries.map(([key, count]) => (
-          <span key={key} className="flex items-center gap-1.5">
-            <img
-              src={discDefIcon(key)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              style={{ width: 24, height: 24 }}
-              className="max-w-none"
-            />
-            {t('table.set', { count, name: t(`discNames_gen:${key}`) })}
-          </span>
-        ))}
+        {entries.map(([key, count]) => {
+          const name = t(`discNames_gen:${key}`)
+          return (
+            <span
+              key={key}
+              title={t('table.set', { count, name })}
+              className="flex items-center gap-1.5"
+            >
+              <img
+                src={discDefIcon(key)}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                style={{ width: 24, height: 24 }}
+                className="max-w-none"
+              />
+              {/* The names give way to the missing gear on a small laptop. */}
+              {count}
+              <span className="sr-only @min-[84rem]/table:not-sr-only">
+                {' '}
+                {name}
+              </span>
+            </span>
+          )
+        })}
       </span>
     </TableCell>
   )

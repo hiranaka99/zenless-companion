@@ -57,7 +57,9 @@ it('opens the formulas of both the generated and the equipped build', async () =
     screen.getByRole('region', { name: 'Best Result details' })
   )
   // The stats start closed.
-  fireEvent.click(details.getByRole('button', { name: 'Expand section' }))
+  fireEvent.click(
+    details.getByRole('button', { name: 'Stats', expanded: false })
+  )
   const open = (row: string) => {
     const help = details
       .getAllByRole('listitem')

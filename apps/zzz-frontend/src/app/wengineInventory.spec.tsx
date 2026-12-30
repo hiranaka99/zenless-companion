@@ -350,7 +350,7 @@ describe('W-Engine specialty filters', () => {
     return within(screen.getByRole('group', { name: 'Specialty' }))
   }
 
-  it('identifies All and every selected specialty even with no owned copies', () => {
+  it('identifies All as the choice and names every specialty even with no owned copies', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     render(page(db, <PageWengine />))
 
@@ -371,7 +371,7 @@ describe('W-Engine specialty filters', () => {
       expect(
         filters.getByRole('button', {
           name: `${specialty}, 0 of 0 shown`,
-          pressed: true,
+          pressed: false,
         })
       ).toBeTruthy()
   })
@@ -458,7 +458,7 @@ describe('W-Engine specialty filters', () => {
     expect(
       filters.getByRole('button', {
         name: `Support, 1 of ${total} shown`,
-        pressed: true,
+        pressed: false,
       })
     ).toBeTruthy()
     fireEvent.click(filters.getByRole('button', { name: /^Attack,/ }))

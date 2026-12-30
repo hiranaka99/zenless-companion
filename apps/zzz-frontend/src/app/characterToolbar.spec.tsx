@@ -1,11 +1,13 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestDBStorage } from '@zenless-companion/common/database'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { renderPage, tokenContrast } from './characterTestUtils'
 
-function renderAnby(width = 1440) {
+function renderAnby(width = 1440, others: CharacterKey[] = []) {
   const database = new ZzzDatabase(1, createTestDBStorage())
-  database.chars.getOrCreate('Anby')
+  for (const key of ['Anby', ...others] as const)
+    database.chars.getOrCreate(key)
   renderPage(database, { width })
 }
 
@@ -18,13 +20,14 @@ it('keeps the count readable whether selected or not', () => {
       4.5
     )
   }
-  checkCount(true)
-  fireEvent.click(specialty.getByRole('button', { name: 'Armorer, 0' }))
   checkCount(false)
+  fireEvent.click(specialty.getByRole('button', { name: 'Stun, 1' }))
+  checkCount(true)
 })
 
 it('keeps sort, Add and the full filter drawer operable on a narrow roster', async () => {
-  renderAnby(320)
+  // libs/zzz/stats/Data/Characters/{Anby,Nicole}.json
+  renderAnby(320, ['Nicole'])
   expect(screen.getByRole('textbox', { name: 'Agent name' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Add Agent' })).toBeTruthy()
   const sort = screen.getByRole('button', { name: 'Descending' })
@@ -35,10 +38,15 @@ it('keeps sort, Add and the full filter drawer operable on a narrow roster', asy
   fireEvent.click(more)
   const drawer = within(screen.getByRole('dialog', { name: 'Filters' }))
   expect(drawer.getByRole('button', { name: 'Lumiflux, 0' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'Rank A, 1' })).toBeTruthy()
-  expect(drawer.getByRole('button', { name: 'Rank S, 0' })).toBeTruthy()
-  fireEvent.click(drawer.getByRole('button', { name: 'Armorer, 0' }))
-  expect(drawer.getByRole('status').textContent).toBe('0 of 1 Agent')
+  expect(drawer.getByRole('button', { name: 'Rank A, 2' })).toBeTruthy()
+  // Nobody would be left with either of these.
+  for (const name of ['Rank S, 0', 'Armorer, 0'])
+    expect(drawer.getByRole('button', { name })).toHaveProperty(
+      'disabled',
+      true
+    )
+  fireEvent.click(drawer.getByRole('button', { name: 'Support, 1' }))
+  expect(drawer.getByRole('status').textContent).toBe('1 of 2 Agents')
   expect(
     drawer.getByRole('button', { name: 'Stun, 1', pressed: false })
   ).toBeTruthy()
@@ -49,7 +57,7 @@ it('keeps sort, Add and the full filter drawer operable on a narrow roster', asy
   await waitFor(() => expect(document.activeElement).toBe(more))
   fireEvent.click(more)
   fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
-  expect(screen.getByRole('status').textContent).toBe('1 Agent')
+  expect(screen.getByRole('status').textContent).toBe('2 Agents')
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   expect(await screen.findByRole('button', { name: 'Filters' })).toBe(more)
   expect(screen.getByRole('button', { name: 'Ascending' })).toBe(sort)
@@ -72,10 +80,13 @@ it('keeps picker search and compact sorting available after filtering in the dra
   expect(status.textContent).toMatch(/^1 of \d+ Agents$/)
   const attribute = within(drawer.getByRole('group', { name: 'Attribute' }))
   expect(
-    attribute.getByRole('button', { name: /^Electric, \d+/, pressed: true })
+    attribute.getByRole('button', { name: /^Electric, \d+/, pressed: false })
   ).toBeTruthy()
-  fireEvent.click(specialty.getByRole('button', { name: /^Armorer, \d+/ }))
-  expect(status.textContent).toMatch(/^0 of \d+ Agents$/)
+  fireEvent.click(specialty.getByRole('button', { name: 'Attack, 1' }))
+  expect(status.textContent).toMatch(/^1 of \d+ Agents$/)
+  expect(
+    specialty.getByRole('button', { name: 'Attack, 1', pressed: true })
+  ).toBeTruthy()
   expect(
     specialty.getByRole('button', { name: /^Stun, \d+/, pressed: false })
   ).toBeTruthy()
@@ -105,10 +116,11 @@ it('lets the keyboard leave the sort menu without closing the Agent picker', asy
 })
 
 it('stops once at each filter and moves through its choices with the arrows', async () => {
-  renderAnby()
-  const options = within(
-    screen.getByRole('group', { name: 'Specialty' })
-  ).getAllByRole('button')
+  renderAnby(1440, ['Billy', 'Nicole'])
+  const options = within(screen.getByRole('group', { name: 'Specialty' }))
+    .getAllByRole<HTMLButtonElement>('button')
+    .filter(({ disabled }) => !disabled)
+  expect(options).toHaveLength(3)
   const stops = () => options.filter(({ tabIndex }) => tabIndex === 0)
   expect(stops()).toEqual([options[0]])
   act(() => options[0].focus())

@@ -125,7 +125,7 @@ function NameButton({
       data-inventory-tooltip={id}
       data-open-on-click
       className={cn(
-        'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
         className
       )}
     >

@@ -23,14 +23,24 @@ const isHidden = (element: HTMLElement) => !!element.closest('.sr-only')
 
 it('names the values of the moves in the heading of their skill', async () => {
   await openAgent('Anby')
-  const heading = screen.getByText('Special Attack').closest('li')!
+  const section = (name: string) =>
+    screen.getByRole('heading', { level: 3, name }).closest('li')!
+  const heading = section('Special Attack')
+  expect(
+    within(heading).getByRole('button', {
+      name: 'Special Attack',
+      expanded: true,
+    })
+  ).toBeTruthy()
   expect(within(heading).getAllByText(/^(DMG|Daze|Anom)$/)).toHaveLength(3)
   // Phones have no columns, so each value keeps its label there.
   const row = within(heading.nextElementSibling as HTMLElement)
   for (const label of ['DMG', 'Daze', 'Anom'])
-    expect(row.getByText(label).classList).toContain('@xl:sr-only')
+    expect(row.getByText(label).closest('[id]')!.classList).toContain(
+      '@xl:sr-only'
+    )
   // A parry has Daze alone.
-  const assist = screen.getByText('Assist').closest('li')!
+  const assist = section('Assist')
   const parry = assist.nextElementSibling!.nextElementSibling as HTMLElement
   expect(within(parry).getByText('Daze')).toBeTruthy()
   expect(within(parry).queryByText('DMG')).toBeNull()

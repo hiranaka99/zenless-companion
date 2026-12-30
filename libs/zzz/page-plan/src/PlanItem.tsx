@@ -98,7 +98,7 @@ export const PlanItem = memo(function PlanItem({
             aria-expanded={open}
             aria-controls={id}
             onClick={() => onToggle(plan.agent)}
-            className="flex w-full items-center gap-4 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="flex w-full items-center gap-4 rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             <img
               src={characterSelections[plan.agent]}

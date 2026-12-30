@@ -267,7 +267,7 @@ export function TargetPicker({
           aria-label={t('targetCategory')}
           value={group?.category ?? ''}
           onChange={(event) => setCategory(event.target.value)}
-          className="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-[0.9375rem] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:max-w-44"
+          className="h-11 min-w-0 rounded-md border border-input bg-background px-3 text-[0.9375rem] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring sm:max-w-44"
         >
           <option value="">{t('allTargetCategories')}</option>
           {groups.map(({ category }) => (

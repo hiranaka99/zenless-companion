@@ -11,6 +11,7 @@ import {
   noGain,
   renderOptimize,
   setupAnby,
+  untrained,
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
@@ -102,7 +103,7 @@ it('lists the new effects of a Mindscape until they are set', async () => {
 it('names an effect once, although its control changes its text and further Mindscapes keep it', async () => {
   const { database } = setupAnby({})
   database.chars.getOrCreate('Sunbringer')
-  database.chars.set('Sunbringer', { mindscape: 3 })
+  database.chars.set('Sunbringer', { ...untrained, mindscape: 3 })
   database.dbMeta.set({ optCharKey: 'Sunbringer' })
   await open(database)
   // Five skills and three Mindscapes

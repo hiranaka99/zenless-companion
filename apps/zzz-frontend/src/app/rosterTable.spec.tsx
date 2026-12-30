@@ -33,7 +33,9 @@ const showTable = () =>
 const rows = () => screen.getAllByRole('row').slice(1)
 const order = () =>
   rows().map((row) =>
-    within(row).getByRole('link').ariaLabel?.replace('Edit ', '')
+    within(row)
+      .getByRole('link', { name: /^Edit / })
+      .ariaLabel?.replace('Edit ', '')
   )
 const header = (name: string) => screen.getByRole('columnheader', { name })
 const sortBy = (name: string) =>
@@ -76,7 +78,7 @@ it('pages the whole sorted roster and returns to a later row', async () => {
   expect(order()).toEqual(agents.slice(0, 6))
   sortBy('Core')
   expect(order()).toEqual(['Rina', ...agents.slice(0, 5)])
-  // Only the name sort persists on return, putting Rina past the first batch.
+  // The sort stays for the way back.
   fireEvent.click(agentLink('Rina'))
   await agentPage('Rina')
   await backToRoster()
@@ -85,9 +87,9 @@ it('pages the whole sorted roster and returns to a later row', async () => {
   fireEvent.change(search, { target: { value: 'Rina' } })
   expect(order()).toEqual(['Rina'])
   fireEvent.change(search, { target: { value: '' } })
-  expect(order()).toEqual(agents.slice(0, 6))
+  expect(order()).toEqual(['Rina', ...agents.slice(0, 5)])
   act(() => loadMore())
-  expect(order()).toEqual(agents)
+  expect(order()).toEqual(['Rina', ...agents.slice(0, 6)])
 })
 
 it('compares levels, skills and gear in a table and leaves out what is missing', () => {
@@ -177,15 +179,7 @@ it('shows the gear an Agent has below their portrait', () => {
       (mark) => mark.getAttribute('src') ?? mark.getAttribute('data-mark')
     )
   const disc = discDefIcon('SwingJazz')
-  expect(marks()).toEqual([
-    wengineThumbnail('TheBrimstone'),
-    disc,
-    disc,
-    disc,
-    disc,
-    'hollow',
-    disc,
-  ])
+  expect(marks()).toEqual([wengineThumbnail('TheBrimstone'), disc, 'hollow'])
   expect(
     screen.getByRole('link', {
       name: 'Edit Anby',

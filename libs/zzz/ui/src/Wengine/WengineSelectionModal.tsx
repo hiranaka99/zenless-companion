@@ -256,7 +256,7 @@ const WengineResults = memo(function WengineResults({
                   onHide()
                   onSelect(key)
                 }}
-                className="flex h-full w-full items-center gap-3 rounded-lg bg-card p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="flex h-full w-full items-center gap-3 rounded-lg bg-card p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 <img
                   loading="lazy"

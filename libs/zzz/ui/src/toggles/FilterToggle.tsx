@@ -54,23 +54,21 @@ export function FilterGroup(props: ComponentProps<'div'>) {
   )
 }
 
-/**
- * One choice of a filter. While the filter lets everything through, its choices
- * look plain, although each of them is pressed.
- */
+/** One choice of a filter. While the filter lets everything through, none is pressed. */
 export function FilterToggle({
   filtering,
+  pressed,
   className,
   ...props
 }: ComponentProps<typeof Toggle> & { filtering: boolean }) {
   return (
     <Toggle
       variant="outline"
+      pressed={filtering && pressed}
       className={cn(
         'h-11 min-w-0 gap-1.5 border-border px-2 md:h-9 pointer-coarse:h-11 [&_img]:h-[1.4em] [&_img]:w-auto',
-        filtering
-          ? 'text-muted-foreground data-[state=off]:[&_img]:opacity-60 data-[state=on]:border-foreground data-[state=on]:bg-accent data-[state=on]:text-heading'
-          : 'data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:hover:bg-accent',
+        filtering &&
+          'text-muted-foreground data-[state=off]:[&_img]:opacity-60 data-[state=on]:border-foreground data-[state=on]:bg-accent data-[state=on]:text-heading',
         className
       )}
       {...props}

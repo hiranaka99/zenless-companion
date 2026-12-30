@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { GearMoveContext } from './GearMoveContext'
+import { GearMoveContext, LastGearMoveContext } from './GearMoveContext'
 import { GearMoveNotice } from './GearMoveNotice'
 import { useGearMove } from './useGearMove'
 
@@ -126,7 +126,9 @@ export function GearMoveProvider({
   )
   return (
     <GearMoveContext.Provider value={moves}>
-      {children}
+      <LastGearMoveContext.Provider value={notice?.move}>
+        {children}
+      </LastGearMoveContext.Provider>
       {message && topmost ? createPortal(message, topmost) : message}
     </GearMoveContext.Provider>
   )

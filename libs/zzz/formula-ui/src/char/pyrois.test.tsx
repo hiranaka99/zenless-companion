@@ -66,7 +66,7 @@ it('shows Mirage, Sunflare, Totalize and Glorious Legion at M0', () => {
   expectField('Energy Generation Rate', '15%')
   expectField('Not part of Energy Regen', '15%')
   expectField('DMG Bonus', '40%')
-  expectField(/Totalize DMG Multiplier .*Eternal Imprisonment/, '2250%')
+  expectField(/Totalize DMG Multiplier .*Eternal Imprisonment/, '2,250%')
   expectField('Glorious Legion CRIT DMG', '40%')
 })
 
@@ -120,6 +120,6 @@ it.each([0, 1, 3, 4, 5, 6])(
         text!.indexOf('Contaminated attribute: None')
       )
     expectField(/^Radiant Edge DMG Multiplier/, '510.0%', 6)
-    expectField(/heavy hit bonus \(Contamination or Windswept\)/, '1000%', 6)
+    expectField(/heavy hit bonus \(Contamination or Windswept\)/, '1,000%', 6)
   }
 )

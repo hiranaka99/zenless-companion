@@ -585,9 +585,7 @@ it('recovers from zero matches and moves the slots of the bar into the drawer on
   expect(screen.queryByText('Import from Settings')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
   const allSlots = slots.getAllByRole('button')
-  expect(slots.getAllByRole('button', { pressed: true })).toHaveLength(
-    allSlots.length
-  )
+  expect(slots.queryAllByRole('button', { pressed: true })).toEqual([])
   unmount()
 
   stubPhone()
@@ -596,7 +594,7 @@ it('recovers from zero matches and moves the slots of the bar into the drawer on
   fireEvent.click(screen.getByText('More filters'))
   const drawer = within(await screen.findByRole('dialog'))
   const drawerSlots = within(drawer.getByRole('group', { name: 'Slot' }))
-  expect(drawerSlots.getAllByRole('button', { pressed: true })).toHaveLength(
+  expect(drawerSlots.getAllByRole('button', { pressed: false })).toHaveLength(
     allSlots.length
   )
   expect(drawer.getByText('Level')).toBeTruthy()

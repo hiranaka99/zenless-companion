@@ -393,7 +393,7 @@ export function ColumnHeading<Key extends string>({
             )
           }
           className={cn(
-            'inline-flex h-9 items-center gap-1 rounded-sm outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/50',
+            'inline-flex h-9 items-center gap-1 rounded-sm outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring',
             active && 'font-semibold text-heading'
           )}
         >

@@ -9,7 +9,12 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { expect, it } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
+import {
+  setupAnby,
+  targetTurboVolt,
+  testApp,
+  untrained,
+} from './optimizeTestUtils'
 
 function setup() {
   const { database } = setupAnby({})
@@ -33,6 +38,7 @@ it('projects the support’s planned levels in the teammate’s saved stat and u
     // Same support setup as agentCalculator.test.tsx, another squad member’s setup.
     db.chars.getOrCreate('Ellen')
     db.chars.getOrCreate('Soukaku')
+    db.chars.set('Soukaku', untrained)
     db.teams.getOrCreate('Ellen')
     db.teams.setTeammate('Ellen', 'Soukaku', 0)
     db.teams.setConditional(

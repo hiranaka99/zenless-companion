@@ -22,13 +22,13 @@ it('shows each heal at 20,000 Max HP under its skill and the Core Passive', () =
   expect(shown('Soul-Searching Blaze: Additional 10% Max HP Healing')).toEqual([
     {
       section: 'Soul-Searching Blaze',
-      row: 'Soul-Searching Blaze: Additional 10% Max HP Healing2000',
+      row: 'Soul-Searching Blaze: Additional 10% Max HP Healing2,000',
     },
   ])
   expect(shown('Core Passive: Rebirth Healing')).toEqual([
     {
       section: 'Core Passive: Nirvana',
-      row: 'Core Passive: Rebirth Healing10000',
+      row: 'Core Passive: Rebirth Healing10,000',
     },
   ])
   // The Wither triggers heal the same amount

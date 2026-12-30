@@ -33,6 +33,7 @@
     "from": "From {{stat}}"
   },
   "pageTitle": "Zenless Companion",
+  "skipToContent": "Skip to content",
   "locked": "Locked",
   "gearMove": {
     "moved": "{{piece}} moved to {{owner}}.",

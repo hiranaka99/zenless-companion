@@ -157,7 +157,8 @@ it('does not announce an addition deleted before leaving the editor', async () =
   await act(async () => {
     fireEvent.click(confirmation.getByRole('button', { name: 'Delete' }))
   })
-  expect(screen.getByRole('status').textContent).toBe('1 Agent')
+  const announced = screen.getAllByRole('status').map((s) => s.textContent)
+  expect(announced).toEqual(['1 Agent', 'Deleted Nicole'])
   expect(screen.queryByRole('alert')).toBeNull()
   expect(new ZzzDatabase(1, storage).chars.keys).toEqual(['Anby'])
 })

@@ -37,6 +37,7 @@ import {
   CharacterRarityToggle,
   CharSpecialtyToggle,
   ElementToggle,
+  useNarrowFilters,
 } from '@zenless-companion/zzz/ui/toggles'
 import { LayoutGridIcon, PlusIcon, Rows3Icon, XIcon } from 'lucide-react'
 import {
@@ -47,12 +48,18 @@ import {
   useRef,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AgentTable } from './AgentTable'
-import { type AgentsView, useAgentColumns, useAgentsView } from './agentsView'
+import { Link } from 'react-router-dom'
+import { AgentTable, type TableSort } from './AgentTable'
+import { type AgentsView, useAgentColumns } from './agentsView'
 
 export function Roster({
   charKeys,
   query,
+  agents,
+  view,
+  setView,
+  tableSort,
+  setTableSort,
   preferences,
   searchTerm,
   setSearchTerm,
@@ -65,6 +72,12 @@ export function Roster({
 }: {
   charKeys: readonly CharacterKey[]
   query: ReturnType<typeof useCharacterQuery>
+  /** Those that match, in the order to show them. */
+  agents: readonly CharacterKey[]
+  view: AgentsView
+  setView: (view: AgentsView) => void
+  tableSort: TableSort | undefined
+  setTableSort: (sort: TableSort | undefined) => void
   preferences: ReturnType<ZzzDatabase['displayCharacter']['get']>
   searchTerm: string
   setSearchTerm: (searchTerm: string) => void
@@ -78,7 +91,7 @@ export function Roster({
   const { t } = useTranslation(['page_characters', 'ui'])
   const { database } = useDatabaseContext()
   const locked = useInventoryLocked()
-  const [view, setView] = useAgentsView()
+  const narrow = useNarrowFilters()
   const searchInput = useRef<HTMLInputElement>(null)
   const { displayCharacter } = database
   const chips = useCharacterFilterChips(
@@ -122,21 +135,17 @@ export function Roster({
     searchInput.current?.focus()
   }
 
-  const actions = (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        ref={addButtonRef}
-        disabled={locked}
-        onClick={onAdd}
-        className="h-11 md:h-10"
-      >
-        <PlusIcon />
-        {t('addNew')}
-      </Button>
-      <Button variant="outline" onClick={onFarm} className="h-11 md:h-10">
-        {t('farm')}
-      </Button>
-    </div>
+  const addButton = (variant?: 'outline') => (
+    <Button
+      ref={addButtonRef}
+      variant={variant}
+      disabled={locked}
+      onClick={onAdd}
+      className="h-11 md:h-10"
+    >
+      <PlusIcon />
+      {t('addNew')}
+    </Button>
   )
   if (!total)
     return (
@@ -144,7 +153,12 @@ export function Roster({
         <PageHeading className="text-muted-foreground">
           {t('roster.empty')}
         </PageHeading>
-        {actions}
+        <div className="flex flex-wrap gap-2">
+          <Button asChild className="h-11 md:h-10">
+            <Link to="/settings">{t('roster.import')}</Link>
+          </Button>
+          {addButton('outline')}
+        </div>
       </div>
     )
 
@@ -156,13 +170,41 @@ export function Roster({
       compact
     />
   )
+  const filters = (
+    <CharacterFilters
+      count={resultCount}
+      activeCount={chips.length}
+      onReset={resetFilters}
+    >
+      <CharSpecialtyToggle
+        onChange={(specialtyType) => displayCharacter.set({ specialtyType })}
+        value={specialtyType}
+        totals={charSpecialtyTotals}
+      />
+      <ElementToggle
+        onChange={(attribute) => displayCharacter.set({ attribute })}
+        value={attribute}
+        totals={attributeTotals}
+      />
+      <CharacterRarityToggle
+        onChange={(rarity) => displayCharacter.set({ rarity })}
+        value={rarity}
+        totals={rarityTotals}
+      />
+    </CharacterFilters>
+  )
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <PageHeading>{t('roster.title')}</PageHeading>
           {resultCount}
-          <div className="ml-auto">{actions}</div>
+          <div className="ml-auto flex flex-wrap gap-2">
+            {addButton()}
+            <Button variant="outline" onClick={onFarm} className="h-11 md:h-10">
+              {t('farm')}
+            </Button>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <AgentSearch
@@ -172,31 +214,7 @@ export function Roster({
             className="basis-full sm:max-w-72 sm:basis-48"
           />
           {/* On a phone the button of the filters fits in this row. */}
-          <div className="md:order-last md:basis-full">
-            <CharacterFilters
-              count={resultCount}
-              activeCount={chips.length}
-              onReset={resetFilters}
-            >
-              <CharSpecialtyToggle
-                onChange={(specialtyType) =>
-                  displayCharacter.set({ specialtyType })
-                }
-                value={specialtyType}
-                totals={charSpecialtyTotals}
-              />
-              <ElementToggle
-                onChange={(attribute) => displayCharacter.set({ attribute })}
-                value={attribute}
-                totals={attributeTotals}
-              />
-              <CharacterRarityToggle
-                onChange={(rarity) => displayCharacter.set({ rarity })}
-                value={rarity}
-                totals={rarityTotals}
-              />
-            </CharacterFilters>
-          </div>
+          {narrow && filters}
           {/* The headings of the table sort it. */}
           {view === 'grid' && (
             <AgentSort
@@ -207,6 +225,7 @@ export function Roster({
             />
           )}
           <ViewSwitch view={view} setView={setView} />
+          {!narrow && <div className="basis-full">{filters}</div>}
         </div>
         <ActiveFilterChips
           chips={chips}
@@ -241,10 +260,16 @@ export function Roster({
       ) : (
         <Suspense fallback={<CharacterLoading />}>
           {view === 'table' ? (
-            <AgentTable agents={matches} names={names} limit={numShow} />
+            <AgentTable
+              agents={agents}
+              names={names}
+              limit={numShow}
+              tableSort={tableSort}
+              setTableSort={setTableSort}
+            />
           ) : (
             <ul className={agentGrid}>
-              {matches.slice(0, numShow).map((key, index) => (
+              {agents.slice(0, numShow).map((key, index) => (
                 <li key={key} className="group relative">
                   <CharacterCard
                     characterKey={key}

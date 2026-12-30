@@ -41,7 +41,7 @@ export function CharacterCompactMindscapeSelector({
                   setMindscape(level === mindscape ? level - 1 : level)
                 }
                 className={cn(
-                  'h-11 w-11 rounded-md border font-medium text-[0.9375rem] outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-60',
+                  'h-11 w-11 rounded-md border font-medium text-[0.9375rem] outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',
                   reached
                     ? 'border-foreground bg-foreground text-primary-foreground'
                     : 'border-input text-muted-foreground hover:bg-accent hover:text-accent-foreground'

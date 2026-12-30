@@ -54,7 +54,7 @@ export function NumberField({
   return (
     <div
       className={cn(
-        'flex h-9 min-w-0 items-center rounded-md border border-input text-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/50 has-[input:disabled]:opacity-50 pointer-coarse:h-11',
+        'flex h-9 min-w-0 items-center rounded-md border border-input text-sm focus-within:border-ring focus-within:ring-2 focus-within:ring-ring has-[input:disabled]:opacity-50 pointer-coarse:h-11',
         className
       )}
     >

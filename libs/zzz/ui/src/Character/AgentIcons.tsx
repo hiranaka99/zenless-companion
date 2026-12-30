@@ -32,13 +32,18 @@ export function AgentIcons({
   className?: string
 }) {
   const { rarity, attribute, specialty } = getCharacterMeta(characterKey)
-  const image = { loading: 'lazy', decoding: 'async' } as const
-  const size = { width: '1.25em', height: '1.25em' }
+  // Without `max-w-none`, a table takes the images for as narrow as it likes.
+  const image = {
+    loading: 'lazy',
+    decoding: 'async',
+    style: { width: '1.25em', height: '1.25em' },
+    className: 'max-w-none',
+  } as const
   return (
     <span className={cn('flex shrink-0 items-center gap-1', className)}>
-      <img {...image} alt="" src={rarityDefIcon(rarity)} style={size} />
+      <img {...image} alt="" src={rarityDefIcon(rarity)} />
       <AttributeIcon attribute={attribute} />
-      <img {...image} alt="" src={specialtyDefIcon(specialty)} style={size} />
+      <img {...image} alt="" src={specialtyDefIcon(specialty)} />
     </span>
   )
 }

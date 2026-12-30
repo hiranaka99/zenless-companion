@@ -12,25 +12,13 @@ import {
   type BangbooEffect,
   countStunned,
   type GeneratedBuildList,
-  getTeamTarget,
   type ICachedDisc,
   isStunnedConditional,
   type TargetHit,
-  type Team,
   type TeamConditional,
 } from '@zenless-companion/zzz/db'
 import { hasConditionals } from '@zenless-companion/zzz/formula/conditionals'
 import type { TFunction } from 'i18next'
-
-/** Those that are on and still belong to someone in the squad. */
-export function activeConditionals(team: Team): TeamConditional[] {
-  const members = new Set<string>(
-    team.teammates.map(({ characterKey }) => characterKey)
-  )
-  return getTeamTarget(team).settings.conditionals.filter(
-    ({ condValue, src }) => condValue && members.has(src)
-  )
-}
 
 /**
  * What a search takes for granted, grouped by where the player sets it. A

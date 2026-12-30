@@ -152,7 +152,9 @@ it('links each Optimize dropdown to its own popup alongside the target picker', 
 
 function sheetScore(label: string) {
   const row = openSetupRow('charSheet').getByText(label).closest('li')!
-  return within(row).getByText(/^\d+(\.\d+)?$/).textContent
+  return within(row)
+    .getByText(/^[\d,]+(\.\d+)?$/)
+    .textContent.replaceAll(',', '')
 }
 
 /** The score of a result, without the marks between its digits */

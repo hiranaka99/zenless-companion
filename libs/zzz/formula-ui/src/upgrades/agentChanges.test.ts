@@ -34,7 +34,14 @@ const anbyHits = [
 
 it('raises each skill and the Core Skill by one level', async () => {
   const database = squadOf('Anby', ...anbyHits)
-  database.chars.set('Anby', { basic: 3, special: 11, core: 5 })
+  database.chars.set('Anby', {
+    basic: 3,
+    dodge: 1,
+    assist: 1,
+    special: 11,
+    chain: 1,
+    core: 5,
+  })
   const now = await valueNow(database, 'Anby')
   const setup = readAgentSetup(database, 'Anby')!
   const { skills } = agentChanges(setup.agent)
@@ -130,6 +137,7 @@ it.each(['Anby', 'ZhuYuan', 'Remielle', 'Pyrois', 'Sunbringer'] as const)(
 
 it('includes the skill levels and the active effects of a Mindscape', async () => {
   const database = squadOf('Anby', 'BasicAttackThunderbolt_0')
+  database.chars.set('Anby', { basic: 1 })
   // Saved in the squad, but without an effect until Mindscape 6
   database.teams.setConditional(
     'Anby',

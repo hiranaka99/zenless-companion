@@ -18,7 +18,7 @@ import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { ElementIcon } from '@zenless-companion/zzz/svgicons/element'
 import {
   type CharacterSortKey,
-  characterSortMap,
+  characterSortKeys,
   useCharacterQuery,
 } from '@zenless-companion/zzz/ui/character'
 import {
@@ -95,7 +95,6 @@ const everything = {
 }
 const toggleSpecialty = handleMultiSelect([...allSpecialtyKeys])
 const toggleAttribute = handleMultiSelect([...allAttributeKeys])
-const sortKeys = Object.keys(characterSortMap) as CharacterSortKey[]
 
 function AgentList({ onSelect, current, teammateOf }: AgentPickerProps) {
   const { t } = useTranslation(['page_optimize', 'page_characters', 'ui'])
@@ -179,7 +178,7 @@ function AgentList({ onSelect, current, teammateOf }: AgentPickerProps) {
             </Button>
             <ChoiceMenu
               value={sortType}
-              choices={sortKeys.map((key) => ({
+              choices={characterSortKeys.map((key) => ({
                 value: key,
                 label: t(`ui:sortMap.${key}`),
               }))}

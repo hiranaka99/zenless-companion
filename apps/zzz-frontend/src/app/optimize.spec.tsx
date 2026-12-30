@@ -325,7 +325,9 @@ it('shows only changed stats, without repeating the gear, before the full calcul
   expect(sheet.getAttribute('aria-expanded')).toBe('true')
   // The changed stats are above, so the sheet starts without its stats.
   expect(details.queryByText('Final HP')).toBeNull()
-  fireEvent.click(details.getByRole('button', { name: 'Expand section' }))
+  fireEvent.click(
+    details.getByRole('button', { name: 'Stats', expanded: false })
+  )
   expect(details.getByText('Final HP')).toBeTruthy()
   expect(database.charMeta.get('Remielle').collapsedOptCategories).toEqual([])
   expect(

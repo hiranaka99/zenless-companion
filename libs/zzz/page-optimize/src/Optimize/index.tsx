@@ -1,7 +1,7 @@
 import { useDataManagerBase } from '@zenless-companion/common/database-ui'
 import { groupedValue } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
-import { wornGear } from '@zenless-companion/zzz/db'
+import { activeConditionals, wornGear } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -44,7 +44,6 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { activeConditionals } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
 import {

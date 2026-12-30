@@ -3,6 +3,7 @@ import { discMaxLevel } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
+import { UpgradeChance, upgradeOdds } from '@zenless-companion/zzz/ui/disc'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import '@zenless-companion/zzz/i18n/routes'
 import {
@@ -36,7 +37,7 @@ function Summary() {
   const { t } = useTranslation('disc')
   const [focused, setFocused] = useState<string>()
   const pending = rows.flatMap((row) => {
-    const disc = !row.decision && database.discs.get(row.id)
+    const disc = database.discs.get(row.id)
     if (!disc) return []
     const advice = advise(disc)
     const actions = pendingDiscActions(disc, advice)
@@ -114,6 +115,7 @@ function Copy({
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const check = primary ?? checks.find((item) => !item.complete) ?? checks[0]
   const { setKey, slotKey, rarity, level, id } = disc
+  const odds = upgradeOdds(primary?.comparison.upgrade)
   return (
     <>
       <span className="font-semibold text-primary underline underline-offset-4">
@@ -139,6 +141,7 @@ function Copy({
             : `advice.${verdict ?? 'incomplete'}`
         )}
       </span>
+      {odds && <UpgradeChance odds={odds} />}
     </>
   )
 }

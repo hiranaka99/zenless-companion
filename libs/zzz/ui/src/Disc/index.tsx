@@ -10,6 +10,7 @@ export * from './DiscSetCardCompact'
 export * from './DiscStat'
 export * from './DiscTrans'
 export { discMainValue, discStatName, discSubstats } from './discStats'
+export * from './upgradeOdds'
 export * from './useDiscMove'
 
 export const DiscSwapModal = lazy(() =>

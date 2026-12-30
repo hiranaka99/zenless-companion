@@ -141,9 +141,9 @@ function Inputs({ agents, goals, report }: Props) {
   const copies = useUnchanged(
     useMemo(() => {
       // Committed arrivals are newest first. Prioritize them over manual
-      // selections and decisions without changing the order of the list.
+      // selections without changing the order of the list.
       const priority = (row: (typeof rows)[number]) =>
-        row.decision ? 2 : row.source === 'selected' ? 1 : 0
+        row.source === 'selected' ? 1 : 0
       return [...rows]
         .sort((a, b) => priority(a) - priority(b))
         .flatMap(({ id }) => {

@@ -1,6 +1,11 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import { type DiscRule, ZzzDatabase } from '@zenless-companion/zzz/db'
+import {
+  createOptConfig,
+  type DiscRule,
+  initialOptConfig,
+  ZzzDatabase,
+} from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { i18n, renderPage } from './characterTestUtils'
@@ -46,9 +51,7 @@ it('shows custom alternatives for the paired set and explains multiple matches w
     width: 320,
   })
   const profile = await screen.findByRole('region', { name: 'Ellen' })
-  expect(button('Additional lock rules').getAttribute('aria-expanded')).toBe(
-    'true'
-  )
+  expect(button('Lock rules').getAttribute('aria-expanded')).toBe('true')
   expect(profile.textContent).toMatch(
     /Next team.*Later build.*Swing Jazz.*Soul Rock.*Slot 1.*PEN/
   )
@@ -70,7 +73,6 @@ it('previews, edits and disables rules independently without changing equipment 
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({
     manual: ['Ellen'],
-    strictness: 'strict',
     ignoredGoals: ['Ellen'],
   })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -86,12 +88,11 @@ it('previews, edits and disables rules independently without changing equipment 
     addDisc(db, '4')
   })
   expandUnmatchedDiscs()
-  fireEvent.click(button('Keep'))
   fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   await screen.findByRole('region', { name: 'Ellen' })
   const history = db.discReviews.get()
   const inventory = db.discs.values
-  const disclosure = button('Additional lock rules')
+  const disclosure = button('Lock rules')
   expect(disclosure.getAttribute('aria-expanded')).toBe('false')
   expect(screen.queryByRole('button', { name: 'New lock rule' })).toBeNull()
   fireEvent.click(disclosure)
@@ -151,15 +152,12 @@ it('previews, edits and disables rules independently without changing equipment 
   expect(reviewed()).toContain('Next season')
   fireEvent.click(button('Edit Next season'))
   fireEvent.click(button('Remove rule'))
-  expect(document.activeElement).toBe(button('Additional lock rules'))
-  expect(button('Additional lock rules').getAttribute('aria-expanded')).toBe(
-    'false'
-  )
+  expect(document.activeElement).toBe(button('Lock rules'))
+  expect(button('Lock rules').getAttribute('aria-expanded')).toBe('false')
   expect(reviewed()).not.toContain('Next season')
   expect(db.discFarming.get()).toMatchObject({
     rules: [],
     manual: ['Ellen'],
-    strictness: 'strict',
     ignoredGoals: ['Ellen'],
   })
   expect(db.discReviews.get()).toEqual(history)
@@ -200,4 +198,127 @@ it('counts only observed starting lines after successive enhancements and a relo
   expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
     /Rule unmet.*Both.*1 of 2/
   )
+})
+
+it('uses the fourth-stat average in the preview and saved rule while showing the range in Review', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({
+    manual: ['Ellen'],
+    guides: { Ellen: { sets: ['SwingJazz'], useful: ['atk_'] } },
+    rules: [{ ...rule, required: [], starting: 0, chance: 12 }],
+  })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const config = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', { location: 'Ellen' })
+  const substats = [
+    { key: 'atk', upgrades: 1 },
+    { key: 'atk_', upgrades: 1 },
+    { key: 'crit_', upgrades: 1 },
+  ] as const
+  const id = addDisc(db, '1', { substats: [...substats] })
+  db.discReviews.select([id])
+  renderPage(db, { route: '/discs?view=farming', element: <PageDiscs /> })
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Next team' }))
+  const preview = screen.getByRole('region', { name: 'Preview' })
+  // Only PEN can win. The equal-weight estimate is (1 - (3/4)^4) / 6.
+  await waitFor(() =>
+    expect(preview.textContent).toMatch(
+      /Rule unmet.*11.39% average.*below.*12%/
+    )
+  )
+  fireEvent.change(
+    screen.getByRole('spinbutton', { name: /Minimum chance to improve/ }),
+    {
+      target: { value: '11' },
+    }
+  )
+  expect(preview.textContent).toMatch(
+    /Lock rule matched.*11.39% average.*meets.*11%/
+  )
+  fireEvent.click(button('Save rule'))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
+  const row = await screen.findByRole('article')
+  await within(row).findByText(/Lock · Ellen/)
+  expect(row.textContent).toMatch(
+    /0%–68% upgrade chance.*11.39% average.*meets.*11%/
+  )
+  act(() => {
+    db.discs.set(id, {
+      level: 3,
+      substats: [...substats, { key: 'def', upgrades: 1 }],
+    })
+  })
+  await within(row).findByText('0% chance to beat equipped gear at max level')
+  expect(row.textContent).toContain('Consider · Ellen')
+  expect(row.textContent).not.toContain('11.39% average')
+})
+
+it('previews a named rule against measured odds without inferring the starting lines of a leveled copy', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', { location: 'Ellen' })
+  renderPage(db, {
+    route: '/discs?view=review',
+    element: <PageDiscs />,
+    width: 320,
+  })
+  await screen.findByText(/No discs to review/)
+  // Same synthetic PEN comparison as discAdvice.spec. One of four possible
+  // final rolls beats the equipped build under the solver's equal-odds model.
+  act(() => {
+    addDisc(db, '1', {
+      level: 12,
+      substats: [
+        { key: 'atk', upgrades: 2 },
+        { key: 'atk_', upgrades: 2 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'crit_', upgrades: 3 },
+      ],
+    })
+  })
+  const row = await screen.findByRole('article')
+  await within(row).findByText(/25% chance to beat/)
+  expect(row.textContent).toContain('Consider')
+  fireEvent.click(
+    screen.getByRole('link', { name: 'Set lock rules on the Watchlist' })
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Lock rules' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Rule name' }), {
+    target: { value: 'My cutoff' },
+  })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Slot 1' }))
+  const preview = screen.getByRole('region', { name: 'Preview' })
+  const chance = screen.getByRole('spinbutton', {
+    name: /Minimum chance to improve/,
+  })
+  fireEvent.change(chance, { target: { value: '26' } })
+  expect(preview.textContent).toMatch(/Rule unmet.*25%.*below.*26%/)
+  fireEvent.change(chance, { target: { value: '25' } })
+  expect(preview.textContent).toMatch(/Lock rule matched.*25%.*meets.*25%/)
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Require PEN' }))
+  const starting = screen.getByRole('spinbutton', {
+    name: 'Minimum useful starting lines',
+  })
+  fireEvent.change(starting, { target: { value: '1' } })
+  expect(preview.textContent).toMatch(/Rule unmet.*Starting lines unknown/)
+  fireEvent.change(starting, { target: { value: '0' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save rule' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
+  await waitFor(() =>
+    expect(screen.getByRole('article').textContent).toMatch(
+      /Lock · Ellen.*Watchlist rule · My cutoff.*25% chance to beat/
+    )
+  )
+  expect(
+    screen.queryByRole('link', { name: 'Set lock rules on the Watchlist' })
+  ).toBeNull()
 })

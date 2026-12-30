@@ -257,6 +257,11 @@ export function GuideFilters({
       >
         {t('resetFilters')}
       </Button>
+      {(params.has('set') || params.has('agent') || params.has('slot')) && (
+        <p className="col-span-full text-sm text-muted-foreground">
+          {t('farming.filterScope')}
+        </p>
+      )}
     </div>
   )
   if (!phone) return controls

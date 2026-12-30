@@ -58,7 +58,7 @@ test('older uploads leave watches alone and merging appends new Agents once in f
 
 test('goal opt-outs survive a manual edit, a backup and a merge with older watches', () => {
   const db = newDatabase()
-  db.discFarming.set({ ignoredGoals: ['Billy'], strictness: 'strict' })
+  db.discFarming.set({ ignoredGoals: ['Billy'] })
   db.discFarming.set({ manual: ['Billy'] })
   const other = new ZzzDatabase(2, createTestSandboxStorage())
   importFile(other, file(db))
@@ -72,66 +72,31 @@ test('goal opt-outs survive a manual edit, a backup and a merge with older watch
   })
   importFile(other, upload({ discFarming: { manual: ['Ellen'] } }))
   expect(other.discFarming.get()).toMatchObject({
-    strictness: 'strict',
     ignoredGoals: ['Billy'],
   })
   importFile(other, file(newDatabase()))
   expect(other.discFarming.get().ignoredGoals).toEqual([])
 })
 
-test('strictness belongs to the database and survives backup and restore on its own', async () => {
-  const db = newDatabase()
-  const custom = { chance: 35, useful: 2, otherSets: true }
-  db.discFarming.set({ strictness: custom })
-  const reloaded = new ZzzDatabase(1, db.storage)
-  const other = new ZzzDatabase(2, createTestSandboxStorage())
-  expect(other.discFarming.get().strictness).toBe('balanced')
-  importFile(other, file(reloaded))
-  expect(other.discFarming.get().strictness).toEqual(custom)
-  const empty = other.createStaging()
-  expect(await replaceWith(other, empty)).toBe(true)
-  const copy = await openCopy(empty, slotCopyHeader(2)!)
-  expect(copy?.discFarming.get().strictness).toEqual(custom)
-  expect(empty.discFarming.get().strictness).toBe('balanced')
-})
-
-test('older or invalid preferences leave local cutoffs intact and default to Balanced on a fresh slot', () => {
-  const db = newDatabase()
-  const custom = { chance: 100, useful: 0, otherSets: false }
+test('older presets and custom thresholds are ignored without losing Watchlist data', () => {
   for (const strictness of [
-    undefined,
-    'newer',
-    { ...custom, chance: 0 },
-    { ...custom, chance: 101 },
-    { ...custom, useful: 1.5 },
-    { ...custom, useful: 5 },
-    { ...custom, otherSets: 'yes' },
+    'strict',
+    { chance: 35, useful: 2, otherSets: true },
   ]) {
-    const backup = upload({ discFarming: { manual: ['Billy'], strictness } })
-    const fresh = newDatabase()
-    importFile(fresh, backup)
-    expect(fresh.discFarming.get()).toMatchObject({
+    const db = newDatabase()
+    const saved = {
       manual: ['Billy'],
-      strictness: 'balanced',
-    })
-    db.discFarming.set({ strictness: custom })
-    importFile(db, backup)
-    expect(db.discFarming.get().strictness).toEqual(custom)
+      guides: { Billy: { useful: ['pen'] } },
+      combinationLimit: 4,
+    }
+    importFile(db, upload({ discFarming: { ...saved, strictness } }))
+    const reloaded = new ZzzDatabase(1, db.storage)
+    expect(reloaded.discFarming.get()).toMatchObject(saved)
+    expect(reloaded.discFarming.get()).not.toHaveProperty('strictness')
   }
-  importFile(
-    db,
-    upload({ discFarming: { manual: ['Ellen'], strictness: 'strict' } }),
-    { keep: true }
-  )
-  expect(db.discFarming.get()).toMatchObject({
-    manual: ['Billy', 'Ellen'],
-    strictness: custom,
-  })
-  importFile(db, upload({}, 'ZZZ-Fetcher'))
-  expect(db.discFarming.get().strictness).toEqual(custom)
 })
 
-test('named rules survive reload, restore and older uploads independently of watches and strictness', async () => {
+test('named rules survive reload, restore and older uploads independently of watches', async () => {
   const db = newDatabase()
   const rule = {
     agent: 'Billy',
@@ -148,7 +113,6 @@ test('named rules survive reload, restore and older uploads independently of wat
   } satisfies import('./DataEntries').DiscRule
   const rules = [rule, { ...rule, name: 'Later', enabled: false }]
   db.discFarming.set({ rules, ignoredGoals: ['Billy'] })
-  db.discFarming.set({ strictness: 'strict' })
   const reloaded = new ZzzDatabase(1, db.storage)
   expect(reloaded.discFarming.get().rules).toEqual(rules)
   expect(reloaded.discFarming.set({ rules: [rule, rule] })).toBe(false)
@@ -160,7 +124,6 @@ test('named rules survive reload, restore and older uploads independently of wat
   expect(other.discFarming.get()).toMatchObject({
     rules,
     ignoredGoals: ['Billy'],
-    strictness: 'strict',
     manual: ['Ellen'],
   })
   const empty = other.createStaging()

@@ -174,10 +174,13 @@ it('separates a reached minimum from improvement and drops a late result when th
     })
   })
   await within(row).findByText(/maximum level falls outside/)
+  expect(within(row).queryByText(/chance to beat equipped gear/)).toBeNull()
   expect(row.textContent).toContain('Goal odds 0%')
   expect(row.textContent).not.toContain('current level falls outside')
-  const keep = within(row).getByRole('button', { name: 'Keep' })
-  act(() => keep.focus())
+  const details = within(row).getByRole('button', {
+    name: 'Details & Optimize',
+  })
+  act(() => details.focus())
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   try {
     act(() => {
@@ -213,7 +216,7 @@ it('separates a reached minimum from improvement and drops a late result when th
   expect(row.textContent).toMatch(
     /Final PEN at most 0.*No maximum-level outcome.*Goal odds 0%/
   )
-  expect(document.activeElement).toBe(keep)
+  expect(document.activeElement).toBe(details)
   act(() => {
     db.optimizationGoals.put(saved)
   })
@@ -223,7 +226,7 @@ it('separates a reached minimum from improvement and drops a late result when th
   expect(db.optimizationGoals.get().goals[0].history).toBeUndefined()
 })
 
-it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds and planned levels separate', async () => {
+it('varies only the Geared Agent in a saved teammate fight, using fourth-stat odds at the planned level', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   // Same saved support condition and Target as goalProjection.spec.tsx and
   // solver/src/supportForDealerTestUtils.ts. Keep the equipped build below the cap.
@@ -291,10 +294,10 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
     })
   })
   const row = screen.getByRole('article')
-  await within(row).findByText(/New substat odds are unknown/)
-  expect(row.textContent).toMatch(/Lock.*Soukaku/)
-  expect(row.textContent).toContain('Chance to reach the minimum is unknown')
-  expect(row.textContent).not.toContain('% chance')
+  await within(row).findByText(/Same chance with any fourth substat/)
+  expect(row.textContent).toMatch(/Consider.*Soukaku/)
+  expect(row.textContent).toContain('100% chance to reach the minimum')
+  expect(row.textContent).toContain('100% chance to beat equipped gear')
   act(() => {
     db.discs.set(copy, { location: 'Ellen' })
   })

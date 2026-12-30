@@ -9,7 +9,12 @@ import type {
   OptimizationGoal,
   StatFilter,
 } from '@zenless-companion/zzz/db'
-import { forEachRoll, isBetter, remainingRolls } from './discRolls'
+import {
+  FourthStatOdds,
+  forEachRoll,
+  isBetter,
+  remainingRolls,
+} from './discRolls'
 import { getEligibleEquipment, mayUseDisc, mayUseGearOf } from './eligibility'
 import { scoreTolerance } from './tolerance'
 import {
@@ -42,6 +47,8 @@ export type DiscUpgrade = Upgrade & {
   }
   /** Bounds and averages cover all rolls. Both chances count eligible builds only. */
   eligibleBest?: number
+  /** The goal minimum can be met even if the equipped build is stronger. */
+  fourthGoalChances?: Upgrade['fourthChances']
   meetsGoal?: boolean
   goalChance?: number
   blocked?: 'level' | 'sets' | 'main' | 'limits' | 'engine'
@@ -167,10 +174,13 @@ function createScorer(
     let average = 0
     let alwaysBetter = true
     let alwaysMeets = true
+    const fourth = new FourthStatOdds()
+    const fourthGoal =
+      threshold !== undefined ? new FourthStatOdds() : undefined
     const kind = forEachRoll(
       disc,
       remainingRolls(disc),
-      (finished, probability) => {
+      (finished, probability, givenFourth) => {
         const values = evaluator.score(finished)
         const value = values[0]
         best = Math.max(best, value)
@@ -181,12 +191,17 @@ function createScorer(
             eligibleBest ?? Number.NEGATIVE_INFINITY,
             value
           )
+        const improves = allowed && isBetter(value, current)
+        const meets = threshold !== undefined && allowed && value >= threshold
+        if (givenFourth) {
+          fourth.add(givenFourth, improves)
+          fourthGoal?.add(givenFourth, meets)
+        }
         if (probability === undefined) return
         average += value * probability
-        if (allowed && isBetter(value, current)) chance += probability
+        if (improves) chance += probability
         else alwaysBetter = false
-        if (threshold !== undefined && allowed && value >= threshold)
-          goalChance += probability
+        if (meets) goalChance += probability
         else alwaysMeets = false
       }
     )
@@ -205,7 +220,18 @@ function createScorer(
           : undefined,
     }
     if (kind === 'exact') return { ...result, kind, value: best }
-    if (kind === 'unknown') return { ...result, kind, worst, best }
+    if (kind === 'unknown') {
+      return {
+        ...result,
+        kind,
+        worst,
+        best,
+        fourthChances:
+          eligibleBest !== undefined ? fourth.results() : undefined,
+        fourthGoalChances:
+          eligibleBest !== undefined ? fourthGoal?.results() : undefined,
+      }
+    }
     return {
       ...result,
       kind,

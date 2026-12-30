@@ -55,7 +55,31 @@ export const isMaxLevel = ({
   level,
 }: Pick<DiscStats, 'rarity' | 'level'>) => level >= discMaxLevel[rarity]
 
-export type RollResult =
+type GivenFourth = { key: DiscSubStatKey; probability: number }
+type FourthChance = { key: DiscSubStatKey; chance: number }
+
+/** Each possible fourth stat has its own distribution of later rolls.
+ * Include filter misses in the denominator, without assigning drop weights. */
+export class FourthStatOdds {
+  private totals = new Map<DiscSubStatKey, { wins: number; total: number }>()
+
+  add({ key, probability }: GivenFourth, success: boolean) {
+    const outcomes = this.totals.get(key) ?? { wins: 0, total: 0 }
+    outcomes.total += probability
+    if (success) outcomes.wins += probability
+    this.totals.set(key, outcomes)
+  }
+
+  results(): FourthChance[] | undefined {
+    if (!this.totals.size) return
+    return Array.from(this.totals, ([key, { wins, total }]) => ({
+      key,
+      chance: wins / total,
+    }))
+  }
+}
+
+type RollOutcome =
   /** No rolls are left, so there is one result. */
   | { kind: 'exact'; value: number }
   /** Every remaining roll raises one of four known substats. */
@@ -69,6 +93,11 @@ export type RollResult =
     }
   /** The odds of the substats that it still gains are unknown. */
   | { kind: 'unknown'; worst: number; best: number }
+
+export type RollResult = RollOutcome & {
+  /** Chance of improving the equipped build given each possible fourth stat. */
+  fourthChances?: FourthChance[]
+}
 
 /** Leaves out differences that are only rounding. */
 export const isBetter = (value: number, current: number) =>
@@ -91,32 +120,56 @@ export function scoreRolls(
   let chance = 0
   let average = 0
   let canFail = false
-  const kind = forEachRoll(disc, rolls, (finished, probability) => {
-    const value = score(finished)
-    worst = Math.min(worst, value)
-    best = Math.max(best, value)
-    if (probability === undefined) return
-    average += probability * value
-    if (isBetter(value, current)) chance += probability
-    else canFail = true
-  })
+  const fourth = new FourthStatOdds()
+  const kind = forEachRoll(
+    disc,
+    rolls,
+    (finished, probability, givenFourth) => {
+      const value = score(finished)
+      worst = Math.min(worst, value)
+      best = Math.max(best, value)
+      if (givenFourth) fourth.add(givenFourth, isBetter(value, current))
+      if (probability === undefined) return
+      average += probability * value
+      if (isBetter(value, current)) chance += probability
+      else canFail = true
+    }
+  )
   if (kind === 'exact') return { kind, value: best }
-  if (kind === 'unknown') return { kind, worst, best }
+  if (kind === 'unknown')
+    return { kind, worst, best, fourthChances: fourth.results() }
   // Added up, the probabilities can miss 1 by a rounding error.
   return { kind, chance: canFail ? chance : 1, average, worst, best }
 }
 
-/** Visit each legal finished disc once. Missing substats have no known odds. */
+/**
+ * Visit each legal finished disc once. For three known lines, keep the odds
+ * of later enhancements conditional on the fourth stat. Its own drop weight
+ * is unknown, so the unconditional probability stays undefined.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/TextMap/TextMap_ENTemplateTb.json#L126091-L126098
+ */
 export function forEachRoll(
   disc: DiscStats,
   rolls: number,
-  visit: (disc: FinishedDisc, probability: number | undefined) => void
+  visit: (
+    disc: FinishedDisc,
+    probability: number | undefined,
+    givenFourth?: GivenFourth
+  ) => void
 ): RollResult['kind'] {
   const known: Substat[] = []
   for (const { key, upgrades } of disc.substats)
     if (key && upgrades) known.push({ key, upgrades })
-  const finish = (substats: Substat[], probability?: number) =>
-    visit({ ...disc, level: discMaxLevel[disc.rarity], substats }, probability)
+  const finish = (
+    substats: Substat[],
+    probability?: number,
+    givenFourth?: GivenFourth
+  ) =>
+    visit(
+      { ...disc, level: discMaxLevel[disc.rarity], substats },
+      probability,
+      givenFourth
+    )
   if (!rolls) {
     finish(known, 1)
     return 'exact'
@@ -136,7 +189,14 @@ export function forEachRoll(
     forEachSpread(
       [...known, ...keys.map((key) => ({ key, upgrades: 1 }))],
       rolls - gained,
-      (raised) => finish(raised)
+      (raised, probability) =>
+        finish(
+          raised,
+          undefined,
+          known.length === maxSubstats - 1
+            ? { key: keys[0], probability }
+            : undefined
+        )
     )
   )
   return 'unknown'

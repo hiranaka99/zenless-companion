@@ -53,16 +53,14 @@ function inventory(withSpare = false) {
   return { db, id, spare, route: `/discs?view=review&copy=${copy}` }
 }
 
-it('keeps the locked copy open through a decision, undo and the final roll, with no leveling prompts left', async () => {
+it('keeps the locked copy open through upgrades and the final roll, with no leveling prompts left', async () => {
   const { db, id, route } = inventory()
   renderPage(db, { route, element: <PageDiscs /> })
-  fireEvent.click(await screen.findByRole('button', { name: 'Try leveling' }))
+  await screen.findByRole('article')
   act(() => {
     db.discs.set(id, observation(12))
   })
   expect(await screen.findByText(/25% chance to beat/)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
   act(() => {
     db.discs.set(id, observation(discMaxLevel.S))
   })
@@ -77,7 +75,6 @@ it('keeps the locked copy open through a decision, undo and the final roll, with
 
 it('compares consecutive estimates after reload, and recalculates both if the Target changes', async () => {
   const { db, id, route } = inventory()
-  db.discReviews.decide(id, 'reviewed')
   db.discs.set(id, observation(12))
   const reloaded = new ZzzDatabase(1, db.storage, validation)
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -141,7 +138,90 @@ it('compares another owned candidate outside Review and refreshes when it leaves
   expect(screen.getByText(/Level 12.*25%/)).toBeTruthy()
 })
 
-it('keeps new-line odds unknown and replaces that observation on the next enhancement', async () => {
+it('shows zero chance for a guide match that can only tie the equipped build', async () => {
+  const { db, id, route } = inventory()
+  db.discFarming.set({
+    guides: { Ellen: { sets: ['SwingJazz'], useful: ['atk_'] } },
+  })
+  db.discs.set(
+    db.chars.get('Ellen')!.equippedDiscs['1']!,
+    observation(discMaxLevel.S)
+  )
+  db.discs.set(id, observation(12))
+  renderPage(db, { route, element: <PageDiscs /> })
+  const chance = await screen.findByText(
+    '0% chance to beat equipped gear at max level'
+  )
+  expect(chance.closest('[hidden]')).toBeNull()
+  expect(screen.getByText('Consider · Ellen')).toBeTruthy()
+})
+
+it('shows the fourth-substat range and replaces it with the revealed outcome', async () => {
+  const { db, id, route } = inventory()
+  db.discFarming.set({
+    guides: { Ellen: { sets: ['SwingJazz'], useful: ['atk_'] } },
+  })
+  db.discs.set(id, {
+    level: 0,
+    substats: observation(9)
+      .substats.filter((s) => s.key !== 'pen')
+      .map(({ key }) => ({ key, upgrades: 1 })),
+  })
+  renderPage(db, { route, element: <PageDiscs /> })
+  const odds = await screen.findByText(/0%–68% upgrade chance at max level/)
+  expect(odds.closest('[hidden]')).toBeNull()
+  const best = screen.getByText(/Best fourth substat/)
+  expect(best.closest('[hidden]')).toBeNull()
+  expect(best.textContent).toBe('Best fourth substat · PEN')
+  fireEvent.click(screen.getByRole('button', { name: 'Details & Optimize' }))
+  const heading = await screen.findByText('Upgrade chance by fourth substat')
+  expect(heading.parentElement!.textContent).toMatch(/68%PEN0%/)
+  act(() => {
+    db.discs.set(id, {
+      level: 3,
+      substats: [
+        ...db.discs.get(id)!.substats.filter((s) => s.key),
+        { key: 'pen', upgrades: 1 },
+      ],
+    })
+  })
+  expect(
+    await screen.findByText(/68% chance to beat equipped gear/)
+  ).toBeTruthy()
+  expect(screen.queryByText(/Upgrade chance by fourth substat/)).toBeNull()
+  expect(screen.queryByText(/0%–68%/)).toBeNull()
+  expect(screen.queryByText(/Best fourth substat/)).toBeNull()
+  fireEvent.click(
+    await screen.findByRole('button', {
+      name: /Compare leveling options · Ellen/,
+    })
+  )
+  const previous = await screen.findByText(/Previous.*Level 0.*0%–68%/)
+  expect(previous.parentElement!.textContent).toContain(
+    'Best fourth substat · PEN'
+  )
+})
+
+it('names both fourth stats when either one guarantees an upgrade', async () => {
+  const { db, id, route } = inventory()
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
+  const substats = [
+    { key: 'crit_', upgrades: 1 },
+    { key: 'crit_dmg_', upgrades: 1 },
+    { key: 'pen', upgrades: 1 },
+  ] as const
+  db.discs.set(db.chars.get('Ellen')!.equippedDiscs['1']!, {
+    level: 0,
+    substats: [...substats, { key: 'def', upgrades: 1 }],
+  })
+  db.discs.set(id, { level: 0, substats: [...substats] })
+  renderPage(db, { route, element: <PageDiscs /> })
+  const best = await screen.findByText(/Best fourth substats/)
+  expect(best.textContent).toBe('Best fourth substats · ATK, ATK%')
+  expect(screen.getByText(/0%–100% upgrade chance/)).toBeTruthy()
+})
+
+it('shows one estimate if every fourth stat gives the same odds and updates after leveling', async () => {
   const { db } = inventory()
   const substats = observation(9).substats.map((s) => ({ ...s, upgrades: 1 }))
   const id = addDisc(db, '1', { substats: substats.slice(0, 3) })
@@ -150,10 +230,17 @@ it('keeps new-line odds unknown and replaces that observation on the next enhanc
     route: `/discs?view=review&copy=${copy}`,
     element: <PageDiscs />,
   })
-  expect(await screen.findByText(/New substat odds are unknown/)).toBeTruthy()
+  const odds = await screen.findByText(/68% chance to beat equipped gear/)
+  expect(odds.closest('[hidden]')).toBeNull()
+  expect(
+    await screen.findByText(/Same chance with any fourth substat/)
+  ).toBeTruthy()
+  expect(screen.queryByText(/Best fourth substat/)).toBeNull()
   act(() => {
     db.discs.set(id, { level: 3, substats })
   })
+  expect(await screen.findByText(/68% chance to beat/)).toBeTruthy()
+  expect(screen.queryByText(/Same chance with any fourth substat/)).toBeNull()
   fireEvent.click(
     await screen.findByRole('button', { name: 'Details & Optimize' })
   )
@@ -162,8 +249,7 @@ it('keeps new-line odds unknown and replaces that observation on the next enhanc
       name: /Compare leveling options · Ellen/,
     })
   )
-  const earlier = await screen.findByText(/Previous.*Level 0.*odds are unknown/)
-  expect(earlier.textContent).not.toContain('%')
+  expect(await screen.findByText(/Previous.*Level 0.*68%/)).toBeTruthy()
   expect(screen.getByText(/Level 3.*68%/)).toBeTruthy()
   act(() => {
     db.discs.set(id, {

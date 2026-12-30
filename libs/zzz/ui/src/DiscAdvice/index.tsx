@@ -3,11 +3,7 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import type {
-  DiscFarmingEntry,
-  ICachedDisc,
-  LockStrictness,
-} from '@zenless-companion/zzz/db'
+import type { DiscFarmingEntry, ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import {
   type DiscAdvice,
@@ -56,11 +52,7 @@ const AdviceContext = createContext<{
   missing: ReadonlyMap<CharacterKey, CharacterKey>
   comparisons: Results
   trials: Trials
-  advise: (
-    disc: ICachedDisc,
-    preference?: LockStrictness,
-    combination?: Combination
-  ) => DiscAdvice
+  advise: (disc: ICachedDisc, combination?: Combination) => DiscAdvice
 } | null>(null)
 const working: SubstatAdvice = {
   status: 'working',
@@ -88,7 +80,6 @@ export function DiscAdviceProvider({
     [database, preferences, goals]
   )
   const watched = watches.agents
-  const { strictness } = preferences
   // An explicit game mark can change without altering a copy's stats.
   const { rows } = useDataEntryBase(database.discReviews)
   const startingKeys = useMemo(
@@ -161,11 +152,7 @@ export function DiscAdviceProvider({
     rules: preferences.rules,
     trial: trials[agent] ?? noDiscs,
   }))
-  const advise = (
-    disc: ICachedDisc,
-    preference = strictness,
-    combination?: Combination
-  ) =>
+  const advise = (disc: ICachedDisc, combination?: Combination) =>
     getDiscAdvice(
       disc,
       profiles.map((profile) => ({
@@ -174,7 +161,6 @@ export function DiscAdviceProvider({
         combination: combination?.(disc, profile.agent),
       })),
       database.discReviews.liveFlags(disc.id)?.lock,
-      preference,
       startingKeys.get(disc.id)
     )
   return (
@@ -224,8 +210,7 @@ export function useDiscAdvice() {
   const { advise } = useAdviceContext()
   const combination = useContext(CombinationEvidence)
   return useCallback(
-    (disc: ICachedDisc, preference?: LockStrictness) =>
-      advise(disc, preference, combination),
+    (disc: ICachedDisc) => advise(disc, combination),
     [advise, combination]
   )
 }

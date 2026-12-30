@@ -48,7 +48,7 @@ function drop(db: ZzzDatabase) {
   })
 }
 
-it('counts arriving copies once across watches and hides the idle Home summary', async () => {
+it('counts copies across watches regardless of old local decisions', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   account(db)
@@ -68,16 +68,16 @@ it('counts arriving copies once across watches and hides the idle Home summary',
     })
   ).toHaveLength(2)
   expect(summary.textContent).not.toContain('to lock')
-  act(() => db.discReviews.decide(ids[0], 'keep'))
-  expect(queue.getByRole('link', { name: '1 to assess' })).toBeTruthy()
-  act(() => db.discReviews.decide(ids[1], 'reviewed'))
-  expect(screen.queryByText('Discs to decide on')).toBeNull()
-  act(() => db.discReviews.undo(ids[1]))
+  act(() => {
+    db.discReviews.decide(ids[0], 'keep')
+    db.discReviews.decide(ids[1], 'reviewed')
+  })
+  expect(queue.getByRole('link', { name: '2 to assess' })).toBeTruthy()
   fireEvent.click(await screen.findByRole('link', { name: 'Open Disc Review' }))
   expect(await screen.findAllByRole('article')).toHaveLength(2)
 })
 
-it('opens one exact copy through decisions and rolls, and falls back on ID reuse', async () => {
+it('opens one exact copy through rolls, and falls back on ID reuse', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy'] })
   const { router } = account(db)
@@ -97,8 +97,7 @@ it('opens one exact copy through decisions and rolls, and falls back on ID reuse
     name: /Woodpecker Electro/,
   })
   expect(screen.getAllByRole('article')).toHaveLength(1)
-  fireEvent.click(within(copy).getByRole('button', { name: 'Keep' }))
-  expect(within(copy).getByRole('button', { name: 'Undo' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Show all discs' })).toBeTruthy()
   act(() => {
     db.discs.set(id, {
       level: 3,
@@ -119,7 +118,49 @@ it('opens one exact copy through decisions and rolls, and falls back on ID reuse
   expect(screen.getAllByRole('article')).toHaveLength(2)
 })
 
-it('opens the current leveling queue and follows a decision, undo and enhancement', async () => {
+it('shows the fourth-stat range on Home while a Watchlist cutoff uses its average', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const config = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(config, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', { location: 'Ellen' })
+  db.discFarming.set({
+    manual: ['Ellen'],
+    rules: [
+      {
+        agent: 'Ellen',
+        name: 'PEN',
+        enabled: true,
+        future: false,
+        sets: [],
+        slots: ['1'],
+        mains: {},
+        required: [],
+        preferred: [],
+        starting: 0,
+        chance: 11,
+      },
+    ],
+  })
+  account(db)
+  act(() => {
+    addDisc(db, '1', {
+      substats: [
+        { key: 'atk', upgrades: 1 },
+        { key: 'atk_', upgrades: 1 },
+        { key: 'crit_', upgrades: 1 },
+      ],
+    })
+  })
+  const link = await screen.findByRole('link', { name: /Ellen.*Lock/ })
+  expect(link.textContent).toContain('0%–68% upgrade chance')
+  expect(link.textContent).toContain('Best fourth substat · PEN')
+  expect(link.textContent).not.toContain('11.39%')
+})
+
+it('opens the leveling queue and follows an enhancement', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   db.chars.getOrCreate('Ellen')
@@ -144,7 +185,7 @@ it('opens the current leveling queue and follows a decision, undo and enhancemen
       })
   })
   const leveling = await screen.findByRole('link', {
-    name: '1 leveling decision',
+    name: '1 leveling candidate',
   })
   const summary = screen.getByRole('region', { name: 'Discs to decide on' })
   expect(within(summary).getAllByRole('listitem')).toHaveLength(3)
@@ -156,18 +197,10 @@ it('opens the current leveling queue and follows a decision, undo and enhancemen
   ).toBeTruthy()
   fireEvent.click(leveling)
   const filter = await screen.findByRole('combobox', { name: 'Show discs' })
-  expect(filter.textContent).toContain('Leveling decisions')
+  expect(filter.textContent).toContain('Leveling candidates')
   const row = await screen.findByRole('article')
   expect(row.textContent).toContain('Woodpecker Electro')
-  fireEvent.click(within(row).getByRole('button', { name: 'Try leveling' }))
-  expect(screen.queryByRole('article')).toBeNull()
-  act(() => db.discReviews.undo(id))
-  expect(await screen.findByRole('article')).toBeTruthy()
   await act(() => router.navigate(-1))
-  act(() => {
-    db.discReviews.decide(id, 'reviewed')
-  })
-  expect(screen.queryByRole('link', { name: '1 leveling decision' })).toBeNull()
   act(() => {
     db.discs.set(id, {
       level: 3,
@@ -175,7 +208,7 @@ it('opens the current leveling queue and follows a decision, undo and enhancemen
     })
   })
   expect(
-    await screen.findByRole('link', { name: '1 leveling decision' })
+    await screen.findByRole('link', { name: '1 leveling candidate' })
   ).toBeTruthy()
   expect(
     screen.getByRole('link', { name: /Woodpecker Electro.*Level 3/ })
@@ -194,7 +227,7 @@ it('explains an incomplete check without recommending a lock or leveling', async
   })
   expect(summary.textContent).toContain('1 to assess')
   expect(summary.textContent).toContain('Profile checks incomplete')
-  expect(summary.textContent).not.toMatch(/to lock|leveling decision/)
+  expect(summary.textContent).not.toMatch(/to lock|leveling candidate/)
   fireEvent.click(within(summary).getByRole('link', { name: '1 to assess' }))
   fireEvent.click(
     await screen.findByRole('button', {
@@ -227,7 +260,7 @@ it('keeps the focused copy reachable while new drops change the short list', asy
   expect((await screen.findByRole('article')).textContent).toContain('Copy 0')
 })
 
-it('separates a pending Swap check from a lock, and keeps leveling on game confirmation', async () => {
+it('only requests a lock for a Watchlist rule and keeps leveling on game confirmation', async () => {
   await loadLiveImportClient()
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   // Live Import v1 example 01. The spare adds ATK% in an empty slot.
@@ -257,16 +290,32 @@ it('separates a pending Swap check from a lock, and keeps leveling on game confi
     })
   }
   report(2)
+  await screen.findByRole('link', { name: /Anby.*Consider/ })
+  expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
+  act(() => {
+    db.discFarming.set({
+      rules: [
+        {
+          name: 'Slot 6',
+          agent: 'Anby',
+          enabled: true,
+          future: false,
+          sets: [],
+          slots: ['6'],
+          mains: {},
+          required: [],
+          preferred: [],
+          starting: 0,
+        },
+      ],
+    })
+  })
   expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
   expect(screen.getByRole('link', { name: /Anby.*Lock/ })).toBeTruthy()
   act(() => {
     db.optConfigs.set(config, { allowRainbow: false })
   })
-  expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
-  act(() => {
-    db.optConfigs.set(config, { allowRainbow: true })
-  })
-  expect(await screen.findByRole('link', { name: '1 to lock' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: '1 to lock' })).toBeTruthy()
   report(3, true)
   expect(screen.queryByRole('link', { name: '1 to lock' })).toBeNull()
   // A later snapshot omits the mark. The earlier report is all we know.
@@ -274,7 +323,7 @@ it('separates a pending Swap check from a lock, and keeps leveling on game confi
   expect(
     await screen.findByRole('link', { name: /Last reported as locked/ })
   ).toBeTruthy()
-  const leveling = screen.getByRole('link', { name: '1 leveling decision' })
+  const leveling = screen.getByRole('link', { name: '1 leveling candidate' })
   fireEvent.click(leveling)
   expect(await screen.findByText(/Last reported as locked.*Anby/)).toBeTruthy()
 })

@@ -17,6 +17,11 @@ import {
   type GoalUpgrade,
   isBetter,
 } from '@zenless-companion/zzz/solver'
+import {
+  BestFourth,
+  goalOdds,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscComparison, SwapColumns } from './DiscComparison'
@@ -247,23 +252,34 @@ function Outcomes({
   const { eligibleBest, current } = upgrade
   const { amount: value } = useGoalMetric(goal.team)
   const odds = (n: number) => formatOdds(i18n.language, n)
+  const goalRange = goalOdds(upgrade, odds)
+  const improveRange = upgradeOdds(upgrade, odds)
+  const showImprovement =
+    improveRange &&
+    (improveRange.text !== goalRange?.text ||
+      improveRange.bestFourth?.join() !== goalRange?.bestFourth?.join())
   const best = upgrade.kind === 'exact' ? upgrade.value : upgrade.best
   const worst = upgrade.kind === 'exact' ? upgrade.value : upgrade.worst
   return (
     <div className="space-y-1 tabular-nums">
       <div className="flex flex-wrap items-baseline gap-x-3">
         <strong className="text-positive">
-          {upgrade.kind === 'rolled'
-            ? t('goalDiscs.goal', { chance: odds(upgrade.goalChance) })
+          {goalRange
+            ? t('goalDiscs.goal', { chance: goalRange.text })
             : t('goalDiscs.possible')}
         </strong>
-        {upgrade.kind === 'rolled' &&
-          odds(upgrade.chance) !== odds(upgrade.goalChance) && (
-            <span>
-              {t('goalDiscs.improve', { chance: odds(upgrade.chance) })}
-            </span>
-          )}
       </div>
+      {goalRange?.bestFourth && (
+        <BestFourth goal stats={goalRange.bestFourth} />
+      )}
+      {showImprovement && (
+        <div>
+          <p>{t('goalDiscs.improve', { chance: improveRange.text })}</p>
+          {improveRange.bestFourth && (
+            <BestFourth stats={improveRange.bestFourth} />
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {upgrade.kind === 'rolled' && best !== worst && (
           <span>
@@ -282,13 +298,13 @@ function Outcomes({
           ? t('goalDiscs.exact', { value: value(best) })
           : t('goalDiscs.range', { worst: value(worst), best: value(best) })}
       </p>
-      {upgrade.kind === 'unknown' && (
+      {upgrade.kind === 'unknown' && !goalRange && (
         <p className="text-muted-foreground">{t('goalDiscs.unknown')}</p>
       )}
       {eligibleBest !== undefined && eligibleBest < best && (
         <p>{t('goalDiscs.eligible', { value: value(eligibleBest) })}</p>
       )}
-      {eligibleBest !== undefined && upgrade.kind !== 'rolled' && (
+      {eligibleBest !== undefined && !improveRange && (
         <p>
           {t(
             isBetter(eligibleBest, current)

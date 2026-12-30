@@ -3,6 +3,7 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
 import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { BestFourth, goalOdds } from '@zenless-companion/zzz/ui/disc'
 import { useContext, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -232,6 +233,10 @@ function DiscAction({
   )
     return <ReplacementAction goal={goal} step={step} ready={ready} />
   const { disc } = pick.upgrade
+  const odds =
+    !ready && pick.upgrade.fourthGoalChances
+      ? goalOdds(pick.upgrade)
+      : undefined
   const link = `/plan?goal=${goal.agent}&gear=disc&copy=${encodeURIComponent(disc.id)}${projectedOptions.includes(pick) ? '&planned=1' : ''}`
   return (
     <GearAdvice goal={goal} keys={pick.keys} to={link}>
@@ -260,6 +265,8 @@ function DiscAction({
           />
         )}
       </Link>
+      {odds && <p>{t('goalDiscs.goal', { chance: odds.text })}</p>}
+      {odds?.bestFourth && <BestFourth goal stats={odds.bestFourth} />}
     </GearAdvice>
   )
 }

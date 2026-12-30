@@ -262,6 +262,9 @@ it('keeps Sunbringer’s full recommendations independent of pair availability',
     fireEvent.click(screen.getByRole('option', { name }))
   }
   select('Bloodwing Nocturne')
+  expect(
+    screen.getByText(/Disc Review still checks every watched Agent/)
+  ).toBeTruthy()
   expect(screen.queryByRole('region', { name: 'Sunbringer' })).toBeNull()
   fireEvent.click(
     screen.getByRole('checkbox', {

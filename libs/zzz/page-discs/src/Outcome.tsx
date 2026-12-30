@@ -1,33 +1,76 @@
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
-import { statKeyTextMap } from '@zenless-companion/zzz/consts'
+import {
+  type DiscSubStatKey,
+  statKeyTextMap,
+} from '@zenless-companion/zzz/consts'
 import {
   getTagLabel,
   OptTargetLabel,
   type ResolvedOptTarget,
   targetUnit,
 } from '@zenless-companion/zzz/formula-ui'
-import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
 import type { DiscUpgrade } from '@zenless-companion/zzz/solver'
 import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { joinLabels } from '@zenless-companion/zzz/ui/components'
+import {
+  BestFourth,
+  DiscStatList,
+  fourthChanceText,
+  goalOdds,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
 import { useTranslation } from 'react-i18next'
 
-export function Chance({ chance }: { chance: number }) {
+function FourthChances({
+  chances,
+}: {
+  chances: NonNullable<DiscUpgrade['fourthChances']>
+}) {
   const { t } = useTranslation('disc')
-  return t('advice.chance', { chance: chanceText(chance) })
+  const groups = new Map<string, DiscSubStatKey[]>()
+  for (const { key, chance } of [...chances].sort(
+    (a, b) => b.chance - a.chance
+  )) {
+    const label = fourthChanceText(chance, chances)
+    const stats = groups.get(label) ?? []
+    stats.push(key)
+    groups.set(label, stats)
+  }
+  if (groups.size === 1) return <p>{t('advice.fourthSame')}</p>
+  return (
+    <div>
+      <p>{t('advice.fourthBreakdown')}</p>
+      <ul>
+        {Array.from(groups, ([label, stats]) => (
+          <li className="flex gap-2" key={label}>
+            <span className="w-12 shrink-0 text-right font-medium text-heading">
+              {label}
+            </span>
+            <span>
+              <DiscStatList stats={stats} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 export function Outcome({
   target,
   upgrade,
+  showChance,
   minimum,
 }: {
   target: ResolvedOptTarget
   upgrade: DiscUpgrade
+  showChance: boolean
   minimum?: number
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'page_optimize'])
   const { equipped, current, swap, eligibleBest } = upgrade
+  const odds = upgradeOdds(upgrade)
+  const goal = goalOdds(upgrade)
   const format = (n: number) => groupedValue(n, targetUnit(target))
   return (
     <>
@@ -94,25 +137,20 @@ export function Outcome({
           {eligibleBest !== undefined ? (
             <p>
               {t('advice.maximum', { best: format(eligibleBest) })}
-              {upgrade.kind === 'rolled' && (
-                <>
-                  {' '}
-                  · <Chance chance={upgrade.chance} />
-                </>
+              {showChance && odds && (
+                <> · {t('advice.chance', { chance: odds.text })}</>
               )}
             </p>
           ) : (
             upgrade.blocked === 'limits' && <p>{t('advice.noEligible')}</p>
           )}
           {upgrade.blocked === 'level' && <p>{t('advice.maximumLevel')}</p>}
-          {upgrade.goalChance !== undefined && (
-            <p>
-              {t('goalWatch.chance', {
-                chance: chanceText(upgrade.goalChance),
-              })}
-            </p>
+          {upgrade.fourthChances && (
+            <FourthChances chances={upgrade.fourthChances} />
           )}
-          {minimum !== undefined && upgrade.kind === 'unknown' && (
+          {goal && <p>{t('goalWatch.chance', { chance: goal.text })}</p>}
+          {goal?.bestFourth && <BestFourth goal stats={goal.bestFourth} />}
+          {minimum !== undefined && !goal && upgrade.kind === 'unknown' && (
             <p>
               {t(
                 upgrade.meetsGoal
@@ -123,7 +161,7 @@ export function Outcome({
           )}
           {upgrade.kind === 'unknown' && (
             <p>
-              {t('advice.unknown', {
+              {t(odds ? 'advice.scoreRange' : 'advice.unknown', {
                 worst: format(upgrade.worst),
                 best: format(upgrade.best),
               })}

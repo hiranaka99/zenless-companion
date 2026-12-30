@@ -175,6 +175,8 @@ export default defineConfig(({ mode }) => ({
 
   define: {
     ...clientDefines(mode),
+    // WebView2 permits WebAssembly but disallows generated JavaScript.
+    __PANDO_NO_EVAL__: mode === 'desktop',
     // The game-data update workflow advances this pin with the tooltip files.
     __COMPANION_GAME_VERSION__: JSON.stringify(
       readFileSync(

@@ -146,7 +146,7 @@ export function CombinationProvider({ children }: { children: ReactNode }) {
     const manual = { broken: [] as string[], others: [] as string[] }
     let explicit: string | undefined
     for (const row of rows) {
-      if ((!possible || row.decision) && !selected && !history.size) continue
+      if (!possible && !selected && !history.size) continue
       const disc = database.discs.get(row.id)
       if (!disc) continue
       const group = row.source === 'selected' ? manual : fresh
@@ -171,8 +171,7 @@ export function CombinationProvider({ children }: { children: ReactNode }) {
         }
         const swap = comparison.upgrade?.swap
         if (copy === selected) explicit = key
-        else if (!possible || row.decision || !swap || swap.blocked === 'main')
-          continue
+        else if (!possible || !swap || swap.blocked === 'main') continue
         else if (swap.lostSet || swap.blocked === 'sets') group.broken.push(key)
         else if (verdict || swap.blocked) group.others.push(key)
         else continue

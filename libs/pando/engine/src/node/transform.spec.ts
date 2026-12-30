@@ -39,7 +39,12 @@ addCustomOperation('bar', {
   },
 })
 
-describe('optimization', () => {
+describe.each([false, true])('optimization with no-eval mode %s', (noEval) => {
+  beforeEach(() => {
+    vi.stubGlobal('__PANDO_NO_EVAL__', noEval)
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
   const read0 = read({ q: '0' })
   const read1 = read({ q: '1' })
   const x = [

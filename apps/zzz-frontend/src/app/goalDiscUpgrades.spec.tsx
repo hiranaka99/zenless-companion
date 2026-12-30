@@ -5,6 +5,7 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { expect, it } from 'vitest'
 import { addDisc } from './gearTestUtils'
+import { measurePenDisc } from './goalTestUtils'
 import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
 
 it('keeps the linked copy visible when the upgrade step has keyboard focus', async () => {
@@ -89,6 +90,34 @@ it('shows a single finished value when every remaining roll gives the same hit, 
   expect(await screen.findByText(/No unfinished discs/)).toBeTruthy()
 })
 
+it('separates fourth-stat odds for meeting the minimum from beating the equipped build', async () => {
+  const app = await testApp()
+  const { database } = setupAnby({ allowRainbow: true })
+  database.enableFormulaValidation(validation)
+  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
+  database.teams.setTargetHit('Anby', ref)
+  const { minimum } = await measurePenDisc(database)
+  addDisc(database, '1', {
+    substats: [
+      { key: 'atk', upgrades: 1 },
+      { key: 'atk_', upgrades: 1 },
+      { key: 'crit_', upgrades: 1 },
+    ],
+  })
+  database.optimizationGoals.put({
+    ...hitGoalSetup(database, 'Anby', ref),
+    minimum,
+  })
+  render(app(database, <PagePlan />, '/plan?goal=Anby&gear=disc'))
+  const list = await screen.findByRole('list', { name: 'Unfinished discs' })
+  // Revealing PEN improves the empty slot. Meeting the goal then needs
+  // two or more of the four remaining rolls to land on PEN.
+  expect(list.textContent).toContain('Goal chance 0%–26%')
+  expect(list.textContent).toContain('Best fourth substat for the goal · PEN')
+  expect(list.textContent).toContain('Chance to improve 0%–100%')
+  expect(list.textContent).not.toContain('odds unknown')
+})
+
 it('checks unfinished copies outside the level range, follows real rolls and protection, and leaves gear untouched', async () => {
   const app = await testApp()
   const { database } = setupAnby({
@@ -138,8 +167,8 @@ it('checks unfinished copies outside the level range, follows real rolls and pro
   expect(swap.textContent).not.toContain(spare)
   expect(swap.textContent).not.toContain(worn)
   expect(list.getByRole('group', { name: 'Slot 1 · Empty slot' })).toBeTruthy()
-  expect(list.getByText('New substat odds unknown')).toBeTruthy()
-  expect(list.getAllByText('Goal chance 100%')).toHaveLength(2)
+  expect(list.queryByText('New substat odds unknown')).toBeNull()
+  expect(list.getAllByText('Goal chance 100%')).toHaveLength(3)
   expect(database.discs.values).toEqual(before)
   act(() => {
     database.charMeta.set('Billy', { keepGear: true })

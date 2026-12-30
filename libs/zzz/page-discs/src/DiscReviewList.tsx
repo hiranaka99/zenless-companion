@@ -3,12 +3,12 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
-import { discMaxLevel, isCharacterKey } from '@zenless-companion/zzz/consts'
+import { isCharacterKey } from '@zenless-companion/zzz/consts'
 import {
+  combinationLimits,
   type DiscReview,
   type ICachedDisc,
   isSavedBuild,
-  reviewDecisions,
 } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
@@ -16,7 +16,6 @@ import {
   useLiveImportStatus,
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
-import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   Select,
   SelectContent,
@@ -24,7 +23,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
-import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
+import {
+  CombinationProvider,
+  combinationSeconds,
+} from '@zenless-companion/zzz/page-optimize/combinations'
 import {
   type DiscAdvice,
   discActions,
@@ -38,23 +40,20 @@ import {
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
-import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
 import { PinProvider } from './DiscPin'
-import { LockPreferences } from './LockPreferences'
 
 const filters = [
   'all',
-  'pending',
   ...discActions,
   'selected',
   'new',
   'upgraded',
   'ambiguous',
-  ...reviewDecisions,
 ] as const
 
 function ConnectionStatus() {
@@ -105,7 +104,7 @@ export function Review({
           <CombinationProvider>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
               <ConnectionStatus />
-              <LockPreferences />
+              <CombinationLimit />
             </div>
             <PinProvider>
               <DiscReviewList />
@@ -117,11 +116,46 @@ export function Review({
   )
 }
 
+function CombinationLimit() {
+  const { t } = useTranslation('disc')
+  const { database } = useDatabaseContext()
+  const { combinationLimit } = useDataEntryBase(database.discFarming)
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <label className="flex flex-wrap items-center gap-2">
+        {t('combinations.limit')}
+        <select
+          className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
+          value={combinationLimit}
+          onChange={(event) =>
+            database.discFarming.set({
+              combinationLimit: Number(event.target.value),
+            })
+          }
+        >
+          {combinationLimits.map((n) => (
+            <option value={n} key={n}>
+              {n || t('combinations.manual')}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="text-muted-foreground">
+        {t('combinations.timeLimit', { seconds: combinationSeconds })}
+      </p>
+    </div>
+  )
+}
+
 function DiscReviewList() {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen', 'header'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
   const { agents } = useDiscWatches()
+  const { rules } = useDataEntryBase(database.discFarming)
+  const hasRules = rules.some(
+    (rule) => rule.enabled && agents.includes(rule.agent)
+  )
   const advise = useDiscAdvice()
   const [params, setParams] = useSearchParams()
   const copy = params.get('copy')
@@ -181,22 +215,14 @@ function DiscReviewList() {
     const key = database.discReviews.copyKey(row)
     const disc = database.discs.get(row.id)
     if (!disc) continue
-    // A late result can change the action while the player is using the row.
-    const checkFilter =
-      !selected &&
-      filter !== 'all' &&
-      filter !== row.decision &&
-      !(action && focused === key)
-    if (
-      checkFilter &&
-      (row.decision ||
-        (!action && filter !== 'pending' && filter !== row.source))
-    )
+    if (!selected && !action && filter !== 'all' && filter !== row.source)
       continue
     const advice = advise(disc)
+    // Keep a focused copy visible while checks update its recommendation.
     if (
-      checkFilter &&
+      !selected &&
       action &&
+      focused !== key &&
       !pendingDiscActions(disc, advice).includes(action)
     )
       continue
@@ -250,15 +276,14 @@ function DiscReviewList() {
           <h2 className="font-display text-3xl text-heading">
             {t('header:tabs.review')} · {total}
           </h2>
-          {!agents.length && (
+          {!hasRules && (
             <Link
               to="/discs?view=farming"
               className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
             >
-              {t('advice.choose')}
+              {t(agents.length ? 'advice.setRules' : 'advice.choose')}
             </Link>
           )}
-          <p>{t('review.localOnly')}</p>
         </div>
         {selected ? (
           <Link
@@ -315,7 +340,7 @@ function ReviewRow({
     'charNames_gen',
     'statKey_gen',
   ])
-  const { id, decision, source } = row
+  const { id, source } = row
   const disc = useDisc(id)
   if (!disc) return null
   const { setKey, slotKey, rarity, level, location, mainStatKey } = disc
@@ -330,7 +355,7 @@ function ReviewRow({
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused()
       }}
       aria-label={`${set} · ${slot} · ${copy}`}
-      className="grid grid-cols-1 gap-x-6 gap-y-2 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] @2xl:grid-cols-[1.2fr_1fr] @5xl:grid-cols-[1.15fr_1fr_22rem]"
+      className="grid grid-cols-1 gap-x-6 gap-y-2 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] @2xl:grid-cols-[1.2fr_1fr]"
     >
       <div className="flex items-start gap-3">
         <img src={discDefIcon(setKey)} alt="" className="size-12 shrink-0" />
@@ -340,6 +365,12 @@ function ReviewRow({
           </h3>
           <p className="text-muted-foreground">
             {t('review.stats', { rank: rarity, level })} · {copy}
+            {source !== 'ambiguous' && (
+              <>
+                {' '}
+                · <span>{t(`review.${source}`)}</span>
+              </>
+            )}
             {location && (
               <>
                 {' '}
@@ -365,9 +396,7 @@ function ReviewRow({
               </span>
             ))}
           </div>
-          {source === 'ambiguous' && !decision && (
-            <p>{t('review.ambiguousWarning')}</p>
-          )}
+          {source === 'ambiguous' && <p>{t('review.ambiguousWarning')}</p>}
           <GameMarks disc={disc} />
           {saved && (
             <p>
@@ -378,40 +407,6 @@ function ReviewRow({
         </div>
       </div>
       <Advice advice={advice} disc={disc} row={row} references={references} />
-      <div className="space-y-2 @2xl:col-span-full @5xl:col-span-1 @5xl:col-start-3">
-        {!decision && source !== 'ambiguous' && (
-          <p className="text-muted-foreground">{t(`review.${source}`)}</p>
-        )}
-        <div className="grid grid-cols-2 gap-1.5 @sm:flex @sm:flex-wrap">
-          {reviewDecisions
-            .filter(
-              (value) => value !== 'level' || level < discMaxLevel[rarity]
-            )
-            .map((value) => (
-              <Button
-                key={value}
-                variant={value === decision ? 'default' : 'outline'}
-                size="sm"
-                className="px-2 max-md:h-11 pointer-coarse:h-11"
-                aria-pressed={decision === value}
-                onClick={() => database.discReviews.decide(id, value)}
-              >
-                {value === decision && <CheckIcon />}
-                {t(`review.${value}`)}
-              </Button>
-            ))}
-          {decision && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="max-md:h-11 pointer-coarse:h-11"
-              onClick={() => database.discReviews.undo(id)}
-            >
-              {t('review.undo')}
-            </Button>
-          )}
-        </div>
-      </div>
     </article>
   )
 }

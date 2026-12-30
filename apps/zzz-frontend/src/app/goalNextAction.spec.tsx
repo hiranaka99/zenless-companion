@@ -30,7 +30,7 @@ const pages = (
 const action = (name: RegExp) =>
   screen.findByRole('link', { name }, { timeout: 5000 })
 
-it('suggests leveling a shared unfinished copy once, even with unknown odds', async () => {
+it('shows the same goal range on Home and Plan for a shared leveling suggestion', async () => {
   const app = await testApp()
   vi.stubGlobal('Worker', SolverWorker)
   const { database: db } = setupAnby({ allowRainbow: true })
@@ -42,7 +42,7 @@ it('suggests leveling a shared unfinished copy once, even with unknown odds', as
       { key: 'hp_', upgrades: 1 },
     ],
   })
-  const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
+  const ref = { sheet: 'stat', name: 'pen', dim: 'final' } as const
   for (const agent of ['Anby', 'Billy'] as const) {
     db.chars.getOrCreate(agent)
     db.chars.set(agent, untrained)
@@ -68,8 +68,12 @@ it('suggests leveling a shared unfinished copy once, even with unknown odds', as
   const link = screen.getByRole('link', { name: /Level an owned disc/ })
   expect(link.getAttribute('href')).toContain(`copy=${id}`)
   expect(link.textContent).not.toContain(id)
+  expect(screen.getByText('Goal chance 0%–100%')).toBeTruthy()
+  expect(
+    screen.getByText(/Best fourth substat for the goal/).textContent
+  ).toContain('PEN')
   fireEvent.click(link)
-  await screen.findByText('New substat odds unknown')
+  await screen.findByText('Goal chance 0%–100%')
   expect(document.activeElement).toBe(
     screen.getByRole('list', { name: 'Unfinished discs' }).firstElementChild
   )

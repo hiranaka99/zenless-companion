@@ -52,7 +52,7 @@ jobs:
           $userSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
           icacls "$env:GITHUB_WORKSPACE" /grant "*${userSid}:(OI)(CI)M"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gsudo --integrity Medium node node_modules/@playwright/test/cli.js test -c apps/zzz-frontend/e2e/windows.config.mts --grep-invert '@interactive' --max-failures=3
+          gsudo --integrity Medium node node_modules/@playwright/test/cli.js test -c apps/zzz-frontend/e2e/windows.config.mts
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

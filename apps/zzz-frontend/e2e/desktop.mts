@@ -94,7 +94,9 @@ async function expectPort(
         try {
           port = (await readFile(portFile, 'utf8')).trim()
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+          // WebView2 briefly holds an exclusive lock while writing the port.
+          const { code } = error as NodeJS.ErrnoException
+          if (code !== 'ENOENT' && code !== 'EBUSY') throw error
         }
         return port
       })

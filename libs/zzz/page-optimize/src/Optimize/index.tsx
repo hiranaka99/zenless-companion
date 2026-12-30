@@ -229,7 +229,10 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
         ? 'results.previous'
         : generatedBuildList?.partial
           ? 'results.partial'
-          : 'results.best'
+          : equippedValue !== undefined &&
+              generatedBuildList.builds[0].value < equippedValue
+            ? 'results.filteredBest'
+            : 'results.best'
   )
 
   // Phones put the results below the filters, out of sight.
@@ -243,7 +246,13 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
     // moved on to another control while the solver worked where they are.
     const fromButton = document.activeElement?.id === searchButtonId
     if (fromButton || document.activeElement === document.body)
-      revealSearchFeedback(summary.current, fromButton)
+      revealSearchFeedback(
+        summary.current,
+        fromButton,
+        summary.current.parentElement?.querySelector<HTMLElement>(
+          '[data-result-start]'
+        )
+      )
   }, [active, results])
 
   const running = status === 'running'
@@ -354,7 +363,6 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
         <BuildLists
           current={current}
           results={showResults ? generatedBuildList : undefined}
-          openSetConditionals={openSetConditionals}
           // The settings are next to the results otherwise.
           assumptions={
             (!wide || targetAgent) && (

@@ -1,13 +1,19 @@
+import { useDataManagerSize } from '@zenless-companion/common/database-ui'
 import { publishHeight } from '@zenless-companion/common/ui'
 import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { DebugListingsDisplay } from '@zenless-companion/game-opt/formula-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { useCharacterContext, useTeam } from '@zenless-companion/zzz/db-ui'
+import {
+  useCharacterContext,
+  useDatabaseContext,
+  useTeam,
+} from '@zenless-companion/zzz/db-ui'
 import { own } from '@zenless-companion/zzz/formula'
 import {
   CharacterEditor,
   OptTargetTagRowSxProvider,
 } from '@zenless-companion/zzz/formula-ui'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import {
   type ComponentProps,
@@ -19,6 +25,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { AgentHead } from './AgentHead'
 import { UndoEquip } from './Optimize/EquipSession'
 import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
@@ -157,8 +164,57 @@ function VisitedPanel({
         'aria-labelledby': tabId(tab),
       })}
       {...props}
-      className={cn(props.className, !active && 'hidden')}
+      onFocusCapture={
+        tab
+          ? (event) => {
+              const node = event.target
+              if (
+                !event.currentTarget.contains(node) ||
+                !node.matches(':focus-visible') ||
+                node.tabIndex < 0
+              )
+                return
+              // Native focus scrolling does not account for the sticky tabs or search bar.
+              node.scrollIntoView?.({ block: 'nearest' })
+            }
+          : undefined
+      }
+      className={cn(
+        props.className,
+        !active && 'hidden',
+        tab &&
+          '[&_:focus-visible]:scroll-mt-[calc(var(--zo-header-h,0px)+var(--zo-commandbar-h,0px)+8px)] [&_:focus-visible]:scroll-mb-[calc(var(--zo-searchbar-h,0px)+8px)]'
+      )}
     />
+  )
+}
+
+/** An empty inventory is known even before the phone loads search settings. */
+function SetupInventory() {
+  const { database } = useDatabaseContext()
+  const discs = useDataManagerSize(database.discs)
+  const wengines = useDataManagerSize(database.wengines)
+  const { t } = useTranslation('page_optimize')
+  if (discs && wengines) return null
+  return (
+    <div role="status" className="space-y-2 border-b py-3">
+      {!wengines && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p>{t('emptyWengines')}</p>
+          <Button asChild variant="outline" className="h-11">
+            <Link to="/wengines">{t('wengineInventory')}</Link>
+          </Button>
+        </div>
+      )}
+      {!discs && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p>{t('noDiscs')}</p>
+          <Button asChild variant="outline" className="h-11">
+            <Link to="/discs">{t('discInventory')}</Link>
+          </Button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -168,6 +224,7 @@ function OwnSetup({ wide }: { wide: boolean }) {
   const searchSetup = useSetupSnapshot()
   const children = (
     <>
+      {!wide && <SetupInventory />}
       <TargetTile />
       {wide && (
         <div className="flex items-center justify-between gap-3 pt-2 pb-1">

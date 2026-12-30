@@ -155,7 +155,7 @@ export function GearArt({
             {detailed && plan && item && (
               <div className="absolute top-2.5 right-2.5 flex flex-col items-end gap-1">
                 {swap && (
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground text-xs">
+                  <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground text-[0.8125rem]">
                     {swap.displaced ? (
                       <ArrowLeftRightIcon aria-hidden className="size-3.5" />
                     ) : (

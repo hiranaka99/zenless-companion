@@ -14,7 +14,16 @@ import {
   WengineSheetDisplay,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { memo, useRef, useState } from 'react'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@zenless-companion/zzz/kit/sheet'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { TriangleAlertIcon, XIcon } from 'lucide-react'
+import { memo, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChangesSetupOf, isActiveFor } from './FilterControls'
 
@@ -94,5 +103,67 @@ export function SetConditionals({
         </CharCalcMockCountProvider>
       </div>
     </div>
+  )
+}
+
+/** From a result, edit only the set that triggered the warning. Keep the
+ * selected build mounted so closing the sheet returns to the same action. */
+export function ResultSetConditionals({ setKey }: { setKey: DiscSetKey }) {
+  const { t } = useTranslation(['page_optimize', 'discNames_gen', 'ui'])
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button
+          variant="link"
+          className="h-auto min-h-11 whitespace-normal px-0! text-left underline decoration-input hover:decoration-current md:min-h-8"
+        >
+          <TriangleAlertIcon aria-hidden />
+          {t('idleSet', { set: t(`discNames_gen:${setKey}`) })}
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        data-result-conditionals=""
+        aria-describedby={undefined}
+        showCloseButton={false}
+        className="w-full overflow-y-auto overscroll-contain p-4 data-[state=closed]:duration-150 data-[state=open]:duration-200 sm:max-w-lg motion-reduce:animate-none"
+      >
+        <div className="flex items-center justify-between">
+          <SheetTitle className="font-display font-normal text-3xl text-heading">
+            {t('Conditionals')}
+          </SheetTitle>
+          <SheetClose asChild>
+            <Button
+              className="size-11"
+              size="icon"
+              variant="ghost"
+              aria-label={t('ui:close')}
+            >
+              <XIcon />
+            </Button>
+          </SheetClose>
+        </div>
+        <ChangesSetupOf />
+        <Suspense fallback={<Skeleton aria-busy="true" className="h-48" />}>
+          <ResultSetSheet setKey={setKey} />
+        </Suspense>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function ResultSetSheet({ setKey }: { setKey: DiscSetKey }) {
+  const character = useCharacterContext()!
+  const owner = useSetupOwner()!
+  const team = useTeam(owner) ?? defaultTeam(owner)
+  return (
+    <CharCalcMockCountProvider
+      character={character}
+      team={team}
+      discSetKeys={[setKey]}
+    >
+      <div>
+        <SetSheet setKey={setKey} />
+      </div>
+    </CharCalcMockCountProvider>
   )
 }

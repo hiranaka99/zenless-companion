@@ -43,6 +43,7 @@ export function EquipConfirmation({
   )
     return null
   const { name, gain, targetAgent } = last
+  const loss = gain?.startsWith('-')
   const agent = t(`charNames_gen:${key}`)
   return (
     <p role="status" className="flex items-start gap-2">
@@ -51,11 +52,20 @@ export function EquipConfirmation({
         {gain ? (
           <Trans
             t={t}
-            i18nKey={targetAgent ? 'equipGainFor' : 'equipGain'}
+            i18nKey={
+              loss
+                ? targetAgent
+                  ? 'equipLossFor'
+                  : 'equipLoss'
+                : targetAgent
+                  ? 'equipGainFor'
+                  : 'equipGain'
+            }
             values={{
               name,
               agent,
               gain,
+              loss: gain.slice(1),
               ...(targetAgent && {
                 targetAgent: t(`charNames_gen:${targetAgent}`),
               }),

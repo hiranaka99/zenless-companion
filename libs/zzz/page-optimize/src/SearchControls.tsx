@@ -1,3 +1,5 @@
+import { useDataManagerSize } from '@zenless-companion/common/database-ui'
+import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
 import { CheckIcon, TriangleAlertIcon, XIcon } from 'lucide-react'
@@ -22,7 +24,7 @@ import { useSearch, useSearchState } from './useSearch'
 
 /** Popups that take the keyboard. The editor of a setting is none of them. */
 const popups =
-  '[data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"]'
+  '[data-result-conditionals], [data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"]'
 
 /** Starts or cancels the search from anywhere on the page. */
 export function SearchButton({
@@ -44,7 +46,11 @@ export function SearchButton({
   const repeat = resultsShown && canRepeat
   const percent = useSearchState(progressPercent)
   // Otherwise starting shows the results, and with them what is missing.
-  const disabled = !running && resultsShown && ready === false
+  const { database } = useDatabaseContext()
+  const discs = useDataManagerSize(database.discs)
+  const wengines = useDataManagerSize(database.wengines)
+  const disabled =
+    !running && (resultsShown ? ready === false : !discs || !wengines)
   const attempted = useRef(false)
   function start() {
     // On Setup, the results panel still has to load and check its inputs.
@@ -108,7 +114,9 @@ export function SearchButton({
       <Button
         id={searchButtonId}
         variant={running || repeat ? 'outline' : 'default'}
-        aria-keyshortcuts="Control+Enter Meta+Enter"
+        aria-keyshortcuts={
+          disabled || running ? undefined : 'Control+Enter Meta+Enter'
+        }
         aria-describedby={running || disabled ? undefined : hintId}
         disabled={disabled}
         onClick={running ? search.cancel : start}
@@ -129,7 +137,7 @@ export function SearchButton({
         // Keep its room, so that the settings below stay in place.
         className={cn(
           'hidden text-center text-muted-foreground text-sm lg:block',
-          running && 'invisible'
+          (running || disabled) && 'invisible'
         )}
       >
         {t('optShortcut')}

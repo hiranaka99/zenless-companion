@@ -51,13 +51,21 @@ export function NoMatchingBuilds({
   const limitedStats = statFilters.some(({ disabled }) => !disabled)
   if (Array.isArray(limits))
     return (
-      <div role="status" className="flex flex-col items-start gap-2">
+      <div
+        data-result-start=""
+        role="status"
+        className="flex flex-col items-start gap-2"
+      >
         <BlockingLimits limits={limits} editable />
         {restrictedDiscs && <AllowAnyDiscs />}
       </div>
     )
   return (
-    <div role="status" className="flex flex-col items-start gap-2">
+    <div
+      data-result-start=""
+      role="status"
+      className="flex flex-col items-start gap-2"
+    >
       <p>{t('noBuilds')}</p>
       {limitedStats && (
         <p>

@@ -273,6 +273,10 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
   expect(details.isConnected).toBe(false)
   expect(screen.getByRole('region', { name: 'Build 2 details' })).toBeTruthy()
   fireEvent.click(second)
+  expect(bestDetails()).toBeNull()
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Expand the best result' })
+  )
   const reopened = bestDetails()!
   await within(reopened).findByRole('button', {
     name: 'Full calculation sheet for the best result',

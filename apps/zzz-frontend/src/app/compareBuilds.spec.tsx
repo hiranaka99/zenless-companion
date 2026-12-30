@@ -95,7 +95,7 @@ it('always shows the stat comparison and names the button that changes its basel
   const { database, best, good, setResults } = setup()
   setResults(best, good)
   await renderOptimize(database)
-  const first = within(row('Best Result'))
+  const first = within(row('Selected build · Best Result'))
   const pin = first.getByRole('button', {
     name: 'Use as baseline (the best result)',
   })
@@ -122,8 +122,9 @@ it('marks a different copy in Disc 4 against equipped gear even when the baselin
   const replacement = best.discIds['4']!
   setResults({ ...worn, discIds: { ...worn.discIds, '4': replacement } }, best)
   await renderOptimize(database)
-  const result = within(row('Best Result'))
-  const gear = () => within(result.getByRole('list', { name: 'Selected gear' }))
+  const result = () => within(row('Selected build · Best Result'))
+  const gear = () =>
+    within(result().getByRole('list', { name: 'Selected gear' }))
   const checkSwap = () => {
     expect(gear().getByText('Swap').closest('li')).toBe(
       gear().getByText('Disc 4').closest('li')
@@ -137,11 +138,13 @@ it('marks a different copy in Disc 4 against equipped gear even when the baselin
   act(() => {
     database.discs.set(replacement, { location: 'Anby' })
   })
-  expect(result.getByText('Equipped')).toBeTruthy()
+  expect(result().getByText('Equipped')).toBeTruthy()
   expect(gear().queryByText('Swap')).toBeNull()
   expect(gear().queryByText('Same')).toBeNull()
   click('Compare with equipped')
-  expect(text('Best Result')).not.toMatch(/stat changes|Changed stats/)
+  expect(text('Selected build · Best Result')).not.toMatch(
+    /stat changes|Changed stats/
+  )
 })
 
 it('compares completed sets against one baseline and shows the score gap across ties', async () => {
@@ -170,7 +173,7 @@ it('compares completed sets against one baseline and shows the score gap across 
     const title = number === 1 ? 'Best Result' : `Build ${number}`
     expect(
       within(row(title))
-        .getByText(title, { selector: 'span' })
+        .getByText(number === 1 ? 'Best' : title, { selector: 'span' })
         .closest('.sr-only')
     ).toBeNull()
   }
@@ -190,7 +193,7 @@ it('compares completed sets against one baseline and shows the score gap across 
   expect(text('Build 4')).toContain('Changed set · 2p set · Swing Jazz')
   expect(text('Build 4')).toContain('0% vs build 3')
   compareWith('the best result')
-  expect(screen.getByText('vs best')).toBeTruthy()
+  expect(screen.getByTitle('vs best').textContent).toContain('Previous vs best')
   expect(text('Build 2')).toContain('0% vs the best result')
   for (const number of [3, 4, 5])
     expect(text(`Build ${number}`)).toContain('-1.7% vs the best result')
@@ -204,7 +207,7 @@ it('compares previous results with equipped gear using the current target even w
   const equipped = (name: string) =>
     row(name).querySelector('[data-slot="vs-equipped"]')?.textContent
   expect(screen.queryByText('vs best')).toBeNull()
-  expect(screen.getAllByText('vs equipped')).toHaveLength(3)
+  expect(screen.getByText(/Current DMG/)).toBeTruthy()
   expect(equipped('Best Result')).toMatch(/^0% vs equipped/)
   const gain = equipped('Build 2')
   expect(gain).toMatch(/^\+[\d.]+% vs equipped/)
@@ -231,7 +234,7 @@ it('compares older results and saved builds both ways, with the target of now', 
     expect(screen.getByTitle('vs Good')).toBeTruthy()
     expect(comparison('Best Result', 'Good').change).toBe(saved.change)
     expect(comparison('Build 2', 'Good').change).toBe(0)
-    expect(text('Best Result')).toMatch(/All slots changed/)
+    expect(text('Selected build · Best Result')).toMatch(/All slots changed/)
     expect(text('Good')).not.toMatch(/vs |slot changes|slots changed/i)
 
     compareWith('the best result')
@@ -394,4 +397,18 @@ it('keeps the saved calculation sheet open as its comparison changes', async () 
   expect(expanded()).toBe('true')
   click('Compare with equipped')
   expect(expanded()).toBe('true')
+})
+
+it('returns focus to the selected row when the pinned row has closed', async () => {
+  const { database, best, good, setResults } = setup()
+  setResults(best, good)
+  await renderOptimize(database)
+  compareWith('the best result')
+  click('Expand build 2')
+  click('Compare with equipped')
+  expect(document.activeElement).toBe(
+    screen.getByRole('button', { name: 'Collapse build 2' })
+  )
+  click('Collapse build 2')
+  expect(screen.queryByRole('group', { name: /^Selected build/ })).toBeNull()
 })

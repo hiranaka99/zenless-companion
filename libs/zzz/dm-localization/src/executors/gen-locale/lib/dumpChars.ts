@@ -59,7 +59,7 @@ export function dumpChars(fileDir: string) {
         ?.Desc[1]?.split('\n')[0]
         .replace(/<[^>]*>/g, '')
         .trim()
-      const headers = Object.keys(skills.assist)
+      const headers = Object.keys(skills['assist'])
       const defensive = headers.some((k) => k.startsWith('DefensiveAssist'))
       const evasive = headers.some((k) => k.startsWith('EvasiveAssist'))
       capabilities[charKey] = {

@@ -158,7 +158,7 @@ it('opens an owned Agent’s watched profile directly from their page without re
 // ZZZ 3.4 · FairyRecommend in character/{1081,1181,1191,1601}.json
 // https://github.com/genshin-optimizer/zzz-hakushin-data/tree/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character
 // Routine Cleanup stage IDs and drops are cited in discLocations.ts.
-it('filters both sets of a stage on a phone without an import and resets the guide', async () => {
+it('optionally includes the paired set on a phone without an import and resets the guide', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Ellen', 'Grace', 'Billy'] })
   const { router } = renderPage(db, {
@@ -167,7 +167,7 @@ it('filters both sets of a stage on a phone without an import and resets the gui
     width: 320,
   })
   const open = await screen.findByRole('button', { name: 'Guide filters' })
-  expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: 'Disc set' })).toBeNull()
   function showFilters() {
     fireEvent.click(open)
     return within(screen.getByRole('dialog', { name: 'Guide filters' }))
@@ -184,19 +184,30 @@ it('filters both sets of a stage on a phone without an import and resets the gui
     fireEvent.click(sheet.getByRole('button', { name: 'Show guide' }))
   }
   const profile = (name: string) => screen.queryByRole('region', { name })
-  choose('Stage', 'Sharp Fang and Blunt Axe')
-  expect(profile('Ellen')?.textContent).toContain('Sharp Fang and Blunt Axe')
+  choose('Disc set', 'Polar Metal')
+  expect(profile('Grace')).toBeNull()
+  const paired = () =>
+    showFilters().getByRole<HTMLInputElement>('checkbox', {
+      name: 'Include paired set (Freedom Blues)',
+    })
+  const include = paired()
+  expect(include.checked).toBe(false)
+  expect(screen.queryByRole('combobox', { name: 'Stage' })).toBeNull()
+  fireEvent.click(include)
+  fireEvent.click(button('Show guide'))
   expect(profile('Ellen')?.textContent).toContain('Polar Metal')
   expect(profile('Ellen')?.textContent).not.toContain('Woodpecker Electro')
   expect(profile('Grace')?.textContent).toContain('Freedom Blues')
   expect(profile('Billy')).toBeNull()
   choose('Slot', 'Slot 5')
-  choose('Disc set', 'Polar Metal')
+  expect(router.state.location.search).toContain('paired=FreedomBlues')
+  fireEvent.click(paired())
+  fireEvent.click(button('Show guide'))
   expect(profile('Grace')).toBeNull()
   choose('Agent', 'Ellen')
   expect(profile('Ellen')?.textContent).toMatch(/Polar Metal.*Slot 5.*Ice DMG/)
   expect(profile('Ellen')?.textContent).not.toContain('Slot 4')
-  expect(router.state.location.search).toContain('stage=12251006')
+  expect(router.state.location.search).not.toContain('paired=')
   choose('Agent', 'Grace')
   expect(
     screen.getByText('No recommendations match these filters.')
@@ -210,42 +221,59 @@ it('filters both sets of a stage on a phone without an import and resets the gui
   expect(db.chars.size).toBe(0)
 })
 
-it('separates unverified sets from stage matches and keeps the guide when the version changes', async () => {
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/EquipmentAutoTemplateTb.json#L1907-L1939
+it('keeps Sunbringer’s full recommendations independent of pair availability', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Sunbringer', 'Ellen'] })
-  renderPage(db, {
-    route: '/discs?view=farming&stage=12251006&slot=4',
+  const { router } = renderPage(db, {
+    route: '/discs?view=farming',
     element: <PageDiscs />,
   })
-  await screen.findByRole('region', { name: 'Stage unavailable' })
-  const unknown = () =>
-    within(screen.getByRole('region', { name: 'Stage unavailable' }))
-  expect(
-    unknown().getByRole('region', { name: 'Sunbringer' }).textContent
-  ).toMatch(/No verified farming location for Monument of the Star.*Slot 4/)
-  expect(unknown().queryByRole('region', { name: 'Ellen' })).toBeNull()
-  expect(
-    unknown().getByRole('region', { name: 'Sunbringer' }).textContent
-  ).not.toContain('Sharp Fang and Blunt Axe')
-  expect(screen.getByRole('region', { name: 'Ellen' }).textContent).toContain(
-    'Polar Metal'
+  const profile = await screen.findByRole('region', { name: 'Sunbringer' })
+  const expectAllSets = (card: HTMLElement) => {
+    for (const name of [
+      'Monument of the Star',
+      'Woodpecker Electro',
+      'Thorned Rose',
+    ])
+      expect(within(card).getByText(name)).toBeTruthy()
+  }
+  expectAllSets(profile)
+  const set = screen.getByRole('combobox', { name: 'Disc set' })
+  const select = (value: string) => fireEvent.change(set, { target: { value } })
+  select('BloodwingNocturne')
+  expect(screen.queryByRole('region', { name: 'Sunbringer' })).toBeNull()
+  fireEvent.click(
+    screen.getByRole('checkbox', {
+      name: 'Include paired set (Monument of the Star)',
+    })
   )
   expect(
-    within(screen.getByRole('region', { name: 'Ellen' })).queryByText(
-      'Woodpecker Electro'
-    )
-  ).toBeNull()
-
+    screen.getByRole('region', { name: 'Sunbringer' }).textContent
+  ).toMatch(/Monument of the Star.*Slot 4/)
+  select('MonumentOfTheStar')
+  expect(router.state.location.search).not.toContain('paired=')
+  expect(
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Include paired set (Bloodwing Nocturne)',
+    }).checked
+  ).toBe(false)
   act(() => {
     db.accountData.receive({ version: 1, gameVersion: '3.5' })
   })
   expect(
-    screen.queryByRole('option', { name: 'Sharp Fang and Blunt Axe' })
+    screen.queryByRole('checkbox', { name: /Include paired set/ })
   ).toBeNull()
-  expect(unknown().getByRole('region', { name: 'Ellen' }).textContent).toMatch(
-    /Polar Metal.*Slot 4.*CRIT DMG/
-  )
-  expect(screen.getByText(/only verified for ZZZ 3\.4/)).toBeTruthy()
+  expect(
+    screen.getByRole('region', { name: 'Sunbringer' }).textContent
+  ).toContain('Monument of the Star')
+  fireEvent.click(button('Reset filters'))
+  expectAllSets(screen.getByRole('region', { name: 'Sunbringer' }))
+  expect(
+    screen.queryByText(
+      /Stage unavailable|verified farming location|only verified/
+    )
+  ).toBeNull()
 })
 
 it('shows only rolls that help the equipped build and updates when the Target or gear changes', async () => {

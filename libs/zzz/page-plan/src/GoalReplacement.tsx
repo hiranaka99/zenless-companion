@@ -1,3 +1,4 @@
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   type ICachedDisc,
   type ICachedWengine,
@@ -5,6 +6,7 @@ import {
   type OptimizationGoal,
 } from '@zenless-companion/zzz/db'
 import {
+  pairedDiscSet,
   useCharacterContext,
   useDatabaseContext,
   useDiscLocations,
@@ -122,16 +124,24 @@ function Profile({
         />
         <div className="space-y-1">
           <p className="font-semibold text-positive">{amount(value)}</p>
-          {locations.map(({ id }) => (
-            <p key={id}>
-              {t('discLocations.verified', {
-                stage: t(`discLocations.stages.${id}`),
-                set,
-                version,
-              })}{' '}
-              <FarmingLink agent={goal.agent} disc={disc} stage={id} />
-            </p>
-          ))}
+          {locations.map((stage) => {
+            const paired = pairedDiscSet(stage, disc.setKey)
+            return (
+              <div
+                key={stage.id}
+                className="flex flex-wrap items-center gap-x-2"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <img src={discDefIcon(paired)} alt="" className="size-5" />
+                  {t('discLocations.paired', {
+                    set: t(`discNames_gen:${paired}`),
+                    version,
+                  })}
+                </span>
+                <FarmingLink agent={goal.agent} disc={disc} paired={paired} />
+              </div>
+            )
+          })}
           {issue && <p>{t(`discLocations.${issue}`, { set, version })}</p>}
           {!locations.length && <FarmingLink agent={goal.agent} disc={disc} />}
         </div>

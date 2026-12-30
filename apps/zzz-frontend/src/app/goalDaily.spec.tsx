@@ -137,7 +137,7 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   const priority = order()
   fireEvent.click(
     hunts().getByRole('link', {
-      name: 'Open Farming at Monster Duet for Ellen',
+      name: 'Open Farming for Ellen · Branch & Blade Song + Astral Voice',
     })
   )
   const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
@@ -162,7 +162,7 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
   expect(screen.queryByText(/Ellen’s Plan goal/)).toBeNull()
   expect(
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Stage' }).value
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc set' }).value
   ).toBe('')
   previous()
   await screen.findByText(/Ellen’s Plan goal/)
@@ -176,14 +176,17 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   expect(order()).toEqual(priority)
 })
 
-it('groups only actionable disc profiles by verified stage and removes stale or met needs', async () => {
+it('groups only actionable disc profiles by verified pair and removes stale or met needs', async () => {
   const { db, hunts } = await openHunts()
   expect(
     hunts()
       .getAllByRole('heading')
       .map((node) => node.textContent)
-  ).toEqual(['Monster Duet', 'Monster and Weirdo'])
-  // Each stage only names its Agents. The goals above describe the discs.
+  ).toEqual([
+    'Branch & Blade Song + Astral Voice',
+    'Swing Jazz + Chaotic Metal',
+  ])
+  // Each pair only names its Agents. The goals above describe the discs.
   const agents = () =>
     hunts()
       .getAllByRole('link')
@@ -196,14 +199,16 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
   )
   fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
   back()
-  await screen.findByText('Monster Duet')
+  await screen.findByRole('heading', {
+    name: 'Branch & Blade Song + Astral Voice',
+  })
   expect(hunts().getAllByRole('heading')[0].textContent).toBe(
-    'Monster and Weirdo'
+    'Swing Jazz + Chaotic Metal'
   )
   act(() => {
     db.accountData.receive({ version: 1, gameVersion: '3.5' })
   })
-  expect(hunts().queryByText('Monster Duet')).toBeNull()
+  expect(hunts().queryByRole('heading')).toBeNull()
   expect(agents()).toEqual(['Billy', 'Anby', 'Ellen'])
   act(() => {
     db.accountData.receive({ version: 1, gameVersion: '3.4' })
@@ -215,9 +220,15 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
       level: 15,
     })
   })
-  expect(screen.queryByText('Monster and Weirdo')).toBeNull()
+  expect(
+    screen.queryByRole('heading', { name: 'Swing Jazz + Chaotic Metal' })
+  ).toBeNull()
   await screen.findByText('Reached')
-  await screen.findByText('Monster Duet', {}, { timeout: 5000 })
+  await screen.findByRole(
+    'heading',
+    { name: 'Branch & Blade Song + Astral Voice' },
+    { timeout: 5000 }
+  )
   expect(agents()).toEqual(['Anby'])
 })
 
@@ -464,6 +475,8 @@ it('opens an unverified Home hunt without re-enabling an opted-out goal', async 
       name: 'Watch Ellen’s goal',
     }).checked
   ).toBe(false)
-  expect(screen.queryByRole('option', { name: 'Monster Duet' })).toBeNull()
+  expect(
+    screen.queryByRole('checkbox', { name: /Include paired set/ })
+  ).toBeNull()
   expect(db.discFarming.get()).toEqual(preferences)
 })

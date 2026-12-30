@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
@@ -59,8 +60,15 @@ it('opens Farming directly and shows the game recommendations without an import'
   // ZZZ 3.4, as verified in libs/zzz/stats/src/executors/gen-stats/recommendedDiscs.spec.ts
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/EquipmentAutoTemplateTb.json#L617-L650
   expect(screen.getByText(/In-game recommendations · Unranked/)).toBeTruthy()
-  expect(guide.textContent).toContain('Polar Metal')
-  expect(guide.textContent).toContain('Woodpecker Electro')
+  for (const [name, key] of [
+    ['Polar Metal', 'PolarMetal'],
+    ['Woodpecker Electro', 'WoodpeckerElectro'],
+  ] as const) {
+    const set = within(guide).getByText(name)
+    expect(within(set).getByAltText('').getAttribute('src')).toBe(
+      discDefIcon(key)
+    )
+  }
   expect(guide.textContent).toMatch(
     /Slot 4.*CRIT DMG.*CRIT Rate.*Slot 5.*Ice DMG.*ATK%.*Slot 6.*ATK%/
   )
@@ -223,7 +231,9 @@ it('separates unverified sets from stage matches and keeps the guide when the ve
     'Polar Metal'
   )
   expect(
-    screen.queryByText(/Woodpecker Electro/, { selector: 'dd' })
+    within(screen.getByRole('region', { name: 'Ellen' })).queryByText(
+      'Woodpecker Electro'
+    )
   ).toBeNull()
 
   act(() => {

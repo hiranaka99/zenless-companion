@@ -6,35 +6,38 @@ import {
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import { discStatName } from '@zenless-companion/zzz/ui/disc'
 import { useTranslation } from 'react-i18next'
+import { FarmingSets } from './FarmingSets'
 
 export function RuleSummary({ rule }: { rule: DiscRule }) {
-  const { t, i18n } = useTranslation(['disc', 'discNames_gen'])
+  const { t, i18n } = useTranslation('disc')
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
-  const sets = rule.sets.map((key) => t(`discNames_gen:${key}`))
   const slots = rule.slots.map((slotKey) => {
     const mains = rule.mains[slotKey]
     const slot = t('slotName', { slotKey })
     return mains ? `${slot} (${list.format(mains.map(discStatName))})` : slot
   })
   return (
-    <p className="text-muted-foreground">
-      {[
-        list.format(sets) || t('rules.anySet'),
-        list.format(slots),
-        rule.required.length > 0 &&
-          t('rules.requires', {
-            stats: list.format(rule.required.map(discStatName)),
-          }),
-        rule.preferred.length > 0 &&
-          t('rules.prefers', {
-            stats: list.format(rule.preferred.map(discStatName)),
-          }),
-        rule.starting > 0 && t('rules.minimum', { count: rule.starting }),
-        rule.chance && t('rules.cutoff', { chance: rule.chance }),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-    </p>
+    <div className="space-y-1 text-muted-foreground">
+      {rule.sets.length > 0 && <FarmingSets sets={rule.sets} />}
+      <p>
+        {[
+          !rule.sets.length && t('rules.anySet'),
+          list.format(slots),
+          rule.required.length > 0 &&
+            t('rules.requires', {
+              stats: list.format(rule.required.map(discStatName)),
+            }),
+          rule.preferred.length > 0 &&
+            t('rules.prefers', {
+              stats: list.format(rule.preferred.map(discStatName)),
+            }),
+          rule.starting > 0 && t('rules.minimum', { count: rule.starting }),
+          rule.chance && t('rules.cutoff', { chance: rule.chance }),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+    </div>
   )
 }
 

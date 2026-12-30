@@ -16,6 +16,7 @@ import {
   type SubstatAdvice,
   type WatchEvidence,
 } from '@zenless-companion/zzz/solver/disc-advice'
+import { getDiscGuide } from '@zenless-companion/zzz/stats/recommended-discs'
 import {
   createContext,
   lazy,
@@ -122,6 +123,7 @@ export function DiscAdviceProvider({
   const equipped = roster.filter(
     (char) =>
       agents.has(char.key) &&
+      !watches.guides[char.key]?.useful &&
       !missing.has(char.key) &&
       Object.values(char.equippedDiscs).some(Boolean)
   )
@@ -153,6 +155,12 @@ export function DiscAdviceProvider({
       }
     )
   }
+  const profiles = watched.map((agent) => ({
+    agent,
+    guide: getDiscGuide(agent, watches.guides[agent]),
+    rules: preferences.rules,
+    trial: trials[agent] ?? noDiscs,
+  }))
   const advise = (
     disc: ICachedDisc,
     preference = strictness,
@@ -160,12 +168,10 @@ export function DiscAdviceProvider({
   ) =>
     getDiscAdvice(
       disc,
-      watched.map((agent) => ({
-        comparison: comparison(agent, disc.id),
-        combination: combination?.(disc, agent),
-        rules: preferences.rules,
-        agent,
-        trial: trials[agent] ?? noDiscs,
+      profiles.map((profile) => ({
+        ...profile,
+        comparison: comparison(profile.agent, disc.id),
+        combination: combination?.(disc, profile.agent),
       })),
       database.discReviews.liveFlags(disc.id)?.lock,
       preference,
@@ -173,7 +179,13 @@ export function DiscAdviceProvider({
     )
   return (
     <AdviceContext.Provider
-      value={{ watches, missing, trials, advise, comparisons }}
+      value={{
+        watches,
+        missing,
+        trials,
+        advise,
+        comparisons,
+      }}
     >
       <Suspense fallback={null}>
         {rows.length > 0 && comparing.length > 0 && (

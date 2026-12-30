@@ -49,8 +49,10 @@ For discs with all substats known, the average and chance to improve include eve
 
 In **Live Farming → Watchlist**, choose **Watch an Agent** or select an active **Plan goal**. You can watch Agents you don’t own. Manual watches come first, followed by goals in Plan order. If both include the same Agent, the goal supplies the Target and Search filters.
 
+- **Edit guide** changes the sets, main stats and useful substats for one watched Agent. The defaults combine the game’s main and alternative set suggestions without ranking them. The editor always shows the full guide, even when filters hide some choices. Turn off automatic substats to pick your own, including for an Agent you don’t own.
+- **Save guide** applies your choices to the Watchlist and Disc Review in this database. Additional lock rules, Plan goals and Optimize filters stay unchanged. Fields you leave at their defaults follow game updates. To undo your changes, choose **Restore defaults** and then **Save guide**.
 - **Guide filters** narrow the sets, slots and main stats you see. Choose a **Disc set** and check **Include paired set** to see both sets that drop together in Routine Cleanup. Changing the set clears the checkbox. Watchlist links from Home and Plan include both sets when the pair is verified for your game version. The example is one possible drop. Disc Review still checks all drops against all watched Agents.
-- **Useful substats** compares one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
+- **Automatic substats** compare one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
 
 ### Review drops and upgrades
 
@@ -62,8 +64,8 @@ Disc Review shows **Lock**, **Consider** and **Future potential** first. Expand 
 
 - In **Disc Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
 - **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
-- For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
-- **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present, unless it is already the disc’s main stat. Required and preferred substats both count toward the minimum useful starting lines. The main stat doesn’t count, so the minimum drops when too few other useful stats remain. Unknown odds or starting lines cannot satisfy a minimum. **Label as future build** records why you keep a disc. It doesn’t change which discs match or the advice.
+- For guide matches, **Consider** counts current substats on your manual list or, by default, those that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
+- **Additional lock rules** can recommend a lock even without a score increase. To create your first rule, expand this section on the Agent’s Watchlist card and choose **Add rule**. Leave a slot’s main stats blank to accept any. Every required substat must be present, unless it is already the disc’s main stat. Required and preferred substats both count toward the minimum useful starting lines. The main stat doesn’t count, so the minimum drops when too few other useful stats remain. Unknown odds or starting lines cannot satisfy a minimum. **Label as future build** records why you keep a disc. It doesn’t change which discs match or the advice.
 
 ### Check combinations and leveling
 

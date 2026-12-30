@@ -1,6 +1,7 @@
 import type {
   CharacterKey,
   DiscMainStatKey,
+  DiscSubStatKey,
 } from '@zenless-companion/zzz/consts'
 import { DiscStat, DiscStatList } from '@zenless-companion/zzz/ui/disc'
 import {
@@ -11,14 +12,24 @@ import { Trans, useTranslation } from 'react-i18next'
 
 type Props = {
   agent: CharacterKey
+  selected?: DiscSubStatKey[]
   /** A stat that every matching piece would already have as its main stat. */
   main?: DiscMainStatKey
 }
 
-export function TrialSubstats({ agent, main }: Props) {
+export function TrialSubstats({ agent, main, selected }: Props) {
   const { t } = useTranslation('disc')
   const { status, useful, leftOut, recommended } = useDiscTrials(agent)
   const { missing } = useDiscWatches()
+  if (selected) {
+    const stats = selected.filter((key) => key !== main)
+    return (
+      <>
+        <p>{stats.length ? <DiscStatList stats={stats} /> : t('guide.none')}</p>
+        <p className="text-sm text-muted-foreground">{t('guide.manual')}</p>
+      </>
+    )
+  }
   if (missing.has(agent)) return t('goalWatch.noTrial')
   if (status !== 'done' && status !== 'partial')
     return t(`farming.rolls.${status}`)

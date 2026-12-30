@@ -2,9 +2,11 @@ import {
   type CharacterKey,
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
+import type { DiscGuide } from '@zenless-companion/zzz/stats/recommended-discs'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
+import { discGuides } from './discGuides'
 import { type DiscRule, discRules, sameRule } from './discRules'
 
 export {
@@ -29,6 +31,7 @@ export const defaultCombinationLimit = 2
 
 type DiscFarming = {
   combinationLimit: number
+  guides: z.infer<typeof discGuides>
   manual: CharacterKey[]
   rules: DiscRule[]
   ignoredGoals: CharacterKey[]
@@ -45,10 +48,12 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     super(
       database,
       'discFarming',
+      // Match validate's field order so a reload preserves the serialized record.
       () => ({
         combinationLimit: defaultCombinationLimit,
         manual: [],
         ignoredGoals: [],
+        guides: {},
         rules: [],
         strictness: 'balanced',
       }),
@@ -60,6 +65,7 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       this.data
     return (
       combinationLimit === defaultCombinationLimit &&
+      !Object.keys(this.data.guides).length &&
       !manual.length &&
       !rules.length &&
       !ignoredGoals.length &&
@@ -69,14 +75,21 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
   /** Manual priority first. A matching Plan goal supplies the comparison
    * until it is archived or the player opts out of watching it. */
   get watches() {
-    const { manual, ignoredGoals } = this.data
+    const { manual, ignoredGoals, guides } = this.data
     const goals = new Map(
       this.database.optimizationGoals
         .get()
         .goals.filter(({ agent }) => !ignoredGoals.includes(agent))
         .map((goal) => [goal.agent, goal])
     )
-    return { agents: [...new Set([...manual, ...goals.keys()])], goals }
+    return { agents: [...new Set([...manual, ...goals.keys()])], goals, guides }
+  }
+  saveGuideOverrides(agent: CharacterKey, changes: Partial<DiscGuide>) {
+    return this.set(({ guides }) => {
+      if (Object.keys(changes).length) guides[agent] = changes
+      else delete guides[agent]
+      return { guides }
+    })
   }
   override validate(
     value: unknown,
@@ -89,9 +102,16 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       'strictness' in value ? readLockStrictness(value.strictness) : undefined
     const rules =
       'rules' in value ? discRules.safeParse(value.rules).data : undefined
+    const guides =
+      'guides' in value ? discGuides.safeParse(value.guides).data : undefined
     // Reject invalid local edits atomically. Hydration and older backups
     // can still recover the other preferences independently.
-    if (this.data && !fallback && 'rules' in value && !rules) return
+    if (
+      this.data &&
+      !fallback &&
+      (('rules' in value && !rules) || ('guides' in value && !guides))
+    )
+      return
     const ignoredGoals =
       'ignoredGoals' in value
         ? value.ignoredGoals
@@ -107,6 +127,7 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
           : (fallback?.combinationLimit ?? defaultCombinationLimit),
       manual: [...new Set(manual)],
       ignoredGoals: [...new Set(ignoredGoals)],
+      guides: guides ?? fallback?.guides ?? {},
       rules: rules ?? fallback?.rules ?? [],
       strictness: strictness ?? fallback?.strictness ?? 'balanced',
     }
@@ -118,6 +139,7 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
       keepNotInImport
         ? {
             ...this.data,
+            guides: { ...received.guides, ...this.data.guides },
             rules: [
               ...this.data.rules,
               ...received.rules.filter(

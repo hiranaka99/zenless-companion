@@ -1,12 +1,9 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
-  allDiscSetKeys,
   allDiscSlotKeys,
   allDiscSubStatKeys,
   type CharacterKey,
   discSlotToMainStatKeys,
-  isDiscSetKey,
 } from '@zenless-companion/zzz/consts'
 import {
   type DiscRule,
@@ -19,9 +16,10 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
 import { checkDiscRule } from '@zenless-companion/zzz/solver/disc-advice'
 import { DiscStat, discStatName } from '@zenless-companion/zzz/ui/disc'
-import { XIcon } from 'lucide-react'
-import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
+import { ChevronDownIcon } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Choices, SetPicker, toggle } from './DiscChoices'
 import { InfoButton } from './InfoButton'
 import { CopyPreview } from './LockPreferences'
 import { RuleResult, RuleSummary } from './RuleDetails'
@@ -35,6 +33,10 @@ export function KeepRules({
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
+  const [open, setOpen] = useState<boolean>()
+  const expanded = open ?? rules.length > 0
+  const panel = useId()
+  const disclosure = useRef<HTMLButtonElement>(null)
   const [editing, edit] = useState<DiscRule>()
   const add = useRef<HTMLButtonElement>(null)
   function change(original: DiscRule, next?: DiscRule) {
@@ -49,9 +51,24 @@ export function KeepRules({
     }))
   }
   return (
-    <div className="mt-4 space-y-3 border-t pt-3 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-semibold text-heading">{t('rules.title')}</h4>
+    <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 border-t pt-3 text-sm">
+      <h4 className="grow">
+        <button
+          ref={disclosure}
+          type="button"
+          className="flex min-h-9 w-full items-center gap-2 text-left font-semibold text-heading hover:text-primary max-md:min-h-11 pointer-coarse:min-h-11"
+          aria-expanded={expanded}
+          aria-controls={panel}
+          onClick={() => setOpen(!expanded)}
+        >
+          <ChevronDownIcon
+            aria-hidden
+            className={expanded ? 'size-4' : 'size-4 -rotate-90'}
+          />
+          {t('rules.title')}
+        </button>
+      </h4>
+      <div id={panel} hidden={!expanded} className="contents">
         <Button
           ref={add}
           variant="outline"
@@ -76,60 +93,60 @@ export function KeepRules({
         >
           {t('rules.add')}
         </Button>
-      </div>
-      {rules.map((rule) => (
-        <div key={rule.name} className="flex flex-wrap items-start gap-2">
-          <div className="min-w-0 flex-1 basis-52 wrap-anywhere">
-            <label className="flex min-h-9 items-center gap-2 font-semibold max-md:min-h-11 pointer-coarse:min-h-11">
-              <input
-                type="checkbox"
-                className="size-4 shrink-0 accent-primary"
-                aria-label={t('rules.enable', { name: rule.name })}
-                checked={rule.enabled}
-                disabled={!!editing}
-                onChange={() =>
-                  change(rule, { ...rule, enabled: !rule.enabled })
-                }
-              />
-              {rule.name}
-              {rule.future && <> · {t('rules.future')}</>}
-            </label>
-            {rule.enabled ? (
-              <RuleSummary rule={rule} />
-            ) : (
-              <p>{t('rules.disabled')}</p>
-            )}
-          </div>
-          <Button
-            variant="ghost"
-            className="max-md:h-11 pointer-coarse:h-11"
-            disabled={!!editing}
-            aria-label={t('rules.editNamed', { name: rule.name })}
-            onClick={() => edit(rule)}
+        {rules.map((rule) => (
+          <div
+            key={rule.name}
+            className="flex w-full flex-wrap items-start gap-2"
           >
-            {t('rules.edit')}
-          </Button>
-        </div>
-      ))}
-      {editing && (
-        <RuleEditor
-          key={editing.name}
-          original={editing}
-          close={() => {
-            edit(undefined)
-            add.current?.focus()
-          }}
-          change={change}
-        />
-      )}
+            <div className="min-w-0 flex-1 basis-52 wrap-anywhere">
+              <label className="flex min-h-9 items-center gap-2 font-semibold max-md:min-h-11 pointer-coarse:min-h-11">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-primary"
+                  aria-label={t('rules.enable', { name: rule.name })}
+                  checked={rule.enabled}
+                  disabled={!!editing}
+                  onChange={() =>
+                    change(rule, { ...rule, enabled: !rule.enabled })
+                  }
+                />
+                {rule.name}
+                {rule.future && <> · {t('rules.future')}</>}
+              </label>
+              {rule.enabled ? (
+                <RuleSummary rule={rule} />
+              ) : (
+                <p>{t('rules.disabled')}</p>
+              )}
+            </div>
+            <Button
+              variant="ghost"
+              className="max-md:h-11 pointer-coarse:h-11"
+              disabled={!!editing}
+              aria-label={t('rules.editNamed', { name: rule.name })}
+              onClick={() => edit(rule)}
+            >
+              {t('rules.edit')}
+            </Button>
+          </div>
+        ))}
+        {editing && (
+          <RuleEditor
+            key={editing.name}
+            original={editing}
+            close={(removed) => {
+              edit(undefined)
+              if (removed && rules.length === 1) {
+                setOpen(undefined)
+                disclosure.current?.focus()
+              } else add.current?.focus()
+            }}
+            change={change}
+          />
+        )}
+      </div>
     </div>
   )
-}
-
-function toggle<T>(values: T[], key: T) {
-  return values.includes(key)
-    ? values.filter((value) => value !== key)
-    : [...values, key]
 }
 
 function RuleEditor({
@@ -138,10 +155,10 @@ function RuleEditor({
   change,
 }: {
   original: DiscRule
-  close: () => void
+  close: (removed?: boolean) => void
   change: (original: DiscRule, next?: DiscRule) => void
 }) {
-  const { t } = useTranslation(['disc', 'discNames_gen'])
+  const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const { rules } = useDataEntryBase(database.discFarming)
   const [draft, setDraft] = useState(original)
@@ -158,7 +175,7 @@ function RuleEditor({
       ? 'duplicate'
       : undefined)
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid w-full min-w-0 gap-4 lg:grid-cols-2">
       <div className="min-w-0 space-y-3">
         <label htmlFor={nameId} className="grid gap-1">
           {t('rules.name')}
@@ -190,50 +207,11 @@ function RuleEditor({
             {t('rules.futureHint')}
           </span>
         </div>
-        <label className="grid gap-1">
-          {t('rules.addSet')}
-          <select
-            className="h-11 w-full min-w-0 rounded-md border border-input bg-background px-2 focus-visible:ring-2 focus-visible:ring-ring"
-            value=""
-            onChange={(event) => {
-              const key = event.target.value
-              if (isDiscSetKey(key)) patch({ sets: [...draft.sets, key] })
-            }}
-          >
-            <option value="">
-              {t(draft.sets.length ? 'rules.alternative' : 'rules.anySet')}
-            </option>
-            {allDiscSetKeys
-              .filter((key) => !draft.sets.includes(key))
-              .map((key) => (
-                <option key={key} value={key}>
-                  {t(`discNames_gen:${key}`)}
-                </option>
-              ))}
-          </select>
-        </label>
-        <div className="flex flex-wrap gap-1">
-          {draft.sets.map((key) => {
-            const set = t(`discNames_gen:${key}`)
-            return (
-              <Button
-                key={key}
-                variant="outline"
-                className="h-auto min-h-9 max-w-full whitespace-normal py-1 max-md:min-h-11 pointer-coarse:min-h-11"
-                aria-label={t('rules.removeSet', { set })}
-                onClick={() => patch({ sets: toggle(draft.sets, key) })}
-              >
-                <img
-                  src={discDefIcon(key)}
-                  alt=""
-                  className="size-6 shrink-0"
-                />
-                <span className="wrap-anywhere">{set}</span>
-                <XIcon />
-              </Button>
-            )
-          })}
-        </div>
+        <SetPicker
+          sets={draft.sets}
+          placeholder={t('rules.anySet')}
+          onChange={(sets) => patch({ sets })}
+        />
         <Choices
           title={t('rules.slots')}
           options={allDiscSlotKeys}
@@ -342,7 +320,7 @@ function RuleEditor({
           <Button
             className="max-md:h-11 pointer-coarse:h-11"
             variant="ghost"
-            onClick={close}
+            onClick={() => close()}
           >
             {t('strictness.cancel')}
           </Button>
@@ -352,7 +330,7 @@ function RuleEditor({
               variant="ghost"
               onClick={() => {
                 change(original)
-                close()
+                close(true)
               }}
             >
               {t('rules.remove')}
@@ -391,45 +369,5 @@ function RuleEditor({
         </CopyPreview>
       </div>
     </div>
-  )
-}
-
-function Choices<T extends string>({
-  title,
-  options,
-  selected,
-  label,
-  name,
-  onToggle,
-}: {
-  title: string
-  options: readonly T[]
-  selected: T[]
-  label: (key: T) => ReactNode
-  /** Accessible name, where the label alone depends on the group's title. */
-  name?: (key: T) => string
-  onToggle: (key: T) => void
-}) {
-  return (
-    <fieldset>
-      <legend className="font-medium">{title}</legend>
-      <div className="flex flex-wrap gap-x-4">
-        {options.map((key) => (
-          <label
-            key={key}
-            className="flex min-h-9 cursor-pointer items-center gap-2 max-md:min-h-11 pointer-coarse:min-h-11"
-          >
-            <input
-              className="size-4 accent-primary"
-              type="checkbox"
-              aria-label={name?.(key)}
-              checked={selected.includes(key)}
-              onChange={() => onToggle(key)}
-            />
-            {label(key)}
-          </label>
-        ))}
-      </div>
-    </fieldset>
   )
 }

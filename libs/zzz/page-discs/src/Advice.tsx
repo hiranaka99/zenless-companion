@@ -306,7 +306,7 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
         <p>
           <Trans
             t={t}
-            i18nKey="advice.useful"
+            i18nKey={check.manualSubstats ? 'guide.useful' : 'advice.useful'}
             components={{ stats: <DiscStatList stats={useful} /> }}
           />
         </p>
@@ -323,7 +323,9 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
         )
       ) : !(
           comparison.status === 'unavailable' &&
-          (trial.status === 'noDiscs' || trial.status === 'unavailable')
+          (check.manualSubstats
+            ? !work
+            : trial.status === 'noDiscs' || trial.status === 'unavailable')
         ) ? (
         <p>
           {t(`advice.${comparison.status}`)}{' '}
@@ -338,7 +340,7 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
           )}
         </p>
       ) : null}
-      {absent ? null : trial.status === 'noDiscs' ? (
+      {absent || check.manualSubstats ? null : trial.status === 'noDiscs' ? (
         <p>
           {t('farming.rolls.noDiscs')}{' '}
           <Link

@@ -5,6 +5,7 @@ import type {
 import type { DiscRule, LockStrictness } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import {
+  type DiscGuide,
   getRecommendedDiscs,
   recommendedMainStats,
 } from '@zenless-companion/zzz/stats/recommended-discs'
@@ -42,6 +43,7 @@ export type SubstatAdvice = {
 
 export type WatchEvidence = {
   agent: CharacterKey
+  guide?: DiscGuide
   trial: Omit<SubstatAdvice, 'recommended'>
   comparison?: DiscComparison
   /** Current score only when eligible now. A projected roll is never a current score. */
@@ -131,6 +133,7 @@ export function getDiscAdvice(
     ({
       agent,
       trial,
+      guide,
       comparison = { status: 'unavailable' },
       combination,
       rules: savedRules = [],
@@ -156,15 +159,20 @@ export function getDiscAdvice(
       const lockReason =
         measuredGain() ??
         (rules.some((result) => result.matched) ? 'rule' : undefined)
-      const picks = getRecommendedDiscs(agent)
+      const picks = guide ?? getRecommendedDiscs(agent)
       const { stats: mains } = recommendedMainStats(picks, slotKey)
       const fits = picks.sets.includes(setKey) && mains.includes(mainStatKey)
-      const useful =
-        trial.status === 'done' || trial.status === 'partial'
-          ? trial.useful.filter((stat) =>
-              substats.some(({ key, upgrades }) => key === stat && upgrades)
-            )
-          : []
+      const selected = guide?.useful
+      const candidates =
+        selected ??
+        (trial.status === 'done' || trial.status === 'partial'
+          ? trial.useful
+          : [])
+      const useful = candidates.filter(
+        (stat) =>
+          stat !== mainStatKey &&
+          substats.some(({ key, upgrades }) => key === stat && upgrades)
+      )
       const considerProfile = fits && useful.length >= criteria.useful
       const otherSet =
         criteria.otherSets &&
@@ -181,8 +189,11 @@ export function getDiscAdvice(
       const profileComplete =
         picks.sets.length > 0 &&
         mains.length > 0 &&
-        trial.status === 'done' &&
-        !substats.some(({ key, upgrades }) => upgrades && key === trial.leftOut)
+        (!!selected ||
+          (trial.status === 'done' &&
+            !substats.some(
+              ({ key, upgrades }) => upgrades && key === trial.leftOut
+            )))
       const complete =
         combination !== 'incomplete' &&
         profileComplete &&
@@ -192,6 +203,7 @@ export function getDiscAdvice(
       return {
         agent,
         trial,
+        manualSubstats: !!selected,
         profileComplete,
         comparison,
         lockReason,

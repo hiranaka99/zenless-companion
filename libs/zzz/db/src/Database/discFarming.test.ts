@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import {
+  type DiscGuide,
+  getDiscGuide,
+  getRecommendedDiscs,
+  guideOverrides,
+} from '@zenless-companion/zzz/stats/recommended-discs'
 import { ZzzDatabase } from './Database'
 import { openCopy, replaceWith, slotCopyHeader } from './slotCopy'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'
@@ -239,4 +245,73 @@ test('keeps the automatic Search limit local to the database through reload and 
     upload({ discFarming: { manual: [], combinationLimit: 100000 } })
   )
   expect(other.discFarming.get().combinationLimit).toBe(0)
+})
+
+test('guide edits override only changed fields and survive reload, older backups and merges', () => {
+  const db = newDatabase()
+  const original = getRecommendedDiscs('Ellen')
+  const custom = {
+    sets: ['SwingJazz'],
+    slot4: ['hp_'],
+    useful: ['pen'],
+  } satisfies Partial<DiscGuide>
+  const changes = guideOverrides('Ellen', { ...original, ...custom })
+  expect(db.discFarming.saveGuideOverrides('Ellen', changes)).toBe(true)
+  expect(db.discFarming.isEmpty).toBe(false)
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.discFarming.get().guides).toEqual({ Ellen: custom })
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  importFile(other, file(reloaded))
+  importFile(other, upload({ discFarming: { manual: ['Billy'] } }))
+  importFile(other, upload({}, 'ZZZ-Fetcher'))
+  expect(getDiscGuide('Ellen', other.discFarming.watches.guides.Ellen)).toEqual(
+    {
+      ...original,
+      ...custom,
+    }
+  )
+  importFile(
+    other,
+    upload({
+      discFarming: {
+        manual: [],
+        guides: { Ellen: { useful: ['crit_'] }, Billy: custom },
+      },
+    }),
+    { keep: true }
+  )
+  expect(other.discFarming.get().guides).toEqual({
+    Ellen: custom,
+    Billy: custom,
+  })
+  const reset = guideOverrides('Ellen', original)
+  expect(db.discFarming.saveGuideOverrides('Ellen', reset)).toBe(true)
+  expect(db.discFarming.isEmpty).toBe(true)
+  expect(other.discFarming.saveGuideOverrides('Ellen', reset)).toBe(true)
+  expect(other.discFarming.get().guides).toEqual({ Billy: custom })
+})
+
+test('invalid guides cannot overwrite existing preferences', () => {
+  const db = newDatabase()
+  db.discFarming.set({ guides: { Ellen: { useful: ['pen'] } } })
+  const { guides } = db.discFarming.get()
+  for (const invalid of [
+    { slot4: ['ice_dmg_'] },
+    { sets: [] },
+    { slot5: ['hp_', 'hp_'] },
+    { useful: [] },
+    { useful: ['unknown'] },
+    { slot1: ['hp'] },
+    {},
+  ]) {
+    importFile(
+      db,
+      upload({ discFarming: { manual: ['Ellen'], guides: { Ellen: invalid } } })
+    )
+    expect(db.discFarming.get().guides).toEqual(guides)
+  }
+  expect(db.discFarming.set({ guides: { Ellen: { slot6: ['crit_'] } } })).toBe(
+    false
+  )
+  expect(db.discFarming.get().guides).toEqual(guides)
 })

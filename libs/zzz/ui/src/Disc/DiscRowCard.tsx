@@ -85,7 +85,7 @@ function SelectDisc({
 }
 
 const nameButton =
-  'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring'
+  'cursor-help pointer-coarse:min-h-11 pointer-coarse:min-w-11 rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring'
 
 /** What a disc is and what it gives, with a button that explains its set. */
 export function DiscRowFace({
@@ -157,22 +157,33 @@ export const DiscRowCard = memo(function DiscRowCard(props: DiscRowProps) {
 })
 
 export const discTableColumns =
-  'grid gap-x-3 grid-cols-[minmax(13.5rem,1fr)_2.5rem_3.5rem_minmax(12.25rem,0.8fr)_minmax(34.25rem,3fr)_9.5rem_4.75rem] pointer-coarse:grid-cols-[minmax(13.5rem,1fr)_2.5rem_3.5rem_minmax(12.25rem,0.8fr)_minmax(34.25rem,3fr)_9.5rem_5.75rem]'
+  'grid gap-x-3 [--actions:4.75rem] pointer-coarse:[--actions:5.75rem] grid-cols-[4.5rem_13.5rem_3.5rem_minmax(12.25rem,0.8fr)_minmax(34.25rem,3fr)_var(--owner)_var(--actions)] md:grid-cols-[minmax(13.5rem,1fr)_2.75rem_3.5rem_minmax(12.25rem,0.8fr)_minmax(34.25rem,3fr)_9.5rem_var(--actions)]'
 
 /** The cells for one disc in the table. */
-export const DiscTableRow = memo(function DiscTableRow(props: DiscRowProps) {
+export const DiscTableRow = memo(function DiscTableRow(
+  props: DiscRowProps & { phone: boolean }
+) {
   const { disc, imagePriority, labels } = props
   const { slotKey, setKey, rarity, level, mainStatKey } = disc
   const { owner, buttons } = useDiscActions(props)
+  const art = (
+    <GearArt
+      src={discDefIcon(setKey)}
+      imagePriority={imagePriority}
+      size="row"
+    />
+  )
   return (
     <>
+      {props.phone && (
+        <td className="gap-2">
+          {art}
+          {slotKey}
+        </td>
+      )}
       <td className="flex min-w-0 items-center gap-2">
         <SelectDisc {...props} />
-        <GearArt
-          src={discDefIcon(setKey)}
-          imagePriority={imagePriority}
-          size="row"
-        />
+        {!props.phone && art}
         <span className={cn('w-3 font-semibold', rankText[rarity])}>
           <span className="sr-only">{labels.rank} </span>
           {rarity}
@@ -188,7 +199,7 @@ export const DiscTableRow = memo(function DiscTableRow(props: DiscRowProps) {
           {labels.names[setKey]}
         </button>
       </td>
-      <td>{slotKey}</td>
+      {!props.phone && <td>{slotKey}</td>}
       <td>{level}</td>
       <td className="flex min-w-0 justify-between gap-2">
         <StatName statKey={mainStatKey} />

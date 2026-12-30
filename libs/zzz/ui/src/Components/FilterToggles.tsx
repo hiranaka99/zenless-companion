@@ -17,7 +17,7 @@ export type FilterTogglesProps<Key extends string | number> = {
   totals?: Record<Key, ReactNode>
   /** The filter is off without a value, and not with all of them. */
   offWhenEmpty?: boolean
-  /** For a button that only shows an icon. */
+  /** For icon buttons or numeric labels with a count. */
   itemLabel?: (key: Key) => string
   itemTitle?: (key: Key) => string
   /** A first button that turns the filter off. */
@@ -85,7 +85,7 @@ export function FilterToggles<Key extends string | number>({
             <>
               {' '}
               <span className="font-normal text-muted-foreground">
-                {totals[key]}
+                {itemLabel ? <>({totals[key]})</> : totals[key]}
               </span>
             </>
           )}

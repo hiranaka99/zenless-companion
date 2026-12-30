@@ -24,6 +24,7 @@ export {
 } from './InventoryHeading'
 export { SortControl } from './SortControl'
 export { useBelow } from './useBelow'
+export { inventoryState } from './useInventoryState'
 export { gap as inventoryGap, InventorySurface }
 
 const gap = 12
@@ -111,6 +112,7 @@ export function InventoryGrid<Item extends { id: string }>({
   const pitch = cardHeight + rowGap
   const spare = Math.ceil(overscan / pitch)
   const grid = useRef<HTMLTableSectionElement & HTMLUListElement>(null)
+  const header = useRef<HTMLTableSectionElement>(null)
   const restoreY = useRef<number | null>(null)
   const [columns, setColumns] = useState(1)
   const [rows, setRows] = useState({ first: 0, end: 0 })
@@ -272,10 +274,22 @@ export function InventoryGrid<Item extends { id: string }>({
   const list = (
     <List
       ref={grid}
+      className={table ? 'overflow-x-auto' : undefined}
+      onScroll={
+        table
+          ? (event) => {
+              if (header.current)
+                header.current.scrollLeft = event.currentTarget.scrollLeft
+            }
+          : undefined
+      }
       style={{
         ...inventoryGridStyle(columns, cardHeight, rowGap),
         overflowAnchor: 'none',
-        height: Math.max(0, rowCount * pitch - rowGap),
+        // Let the horizontal scrollbar take up its own space below the rows.
+        ...(table
+          ? { gridTemplateRows: `repeat(${rowCount}, ${pitch}px)` }
+          : { height: Math.max(0, rowCount * pitch - rowGap) }),
       }}
     >
       {cells.map(({ index, gridRow, gridColumn }) => {
@@ -295,7 +309,8 @@ export function InventoryGrid<Item extends { id: string }>({
               ? {
                   'aria-rowindex': index + 2,
                   className: cn(
-                    'items-center border-b hover:bg-card focus-within:bg-card',
+                    'items-center border-b bg-background hover:bg-card focus-within:bg-card',
+                    table.minWidth,
                     table.columns
                   ),
                 }
@@ -304,7 +319,9 @@ export function InventoryGrid<Item extends { id: string }>({
                   'aria-setsize': items.length,
                 })}
             style={{
-              scrollMarginTop: COMMAND_BAR_BOTTOM,
+              scrollMarginTop: table
+                ? `calc(${COMMAND_BAR_BOTTOM} + 3rem)`
+                : COMMAND_BAR_BOTTOM,
               contain: 'layout style',
               gridRow,
               gridColumn,
@@ -322,19 +339,30 @@ export function InventoryGrid<Item extends { id: string }>({
   return (
     <InventorySurface tooltip={tooltip}>
       {table ? (
-        <div className="relative max-[90rem]:overflow-x-auto">
+        // The header follows the page vertically and the rows horizontally.
+        // Keep the first column visible when comparing stats far to the right.
+        <div className="min-w-0">
           <table
             aria-label={table.label}
             aria-rowcount={items.length + 1}
-            className={cn('block text-[0.9375rem]', table.minWidth)}
+            className="block text-[0.9375rem] [--owner:clamp(5.5rem,calc(100vw-14rem),12rem)] [&_tr>:first-child]:sticky [&_tr>:first-child]:left-0 [&_tr>:first-child]:z-10 [&_tr>:first-child]:flex [&_tr>:first-child]:h-full [&_tr>:first-child]:items-center [&_tr>:first-child]:bg-inherit"
           >
             <thead
+              ref={header}
+              onScroll={(event) => {
+                if (grid.current)
+                  grid.current.scrollLeft = event.currentTarget.scrollLeft
+              }}
               style={{ top: COMMAND_BAR_BOTTOM }}
-              className="z-20 block border-b bg-background text-muted-foreground text-sm min-[90rem]:sticky"
+              className="sticky z-20 block overflow-x-auto border-b bg-background text-muted-foreground text-sm [scrollbar-width:none]"
             >
               <tr
                 aria-rowindex={1}
-                className={cn('h-10 items-center', table.columns)}
+                className={cn(
+                  'h-10 items-center bg-background pointer-coarse:h-12',
+                  table.columns,
+                  table.minWidth
+                )}
               >
                 {table.head}
               </tr>
@@ -397,7 +425,7 @@ export function ColumnHeading<Key extends string>({
             )
           }
           className={cn(
-            'inline-flex h-9 items-center gap-1 rounded-sm outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring',
+            'inline-flex h-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 items-center gap-1 rounded-sm outline-none hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring',
             active && 'font-semibold text-heading'
           )}
         >

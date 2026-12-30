@@ -18,6 +18,7 @@ import {
 } from '@zenless-companion/zzz/ui/disc-editor'
 import {
   InventoryHeading,
+  inventoryState,
   PageNavigation,
 } from '@zenless-companion/zzz/ui/inventory-grid'
 import { discView } from '@zenless-companion/zzz/util'
@@ -36,7 +37,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SelectionBar } from './SelectionBar'
 
 const reviewPath = '/discs?view=review'
-const noDiscs: ReadonlySet<string> = new Set()
+const useSelecting = inventoryState(false)
+const useSelected = inventoryState<ReadonlyMap<string, symbol>>(new Map())
 
 const Farming = lazy(() =>
   import('./Farming.js').then(({ Farming }) => ({ default: Farming }))
@@ -75,36 +77,55 @@ function DiscViews() {
   const hasDiscs = useDataManagerSize(database.discs) > 0
   const { rows } = useDataEntryBase(database.discReviews)
   const { t } = useTranslation(['disc', 'header'])
-  const [selecting, setSelecting] = useState(false)
-  const [selected, setSelected] = useState(noDiscs)
-  const onSelect = useCallback((id: string, checked: boolean) => {
-    setSelected((old) => {
-      if (old.has(id) === checked) return old
-      const next = new Set(old)
-      if (checked) next.add(id)
-      else next.delete(id)
-      return next
-    })
-  }, [])
+  const [selecting, setSelecting] = useSelecting()
+  const [copies, setSelected] = useSelected()
+  // A tab can be unmounted while another page deletes or replaces a disc.
+  const selected = useMemo(() => {
+    const ids = new Set<string>()
+    for (const [id, identity] of copies) {
+      if (database.discs.get(id) && database.discs.identity(id) === identity)
+        ids.add(id)
+    }
+    return ids
+  }, [copies, database])
+  const onSelect = useCallback(
+    (id: string, checked: boolean) => {
+      setSelected((old) => {
+        if (!checked && !old.has(id)) return old
+        const next = new Map(old)
+        if (checked) next.set(id, database.discs.identity(id))
+        else next.delete(id)
+        return next
+      })
+    },
+    [database, setSelected]
+  )
   const selection = useMemo(
     () =>
       selecting
         ? {
             selection: { ids: selected, onSelect },
             selectionBar: (
+              hidden: number,
+              showing: boolean,
+              toggle: () => void
+            ) => (
               <SelectionBar
+                hidden={hidden}
+                showing={showing}
+                toggle={toggle}
                 selected={selected}
                 onReview={() => {
                   database.discReviews.select(selected)
                   focusReview.current = true
                   navigate(reviewPath)
                 }}
-                onClear={() => setSelected(noDiscs)}
+                onClear={() => setSelected(new Map())}
               />
             ),
           }
         : undefined,
-    [selecting, selected, onSelect, database, navigate]
+    [selecting, selected, onSelect, database, navigate, setSelected]
   )
   useEffect(() => {
     database.discReviews.watch()
@@ -168,13 +189,10 @@ function DiscViews() {
                 <Button
                   variant={selecting ? 'outline' : 'ghost'}
                   aria-pressed={selecting}
-                  onClick={() => {
-                    setSelecting(!selecting)
-                    setSelected(noDiscs)
-                  }}
+                  onClick={() => setSelecting(!selecting)}
                   className="max-md:h-11 pointer-coarse:h-11"
                 >
-                  {t('selection.start')}
+                  {t(selecting ? 'selection.done' : 'selection.start')}
                 </Button>
                 <Button
                   disabled={locked}

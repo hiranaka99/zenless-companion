@@ -192,6 +192,8 @@ it('delays set details, shows localized bonuses and dismisses on click or Escape
   fireEvent.click(name)
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull())
   fireEvent.pointerLeave(name)
+  // Clicking the name now focuses it, including on touch devices.
+  act(() => name.blur())
   act(() => name.focus())
   expect(document.activeElement).toBe(name)
   expect((await screen.findByRole('tooltip')).id).toBe(
@@ -579,6 +581,7 @@ it('offers scanning and Settings import only for an empty inventory', () => {
   const onAdd = vi.fn()
   render(page(db, <DiscInventory onAdd={onAdd} />))
   expect(screen.getByRole('status').textContent).toBe('0 discs')
+  expect(screen.queryByRole('textbox')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Add or scan a disc' }))
   expect(onAdd).toHaveBeenCalledOnce()
   expect(
@@ -633,7 +636,7 @@ it('recovers from zero matches and moves the slots of the bar into the drawer on
   stubPhone()
   render(page(inventory()))
   expect(screen.queryByRole('group', { name: 'Slot' })).toBeNull()
-  fireEvent.click(screen.getByText('More filters'))
+  fireEvent.click(screen.getByText('Filters'))
   const drawer = within(await screen.findByRole('dialog'))
   const drawerSlots = within(drawer.getByRole('group', { name: 'Slot' }))
   expect(drawerSlots.getAllByRole('button', { pressed: false })).toHaveLength(
@@ -724,7 +727,7 @@ it('shows the same matches in the inventory and drawer through empty results and
   const count = bar.getByText(countText('1 of 4 discs'))
   expect(within(count).getByRole('strong').textContent).toBe('1')
   expect(bar.getAllByLabelText('Edit disc')).toHaveLength(1)
-  fireEvent.click(screen.getByText('More filters'))
+  fireEvent.click(screen.getByText('Filters'))
   const drawer = within(await screen.findByRole('dialog'))
   expect(
     drawer.getByRole('heading', { name: 'Disc filters 1 of 4 discs' })
@@ -740,7 +743,7 @@ it('shows the same matches in the inventory and drawer through empty results and
   expect(drawer.getByRole('button', { name: 'S 1' })).toBeTruthy()
   expect(
     within(drawer.getByRole('group', { name: 'Slot' })).getByRole('button', {
-      name: '4 1',
+      name: 'Slot 4, 1 disc',
     })
   ).toBeTruthy()
   expect(drawer.getByRole('button', { name: 'Locked 1' })).toBeTruthy()
@@ -784,7 +787,7 @@ it('refreshes the drawer after editing a disc and switching databases with overl
   const db = inventory()
   const { container, rerender } = render(page(db))
   const bar = within(container)
-  fireEvent.click(screen.getByText('More filters'))
+  fireEvent.click(screen.getByText('Filters'))
   const drawer = within(await screen.findByRole('dialog'))
   fireEvent.click(drawer.getByRole('button', { name: 'Locked 2' }))
   expect(await bar.findByText(countText('2 of 4 discs'))).toBeTruthy()
@@ -794,12 +797,12 @@ it('refreshes the drawer after editing a disc and switching databases with overl
     db.discs.set('equipped', { lock: false })
   })
   expect(await bar.findByText(countText('1 of 4 discs'))).toBeTruthy()
-  fireEvent.click(screen.getByText('More filters'))
+  fireEvent.click(screen.getByText('Filters'))
   const reopened = within(await screen.findByRole('dialog'))
   expect(
     reopened.getByRole('heading', { name: 'Disc filters 1 of 4 discs' })
   ).toBeTruthy()
-  expect(reopened.getByRole('button', { name: 'Unlocked 0' })).toBeTruthy()
+  expect(reopened.getByRole('button', { name: 'Unlocked 3' })).toBeTruthy()
 
   const other = new ZzzDatabase(2, createTestDBStorage())
   other.discs.set('equipped', db.discs.get('equipped')!)
@@ -1150,4 +1153,43 @@ describe('Disc order', () => {
     expect(document.activeElement).toBe(edit)
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]])
   })
+})
+
+it('matches visible substats and resets a failed phone search from the filter sheet', async () => {
+  stubPhone()
+  render(page(inventory()))
+  const search = screen.getByRole<HTMLInputElement>('textbox')
+  fireEvent.change(search, { target: { value: 'pen' } })
+  expect(screen.getByRole('status').textContent).toBe('1 of 4 discs')
+  fireEvent.change(search, { target: { value: 'missing' } })
+  screen.getByRole('heading', { name: 'No discs match “missing”' })
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+  const drawer = within(await screen.findByRole('dialog'))
+  drawer.getByText('missing')
+  fireEvent.click(drawer.getByRole('button', { name: 'Reset' }))
+  expect(search.value).toBe('')
+  drawer.getByRole('heading', { name: 'Disc filters 4 discs' })
+  fireEvent.click(drawer.getByRole('button', { name: 'Slot 4, 3 discs' }))
+  drawer.getByRole('heading', { name: 'Disc filters 3 of 4 discs' })
+  fireEvent.click(drawer.getByRole('button', { name: 'Slot 6, 1 disc' }))
+  drawer.getByRole('heading', { name: 'Disc filters 4 discs' })
+})
+
+it('restores a search and selection across tabs without selecting a reused ID', () => {
+  const db = inventory()
+  const { unmount } = render(page(db, <PageDiscs />))
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'astral' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Select discs' }))
+  for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+  unmount()
+  const copy = db.discs.get('spare')!
+  db.discs.remove('spare')
+  db.discs.set('spare', copy)
+  render(page(db, <PageDiscs />))
+  screen.getByDisplayValue('astral')
+  expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(2)
+  fireEvent.click(screen.getByRole('checkbox', { checked: false }))
+  expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Set' }))
+  expect(screen.getAllByRole('option')[0].textContent).toContain('Astral Voice')
 })

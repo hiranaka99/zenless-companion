@@ -37,6 +37,7 @@ import {
   GearViewToggle,
   InventoryGrid,
   InventoryHeading,
+  inventoryState,
   SortControl,
   useBelow,
   useGearView,
@@ -74,6 +75,7 @@ import { useAddedWengine } from './useAddedWengine'
 import { useWengineMove } from './useWengineMove'
 import WengineFilter, { ownerFilter } from './WengineFilter'
 
+const useWengineQuery = inventoryState('')
 const sortKeys = Object.keys(wengineSortMap) as WengineSortKey[]
 
 export default function PageWengine() {
@@ -114,7 +116,7 @@ export default function PageWengine() {
   const displayWengine = useDataEntryBase(database.displayWengine)
   // The search field in the header opens the page with a name.
   const { key: visit, state } = useLocation()
-  const [searchTerm, setSearchTerm] = useState<string>(state?.search ?? '')
+  const [searchTerm, setSearchTerm] = useWengineQuery(state?.search)
   const [shownVisit, setShownVisit] = useState(visit)
   if (shownVisit !== visit) {
     setShownVisit(visit)
@@ -238,8 +240,9 @@ export default function PageWengine() {
     const id = returnFocusId.current
     if (!id || editWengineId || wengines.some((item) => item.id === id)) return
     returnFocusId.current = ''
-    if (document.activeElement === document.body) searchInput.current?.focus()
-  }, [editWengineId, wengines])
+    if (document.activeElement === document.body)
+      (searchInput.current ?? addition.addButton.current)?.focus()
+  }, [editWengineId, wengines, addition.addButton])
 
   const initial = newWengineKey
     ? initialWengine(newWengineKey)
@@ -360,6 +363,20 @@ export default function PageWengine() {
       database.displayWengine.set(sort),
   }
 
+  const addButton = (
+    <Button
+      ref={addition.addButton}
+      disabled={inventoryLocked}
+      onClick={() => {
+        addition.dismiss()
+        setNewWengineModalShow(true)
+      }}
+      size={totalWengineNum ? 'default' : 'lg'}
+      className="pointer-coarse:min-h-11"
+    >
+      {t('addWengine')}
+    </Button>
+  )
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Alt+U undoes a move from any control on the page.
     <div
@@ -416,103 +433,118 @@ export default function PageWengine() {
         )}
       </Suspense>
       <InventoryHeading page="wengines">
-        <Button
-          ref={addition.addButton}
-          disabled={inventoryLocked}
-          onClick={() => {
-            addition.dismiss()
-            setNewWengineModalShow(true)
-          }}
-          className="pointer-coarse:h-11"
-        >
-          {t('addWengine')}
-        </Button>
+        {!!totalWengineNum && addButton}
         {addition.notice}
       </InventoryHeading>
-      <CommandBar
-        chips={
-          <ActiveFilterChips
-            chips={chips}
-            onClearAll={noMatches ? undefined : clearAll}
-          />
-        }
-      >
-        <div className="min-w-0 flex-1 md:max-w-60">
-          <CommandBarSearch
-            value={searchTerm}
-            onChange={setSearchTerm}
-            label={t('wengineName')}
-            inputRef={searchInput}
-            clear={{ label: t('inventory.clearSearch'), onClick: clearSearch }}
-          />
-        </div>
-        {!phone && (
-          <SpecialtyFilter
-            {...specialtyFilter}
-            allButtonRef={allSpecialtiesRef}
-          />
-        )}
-        <FilterDrawerButton
-          title={t('wengineFilterTitle')}
-          count={<CommandBarCount {...countProps} />}
-          onReset={resetFilters}
+      {!!totalWengineNum && (
+        <CommandBar
+          chips={
+            <ActiveFilterChips
+              chips={chips}
+              onClearAll={noMatches ? undefined : clearAll}
+            />
+          }
         >
-          {phone && searchTerm && (
-            <div className="mb-4 flex items-center gap-2">
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                {t('wengineName')} <strong>{searchTerm}</strong>
-              </span>
-              <Button
-                variant="outline"
-                onClick={() => setSearchTerm('')}
-                className="pointer-coarse:h-11"
-              >
-                {t('inventory.clearSearch')}
-              </Button>
-            </div>
-          )}
-          <WengineFilter wengines={wengines}>
-            {phone && (
-              <FilterField label={t('specialty.label')}>
-                <SpecialtyFilter {...specialtyFilter} showTotals />
-              </FilterField>
-            )}
-          </WengineFilter>
-        </FilterDrawerButton>
-        <div className="flex items-center justify-end gap-2 max-md:w-full md:ml-auto">
-          <div
-            className={cn(
-              'mr-auto md:mr-1',
-              // The tab above has the total.
-              wengines.length === totalWengineNum && 'sr-only'
-            )}
-          >
-            <CommandBarCount {...countProps} />
+          <div className="min-w-0 flex-1 md:min-w-52 md:max-w-60">
+            <CommandBarSearch
+              value={searchTerm}
+              onChange={setSearchTerm}
+              label={t('wengineName')}
+              inputRef={searchInput}
+              clear={{
+                label: t('inventory.clearSearch'),
+                onClick: clearSearch,
+              }}
+            />
           </div>
-          <SortControl
-            sortKeys={sortKeys}
-            value={displayWengine.sortType}
-            onChange={(sortType) => database.displayWengine.set({ sortType })}
-            ascending={displayWengine.ascending}
-            onChangeAsc={
-              sortedByHeading
-                ? undefined
-                : (ascending) => database.displayWengine.set({ ascending })
-            }
-          />
-          <GearViewToggle />
-        </div>
-      </CommandBar>
+          {!phone && (
+            <SpecialtyFilter
+              {...specialtyFilter}
+              allButtonRef={allSpecialtiesRef}
+            />
+          )}
+          <FilterDrawerButton
+            title={t('wengineFilterTitle')}
+            count={<CommandBarCount {...countProps} />}
+            onReset={resetFilters}
+          >
+            {phone && searchTerm && (
+              <div className="mb-4 flex items-center gap-2">
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  {t('wengineName')} <strong>{searchTerm}</strong>
+                </span>
+                <Button
+                  variant="outline"
+                  onClick={() => setSearchTerm('')}
+                  className="pointer-coarse:h-11"
+                >
+                  {t('inventory.clearSearch')}
+                </Button>
+              </div>
+            )}
+            <WengineFilter wengines={wengines}>
+              {phone && (
+                <FilterField label={t('specialty.label')}>
+                  <SpecialtyFilter {...specialtyFilter} showTotals />
+                </FilterField>
+              )}
+            </WengineFilter>
+          </FilterDrawerButton>
+          <div className="flex items-center flex-wrap justify-end gap-2 max-md:w-full md:ml-auto">
+            <div
+              className={cn(
+                'mr-auto md:mr-1',
+                // The tab above has the total.
+                wengines.length === totalWengineNum && 'sr-only'
+              )}
+            >
+              <CommandBarCount {...countProps} />
+            </div>
+            <SortControl
+              sortKeys={sortKeys}
+              value={displayWengine.sortType}
+              onChange={(sortType) => database.displayWengine.set({ sortType })}
+              ascending={displayWengine.ascending}
+              onChangeAsc={
+                sortedByHeading
+                  ? undefined
+                  : (ascending) => database.displayWengine.set({ ascending })
+              }
+            />
+            <GearViewToggle />
+          </div>
+        </CommandBar>
+      )}
       {!initial && !newWengineModalShow && addition.hasMoveNotice && moveNotice}
       {!wengines.length ? (
         <EmptyState
           title={noMatches ? t('inventory.noMatches') : t('inventory.empty')}
         >
           {noMatches ? (
-            <Button variant="outline" size="lg" onClick={clearAll}>
+            <Button
+              variant="outline"
+              size="lg"
+              className="pointer-coarse:min-h-11"
+              onClick={clearAll}
+            >
               {t('ui:clearAll')}
             </Button>
-          ) : null}
+          ) : (
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <span className="sr-only">
+                <CommandBarCount {...countProps} />
+              </span>
+              {addButton}
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="pointer-coarse:min-h-11"
+              >
+                <a href="#/settings">{t('disc:inventory.import')}</a>
+              </Button>
+            </div>
+          )}
         </EmptyState>
       ) : view === 'table' ? (
         <InventoryGrid
@@ -525,6 +557,7 @@ export default function PageWengine() {
             minWidth: 'min-w-[76rem]',
             head: (
               <>
+                {phone && <ColumnHeading>{t('disc:rank')}</ColumnHeading>}
                 <ColumnHeading sort={{ ...heading, key: 'name' }}>
                   {t('disc:gear.name')}
                 </ColumnHeading>
@@ -544,6 +577,7 @@ export default function PageWengine() {
           }}
           renderCard={(wengine, imagePriority) => (
             <WengineTableRow
+              phone={phone}
               {...card}
               imagePriority={imagePriority}
               wengine={wengine}

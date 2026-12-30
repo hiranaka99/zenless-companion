@@ -37,9 +37,10 @@ import { EmptyState } from '@zenless-companion/zzz/ui/components'
 import {
   InventoryHeading,
   inventoryBangboo,
+  inventoryState,
 } from '@zenless-companion/zzz/ui/inventory-grid'
 import { PackageIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useMatch } from 'react-router-dom'
 // biome-ignore lint/style/noRestrictedImports: only the ID map
@@ -99,7 +100,7 @@ export default function PageInventory() {
       {entries === undefined ? (
         <EmptyState title={t(`missing.${page}`)}>
           <p className="max-w-prose text-muted-foreground">{t('import')}</p>
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className="pointer-coarse:min-h-11">
             <Link to="/settings">{t('header:tabs.settings')}</Link>
           </Button>
         </EmptyState>
@@ -112,6 +113,10 @@ export default function PageInventory() {
   )
 }
 
+const useItemQuery = inventoryState('')
+const useBangbooQuery = inventoryState('')
+const useItemCategory = inventoryState('all')
+
 function Collection({
   page,
   entries,
@@ -120,8 +125,16 @@ function Collection({
   entries: (Item | Bangboo)[]
 }) {
   const { t } = useTranslation(['page_inventory', 'header'])
-  const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('all')
+  const input = useRef<HTMLInputElement>(null)
+  const itemQuery = useItemQuery()
+  const bangbooQuery = useBangbooQuery()
+  const [query, setQuery] = page === 'items' ? itemQuery : bangbooQuery
+  const [itemCategory, setCategory] = useItemCategory()
+  const category = page === 'items' ? itemCategory : 'all'
+  function clearSearch() {
+    setQuery('')
+    input.current?.focus()
+  }
   const search = query
     .trim()
     .toLowerCase()
@@ -148,23 +161,28 @@ function Collection({
       <CommandBar>
         <div className="w-full sm:w-80">
           <CommandBarSearch
+            inputRef={input}
             value={query}
             onChange={setQuery}
             label={t(`search.${page}`)}
-            clear={{ label: t('clearSearch'), onClick: () => setQuery('') }}
+            clear={{ label: t('clearSearch'), onClick: clearSearch }}
           />
         </div>
         {page === 'items' && (
           <Select value={category} onValueChange={setCategory}>
             <SelectTrigger
               aria-label={t('category')}
-              className="pointer-coarse:h-11"
+              className="pointer-coarse:min-h-11"
             >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {['all', ...groups].map((key) => (
-                <SelectItem key={key} value={key}>
+                <SelectItem
+                  key={key}
+                  value={key}
+                  className="pointer-coarse:min-h-11"
+                >
                   {t(`groups.${key}`)}
                 </SelectItem>
               ))}
@@ -184,8 +202,9 @@ function Collection({
         <EmptyState title={t('noResults')}>
           <Button
             variant="outline"
+            className="pointer-coarse:min-h-11"
             onClick={() => {
-              setQuery('')
+              clearSearch()
               setCategory('all')
             }}
           >

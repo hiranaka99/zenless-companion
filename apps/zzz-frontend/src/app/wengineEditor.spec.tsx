@@ -84,6 +84,7 @@ it('drops hidden addition feedback when a different copy reuses the ID', async (
 it('reveals from zero matches by clearing the conflicting query and widening only excluded filters', async () => {
   const storage = createTestSandboxStorage()
   const db = new ZzzDatabase(1, storage)
+  db.wengines.new({ ...initialWengine('LunarPleniluna'), lock: true })
   db.displayWengine.set({
     specialty: ['attack'],
     rarity: ['B'],
@@ -221,6 +222,7 @@ it('creates one copy only when Add W-Engine is confirmed', async () => {
 
 it('names drawer chips and returns focus to search after keyboard removal', () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.wengines.new({ ...initialWengine('LunarPleniluna'), lock: true })
   db.displayWengine.set({
     locked: ['locked'],
     rarity: ['B'],

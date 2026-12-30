@@ -1,6 +1,14 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { groupedValue } from '@zenless-companion/common/util'
 import {
+  getTeamTarget,
   hitGoalSetup,
   initialWengine,
   ZzzDatabase,
@@ -202,21 +210,42 @@ it('can choose a teammate’s own target in Plan without switching the Optimize 
   expect(screen.getByRole('button', { name: /^Recommended / })).toBeTruthy()
 })
 
-it('builds a named mixed total in Plan without editing the Optimize target', async () => {
+it('keeps the choice of target beside the goal and leaves combining hits to Optimize', async () => {
   const { database } = setupAnby({})
   const app = await testApp()
-  const view = render(app(database, <PagePlan />))
+  render(app(database, <PagePlan />))
   const search = await startGoal()
   enter(search, 'turbo volt 1st')
   fireEvent.keyDown(search, { key: 'Enter' })
-  click('Add hits')
+  await screen.findByRole('spinbutton', { name: 'Minimum DMG' })
+  expect(
+    screen.queryByRole('button', { name: /Add hits|Edit hits|Edit metric/ })
+  ).toBeNull()
+  const change = screen.getByRole('button', { name: 'Choose another target' })
+  expect(
+    change.compareDocumentPosition(screen.getByText('Fight')) &
+      Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  fireEvent.click(change)
+  expect(
+    await screen.findByRole('combobox', { name: 'Search targets' })
+  ).toBeTruthy()
+})
+
+it('edits a mixed total from Optimize in Plan without editing the Optimize target', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  const [hit] = getTeamTarget(database.teams.get('Anby')!).hits
+  database.teams.setTargetHits('Anby', [hit, hit])
+  const saved = structuredClone(database.teams.get('Anby'))
+  const app = await testApp()
+  const view = render(app(database, <PagePlan />))
+  await startGoal()
+  click('Use Anby’s target')
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit hits' }))
   const list = within(
     await screen.findByRole('dialog', { name: 'Target hits' })
   )
-  click('Add a hit')
-  const next = await list.findByRole('combobox', { name: 'Search targets' })
-  enter(next, 'turbo volt 1st')
-  fireEvent.keyDown(next, { key: 'Enter' })
   const count = await list.findByRole('textbox', { name: 'Count of hit 2' })
   enter(count, '2.5')
   fireEvent.keyDown(count, { key: 'Enter' })
@@ -235,9 +264,31 @@ it('builds a named mixed total in Plan without editing the Optimize target', asy
   expect(screen.getByText('× 2.5')).toBeTruthy()
   expect(screen.getByText('(Stunned)')).toBeTruthy()
   expect(screen.getByText('(not Stunned)')).toBeTruthy()
+  expect(database.teams.get('Anby')).toEqual(saved)
   view.unmount()
-  await renderOptimize(database, false)
-  expect(screen.getByRole('button', { name: /^Recommended / })).toBeTruthy()
+})
+
+it('moves to the minimum when only one hit is left', async () => {
+  const { database } = setupAnby({})
+  targetTurboVolt(database)
+  const [hit] = getTeamTarget(database.teams.get('Anby')!).hits
+  database.teams.setTargetHits('Anby', [hit, hit])
+  const app = await testApp()
+  render(app(database, <PagePlan />))
+  await startGoal()
+  click('Use Anby’s target')
+  const edit = await screen.findByRole('button', { name: 'Edit hits' })
+  edit.focus()
+  fireEvent.click(edit)
+  await screen.findByRole('dialog', { name: 'Target hits' })
+  click('Remove hit 2')
+  click('Done')
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('spinbutton', { name: 'Minimum DMG' })
+    )
+  )
+  expect(screen.queryByRole('button', { name: 'Edit hits' })).toBeNull()
 })
 
 it('tracks a percentage from Plan and keeps its native minimum after editing and reloading', async () => {

@@ -15,7 +15,6 @@ import {
   type ISubstat,
   validateDiscWithErrors,
 } from '@zenless-companion/zzz/schema'
-import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
 import { LockIcon, LockOpenIcon, RotateCcwIcon } from 'lucide-react'
@@ -40,7 +39,8 @@ import { GearMenu } from '../../Components/GearMenu'
 import { GearMoveOutlet, useGearMoves } from '../../GearMove'
 import { DiscCardObj } from '../DiscCard'
 import { DiscSetSelect } from '../DiscSetPicker'
-import { discMainValue, discStatName } from '../discStats'
+import { DiscStat } from '../DiscStat'
+import { discMainValue } from '../discStats'
 import {
   type DiscEditorSnackbarKind,
   useDiscEditorSnackbar,
@@ -568,10 +568,7 @@ export function DiscEditorBody({
                     <div className="flex items-center gap-2 font-semibold text-heading text-lg">
                       {/* The pressed button below names it. */}
                       {mainStatKeys.length === 1 && (
-                        <>
-                          <StatIcon statKey={disc.mainStatKey} />
-                          <span>{discStatName(disc.mainStatKey)}</span>
-                        </>
+                        <DiscStat statKey={disc.mainStatKey} />
                       )}
                       <span className="tabular-nums">
                         {discMainValue({
@@ -593,7 +590,7 @@ export function DiscEditorBody({
                           pressed={disc.mainStatKey === stat}
                           onClick={() => setDisc({ mainStatKey: stat })}
                         >
-                          {discStatName(stat)}
+                          <DiscStat statKey={stat} />
                         </ChoiceButton>
                       ))}
                     </fieldset>

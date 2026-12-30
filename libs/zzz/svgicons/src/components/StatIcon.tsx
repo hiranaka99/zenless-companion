@@ -1,5 +1,6 @@
 import type { IconProps } from '@zenless-companion/common/svgicons'
 import { allAttributeKeys } from '@zenless-companion/zzz/consts'
+import type { ReactNode } from 'react'
 import {
   AnomMasIcon,
   AnomProfIcon,
@@ -25,6 +26,22 @@ export function StatIcon({
 }) {
   const Icon = getStatIcon(statKey)
   return Icon ? <Icon {...iconProps} /> : null
+}
+
+/** Keep a stat's existing label, including its units and localized wording. */
+export function StatLabel({
+  statKey,
+  children,
+}: {
+  statKey: string
+  children: ReactNode
+}) {
+  return (
+    <span className="[&>svg]:me-1">
+      {getStatIcon(statKey)?.inline}
+      {children}
+    </span>
+  )
 }
 
 export function getStatIcon(statKey: string) {
@@ -53,10 +70,14 @@ export function getStatIcon(statKey: string) {
     case 'initial_def':
     case 'final_def':
       return DefIcon
+    case 'anom_crit_':
     case 'crit_':
       return CritIcon
+    case 'anom_crit_dmg_':
     case 'crit_dmg_':
       return CritDmgIcon
+    case 'enerRegen':
+    case 'base_enerRegen':
     case 'enerRegen_':
       return EnerRegenIcon
     case 'anomMas':

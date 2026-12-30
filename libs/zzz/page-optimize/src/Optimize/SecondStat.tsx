@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +52,8 @@ export function SecondStatValue({
   const label = useSecondStatLabel()
   return (
     <p>
-      {label(stat)} <strong>{secondStatText(stat, value)}</strong>
+      <StatLabel statKey={stat.attribute ?? stat.q}>{label(stat)}</StatLabel>{' '}
+      <strong>{secondStatText(stat, value)}</strong>
     </p>
   )
 }

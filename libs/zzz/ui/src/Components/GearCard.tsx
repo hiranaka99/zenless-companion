@@ -9,6 +9,7 @@ import {
 import { useKeepGear } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { cn } from 'cn'
 import { PencilIcon, ShieldIcon } from 'lucide-react'
 import { type ReactNode, Suspense } from 'react'
@@ -17,8 +18,9 @@ import { CharacterName } from '../Character/CharacterTrans'
 import { StatDisplay } from '../Character/StatDisplay'
 
 // The virtual grids need the height of a card before it is on the page.
-export const DISC_ROW_CARD_HEIGHT_PX = 220
-export const WENGINE_ROW_CARD_HEIGHT_PX = 190
+// Leave space for two lines in each stat row above the equipment controls.
+export const DISC_ROW_CARD_HEIGHT_PX = 260
+export const WENGINE_ROW_CARD_HEIGHT_PX = 194
 /** The height of a row in the tables. */
 export const GEAR_TABLE_ROW_PX = 48
 
@@ -120,10 +122,10 @@ export function GearFace({
         </div>
         <div
           data-stat={mainStatKey}
-          className="flex items-baseline justify-between gap-2 self-end rounded-sm @max-[16rem]:col-span-2 @max-[16rem]:mt-1.5"
+          className="flex items-baseline justify-between gap-2 self-end rounded-sm @max-[20rem]:text-sm @max-[16rem]:col-span-2 @max-[16rem]:mt-1.5"
         >
           <StatName statKey={mainStatKey} />
-          <span className="font-semibold text-heading text-lg tabular-nums leading-6">
+          <span className="font-semibold text-heading text-lg tabular-nums leading-6 @max-[20rem]:text-base">
             {mainValue}
           </span>
         </div>
@@ -133,10 +135,10 @@ export function GearFace({
   )
 }
 
-/** The icon and the name of a stat, on one line. */
+/** Let longer names wrap while the value stays together. */
 export function StatName({ statKey }: { statKey: StatKey }) {
   return (
-    <span className="min-w-0 truncate [&_svg]:mr-0.5 [&_svg]:inline-block [&_svg]:align-[-0.125em]">
+    <span className="min-w-0 whitespace-normal text-pretty leading-5 [&_svg]:inline-block [&_svg]:align-[-0.125em]">
       <StatDisplay statKey={statKey} />
     </span>
   )
@@ -152,7 +154,7 @@ export function StatList({
   return (
     <dl
       className={cn(
-        'grid min-h-12 grid-cols-2 content-start gap-x-4 text-sm leading-6 @max-[16rem]:grid-cols-1',
+        'grid min-h-12 grid-cols-2 content-start gap-x-3 gap-y-1 text-sm leading-[1.125rem] @max-[20rem]:text-[0.8125rem] @max-[16rem]:grid-cols-1',
         className
       )}
     >
@@ -173,9 +175,12 @@ export function StatEntry({
 }) {
   const name = statKeyTextMap[statKey] ?? statKey
   return (
-    <div data-stat={statKey} className="flex min-w-0 gap-1.5 rounded-sm">
-      <dt title={name} className="min-w-0 truncate text-muted-foreground">
-        {name}
+    <div
+      data-stat={statKey}
+      className="flex min-w-0 items-baseline gap-1 rounded-sm"
+    >
+      <dt className="min-w-0 whitespace-normal text-muted-foreground">
+        <StatLabel statKey={statKey}>{name}</StatLabel>
       </dt>
       <dd className="ml-auto flex whitespace-nowrap font-medium tabular-nums">
         {value}

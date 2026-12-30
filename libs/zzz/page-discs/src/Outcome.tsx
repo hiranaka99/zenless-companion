@@ -8,6 +8,8 @@ import {
 } from '@zenless-companion/zzz/formula-ui'
 import { chanceText } from '@zenless-companion/zzz/formula-ui/upgrades'
 import type { DiscUpgrade } from '@zenless-companion/zzz/solver'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import { useTranslation } from 'react-i18next'
 
 export function Chance({ chance }: { chance: number }) {
@@ -57,26 +59,28 @@ export function Outcome({
       {swap.blocked && <p>{t(`advice.${swap.blocked}`)}</p>}
       {!!swap.missedLimits?.length && (
         <p>
-          {swap.missedLimits
-            .map(({ tag, isMax, value }) =>
-              t(
-                isMax
-                  ? 'page_optimize:searchSettings.atMost'
-                  : 'page_optimize:searchSettings.atLeast',
-                {
-                  stat: [
-                    tag.qt && t(`page_optimize:statLimits.${tag.qt}`),
-                    statKeyTextMap[
-                      getTagLabel({ q: tag.q, attribute: tag.attribute })
-                    ] ?? tag.q,
-                  ]
-                    .filter(Boolean)
-                    .join(' '),
-                  value: `${value}${getUnitStr(tag.q)}`,
-                }
-              )
-            )
-            .join(' · ')}
+          {joinLabels(
+            swap.missedLimits.map(({ tag, isMax, value }, i) => (
+              <StatLabel key={i} statKey={tag.attribute ?? tag.q}>
+                {t(
+                  isMax
+                    ? 'page_optimize:searchSettings.atMost'
+                    : 'page_optimize:searchSettings.atLeast',
+                  {
+                    stat: [
+                      tag.qt && t(`page_optimize:statLimits.${tag.qt}`),
+                      statKeyTextMap[
+                        getTagLabel({ q: tag.q, attribute: tag.attribute })
+                      ] ?? tag.q,
+                    ]
+                      .filter(Boolean)
+                      .join(' '),
+                    value: `${value}${getUnitStr(tag.q)}`,
+                  }
+                )}
+              </StatLabel>
+            ))
+          )}
         </p>
       )}
       {minimum !== undefined && (

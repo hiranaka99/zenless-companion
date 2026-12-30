@@ -11,7 +11,6 @@ import {
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { RangeSlider } from '@zenless-companion/zzz/kit/range-slider'
 import type { ISubstat } from '@zenless-companion/zzz/schema'
-import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StatDisplay } from '../../Character/StatDisplay'
@@ -35,9 +34,10 @@ export default function SubstatInput({
   const isEnabled = index === 0 || disc.substats?.[index - 1]?.key !== undefined
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[12rem_minmax(0,1fr)_auto]">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 sm:grid-cols-[13.5rem_minmax(0,1fr)_auto] sm:gap-x-4">
       <GearMenu<DiscSubStatKey | ''>
         id={labelId}
+        wrapLabel
         disabled={!mainStatKey || !isEnabled}
         value={key || undefined}
         onSelect={(key) =>
@@ -51,18 +51,13 @@ export default function SubstatInput({
             .filter((key) => mainStatKey !== key)
             .map((key) => ({
               value: key,
-              label: (
-                <span className="flex items-center gap-2">
-                  <StatIcon statKey={key} />
-                  <StatDisplay statKey={key} showPercent disableIcon />
-                </span>
-              ),
+              label: <StatDisplay statKey={key} showPercent />,
             })),
         ]}
-        className="w-full"
+        className="w-full max-sm:gap-1"
       >
         {key ? (
-          <StatDisplay statKey={key} showPercent disableIcon />
+          <StatDisplay statKey={key} showPercent />
         ) : (
           t('editor.substat.substatFormat', { value: index + 1 })
         )}

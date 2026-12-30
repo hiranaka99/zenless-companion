@@ -10,6 +10,8 @@ import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import {
   createContext,
   type Dispatch,
@@ -22,7 +24,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { useSuggestion } from './AccountActions'
 import {
@@ -109,17 +111,17 @@ function ComparisonPanel({
   ])
   const name = (piece: Equipment) =>
     isDisc(piece)
-      ? [
+      ? joinLabels([
           t('gearComparison.disc', {
             set: t(`discNames_gen:${piece.setKey}`),
             slot: piece.slotKey,
           }),
-          shortStat(piece.mainStatKey),
+          <StatLabel key="main" statKey={piece.mainStatKey}>
+            {shortStat(piece.mainStatKey)}
+          </StatLabel>,
           piece.level < discMaxLevel[piece.rarity] &&
             t('suggestions.level', { level: piece.level }),
-        ]
-          .filter(Boolean)
-          .join(' · ')
+        ])
       : t(`wengineNames_gen:${piece.key}`)
   return (
     <section
@@ -134,13 +136,21 @@ function ComparisonPanel({
       <ul>
         {comparison.conflicts.map(({ piece, agents }) => (
           <li key={pieceKey(piece)}>
-            {t('gearComparison.shared', {
-              piece: name(piece),
-              detail: isDisc(piece) ? discStats(piece).join(' · ') : piece.id,
-              agents: getListFormat(i18n.language).format(
-                agents.map((agent) => t(`charNames_gen:${agent}`))
-              ),
-            })}
+            <Trans
+              t={t}
+              i18nKey="gearComparison.shared"
+              components={{
+                piece: <>{name(piece)}</>,
+                detail: (
+                  <>{isDisc(piece) ? joinLabels(discStats(piece)) : piece.id}</>
+                ),
+              }}
+              values={{
+                agents: getListFormat(i18n.language).format(
+                  agents.map((agent) => t(`charNames_gen:${agent}`))
+                ),
+              }}
+            />
           </li>
         ))}
       </ul>
@@ -176,7 +186,7 @@ function CombinedRow({
   name,
 }: {
   pick: PickedBuild
-  name: (item: Equipment) => string
+  name: (item: Equipment) => ReactNode
 }) {
   const { t } = useTranslation(['page_plan', 'charNames_gen', 'page_optimize'])
   const agent = t(`charNames_gen:${goal.agent}`)
@@ -220,7 +230,7 @@ function CombinedRow({
             <li key={pieceKey(piece)}>
               {name(piece)} ·{' '}
               <span className="text-muted-foreground">
-                {isDisc(piece) ? discStats(piece).join(' · ') : piece.id}
+                {isDisc(piece) ? joinLabels(discStats(piece)) : piece.id}
               </span>
               {piece.location && (
                 <>

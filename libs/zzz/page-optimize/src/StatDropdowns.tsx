@@ -8,6 +8,7 @@ import type {
   bonusStatQtKeys,
   statFilterStatQtKeys,
 } from '@zenless-companion/zzz/db'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { useTranslation } from 'react-i18next'
 import { ChoiceMenu } from './ChoiceMenu'
 
@@ -64,7 +65,9 @@ export function AttributeDropdown({
   return (
     <ChoiceMenu
       aria-label={t('statLimits.attribute', { stat, attribute: label })}
-      title={label}
+      title={
+        attribute ? <StatLabel statKey={attribute}>{label}</StatLabel> : label
+      }
       className={attribute && attributeText[attribute]}
       value={attribute ?? 'none'}
       choices={[
@@ -72,7 +75,9 @@ export function AttributeDropdown({
         ...keys.map((value) => ({
           value,
           label: (
-            <span className={attributeText[value]}>{elementalData[value]}</span>
+            <span className={attributeText[value]}>
+              <StatLabel statKey={value}>{elementalData[value]}</StatLabel>
+            </span>
           ),
         })),
       ]}

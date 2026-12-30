@@ -11,10 +11,11 @@ import {
   type DiscUpgrade,
   findDiscAlternative,
 } from '@zenless-companion/zzz/solver'
-import { discStatName, discSubstats } from '@zenless-companion/zzz/ui/disc'
+import { joinLabels } from '@zenless-companion/zzz/ui/components'
+import { DiscStat, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import type { AgentComparisons } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 export function Leveling({
@@ -84,7 +85,7 @@ function Estimate({
   upgrade,
   target,
 }: {
-  label: string
+  label: ReactNode
   upgrade: DiscUpgrade
   target: ResolvedOptTarget
 }) {
@@ -127,7 +128,7 @@ function Estimate({
         )
     }
   }
-  return <p>{details.join(' · ')}</p>
+  return <p>{joinLabels(details)}</p>
 }
 
 function Alternative({
@@ -176,20 +177,20 @@ function Alternative({
   if (typeof result === 'string') return <p>{t(`leveling.${result}`)}</p>
   const { id, setKey, slotKey, rarity, level, location, mainStatKey } =
     result.disc
-  const label = [
+  const label = joinLabels([
     t('leveling.alternative'),
     t(`discNames_gen:${setKey}`),
     t('slotName', { slotKey }),
     t('review.stats', { rank: rarity, level }),
     t('duplicateCopy', { number: gearCopyNumber(id) }),
-    discStatName(mainStatKey),
-    ...discSubstats(result.disc).map(
-      ({ key, value }) => `${discStatName(key)} ${value}`
-    ),
+    <DiscStat key="main" statKey={mainStatKey} />,
+    ...discSubstats(result.disc).map(({ key, value }) => (
+      <span key={key}>
+        <DiscStat statKey={key} /> {value}
+      </span>
+    )),
     location &&
       t('editor.equippedBy', { owner: t(`charNames_gen:${location}`) }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  ])
   return <Estimate label={label} upgrade={result} target={target} />
 }

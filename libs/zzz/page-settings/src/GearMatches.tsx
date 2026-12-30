@@ -13,10 +13,12 @@ import {
   RadioGroup,
   RadioGroupItem,
 } from '@zenless-companion/zzz/kit/radio-group'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import { actionStyle } from '@zenless-companion/zzz/ui/settings'
 import { cn } from 'cn'
 import { type ReactNode, useId, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 
 const pageSize = 10
 // Radix has no option with an empty value. IDs of items start with "zzz_".
@@ -52,34 +54,60 @@ export function GearMatches({
     [snapshot]
   )
   function stat(key: string) {
-    return t(`statKey_gen:${key}`) + getUnitStr(key)
+    return (
+      <StatLabel statKey={key}>
+        {t(`statKey_gen:${key}`)}
+        {getUnitStr(key)}
+      </StatLabel>
+    )
   }
   type Gear = LiveDisc | LiveWengine | ICachedDisc
   /** What an item shares with all its candidates. */
   function identify(item: Gear) {
-    return 'setKey' in item
-      ? t('liveImport.disc', {
+    return 'setKey' in item ? (
+      <Trans
+        t={t}
+        i18nKey="liveImport.disc"
+        values={{
           name: t(`discNames_gen:${item.setKey}`),
           slot: item.slotKey,
           rarity: item.rarity,
-          main: stat(item.mainStatKey),
-        })
-      : t(`wengineNames_gen:${item.key}`)
+        }}
+        components={{ main: stat(item.mainStatKey) }}
+      />
+    ) : (
+      t(`wengineNames_gen:${item.key}`)
+    )
   }
   function describe(item: Gear) {
     const details =
-      'setKey' in item
-        ? t('liveImport.discDetails', {
-            level: item.level,
-            stats: item.substats
-              .map((s) => `${stat(s.key)} ×${s.upgrades}`)
-              .join(', '),
-          })
-        : t('liveImport.engineDetails', {
-            level: item.level,
-            phase: item.phase,
-            modification: item.modification,
-          })
+      'setKey' in item ? (
+        <Trans
+          t={t}
+          i18nKey="liveImport.discDetails"
+          values={{ level: item.level }}
+          components={{
+            stats: (
+              <>
+                {joinLabels(
+                  item.substats.map((s) => (
+                    <span key={s.key} className="inline-block max-w-full">
+                      {stat(s.key)} ×{s.upgrades}
+                    </span>
+                  )),
+                  ', '
+                )}
+              </>
+            ),
+          }}
+        />
+      ) : (
+        t('liveImport.engineDetails', {
+          level: item.level,
+          phase: item.phase,
+          modification: item.modification,
+        })
+      )
     const parts = [
       details,
       item.location
@@ -91,7 +119,7 @@ export function GearMatches({
       parts.push(t(item.lock ? 'liveImport.locked' : 'liveImport.unlocked'))
     if ('trash' in item && item.trash !== undefined)
       parts.push(t(item.trash ? 'liveImport.trash' : 'liveImport.kept'))
-    return parts.join(' · ')
+    return joinLabels(parts)
   }
 
   const pages = Math.ceil(rows.length / pageSize)

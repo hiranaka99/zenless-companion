@@ -136,7 +136,7 @@ it('keeps the teammate’s named total, with both Stunned states, through a miss
     preview.getByText('Geared Agent Anby · Setup owner Ellen')
   ).toBeTruthy()
   expect(preview.getByText(/Disc levels 7–/)).toBeTruthy()
-  expect(preview.getByText(/Slot 4.*ATK%/)).toBeTruthy()
+  expect(preview.getByText(/^Slot 4 ·/).textContent).toMatch(/Slot 4.*ATK%/)
   expect(preview.getByText('× 3')).toBeTruthy()
   expect(preview.getByText('(Stunned)')).toBeTruthy()
   expect(preview.getByText('× 1.5')).toBeTruthy()

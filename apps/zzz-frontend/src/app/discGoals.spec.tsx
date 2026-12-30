@@ -273,7 +273,10 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
     })
   ).toBeTruthy()
   expect(profile.textContent).toContain('Level 20 → 40')
-  await within(profile).findByText(/ATK, ATK%/)
+  await within(profile).findByText(
+    (_, element) =>
+      element?.tagName === 'P' && !!element.textContent?.includes('ATK, ATK%')
+  )
   expect(profile.textContent).not.toContain('PEN')
   fireEvent.click(screen.getByRole('link', { name: 'Review' }))
   await screen.findByText(/No discs to review/)

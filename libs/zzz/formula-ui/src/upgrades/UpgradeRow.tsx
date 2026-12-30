@@ -107,7 +107,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
         </span>
         {' · '}
         <strong>
-          <StatDisplay statKey={mainStatKey} showPercent disableIcon />
+          <StatDisplay statKey={mainStatKey} showPercent />
         </strong>
         {location && ` · ${t('row.wornBy', { agent: agentName(location) })}`}
       </p>
@@ -116,7 +116,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
           ({ key, upgrades }) =>
             key && (
               <span key={key}>
-                <StatDisplay statKey={key} disableIcon />{' '}
+                <StatDisplay statKey={key} />{' '}
                 {statValueString(
                   getDiscSubStatBaseVal(key, rarity) * upgrades,
                   key

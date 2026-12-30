@@ -22,6 +22,7 @@ import { TagDisplay } from '@zenless-companion/zzz/formula-ui'
 import { Checkbox } from '@zenless-companion/zzz/kit/checkbox'
 import { Label } from '@zenless-companion/zzz/kit/label'
 import { Textarea } from '@zenless-companion/zzz/kit/textarea'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -151,7 +152,11 @@ function BonusStatDisplay({
           />
           <span id={id} className="min-w-0 [overflow-wrap:anywhere]">
             {/* The menu below has its type. */}
-            <span aria-hidden>{statLimitLabel(tag)}</span>
+            <span aria-hidden>
+              <StatLabel statKey={tag.attribute ?? tag.q}>
+                {statLimitLabel(tag)}
+              </StatLabel>
+            </span>
             <span className="sr-only">
               <TagDisplay tag={tag} />
             </span>

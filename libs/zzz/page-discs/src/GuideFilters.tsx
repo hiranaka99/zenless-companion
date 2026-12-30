@@ -28,10 +28,10 @@ import {
   SheetTrigger,
 } from '@zenless-companion/zzz/kit/sheet'
 import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
-import { discStatName } from '@zenless-companion/zzz/ui/disc'
+import { DiscStat } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
 import { type Ref, useId } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 
 export type GuideProfile = {
@@ -307,15 +307,18 @@ export function HuntExample({
   const stat = slot && discSlotToMainStatKeys[slot].find((key) => key === main)
   const ignored = !watched.has(agent)
   const name = t(`charNames_gen:${agent}`)
-  const example =
-    isDiscSetKey(set) &&
-    stat &&
-    t('farming.example', {
-      name,
-      set: t(`discNames_gen:${set}`),
-      slot,
-      stat: discStatName(stat),
-    })
+  const example = isDiscSetKey(set) && stat && (
+    <Trans
+      t={t}
+      i18nKey="farming.example"
+      values={{
+        name,
+        set: t(`discNames_gen:${set}`),
+        slot,
+      }}
+      components={{ stat: <DiscStat statKey={stat} /> }}
+    />
+  )
   if (!example && !ignored) return null
   return (
     <div className="border-l-2 border-primary pl-3">

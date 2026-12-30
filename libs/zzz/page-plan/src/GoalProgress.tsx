@@ -55,8 +55,10 @@ import {
   stunnedText,
   TargetPicker,
 } from '@zenless-companion/zzz/page-optimize/target-picker'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { formatLabels } from '@zenless-companion/zzz/ui/components'
 import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { EquippedObservation } from './GoalHistory'
 import { useGoalMetric } from './useGoalMetric'
 
@@ -520,13 +522,29 @@ export function GoalAssumptions({
             return null
           return (
             <p key={slot}>
-              {opt('restrictions.slot', {
-                slot,
-                stats: all
-                  ? opt('allMainStats')
-                  : list.format(allowed.map(shortStat)) ||
-                    opt('searchSettings.none'),
-              })}
+              <Trans
+                t={opt}
+                i18nKey="restrictions.slot"
+                values={{ slot }}
+                components={{
+                  stats: (
+                    <>
+                      {all
+                        ? opt('allMainStats')
+                        : allowed.length
+                          ? formatLabels(
+                              list,
+                              allowed.map((key) => (
+                                <StatLabel key={key} statKey={key}>
+                                  {shortStat(key)}
+                                </StatLabel>
+                              ))
+                            )
+                          : opt('searchSettings.none')}
+                    </>
+                  ),
+                }}
+              />
             </p>
           )
         })}
@@ -534,17 +552,28 @@ export function GoalAssumptions({
           .filter((s) => !s.disabled)
           .map(({ tag, isMax, value }, i) => (
             <p key={i}>
-              {opt(isMax ? 'searchSettings.atMost' : 'searchSettings.atLeast', {
-                stat: stat(tag),
-                value: `${value}${getUnitStr(tag.q)}`,
-              })}
+              <StatLabel statKey={tag.attribute ?? tag.q}>
+                {opt(
+                  isMax ? 'searchSettings.atMost' : 'searchSettings.atLeast',
+                  {
+                    stat: stat(tag),
+                    value: `${value}${getUnitStr(tag.q)}`,
+                  }
+                )}
+              </StatLabel>
             </p>
           ))}
         {agent !== getMainCharacterKey(team) &&
           differs(({ filters }) => getSecondStat(filters)) && (
             <p>
               {opt('secondStat.title')} ·{' '}
-              {second ? stat(second) : opt('secondStat.none')}
+              {second ? (
+                <StatLabel statKey={second.attribute ?? second.q}>
+                  {stat(second)}
+                </StatLabel>
+              ) : (
+                opt('secondStat.none')
+              )}
             </p>
           )}
         {differs(({ filters }) => [

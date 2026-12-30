@@ -224,7 +224,9 @@ it('distinguishes a blocked projection from a gap smaller than the displayed pre
   const goal = await row()
   await goal.findByText(/Projected/)
   expect(goal.queryByText('The plan would meet your goal.')).toBeNull()
-  expect(goal.getByText(/Outside the saved stat limits.*ATK/)).toBeTruthy()
+  const limits = goal.getByText(/Outside the saved stat limits/)
+  expect(limits.textContent).toMatch(/Outside the saved stat limits.*ATK/)
+  expect(within(limits).getByTestId('AtkIcon')).toBeTruthy()
   act(() => {
     db.optimizationGoals.put({ ...saved, minimum: value! + 0.0001 })
   })

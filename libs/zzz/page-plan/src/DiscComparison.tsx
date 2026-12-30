@@ -9,6 +9,8 @@ import {
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { IDisc } from '@zenless-companion/zzz/schema'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import { ArrowRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -20,7 +22,12 @@ export function discStats(disc: IDisc) {
     if (!key) return []
     const value = getDiscSubStatBaseVal(key, disc.rarity) * upgrades
     return [
-      `${statKeyTextMap[key] ?? key} ${statValueString(value, key)}${upgrades > 1 ? `\u00a0(+${upgrades - 1})` : ''}`,
+      <span className="inline-block max-w-full" key={key}>
+        <StatLabel statKey={key}>
+          {statKeyTextMap[key] ?? key} {statValueString(value, key)}
+          {upgrades > 1 && `\u00a0(+${upgrades - 1})`}
+        </StatLabel>
+      </span>,
     ]
   })
 }
@@ -125,14 +132,14 @@ function DiscInfo({
         </div>
       </div>
       <p>
-        {[
+        {joinLabels([
           disc.rarity !== 'S' && t('discCompare.rank', { rank: disc.rarity }),
           disc.level < max &&
             t('discCompare.unfinished', { level: disc.level, max }),
-          shortStat(disc.mainStatKey),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+          <StatLabel key="main" statKey={disc.mainStatKey}>
+            {shortStat(disc.mainStatKey)}
+          </StatLabel>,
+        ])}
       </p>
       <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {example ? (
@@ -141,17 +148,17 @@ function DiscInfo({
             {disc.substats.map(
               ({ key, upgrades }) =>
                 key && (
-                  <span key={key}>
+                  <StatLabel key={key} statKey={key}>
                     {t('replacement.rolls', {
                       stat: substatName(key),
                       rolls: upgrades,
                     })}
-                  </span>
+                  </StatLabel>
                 )
             )}
           </>
         ) : (
-          discStats(disc).map((stat) => <span key={stat}>{stat}</span>)
+          discStats(disc)
         )}
       </div>
       {showOwner && !example && (

@@ -142,9 +142,9 @@ it('opens Farming with both sets and all slots for a Plan example', async () => 
     name: 'Include paired set (Branch & Blade Song)',
   })
   expect(paired.checked).toBe(true)
-  expect(document.activeElement).toBe(
-    screen.getByText(/Anby’s Plan goal.*Astral Voice.*Slot 4.*ATK%/)
-  )
+  const heading = screen.getByText(/Anby’s Plan goal.*Astral Voice.*Slot 4/)
+  expect(document.activeElement).toBe(heading)
+  expect(heading.textContent).toContain('ATK%')
   expect(screen.getByRole('combobox', { name: 'Agent' }).textContent).toBe(
     'All'
   )
@@ -171,8 +171,8 @@ it('keeps a Plan profile without a verified pair readable and offers a way out a
     'All'
   )
   expect(
-    screen.getByText(/Anby’s Plan goal.*Bloodwing Nocturne.*Slot 6.*ATK%/)
-  ).toBeTruthy()
+    screen.getByText(/Anby’s Plan goal.*Bloodwing Nocturne.*Slot 6/).textContent
+  ).toContain('ATK%')
   expect(screen.queryByText(/No verified pair/)).toBeNull()
   act(() => {
     db.optimizationGoals.archive('Anby')

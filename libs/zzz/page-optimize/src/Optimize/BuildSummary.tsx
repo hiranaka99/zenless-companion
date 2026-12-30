@@ -22,6 +22,7 @@ import {
   useResolvedOptTarget,
 } from '@zenless-companion/zzz/formula-ui'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { cn } from 'cn'
 import { useDeferredValue, useMemo } from 'react'
 import { useTargetAgent } from '../targetChoice'
@@ -149,7 +150,11 @@ function KeyStatValues({
           className={cn('flex gap-1.5', cells && 'block text-center')}
         >
           <dt className={cn('text-muted-foreground', cells && 'sr-only')}>
-            {statKeyTextMap[stat]}
+            {cells ? (
+              statKeyTextMap[stat]
+            ) : (
+              <StatLabel statKey={stat}>{statKeyTextMap[stat]}</StatLabel>
+            )}
           </dt>
           <dd>{alignedValue(values[i], getUnitStr(stat))}</dd>
         </div>

@@ -45,7 +45,9 @@ export function Farming() {
   useLayoutEffect(() => {
     if (
       (hunt || requested) &&
-      !(document.activeElement instanceof HTMLSelectElement)
+      !document.activeElement?.closest(
+        'select, [role="combobox"], [role="listbox"]'
+      )
     )
       selected.current?.focus()
   }, [hunt, requested, preview])

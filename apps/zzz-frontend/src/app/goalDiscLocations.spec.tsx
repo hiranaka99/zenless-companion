@@ -134,10 +134,10 @@ it('opens Farming with both sets and all slots for a Plan example', async () => 
       name: 'Open Farming for Anby · Astral Voice + Branch & Blade Song',
     })
   )
-  const set = await screen.findByRole<HTMLSelectElement>('combobox', {
+  const set = await screen.findByRole('combobox', {
     name: 'Disc set',
   })
-  expect(set.value).toBe('AstralVoice')
+  expect(set.textContent).toBe('Astral Voice')
   const paired = screen.getByRole<HTMLInputElement>('checkbox', {
     name: 'Include paired set (Branch & Blade Song)',
   })
@@ -145,10 +145,12 @@ it('opens Farming with both sets and all slots for a Plan example', async () => 
   expect(document.activeElement).toBe(
     screen.getByText(/Anby’s Plan goal.*Astral Voice.*Slot 4.*ATK%/)
   )
-  for (const name of ['Agent', 'Slot'])
-    expect(
-      screen.getByRole<HTMLSelectElement>('combobox', { name }).value
-    ).toBe('')
+  expect(screen.getByRole('combobox', { name: 'Agent' }).textContent).toBe(
+    'All'
+  )
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Slot' }).value
+  ).toBe('')
   expect(screen.getByRole('region', { name: 'Anby' }).textContent).toContain(
     'Astral Voice'
   )
@@ -161,13 +163,13 @@ it('keeps a Plan profile without a verified pair readable and offers a way out a
     example.getByText('No verified pair for Bloodwing Nocturne.')
   ).toBeTruthy()
   fireEvent.click(example.getByRole('link', { name: 'Open Farming for Anby' }))
-  const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
+  const agent = await screen.findByRole('combobox', {
     name: 'Agent',
   })
-  expect(agent.value).toBe('Anby')
-  expect(
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc set' }).value
-  ).toBe('')
+  expect(agent.textContent).toBe('Anby')
+  expect(screen.getByRole('combobox', { name: 'Disc set' }).textContent).toBe(
+    'All'
+  )
   expect(
     screen.getByText(/Anby’s Plan goal.*Bloodwing Nocturne.*Slot 6.*ATK%/)
   ).toBeTruthy()

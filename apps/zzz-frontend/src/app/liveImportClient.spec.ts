@@ -10,6 +10,7 @@ import invalid from '@zenless-companion/zzz/db/liveImport/examples/09-invalid-me
 import account from '@zenless-companion/zzz/db/liveImport/examples/10-account-data.json'
 import {
   connectLiveImport,
+  type LiveImportConnection,
   type LiveImportState,
   type ReceivedAccountData,
 } from '@zenless-companion/zzz/db-ui'
@@ -22,6 +23,54 @@ import {
 } from './liveImportFetcher'
 
 beforeEach(stubFetcher)
+
+const managedOrigin = 'https://synthetic.invalid'
+const managed = {
+  origin: managedOrigin,
+  open() {
+    const stream: LiveImportConnection = new Fetcher('managed')
+    stream.send = undefined
+    return stream
+  },
+}
+const managedLogin = [
+  {
+    ...initial.steps[0].message,
+    serverVersion: '0.3.0+account-data.synthetic-pulls',
+  },
+  { ...initial.steps[1].message, activeOrigin: managedOrigin },
+  ...login.slice(2),
+]
+
+it('requires the selected transport’s exact lease even in the packaged window', () => {
+  vi.stubGlobal('origin', 'https://tauri.localhost')
+  for (const activeOrigin of [
+    window.origin,
+    managedOrigin + '/',
+    managedOrigin,
+  ]) {
+    let state: LiveImportState = { status: 'off' }
+    const stop = connectLiveImport(managed, (next) => {
+      state = next
+    })
+    Fetcher.sockets
+      .at(-1)!
+      .emit(
+        login[0],
+        { ...initial.steps[1].message, activeOrigin },
+        ...login.slice(2)
+      )
+    expect(state.status).toBe(
+      activeOrigin === managedOrigin ? 'reviewRequired' : 'invalidMessage'
+    )
+    stop()
+  }
+  expect(Fetcher.sockets.map((s) => s.url)).toEqual([
+    'managed',
+    'managed',
+    'managed',
+  ])
+})
 
 function connect(origin = 'http://localhost:4200') {
   let state: LiveImportState
@@ -129,6 +178,76 @@ const [missed, request, fresh, stale, , unavailable] = gap.steps.map(
   (s) => s.message
 )
 
+it('resubscribes a receive-only stream on a gap without trusting late or stale inventory', () => {
+  vi.useFakeTimers()
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport(managed, (state) => states.push(state))
+  const first = Fetcher.sockets[0]
+  first.emit(...managedLogin, missed, fresh)
+  expect(states.at(-1)).toEqual({ status: 'resyncing' })
+  vi.advanceTimersToNextTimer()
+  const replacement = Fetcher.sockets[1]
+  replacement.emit(...managedLogin)
+  expect(states.at(-1)?.snapshot).toBeUndefined()
+  replacement.emit(fresh)
+  expect(states.at(-1)?.snapshot?.seq).toBe(3)
+  stop()
+  replacement.emit(...serverMessages(change))
+  expect(states.at(-1)?.snapshot?.seq).toBe(3)
+})
+
+it('accepts managed Account data only after an advertised, verified inventory', () => {
+  const frame = {
+    ...account.steps[4].message,
+    runId: initial.steps[0].message.runId,
+  }
+  const received: ReceivedAccountData[] = []
+  for (const frames of [
+    [login[0], ...managedLogin.slice(1)],
+    managedLogin.slice(0, -1),
+    [...managedLogin, stale],
+    managedLogin,
+  ]) {
+    const stop = connectLiveImport(
+      managed,
+      () => {},
+      undefined,
+      (data) => received.push(data)
+    )
+    Fetcher.sockets.at(-1)!.emit(...frames, frame)
+    stop()
+  }
+  expect(received.map((data) => data.accountId)).toEqual(['America:10000001'])
+})
+
+it('retires the managed review and cached Account data when the worker fails', () => {
+  vi.useFakeTimers()
+  const states: LiveImportState[] = []
+  let latest: () => ReceivedAccountData | undefined = () => undefined
+  const stop = connectLiveImport(
+    managed,
+    (state) => states.push(state),
+    undefined,
+    (_, current) => {
+      latest = current
+    }
+  )
+  try {
+    const stream = Fetcher.sockets[0]
+    stream.emit(...managedLogin, {
+      ...account.steps[4].message,
+      runId: initial.steps[0].message.runId,
+    })
+    expect(latest()?.accountId).toBe('America:10000001')
+    stream.onclose?.({ code: 1006 })
+    stream.emit(...managedLogin)
+    expect(states.at(-1)).toEqual({ status: 'disconnected' })
+    expect(latest()).toBeUndefined()
+  } finally {
+    stop()
+  }
+})
+
 it('requests one full resync after a gap, ignoring intervening deltas and old snapshots', () => {
   const { socket, state } = connect()
   socket().emit(...login, missed, missed, ...serverMessages(swap), login.at(-1))
@@ -140,7 +259,90 @@ it('requests one full resync after a gap, ignoring intervening deltas and old sn
 
 const changed = serverMessages(change)
 
-it('keeps stale capture blocked until a new login and rejects delayed messages from the old session', () => {
+it('recovers standalone inventory only on a newer ready and matching full snapshot in the same login', () => {
+  const { socket, state } = connect()
+  const ready = { ...initial.steps.at(-2)!.message, latestSeq: 4 }
+  const recovered = { ...fresh, seq: 4 }
+  socket().emit(
+    ...login,
+    stale,
+    unavailable,
+    recovered,
+    { ...ready, latestSeq: 3 },
+    fresh,
+    recovered
+  )
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(
+    ready,
+    fresh,
+    { ...missed, baseSeq: 3, seq: 4 },
+    { ...fresh, seq: 5 }
+  )
+  expect(state()).toEqual({ status: 'outOfDate' })
+  expect(socket().sent).toEqual([])
+  socket().emit(recovered)
+  expect(state()).toEqual({ status: 'reviewRequired', snapshot: recovered })
+})
+
+it('requires a new login for managed gaps and unverifiable captures', () => {
+  const ready = { ...initial.steps.at(-2)!.message, latestSeq: 4 }
+  const snapshot = { ...fresh, seq: 4 }
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport(managed, (state) => states.push(state))
+  Fetcher.sockets[0].emit(...managedLogin, stale, ready, snapshot)
+  expect(states.at(-1)).toEqual({ status: 'outOfDate' })
+  stop()
+  const { socket, state } = connect()
+  socket().emit(
+    ...login,
+    stale,
+    ready,
+    {
+      ...initial.steps.at(-3)!.message,
+      state: 'unverifiable_account',
+      account: {
+        status: 'unverifiable',
+        reason: 'missing_account_uid',
+        message: 'Missing UID',
+      },
+    },
+    ready,
+    snapshot
+  )
+  expect(state()).toEqual({ status: 'unverifiable' })
+})
+
+it('rejects a recovery snapshot for a different account', () => {
+  const { socket, state } = connect()
+  socket().emit(
+    ...login,
+    stale,
+    { ...initial.steps.at(-2)!.message, latestSeq: 4 },
+    { ...fresh, seq: 4, account: change.steps[0].message.account }
+  )
+  expect(state()).toEqual({ status: 'invalidMessage' })
+})
+
+it('cannot roll back a recovery announcement or reuse it on a later lease', () => {
+  const { socket, state } = connect()
+  const ready = { ...initial.steps.at(-2)!.message, latestSeq: 5 }
+  const snapshot = { ...fresh, seq: 5 }
+  socket().emit(
+    ...login,
+    stale,
+    ready,
+    { ...ready, latestSeq: 4 },
+    { ...fresh, seq: 4 }
+  )
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(login[1], snapshot)
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(ready, snapshot)
+  expect(state().snapshot?.seq).toBe(5)
+})
+
+it('rejects stale readiness and delayed messages from the old session', () => {
   const { socket, state } = connect()
   socket().emit(...login, stale, unavailable, ...login.slice(-2), fresh)
   expect(state()).toEqual({ status: 'outOfDate' })

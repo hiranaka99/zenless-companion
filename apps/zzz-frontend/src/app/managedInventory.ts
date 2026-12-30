@@ -1,0 +1,97 @@
+import type {
+  LiveImportConnection,
+  LiveImportSource,
+  LiveImportTransport,
+} from '@zenless-companion/zzz/db-ui'
+import { useSyncExternalStore } from 'react'
+
+// Only the private main window has these read-only commands. No endpoint,
+// Run controls or Fetcher request body crosses this boundary.
+type InventoryWindow = typeof window & {
+  __TAURI_INTERNALS__: {
+    invoke<T>(command: string, args?: { id: number }): Promise<T>
+  }
+}
+
+const managedInventory: LiveImportTransport = {
+  origin: 'https://synthetic.invalid',
+  open() {
+    const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
+    let closed = false
+    let id: number | undefined
+    function detach() {
+      if (id !== undefined) {
+        void ipc.invoke('unsubscribe_inventory', { id }).catch(() => {})
+        id = undefined
+      }
+    }
+    const stream: LiveImportConnection = {
+      close() {
+        closed = true
+        window.removeEventListener('pagehide', close)
+        detach()
+      },
+    }
+    function close() {
+      stream.close()
+      stream.onclose?.(new CloseEvent('close', { code: 1001 }))
+    }
+    async function read() {
+      try {
+        id = await ipc.invoke<number>('subscribe_inventory')
+        if (closed) return detach()
+        while (!closed) {
+          const data = await ipc.invoke<string>('next_inventory', { id })
+          if (!closed) stream.onmessage?.(new MessageEvent('message', { data }))
+        }
+      } catch {
+        if (!closed) close()
+      }
+    }
+    window.addEventListener('pagehide', close)
+    void read()
+    return stream
+  },
+}
+
+// The menu invalidates our selection. The notification carries no authority:
+// only the host can tell us which source and opt-in session are current.
+const listeners = new Set<() => void>()
+function subscribe(notify: () => void) {
+  listeners.add(notify)
+  return () => listeners.delete(notify)
+}
+
+let selection: LiveImportSource = { kind: 'hosted' }
+let revision = 0
+function publish(next: LiveImportSource) {
+  selection = next
+  for (const notify of listeners) notify()
+}
+async function refresh() {
+  const request = ++revision
+  // Withdraw the old lease before waiting for IPC. Stay offline on failure.
+  publish({ kind: 'pending' })
+  const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
+  try {
+    const [standalone, generation] =
+      await ipc.invoke<[boolean, number]>('inventory_source')
+    if (revision !== request) return
+    const session = String(generation)
+    publish(
+      standalone
+        ? { kind: 'standalone', session }
+        : { kind: 'managed', session, transport: managedInventory }
+    )
+  } catch {
+    // Reloading retries the read without choosing another source.
+  }
+}
+if ('__COMPANION_GAME_SYNC__' in window) {
+  window.addEventListener('inventory-source-changed', refresh)
+  void refresh()
+}
+
+export function useInventorySource() {
+  return useSyncExternalStore(subscribe, () => selection)
+}

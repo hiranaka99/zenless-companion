@@ -15,7 +15,7 @@ const slots = {
   6: ['atk_', 'impact_'],
 }
 
-const discs = Object.entries(slots).flatMap(([slotKey, mainStatKeys]) =>
+export const discs = Object.entries(slots).flatMap(([slotKey, mainStatKeys]) =>
   ['SwingJazz', 'ThunderMetal'].flatMap((setKey) =>
     mainStatKeys.map((mainStatKey) => ({
       setKey,

@@ -9,6 +9,7 @@ import {
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useEffectEvent,
@@ -20,7 +21,11 @@ import {
 } from 'react'
 import { useDatabaseContext } from '../context'
 import { useOutdated } from '../hooks'
-import type { LiveImportState, ReceivedAccountData } from './client'
+import type {
+  LiveImportState,
+  LiveImportTransport,
+  ReceivedAccountData,
+} from './client'
 import { isLiveImportOrigin } from './origin'
 import type { LiveDelta } from './wire'
 
@@ -61,6 +66,7 @@ export function reviewError(result: string) {
 }
 export type ReviewError = ReturnType<typeof reviewError>
 type LiveImportContextValue = ImportState & {
+  managed: boolean
   enabled: boolean
   setEnabled: (enabled: boolean) => void
   confirm: (review: LiveImportPreview) => Promise<'applied' | ReviewError>
@@ -69,15 +75,6 @@ const LiveImportContext = createContext<LiveImportContextValue | null>(null)
 // Inventory rows only need to rerender when the lock changes, not for each
 // snapshot or connection status update.
 const InventoryAccess = createContext<'off' | 'unlinked' | 'linked'>('off')
-
-// At commit time read the preference directly. Another tab can have toggled
-// it before this document receives the corresponding storage event.
-function isLiveImportEnabled() {
-  return (
-    isLiveImportOrigin(window.origin) &&
-    localStorage.getItem(preference) === 'true'
-  )
-}
 
 export function useInventoryLocked(slot?: { accountId?: string }) {
   const access = useContext(InventoryAccess)
@@ -103,10 +100,35 @@ export function useLiveImport() {
   return context
 }
 
-export function LiveImportProvider({ children }: { children: ReactNode }) {
-  const supported = isLiveImportOrigin(window.origin)
+/** Only a native selection has a window-scoped opt-in token. */
+export type LiveImportSource =
+  | { kind: 'hosted' }
+  | { kind: 'pending' }
+  | { kind: 'standalone'; session: string }
+  | { kind: 'managed'; session: string; transport: LiveImportTransport }
+
+export function LiveImportProvider({
+  children,
+  source = { kind: 'hosted' },
+}: {
+  children: ReactNode
+  source?: LiveImportSource
+}) {
+  const supported =
+    source.kind !== 'pending' && isLiveImportOrigin(window.origin)
+  const transport = source.kind === 'managed' ? source.transport : undefined
   const { database, databases, setBackgroundSync } = useDatabaseContext()
-  const [enabled, setEnabled] = useState(isLiveImportEnabled)
+  const storage = source.kind === 'hosted' ? localStorage : sessionStorage
+  const token = 'session' in source ? source.session : 'true'
+  // Read again at commit time. A storage event can arrive after a write.
+  const isLiveImportEnabled = useCallback(
+    () => supported && storage.getItem(preference) === token,
+    [storage, supported, token]
+  )
+  const [optIn, setOptIn] = useState(() =>
+    supported ? storage.getItem(preference) : null
+  )
+  const enabled = supported && optIn === token
   // The setting is shared with the newer tab, so leave it as it is.
   const outdated = useOutdated()
   const connected = enabled && !outdated
@@ -135,30 +157,25 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     database.liveImportEnabled = isLiveImportEnabled
     return () => database.liveImport.cancel()
-  }, [database])
+  }, [database, isLiveImportEnabled])
 
   useEffect(() => {
     if (!supported) return
+    const refresh = () => setOptIn(storage.getItem(preference))
     function sync(event: StorageEvent) {
-      if (event.key === preference || event.key === null)
-        setEnabled(localStorage.getItem(preference) === 'true')
+      if (event.key === preference || event.key === null) refresh()
     }
     window.addEventListener('storage', sync)
-    const refresh = () => setEnabled(isLiveImportEnabled())
     window.addEventListener('pageshow', refresh)
     refresh()
     return () => {
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', refresh)
     }
-  }, [supported])
+  }, [supported, storage])
   const { isActive, linkedSlot } = useMemo(() => {
     function isActive() {
-      return (
-        connected &&
-        database.isActive() &&
-        localStorage.getItem(preference) === 'true'
-      )
+      return connected && database.isActive() && isLiveImportEnabled()
     }
     function linkedSlot(accountId: string) {
       if (database.liveImport.accountId === accountId) return database.dbIndex
@@ -172,7 +189,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       return undefined
     }
     return { isActive, linkedSlot }
-  }, [connected, database, databases])
+  }, [connected, database, databases, isLiveImportEnabled])
   const receiveDelta = useEffectEvent(
     (changes: LiveDelta, current: () => LiveImportState) => {
       if (synced.current !== database || !isActive()) return false
@@ -298,7 +315,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     if (connected && database.liveImport.accountId === liveAccountId)
       catchUpAccountData()
   }, [database, connected, liveAccountId])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!connected) {
       accountData.current = () => undefined
       caughtUp.current = undefined
@@ -307,7 +324,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     }
     if (ready && client)
       return client.connectLiveImport(
-        window.origin,
+        transport ?? window.origin,
         receive,
         receiveDelta,
         receiveAccountData
@@ -324,14 +341,14 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [connected, ready])
+  }, [connected, ready, transport])
 
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {
       if (!supported || isOutdated()) return
-      if (next) localStorage.setItem(preference, 'true')
-      else localStorage.removeItem(preference)
-      setEnabled(next)
+      if (next) storage.setItem(preference, token)
+      else storage.removeItem(preference)
+      setOptIn(next ? token : null)
     }
     const confirm: LiveImportContextValue['confirm'] = async (review) => {
       const { snapshot } = state
@@ -357,12 +374,17 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
     }
-    if (connected) return { ...state, enabled, setEnabled: toggle, confirm }
+    const managed = !!transport
+    if (connected)
+      return { ...state, managed, enabled, setEnabled: toggle, confirm }
     let status: LiveImportState['status'] = 'off'
     if (!supported) status = 'unsupported'
     else if (outdated) status = 'outdatedTab'
-    return { status, enabled, setEnabled: toggle, confirm }
+    return { status, managed, enabled, setEnabled: toggle, confirm }
   }, [
+    transport,
+    storage,
+    token,
     enabled,
     connected,
     outdated,

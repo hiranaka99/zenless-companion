@@ -49,7 +49,10 @@ function parseUpload(data: string): IZenlessObjectDescription | string {
   try {
     const file: IZenlessObjectDescription = JSON.parse(data)
     if (!file || typeof file !== 'object') return 'uploadCard.error.jsonParse'
-    if (file.format !== 'ZOOD' && file.format !== 'ZOD')
+    if (
+      (file.format !== 'ZOOD' && file.format !== 'ZOD') ||
+      (file.source != null && typeof file.source !== 'string')
+    )
       return 'uploadCard.error.unknown'
     return file
   } catch {

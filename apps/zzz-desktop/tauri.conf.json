@@ -1,0 +1,45 @@
+{
+  "productName": "Zenless Companion",
+  "version": "../zzz-frontend/package.json",
+  "identifier": "io.github.hiranaka99.zenless-companion",
+  "build": {
+    "frontendDist": "../../dist/apps/zzz-desktop"
+  },
+  "app": {
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main",
+          "windows": ["main"],
+          "permissions": []
+        }
+      ],
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'wasm-unsafe-eval'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob:",
+        "worker-src": "'self' blob:",
+        "connect-src": "'self' https://api.github.com ws://127.0.0.1:23314",
+        "object-src": "'none'",
+        "frame-src": "'none'",
+        "form-action": "'none'",
+        "base-uri": "'self'"
+      }
+    },
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Zenless Companion",
+        "width": 1200,
+        "height": 800,
+        "useHttpsScheme": true,
+        "dragDropEnabled": false
+      }
+    ]
+  },
+  "bundle": {
+    "icon": ["../zzz-frontend/public/favicon.ico"]
+  }
+}

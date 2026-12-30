@@ -49,7 +49,7 @@ it('keeps the Farming guide available while waiting for login, drops or a fresh 
   expect(screen.getByText(guide)).toBeTruthy()
   expect(screen.queryByRole('article')).toBeNull()
   act(() => socket.emit(gap.steps[3].message))
-  expect(screen.getByText(/out of date.*log in to ZZZ again/i)).toBeTruthy()
+  expect(screen.getByText(/out of date.*Live Import in Settings/i)).toBeTruthy()
   expect(screen.getByText(guide)).toBeTruthy()
 })
 

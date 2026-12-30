@@ -39,8 +39,8 @@ export function Layer({
           fetchPriority="high"
           name={t(agent)}
           attribute={attribute}
-          // Makes room for the caption on the right. The name stays in place.
-          className="lg:[&>img]:-translate-x-[10%]"
+          // Leaves room for the caption on the right. The name stays in place.
+          className="lg:[&>img]:w-[calc(100%-12rem)]"
         />
       </div>
     </div>

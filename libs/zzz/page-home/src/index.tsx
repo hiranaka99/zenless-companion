@@ -3,13 +3,14 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import { type CharacterKey, maxLevel } from '@zenless-companion/zzz/consts'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import {
+  Fragment,
   lazy,
   memo,
   type ReactNode,
@@ -24,7 +25,14 @@ import charNames_gen from '../../dm-localization/assets/locales/en/charNames_gen
 import page_home from '../../localization/assets/locales/en/page_home.json'
 import { About, ExternalLink, fetcherUrl } from './About'
 import { Facts, factHeading, strong } from './AccountFacts'
-import { gearFact, gearOf, orderRoster, type RosterAgent } from './facts'
+import {
+  builtAgents,
+  gearFact,
+  gearOf,
+  newAgents,
+  orderRoster,
+  type RosterAgent,
+} from './facts'
 import { Roster, ShownAgent } from './Roster'
 import { preloadAgent, Stage } from './Stage'
 import { textLink } from './styles'
@@ -87,8 +95,9 @@ function PendingDiscs() {
 
 function Hero({ text, children }: { text: ReactNode; children: ReactNode }) {
   return (
-    <div className="relative isolate flex-1 overflow-hidden lg:min-h-[36rem]">
-      <div className="relative z-10 px-4 pt-8 pb-10 md:px-8 lg:w-[42%] lg:pt-16">
+    // Clipped without a scroll container, so the stage inside can stick.
+    <div className="relative isolate flex-1 overflow-clip lg:min-h-96">
+      <div className="relative z-10 px-4 pt-8 pb-10 md:px-8 lg:w-[42%] lg:pt-[clamp(1.5rem,5svh,4rem)] lg:pb-6 lg:[&_:is(a,button,input,summary)]:scroll-mb-[calc(var(--zo-roster-h,0px)+1rem)]">
         {text}
         <PendingDiscs />
       </div>
@@ -101,26 +110,24 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
   const { database } = useDatabaseContext()
   const discs = useDataManagerValues(database.discs)
   const account = useDataEntryBase(database.accountData)
-  const { optCharKey: lastUsed, skippedGearAgents } = useDataEntryBase(
+  const { optCharKey: lastUsed, skippedGearAgents: skipped } = useDataEntryBase(
     database.dbMeta
   )
-  const skipped = useMemo(() => new Set(skippedGearAgents), [skippedGearAgents])
-  const roster = useMemo(
-    () => orderRoster(agents, lastUsed, skipped),
-    [agents, lastUsed, skipped]
-  )
-  const gear = useMemo(() => {
-    const tracked = agents.filter(({ key }) => !skipped.has(key))
+  const now = useNow()
+  const { roster, needGear, gear } = useMemo(() => {
+    const built = builtAgents(agents, newAgents(account, now), skipped)
+    const needGear = built
+      .filter((agent) => !gearOf(agent).complete)
+      .map(({ key }) => key)
     return {
-      fact: gearFact(tracked, discs),
-      agents,
-      skipped,
-      tracked: tracked.length,
+      roster: orderRoster(agents, needGear, lastUsed),
+      needGear: new Set(needGear),
+      gear: gearFact(built, discs),
     }
-  }, [agents, discs, skipped])
+  }, [agents, account, now, skipped, lastUsed, discs])
 
   return (
-    <Showcase roster={roster} skipped={skipped} lastUsed={lastUsed}>
+    <Showcase roster={roster} needGear={needGear} lastUsed={lastUsed}>
       <Facts gear={gear} account={account} />
     </Showcase>
   )
@@ -129,12 +136,12 @@ function Account({ agents }: { agents: readonly RosterAgent[] }) {
 // Keep the dashboard element stable while the showcase cycles or pauses.
 function Showcase({
   roster,
-  skipped,
+  needGear,
   lastUsed,
   children,
 }: {
   roster: readonly RosterAgent[]
-  skipped: ReadonlySet<CharacterKey>
+  needGear: ReadonlySet<CharacterKey>
   lastUsed?: CharacterKey
   children: ReactNode
 }) {
@@ -167,7 +174,7 @@ function Showcase({
       <ShownAgent.Provider value={agent}>
         <Roster
           roster={roster}
-          skipped={skipped}
+          needGear={needGear}
           onChoose={choose}
           canPlay={canPlay}
           playing={playing}
@@ -198,7 +205,7 @@ function AgentCaption({
   ]
   return (
     // The shadow keeps the text readable where the art of an Agent is wide.
-    <div className="text-balance [text-shadow:0_0_4px_var(--background),0_0_14px_var(--background)] lg:absolute lg:right-8 lg:bottom-10 lg:w-64">
+    <div className="text-balance [text-shadow:0_0_4px_var(--background),0_0_14px_var(--background)] lg:absolute lg:right-8 lg:bottom-10 lg:w-44 lg:text-right">
       <div
         key={key}
         className="fade-in-0 animate-in duration-700 motion-reduce:animate-none"
@@ -210,11 +217,17 @@ function AgentCaption({
           {level === maxLevel && (
             <span className="sr-only">{t('agent.level', { level })} </span>
           )}
-          {details.filter(Boolean).join(' ')}
+          {details
+            .filter((detail) => !!detail)
+            .map((detail) => (
+              <Fragment key={String(detail)}>
+                <span className="whitespace-nowrap">{detail}</span>{' '}
+              </Fragment>
+            ))}
         </p>
       </div>
-      <div className="flex gap-2 [text-shadow:none]">
-        <Button asChild className="h-11 lg:h-10">
+      <div className="flex gap-2 [text-shadow:none] lg:justify-end">
+        <Button asChild variant="outline" className="h-11 lg:h-10">
           <Link
             to={`/characters/${key}`}
             aria-label={t('agent.openLabel', { name })}

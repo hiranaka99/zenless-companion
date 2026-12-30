@@ -55,7 +55,7 @@ for (const width of [390, 1024, 1500]) {
   })
 }
 
-test('A phone shows the hit and equipped progress on Plan and Home', async ({
+test('A phone shows the goal on one line on Home and its hit and progress on Plan', async ({
   site,
 }) => {
   const { page } = site
@@ -63,22 +63,26 @@ test('A phone shows the hit and equipped progress on Plan and Home', async ({
   await site.open('Plan')
   await trackAnby(page)
   const goal = page.getByRole('region', { name: 'Optimization goal for Anby' })
-  async function expectProgress() {
-    await expect(goal.getByText(/Turbo Volt/)).toBeVisible()
-    await expect(goal.getByText(/Equipped .* DMG/)).toBeVisible()
-    await expect(goal.getByText('Minimum 1,234,567 DMG')).toBeVisible()
+  async function expectNoOverflow() {
     expect(
       await goal.evaluate(
         (element) => element.scrollWidth <= element.clientWidth
       )
     ).toBe(true)
   }
+  async function expectProgress() {
+    await expect(goal.getByText(/Turbo Volt/)).toBeVisible()
+    await expect(goal.getByText(/Equipped .* DMG/)).toBeVisible()
+    await expect(goal.getByText('Minimum 1,234,567 DMG')).toBeVisible()
+    await expectNoOverflow()
+  }
   await expectProgress()
   await page.goto(`${site.url}#/`)
   await goal.getByRole('link', { name: 'View plan for Anby' }).waitFor()
   const action = goal.getByRole('link', { name: /Review disc options/ })
   await expect(action).toBeVisible()
-  await expectProgress()
+  await expect(goal.getByText(/^\d+%$/)).toBeVisible()
+  await expectNoOverflow()
   await action.focus()
   await page.keyboard.press('Enter')
   const details = goal.getByRole('button', { name: 'Find new discs' })

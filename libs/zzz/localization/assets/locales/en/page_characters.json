@@ -56,6 +56,8 @@
   "characterEditor": {
     "done": "Done",
     "keepGear": "Keep this Agent’s gear",
+    "notBuilding": "Not building this Agent",
+    "notBuildingDescription": "Home won’t ask for their gear.",
     "skills": "Skills",
     "delete": "Delete Agent",
     "deleteTitle": "Delete {{name}}?",

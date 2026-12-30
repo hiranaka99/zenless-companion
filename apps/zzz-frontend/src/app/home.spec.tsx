@@ -116,16 +116,16 @@ function addAgent(
   { geared = true, discLevel = 15 } = {}
 ) {
   database.chars.getOrCreate(key)
-  if (!geared) return
-  database.wengines.new({
-    key: 'SteelCushion',
-    level: 60,
-    modification: 5,
-    phase: 1,
-    location: key,
-    lock: false,
-  })
-  for (const slotKey of allDiscSlotKeys)
+  if (geared)
+    database.wengines.new({
+      key: 'SteelCushion',
+      level: 60,
+      modification: 5,
+      phase: 1,
+      location: key,
+      lock: false,
+    })
+  for (const slotKey of geared ? allDiscSlotKeys : (['1'] as const))
     database.discs.new({
       setKey: 'SwingJazz',
       slotKey,
@@ -155,7 +155,7 @@ const shownAgent = () =>
     .getAttribute('aria-label')
 const portrait = (name: string) => screen.getByRole('radio', { name })
 
-/** Anby was used last, Billy lacks everything and Rina is fully geared. */
+/** Anby was used last, Billy has a single disc and Rina is fully geared. */
 function threeAgents() {
   const database = new ZzzDatabase(1, new SandboxStorage())
   addAgent(database, 'Rina')
@@ -206,9 +206,9 @@ it('sums up the account and leaves out what it doesn’t know', () => {
   ])
   expect(
     facts
-      .getByRole('link', { name: 'Find a build for Billy' })
+      .getByRole('link', { name: 'Choose a W-Engine for Billy' })
       .getAttribute('href')
-  ).toBe('/optimize/Billy')
+  ).toBe('/characters/Billy')
   // The link alone names the only Agent.
   expect(facts.queryByText(/Billy\./)).toBeNull()
   view.unmount()
@@ -541,74 +541,137 @@ it('names discs to level up once every Agent has gear', () => {
   expect(screen.getByText(/Equipped by Anby\./)).toBeTruthy()
 })
 
-it('skips gear reminders without losing Agents and remembers the choice', () => {
+const headings = () =>
+  within(screen.getByLabelText('What to do next'))
+    .getAllByRole('heading')
+    .map((h) => h.textContent)
+
+it('leads with a channel about to end, then a full Battery, and gives the lead the button', () => {
   stubPage()
   const database = threeAgents()
-  addAgent(database, 'Nicole', { geared: false })
-  const view = render(home(database))
-  const choose = () =>
-    fireEvent.click(screen.getByRole('button', { name: /^Choose Agents/ }))
-  const done = () =>
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  choose()
-  const dialog = within(screen.getByRole('dialog', { name: 'Gear reminders' }))
-  const missing = within(
-    dialog.getByRole('region', { name: 'Missing gear (2)' })
-  )
-  fireEvent.click(missing.getByRole('button', { name: 'Clear all' }))
-  expect(dialog.getByText('2 of 4 selected')).toBeTruthy()
-  fireEvent.click(missing.getByRole('checkbox', { name: 'Nicole' }))
-  done()
-  expect(
-    screen.getByRole('heading', { name: '1 Agent needs gear' })
-  ).toBeTruthy()
-  expect(
-    screen
-      .getByRole('link', { name: 'Find a build for Nicole' })
-      .getAttribute('href')
-  ).toBe('/optimize/Nicole')
-  expect(portrait('Billy')).toBeTruthy()
-  expect(portrait('Nicole, needs gear')).toBeTruthy()
-  expect(screen.getAllByRole('radio')).toHaveLength(4)
-  view.unmount()
+  const seconds = now / 1000
+  const receive = (count: number, endsAt: number) =>
+    act(() => {
+      database.accountData.receive({
+        version: 1,
+        updatedAt: seconds,
+        items: [
+          { id: 111, count: 1 },
+          { id: 501, count, recoveredAt: seconds },
+        ],
+        channels: [
+          {
+            id: 2001,
+            type: 2,
+            scheduleId: 1,
+            endsAt,
+            cost: [],
+            featuredS: [],
+            featuredA: [],
+            pullsUntilS: 47,
+            pullsUntilA: 3,
+          },
+        ],
+      })
+    })
+  render(home(database))
+  const isButton = (name: string) =>
+    screen.getByRole('link', { name }).dataset['slot'] === 'button'
+  const gear = '1 Agent needs gear'
+  const pulls = '47 pulls to a sure S-Rank'
+  receive(30, seconds + 5 * 86_400)
+  expect(headings()[0]).toBe(gear)
+  expect(isButton('Choose a W-Engine for Billy')).toBe(true)
+  expect(isButton('Open Pulls')).toBe(false)
+  receive(240, seconds + 5 * 86_400)
+  expect(headings()).toEqual(['Battery is full', gear, pulls])
+  receive(240, seconds + 86_400)
+  expect(headings()).toEqual([pulls, gear, 'Battery is full'])
+  expect(isButton('Open Pulls')).toBe(true)
+  expect(isButton('Choose a W-Engine for Billy')).toBe(false)
 
-  render(home(new ZzzDatabase(1, database.storage)))
-  expect(screen.getByText('Choose Agents · 1 skipped')).toBeTruthy()
-  choose()
-  expect(
-    screen.getByRole('checkbox', { name: 'Billy' }).getAttribute('aria-checked')
-  ).toBe('false')
-  fireEvent.click(screen.getByRole('button', { name: 'Select all' }))
-  done()
-  expect(
-    screen.getByRole('heading', { name: '2 Agents need gear' })
-  ).toBeTruthy()
-  expect(screen.getByText(/Billy and Nicole\./)).toBeTruthy()
+  // Nothing moves away from a player who is using it.
+  act(() => screen.getByRole('link', { name: 'Open Pulls' }).focus())
+  receive(240, seconds + 5 * 86_400)
+  expect(headings()[0]).toBe(pulls)
+  act(() => screen.getByRole('link', { name: 'Open Pulls' }).blur())
+  expect(headings()[0]).toBe('Battery is full')
 })
 
-it('allows restoring gear reminders even when every Agent was skipped', () => {
+it('leaves gear out while there is something to farm', async () => {
+  const database = planAnby([denny, charge(60)])
+  addAgent(database, 'Billy', { geared: false })
+  await farmFact(database)
+  expect(headings()).not.toContain('2 Agents need gear')
+  expect(screen.queryByText(/need gear/)).toBeNull()
+  expect(portrait('Billy, needs gear')).toBeTruthy()
+})
+
+it('shows gear below the upgrades that are ready', async () => {
+  const database = planAnby([denny, { id: 100133, count: 10 }])
+  addAgent(database, 'Billy', { geared: false })
+  await farmFact(database)
+  expect(headings().slice(0, 2)).toEqual([
+    'You have everything for your plans',
+    '1 Agent needs gear',
+  ])
+})
+
+it('asks for the gear of a benched Agent only if they are new or nobody has gear', () => {
   stubPage()
   const database = new ZzzDatabase(1, new SandboxStorage())
-  addAgent(database, 'Anby', { discLevel: 12 })
-  addAgent(database, 'Rina')
+  database.chars.getOrCreate('Billy')
   render(home(database))
-  const toggle = (name: string) => {
-    fireEvent.click(screen.getByRole('button', { name: /^Choose Agents/ }))
-    fireEvent.click(screen.getByRole('checkbox', { name }))
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  }
-  toggle('Anby')
-  expect(
-    screen.getByRole('heading', { name: '1 selected Agent is fully geared' })
-  ).toBeTruthy()
-  toggle('Rina')
-  expect(
-    screen.getByRole('heading', { name: 'Gear reminders off' })
-  ).toBeTruthy()
-  toggle('Anby')
-  expect(
-    screen.getByRole('heading', { name: '6 discs can be leveled up' })
-  ).toBeTruthy()
+  expect(headings()).toEqual(['1 Agent needs gear'])
+  act(() => addAgent(database, 'Anby'))
+  expect(headings()).toEqual(['The Agent you’re building is fully geared'])
+  expect(portrait('Billy')).toBeTruthy()
+
+  const obtain = (obtainedAt: number) =>
+    act(() => {
+      database.accountData.receive({
+        version: 1,
+        agents: [{ id: 1081, obtainedAt }],
+      })
+    })
+  obtain(now / 1000 - 15 * 86_400)
+  expect(portrait('Billy')).toBeTruthy()
+  act(() => database.accountData.set({ agents: [] }))
+  obtain(now / 1000 - 3 * 86_400)
+  expect(headings()).toEqual(['1 Agent needs gear'])
+  expect(portrait('Billy, needs gear')).toBeTruthy()
+  act(() => database.dbMeta.setBuilding('Billy', false))
+  expect(headings()).toEqual(['The Agent you’re building is fully geared'])
+  expect(portrait('Billy')).toBeTruthy()
+})
+
+it('leads to the piece that an Agent is missing', () => {
+  stubPage()
+  const database = new ZzzDatabase(1, new SandboxStorage())
+  addAgent(database, 'Anby')
+  render(home(database))
+  const link = (name: string) =>
+    screen.getByRole('link', { name }).getAttribute('href')
+  const { equippedDiscs, equippedWengine } = database.chars.get('Anby')!
+  act(() => database.discs.set(equippedDiscs['1']!, { location: '' }))
+  expect(link('Find a build for Anby')).toBe('/optimize/Anby')
+  // Optimize can't search without a W-Engine.
+  act(() => database.wengines.set(equippedWengine!, { location: '' }))
+  expect(link('Choose a W-Engine for Anby')).toBe('/characters/Anby')
+})
+
+it('leads with gear while the Battery is too low to farm', async () => {
+  const evening = now + 11 * 3600_000
+  const database = planAnby([
+    denny,
+    { ...charge(1), recoveredAt: evening / 1000 },
+  ])
+  addAgent(database, 'Billy', { geared: false })
+  await farmFact(database, evening)
+  expect(headings().slice(0, 2)).toEqual([
+    '1 Agent needs gear',
+    'Nothing left to farm today',
+  ])
 })
 
 it('refreshes the age of account data on returning to the tab', () => {

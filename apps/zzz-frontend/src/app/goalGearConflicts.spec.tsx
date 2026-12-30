@@ -343,11 +343,6 @@ it('keeps an independent third goal ready when the first two need the same engin
     },
   })
   render(app(db, <PageHome />))
-  await screen.findByRole(
-    'link',
-    { name: /Review shared gear for Ellen/ },
-    { timeout: 5000 }
-  )
   expect(
     await within(
       screen.getByRole('region', { name: 'Optimization goal for Billy' })

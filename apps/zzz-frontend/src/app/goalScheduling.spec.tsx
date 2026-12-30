@@ -72,6 +72,8 @@ function setup() {
   return { database, discs, ids: [engine, ...Object.values(discs)] }
 }
 
+// Home shows the next check once the one of owned gear is done.
+const comparing = /Comparing disc options/
 async function advance(ms: number) {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms)
@@ -94,11 +96,11 @@ it('updates equipped progress immediately and refreshes once after a Live Import
   await vi.waitFor(() => expect(replies).toHaveLength(1))
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   await act(async () => replies[0](ids))
-  expect(screen.getByText(/Best owned/)).toBeTruthy()
+  expect(screen.getByText(comparing)).toBeTruthy()
 
   game.sync({ [discs[2]]: { location: 'Anby' } })
   expect(equipped()).not.toBe(before)
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
   expect(screen.getByText(/Advice is out of date/)).toBeTruthy()
   await advance(200)
   game.sync({ [discs[4]]: { location: 'Anby' } })
@@ -106,7 +108,7 @@ it('updates equipped progress immediately and refreshes once after a Live Import
   expect(replies).toHaveLength(1)
   await advance(1000)
   await act(async () => replies[1](ids))
-  expect(screen.getByText(/Best owned/)).toBeTruthy()
+  expect(screen.getByText(comparing)).toBeTruthy()
   act(() => {
     database.charMeta.set('Anby', { description: 'Unrelated note' })
     // Restore the same comparison without its history. Recording the new
@@ -117,19 +119,17 @@ it('updates equipped progress immediately and refreshes once after a Live Import
       false
     )
   })
-  expect(screen.getByText(/Best owned/)).toBeTruthy()
+  expect(screen.getByText(comparing)).toBeTruthy()
   // A gap starts a separate replacement check. The owned result stays
   // visible and an incomplete disc trial cannot justify farming.
   await advance(1000)
   expect(replies).toHaveLength(3)
   await act(async () => replies[2](ids, 1))
   expect(screen.getByText(/Partial Search/)).toBeTruthy()
-  expect(screen.getByText(/Best owned/)).toBeTruthy()
   expect(screen.queryByText(/Farm discs/)).toBeNull()
   expect(screen.getByRole('button', { name: 'Retry disc check' })).toBeTruthy()
   await advance(1000)
   expect(replies).toHaveLength(3)
-  expect(screen.getByRole('button', { name: 'Refresh advice' })).toBeTruthy()
 })
 
 it('yields to interactive Optimize, ignores the interrupted reply and resumes with the saved goal', async () => {
@@ -145,16 +145,16 @@ it('yields to interactive Optimize, ignores the interrupted reply and resumes wi
   expect(screen.getByText(/Paused during Optimize/)).toBeTruthy()
   await advance(1000)
   await act(async () => replies[0](ids))
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
   expect(replies).toHaveLength(2)
   await act(async () => replies[1](ids))
   await advance(1000)
   expect(screen.getByText(/Checking owned gear/)).toBeTruthy()
   await act(async () => replies[2](ids))
-  expect(screen.getByText(/Best owned/)).toBeTruthy()
+  expect(screen.getByText(comparing)).toBeTruthy()
 })
 
-it('withholds partial advice and can retry a failure or cancel a manual refresh', async () => {
+it('withholds partial advice and can retry a failure or cancel a retry', async () => {
   const app = await testApp()
   const { database, ids } = setup()
   const replies = delayedSearches()
@@ -163,7 +163,7 @@ it('withholds partial advice and can retry a failure or cancel a manual refresh'
     fireEvent.click(screen.getByRole('button', { name }))
   await vi.waitFor(() => expect(replies).toHaveLength(1), 5000)
   await act(async () => replies[0](ids, 1))
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
   expect(screen.getByText(/Partial Search/)).toBeTruthy()
   click('Retry Search')
   await vi.waitFor(() => expect(replies).toHaveLength(2))
@@ -171,14 +171,14 @@ it('withholds partial advice and can retry a failure or cancel a manual refresh'
   expect(screen.getByText(/Search failed/)).toBeTruthy()
   click('Retry Search')
   await vi.waitFor(() => expect(replies).toHaveLength(3))
-  await act(async () => replies[2](ids))
-  expect(screen.getByText(/Best owned/)).toBeTruthy()
-  click('Refresh advice')
-  await vi.waitFor(() => expect(replies).toHaveLength(4))
   click('Cancel Search')
-  await act(async () => replies[3](ids))
+  await act(async () => replies[2](ids))
   expect(screen.getByText(/Search interrupted/)).toBeTruthy()
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
+  click('Retry Search')
+  await vi.waitFor(() => expect(replies).toHaveLength(4))
+  await act(async () => replies[3](ids))
+  expect(screen.getByText(comparing)).toBeTruthy()
 })
 
 it('shares an in-flight check across page visits but discards it on a database switch or goal edit', async () => {
@@ -195,19 +195,19 @@ it('shares an in-flight check across page visits but discards it on a database s
   view.rerender(app(second.database, <PageHome />))
   await vi.waitFor(() => expect(replies).toHaveLength(2))
   await act(async () => replies[0](first.ids))
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
   const goals = second.database.optimizationGoals
   act(() => {
     goals.put({ ...goals.get().goals[0], minimum: 2e9 })
   })
   await act(async () => replies[1](second.ids))
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
   await vi.waitFor(() => expect(replies).toHaveLength(3))
   act(() => {
     goals.stop('Anby')
   })
   await act(async () => replies[2](second.ids))
-  expect(screen.queryByText(/Best owned/)).toBeNull()
+  expect(screen.queryByText(comparing)).toBeNull()
   expect(screen.queryByText(/Checking owned gear/)).toBeNull()
 })
 
@@ -227,11 +227,10 @@ it('reuses completed advice across pages until the saved teammate changes off pa
   const view = render(app(database, <PageHome />))
   await vi.waitFor(() => expect(replies).toHaveLength(1), 5000)
   await act(async () => replies[0](ids))
-  const best = /^Best owned .* Final ATK$/
-  const before = screen.getByText(best).textContent
   view.rerender(app(database, <div>Other page</div>))
   view.rerender(app(database, <PagePlan />))
-  expect((await screen.findByText(best)).textContent).toBe(before)
+  const best = /^Best owned .* Final ATK$/
+  const before = (await screen.findByText(best)).textContent
   expect(replies).toHaveLength(1)
 
   view.rerender(app(database, <div>Other page</div>))
@@ -275,6 +274,6 @@ it('keeps only one goal running and starts the waiting goal when the first is ca
   fireEvent.click(goal('Anby').getByRole('button', { name: 'Cancel Search' }))
   await vi.waitFor(() => expect(replies).toHaveLength(2))
   await act(async () => replies[1]([engine, ...ids.slice(1)]))
-  expect(goal('Billy').getByText(/Best owned/)).toBeTruthy()
+  expect(goal('Billy').getByText(comparing)).toBeTruthy()
   expect(goal('Anby').getByText(/Search interrupted/)).toBeTruthy()
 })

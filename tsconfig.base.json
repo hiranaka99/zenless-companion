@@ -164,7 +164,7 @@
         "./libs/zzz/page-plan/src/today.ts"
       ],
       "@zenless-companion/zzz/page-plan/goals": [
-        "./libs/zzz/page-plan/src/OptimizationGoals.tsx"
+        "./libs/zzz/page-plan/src/HomeGoals.tsx"
       ],
       "@zenless-companion/zzz/page-plan/goal-editor": [
         "./libs/zzz/page-plan/src/GoalEditor.tsx"

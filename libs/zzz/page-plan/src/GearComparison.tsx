@@ -55,11 +55,9 @@ export function ShareBuilds({
 
 export function GearComparison({
   goals,
-  account,
   children,
 }: {
   goals: OptimizationGoal[]
-  account?: boolean
   children: ReactNode
 }) {
   const [results, publish] = useState<Results>(() => new Map())
@@ -71,7 +69,7 @@ export function GearComparison({
   )
   return (
     <Publish.Provider value={goals.length > 1 ? publish : undefined}>
-      {!account && comparison && needsReview(comparison) && (
+      {comparison && needsReview(comparison) && (
         <Suspense fallback={<Skeleton className="my-3 h-32 w-full" />}>
           <ComparisonPanel comparison={comparison} />
         </Suspense>

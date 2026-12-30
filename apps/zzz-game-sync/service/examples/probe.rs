@@ -52,10 +52,37 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             Err(e) => return Err(e.into()),
             Ok(_) => panic!("unexpected access to the service"),
         },
-        Some(action @ ("revoke" | "update")) => {
+        Some("update") => {
+            use std::sync::mpsc::{self, RecvTimeoutError};
+            use std::time::Duration;
+
             let mut client = Client::connect()?;
             assert_eq!(client.start()?, RunStatus::Running);
-            println!("Running. Start {action} as administrator within two minutes.");
+            println!(
+                "Running. Attempt the update as administrator. Press Enter after setup refuses."
+            );
+            let (send, input) = mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = send.send(std::io::stdin().read_line(&mut String::new()));
+            });
+            loop {
+                // Keep the controller alive until the tester confirms the refusal.
+                match input.recv_timeout(Duration::from_secs(2)) {
+                    Ok(Ok(1..)) => break,
+                    Err(RecvTimeoutError::Timeout) => {
+                        assert_eq!(client.status()?, RunStatus::Running);
+                    }
+                    _ => return Err("Missing confirmation of update refusal".into()),
+                }
+            }
+            assert_eq!(client.status()?, RunStatus::Running);
+            assert_eq!(client.stop()?, RunStatus::Idle);
+            println!("PASS: the original Run continued until Stop");
+        }
+        Some("revoke") => {
+            let mut client = Client::connect()?;
+            assert_eq!(client.start()?, RunStatus::Running);
+            println!("Running. Revoke access as administrator within two minutes.");
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
             while let Ok(status) = client.status() {
                 assert_eq!(status, RunStatus::Running);
@@ -66,12 +93,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 std::thread::sleep(std::time::Duration::from_millis(250));
             }
             drop(client);
-            if action == "update" {
-                println!(
-                    "PASS: update disconnected the active Run. Check Idle with exercise after setup."
-                );
-                return Ok(());
-            }
             check_rights(false)?;
             assert_eq!(
                 Client::connect().err().unwrap().kind(),

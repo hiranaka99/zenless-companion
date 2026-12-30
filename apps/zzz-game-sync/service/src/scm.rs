@@ -96,7 +96,7 @@ pub fn dispatch() -> windows_service::Result<()> {
 
 define_windows_service!(service_main, run);
 
-fn run(_: Vec<OsString>) {
+fn run(arguments: Vec<OsString>) {
     let (shutdown, stop) = mpsc::sync_channel(1);
     let handler = move |control| match control {
         ServiceControl::Stop
@@ -134,6 +134,14 @@ fn run(_: Vec<OsString>) {
     // Anyone with SERVICE_START can pass arguments to ServiceMain. Enrollment
     // comes exclusively from the administrator-protected installation directory.
     let result = (|| -> io::Result<()> {
+        // SCM ignores the dispatch table name for an own-process service, but
+        // supplies the actual registered name as the first ServiceMain argument.
+        // Refuse a swapped executable before reporting Running to setup.
+        if !arguments.first().is_some_and(|name| {
+            name.eq_ignore_ascii_case(std::ffi::OsStr::new(names::CONTROL_SERVICE))
+        }) {
+            return Err(io::Error::other("Unexpected Game sync service name"));
+        }
         let path = std::env::current_exe()?.with_file_name("player.sid");
         let sid = std::fs::read_to_string(path)?;
         #[cfg(feature = "real-capture")]

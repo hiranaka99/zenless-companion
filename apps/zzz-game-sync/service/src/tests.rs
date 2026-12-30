@@ -417,6 +417,30 @@ fn handshake(name: &str) -> std::fs::File {
 }
 
 #[test]
+fn managed_client_rejects_an_incompatible_service_before_start() {
+    // After an interrupted upgrade either side may still be the older one.
+    // The scripted peer accepts only HELLO. Any further command fails the test.
+    for reply in [
+        "INCOMPATIBLE",
+        "WELCOME 1 0.4.0 synthetic inventory-v1 finish-v1",
+        "WELCOME 1 0.6.0 synthetic inventory-v1 finish-v1 real-runs-v1",
+        "WELCOME 1 0.5.0 synthetic inventory-v1",
+    ] {
+        let endpoint = super::Endpoint::Scripted(
+            [(
+                "HELLO 1 0.5.0 synthetic inventory-v1 finish-v1",
+                reply.as_bytes().to_vec(),
+            )]
+            .into(),
+        );
+        assert!(matches!(
+            Client::negotiate(endpoint),
+            Err(error) if error.kind() == std::io::ErrorKind::Unsupported
+        ));
+    }
+}
+
+#[test]
 fn start_requires_the_pinned_client_and_inventory_capability() {
     for (i, request) in examples()["incompatible"]
         .as_array()

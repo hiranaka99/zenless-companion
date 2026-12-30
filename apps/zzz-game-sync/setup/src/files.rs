@@ -102,7 +102,13 @@ impl Folder {
     }
 
     pub fn discard_previous(&self) -> io::Result<()> {
-        remove(&self.previous)
+        if exists(&self.previous)? {
+            // Commit before deleting anything. After this rename an interrupted
+            // cleanup is scratch space, never a candidate for rollback.
+            rename(&self.previous, &self.staged)?;
+            remove(&self.staged)?;
+        }
+        Ok(())
     }
 
     pub fn installed(&self) -> io::Result<bool> {
@@ -113,8 +119,32 @@ impl Folder {
         fs::read_to_string(self.live.join(PLAYER))
     }
 
+    /// Check before touching SCM. A crash between renames can leave the
+    /// enrolled player's only record in the rollback directory.
+    pub fn check_enrollment(&self, sid: &str) -> io::Result<()> {
+        for folder in [&self.live, &self.previous] {
+            if exists(folder)? {
+                match fs::read_to_string(folder.join(PLAYER)) {
+                    Ok(current) if current != sid => {
+                        return Err(io::Error::other(
+                            "Another player is enrolled. An administrator must revoke that enrollment before switching accounts.",
+                        ));
+                    }
+                    Err(error) if error.kind() != ErrorKind::NotFound => return Err(error),
+                    _ => (),
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn forget_player(&self) -> io::Result<()> {
-        delete_file(&self.live.join(PLAYER))
+        for folder in [&self.previous, &self.staged, &self.live] {
+            if exists(folder)? {
+                delete_file(&folder.join(PLAYER))?;
+            }
+        }
+        Ok(())
     }
 
     pub fn remove_all(&self) -> io::Result<()> {
@@ -211,6 +241,40 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    #[test]
+    fn a_different_player_cannot_take_over_an_interrupted_update() {
+        let (_parent, folder) = folder();
+        put(&folder, "one");
+        assert!(folder.check_enrollment("S-2").is_err());
+        fs::rename(&folder.live, &folder.previous).unwrap();
+        assert!(folder.check_enrollment("S-2").is_err());
+        folder.check_enrollment("S-1").unwrap();
+        folder.recover().unwrap();
+        assert_eq!(folder.player().unwrap(), "S-1");
+    }
+
+    #[test]
+    fn interrupted_cleanup_never_reinstates_a_partially_deleted_release() {
+        let (_parent, folder) = folder();
+        put(&folder, "one");
+        fs::write(folder.live.join("notes.txt"), "mine").unwrap();
+        put(&folder, "two");
+        assert!(folder.discard_previous().is_err());
+        let _ = folder.recover();
+        assert_eq!(version(&folder), "two");
+    }
+
+    #[test]
+    fn revocation_survives_an_interrupted_upgrade() {
+        let (_parent, folder) = folder();
+        put(&folder, "one");
+        put(&folder, "two");
+        folder.forget_player().unwrap();
+        folder.recover().unwrap();
+        folder.check_enrollment("S-2").unwrap();
+        assert!(folder.player().is_err());
     }
 
     #[test]

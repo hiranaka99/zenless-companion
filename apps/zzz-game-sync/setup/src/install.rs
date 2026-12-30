@@ -5,6 +5,10 @@ use crate::scm::{Identity, Manager, Service, Start};
 use crate::system::{Firewall, program_files};
 use fetcher_capture::{names, windows_version};
 use std::io;
+use std::os::windows::fs::OpenOptionsExt;
+use windows_sys::Win32::Storage::FileSystem::{
+    FILE_FLAG_DELETE_ON_CLOSE, FILE_FLAG_OPEN_REPARSE_POINT,
+};
 
 #[cfg(payload)]
 const PAYLOAD: Option<[(&str, &[u8]); 2]> = Some([
@@ -15,6 +19,7 @@ const PAYLOAD: Option<[(&str, &[u8]); 2]> = Some([
 const PAYLOAD: Option<[(&str, &[u8]); 2]> = None;
 
 struct Setup {
+    _lock: Option<std::fs::File>,
     manager: Manager,
     folder: Folder,
     control_image: String,
@@ -22,11 +27,27 @@ struct Setup {
 }
 
 impl Setup {
-    fn open() -> io::Result<Self> {
-        let folder = Folder::new(program_files()?.join(names::FOLDER), Some(PROTECTED));
+    fn open(changing: bool) -> io::Result<Self> {
+        let root = program_files()?;
+        let manager = Manager::open()?;
+        // Keep two administrators from concurrently checking an empty
+        // enrollment or rolling back each other's update.
+        let lock = changing
+            .then(|| {
+                std::fs::OpenOptions::new()
+                    .create(true)
+                    .truncate(false)
+                    .write(true)
+                    .share_mode(0)
+                    .custom_flags(FILE_FLAG_DELETE_ON_CLOSE | FILE_FLAG_OPEN_REPARSE_POINT)
+                    .open(root.join(format!("{}.lock", names::FOLDER)))
+            })
+            .transpose()?;
+        let folder = Folder::new(root.join(names::FOLDER), Some(PROTECTED));
         let image = |exe| format!("\"{}\"", folder.live.join(exe).display());
         let setup = Self {
-            manager: Manager::open()?,
+            _lock: lock,
+            manager,
             control_image: image(CONTROL_EXE),
             capture_image: image(CAPTURE_EXE),
             folder,
@@ -72,6 +93,19 @@ impl Setup {
         Ok(())
     }
 
+    /// Never stop a player's Run to update or uninstall. Disable the
+    /// controller first, since only it can start the helper.
+    fn reserve_idle_services(&self) -> io::Result<()> {
+        let services = [self.control()?, self.capture()?];
+        for service in services.iter().flatten() {
+            service.require_stopped()?;
+        }
+        for service in services.iter().flatten() {
+            service.disable_if_idle()?;
+        }
+        Ok(())
+    }
+
     fn registered(
         &self,
         existing: Option<Service>,
@@ -106,12 +140,14 @@ impl Setup {
             Identity::LocalService,
         )?;
         control.describe("Turns game packets into your inventory while Game sync runs.")?;
-        control.grant(Some(player))?;
+        control.grant(None)?;
         self.firewall().block(&self.folder.live.join(CONTROL_EXE))?;
         capture.set_start(Start::OnDemand)?;
         control.set_start(Start::OnDemand)?;
         capture.try_out()?;
-        control.try_out()
+        control.try_out()?;
+        // A player may only connect once setup has finished its test stops.
+        control.grant(Some(player))
     }
 
     fn unregister(&self) -> io::Result<()> {
@@ -132,8 +168,14 @@ impl Setup {
         self.folder.roll_back()?;
         // Without a player, the previous version was revoked. Keep it so.
         match self.folder.player() {
-            Ok(player) => self.activate(&account::look_up(&player)?.sid),
-            Err(_) => Ok(()),
+            Ok(player) => {
+                for exe in [CONTROL_EXE, CAPTURE_EXE] {
+                    crate::signature::check_previous(&self.folder.live.join(exe))?;
+                }
+                self.activate(&account::look_up(&player)?.sid)
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
         }
     }
 }
@@ -148,10 +190,11 @@ pub fn install(sid: &str) -> io::Result<()> {
         ));
     };
     let player = account::look_up(sid)?;
-    let setup = Setup::open()?;
+    let setup = Setup::open(true)?;
+    setup.folder.check_enrollment(&player.sid)?;
+    setup.reserve_idle_services()?;
     let mut fresh = false;
     let result = (|| {
-        setup.quiesce()?;
         setup.folder.recover()?;
         fresh = !setup.folder.installed()?;
         setup
@@ -162,9 +205,11 @@ pub fn install(sid: &str) -> io::Result<()> {
     })();
     if let Err(error) = result {
         return Err(match setup.restore(fresh) {
-            Ok(()) => io::Error::other(format!("{error} Nothing was changed.")),
+            Ok(()) => io::Error::other(format!(
+                "{error} Previous Game sync installation state restored."
+            )),
             Err(second) => io::Error::other(format!(
-                "{error} Restoring the previous state failed too, so Game sync is off: {second}"
+                "{error} Game sync recovery failed. Close Companion and rerun the signed installer with Game sync to repair it. {second}"
             )),
         });
     }
@@ -175,7 +220,7 @@ pub fn install(sid: &str) -> io::Result<()> {
 }
 
 pub fn verify() -> io::Result<()> {
-    let setup = Setup::open()?;
+    let setup = Setup::open(false)?;
     let expect = |service: Option<Service>, image: &str, identity| {
         let ready = match service {
             Some(service) => service.config()?.matches(image, identity, Start::OnDemand),
@@ -216,7 +261,7 @@ pub fn verify() -> io::Result<()> {
 }
 
 pub fn revoke() -> io::Result<()> {
-    let setup = Setup::open()?;
+    let setup = Setup::open(true)?;
     setup.quiesce()?;
     setup.folder.forget_player()?;
     println!("Nobody can use Game sync until it is installed again.");
@@ -224,7 +269,8 @@ pub fn revoke() -> io::Result<()> {
 }
 
 pub fn remove() -> io::Result<()> {
-    let setup = Setup::open()?;
+    let setup = Setup::open(true)?;
+    setup.reserve_idle_services()?;
     setup.unregister()?;
     setup.folder.remove_all()?;
     println!("Game sync is removed.");

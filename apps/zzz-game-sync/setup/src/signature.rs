@@ -12,6 +12,17 @@ pub fn check() -> io::Result<()> {
 }
 
 pub fn check_file(file: &std::path::Path) -> io::Result<()> {
+    verify(file, true)
+}
+
+/// Previous pilot releases have distinct signing certificates. Require
+/// Windows trust for rollback from the administrator-protected installation
+/// only. New payloads always require this build's exact pinned leaf.
+pub fn check_previous(file: &std::path::Path) -> io::Result<()> {
+    verify(file, false)
+}
+
+fn verify(file: &std::path::Path, pin: bool) -> io::Result<()> {
     if SIGNER.is_empty() {
         return Err(io::Error::other(
             "Unsigned build. Use a signed Game sync setup.",
@@ -38,7 +49,8 @@ pub fn check_file(file: &std::path::Path) -> io::Result<()> {
     let trusted = unsafe {
         let handle = windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
         let result = WinVerifyTrust(handle, &mut policy, (&raw mut data).cast());
-        let matched = result == 0 && !data.hWVTStateData.is_null() && matches_signer(&data);
+        let matched =
+            result == 0 && !data.hWVTStateData.is_null() && (!pin || matches_signer(&data));
         data.dwStateAction = WTD_STATEACTION_CLOSE;
         WinVerifyTrust(handle, &mut policy, (&raw mut data).cast());
         matched

@@ -2,6 +2,8 @@
 
 The browser and the [desktop preview](README.md) keep separate databases. You can keep using both. Edits in one stay there until you transfer another file.
 
+**If you use the RivaTuner overlay**, keep a separate download until you have restarted and verified your changes. WebView2 crashed during testing with the overlay loaded. Some fresh profiles reopened without the inventory or Saved copy created in that session.
+
 1. In the browser, open **Settings → Databases** and choose **Download** on the slot you want to move. Keep this JSON file somewhere private. It can include Account data and Pull history.
 2. In the Windows app, choose **Upload** on an empty slot. The slot number in the dialog is the destination, even when another slot is in use. Choose a file, drop it on the dialog or paste its JSON.
 3. Check the preview for missing gear, replacements and rejected entries. Press **Esc** to cancel. Choose **Update database** to save, then **Switch** to use that slot. Check your squads, plans and Saved builds before discarding any downloads.
@@ -32,6 +34,10 @@ yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts database.window
 
 The [Windows tests](../zzz-frontend/e2e/database.windows.mts) use disposable profiles, a synthetic browser database and intercepted Fetcher messages. They save JSON downloads under `dist/e2e-windows` and compare every exported field except the last edit time, sorting ID-keyed collections while preserving IDs and ordered lists. The quota check fills only the disposable origin's WebView2 storage.
 
-On Windows 11 build 26300 with WebView2 159.0.4402.78, the transfer, replacement, quota failure and Pre-sync recovery checks passed. Playwright supplies the file chooser selection, HTML drop and paste-field text.
+On Windows 11 build 26300 with WebView2 159.0.4402.78, the transfer, replacement and Pre-sync recovery checks passed. Playwright supplies the file chooser selection, HTML drop and paste-field text.
 
-In a separate offline Windows Sandbox run, choosing the synthetic browser download through the native Open dialog showed the squads, plans and Account data in the preview. Canceling left the destination empty. Dragging from Explorer, pasting JSON from the system clipboard, Windows 10 and a physically full disk remain unverified.
+The WebView2 crash reports for a file drop and a same-session quota failure both recorded an access violation (`0xC0000005`) in `RTSSHooks64.dll+0x1490af` with RivaTuner Statistics Server 7.3.5.28314. Software rendering still loaded the overlay. The files downloaded before the crash still contained the inventory. In six trials with the database reopened before the failed save, the current inventory and previous Saved copy survived.
+
+In an offline Windows Sandbox with the same WebView2 version, a standard account and no RivaTuner module loaded, all nine checks passed. Three runs each covered HTML file drop and recovery after exhausting storage with same-session and previously saved edits. A separate run pasted synthetic Fetcher JSON from the Sandbox clipboard with Ctrl+V and verified both slots through replacement and Restore.
+
+Choosing the synthetic browser download through the native Open dialog also showed the squads, plans and Account data in the preview. Canceling left the destination empty. Dragging from Explorer, Windows 10 and a physically full disk remain unverified.

@@ -256,56 +256,73 @@ test('a dropped Fetcher file can be cancelled, replaced and restored independent
   expect(await download(2, 'independent')).toEqual(second)
 })
 
-test('a full WebView2 store keeps the database and the previous Saved copy after restart', async ({
-  desktop,
-}) => {
-  const { page } = await desktop.open()
-  await settings(page)
-  const download = await desktopDownloads(page)
-  await confirm(await paste(page, 1, fetcher))
-  const previous = await download(1, 'previous')
-  await confirm(await paste(page, 1, { ...fetcher, discs: [discs[3]] }))
-  const current = await download(1, 'current')
-  expect(current).not.toEqual(previous)
-  const dialog = await paste(page, 1, {
-    ...fetcher,
-    discs: Array.from({ length: 12 }, () => discs).flat(),
-  })
-  // Fill the disposable origin to within one chunk of its actual quota. Never
-  // fill the filesystem or simulate failure inside the database code.
-  await page.evaluate(() => {
-    for (let i = 0; i < 4096; i++) {
-      try {
-        localStorage.setItem(`filler-${i}`, 'x'.repeat(4096))
-      } catch (error) {
-        if (
-          error instanceof DOMException &&
-          error.name === 'QuotaExceededError'
-        )
-          return
-        throw error
-      }
+for (const restart of [false, true]) {
+  const source = restart ? 'previously saved' : 'same-session'
+  test(`a full WebView2 store keeps the ${source} database and the previous Saved copy after restart`, async ({
+    desktop,
+  }) => {
+    let { page } = await desktop.open()
+    await settings(page)
+    let download = await desktopDownloads(page)
+    await confirm(await paste(page, 1, fetcher))
+    const previous = await download(1, 'previous')
+    await confirm(await paste(page, 1, { ...fetcher, discs: [discs[3]] }))
+    const current = await download(1, 'current')
+    expect(current).not.toEqual(previous)
+    if (restart) {
+      // Distinguish damage to an existing profile from losing recent writes if
+      // WebView2 exits before it has persisted the first session.
+      await desktop.close()
+      page = (await desktop.open()).page
+      await settings(page)
+      download = await desktopDownloads(page)
+      await expect(button(slot(page, 1), 'Download')).toBeVisible()
     }
-    throw Error('WebView2 quota not reached')
-  })
-  const failed = page.waitForEvent('dialog')
-  const click = button(dialog, 'Update database').click()
-  const alert = await failed
-  await alert.accept()
-  await click
-  expect(alert.message()).toContain('Could not save this inventory')
-  await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
-  expect(await download(1, 'after-failure')).toEqual(current)
-  await desktop.close()
+    const dialog = await paste(page, 1, {
+      ...fetcher,
+      discs: Array.from({ length: 12 }, () => discs).flat(),
+    })
+    // Fill the disposable origin to within one chunk of its actual quota. Never
+    // fill the filesystem or simulate failure inside the database code.
+    await page.evaluate(() => {
+      for (let i = 0; i < 4096; i++) {
+        try {
+          localStorage.setItem(`filler-${i}`, 'x'.repeat(4096))
+        } catch (error) {
+          if (
+            error instanceof DOMException &&
+            error.name === 'QuotaExceededError'
+          )
+            return
+          throw error
+        }
+      }
+      throw Error('WebView2 quota not reached')
+    })
+    const failed = page.waitForEvent('dialog')
+    const click = button(dialog, 'Update database').click()
+    const alert = await failed
+    await alert.accept()
+    await click
+    expect(alert.message()).toContain('Could not save this inventory')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    expect(await download(1, 'after-failure')).toEqual(current)
+    await desktop.close()
 
-  const reopened = (await desktop.open()).page
-  await settings(reopened)
-  const again = await desktopDownloads(reopened)
-  expect(await again(1, 'restarted')).toEqual(current)
-  await restore(reopened, 1)
-  expect(await again(1, 'recovered')).toEqual(previous)
-})
+    const reopened = (await desktop.open()).page
+    await settings(reopened)
+    // An empty profile or a crash that discarded the whole last session must
+    // fail here, even when the earlier session already contained the same gear.
+    expect(
+      await reopened.evaluate(() => localStorage.getItem('filler-0')?.length)
+    ).toBe(4096)
+    const again = await desktopDownloads(reopened)
+    expect(await again(1, 'restarted')).toEqual(current)
+    await restore(reopened, 1)
+    expect(await again(1, 'recovered')).toEqual(previous)
+  })
+}
 
 test('the Pre-sync backup stays separate from a replacement and its Saved copy', async ({
   desktop,

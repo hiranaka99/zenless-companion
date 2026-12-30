@@ -34,7 +34,10 @@ import {
   CommandBarSearch,
 } from '@zenless-companion/zzz/ui/command-bar'
 import { EmptyState } from '@zenless-companion/zzz/ui/components'
-import { InventoryHeading } from '@zenless-companion/zzz/ui/inventory-grid'
+import {
+  InventoryHeading,
+  inventoryBangboo,
+} from '@zenless-companion/zzz/ui/inventory-grid'
 import { PackageIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -71,7 +74,7 @@ export default function PageInventory() {
   const account = useDataEntryBase(database.accountData)
   const entries =
     page === 'bangboo'
-      ? account.bangboo
+      ? inventoryBangboo(account)
       : account.items?.flatMap((item) => {
           const info = inventoryItem(item.id)
           return info ? [{ ...item, ...info }] : []

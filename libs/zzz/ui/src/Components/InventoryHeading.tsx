@@ -2,12 +2,19 @@ import {
   useDataEntryBase,
   useDataManagerSize,
 } from '@zenless-companion/common/database-ui'
+import type { AccountData } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { inventoryItem } from '@zenless-companion/zzz/stats/inventory'
 import type { ReactNode, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+
+// Hide Eous from the inventory without dropping him from account backups.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/TextMap/TextMap_ENTemplateTb.json#L84376
+export function inventoryBangboo({ bangboo }: AccountData) {
+  return bangboo?.filter(({ id }) => id !== 50001)
+}
 
 export function InventoryHeading({
   page,
@@ -27,7 +34,7 @@ export function InventoryHeading({
     ),
     bangboo: useDataEntryBase(
       database.accountData,
-      (data) => data.bangboo?.length
+      (data) => inventoryBangboo(data)?.length
     ),
   }
   return (

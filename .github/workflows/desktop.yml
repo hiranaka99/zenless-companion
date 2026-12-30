@@ -1,0 +1,54 @@
+name: Windows desktop
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      NX_DAEMON: false
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: ./.github/actions/setup-workspace
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/zzz-desktop
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Ensure WebView2 is installed
+        shell: pwsh
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            $installer = "$env:RUNNER_TEMP\WebView2.exe"
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $installer
+            if ((Get-AuthenticodeSignature $installer).Status -ne 'Valid') { throw 'Invalid installer signature' }
+            Start-Process $installer -ArgumentList '/silent','/install' -Wait
+            if (!(Test-Path $runtime)) { throw 'WebView2 installation failed' }
+          }
+      - name: Use the same release link as Pages
+        if: github.ref_type == 'tag'
+        run: echo "NX_URL_GITHUB_GO_CURRENT_VERSION=https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:GITHUB_REF_NAME" >> $env:GITHUB_ENV
+      - run: yarn desktop:build
+      - run: yarn playwright install --only-shell chromium
+      - name: Compare packaged WebView2 with production Chromium
+        run: yarn desktop:test --grep-invert '@interactive'
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: windows-test-results
+          path: dist/e2e-windows
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: windows-x64
+          path: apps/zzz-desktop/target/release/zenless-companion.exe
+          if-no-files-found: error

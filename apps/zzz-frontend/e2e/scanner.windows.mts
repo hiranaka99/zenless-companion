@@ -106,9 +106,9 @@ function invoke(app: ChildProcess, name: string, className = '') {
     .toBe('invoked')
 }
 
-test('canceling the native picker displays a native error', async ({
-  desktop,
-}) => {
+test('canceling the native picker displays a native error', {
+  tag: '@interactive',
+}, async ({ desktop }) => {
   const { page, app } = await desktop.open()
   await openEditor(page)
   // CDP normally intercepts and dismisses script dialogs. Disconnect first.
@@ -150,9 +150,9 @@ async function share(page: Page, app: ChildProcess, title: string) {
   await expect(page.getByText(/Next capture in/)).toBeVisible()
 }
 
-test('a window capture pauses for review and ends on Stop or close', async ({
-  desktop,
-}) => {
+test('a window capture pauses for review and ends on Stop or close', {
+  tag: '@interactive',
+}, async ({ desktop }) => {
   const title = `zc-${randomUUID()}`
   const source = spawn(
     'powershell.exe',
@@ -212,9 +212,9 @@ test('a window capture pauses for review and ends on Stop or close', async ({
   }
 })
 
-test('only approved external links offer a system browser handoff', async ({
-  desktop,
-}) => {
+test('only approved external links offer a system browser handoff', {
+  tag: '@interactive',
+}, async ({ desktop }) => {
   const { page, app } = await desktop.open()
   const home = page.url()
   // Exercise an untrusted target before the real footer link. It must not

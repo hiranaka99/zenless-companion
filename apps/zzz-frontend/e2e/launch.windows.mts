@@ -24,9 +24,9 @@ test('only packaged code can run in the main window', async ({ desktop }) => {
   }
 })
 
-test('a second launch restores the existing offline window', async ({
-  desktop,
-}) => {
+test('a second launch restores the existing offline window', {
+  tag: '@interactive',
+}, async ({ desktop }) => {
   const { app } = await desktop.open()
   windows(app, '$window.SetWindowVisualState("Minimized")')
   expect(windows(app, '$window.Current.WindowVisualState')).toBe('Minimized')

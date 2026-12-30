@@ -11,10 +11,7 @@ import {
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import {
-  getRecommendedDiscs,
-  recommendedMainStats,
-} from '@zenless-companion/zzz/stats/recommended-discs'
+import { recommendedMainStats } from '@zenless-companion/zzz/stats/recommended-discs'
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
 import { DiscStatList } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
@@ -23,6 +20,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FarmingSets } from './FarmingSets'
 import { GoalWatch } from './GoalWatch'
+import { GuideEditor } from './GuideEditor'
 import {
   GuideFilters,
   type GuideProfile,
@@ -35,7 +33,9 @@ import { TrialSubstats } from './TrialSubstats'
 export function Farming() {
   const { t } = useTranslation(['disc', 'charNames_gen', 'discNames_gen'])
   const { database } = useDatabaseContext()
-  const { manual, ignoredGoals, rules } = useDataEntryBase(database.discFarming)
+  const { manual, ignoredGoals, rules, guides } = useDataEntryBase(
+    database.discFarming
+  )
   const { goals } = useDataEntryBase(database.optimizationGoals)
   const { agents: watched, goals: active } = useDiscWatches()
   const { agents, hunt, requested, preview, params, partners, slot, matches } =
@@ -92,57 +92,65 @@ export function Farming() {
           )}
           <img src={characterSelections[agent]} alt="" className="size-10" />
           <h3 className="font-display text-2xl text-heading">{name}</h3>
-          {index < 0 ? (
-            <Button
-              variant="outline"
-              aria-label={`${add} · ${name}`}
-              className="ml-auto max-md:h-11 pointer-coarse:h-11"
-              onClick={() => watch(agent)}
-            >
-              {add}
-            </Button>
-          ) : (
-            <div className="ml-auto flex flex-wrap items-center gap-1">
-              {manual.length > 1 && (
-                <>
-                  <Button
-                    variant="outline"
-                    aria-label={t('farming.moveUp', { name })}
-                    aria-disabled={index === 0}
-                    className="aria-disabled:opacity-50 max-md:h-11 pointer-coarse:h-11"
-                    onClick={(e) => move(index, index - 1, e.currentTarget)}
-                  >
-                    <ArrowUpIcon />
-                    {t('farming.up')}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    aria-label={t('farming.moveDown', { name })}
-                    aria-disabled={index === manual.length - 1}
-                    className="aria-disabled:opacity-50 max-md:h-11 pointer-coarse:h-11"
-                    onClick={(e) => move(index, index + 1, e.currentTarget)}
-                  >
-                    <ArrowDownIcon />
-                    {t('farming.down')}
-                  </Button>
-                </>
-              )}
-              <Button
-                variant="ghost"
-                aria-label={`${remove} · ${name}`}
-                className="max-md:h-11 pointer-coarse:h-11"
-                onClick={() => {
-                  focusAfterEdit.current =
-                    agent === requested ? null : addButton.current
-                  database.discFarming.set({
-                    manual: manual.filter((key) => key !== agent),
-                  })
-                }}
-              >
-                {remove}
-              </Button>
-            </div>
+          {guides[agent] && (
+            <span className="text-sm text-primary">{t('guide.custom')}</span>
           )}
+          <div className="ml-auto flex flex-wrap items-center gap-1">
+            {agent !== preview && (
+              <GuideEditor agent={agent} picks={profile.picks} />
+            )}
+            {index < 0 ? (
+              <Button
+                variant="outline"
+                aria-label={`${add} · ${name}`}
+                className="max-md:h-11 pointer-coarse:h-11"
+                onClick={() => watch(agent)}
+              >
+                {add}
+              </Button>
+            ) : (
+              <>
+                {manual.length > 1 && (
+                  <>
+                    <Button
+                      variant="outline"
+                      aria-label={t('farming.moveUp', { name })}
+                      aria-disabled={index === 0}
+                      className="aria-disabled:opacity-50 max-md:h-11 pointer-coarse:h-11"
+                      onClick={(e) => move(index, index - 1, e.currentTarget)}
+                    >
+                      <ArrowUpIcon />
+                      {t('farming.up')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      aria-label={t('farming.moveDown', { name })}
+                      aria-disabled={index === manual.length - 1}
+                      className="aria-disabled:opacity-50 max-md:h-11 pointer-coarse:h-11"
+                      onClick={(e) => move(index, index + 1, e.currentTarget)}
+                    >
+                      <ArrowDownIcon />
+                      {t('farming.down')}
+                    </Button>
+                  </>
+                )}
+                <Button
+                  variant="ghost"
+                  aria-label={`${remove} · ${name}`}
+                  className="max-md:h-11 pointer-coarse:h-11"
+                  onClick={() => {
+                    focusAfterEdit.current =
+                      agent === requested ? null : addButton.current
+                    database.discFarming.set({
+                      manual: manual.filter((key) => key !== agent),
+                    })
+                  }}
+                >
+                  {remove}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
         {goal && <GoalWatch goal={goal} />}
         {(profile.sets.length > 0 ||
@@ -227,10 +235,10 @@ function Recommendations({
   agent,
   sets,
   planSets,
+  picks,
   slot,
 }: GuideProfile & { slot?: DiscSlotKey }) {
   const { t } = useTranslation('disc')
-  const picks = getRecommendedDiscs(agent)
   const mains = slot && recommendedMainStats(picks, slot).stats
   const missing = t('farming.missing')
   const others = sets.filter((key) => !planSets.includes(key))
@@ -272,6 +280,7 @@ function Recommendations({
         <dd>
           <TrialSubstats
             agent={agent}
+            selected={picks.useful}
             main={mains?.length === 1 ? mains[0] : undefined}
           />
         </dd>

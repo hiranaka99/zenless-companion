@@ -93,7 +93,7 @@ it('matches arriving copies across watches, keeps focus and follows the priority
   )
 })
 
-it('groups incomplete checks below matches and moves a copy up when a keep rule matches', async () => {
+it('groups incomplete checks below matches and moves a copy up when a lock rule matches', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Ellen'] })
   renderPage(db, {
@@ -244,6 +244,11 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
     })
   })
   expect(row.textContent).not.toContain('No match')
+  expect(await within(row).findByText(/Target is unavailable/)).toBeTruthy()
+  // Manual substats replace the roll trial, but the swap still needs a Target.
+  act(() => {
+    db.discFarming.set({ guides: { Ellen: { useful: ['pen'] } } })
+  })
   expect(await within(row).findByText(/Target is unavailable/)).toBeTruthy()
   expect(screen.getAllByRole('article')).toHaveLength(1)
 })

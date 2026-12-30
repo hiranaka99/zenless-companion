@@ -240,3 +240,70 @@ test('keeps the automatic Search limit local to the database through reload and 
   )
   expect(other.discFarming.get().combinationLimit).toBe(0)
 })
+
+test('guide edits override only changed fields and survive reload, older backups and merges', () => {
+  const db = newDatabase()
+  const original = db.discFarming.watches.guide('Ellen')
+  const custom = {
+    sets: ['SwingJazz'],
+    slot4: ['hp_'],
+    useful: ['pen'],
+  } satisfies Partial<typeof original>
+  expect(db.discFarming.saveGuide('Ellen', { ...original, ...custom })).toBe(
+    true
+  )
+  expect(db.discFarming.isEmpty).toBe(false)
+  const reloaded = new ZzzDatabase(1, db.storage)
+  expect(reloaded.discFarming.get().guides).toEqual({ Ellen: custom })
+  const other = new ZzzDatabase(2, createTestSandboxStorage())
+  importFile(other, file(reloaded))
+  importFile(other, upload({ discFarming: { manual: ['Billy'] } }))
+  importFile(other, upload({}, 'ZZZ-Fetcher'))
+  expect(other.discFarming.watches.guide('Ellen')).toEqual({
+    ...original,
+    ...custom,
+  })
+  importFile(
+    other,
+    upload({
+      discFarming: {
+        manual: [],
+        guides: { Ellen: { useful: ['crit_'] }, Billy: custom },
+      },
+    }),
+    { keep: true }
+  )
+  expect(other.discFarming.get().guides).toEqual({
+    Ellen: custom,
+    Billy: custom,
+  })
+  expect(db.discFarming.saveGuide('Ellen', original)).toBe(true)
+  expect(db.discFarming.isEmpty).toBe(true)
+  expect(other.discFarming.saveGuide('Ellen', original)).toBe(true)
+  expect(other.discFarming.get().guides).toEqual({ Billy: custom })
+})
+
+test('invalid guides cannot overwrite existing preferences', () => {
+  const db = newDatabase()
+  db.discFarming.set({ guides: { Ellen: { useful: ['pen'] } } })
+  const { guides } = db.discFarming.get()
+  for (const invalid of [
+    { slot4: ['ice_dmg_'] },
+    { sets: [] },
+    { slot5: ['hp_', 'hp_'] },
+    { useful: [] },
+    { useful: ['unknown'] },
+    { slot1: ['hp'] },
+    {},
+  ]) {
+    importFile(
+      db,
+      upload({ discFarming: { manual: ['Ellen'], guides: { Ellen: invalid } } })
+    )
+    expect(db.discFarming.get().guides).toEqual(guides)
+  }
+  expect(db.discFarming.set({ guides: { Ellen: { slot6: ['crit_'] } } })).toBe(
+    false
+  )
+  expect(db.discFarming.get().guides).toEqual(guides)
+})

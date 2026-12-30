@@ -450,3 +450,46 @@ test('rule cutoffs include equality, use improvement odds and leave missing evid
     primary: { lockReason: 'immediate', rules: [{ matched: true }] },
   })
 })
+
+test('a custom guide replaces sets, main stats and trial picks without overriding measured upgrades', () => {
+  const guide = {
+    sets: ['SwingJazz'],
+    slot4: ['hp_'],
+    slot5: ['def_'],
+    slot6: ['atk_'],
+    useful: ['pen'],
+  } satisfies WatchEvidence['guide']
+  const watch = { ...watches[0], guide }
+  const candidate = {
+    ...piece,
+    setKey: 'SwingJazz',
+    mainStatKey: 'hp_',
+  } as const
+  expect(getDiscAdvice(piece, [watch]).verdict).toBe('noMatch')
+  expect(
+    getDiscAdvice({ ...piece, setKey: 'SwingJazz' }, [watch]).verdict
+  ).toBe('noMatch')
+  expect(getDiscAdvice(candidate, [watch]).verdict).toBe('future')
+  expect(
+    getDiscAdvice({ ...candidate, substats: [{ key: 'pen', upgrades: 1 }] }, [
+      {
+        ...watch,
+        trial: { status: 'unavailable', useful: [] },
+      },
+    ])
+  ).toMatchObject({
+    verdict: 'consider',
+    primary: { useful: ['pen'], profileComplete: true, manualSubstats: true },
+  })
+  expect(
+    getDiscAdvice(piece, [
+      {
+        ...watch,
+        comparison: {
+          ...tied,
+          upgrade: { ...tied.upgrade, swap: { value: 2 } },
+        },
+      },
+    ]).verdict
+  ).toBe('lock')
+})

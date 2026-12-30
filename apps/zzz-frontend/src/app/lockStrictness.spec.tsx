@@ -154,7 +154,10 @@ it('keeps the selected copy while editing a cutoff and receiving another drop', 
 it('previews a named rule against measured odds without inferring the starting lines of a leveled copy', async () => {
   await renderDrop()
   fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Add rule' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Additional lock rules' })
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Add rule' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Rule name' }), {
     target: { value: 'My cutoff' },
   })
@@ -166,7 +169,7 @@ it('previews a named rule against measured odds without inferring the starting l
   fireEvent.change(chance, { target: { value: '26' } })
   expect(preview.textContent).toMatch(/Rule unmet.*25%.*below.*26%/)
   fireEvent.change(chance, { target: { value: '25' } })
-  expect(preview.textContent).toMatch(/Keep rule matched.*25%.*meets.*25%/)
+  expect(preview.textContent).toMatch(/Lock rule matched.*25%.*meets.*25%/)
   fireEvent.click(screen.getByRole('checkbox', { name: 'Require PEN' }))
   const starting = screen.getByRole('spinbutton', {
     name: 'Minimum useful starting lines',

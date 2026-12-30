@@ -46,6 +46,9 @@ it('shows custom alternatives for the paired set and explains multiple matches w
     width: 320,
   })
   const profile = await screen.findByRole('region', { name: 'Ellen' })
+  expect(button('Additional lock rules').getAttribute('aria-expanded')).toBe(
+    'true'
+  )
   expect(profile.textContent).toMatch(
     /Next team.*Later build.*Swing Jazz.*Soul Rock.*Slot 1.*PEN/
   )
@@ -71,7 +74,7 @@ it('previews, edits and disables rules independently without changing equipment 
     ignoredGoals: ['Ellen'],
   })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
-  translations.addResource('en', 'disc', 'rules.add', 'New keep rule')
+  translations.addResource('en', 'disc', 'rules.add', 'New lock rule')
   renderPage(db, {
     route: '/discs?view=review',
     element: <PageDiscs />,
@@ -88,11 +91,20 @@ it('previews, edits and disables rules independently without changing equipment 
   await screen.findByRole('region', { name: 'Ellen' })
   const history = db.discReviews.get()
   const inventory = db.discs.values
-  const add = button('New keep rule')
+  const disclosure = button('Additional lock rules')
+  expect(disclosure.getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('button', { name: 'New lock rule' })).toBeNull()
+  fireEvent.click(disclosure)
+  const add = button('New lock rule')
   fireEvent.click(add)
-  const name = () => screen.getByRole('textbox', { name: 'Rule name' })
+  const name = () =>
+    screen.getByRole<HTMLInputElement>('textbox', { name: 'Rule name' })
   expect(document.activeElement).toBe(name())
   fireEvent.change(name(), { target: { value: 'My team' } })
+  fireEvent.click(disclosure)
+  expect(screen.queryByRole('textbox', { name: 'Rule name' })).toBeNull()
+  fireEvent.click(disclosure)
+  expect(name().value).toBe('My team')
   const toggle = (name: string) =>
     fireEvent.click(screen.getByRole('checkbox', { name }))
   const select = screen.getByRole('combobox', { name: 'Add an allowed set' })
@@ -122,7 +134,7 @@ it('previews, edits and disables rules independently without changing equipment 
   expect(screen.getByRole('tooltip').textContent).toMatch(
     /Doesn’t change which discs match/
   )
-  expect(preview.textContent).toMatch(/Keep rule matched.*My team.*2 of 2/)
+  expect(preview.textContent).toMatch(/Lock rule matched.*My team.*2 of 2/)
   fireEvent.click(save())
   expect(document.activeElement).toBe(add)
   expect(reviewed()).toMatch(/Lock.*My team.*Future build/)
@@ -139,6 +151,10 @@ it('previews, edits and disables rules independently without changing equipment 
   expect(reviewed()).toContain('Next season')
   fireEvent.click(button('Edit Next season'))
   fireEvent.click(button('Remove rule'))
+  expect(document.activeElement).toBe(button('Additional lock rules'))
+  expect(button('Additional lock rules').getAttribute('aria-expanded')).toBe(
+    'false'
+  )
   expect(reviewed()).not.toContain('Next season')
   expect(db.discFarming.get()).toMatchObject({
     rules: [],
@@ -177,7 +193,7 @@ it('counts only observed starting lines after successive enhancements and a relo
     element: <PageDiscs />,
   })
   const row = await screen.findByRole('article')
-  expect(row.textContent).toMatch(/Keep rule matched.*Next team.*1 of 1/)
+  expect(row.textContent).toMatch(/Lock rule matched.*Next team.*1 of 1/)
   expect(row.textContent).toMatch(/Rule unmet.*Both.*Set matches.*1 of 2/)
   fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Both' }))

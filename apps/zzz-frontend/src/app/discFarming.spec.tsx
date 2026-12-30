@@ -316,7 +316,19 @@ it('shows only rolls that help the equipped build and updates when the Target or
   const rolls = within(ellen.getByText('Useful substats').parentElement!)
   expect(await rolls.findByText('PEN')).toBeTruthy()
   expect(ellen.getByText(/Saved Target · Current gear/)).toBeTruthy()
+  const toggleAutomatic = () => {
+    fireEvent.click(button('Edit guide · Ellen'))
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Calculate useful substats/ })
+    )
+    fireEvent.click(button('Save guide'))
+  }
+  toggleAutomatic()
+  expect(db.discFarming.get().guides.Ellen).toEqual({ useful: ['pen'] })
   act(() => target('atk'))
+  expect(rolls.getByText('PEN')).toBeTruthy()
+  expect(rolls.getByText('Selected manually')).toBeTruthy()
+  toggleAutomatic()
   expect(rolls.queryByText('PEN')).toBeNull()
   // The only worn disc has flat ATK as its main stat, so the trial skips it.
   const recommended = (await rolls.findByText('ATK%')).closest('p')!
@@ -358,4 +370,75 @@ it('distinguishes a recommended Target from an unavailable saved one', async () 
   expect(await guide.findByText(/Target is unavailable/)).toBeTruthy()
   expect(guide.queryByText(/No gain/)).toBeNull()
   expect(guide.getByText('Polar Metal')).toBeTruthy()
+})
+
+it('edits the full guide from a filtered profile and uses it in Review until defaults are restored', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  const original = db.discFarming.watches.guide('Ellen')
+  renderPage(db, {
+    route: '/discs?view=farming&set=PolarMetal&slot=5',
+    element: <PageDiscs />,
+    width: 320,
+  })
+  const edit = async () => {
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Edit guide · Ellen' })
+    )
+    return within(screen.getByRole('dialog', { name: 'Edit guide · Ellen' }))
+  }
+  const sheet = await edit()
+  // The unfiltered game picks are verified above against EquipmentAutoTemplateTb.
+  fireEvent.click(
+    sheet.getByRole('button', { name: 'Remove Woodpecker Electro' })
+  )
+  fireEvent.change(
+    sheet.getByRole('combobox', { name: 'Add an allowed set' }),
+    {
+      target: { value: 'SwingJazz' },
+    }
+  )
+  const main = within(sheet.getByRole('group', { name: 'Slot 4 main stats' }))
+  for (const name of ['CRIT Rate', 'CRIT DMG'])
+    fireEvent.click(main.getByRole('checkbox', { name }))
+  expect(button('Save guide').hasAttribute('disabled')).toBe(true)
+  fireEvent.click(main.getByRole('checkbox', { name: 'HP%' }))
+  fireEvent.click(
+    sheet.getByRole('checkbox', { name: /Calculate useful substats/ })
+  )
+  expect(button('Save guide').hasAttribute('disabled')).toBe(true)
+  const useful = within(sheet.getByRole('group', { name: 'Useful substats' }))
+  fireEvent.click(useful.getByRole('checkbox', { name: 'PEN' }))
+  fireEvent.click(button('Save guide'))
+  expect(db.discFarming.get().guides.Ellen).toEqual({
+    sets: [
+      ...original.sets.filter((key) => key !== 'WoodpeckerElectro'),
+      'SwingJazz',
+    ],
+    slot4: ['hp_'],
+    useful: ['pen'],
+  })
+  const card = await screen.findByRole('region', { name: 'Ellen' })
+  expect(card.textContent).toContain('Custom guide')
+  expect(card.textContent).not.toContain('Swing Jazz')
+  expect(card.textContent).toContain('Selected manually')
+  act(() => {
+    addDisc(db, '4', { mainStatKey: 'hp_' })
+  })
+  fireEvent.click(screen.getByRole('link', { name: /Disc Review/ }))
+  const row = await screen.findByRole('article')
+  expect(row.textContent).toMatch(/Consider · Ellen/)
+  expect(row.textContent).toContain('Selected substats on this disc · PEN')
+  expect(row.textContent).not.toMatch(/Trial rolls|Equip a disc/)
+  fireEvent.click(link('Watchlist'))
+  await edit()
+  fireEvent.click(button('Restore defaults'))
+  fireEvent.click(button('Cancel'))
+  expect(db.discFarming.get().guides.Ellen).toBeTruthy()
+  await edit()
+  fireEvent.click(button('Restore defaults'))
+  fireEvent.click(button('Save guide'))
+  expect(db.discFarming.watches.guide('Ellen')).toEqual(original)
+  expect(db.discFarming.get().guides.Ellen).toBeUndefined()
+  expect(db.chars.size).toBe(0)
 })

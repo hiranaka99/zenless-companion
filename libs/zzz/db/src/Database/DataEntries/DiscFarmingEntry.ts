@@ -48,11 +48,12 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
     super(
       database,
       'discFarming',
+      // Match validate's field order so a reload preserves the serialized record.
       () => ({
         combinationLimit: defaultCombinationLimit,
-        guides: {},
         manual: [],
         ignoredGoals: [],
+        guides: {},
         rules: [],
         strictness: 'balanced',
       }),

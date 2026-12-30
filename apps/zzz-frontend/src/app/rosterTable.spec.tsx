@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   agentLink,
@@ -167,22 +169,22 @@ it('shows the roster if the browser blocks its storage', () => {
   expect(agentLink('Anby')).toBeTruthy()
 })
 
-it('marks which gear an Agent has below their portrait', () => {
+it('shows the gear an Agent has below their portrait', () => {
   const { db } = threeAgents()
   renderPage(db)
   const marks = () =>
-    [...agentLink('Anby').querySelectorAll('[data-mark]')].map((mark) =>
-      mark.getAttribute('data-mark')
+    [...agentLink('Anby').querySelectorAll('[data-mark]')].map(
+      (mark) => mark.getAttribute('src') ?? mark.getAttribute('data-mark')
     )
-  const filled = 'filled'
+  const disc = discDefIcon('SwingJazz')
   expect(marks()).toEqual([
-    filled,
-    filled,
-    filled,
-    filled,
-    filled,
+    wengineThumbnail('TheBrimstone'),
+    disc,
+    disc,
+    disc,
+    disc,
     'hollow',
-    filled,
+    disc,
   ])
   expect(
     screen.getByRole('link', {

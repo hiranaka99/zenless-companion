@@ -3,6 +3,8 @@ import {
   characterSelections,
 } from '@zenless-companion/zzz/assets/characters'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
   allSkillKeys,
@@ -11,7 +13,12 @@ import {
   milestoneMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedCharacter } from '@zenless-companion/zzz/db'
-import { useCharacter, useKeepGear } from '@zenless-companion/zzz/db-ui'
+import {
+  useCharacter,
+  useDiscs,
+  useKeepGear,
+  useWengine,
+} from '@zenless-companion/zzz/db-ui'
 import { cn } from 'cn'
 import { ShieldIcon } from 'lucide-react'
 import { memo, useId } from 'react'
@@ -55,33 +62,51 @@ export function AgentPortrait({
 export const equippedDiscCount = ({ equippedDiscs }: ICachedCharacter) =>
   allDiscSlotKeys.filter((slot) => equippedDiscs[slot]).length
 
-/** Filled for what the Agent has, and hollow for what is missing. */
+/** The W-Engine and Drive Discs an Agent has, and hollow marks for the rest. */
 export function GearMarks({ character }: { character: ICachedCharacter }) {
-  const mark = (filled: boolean) =>
-    cn(
-      'block border',
-      filled ? 'border-foreground bg-foreground' : 'border-input'
-    )
+  const wengine = useWengine(character.equippedWengine)
+  const discs = useDiscs(character.equippedDiscs)
   return (
-    <span aria-hidden className="flex items-center gap-1">
-      <span
-        data-mark={character.equippedWengine ? 'filled' : 'hollow'}
-        className={cn(
-          'mr-1 size-3 rounded-[2px]',
-          mark(!!character.equippedWengine)
-        )}
+    <span aria-hidden className="flex items-center gap-px md:gap-0.5">
+      <GearMark
+        src={wengine && wengineThumbnail(wengine.key)}
+        className="mr-0.5 size-3.5 rounded-[2px]"
       />
-      {allDiscSlotKeys.map((slot) => (
-        <span
-          key={slot}
-          data-mark={character.equippedDiscs[slot] ? 'filled' : 'hollow'}
-          className={cn(
-            'size-2.5 rounded-full',
-            mark(!!character.equippedDiscs[slot])
-          )}
-        />
-      ))}
+      {allDiscSlotKeys.map((slot) => {
+        const disc = discs[slot]
+        return (
+          <GearMark
+            key={slot}
+            src={disc && discDefIcon(disc.setKey)}
+            className="size-3 rounded-full"
+          />
+        )
+      })}
     </span>
+  )
+}
+
+function GearMark({
+  src,
+  className,
+}: {
+  src: string | undefined
+  className: string
+}) {
+  return src ? (
+    <img
+      data-mark="filled"
+      src={src}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      className={cn('shrink-0 object-contain', className)}
+    />
+  ) : (
+    <span
+      data-mark="hollow"
+      className={cn('block shrink-0 border border-input', className)}
+    />
   )
 }
 
@@ -164,7 +189,7 @@ export const CharacterCard = memo(function CharacterCard({
       <OptimizeLink
         characterKey={characterKey}
         variant="link"
-        className="absolute right-0 -bottom-3.5 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+        className="absolute -right-1 -bottom-3.5 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
       />
     </>
   )

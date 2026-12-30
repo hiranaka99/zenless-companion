@@ -27,4 +27,12 @@ export default wengineSheet(key, [
       ],
     },
   },
+  {
+    type: 'conditional',
+    conditional: {
+      label: ch('cond3'),
+      metadata: cond.stacksReached,
+      fields: [fieldForBuff(buff.cond_crit_dmg_)],
+    },
+  },
 ])

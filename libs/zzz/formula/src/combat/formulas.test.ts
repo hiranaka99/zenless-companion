@@ -236,6 +236,12 @@ it('reports Daze and buildup separately and counts only the requested Anomaly da
     first.hit!.damage + second.hit!.damage + third.hit!.damage
   )
   expect(result.agents[1].damage).toBe(0)
+  // Of the Anomalies, only Disorder deals Daze: 290% of the builder's Impact.
+  expect(second.hit?.daze).toBeUndefined()
+  const impact = calc
+    .withTag({ src: 'Piper', dst: 'Piper', preset: 'preset0' })
+    .compute(own.final.impact).val
+  expect(third.hit?.daze).toBeCloseTo(2.9 * impact, 6)
 })
 
 it('stops at a missing, unavailable or non-damage row without scoring the rest', () => {
@@ -318,4 +324,39 @@ it("reads the buildup of Burnice's Afterburn from its own row", () => {
   // 0.6, raised by her Anomaly Mastery and by 65%
   expect(ledger[0].hit!.buildup).toBeGreaterThan(0.6)
   expect(ledger[0].hit!.buildup).toBeLessThan(3)
+})
+
+it("deals the Sparkles' damage in the attribute of the Flavor Match", () => {
+  // This enemy resists 10% of Fire and nothing else.
+  const entries = squadEntries([{ key: 'Yuzuha' }, { key: 'Lucy' }])
+  const row = damageRef('Yuzuha', 'BasicAttackSugarburstSparkles_0')
+  const at = (atMs: number) =>
+    ({ type: 'hit', atMs, owner: 'Yuzuha', formula: row }) as const
+  const match = (atMs: number, value: number) =>
+    ({
+      type: 'effect',
+      atMs,
+      actor: 'Yuzuha',
+      condition: 'flavorMatch',
+      value,
+      durationMs: 500,
+    }) as const
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Lucy',
+    durationMs: 5000,
+    events: [
+      at(0),
+      match(1000, 2),
+      at(1100),
+      match(2000, 5),
+      at(2100),
+      at(3000),
+    ],
+  })
+  const [plain, fire, electric, after] = ledger.flatMap(({ hit }) =>
+    hit ? [hit.damage] : []
+  )
+  expect(fire / plain).toBeCloseTo(0.9, 6)
+  expect(electric).toBeCloseTo(plain, 6)
+  expect(after).toBeCloseTo(plain, 6)
 })

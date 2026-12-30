@@ -104,7 +104,10 @@ export type EffectRule =
        * `decay`: stacks run out one at a time.
        */
       timers?: 'shared' | 'separate' | 'member' | 'trigger' | 'decay'
-      /** Lasts this long from the most stacks on, instead of `ms` */
+      /**
+       * Only starts at the most stacks, and lasts this long from then on. `ms` is
+       * the time of the stacks.
+       */
       fullMs?: number
       /** Which choice of a list it switches on. Defaults to the first */
       level?: number
@@ -734,9 +737,12 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   },
   YesterdayCalls: {
     offField,
-    // The CRIT DMG that 3 stacks give lasts longer than the stacks, but Companion
-    // has one condition for both. So their Daze also stays for that time.
     physExSpecialUsed: {
+      on: [{ hit: ex, attribute: 'physical' }],
+      ms: 10000,
+      max: 3,
+    },
+    stacksReached: {
       on: [{ hit: ex, attribute: 'physical' }],
       ms: 10000,
       max: 3,

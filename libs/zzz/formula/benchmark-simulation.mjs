@@ -145,7 +145,10 @@ async function playFight({ file, run, learned }) {
       presses.stuns
     )
   const held = untimed.length
-    ? replayerOf({ ...squad, held: untimed.map(highest) })
+    ? replayerOf({
+        ...squad,
+        held: [...squad.held, ...untimed.map(highest)],
+      })
     : replayer
 
   const recorded = recordedOf(() => true)

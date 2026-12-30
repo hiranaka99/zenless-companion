@@ -91,7 +91,7 @@ it.each(agents)('deals the damage of the reactions of %s', (key) => {
       ? { gauge: 'wind', by: [{ owner: key, share: 1 }], elapsedMs: 0 }
       : burn
   for (const reaction of kitReactions[key]!) {
-    if ('assault' in reaction) continue
+    if ('assault' in reaction || 'sweetScareMs' in reaction) continue
     const dealt =
       'deal' in reaction
         ? reaction.deal(suffered)

@@ -45,7 +45,9 @@ it.each([...list(discRules), ...list(wengineRules), ...list(kitRules)])(
     const setting = getConditional(sheet, condition)
     expect(setting).toBeDefined()
     if ('while' in rule) return expect(setting!.type).toBe('bool')
-    expect(rule.max ?? 1).toBe(setting!.type === 'num' ? setting!.max : 1)
+    // Those of `fullMs` belong to another setting.
+    const max = rule.fullMs ? 1 : (rule.max ?? 1)
+    expect(max).toBe(setting!.type === 'num' ? setting!.max : 1)
     const choices = setting!.type === 'list' ? setting!.list.length : 1
     expect(rule.level ?? 1).toBeLessThanOrEqual(choices)
   }
@@ -114,6 +116,7 @@ const derived = new Set([
   'Jane passion',
   'JuFufu tigers_roar_hit',
   'Manato moltenEdge',
+  'NangongYu preciseCharging',
   'Rina minions_onField',
   'Yidhari etherVeil',
   'Yuzuha sweet_scare',

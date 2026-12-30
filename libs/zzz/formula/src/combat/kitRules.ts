@@ -622,6 +622,20 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ],
       'stun'
     ),
+    // Always on for the hits that skip the first one. In eight recorded fights,
+    // about 80% of all second and 90% of all third hits had it, and nearly no
+    // first ones.
+    preciseCharging: {
+      on: [
+        {
+          row: [1, 2, 3].map(
+            (hit) => `BasicAttackAdorableExplosiveImpact_${hit}`
+          ),
+          needsIt: true,
+        },
+      ],
+      ms: 1000,
+    },
   },
   Nekomata: {
     // Dodge: Disappearing Tail also counts, but deals no damage.

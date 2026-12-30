@@ -44,5 +44,10 @@ export const conditionals = {
     min: 0,
     max: 3,
   },
+  stacksReached: {
+    sheet: 'YesterdayCalls',
+    name: 'stacksReached',
+    type: 'bool',
+  },
 } as const
 export const formulas = {} as const

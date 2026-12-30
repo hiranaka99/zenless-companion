@@ -1,4 +1,5 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { flavors } from '../data/char/yuzuhaFlavorMatch'
 import type { FormulaRef } from '../persistence'
 import { damageRef, skillOfRow } from './damageRef'
 import {
@@ -6,6 +7,7 @@ import {
   type Dealt,
   type Gauge,
   gaugeOf,
+  isSparkles,
   luminize,
   maxVibrato,
   maxVoidflares,
@@ -184,6 +186,10 @@ export function trackEnemy(
   let voidflares: (readonly Contributor[])[] = []
   /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
   let vibrato: number | undefined
+  /** Yuzuha's Sweet Scare, and the Flavor Match since the first hit in it */
+  let sweetScare: { to: number; match?: { gauge: Gauge; from: number } } = {
+    to: 0,
+  }
   const states = reactions.map(({ actor, reaction }) => ({
     actor,
     reaction,
@@ -205,7 +211,10 @@ export function trackEnemy(
     { by }: Pick<Suffered, 'by'>,
     row: string,
     atMs: number,
-    { elapsedMs, from }: { elapsedMs?: number; from?: 'burn' | 'flare' } = {}
+    {
+      from,
+      ...more
+    }: { from?: 'burn' | 'flare' } & Pick<Dealt, 'elapsedMs' | 'creditTo'> = {}
   ) =>
     by.flatMap(({ owner, share }): ScheduledEvent[] =>
       // Sunbringer's Genesis Flare hits once where Burn ticks.
@@ -218,7 +227,7 @@ export function trackEnemy(
               owner,
               share,
               formula: damageRef(owner, row),
-              ...(elapsedMs !== undefined && { elapsedMs }),
+              ...more,
             },
           ]
     )
@@ -274,6 +283,22 @@ export function trackEnemy(
     return vibrato === maxVibrato ? clearVibrato(atMs) : []
   }
 
+  /** Report the Flavor Match, which ends at the latest with this. */
+  function endMatch(atMs: number): ScheduledEvent[] {
+    const { match, to } = sweetScare
+    if (!match) return []
+    return [
+      {
+        type: 'effect',
+        atMs: match.from,
+        actor: 'Yuzuha',
+        condition: 'flavorMatch',
+        value: (flavors as readonly Gauge[]).indexOf(match.gauge) + 1,
+        durationMs: Math.min(atMs, to) - match.from,
+      },
+    ]
+  }
+
   /** The enemy gets an Anomaly. @param polarity It ignores buildup */
   function inflict(
     gauge: Gauge,
@@ -291,12 +316,12 @@ export function trackEnemy(
     const inWind = windswept && atMs < windswept.to ? windswept : undefined
     const other = gauge === 'wind' ? old : inWind && { gauge, by, from: at }
     const isVortex = !!other
-    const [first] = [...built].sort((a, b) => b[1] - a[1])
+    const [[builder] = [owner]] = [...built].sort((a, b) => b[1] - a[1])
     const anomaly: Active = {
       gauge,
       by,
       from: at,
-      to: at + lasts(gauge, first[0]),
+      to: at + lasts(gauge, builder),
     }
     if (isVortex) {
       const windBy = (inWind ?? anomaly).by
@@ -326,6 +351,9 @@ export function trackEnemy(
       events.push(
         ...deal(old, `disorderDmgInst_${old.gauge}`, at, {
           elapsedMs: elapsed(atMs - old.from, old.gauge),
+          // It counts for whoever built the new Anomaly up the most, in 343 of
+          // 371 recorded Disorders.
+          creditTo: builder,
         }),
         ...reward(owner, decibels.disorder, at),
         ...addVibrato(atMs)
@@ -334,7 +362,7 @@ export function trackEnemy(
       {
         type: 'anomaly',
         atMs: at,
-        actor: first[0],
+        actor: builder,
         attribute: gauge === 'frost' ? 'ice' : gauge,
         durationMs:
           isVortex && gauge !== 'wind' ? 1 : anomaly.to - anomaly.from,
@@ -357,6 +385,17 @@ export function trackEnemy(
     return events
   }
 
+  function addDaze(amount: number, owner: CharacterKey, atMs: number) {
+    if (atMs < stunnedUntil) return []
+    daze += amount
+    if (daze < maxDaze) return []
+    const at = atMs + 1
+    stun(at, stunMs)
+    return [
+      { type: 'stun', atMs: at, durationMs: stunMs } as const,
+      ...reward(owner, decibels.stun, at),
+    ]
+  }
   function stun(atMs: number, durationMs: number) {
     stunnedUntil = atMs + durationMs
     stuns++
@@ -395,6 +434,11 @@ export function trackEnemy(
         state.ready = atMs + everyMs
         return inflict('physical', new Map([[actor, 1]]), actor, atMs, true)
       }
+      if ('sweetScareMs' in reaction) {
+        const events = endMatch(at)
+        sweetScare = { to: at + reaction.sweetScareMs }
+        return events
+      }
       if ('luminize' in reaction) {
         const dealt = voidflares.flatMap((by) =>
           by.map((part) => luminize(reaction.luminize, part))
@@ -416,9 +460,15 @@ export function trackEnemy(
   }
 
   return {
-    hit(event: HitEvent, hit: HitResult): ScheduledEvent[] {
-      const { atMs, owner, formula } = event
-      if (isAnomalyHit(formula)) return []
+    /** @param onField The active member. Without it, the owner of the hit */
+    hit(
+      event: HitEvent,
+      hit: HitResult,
+      onField: CharacterKey = event.owner
+    ): ScheduledEvent[] {
+      const { atMs, owner, formula, creditTo = owner } = event
+      // Only Disorders have any.
+      if (isAnomalyHit(formula)) return addDaze(hit.daze ?? 0, creditTo, atMs)
       const events: ScheduledEvent[] = []
       const at = atMs + 1
       if (vibrato !== undefined && atMs >= stunnedUntil) {
@@ -432,22 +482,29 @@ export function trackEnemy(
           active.ready = atMs + ticks.everyMs
         }
       }
-      if (atMs >= stunnedUntil) {
-        daze += hit.daze ?? 0
-        if (daze >= maxDaze) {
-          events.push(
-            { type: 'stun', atMs: at, durationMs: stunMs },
-            ...reward(owner, decibels.stun, at)
-          )
-          stun(at, stunMs)
-        }
-      }
-      events.push(...react(event))
-      const { attribute } = hit
-      if (!hit.buildup || !attribute) return events
+      events.push(...addDaze(hit.daze ?? 0, owner, atMs))
+      const inSweetScare = atMs < sweetScare.to
+      const { match } = sweetScare
+      const sparkles = isSparkles(formula)
+      const attribute = sparkles
+        ? (inSweetScare && match?.gauge) || 'physical'
+        : hit.attribute
       const gauge = (
         owner === 'Miyabi' && attribute === 'ice' ? 'frost' : attribute
-      ) as Gauge
+      ) as Gauge | undefined
+      // The active Agent's first hit of their own attribute decides. The bomb
+      // that inflicts Sweet Scare comes before that.
+      if (
+        inSweetScare &&
+        !match &&
+        owner === onField &&
+        gauge === gaugeOf(owner) &&
+        !sparkles &&
+        skillOfRow(formula.name) !== 'BasicAttackHardCandyShot'
+      )
+        sweetScare.match = { gauge, from: at }
+      events.push(...react(event))
+      if (!hit.buildup || !gauge) return events
       const state = gauges.get(gauge) ?? {
         built: new Map<CharacterKey, number>(),
         amount: 0,
@@ -456,7 +513,8 @@ export function trackEnemy(
       gauges.set(gauge, state)
       const { built } = state
       const amount = hit.buildup * buildupUnit
-      built.set(owner, (built.get(owner) ?? 0) + amount)
+      // They fill the bar, but don't count for the damage of the Anomaly.
+      if (!sparkles) built.set(owner, (built.get(owner) ?? 0) + amount)
       state.amount += amount
       const needs =
         gauge === 'physical' || gauge === 'wind'
@@ -473,22 +531,26 @@ export function trackEnemy(
     /** A Stun that the hits don't cause */
     stun,
     /** What still happens after the last hit */
-    end: () => settle(Number.POSITIVE_INFINITY),
+    end: () => [
+      ...settle(Number.POSITIVE_INFINITY),
+      ...endMatch(Number.POSITIVE_INFINITY),
+    ],
   }
 }
 
 /** Everything that the hits of a replay cause */
 export function enemyEvents(
-  ledger: readonly Pick<CombatRecord, 'event' | 'hit'>[],
+  ledger: readonly (Pick<CombatRecord, 'event' | 'hit'> &
+    Partial<Pick<CombatRecord, 'active'>>)[],
   enemy: Enemy,
   withDecibels?: ReadonlySet<CharacterKey>,
   squad?: SquadAnomalies
 ): ScheduledEvent[] {
   const tracker = trackEnemy(enemy, withDecibels, squad)
-  const events = ledger.flatMap(({ event, hit }) => {
+  const events = ledger.flatMap(({ event, hit, active }) => {
     if (event.type === 'stun' && enemy.daze === Number.POSITIVE_INFINITY)
       tracker.stun(event.atMs, event.durationMs)
-    return event.type === 'hit' && hit ? tracker.hit(event, hit) : []
+    return event.type === 'hit' && hit ? tracker.hit(event, hit, active) : []
   })
   return [...events, ...tracker.end()]
 }

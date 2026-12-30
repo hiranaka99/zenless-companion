@@ -470,12 +470,15 @@ it('counts one stack per kind of trigger', () => {
   ])
 })
 
-it('lasts longer at full stacks, and switches on a choice of a list', () => {
+it('can wait for full stacks, and switches on a choice of a list', () => {
   const on = [{ hit: ['basic'] }] as const
   const events = [at(0, basic), at(1000, basic)]
-  expect(windows({ on, ms: 3000, max: 2, fullMs: 9000 }, events)).toEqual([
-    '0-1000 1',
-    '1000-10000 2',
+  const full: EffectRule = { on, ms: 3000, max: 2, fullMs: 9000 }
+  expect(windows(full, events)).toEqual(['1000-10000 1'])
+  // The stacks are gone at 4s, so a single hit after that doesn't count.
+  expect(windows(full, [...events, at(5000, basic)])).toEqual(['1000-10000 1'])
+  expect(windows(full, [...events, at(5000, basic), at(6000, basic)])).toEqual([
+    '1000-15000 1',
   ])
   expect(windows({ on, ms: 3000, level: 2 }, events)).toEqual(['0-4000 2'])
 })

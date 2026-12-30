@@ -5,7 +5,7 @@ import { remielleFluxAttribute } from './remielleFlux'
 // Flavor Match copies the attribute and variant of the attack that triggers it,
 // then plays a sound for each of six attributes:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_MapleScar.json#L580-L710
-const flavors = [
+export const flavors = [
   'physical',
   'fire',
   'ice',

@@ -61,6 +61,15 @@
     "active": "Prismatic active",
     "lingering": "Prismatic removed (within 8s)"
   },
+  "phaseFlow1_dmg": "Phase Flow attack 1 DMG",
+  "phaseFlow1_daze": "Phase Flow attack 1 Daze",
+  "phaseFlow1_anomBuildup": "Phase Flow attack 1 Anomaly Buildup",
+  "phaseFlow2_dmg": "Phase Flow attack 2 DMG",
+  "phaseFlow2_daze": "Phase Flow attack 2 Daze",
+  "phaseFlow2_anomBuildup": "Phase Flow attack 2 Anomaly Buildup",
+  "phaseFlow3_dmg": "Phase Flow attack 3 DMG",
+  "phaseFlow3_daze": "Phase Flow attack 3 Daze",
+  "phaseFlow3_anomBuildup": "Phase Flow attack 3 Anomaly Buildup",
   "ability_atk": "Squad ATK (Invitation to Bloom)",
   "m1_anomaly_dmg_": "Other squad members' Attribute Anomaly DMG",
   "m2_anomaly_defIgn_": "Anomaly agents' DEF ignore on Anomaly DMG"

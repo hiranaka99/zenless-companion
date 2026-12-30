@@ -267,6 +267,7 @@ function stackLevels(
   }
 
   const result: Level[] = []
+  const full: Level[] = []
   let prolonged = 0
   for (const { at, index, running, ...start } of starts) {
     // Only a decaying effect has levels ahead.
@@ -292,7 +293,11 @@ function stackLevels(
           ? Math.min(live.to + ms, at + extend.capMs)
           : live.to + (live.to - at < extend.belowMs ? extend.ms : 0)
     const value = live && !growEveryMs ? Math.min(max, live.value + 1) : 1
-    if (fullMs && value === max) to = at + fullMs
+    if (fullMs && value === max) {
+      const open = full.at(-1)
+      if (open && at <= open.to) open.to = at + fullMs
+      else full.push({ from: at, to: at + fullMs, value: 1, after: index })
+    }
     if (live?.value === value) live.to = Math.max(live.to, to)
     else {
       if (live) live.to = at
@@ -305,6 +310,7 @@ function stackLevels(
       from += ms
     }
   }
+  if (fullMs) return full
   if (!growEveryMs) return result
   return result.flatMap(({ from, to }) => {
     const until = Math.min(to, end)

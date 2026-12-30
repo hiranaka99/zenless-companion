@@ -72,15 +72,23 @@ export function skillLevels(hits, rowsOf) {
   return levels
 }
 
-/** Levels as Companion stores them. Mindscapes 3 and 5 each add two. */
-export const ownSkillLevels = (levels, mindscape) =>
-  Object.fromEntries(
-    Object.values(skillKeys).map((skill) => [
-      skill,
-      (levels?.[skill]?.[0] ?? 12) -
-        (mindscape >= 5 ? 4 : mindscape >= 3 ? 2 : 0),
-    ])
+/**
+ * Levels as Companion stores them. Mindscapes 3 and 5 each add two to those of
+ * the hits. A skill that no hit tells the level of is at its highest.
+ */
+export const ownSkillLevels = (levels, mindscape) => {
+  const added = mindscape >= 5 ? 4 : mindscape >= 3 ? 2 : 0
+  return Object.fromEntries(
+    Object.values(skillKeys).map((skill) => {
+      const recorded = levels?.[skill]?.[0]
+      return [skill, recorded === undefined ? 12 : recorded - added]
+    })
   )
+}
+
+/** Gear that depends on the boss's HP. In 134
+ * recorded fights, more than 88% of its 3.3 billion were left at the end. */
+const highHp = { PreciousFossilizedCore: ['enemyHpGE50', 'enemyHpGE75'] }
 
 /**
  * The Discs aren't recorded. Add what they must give to reach the stats that
@@ -317,6 +325,9 @@ export function readSetup(file) {
     squad: {
       enemy: { def: 952.8, stun: 1.5 },
       members,
+      held: members.flatMap(({ key, wengine }) =>
+        (highHp[wengine.key] ?? []).map((name) => [wengine.key, key, name, 1])
+      ),
     },
     startingStats: log.startingStats,
   }

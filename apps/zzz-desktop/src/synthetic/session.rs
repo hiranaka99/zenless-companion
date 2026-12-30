@@ -1,10 +1,11 @@
+use super::export::{Export, Preferences};
 use fetcher_service::{Client, RunStatus};
 use std::{io, sync::mpsc, thread, time::Duration};
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum State {
     Running,
-    Stopped,
+    Stopped(Option<String>),
     Failed(&'static str),
 }
 
@@ -37,14 +38,20 @@ pub struct Run {
 impl Run {
     pub fn start(
         connect: impl FnOnce() -> io::Result<Client> + Send + 'static,
+        prefs: Preferences,
         report: impl Fn(State) + Send + 'static,
     ) -> Self {
         let (stop, requests) = mpsc::sync_channel(1);
         let (done, finished) = mpsc::channel();
         thread::spawn(move || {
-            let result = control(connect, requests, &report);
+            let export = prefs.prepare();
+            let saving = export.is_some();
+            let result = control(connect, requests, export, &report);
+            if saving {
+                super::export::record(&result);
+            }
             let _ = done.send(());
-            report(result.map_or_else(recovery, |()| State::Stopped));
+            report(result.map_or_else(recovery, State::Stopped));
         });
         Self { stop, finished }
     }
@@ -64,14 +71,15 @@ impl Run {
 fn control(
     connect: impl FnOnce() -> io::Result<Client>,
     requests: mpsc::Receiver<()>,
+    export: Option<Export>,
     report: impl Fn(State),
-) -> io::Result<()> {
+) -> io::Result<Option<String>> {
     let mut client = connect()?;
     if client.status()? != RunStatus::Idle {
         return Err(io::ErrorKind::ResourceBusy.into());
     }
     if requests.try_recv() != Err(mpsc::TryRecvError::Empty) {
-        return Ok(());
+        return Ok(None);
     }
     if client.start()? != RunStatus::Running {
         return Err(io::ErrorKind::InvalidData.into());
@@ -83,10 +91,13 @@ fn control(
             return Err(io::ErrorKind::NotConnected.into());
         }
     }
+    if let Some(export) = export {
+        return export.finish(client).map(Some);
+    }
     if client.stop()? != RunStatus::Idle {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -107,7 +118,11 @@ mod tests {
             (ErrorKind::BrokenPipe.into(), "console"),
         ] {
             let (send, states) = mpsc::channel();
-            let _run = Run::start(move || Err(error), move |state| send.send(state).unwrap());
+            let _run = Run::start(
+                move || Err(error),
+                Default::default(),
+                move |state| send.send(state).unwrap(),
+            );
             let State::Failed(reason) = states.recv_timeout(Duration::from_secs(2)).unwrap() else {
                 panic!("unexpected Run");
             };
@@ -124,6 +139,7 @@ mod tests {
                 gate.recv_timeout(Duration::from_secs(3)).unwrap();
                 Client::fake()
             },
+            Default::default(),
             move |state| send.send(state).unwrap(),
         );
         let now = std::time::Instant::now();
@@ -132,18 +148,20 @@ mod tests {
         resume.send(()).unwrap();
         assert_eq!(
             states.recv_timeout(Duration::from_secs(1)).unwrap(),
-            State::Stopped
+            State::Stopped(None)
         );
     }
 
     #[test]
     fn fake_run_starts_and_repeated_stop_returns_to_idle() {
         let (send, states) = mpsc::channel();
-        let run = Run::start(Client::fake, move |state| send.send(state).unwrap());
+        let run = Run::start(Client::fake, Default::default(), move |state| {
+            send.send(state).unwrap()
+        });
         let next = || states.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(next(), State::Running);
         run.stop();
         run.stop();
-        assert_eq!(next(), State::Stopped);
+        assert_eq!(next(), State::Stopped(None));
     }
 }

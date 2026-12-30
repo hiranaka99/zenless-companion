@@ -1,79 +1,19 @@
-import { readFile, rename } from 'node:fs/promises'
-import { join } from 'node:path'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { test } from './desktop.mjs'
+import {
+  button,
+  confirm,
+  desktopDownloads,
+  example,
+  fetcher,
+  normalized,
+  paste,
+  settings,
+  slot,
+  upload,
+} from './desktop-database.mjs'
 import { discs, seed } from './seed.mjs'
 import { serveBuild } from './server.mjs'
-
-const slot = (page: Page, number: number) =>
-  page.getByRole('group', { name: `Slot ${number}`, exact: true })
-const button = (scope: Locator | Page, name: string) =>
-  scope.getByRole('button', { name, exact: true })
-
-async function upload(page: Page, number: number) {
-  await button(slot(page, number), 'Upload').click()
-  const dialog = page.getByRole('dialog', { name: 'Upload a file' })
-  await expect(dialog.getByText(`in slot ${number}.`)).toBeVisible()
-  return dialog
-}
-
-async function confirm(dialog: Locator) {
-  await button(dialog, 'Update database').click()
-  await expect(dialog).toBeHidden()
-}
-
-async function settings(page: Page) {
-  await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click()
-  await expect(slot(page, 1)).toBeVisible()
-}
-
-// CDP attaches to an existing WebView2 context. Keep downloads inside this
-// test's output directory, including across relaunches, away from Downloads.
-async function desktopDownloads(page: Page) {
-  const session = await page.context().browser()!.newBrowserCDPSession()
-  const downloadPath = test.info().outputDir
-  await session.send('Browser.setDownloadBehavior', {
-    behavior: 'allowAndName',
-    downloadPath,
-    eventsEnabled: true,
-  })
-  return async (number: number, label: string, action = 'Download') => {
-    const complete = new Promise<string>((resolve, reject) => {
-      const progress = ({ guid, state }: { guid: string; state: string }) => {
-        if (state === 'inProgress') return
-        session.off('Browser.downloadProgress', progress)
-        if (state === 'completed') resolve(guid)
-        else reject(new Error(`Download ${state}`))
-      }
-      session.on('Browser.downloadProgress', progress)
-    })
-    await button(slot(page, number), action).click()
-    const file = test.info().outputPath(`${label}.json`)
-    await rename(join(downloadPath, await complete), file)
-    return normalized(file)
-  }
-}
-
-// The upload itself counts as an edit. Ignore only that clock and the order
-// of ID-keyed collections. Keep IDs, dates, flags and ordered lists intact.
-async function normalized(file: string) {
-  const data = JSON.parse(await readFile(file, 'utf8'))
-  delete data.dbMeta.lastEdit
-  for (const key of [
-    'characters',
-    'discs',
-    'wengines',
-    'teams',
-    'optConfigs',
-    'charMetas',
-    'namedSquads',
-    'generatedBuildList',
-  ])
-    data[key].sort((a: { id: string }, b: { id: string }) =>
-      a.id.localeCompare(b.id)
-    )
-  return data
-}
 
 const link = 'Europe:90000001'
 const secret = 'ab'.repeat(32)
@@ -224,32 +164,6 @@ test('a reviewed browser download survives a desktop edit and restart in slot 2'
     await server.close()
   }
 })
-
-const fetcher = {
-  source: 'ZZZ-Fetcher',
-  format: 'ZOD',
-  version: 1,
-  characters: [],
-  wengines: [],
-  discs: [discs[0]],
-}
-
-async function example(name: string) {
-  const path = new URL(
-    `../../../libs/zzz/db/src/lib/liveImport/examples/${name}.json`,
-    import.meta.url
-  )
-  return JSON.parse(await readFile(path, 'utf8')).steps
-}
-
-async function paste(page: Page, number: number, data: object) {
-  const dialog = await upload(page, number)
-  // Exercise the paste field without touching the player's system clipboard.
-  await dialog.getByRole('textbox').focus()
-  await page.keyboard.insertText(JSON.stringify(data))
-  await expect(dialog.getByText(fetcher.source, { exact: true })).toBeVisible()
-  return dialog
-}
 
 async function restore(page: Page, number: number) {
   const row = slot(page, number)

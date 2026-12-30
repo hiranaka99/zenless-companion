@@ -2,12 +2,12 @@
 # from the contents of the Fetcher working tree or a moving branch.
 param([Parameter(Mandatory)][string]$Fetcher, [switch]$Installed)
 $ErrorActionPreference = 'Stop'
-$revision = '2f064f4da6056bf1a5469bbd5c97aca1532810d7'
+$revision = '17e15376e8c6482ee245fa58b0535d7044c1f7e2'
 $pilot = Join-Path $PSScriptRoot '../.zzz-desktop-pilot'
 $kit = Join-Path $pilot $revision
 New-Item -ItemType Directory -Force -Path $kit | Out-Null
 $archive = Join-Path $pilot 'kit.tar'
-git -C $Fetcher archive --format=tar --output=$archive $revision -- Cargo.toml crates/fetcher-service crates/live-import-contract contracts/live-import/v1/examples
+git -C $Fetcher archive --format=tar --output=$archive $revision -- Cargo.toml crates/fetcher-service crates/fetcher-export crates/live-import-contract contracts/live-import/v1/examples
 if ($LASTEXITCODE) { throw 'Pinned local Fetcher source unavailable' }
 tar -xf $archive -C $kit
 if ($LASTEXITCODE) { throw 'Could not extract the synthetic client' }
@@ -22,11 +22,21 @@ $manifest
 
 [dependencies.fetcher-service]
 path = "$revision/crates/fetcher-service"
-version = "=0.2.0"
+version = "=0.3.0"
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+
+[dependencies.serde_json]
+version = "1"
+
+[dependencies.tempfile]
+version = "3"
 
 [features]
 default = ["$mode"]
-synthetic = ["tauri/tray-icon"]
+synthetic = ["tauri/tray-icon", "windows-sys/Win32_UI_Controls_Dialogs"]
 $mode = ["synthetic"]
 
 [[bin]]

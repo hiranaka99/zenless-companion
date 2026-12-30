@@ -1,3 +1,4 @@
+mod export;
 mod session;
 
 use fetcher_service::Client;
@@ -26,7 +27,7 @@ fn consent(window: &WebviewWindow) -> bool {
         MessageBoxW(
             owner.0,
             w!(
-                "Real game capture may put your account at risk and expose private data.\n\nThis synthetic pilot uses only test inventory for America. No game traffic, account data or Pull history is collected. Nothing is imported or saved.\n\nChoose OK to select America, then Start to begin."
+                "Real game capture may put your account at risk and expose private data.\n\nThis synthetic pilot processes test inventory and Account data locally. No game traffic or external history requests. Real Pull history requires separate permission for online access in standalone Fetcher.\n\nIf export is on, Stop or closing the app saves the last complete inventory, even before a gap. An existing file is copied before replacement. Use a private test folder.\n\nChoose OK to select America, then Start to begin."
             ),
             w!("Game sync privacy and account risk"),
             MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
@@ -40,18 +41,26 @@ struct Controls {
     start: MenuItem<Wry>,
     stop: MenuItem<Wry>,
     status: MenuItem<Wry>,
+    export: export::Controls,
 }
 
 impl Controls {
     fn update(&self, state: State) {
         let label = match state {
             State::Running => "Running — synthetic service, America",
-            State::Stopped => "Stopped — service disconnected",
-            State::Failed(reason) => reason,
+            State::Stopped(ref outcome) => {
+                self.export.complete(outcome.as_deref());
+                "Stopped — service disconnected"
+            }
+            State::Failed(reason) => {
+                self.export.complete(None);
+                reason
+            }
         };
         let _ = self.status.set_text(label);
         let _ = self.stop.set_enabled(state == State::Running);
         let _ = self.region.set_enabled(state != State::Running);
+        self.export.set_enabled(state != State::Running);
     }
 
     fn choose(&self, window: &WebviewWindow) {
@@ -74,7 +83,18 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
     let stop = item("S&top synthetic run", false)?;
     let status = item("Service not connected", false)?;
     let link = item("No database linked to this run", false)?;
-    let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[&status, &link, &region, &start, &stop];
+    let export = export::Controls::new(app)?;
+    let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[
+        &status,
+        &link,
+        &region,
+        &export.choose,
+        &export.disable,
+        &export.history,
+        &export.result,
+        &start,
+        &stop,
+    ];
     let sync = Submenu::with_items(app, "&Game sync", true, items)?;
     window.set_menu(Menu::with_items(app, &[&sync])?)?;
     let tray = Menu::with_items(app, items)?;
@@ -88,6 +108,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         start,
         stop,
         status,
+        export,
     };
     let owner = Arc::new(Mutex::new(None::<Run>));
     let closing = owner.clone();
@@ -106,7 +127,19 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
             |item: &MenuItem<Wry>| event.id() == item.id() && item.is_enabled().unwrap_or(false);
         if selected(&controls.region) {
             controls.choose(&window);
+        } else if selected(&controls.export.history) {
+            controls.export.toggle(&window);
+        } else if selected(&controls.export.choose) || selected(&controls.export.disable) {
+            controls
+                .export
+                .destination(&window, selected(&controls.export.disable));
         } else if selected(&controls.start) {
+            let Ok(export) = controls.export.begin() else {
+                let _ = controls
+                    .status
+                    .set_text("Cannot record export status — check storage or disable export");
+                return;
+            };
             let _ = controls.start.set_enabled(false);
             let _ = controls.status.set_text("Starting synthetic service…");
             let app = app.clone();
@@ -115,7 +148,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
             let connect = Client::connect;
             #[cfg(not(feature = "installed"))]
             let connect = Client::fake;
-            *owner.lock().unwrap() = Some(Run::start(connect, move |state| {
+            *owner.lock().unwrap() = Some(Run::start(connect, export, move |state| {
                 let view = view.clone();
                 let _ = app.run_on_main_thread(move || view.update(state));
             }));

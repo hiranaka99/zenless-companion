@@ -20,7 +20,11 @@ import {
 } from 'react'
 import { useDatabaseContext } from '../context'
 import { useOutdated } from '../hooks'
-import type { LiveImportState, ReceivedAccountData } from './client'
+import type {
+  LiveImportState,
+  LiveImportTransport,
+  ReceivedAccountData,
+} from './client'
 import { isLiveImportOrigin } from './origin'
 import type { LiveDelta } from './wire'
 
@@ -61,6 +65,7 @@ export function reviewError(result: string) {
 }
 export type ReviewError = ReturnType<typeof reviewError>
 type LiveImportContextValue = ImportState & {
+  managed: boolean
   enabled: boolean
   setEnabled: (enabled: boolean) => void
   confirm: (review: LiveImportPreview) => Promise<'applied' | ReviewError>
@@ -103,7 +108,13 @@ export function useLiveImport() {
   return context
 }
 
-export function LiveImportProvider({ children }: { children: ReactNode }) {
+export function LiveImportProvider({
+  children,
+  transport,
+}: {
+  children: ReactNode
+  transport?: LiveImportTransport
+}) {
   const supported = isLiveImportOrigin(window.origin)
   const { database, databases, setBackgroundSync } = useDatabaseContext()
   const [enabled, setEnabled] = useState(isLiveImportEnabled)
@@ -307,7 +318,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     }
     if (ready && client)
       return client.connectLiveImport(
-        window.origin,
+        transport ?? window.origin,
         receive,
         receiveDelta,
         receiveAccountData
@@ -324,7 +335,7 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [connected, ready])
+  }, [connected, ready, transport])
 
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {
@@ -357,12 +368,15 @@ export function LiveImportProvider({ children }: { children: ReactNode }) {
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
     }
-    if (connected) return { ...state, enabled, setEnabled: toggle, confirm }
+    const managed = !!transport
+    if (connected)
+      return { ...state, managed, enabled, setEnabled: toggle, confirm }
     let status: LiveImportState['status'] = 'off'
     if (!supported) status = 'unsupported'
     else if (outdated) status = 'outdatedTab'
-    return { status, enabled, setEnabled: toggle, confirm }
+    return { status, managed, enabled, setEnabled: toggle, confirm }
   }, [
+    transport,
     enabled,
     connected,
     outdated,

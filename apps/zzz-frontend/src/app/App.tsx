@@ -25,6 +25,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
+import { inventoryTransport } from './inventorySource'
 import { useCompanionBridge } from './mcp/useCompanionBridge'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
@@ -72,7 +73,7 @@ export default function App() {
       <VersionCheck>
         <DatabaseProvider>
           <WindowErrorBoundary>
-            <LiveImportProvider>
+            <LiveImportProvider transport={inventoryTransport}>
               <HashRouter basename="/">
                 <PageTitle />
                 <Content />

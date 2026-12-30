@@ -34,6 +34,7 @@ export function LiveImportSection() {
   const switchId = useId()
   const { t } = useTranslation('page_settings')
   const {
+    managed,
     enabled,
     setEnabled,
     status,
@@ -63,33 +64,37 @@ export function LiveImportSection() {
         </span>
       }
       about={
-        <a
-          href={FETCHER_REPO_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
-        >
-          {t('liveImport.getFetcher')}
-          <ExternalLinkIcon
-            className="ml-1 inline size-3.5 align-[-0.1em]"
-            aria-hidden
-          />
-        </a>
+        !managed && (
+          <a
+            href={FETCHER_REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="whitespace-nowrap text-primary underline underline-offset-4 hover:text-heading"
+          >
+            {t('liveImport.getFetcher')}
+            <ExternalLinkIcon
+              className="ml-1 inline size-3.5 align-[-0.1em]"
+              aria-hidden
+            />
+          </a>
+        )
       }
     >
       {/* The switch shows this already. */}
       <p role="status" className={cn(status === 'off' && 'sr-only')}>
-        {linkedSlot
-          ? t('liveImport.switchSlot', { slot: linkedSlot })
-          : status === 'standby' && activeOrigin
-            ? t('liveImport.otherTab', { origin: activeOrigin })
-            : status === 'disconnected' &&
-                !isBuiltInLiveImportOrigin(window.origin)
-              ? // ZZZ-Fetcher refuses sites it was not told about.
-                t('liveImport.disconnectedSite', { origin: window.origin })
-              : unknownItems
-                ? unknownMessage(t, unknownItems)
-                : t(`liveImport.${problem ?? status}`)}
+        {managed && status === 'disconnected'
+          ? t('liveImport.managedDisconnected')
+          : linkedSlot
+            ? t('liveImport.switchSlot', { slot: linkedSlot })
+            : status === 'standby' && activeOrigin
+              ? t('liveImport.otherTab', { origin: activeOrigin })
+              : status === 'disconnected' &&
+                  !isBuiltInLiveImportOrigin(window.origin)
+                ? // ZZZ-Fetcher refuses sites it was not told about.
+                  t('liveImport.disconnectedSite', { origin: window.origin })
+                : unknownItems
+                  ? unknownMessage(t, unknownItems)
+                  : t(`liveImport.${problem ?? status}`)}
       </p>
       {/* While live, the row of the slot below names the account. */}
       {accountId && status !== 'live' && (

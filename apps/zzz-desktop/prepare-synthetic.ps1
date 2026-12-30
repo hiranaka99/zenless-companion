@@ -2,27 +2,36 @@
 # from the contents of the Fetcher working tree or a moving branch.
 param([Parameter(Mandatory)][string]$Fetcher, [switch]$Installed)
 $ErrorActionPreference = 'Stop'
-$revision = '2f064f4da6056bf1a5469bbd5c97aca1532810d7'
+$revision = '17e15376e8c6482ee245fa58b0535d7044c1f7e2'
 $pilot = Join-Path $PSScriptRoot '../.zzz-desktop-pilot'
 $kit = Join-Path $pilot $revision
 New-Item -ItemType Directory -Force -Path $kit | Out-Null
 $archive = Join-Path $pilot 'kit.tar'
-git -C $Fetcher archive --format=tar --output=$archive $revision -- Cargo.toml crates/fetcher-service crates/live-import-contract contracts/live-import/v1/examples
+git -C $Fetcher archive --format=tar --output=$archive $revision -- Cargo.toml crates/fetcher-service crates/fetcher-export crates/live-import-contract contracts/live-import/v1/examples
 if ($LASTEXITCODE) { throw 'Pinned local Fetcher source unavailable' }
 tar -xf $archive -C $kit
 if ($LASTEXITCODE) { throw 'Could not extract the synthetic client' }
 
-# Share the real host, dependencies, assets, CSP and permissions. A sibling
+# Share the real host, dependencies and assets. A sibling
 # manifest keeps all the relative paths in Tauri's configuration intact.
-Copy-Item "$PSScriptRoot/tauri.conf.json", "$PSScriptRoot/build.rs", "$PSScriptRoot/Cargo.lock" -Destination $pilot
+Copy-Item "$PSScriptRoot/build.rs", "$PSScriptRoot/Cargo.lock" -Destination $pilot
+$config = Get-Content "$PSScriptRoot/tauri.conf.json" -Raw | ConvertFrom-Json
+$config.app.security.capabilities[0].permissions = @(
+    'allow-subscribe-inventory', 'allow-next-inventory', 'allow-unsubscribe-inventory'
+)
+# No loopback socket permission in the managed-only pilot.
+$config.app.security.csp.'connect-src' = "'self' https://api.github.com https://ipc.localhost"
+$config | ConvertTo-Json -Depth 20 | Set-Content "$pilot/tauri.conf.json" -Encoding ascii
 $manifest = Get-Content "$PSScriptRoot/Cargo.toml" -Raw
 $mode = if ($Installed) { 'installed' } else { 'fake' }
 @"
 $manifest
+futures-channel = "0.3"
+serde_json = "1"
 
 [dependencies.fetcher-service]
 path = "$revision/crates/fetcher-service"
-version = "=0.2.0"
+version = "=0.3.0"
 
 [features]
 default = ["$mode"]

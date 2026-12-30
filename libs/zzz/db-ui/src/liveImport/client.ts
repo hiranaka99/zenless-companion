@@ -49,8 +49,22 @@ export type LiveImportState = {
   receivedAt?: ReadonlyMap<string, number>
 }
 
+/** One ordered v1 stream. A replacement must start with a fresh handshake. */
+export type LiveImportConnection = {
+  onmessage?: ((event: MessageEvent) => void) | null
+  onclose?: ((event: CloseEvent) => void) | null
+  /** Receive-only subscriptions resynchronize by opening a fresh stream. */
+  send?(data: string): void
+  close(code?: number): void
+}
+
+export type LiveImportTransport = {
+  origin: string
+  open(): LiveImportConnection
+}
+
 export function connectLiveImport(
-  origin: string,
+  source: string | LiveImportTransport,
   publish: (state: LiveImportState) => void,
   onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean,
   onAccountData?: (
@@ -67,9 +81,14 @@ export function connectLiveImport(
   let accountData: ReceivedAccountData | undefined
   const latestAccount = () => accountData
   let blocked: 'outOfDate' | 'unverifiable' | undefined
-  let current: WebSocket | undefined
+  const { origin, open } =
+    typeof source === 'string'
+      ? { origin: source, open: () => new WebSocket('ws://127.0.0.1:23314/ws') }
+      : source
+  const managed = typeof source !== 'string'
+  let current: LiveImportConnection | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  const initialDelay = 3000
+  const initialDelay = managed ? 1000 : 3000
   let delay = initialDelay
   let disconnected = false
 
@@ -79,6 +98,13 @@ export function connectLiveImport(
     blocked = undefined
     minimumSeq = 0
     accountData = undefined
+  }
+
+  function retire() {
+    current = undefined
+    // Managed Account data belongs to this subscription's verified snapshot.
+    // Keep only the sequence floor and login identity for the next handshake.
+    if (managed) accountData = undefined
   }
 
   function stopRetry() {
@@ -96,13 +122,14 @@ export function connectLiveImport(
     stopRetry()
     connect()
   }
-  function retry() {
+  function retry(resync = false) {
     document.addEventListener('visibilitychange', resume)
     window.addEventListener('focus', resume)
     if (!document.hidden) {
       timer = setTimeout(probe, delay)
-      delay = Math.min(delay * 2, 60_000)
+      if (!managed) delay = Math.min(delay * 2, 60_000)
     }
+    if (resync) return publish({ status: 'resyncing' })
     if (!disconnected) publish({ status: 'disconnected' })
     disconnected = true
   }
@@ -111,21 +138,22 @@ export function connectLiveImport(
     // ZZZ-Fetcher serves one tab at a time. Leave it to the newer one.
     if (isOutdated()) return
     if (!disconnected) publish({ status: 'connecting' })
-    let socket: WebSocket
+    let socket: LiveImportConnection
     try {
-      socket = new WebSocket('ws://127.0.0.1:23314/ws')
+      socket = open()
     } catch {
       return retry()
     }
     current = socket
     let active = false
+    let accountOffered = false
     let clientId: string | undefined
     let ready = false
     let resyncing = false
     let snapshot: ReturnType<typeof trackInventory> | undefined
 
     function invalid(code = 4001) {
-      current = undefined
+      retire()
       publish({ status: code === 4000 ? 'incompatible' : 'invalidMessage' })
       try {
         socket.close(code)
@@ -137,7 +165,7 @@ export function connectLiveImport(
 
     socket.onclose = ({ code }) => {
       if (current !== socket) return
-      current = undefined
+      retire()
       if (code === 4000) return publish({ status: 'incompatible' })
       if (code === 4001 || code === 1003)
         return publish({ status: 'invalidMessage' })
@@ -170,8 +198,9 @@ export function connectLiveImport(
         clientId = message.clientId
         if (runId !== message.runId) resetCapture(0)
         runId = message.runId
-        if (onAccountData && offersAccountData(message.serverVersion))
-          socket.send(
+        accountOffered = offersAccountData(message.serverVersion)
+        if (onAccountData && accountOffered)
+          socket.send?.(
             JSON.stringify({
               protocolVersion: 1,
               type: 'account_data_request',
@@ -207,7 +236,8 @@ export function connectLiveImport(
         if (active && message.type !== 'status')
           publish({ status: 'waitingForInventory' })
       }
-      // This doesn't need the complete inventory that a blocked capture lacks.
+      // Standalone Fetcher can send this before the gear. Managed replies
+      // are only valid for a current, verified inventory.
       if (message.type === 'account_data') return receiveAccountData(message)
       if (blocked) return
       if (message.type === 'status') return updateStatus(message)
@@ -241,6 +271,15 @@ export function connectLiveImport(
 
     function receiveAccountData({ account, data }: LiveAccountData) {
       if (!active) return
+      if (
+        managed &&
+        (!accountOffered ||
+          blocked ||
+          !ready ||
+          !snapshot ||
+          snapshot.seq < minimumSeq)
+      )
+        return
       accountId ??= account.id
       if (account.id !== accountId) return invalid()
       accountData = { accountId, data: { ...accountData?.data, ...data } }
@@ -268,6 +307,11 @@ export function connectLiveImport(
         if (!onDelta?.(message, latest)) publish(latest())
       } else {
         resyncing = true
+        if (!socket.send) {
+          retire()
+          socket.close()
+          return retry(true)
+        }
         socket.send(
           JSON.stringify({
             protocolVersion: 1,
@@ -286,7 +330,7 @@ export function connectLiveImport(
   return () => {
     stopRetry()
     const socket = current
-    current = undefined
+    retire()
     socket?.close(1000)
   }
 }

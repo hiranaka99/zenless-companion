@@ -52,6 +52,10 @@ export default defineConfig(({ mode }) => ({
     alias:
       mode === 'desktop'
         ? {
+            './inventorySource': resolve(
+              import.meta.dirname,
+              'src/app/managedInventory.ts'
+            ),
             './spawnSearchWorker.mjs': resolve(
               import.meta.dirname,
               '../../libs/zzz/solver/src/wasm/inlineSearchWorker.mts'

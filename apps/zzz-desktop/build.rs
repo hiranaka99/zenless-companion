@@ -5,5 +5,15 @@ fn main() {
     println!("cargo:rerun-if-changed=../../dist/apps/zzz-desktop");
     println!("cargo:rerun-if-changed=../zzz-frontend/package.json");
     println!("cargo:rerun-if-changed=../zzz-frontend/public/favicon.ico");
-    tauri_build::build()
+    if std::env::var_os("CARGO_FEATURE_SYNTHETIC").is_some() {
+        let manifest = tauri_build::AppManifest::new().commands(&[
+            "subscribe_inventory",
+            "next_inventory",
+            "unsubscribe_inventory",
+        ]);
+        tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
+            .expect("Could not configure inventory permissions");
+    } else {
+        tauri_build::build()
+    }
 }

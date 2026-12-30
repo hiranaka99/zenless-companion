@@ -10,6 +10,7 @@ import invalid from '@zenless-companion/zzz/db/liveImport/examples/09-invalid-me
 import account from '@zenless-companion/zzz/db/liveImport/examples/10-account-data.json'
 import {
   connectLiveImport,
+  type LiveImportConnection,
   type LiveImportState,
   type ReceivedAccountData,
 } from '@zenless-companion/zzz/db-ui'
@@ -22,6 +23,54 @@ import {
 } from './liveImportFetcher'
 
 beforeEach(stubFetcher)
+
+const managedOrigin = 'https://synthetic.invalid'
+const managed = {
+  origin: managedOrigin,
+  open() {
+    const stream: LiveImportConnection = new Fetcher('managed')
+    stream.send = undefined
+    return stream
+  },
+}
+const managedLogin = [
+  {
+    ...initial.steps[0].message,
+    serverVersion: '0.3.0+account-data.synthetic-pulls',
+  },
+  { ...initial.steps[1].message, activeOrigin: managedOrigin },
+  ...login.slice(2),
+]
+
+it('requires the selected transport’s exact lease even in the packaged window', () => {
+  vi.stubGlobal('origin', 'https://tauri.localhost')
+  for (const activeOrigin of [
+    window.origin,
+    managedOrigin + '/',
+    managedOrigin,
+  ]) {
+    let state: LiveImportState = { status: 'off' }
+    const stop = connectLiveImport(managed, (next) => {
+      state = next
+    })
+    Fetcher.sockets
+      .at(-1)!
+      .emit(
+        login[0],
+        { ...initial.steps[1].message, activeOrigin },
+        ...login.slice(2)
+      )
+    expect(state.status).toBe(
+      activeOrigin === managedOrigin ? 'reviewRequired' : 'invalidMessage'
+    )
+    stop()
+  }
+  expect(Fetcher.sockets.map((s) => s.url)).toEqual([
+    'managed',
+    'managed',
+    'managed',
+  ])
+})
 
 function connect(origin = 'http://localhost:4200') {
   let state: LiveImportState
@@ -128,6 +177,76 @@ it('folds equipment swaps, upgrades and removals atomically by ID, ignoring dupl
 const [missed, request, fresh, stale, , unavailable] = gap.steps.map(
   (s) => s.message
 )
+
+it('resubscribes a receive-only stream on a gap without trusting late or stale inventory', () => {
+  vi.useFakeTimers()
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport(managed, (state) => states.push(state))
+  const first = Fetcher.sockets[0]
+  first.emit(...managedLogin, missed, fresh)
+  expect(states.at(-1)).toEqual({ status: 'resyncing' })
+  vi.advanceTimersToNextTimer()
+  const replacement = Fetcher.sockets[1]
+  replacement.emit(...managedLogin)
+  expect(states.at(-1)?.snapshot).toBeUndefined()
+  replacement.emit(fresh)
+  expect(states.at(-1)?.snapshot?.seq).toBe(3)
+  stop()
+  replacement.emit(...serverMessages(change))
+  expect(states.at(-1)?.snapshot?.seq).toBe(3)
+})
+
+it('accepts managed Account data only after an advertised, verified inventory', () => {
+  const frame = {
+    ...account.steps[4].message,
+    runId: initial.steps[0].message.runId,
+  }
+  const received: ReceivedAccountData[] = []
+  for (const frames of [
+    [login[0], ...managedLogin.slice(1)],
+    managedLogin.slice(0, -1),
+    [...managedLogin, stale],
+    managedLogin,
+  ]) {
+    const stop = connectLiveImport(
+      managed,
+      () => {},
+      undefined,
+      (data) => received.push(data)
+    )
+    Fetcher.sockets.at(-1)!.emit(...frames, frame)
+    stop()
+  }
+  expect(received.map((data) => data.accountId)).toEqual(['America:10000001'])
+})
+
+it('retires the managed review and cached Account data when the worker fails', () => {
+  vi.useFakeTimers()
+  const states: LiveImportState[] = []
+  let latest: () => ReceivedAccountData | undefined = () => undefined
+  const stop = connectLiveImport(
+    managed,
+    (state) => states.push(state),
+    undefined,
+    (_, current) => {
+      latest = current
+    }
+  )
+  try {
+    const stream = Fetcher.sockets[0]
+    stream.emit(...managedLogin, {
+      ...account.steps[4].message,
+      runId: initial.steps[0].message.runId,
+    })
+    expect(latest()?.accountId).toBe('America:10000001')
+    stream.onclose?.({ code: 1006 })
+    stream.emit(...managedLogin)
+    expect(states.at(-1)).toEqual({ status: 'disconnected' })
+    expect(latest()).toBeUndefined()
+  } finally {
+    stop()
+  }
+})
 
 it('requests one full resync after a gap, ignoring intervening deltas and old snapshots', () => {
   const { socket, state } = connect()

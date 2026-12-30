@@ -236,6 +236,98 @@ function dedupMapArray<I, O>(x: I[], map: (_: I) => O): O[] {
   return x.every((x, i) => (x as any) === newX[i]) ? (x as any) : newX
 }
 
+declare const __PANDO_NO_EVAL__: boolean
+
+/**
+ * Prepare one step per shared node for hosts that forbid dynamic code.
+ * The graph is fixed, but each call supplies a new set of slot values.
+ */
+function compileSteps(
+  roots: AnyTagFree[],
+  dynTagCat: string,
+  slotCount: number
+) {
+  type Value = number | string
+  type Step = (slots: Record<string, number>[]) => Value
+  const steps: Step[] = []
+  const values: Value[] = []
+  const ids = new Map<AnyTagFree, number>()
+  const id = (node: AnyTagFree) => ids.get(node)!
+  const value = (index: number) => values[index]
+  function prepare(node: AnyTagFree): Step {
+    const { op } = node
+    const args = node.x.map(id)
+    const branches = node.br.map(id)
+    switch (op) {
+      case 'const':
+        return () => node.ex
+      case 'read': {
+        const key = node.tag[dynTagCat]!
+        return (slots) => {
+          let sum = 0
+          for (let i = 0; i < slotCount; i++) sum += slots[i][key] ?? 0
+          return sum
+        }
+      }
+      case 'sum':
+      case 'prod':
+      case 'min':
+      case 'max': {
+        if (!args.length) return () => arithmetic[op]([])
+        // Avoid allocating an operands array for every roll. Match the
+        // generated expression's order, including a leading negative zero.
+        return () => {
+          let result = values[args[0]] as number
+          for (let i = 1; i < args.length; i++) {
+            const next = values[args[i]] as number
+            if (op === 'sum') result += next
+            else if (op === 'prod') result *= next
+            else if (op === 'min') result = Math.min(result, next)
+            else result = Math.max(result, next)
+          }
+          return result
+        }
+      }
+      case 'sumfrac':
+        return () => {
+          const x = values[args[0]] as number
+          return x / (x + (values[args[1]] as number))
+        }
+      case 'match':
+        return () =>
+          values[args[values[branches[0]] === values[branches[1]] ? 0 : 1]]
+      case 'thres':
+        return () =>
+          values[args[values[branches[0]] >= values[branches[1]] ? 0 : 1]]
+      case 'lookup': {
+        const table = Object.assign(Object.create(null), node.ex)
+        return () => values[args[table[values[branches[0]]] ?? 0]]
+      }
+      case 'subscript': {
+        const table = node.ex.slice()
+        return () => table[values[branches[0]] as number]
+      }
+      case 'custom': {
+        const { calc } = customOps[node.ex]
+        return () => calc(args.map(value))
+      }
+      default:
+        assertUnreachable(op)
+    }
+  }
+  traverse(roots, (node, visit) => {
+    node.x.forEach(visit)
+    node.br.forEach(visit)
+    ids.set(node, steps.length)
+    steps.push(prepare(node))
+  })
+  const outputs = roots.map(id)
+  return (slots: Record<string, number>[]) => {
+    for (let i = 0; i < steps.length; i++) values[i] = steps[i](slots)
+    return outputs.map(value)
+  }
+}
+
 /**
  * Generates a custom function that accepts an array `_` of data, for speed.
  *
@@ -261,6 +353,8 @@ export function compile(
   dynTagCat: string,
   slotCount: number
 ): (_: Record<string, any>[]) => any[] {
+  if (typeof __PANDO_NO_EVAL__ !== 'undefined' && __PANDO_NO_EVAL__)
+    return compileSteps(n, dynTagCat, slotCount)
   // Snapshot static tables once per scorer, including constant lookup arms.
   // Dynamic arms still use the current build's values.
   const tables: object[] = []

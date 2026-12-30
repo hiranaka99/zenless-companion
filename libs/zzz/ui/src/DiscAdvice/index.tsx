@@ -16,6 +16,7 @@ import {
   type SubstatAdvice,
   type WatchEvidence,
 } from '@zenless-companion/zzz/solver/disc-advice'
+import { getDiscGuide } from '@zenless-companion/zzz/stats/recommended-discs'
 import {
   createContext,
   lazy,
@@ -122,7 +123,7 @@ export function DiscAdviceProvider({
   const equipped = roster.filter(
     (char) =>
       agents.has(char.key) &&
-      !preferences.guides[char.key]?.useful &&
+      !watches.guides[char.key]?.useful &&
       !missing.has(char.key) &&
       Object.values(char.equippedDiscs).some(Boolean)
   )
@@ -156,7 +157,7 @@ export function DiscAdviceProvider({
   }
   const profiles = watched.map((agent) => ({
     agent,
-    guide: watches.guide(agent),
+    guide: getDiscGuide(agent, watches.guides[agent]),
     rules: preferences.rules,
     trial: trials[agent] ?? noDiscs,
   }))
@@ -178,7 +179,13 @@ export function DiscAdviceProvider({
     )
   return (
     <AdviceContext.Provider
-      value={{ watches, missing, trials, advise, comparisons }}
+      value={{
+        watches,
+        missing,
+        trials,
+        advise,
+        comparisons,
+      }}
     >
       <Suspense fallback={null}>
         {rows.length > 0 && comparing.length > 0 && (

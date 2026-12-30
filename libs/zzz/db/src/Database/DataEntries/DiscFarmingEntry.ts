@@ -2,14 +2,13 @@ import {
   type CharacterKey,
   isCharacterKey,
 } from '@zenless-companion/zzz/consts'
-import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
+import type { DiscGuide } from '@zenless-companion/zzz/stats/recommended-discs'
 import { z } from 'zod'
 import type { ZzzDatabase } from '../Database'
 import { DataEntry } from '../DataEntry'
-import { type DiscGuide, discGuides, guideOverrides } from './discGuides'
+import { discGuides } from './discGuides'
 import { type DiscRule, discRules, sameRule } from './discRules'
 
-export type { DiscGuide } from './discGuides'
 export {
   type DiscRule,
   maxStartingLines,
@@ -82,17 +81,9 @@ export class DiscFarmingEntry extends DataEntry<'discFarming', DiscFarming> {
         .goals.filter(({ agent }) => !ignoredGoals.includes(agent))
         .map((goal) => [goal.agent, goal])
     )
-    return {
-      agents: [...new Set([...manual, ...goals.keys()])],
-      goals,
-      guide: (agent: CharacterKey): DiscGuide => ({
-        ...getRecommendedDiscs(agent),
-        ...guides[agent],
-      }),
-    }
+    return { agents: [...new Set([...manual, ...goals.keys()])], goals, guides }
   }
-  saveGuide(agent: CharacterKey, guide: DiscGuide) {
-    const changes = guideOverrides(agent, guide)
+  saveGuideOverrides(agent: CharacterKey, changes: Partial<DiscGuide>) {
     return this.set(({ guides }) => {
       if (Object.keys(changes).length) guides[agent] = changes
       else delete guides[agent]

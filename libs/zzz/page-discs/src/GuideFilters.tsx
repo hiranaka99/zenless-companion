@@ -10,11 +10,7 @@ import {
   isCharacterKey,
   isDiscSetKey,
 } from '@zenless-companion/zzz/consts'
-import type {
-  DiscGuide,
-  DiscRule,
-  OptimizationGoal,
-} from '@zenless-companion/zzz/db'
+import type { DiscRule, OptimizationGoal } from '@zenless-companion/zzz/db'
 import { pairedDiscSet, useDiscLocations } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
@@ -31,6 +27,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@zenless-companion/zzz/kit/sheet'
+import {
+  type DiscGuide,
+  getDiscGuide,
+} from '@zenless-companion/zzz/stats/recommended-discs'
 import { DiscStat } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
 import { type Ref, useId } from 'react'
@@ -46,7 +46,7 @@ export type GuideProfile = {
 }
 
 export function useGuide(saved: DiscRule[]) {
-  const { agents: watched, goals, guide } = useDiscWatches()
+  const { agents: watched, goals, guides } = useDiscWatches()
   const locations = useDiscLocations()
   const [search] = useSearchParams()
   const params = new URLSearchParams(search)
@@ -84,7 +84,7 @@ export function useGuide(saved: DiscRule[]) {
   const slot = allDiscSlotKeys.find((key) => key === params.get('slot'))
   const matches: GuideProfile[] = []
   for (const agent of requested ? [requested] : agents) {
-    const picks = guide(agent)
+    const picks = getDiscGuide(agent, guides[agent])
     const filters = goals.get(agent)?.filters
     const planned = new Set(
       filters && [...filters.setFilter4, ...filters.setFilter2]

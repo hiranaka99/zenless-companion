@@ -2,13 +2,10 @@ import type {
   CharacterKey,
   DiscSubStatKey,
 } from '@zenless-companion/zzz/consts'
-import type {
-  DiscGuide,
-  DiscRule,
-  LockStrictness,
-} from '@zenless-companion/zzz/db'
+import type { DiscRule, LockStrictness } from '@zenless-companion/zzz/db'
 import type { IDisc } from '@zenless-companion/zzz/schema'
 import {
+  type DiscGuide,
   getRecommendedDiscs,
   recommendedMainStats,
 } from '@zenless-companion/zzz/stats/recommended-discs'

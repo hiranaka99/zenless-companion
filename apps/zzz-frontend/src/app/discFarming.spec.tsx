@@ -6,6 +6,7 @@ import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import PageCharacter from '@zenless-companion/zzz/page-characters'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
+import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 import { Route, Routes } from 'react-router-dom'
 import { renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
@@ -375,7 +376,7 @@ it('distinguishes a recommended Target from an unavailable saved one', async () 
 it('edits the full guide from a filtered profile and uses it in Review until defaults are restored', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
-  const original = db.discFarming.watches.guide('Ellen')
+  const original = getRecommendedDiscs('Ellen')
   renderPage(db, {
     route: '/discs?view=farming&set=PolarMetal&slot=5',
     element: <PageDiscs />,
@@ -438,7 +439,9 @@ it('edits the full guide from a filtered profile and uses it in Review until def
   await edit()
   fireEvent.click(button('Restore defaults'))
   fireEvent.click(button('Save guide'))
-  expect(db.discFarming.watches.guide('Ellen')).toEqual(original)
+  const restored = await screen.findByRole('region', { name: 'Ellen' })
+  expect(restored.textContent).not.toContain('Custom guide')
+  expect(restored.textContent).toContain('Equip a disc to compare substats.')
   expect(db.discFarming.get().guides.Ellen).toBeUndefined()
   expect(db.chars.size).toBe(0)
 })

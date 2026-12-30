@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import {
+  type DiscGuide,
+  getDiscGuide,
+  getRecommendedDiscs,
+  guideOverrides,
+} from '@zenless-companion/zzz/stats/recommended-discs'
 import { ZzzDatabase } from './Database'
 import { openCopy, replaceWith, slotCopyHeader } from './slotCopy'
 import { file, importFile, newDatabase, upload } from './uploadTestUtils'
@@ -243,15 +249,14 @@ test('keeps the automatic Search limit local to the database through reload and 
 
 test('guide edits override only changed fields and survive reload, older backups and merges', () => {
   const db = newDatabase()
-  const original = db.discFarming.watches.guide('Ellen')
+  const original = getRecommendedDiscs('Ellen')
   const custom = {
     sets: ['SwingJazz'],
     slot4: ['hp_'],
     useful: ['pen'],
-  } satisfies Partial<typeof original>
-  expect(db.discFarming.saveGuide('Ellen', { ...original, ...custom })).toBe(
-    true
-  )
+  } satisfies Partial<DiscGuide>
+  const changes = guideOverrides('Ellen', { ...original, ...custom })
+  expect(db.discFarming.saveGuideOverrides('Ellen', changes)).toBe(true)
   expect(db.discFarming.isEmpty).toBe(false)
   const reloaded = new ZzzDatabase(1, db.storage)
   expect(reloaded.discFarming.get().guides).toEqual({ Ellen: custom })
@@ -259,10 +264,12 @@ test('guide edits override only changed fields and survive reload, older backups
   importFile(other, file(reloaded))
   importFile(other, upload({ discFarming: { manual: ['Billy'] } }))
   importFile(other, upload({}, 'ZZZ-Fetcher'))
-  expect(other.discFarming.watches.guide('Ellen')).toEqual({
-    ...original,
-    ...custom,
-  })
+  expect(getDiscGuide('Ellen', other.discFarming.watches.guides.Ellen)).toEqual(
+    {
+      ...original,
+      ...custom,
+    }
+  )
   importFile(
     other,
     upload({
@@ -277,9 +284,10 @@ test('guide edits override only changed fields and survive reload, older backups
     Ellen: custom,
     Billy: custom,
   })
-  expect(db.discFarming.saveGuide('Ellen', original)).toBe(true)
+  const reset = guideOverrides('Ellen', original)
+  expect(db.discFarming.saveGuideOverrides('Ellen', reset)).toBe(true)
   expect(db.discFarming.isEmpty).toBe(true)
-  expect(other.discFarming.saveGuide('Ellen', original)).toBe(true)
+  expect(other.discFarming.saveGuideOverrides('Ellen', reset)).toBe(true)
   expect(other.discFarming.get().guides).toEqual({ Billy: custom })
 })
 

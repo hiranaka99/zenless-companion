@@ -3,7 +3,6 @@ import {
   type CharacterKey,
   discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
-import type { DiscGuide } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
@@ -14,7 +13,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@zenless-companion/zzz/kit/sheet'
-import { getRecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
+import {
+  type DiscGuide,
+  getRecommendedDiscs,
+  guideOverrides,
+} from '@zenless-companion/zzz/stats/recommended-discs'
 import { DiscStat } from '@zenless-companion/zzz/ui/disc'
 import { useDiscTrials } from '@zenless-companion/zzz/ui/disc-advice'
 import { PencilIcon } from 'lucide-react'
@@ -58,6 +61,13 @@ function Draft({ agent, picks }: Props) {
   const [draft, setDraft] = useState(picks)
   const [automatic, setAutomatic] = useState(!picks.useful)
   const useful = draft.useful ?? trial.useful
+  function save() {
+    const changes = guideOverrides(agent, {
+      ...draft,
+      useful: automatic ? undefined : useful,
+    })
+    database.discFarming.saveGuideOverrides(agent, changes)
+  }
   const invalid =
     !draft.sets.length || slots.some((slot) => !draft[`slot${slot}`].length)
       ? 'guide.missing'
@@ -145,12 +155,7 @@ function Draft({ agent, picks }: Props) {
             <Button
               className="max-sm:px-2 max-md:h-11 pointer-coarse:h-11"
               disabled={!!invalid}
-              onClick={() =>
-                database.discFarming.saveGuide(agent, {
-                  ...draft,
-                  useful: automatic ? undefined : useful,
-                })
-              }
+              onClick={save}
             >
               {t('guide.save')}
             </Button>

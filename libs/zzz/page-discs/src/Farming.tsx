@@ -1,5 +1,6 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   allCharacterKeys,
   allDiscSlotKeys,
@@ -22,6 +23,7 @@ import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FarmingSets } from './FarmingSets'
 import { GoalWatch } from './GoalWatch'
 import {
   GuideFilters,
@@ -246,7 +248,7 @@ function Recommendations({
   stageName,
   slot,
 }: GuideProfile & { slot?: DiscSlotKey }) {
-  const { t, i18n } = useTranslation(['disc', 'discNames_gen'])
+  const { t, i18n } = useTranslation('disc')
   const picks = getRecommendedDiscs(agent)
   const mains = slot && recommendedMainStats(picks, slot).stats
   const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
@@ -269,9 +271,8 @@ function Recommendations({
             {label}
             {index === 0 && stageName && <> · {stageName}</>}
           </dt>
-          <dd>
-            {list.format(keys.map((key) => t(`discNames_gen:${key}`))) ||
-              missing}
+          <dd className="mt-1">
+            {keys.length ? <FarmingSets sets={keys} /> : missing}
           </dd>
         </div>
       ))}
@@ -280,8 +281,14 @@ function Recommendations({
           <dt className="text-sm text-muted-foreground">
             {t('farming.unavailable')}
           </dt>
-          {issues.map((issue) => (
-            <dd key={issue}>{issue}</dd>
+          {issues.map(({ key, message }) => (
+            <dd
+              key={key}
+              className="mt-1 flex items-center gap-2 wrap-anywhere"
+            >
+              <img src={discDefIcon(key)} alt="" className="size-8 shrink-0" />
+              {message}
+            </dd>
           ))}
         </div>
       )}

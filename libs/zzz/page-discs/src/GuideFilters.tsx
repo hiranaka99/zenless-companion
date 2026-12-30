@@ -39,7 +39,7 @@ export type GuideProfile = {
   sets: DiscSetKey[]
   planSets: DiscSetKey[]
   rules: DiscRule[]
-  issues: string[]
+  issues: { key: DiscSetKey; message: string }[]
   stageName?: string
 }
 
@@ -79,17 +79,19 @@ export function useGuide(saved: DiscRule[]) {
     )
     const planSets: DiscSetKey[] = []
     const sets: DiscSetKey[] = []
-    const issues: string[] = []
+    const issues: GuideProfile['issues'] = []
     for (const key of new Set([...picks.sets, ...planned])) {
       if (isDiscSetKey(set) && set !== key) continue
       const { locations, issue } = destinations[key]
       if (issue) {
         const name = t(`discNames_gen:${key}`)
-        issues.push(
-          issue === 'stale'
-            ? name
-            : t(`page_plan:discLocations.${issue}`, { set: name })
-        )
+        issues.push({
+          key,
+          message:
+            issue === 'stale'
+              ? name
+              : t(`page_plan:discLocations.${issue}`, { set: name }),
+        })
       }
       if (locations.length && (!stage || stage.sets.includes(key))) {
         if (planned.has(key)) planSets.push(key)

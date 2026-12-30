@@ -1,4 +1,5 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import {
   allDiscSetKeys,
   allDiscSlotKeys,
@@ -206,11 +207,16 @@ function RuleEditor({
               <Button
                 key={key}
                 variant="outline"
-                className="max-md:h-11 pointer-coarse:h-11"
+                className="h-auto min-h-9 max-w-full whitespace-normal py-1 max-md:min-h-11 pointer-coarse:min-h-11"
                 aria-label={t('rules.removeSet', { set })}
                 onClick={() => patch({ sets: toggle(draft.sets, key) })}
               >
-                {set}
+                <img
+                  src={discDefIcon(key)}
+                  alt=""
+                  className="size-6 shrink-0"
+                />
+                <span className="wrap-anywhere">{set}</span>
                 <XIcon />
               </Button>
             )

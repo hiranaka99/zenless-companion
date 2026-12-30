@@ -53,7 +53,9 @@ type RuleDisc = Pick<IDisc, 'setKey' | 'slotKey' | 'mainStatKey' | 'substats'> &
   Partial<Pick<IDisc, 'level'>>
 
 /** The editor and saved rules use the same observed copy. Preferred stats
- * contribute to the starting minimum but aren't individual requirements. */
+ * contribute to the starting minimum but aren't individual requirements.
+ * A disc can't roll its main stat as a substat, so the main stat meets its own
+ * requirement and the minimum never asks for more lines than could appear. */
 export function checkDiscRule(
   rule: DiscRule,
   disc: RuleDisc,
@@ -66,15 +68,19 @@ export function checkDiscRule(
   const set = !rule.sets.length || rule.sets.includes(setKey)
   const slot = rule.slots.includes(slotKey)
   const main = rule.mains[slotKey]?.includes(mainStatKey) ?? true
-  const missing = rule.required.filter((stat) => !present(stat))
+  const missing = rule.required.filter(
+    (stat) => stat !== mainStatKey && !present(stat)
+  )
   const preferred = rule.preferred.filter(present)
+  const useful = [...rule.required, ...rule.preferred].filter(
+    (stat) => stat !== mainStatKey
+  )
+  const minimum = Math.min(rule.starting, useful.length)
   const starting =
     level === 0
-      ? rule.required.length - missing.length + preferred.length
+      ? useful.filter(present).length
       : startingKeys &&
-        [...rule.required, ...rule.preferred].filter((key) =>
-          startingKeys.includes(key)
-        ).length
+        useful.filter((key) => startingKeys.includes(key)).length
   const upgrade = comparison.upgrade
   const chance = upgrade?.kind === 'rolled' ? upgrade.chance : undefined
   const chanceMet =
@@ -86,11 +92,11 @@ export function checkDiscRule(
     !slot ||
     !main ||
     missing.length > 0 ||
-    (starting !== undefined && starting < rule.starting) ||
+    (starting !== undefined && starting < minimum) ||
     chanceMet === false
   const unknown =
     !misses &&
-    ((rule.starting > 0 && starting === undefined) ||
+    ((minimum > 0 && starting === undefined) ||
       (rule.chance !== undefined && chance === undefined))
   return {
     rule,
@@ -100,6 +106,7 @@ export function checkDiscRule(
     missing,
     preferred,
     starting,
+    minimum,
     chance,
     chanceMet,
     unknown,

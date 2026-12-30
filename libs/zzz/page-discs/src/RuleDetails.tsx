@@ -49,6 +49,7 @@ export function RuleResult({ result }: { result: Result }) {
     missing,
     preferred,
     starting,
+    minimum,
     chance,
     matched,
   } = result
@@ -70,10 +71,10 @@ export function RuleResult({ result }: { result: Result }) {
       t('rules.preferredFound', {
         stats: list.format(preferred.map(discStatName)),
       }),
-    rule.starting > 0 &&
+    minimum > 0 &&
       (starting === undefined
         ? t('rules.unknownStart')
-        : t('rules.lines', { count: starting, minimum: rule.starting })),
+        : t('rules.lines', { count: starting, minimum })),
     rule.chance &&
       (chance === undefined
         ? t('rules.unknownOdds')

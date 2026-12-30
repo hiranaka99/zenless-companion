@@ -203,6 +203,29 @@ test('merging keeps local edits by Agent and name and never broadens invalid rul
   expect(db.discFarming.get().rules).toEqual([rule, another])
 })
 
+test('a required stat may double as a main stat unless every allowed disc has it', () => {
+  const db = newDatabase()
+  const rule = {
+    agent: 'Norma',
+    name: 'Either way',
+    enabled: true,
+    future: false,
+    sets: [],
+    slots: ['4'],
+    mains: { '4': ['crit_', 'crit_dmg_'] },
+    required: ['crit_', 'crit_dmg_'],
+    preferred: [],
+    starting: 1,
+  } satisfies import('./DataEntries').DiscRule
+  expect(db.discFarming.set({ rules: [rule] })).toBe(true)
+  for (const invalid of [
+    { mains: { '4': ['crit_' as const] } },
+    { starting: 2 },
+  ])
+    expect(db.discFarming.set({ rules: [{ ...rule, ...invalid }] })).toBe(false)
+  expect(db.discFarming.get().rules).toEqual([rule])
+})
+
 test('keeps the automatic Search limit local to the database through reload and older imports', () => {
   const db = newDatabase()
   db.discFarming.set({ combinationLimit: 0 })

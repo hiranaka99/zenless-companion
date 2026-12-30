@@ -53,7 +53,7 @@ New and upgraded discs appear in **Review**. To add other copies, select them in
 - In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
 - **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
 - For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
-- **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present. Required and preferred substats both count toward the minimum useful starting lines. Unknown odds or starting lines cannot satisfy a minimum. Mark a **Future build** to record why you kept a disc.
+- **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present, unless it is already the disc’s main stat. Required and preferred substats both count toward the minimum useful starting lines. The main stat doesn’t count, so the minimum drops when too few other useful stats remain. Unknown odds or starting lines cannot satisfy a minimum. Mark a **Future build** to record why you kept a disc.
 
 ### Check combinations and leveling
 

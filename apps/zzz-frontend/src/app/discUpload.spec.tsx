@@ -48,8 +48,7 @@ it('leaves Review alone on cancel and explains which copies need fresh decisions
     'review.ambiguousWarning',
     'Check this copy again'
   )
-  render(page(savedSlot(1), <PageDiscs />, translations))
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+  render(page(savedSlot(1), <PageDiscs />, translations, '/discs?view=review'))
   const remaining = within(
     await screen.findByRole('article', { name: /Fanged Metal/ })
   )

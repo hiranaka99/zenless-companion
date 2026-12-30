@@ -126,12 +126,12 @@ it('flags conflicting drop tables and only lists undisputed pairs once', async (
   ).toMatch(/Astral Voice.*ATK%/)
 })
 
-it('opens Farming with both sets and all slots for a Plan example', async () => {
+it('opens the Watchlist with both sets and all slots for a Plan example', async () => {
   const { db, example } = await openReplacement()
   const preferences = db.discFarming.get()
   fireEvent.click(
     example.getByRole('link', {
-      name: 'Open Farming for Anby · Astral Voice + Branch & Blade Song',
+      name: 'Open Watchlist for Anby · Astral Voice + Branch & Blade Song',
     })
   )
   const set = await screen.findByRole('combobox', {
@@ -162,7 +162,9 @@ it('keeps a Plan profile without a verified pair readable and offers a way out a
   expect(
     example.getByText('No verified pair for Bloodwing Nocturne.')
   ).toBeTruthy()
-  fireEvent.click(example.getByRole('link', { name: 'Open Farming for Anby' }))
+  fireEvent.click(
+    example.getByRole('link', { name: 'Open Watchlist for Anby' })
+  )
   const agent = await screen.findByRole('combobox', {
     name: 'Agent',
   })

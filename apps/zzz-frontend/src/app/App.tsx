@@ -34,6 +34,8 @@ import { ReloadButton } from './ReloadButton'
 const PreviewPage = lazyPage('/mcp-preview')
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
+const PageItems = lazyPage('/items')
+const PageBangboo = lazyPage('/bangboo')
 const PageOptimize = lazyPage('/optimize')
 const PageWengines = lazyPage('/wengines')
 const PageSettings = lazyPage('/settings')
@@ -215,6 +217,16 @@ function Content() {
                 caseSensitive
                 path="/discs"
                 element={<PageDiscs key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/items"
+                element={<PageItems key={slot} />}
+              />
+              <Route
+                caseSensitive
+                path="/bangboo"
+                element={<PageBangboo key={slot} />}
               />
               {/* Decides itself what a switch of the database changes. */}
               <Route

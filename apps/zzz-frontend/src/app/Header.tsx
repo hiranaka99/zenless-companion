@@ -4,12 +4,12 @@ import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { agentInAddress, koFiUrl } from '@zenless-companion/zzz/util'
+import { agentInAddress, discView, koFiUrl } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
 import { HeartIcon, MenuIcon, SettingsIcon } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useMatch } from 'react-router-dom'
+import { Link, useMatch, useSearchParams } from 'react-router-dom'
 import { pageOf, prefetchRoute } from './pages'
 import { SearchField } from './SearchField'
 
@@ -18,7 +18,8 @@ const entries = [
   { name: 'home', pages: ['/'] },
   { name: 'characters', pages: ['/characters'] },
   { name: 'optimize', pages: ['/optimize'] },
-  { name: 'gear', pages: ['/discs', '/wengines'] },
+  { name: 'inventory', pages: ['/discs', '/wengines', '/items', '/bangboo'] },
+  { name: 'liveFarming', pages: ['/discs?view=farming', '/discs?view=review'] },
   { name: 'squads', pages: ['/squads', '/simulate'] },
   { name: 'endgame', pages: ['/endgame'] },
   { name: 'plan', pages: ['/plan'] },
@@ -31,6 +32,8 @@ export const titledPages = [
   'optimize',
   'discs',
   'wengines',
+  'items',
+  'bangboo',
   'squads',
   'simulate',
   'endgame',
@@ -78,25 +81,27 @@ function HeaderContent() {
     <header
       ref={headerRef}
       id={scrollTopAnchorId}
-      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-background px-4 md:h-16 md:px-8 2xl:gap-6"
+      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-background px-4 md:h-16 md:px-8 min-[102rem]:gap-6"
     >
       <Link
         to="/"
         {...prefetchEvents('/')}
         className="flex min-h-11 min-w-0 items-center gap-2 whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
       >
-        {/* No room just above lg, where the menu appears, and xl, where the search field does. */}
         <img
           src="./favicon.svg"
           width={32}
           height={32}
           alt=""
-          className="size-8 max-[22rem]:hidden lg:max-[72rem]:hidden xl:max-[86rem]:hidden"
+          className="size-8 max-[22rem]:hidden"
         />
-        <span className="truncate">
+        <span className="truncate lg:max-[76rem]:sr-only">
           {t('pageTitle')}
           {shouldShowDevComponents && (
-            <span className="max-sm:hidden lg:max-2xl:hidden"> (Dev Mode)</span>
+            <span className="max-sm:hidden lg:max-[109rem]:hidden">
+              {' '}
+              (Dev Mode)
+            </span>
           )}
         </span>
       </Link>
@@ -154,7 +159,7 @@ function HeaderContent() {
 }
 
 const linkStyle =
-  'inline-flex min-h-11 items-center gap-2 rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[88rem]:px-1.5'
+  'inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-[0.9375rem] transition-colors hover:bg-accent aria-[current=page]:bg-foreground aria-[current=page]:text-primary-foreground lg:min-h-8 lg:max-[102rem]:px-1.5 lg:max-[76rem]:text-sm'
 
 function SupportLink({
   className,
@@ -186,7 +191,11 @@ function SupportLink({
 function MenuLinks({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useTranslation('header')
   const replacesEntry = useReplacesEntry()
-  const shown = pageOf(useMatch('/*')?.pathname ?? '/')
+  const path = pageOf(useMatch('/*')?.pathname ?? '/')
+  const [params] = useSearchParams()
+  const view = discView(params)
+  const shown =
+    path === '/discs' && view !== 'discs' ? `/discs?view=${view}` : path
   return entries.map(({ name, pages }) => (
     <Link
       key={name}
@@ -223,7 +232,9 @@ function SettingsLink({
     >
       <SettingsIcon className="size-4" aria-hidden />
       {t('tabs.settings')}
-      <span className="max-w-32 truncate text-sm opacity-75">{slot}</span>
+      <span className="max-w-32 truncate text-sm opacity-75 lg:max-[96rem]:max-w-22">
+        {slot}
+      </span>
     </Link>
   )
 }

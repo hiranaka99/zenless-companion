@@ -1,6 +1,6 @@
-// Writes the names, ranks and pictures of the upgrade materials, which
-// HakushinData lacks. The pictures come from Nanoka.
-// Run it when `upgradeCosts_gen.json` has a new item, with a ZenlessData clone
+// Writes the inventory catalog and the names, ranks and pictures of upgrade
+// materials, which HakushinData lacks. The pictures come from Nanoka.
+// Run it for new game versions and items with a ZenlessData clone
 // (see AGENTS.md): `node tools/scripts/upgrade-items.mjs ~/Code/ZenlessData`.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -12,14 +12,11 @@ if (!dump) throw new Error('Give the path of the ZenlessData clone')
 const stats = new URL('../../libs/zzz/stats/src/', import.meta.url)
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
 
-const { agents, wengines } = read(new URL('upgradeCosts_gen.json', stats))
+const { tables } = read(new URL('upgradeCosts_gen.json', stats))
 // EXP items, then every material of the costs.
 const ids = new Set([300001, 300002, 300003, 301001, 301002, 301003])
-for (const steps of [
-  ...Object.values(agents).flatMap((agent) => Object.values(agent)),
-  ...Object.values(wengines),
-])
-  for (const step of steps) for (const id in step) ids.add(Number(id))
+// Each table starts with an index into patterns, followed by item IDs.
+for (const [, ...materials] of tables) for (const id of materials) ids.add(id)
 
 const text = {
   ...read(`${dump}/TextMap/TextMap_ENTemplateTb.json`),
@@ -58,6 +55,60 @@ ${items.map(([id, item]) => `  ${id}: ${JSON.stringify(item)},`).join('\n')}
 `
 )
 
+// Keep the full name index in the lazy inventory page. Class is the fourth
+// field of ItemTemplateTb. A name with game substitutions needs more data to
+// resolve, so show the ID instead of exposing the template to the player.
+function inventoryGroup(type) {
+  if (type === 8) return 'bangboo'
+  if ([1, 2, 36].includes(type)) return 'resources'
+  if ([12, 13, 14, 17].includes(type)) return 'leveling'
+  if ([4, 6, 9, 10, 29, 71, 73, 92].includes(type)) return 'materials'
+  return 'other'
+}
+const names = {
+  resources: {},
+  leveling: {},
+  materials: {},
+  other: {},
+  bangboo: {},
+}
+for (const row of rows) {
+  const [id, key, , type] = Object.values(row)
+  const name = text[key]?.replace(/<[^>]+>/g, '').trim()
+  if (
+    !name ||
+    name.includes('{') ||
+    name === 'Item Name' ||
+    name.startsWith('test-')
+  )
+    continue
+  const group = inventoryGroup(type)
+  names[group][id] = name
+}
+if (
+  names.resources[10] !== 'Denny' ||
+  !names.leveling[300001] ||
+  !names.bangboo[54001]
+)
+  throw new Error('Check the item classes and English TextMap')
+const source = `https://git.mero.moe/dimbreath/ZenlessData/src/commit/${git('--format=%H')}`
+writeFileSync(
+  new URL('../../page-inventory/src/inventory_gen.json', stats),
+  `${JSON.stringify(
+    {
+      build: git('--format=%s'),
+      sources: [
+        'FileCfg/ItemTemplateTb',
+        'TextMap/TextMap_ENTemplateTb',
+        'TextMap/TextMap_ENOverwriteTemplateTb',
+      ].map((path) => `${source}/${path}.json`),
+      ...names,
+    },
+    null,
+    2
+  )}\n`
+)
+
 // Boss materials have no picture in ItemTemplateTb, but Nanoka lists them all.
 const host = 'https://static.nanoka.cc'
 async function get(url) {
@@ -72,7 +123,42 @@ const pictures = new URL(
   import.meta.url
 )
 mkdirSync(pictures, { recursive: true })
-const pictureIds = items.map(([id]) => id)
+// Inventory also shows currencies, batteries, disc and Bangboo materials.
+// Master Tape and Boopon already have pictures in common/item.
+const pictureIds = [
+  ...items.map(([id]) => id),
+  100,
+  101,
+  111,
+  115,
+  116,
+  117,
+  118,
+  119,
+  142,
+  201,
+  501,
+  502,
+  503,
+  100942,
+  100943,
+  100944,
+  102010,
+  102020,
+  102030,
+  103020,
+  103030,
+  103040,
+  104001,
+  104002,
+  104003,
+  302001,
+  302002,
+  302003,
+  303001,
+  303002,
+  303003,
+].sort((a, b) => a - b)
 // Those of bosses are animated: a sheet of frames in cells of this size.
 const cell = 156
 const lacking = pictureIds.filter(

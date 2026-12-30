@@ -13,6 +13,7 @@ import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/discNames_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_characters from '../../../../libs/zzz/localization/assets/locales/en/page_characters.json'
 import page_optimize from '../../../../libs/zzz/localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../../../libs/zzz/localization/assets/locales/en/page_plan.json'
@@ -36,6 +37,7 @@ beforeAll(async () => {
         page_characters,
         page_optimize,
         page_plan,
+        header,
         page_wengine,
         sheet,
         ui,

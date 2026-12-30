@@ -157,6 +157,9 @@
         "./libs/zzz/page-discs/src/index.tsx"
       ],
       "@zenless-companion/zzz/kit/*": ["./libs/zzz/kit/src/*"],
+      "@zenless-companion/zzz/page-inventory": [
+        "./libs/zzz/page-inventory/src/index.tsx"
+      ],
       "@zenless-companion/zzz/page-plan": [
         "./libs/zzz/page-plan/src/index.tsx"
       ],

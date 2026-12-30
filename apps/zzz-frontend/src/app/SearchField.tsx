@@ -60,10 +60,13 @@ export function SearchField() {
         onClick={() => setOpen(true)}
         onPointerEnter={prefetch}
         onFocus={prefetch}
-        className="flex size-11 items-center justify-center gap-2 rounded-sm text-[0.9375rem] transition-colors hover:bg-accent lg:size-9 xl:w-68 xl:justify-start xl:border xl:border-input xl:px-3 xl:text-muted-foreground xl:hover:bg-card"
+        className="flex size-11 items-center justify-center gap-2 rounded-sm text-[0.9375rem] transition-colors hover:bg-accent lg:size-9 min-[90rem]:w-68 min-[90rem]:justify-start min-[90rem]:border min-[90rem]:border-input min-[90rem]:px-3 min-[90rem]:text-muted-foreground min-[90rem]:hover:bg-card"
       >
-        <SearchIcon className="size-5 shrink-0 xl:size-4" aria-hidden />
-        <span className="hidden xl:inline">{t('find.label')}</span>
+        <SearchIcon
+          className="size-5 shrink-0 min-[90rem]:size-4"
+          aria-hidden
+        />
+        <span className="hidden min-[90rem]:inline">{t('find.label')}</span>
       </button>
       {open && Dialog && <Dialog onClose={() => setOpen(false)} />}
     </>

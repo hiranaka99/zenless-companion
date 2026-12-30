@@ -10,7 +10,17 @@ import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
 import type { IDisc } from '@zenless-companion/zzz/schema'
+import Header from './Header'
 import { i18n, page } from './inventoryTestUtils'
+
+function DiscsWithHeader() {
+  return (
+    <>
+      <Header />
+      <PageDiscs />
+    </>
+  )
+}
 
 // Synthetic copies of the spare in discInventory.spec.
 const disc: IDisc = {
@@ -50,7 +60,7 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
   })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
   translations.addResource('en', 'disc', 'review.keep', 'Save for later use')
-  render(page(db, <PageDiscs />, translations))
+  render(page(db, <DiscsWithHeader />, translations))
   fireEvent.change(screen.getByLabelText('Search discs'), {
     target: { value: 'Astral' },
   })
@@ -60,10 +70,10 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
   })
   expect(checks).toHaveLength(2)
   for (const check of checks) fireEvent.click(check)
-  fireEvent.click(screen.getByRole('button', { name: 'Send to Review' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Send to Disc Review' }))
   const rows = await screen.findAllByRole('article')
   expect(document.activeElement).toBe(
-    screen.getByRole('link', { name: 'Review', current: 'page' })
+    screen.getByRole('link', { name: 'Disc Review', current: 'page' })
   )
   expect(rows).toHaveLength(2)
   const worn = rows.find((row) => row.textContent?.includes('Anby'))!
@@ -115,10 +125,11 @@ it('reviews copies separately, filters decisions by keyboard and preserves the I
 it('resumes in the right database and reopens only a real upgrade while Review is closed', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   const other = new ZzzDatabase(2, createTestSandboxStorage())
-  const { rerender } = render(page(db, <PageDiscs />))
+  const { rerender } = render(page(db, <DiscsWithHeader />))
   const open = (name: string) =>
     fireEvent.click(screen.getByRole('link', { name }))
-  open('Review')
+  open('Live Farming')
+  fireEvent.click(await screen.findByRole('link', { name: /^Disc Review/ }))
   expect(await screen.findByText(/No discs to review/)).toBeTruthy()
   let id = ''
   act(() => {
@@ -132,11 +143,12 @@ it('resumes in the right database and reopens only a real upgrade while Review i
     db.discs.set(id, { lock: true, location: 'Anby' })
     db.displayDisc.set({ ascending: true })
   })
-  open('Review')
+  open('Live Farming')
+  fireEvent.click(await screen.findByRole('link', { name: /^Disc Review/ }))
   expect(
     screen.getByRole('button', { name: 'Try leveling', pressed: true })
   ).toBeTruthy()
-  rerender(page(other, <PageDiscs />))
+  rerender(page(other, <DiscsWithHeader />))
   expect(screen.queryByRole('article')).toBeNull()
   act(() => {
     db.discs.set(id, {
@@ -144,7 +156,7 @@ it('resumes in the right database and reopens only a real upgrade while Review i
       substats: [...disc.substats, { key: 'pen', upgrades: 1 }],
     })
   })
-  rerender(page(db, <PageDiscs />))
+  rerender(page(db, <DiscsWithHeader />))
   const row = screen.getByRole('article')
   expect(row.textContent).toContain('Upgraded')
   expect(row.textContent).toContain('Anby')

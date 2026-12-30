@@ -2,9 +2,9 @@
   "title": "Plan",
   "discHunts": {
     "title": "Optional disc hunting",
-    "open": "Open Farming",
-    "forPair": "Open Farming for {{name}} · {{set}} + {{paired}}",
-    "forAgent": "Open Farming for {{name}}",
+    "open": "Open Watchlist",
+    "forPair": "Open Watchlist for {{name}} · {{set}} + {{paired}}",
+    "forAgent": "Open Watchlist for {{name}}",
     "order": "Routine Cleanup · ZZZ {{version}}"
   },
   "nextAction": {

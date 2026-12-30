@@ -130,7 +130,7 @@ it('keeps the selected copy while editing a cutoff and receiving another drop', 
   fireEvent.click(screen.getByRole('button', { name: 'Tune lock advice' }))
   fireEvent.click(screen.getByRole('radio', { name: 'Custom' }))
   const choose = () =>
-    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc in Review' })
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Disc to preview' })
   const copy = within(choose()).getByRole<HTMLOptionElement>('option', {
     name: /Slot 1/,
   }).value
@@ -153,7 +153,7 @@ it('keeps the selected copy while editing a cutoff and receiving another drop', 
 
 it('previews a named rule against measured odds without inferring the starting lines of a leveled copy', async () => {
   await renderDrop()
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Add rule' }))
   fireEvent.change(screen.getByRole('textbox', { name: 'Rule name' }), {
     target: { value: 'My cutoff' },
@@ -175,7 +175,7 @@ it('previews a named rule against measured odds without inferring the starting l
   expect(preview.textContent).toMatch(/Rule unmet.*Starting lines unknown/)
   fireEvent.change(starting, { target: { value: '0' } })
   fireEvent.click(screen.getByRole('button', { name: 'Save rule' }))
-  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   await waitFor(() =>
     expect(screen.getByRole('article').textContent).toMatch(
       /Lock.*My cutoff.*25% chance to beat/

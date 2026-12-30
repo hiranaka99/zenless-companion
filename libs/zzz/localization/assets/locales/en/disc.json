@@ -20,7 +20,7 @@
   "pin": {
     "open": "Try in Optimize",
     "title": "Optimize for {{agent}}",
-    "review": "Back to Review",
+    "review": "Back to Disc Review",
     "running": "Searching with this copy…",
     "cancel": "Cancel Search",
     "canceled": "Search canceled.",
@@ -182,7 +182,7 @@
     "oddsFail": "The {{value}} chance to improve is below your {{chance}}% cutoff."
   },
   "strictness": {
-    "edit": "Review settings",
+    "edit": "Disc Review settings",
     "summary": "{{name}} · Lock at {{chance}}%",
     "title": "Lock threshold",
     "generous": "Generous",
@@ -199,7 +199,7 @@
     "generousCutoffs": "Lock at {{chance}}% · All guide matches · Other sets included",
     "otherMatch": "Other set · Matching main stat and useful substat",
     "preview": "Preview",
-    "disc": "Disc in Review",
+    "disc": "Disc to preview",
     "current": "Saved advice · {{verdict}}",
     "save": "Save preference",
     "cancel": "Cancel"
@@ -208,7 +208,7 @@
     "details": "Details & Optimize",
     "guideMatch": "Recommended set and main stat",
     "potential": "Could improve a build at maximum level.",
-    "choose": "Choose Agents in Farming",
+    "choose": "Choose Agents on the Watchlist",
     "working": "Checking this Swap…",
     "failed": "Couldn’t calculate this Swap.",
     "partial": "Only part of this Target is available. Check the missing hits in Optimize.",
@@ -256,7 +256,7 @@
     "assess_other": "{{count}} to assess",
     "back": "Show all decisions",
     "stale": "This copy is no longer available. Showing the current review queue.",
-    "review": "Open Review"
+    "review": "Open Disc Review"
   },
   "leveling": {
     "compare": "Compare leveling options",
@@ -275,7 +275,6 @@
     "missing": "The previous observation is unavailable."
   },
   "review": {
-    "title": "Review",
     "matches": "Farming matches",
     "unmatched": "No current farming match",
     "connection": {
@@ -297,7 +296,7 @@
     "unlocked": "Unlocked",
     "discardUnknown": "Discard status unknown",
     "discarded": "Marked for discard. Check in game before dismantling.",
-    "send": "Send to Review",
+    "send": "Send to Disc Review",
     "empty": "No discs to review",
     "filter": "Show discs",
     "all": "All decisions",
@@ -377,9 +376,6 @@
   "farming": {
     "filters": "Guide filters",
     "showGuide": "Show guide",
-    "views": "Drive Disc views",
-    "inventory": "Inventory",
-    "title": "Farming",
     "add": "Watch an Agent",
     "watch": "Watch",
     "moveUp": "Move {{name}} up",

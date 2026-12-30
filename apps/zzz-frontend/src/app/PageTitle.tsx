@@ -1,7 +1,7 @@
-import { agentInAddress } from '@zenless-companion/zzz/util'
+import { agentInAddress, discView } from '@zenless-companion/zzz/util'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMatch } from 'react-router-dom'
+import { useMatch, useSearchParams } from 'react-router-dom'
 import { titledPages } from './Header'
 
 // The Agents' names arrive with the first page that needs them. Until then the
@@ -16,7 +16,11 @@ export function PageTitle() {
   const { t } = useTranslation('header', withLateNames)
   const { page, '*': rest } = useMatch('/:page/*')?.params ?? {}
   const agent = agentInAddress(rest)
-  const tab = titledPages.find((name) => name === page)
+  const [params] = useSearchParams()
+  const tab =
+    page === 'discs'
+      ? discView(params)
+      : titledPages.find((name) => name === page)
   const exists =
     agent === undefined ||
     // The rest of its address is a squad.

@@ -8,12 +8,10 @@ import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PageWengine from '@zenless-companion/zzz/page-wengines'
 import { setGearView } from '@zenless-companion/zzz/ui/inventory-grid'
 import charNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/charNames_gen.json'
-import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import { addDisc } from './gearTestUtils'
 import { i18n, page } from './inventoryTestUtils'
 
 beforeAll(() => {
-  i18n.addResourceBundle('en', 'header', header)
   i18n.addResourceBundle('en', 'charNames_gen', charNames_gen)
 })
 afterEach(() => {
@@ -37,22 +35,26 @@ it.each([
   ['discs', <PageDiscs key="discs" />],
   ['wengines', <PageWengine key="wengines" />],
 ] as const)(
-  'links both Gear pages and marks %s as the current one',
+  'links the Inventory pages and marks %s as the current one',
   (current, element) => {
     render(page(gear(), element))
-    const nav = within(screen.getByRole('navigation', { name: 'Gear' }))
+    const nav = within(screen.getByRole('navigation', { name: 'Inventory' }))
     const links = nav.getAllByRole('link')
     expect(links.map((link) => link.textContent)).toEqual([
       'Discs 3',
       'W-Engines 2',
+      'Items',
+      'Bangboo',
     ])
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '#/discs',
-      '#/wengines',
+      '/discs',
+      '/wengines',
+      '/items',
+      '/bangboo',
     ])
     expect(
       nav.getByRole('link', { current: 'page' }).getAttribute('href')
-    ).toBe(`#/${current}`)
+    ).toBe(`/${current}`)
   }
 )
 

@@ -11,6 +11,7 @@ import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import wengine_MagneticStormCharlie_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengine_MagneticStormCharlie_gen.json'
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import disc from '../../../../libs/zzz/localization/assets/locales/en/disc.json'
+import header from '../../../../libs/zzz/localization/assets/locales/en/header.json'
 import page_wengine from '../../../../libs/zzz/localization/assets/locales/en/page_wengine.json'
 import statKey_gen from '../../../../libs/zzz/localization/assets/locales/en/statKey_gen.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
@@ -26,6 +27,7 @@ beforeAll(async () => {
         discNames_gen,
         statKey_gen,
         ui,
+        header,
         page_wengine,
         wengineNames_gen,
         wengine_MagneticStormCharlie_gen,
@@ -37,12 +39,13 @@ beforeAll(async () => {
 export function page(
   database: ZzzDatabase,
   children: ReactNode = <DiscInventory onEdit={() => {}} />,
-  translations = i18n
+  translations = i18n,
+  route = '/discs'
 ) {
   return (
     <I18nextProvider i18n={translations}>
       <DatabaseContext.Provider value={testDatabaseContext(database)}>
-        <MemoryRouter>{children}</MemoryRouter>
+        <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
       </DatabaseContext.Provider>
     </I18nextProvider>
   )

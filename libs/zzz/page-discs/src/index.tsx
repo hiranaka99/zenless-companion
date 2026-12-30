@@ -16,7 +16,11 @@ import {
   DiscEditor,
   DiscEditorSnackbarProvider,
 } from '@zenless-companion/zzz/ui/disc-editor'
-import { GearHeading } from '@zenless-companion/zzz/ui/inventory-grid'
+import {
+  InventoryHeading,
+  PageNavigation,
+} from '@zenless-companion/zzz/ui/inventory-grid'
+import { discView } from '@zenless-companion/zzz/util'
 import {
   Activity,
   lazy,
@@ -28,7 +32,7 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { SelectionBar } from './SelectionBar'
 
 const reviewPath = '/discs?view=review'
@@ -56,8 +60,13 @@ function DiscViews() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const reviewLink = useRef<HTMLAnchorElement>(null)
-  const view = params.get('view')
-  const inventory = view !== 'farming' && view !== 'review'
+  const view = discView(params)
+  const inventory = view === 'discs'
+  const focusReview = useRef(false)
+  useEffect(() => {
+    if (view === 'review' && focusReview.current) reviewLink.current?.focus()
+    focusReview.current = false
+  }, [view])
   const [disc, setDisc] = useState<Partial<ICachedDisc>>({})
   const [show, onOpen, onClose] = useBoolState()
   const [showDup, onShowDup, onHideDup] = useBoolState(false)
@@ -65,7 +74,7 @@ function DiscViews() {
   const locked = useInventoryLocked()
   const hasDiscs = useDataManagerSize(database.discs) > 0
   const { rows } = useDataEntryBase(database.discReviews)
-  const { t } = useTranslation('disc')
+  const { t } = useTranslation(['disc', 'header'])
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(noDiscs)
   const onSelect = useCallback((id: string, checked: boolean) => {
@@ -87,7 +96,7 @@ function DiscViews() {
                 selected={selected}
                 onReview={() => {
                   database.discReviews.select(selected)
-                  reviewLink.current?.focus()
+                  focusReview.current = true
                   navigate(reviewPath)
                 }}
                 onClear={() => setSelected(noDiscs)}
@@ -145,67 +154,59 @@ function DiscViews() {
             <DupModal onHide={onHideDup} setDiscToEdit={onEdit} />
           )}
         </Suspense>
-        <GearHeading page="discs">
-          {inventory && hasDiscs && (
-            <>
-              <Button
-                variant="ghost"
-                onClick={onShowDup}
-                className="max-md:h-11 pointer-coarse:h-11"
-              >
-                {t('duplicates')}
-              </Button>
-              <Button
-                variant={selecting ? 'outline' : 'ghost'}
-                aria-pressed={selecting}
-                onClick={() => {
-                  setSelecting(!selecting)
-                  setSelected(noDiscs)
-                }}
-                className="max-md:h-11 pointer-coarse:h-11"
-              >
-                {t('selection.start')}
-              </Button>
-              <Button
-                disabled={locked}
-                onClick={onAddNew}
-                className="max-md:h-11 pointer-coarse:h-11"
-              >
-                {t('addDisc')}
-              </Button>
-            </>
-          )}
-        </GearHeading>
-        <nav className="flex flex-wrap gap-1" aria-label={t('farming.views')}>
-          {(
-            [
-              ['/discs', t('farming.inventory'), inventory],
-              ['/discs?view=farming', t('farming.title'), view === 'farming'],
-              [
-                reviewPath,
-                view === 'farming' && rows.length
-                  ? `${t('review.title')} · ${rows.length}`
-                  : t('review.title'),
-                view === 'review',
-              ],
-            ] as const
-          ).map(([to, label, active]) => (
-            <Button
-              key={to}
-              asChild
-              variant={active ? 'secondary' : 'ghost'}
-              className="max-md:h-11 pointer-coarse:h-11"
-            >
-              <Link
-                to={to}
-                ref={to === reviewPath ? reviewLink : undefined}
-                aria-current={active ? 'page' : undefined}
-              >
-                {label}
-              </Link>
-            </Button>
-          ))}
-        </nav>
+        {inventory ? (
+          <InventoryHeading page="discs">
+            {hasDiscs && (
+              <>
+                <Button
+                  variant="ghost"
+                  onClick={onShowDup}
+                  className="max-md:h-11 pointer-coarse:h-11"
+                >
+                  {t('duplicates')}
+                </Button>
+                <Button
+                  variant={selecting ? 'outline' : 'ghost'}
+                  aria-pressed={selecting}
+                  onClick={() => {
+                    setSelecting(!selecting)
+                    setSelected(noDiscs)
+                  }}
+                  className="max-md:h-11 pointer-coarse:h-11"
+                >
+                  {t('selection.start')}
+                </Button>
+                <Button
+                  disabled={locked}
+                  onClick={onAddNew}
+                  className="max-md:h-11 pointer-coarse:h-11"
+                >
+                  {t('addDisc')}
+                </Button>
+              </>
+            )}
+          </InventoryHeading>
+        ) : (
+          <PageNavigation
+            title={t('header:tabs.liveFarming')}
+            links={[
+              {
+                to: '/discs?view=farming',
+                label: t('header:tabs.farming'),
+                current: view === 'farming',
+              },
+              {
+                to: reviewPath,
+                label:
+                  view === 'farming' && rows.length
+                    ? `${t('header:tabs.review')} · ${rows.length}`
+                    : t('header:tabs.review'),
+                current: view === 'review',
+                ref: reviewLink,
+              },
+            ]}
+          />
+        )}
         <Activity mode={inventory ? 'visible' : 'hidden'}>
           <DiscInventory onAdd={onAddNew} onEdit={onEdit} {...selection} />
         </Activity>

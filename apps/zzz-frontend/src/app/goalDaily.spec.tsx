@@ -137,7 +137,7 @@ it('opens both Plan sets from a Home hunt and narrows the guide without changing
   const priority = order()
   fireEvent.click(
     hunts().getByRole('link', {
-      name: 'Open Farming for Ellen · Branch & Blade Song + Astral Voice',
+      name: 'Open Watchlist for Ellen · Branch & Blade Song + Astral Voice',
     })
   )
   const agent = await screen.findByRole('combobox', {
@@ -465,7 +465,9 @@ it('opens an unverified Home hunt without re-enabling an opted-out goal', async 
     db.discFarming.set({ manual: ['Billy', 'Anby'], ignoredGoals: ['Ellen'] })
   })
   const preferences = db.discFarming.get()
-  fireEvent.click(hunts().getByRole('link', { name: 'Open Farming for Ellen' }))
+  fireEvent.click(
+    hunts().getByRole('link', { name: 'Open Watchlist for Ellen' })
+  )
   expect(
     (await screen.findByText(/Ellen’s Plan goal.*Branch & Blade Song.*Slot 4/))
       .textContent

@@ -22,10 +22,10 @@ const button = (name: string) => screen.getByRole('button', { name })
 
 /** The row in Review while the guide stays the current view. */
 function reviewed() {
-  fireEvent.click(screen.getByRole('link', { name: /^Review/ }))
+  fireEvent.click(screen.getByRole('link', { name: /^Disc Review/ }))
   expandUnmatchedDiscs()
   const text = screen.getByRole('article').textContent
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   return text
 }
 
@@ -53,7 +53,7 @@ it('shows custom alternatives for the paired set and explains multiple matches w
   act(() => {
     addDisc(db, '1')
   })
-  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   const row = await screen.findByRole('article')
   expect(row.textContent).toMatch(/Lock.*Ellen.*Next team.*Later build.*Spare/)
   // A match has no unmet requirement to report.
@@ -84,7 +84,7 @@ it('previews, edits and disables rules independently without changing equipment 
   })
   expandUnmatchedDiscs()
   fireEvent.click(button('Keep'))
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   await screen.findByRole('region', { name: 'Ellen' })
   const history = db.discReviews.get()
   const inventory = db.discs.values
@@ -179,7 +179,7 @@ it('counts only observed starting lines after successive enhancements and a relo
   const row = await screen.findByRole('article')
   expect(row.textContent).toMatch(/Keep rule matched.*Next team.*1 of 1/)
   expect(row.textContent).toMatch(/Rule unmet.*Both.*Set matches.*1 of 2/)
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Edit Both' }))
   expect(screen.getByRole('region', { name: 'Preview' }).textContent).toMatch(
     /Rule unmet.*Both.*1 of 2/

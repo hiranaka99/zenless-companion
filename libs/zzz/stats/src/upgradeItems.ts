@@ -1,6 +1,6 @@
 // Written by tools/scripts/upgrade-items.mjs from ZenlessData build
-// CNPRODWin3.4.0_R21487683_S21467143_D21467143, ItemTemplateTb with the English TextMap:
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/ItemTemplateTb.json
+// CNPRODWin3.4.0_R21614404_S21467143_D21614404, ItemTemplateTb with the English TextMap:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/ItemTemplateTb.json
 
 export type ItemRank = 'S' | 'A' | 'B' | 'C'
 

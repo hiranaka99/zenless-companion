@@ -16,9 +16,9 @@ import { addDisc, expandUnmatchedDiscs } from './gearTestUtils'
 
 /** The row in Review while the guide stays the current view. */
 function reviewed() {
-  fireEvent.click(screen.getByRole('link', { name: /^Review/ }))
+  fireEvent.click(screen.getByRole('link', { name: /^Disc Review/ }))
   const text = screen.getByRole('article').textContent
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   return text
 }
 
@@ -67,11 +67,11 @@ it('follows Plan priority once per Agent and restores automatic watches independ
       ],
     })
   })
-  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   expect((await screen.findByRole('article')).textContent).toMatch(
     /Future potential.*Billy.*Also fits Ellen/
   )
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   act(() => {
     db.optimizationGoals.move('Ellen', 0)
   })
@@ -278,7 +278,7 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
       element?.tagName === 'P' && !!element.textContent?.includes('ATK, ATK%')
   )
   expect(profile.textContent).not.toContain('PEN')
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review' }))
   await screen.findByText(/No discs to review/)
   let copy = ''
   act(() => {
@@ -315,7 +315,7 @@ it('varies only the Geared Agent in a saved teammate fight, leaving unknown odds
   })
   await within(row).findByText(/Missing squad member/)
   expect(row.textContent).not.toContain('Checking this Swap')
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   expect(
     screen.getByRole('region', { name: 'Soukaku' }).textContent
   ).not.toContain('Equip a disc')
@@ -367,7 +367,7 @@ it('opens a localized hunt directly and checks a different set and slot against 
   act(() => {
     addDisc(db, '1', { setKey: 'BranchBladeSong', level: 15 })
   })
-  fireEvent.click(screen.getByRole('link', { name: 'Review · 1' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   fireEvent.click(
     await screen.findByRole('button', {
       name: /No current farming match/,

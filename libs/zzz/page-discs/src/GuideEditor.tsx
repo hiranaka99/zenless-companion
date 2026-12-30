@@ -20,46 +20,84 @@ import {
 } from '@zenless-companion/zzz/stats/recommended-discs'
 import { DiscStat } from '@zenless-companion/zzz/ui/disc'
 import { useDiscTrials } from '@zenless-companion/zzz/ui/disc-advice'
-import { PencilIcon } from 'lucide-react'
-import { useState } from 'react'
+import { PencilIcon, XIcon } from 'lucide-react'
+import { type Ref, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Choices, SetPicker, toggle } from './DiscChoices'
 
-type Props = { agent: CharacterKey; picks: DiscGuide }
+type Props = { agent: CharacterKey; picks: DiscGuide; manual?: boolean }
 const slots = ['4', '5', '6'] as const
 
-export function GuideEditor({ agent, picks }: Props) {
+export function GuideEditor({ agent, picks, manual }: Props) {
   const { t } = useTranslation(['disc', 'charNames_gen'])
+  const manualStart = useRef<HTMLInputElement>(null)
   const title = t('guide.editNamed', { name: t(`charNames_gen:${agent}`) })
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button
-          variant="outline"
-          aria-label={title}
-          className="max-sm:px-2 max-md:h-11 pointer-coarse:h-11"
-        >
-          <PencilIcon />
-          {t('guide.edit')}
-        </Button>
+        {manual ? (
+          <button
+            type="button"
+            className="inline-flex items-center text-sm text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
+          >
+            {t('guide.chooseManual')}
+          </button>
+        ) : (
+          <Button
+            variant="outline"
+            aria-label={title}
+            className="max-sm:px-2 max-md:h-11 pointer-coarse:h-11"
+          >
+            <PencilIcon />
+            {t('guide.edit')}
+          </Button>
+        )}
       </SheetTrigger>
-      <SheetContent className="w-full gap-0 sm:max-w-xl motion-reduce:animate-none">
-        <div className="space-y-1 border-b p-4 pr-10">
+      <SheetContent
+        className="w-full gap-0 sm:max-w-xl motion-reduce:animate-none"
+        showCloseButton={false}
+        onOpenAutoFocus={(event) => {
+          if (!manual || !manualStart.current) return
+          event.preventDefault()
+          manualStart.current.focus()
+          manualStart.current.scrollIntoView?.({ block: 'center' })
+        }}
+      >
+        <div className="space-y-1 border-b p-4 pr-14">
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{t('guide.scope')}</SheetDescription>
         </div>
-        <Draft agent={agent} picks={picks} />
+        <Draft
+          agent={agent}
+          picks={picks}
+          manual={manual}
+          manualStart={manualStart}
+        />
+        <SheetClose asChild>
+          <Button
+            className="absolute top-1 right-1 size-11"
+            variant="ghost"
+            aria-label={t('guide.close')}
+          >
+            <XIcon />
+          </Button>
+        </SheetClose>
       </SheetContent>
     </Sheet>
   )
 }
 
-function Draft({ agent, picks }: Props) {
+function Draft({
+  agent,
+  picks,
+  manual,
+  manualStart,
+}: Props & { manualStart: Ref<HTMLInputElement> }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const trial = useDiscTrials(agent)
   const [draft, setDraft] = useState(picks)
-  const [automatic, setAutomatic] = useState(!picks.useful)
+  const [automatic, setAutomatic] = useState(!manual && !picks.useful)
   const useful = draft.useful ?? trial.useful
   function save() {
     const changes = guideOverrides(agent, {
@@ -105,6 +143,7 @@ function Draft({ agent, picks }: Props) {
             <input
               type="checkbox"
               className="size-4 shrink-0 accent-primary"
+              ref={manualStart}
               checked={automatic}
               onChange={() => {
                 if (automatic) setDraft({ ...draft, useful })

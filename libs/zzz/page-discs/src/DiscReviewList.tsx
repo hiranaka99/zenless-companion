@@ -1,7 +1,9 @@
 import {
   useDataEntryBase,
+  useDataManagerSize,
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
+import { useMedia } from '@zenless-companion/common/react-util'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import { isCharacterKey } from '@zenless-companion/zzz/consts'
 import {
@@ -16,6 +18,12 @@ import {
   useLiveImportStatus,
 } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@zenless-companion/zzz/kit/popover'
 import {
   Select,
   SelectContent,
@@ -40,12 +48,13 @@ import {
   useDiscWatches,
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon, SlidersHorizontalIcon } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
 import { PinProvider } from './DiscPin'
+import { InfoButton } from './InfoButton'
 
 const filters = [
   'all',
@@ -79,6 +88,14 @@ function ConnectionStatus() {
   return (
     <p role="status" className="text-sm text-muted-foreground">
       {message()}
+      {status === 'off' && (
+        <Link
+          className="ml-2 inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
+          to="/settings"
+        >
+          {t('review.setup')}
+        </Link>
+      )}
     </p>
   )
 }
@@ -102,10 +119,7 @@ export function Review({
           </>
         ) : (
           <CombinationProvider>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-              <ConnectionStatus />
-              <CombinationLimit />
-            </div>
+            <ConnectionStatus />
             <PinProvider>
               <DiscReviewList />
             </PinProvider>
@@ -120,29 +134,54 @@ function CombinationLimit() {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const { combinationLimit } = useDataEntryBase(database.discFarming)
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <label className="flex flex-wrap items-center gap-2">
-        {t('combinations.limit')}
-        <select
-          className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
-          value={combinationLimit}
-          onChange={(event) =>
-            database.discFarming.set({
-              combinationLimit: Number(event.target.value),
-            })
-          }
+  const phone = useMedia('(max-width: 639.95px)')
+  const hint = t('combinations.limitHint', { seconds: combinationSeconds })
+  const control = (
+    <label className="flex flex-wrap items-center gap-2">
+      {t('combinations.limit')}
+      <select
+        className="h-11 rounded-md border border-input bg-background px-2 md:h-9 pointer-coarse:h-11"
+        value={combinationLimit}
+        onChange={(event) =>
+          database.discFarming.set({
+            combinationLimit: Number(event.target.value),
+          })
+        }
+      >
+        {combinationLimits.map((n) => (
+          <option value={n} key={n}>
+            {n || t('combinations.manual')}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  if (phone)
+    return (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" className="h-11 px-2">
+            <SlidersHorizontalIcon />
+            {combinationLimit
+              ? t('combinations.checks', { count: combinationLimit })
+              : t('combinations.manual')}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          collisionPadding={12}
+          aria-label={t('combinations.about')}
+          className="max-w-[calc(100vw-2rem)] space-y-2 text-sm"
         >
-          {combinationLimits.map((n) => (
-            <option value={n} key={n}>
-              {n || t('combinations.manual')}
-            </option>
-          ))}
-        </select>
-      </label>
-      <p className="text-muted-foreground">
-        {t('combinations.timeLimit', { seconds: combinationSeconds })}
-      </p>
+          {control}
+          <p className="text-muted-foreground">{hint}</p>
+        </PopoverContent>
+      </Popover>
+    )
+  return (
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
+      {control}
+      <InfoButton label={t('combinations.about')} text={hint} />
     </div>
   )
 }
@@ -151,6 +190,7 @@ function DiscReviewList() {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen', 'header'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
+  const hasDiscs = useDataManagerSize(database.discs) > 0
   const { agents } = useDiscWatches()
   const { rules } = useDataEntryBase(database.discFarming)
   const hasRules = rules.some(
@@ -166,6 +206,7 @@ function DiscReviewList() {
   const filter = filters.find((key) => key === params.get('filter')) ?? 'all'
   const [focused, setFocused] = useState<string>()
   const [showUnmatched, setShowUnmatched] = useState(false)
+  const [showIncomplete, setShowIncomplete] = useState(false)
   const action = discActions.find((key) => key === filter)
   function setFilter(value: string) {
     const next = new URLSearchParams(params)
@@ -206,10 +247,22 @@ function DiscReviewList() {
     return (
       <>
         {stale}
-        <p className="py-6 text-muted-foreground">{t('review.empty')}</p>
+        <div className="space-y-2">
+          <h2 className="font-display text-3xl text-heading">
+            {t('review.empty')}
+          </h2>
+          <p>{t(hasDiscs ? 'review.sendHint' : 'review.addHint')}</p>
+          <Link
+            className="inline-flex min-h-11 items-center text-primary underline"
+            to="/discs"
+          >
+            {t('review.openInventory')}
+          </Link>
+        </div>
       </>
     )
   const matches: ReactNode[] = []
+  const incomplete: ReactNode[] = []
   const unmatched: ReactNode[] = []
   for (const row of selected ? [selected] : rows) {
     const key = database.discReviews.copyKey(row)
@@ -227,45 +280,67 @@ function DiscReviewList() {
     )
       continue
     const other = !selected && agents.length > 0 && !advice.primary
-    const group = other ? unmatched : matches
+    const group = !other
+      ? matches
+      : advice.verdict === 'noMatch'
+        ? unmatched
+        : incomplete
+    const folded =
+      group === unmatched
+        ? !showUnmatched
+        : group === incomplete && filter !== 'assess' && !showIncomplete
     group.push(
       <ReviewRow
         key={key}
         row={row}
         advice={advice}
-        hidden={other && !showUnmatched && focused !== key}
+        hidden={folded && focused !== key}
         references={references}
         setFocused={setFocused}
       />
     )
   }
-  const total = matches.length + unmatched.length
+  const total = matches.length + incomplete.length + unmatched.length
   // Keep the keyed rows in one list so new results can move a disc without
   // resetting its open details or leveling history.
   const visible = [...matches]
-  if (unmatched.length) {
-    if (matches.length)
-      visible.unshift(
-        <h3 key="matches" className="pb-2 font-semibold text-heading">
-          {t('review.matches')} · {matches.length}
-        </h3>
-      )
+  if ((incomplete.length || unmatched.length) && matches.length) {
+    visible.unshift(
+      <h3 key="matches" className="pb-2 font-semibold text-heading">
+        {t('review.matches')} · {matches.length}
+      </h3>
+    )
+  }
+  for (const [label, group, open, toggle] of [
+    ['incomplete', incomplete, showIncomplete, setShowIncomplete],
+    ['unmatched', unmatched, showUnmatched, setShowUnmatched],
+  ] as const) {
+    if (!group.length) continue
+    const title = (
+      <>
+        {t(`review.${label}`)} · {group.length}
+      </>
+    )
     visible.push(
-      <h3 key="unmatched" className="border-t">
-        <button
-          type="button"
-          className="flex min-h-11 w-full items-center gap-2 py-3 text-left font-semibold text-heading hover:text-primary"
-          aria-expanded={showUnmatched}
-          onClick={() => setShowUnmatched(!showUnmatched)}
-        >
-          <ChevronDownIcon
-            aria-hidden
-            className={showUnmatched ? 'size-4' : 'size-4 -rotate-90'}
-          />
-          {t('review.unmatched')} · {unmatched.length}
-        </button>
+      <h3 key={label} className="border-t">
+        {filter === 'assess' ? (
+          <span className="block py-3 font-semibold">{title}</span>
+        ) : (
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center gap-2 py-3 text-left font-semibold text-heading hover:text-primary"
+            aria-expanded={open}
+            onClick={() => toggle(!open)}
+          >
+            <ChevronDownIcon
+              aria-hidden
+              className={open ? 'size-4' : 'size-4 -rotate-90'}
+            />
+            {title}
+          </button>
+        )}
       </h3>,
-      ...unmatched
+      ...group
     )
   }
   return (
@@ -285,34 +360,37 @@ function DiscReviewList() {
             </Link>
           )}
         </div>
-        {selected ? (
-          <Link
-            className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
-            to="/discs?view=review"
-          >
-            {t('queue.back')}
-          </Link>
-        ) : (
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger
-              aria-label={t('review.filter')}
-              className="max-md:min-h-11 pointer-coarse:min-h-11"
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm max-sm:grow max-sm:justify-between">
+          {selected ? (
+            <Link
+              className="inline-flex items-center text-primary underline max-md:min-h-11 pointer-coarse:min-h-11"
+              to="/discs?view=review"
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {filters.map((key) => (
-                <SelectItem
-                  key={key}
-                  value={key}
-                  className="max-md:min-h-11 pointer-coarse:min-h-11"
-                >
-                  {t(`review.${key}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+              {t('queue.back')}
+            </Link>
+          ) : (
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger
+                aria-label={t('review.filter')}
+                className="max-md:min-h-11 pointer-coarse:min-h-11"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {filters.map((key) => (
+                  <SelectItem
+                    key={key}
+                    value={key}
+                    className="max-md:min-h-11 pointer-coarse:min-h-11"
+                  >
+                    {t(`review.${key}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          <CombinationLimit />
+        </div>
       </div>
       {total ? visible : <p role="status">{t('inventory.noMatches')}</p>}
     </div>
@@ -347,6 +425,7 @@ function ReviewRow({
   const set = t(`discNames_gen:${setKey}`)
   const slot = t('slotName', { slotKey })
   const copy = t('duplicateCopy', { number: gearCopyNumber(id) })
+  const identity = `${set} · ${slot} · ${copy}`
   return (
     <article
       hidden={hidden}
@@ -354,7 +433,7 @@ function ReviewRow({
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused()
       }}
-      aria-label={`${set} · ${slot} · ${copy}`}
+      aria-label={identity}
       className="grid grid-cols-1 gap-x-6 gap-y-2 border-t py-4 text-sm tabular-nums [overflow-wrap:anywhere] @2xl:grid-cols-[1.2fr_1fr]"
     >
       <div className="flex items-start gap-3">
@@ -406,7 +485,13 @@ function ReviewRow({
           )}
         </div>
       </div>
-      <Advice advice={advice} disc={disc} row={row} references={references} />
+      <Advice
+        identity={identity}
+        advice={advice}
+        disc={disc}
+        row={row}
+        references={references}
+      />
     </article>
   )
 }

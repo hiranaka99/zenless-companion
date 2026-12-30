@@ -54,10 +54,12 @@ export function InventoryHeading({
 
 export function PageNavigation({
   title,
+  stackOnPhone,
   links,
   children,
 }: {
   title: string
+  stackOnPhone?: boolean
   links: {
     to: string
     label: string
@@ -70,7 +72,9 @@ export function PageNavigation({
   return (
     <div className="mb-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
-        <PageHeading>{title}</PageHeading>
+        <PageHeading className={stackOnPhone ? 'max-sm:basis-full' : undefined}>
+          {title}
+        </PageHeading>
         <nav
           aria-label={title}
           className="flex flex-wrap gap-x-3 min-[27rem]:gap-x-4 sm:gap-x-6 max-[23rem]:grid max-[23rem]:grid-cols-2"

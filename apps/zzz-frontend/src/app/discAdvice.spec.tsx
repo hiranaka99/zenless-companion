@@ -51,7 +51,7 @@ it('matches arriving copies across watches, keeps focus and follows the priority
     /For a future build.*Billy.*set and main stat.*Also fits Ellen/
   )
   const details = within(row).getByRole('button', {
-    name: 'Details & Optimize',
+    name: /^Details & Optimize · /,
     expanded: false,
   })
   expect(within(row).queryByRole('link', { name: 'Set up Billy' })).toBeNull()
@@ -67,7 +67,13 @@ it('matches arriving copies across watches, keeps focus and follows the priority
   })
   expect(document.activeElement).toBe(details)
   fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Move Ellen up' }))
+  fireEvent.keyDown(
+    await screen.findByRole('button', { name: 'Manage Ellen' }),
+    { key: 'Enter' }
+  )
+  fireEvent.click(
+    await screen.findByRole('menuitem', { name: 'Move Ellen up' })
+  )
   expect(screen.queryByRole('article')).toBeNull()
   fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 2' }))
   const copies = screen.getAllByRole('article')
@@ -107,7 +113,7 @@ it('groups incomplete checks below matches and moves a copy up when a lock rule 
     screen.getByRole('heading', { name: 'Farming matches · 1' })
   ).toBeTruthy()
   const toggle = screen.getByRole('button', {
-    name: 'No current farming match · 1',
+    name: 'Incomplete checks · 1',
     expanded: false,
   })
   fireEvent.click(toggle)
@@ -120,7 +126,7 @@ it('groups incomplete checks below matches and moves a copy up when a lock rule 
     toggle.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy()
   const details = within(other).getByRole('button', {
-    name: 'Details & Optimize',
+    name: /^Details & Optimize · /,
   })
   fireEvent.click(details)
   fireEvent.click(toggle)
@@ -169,7 +175,9 @@ it('uses supported Trial changes across all watches', async () => {
     db.discs.new(drop)
   })
   const row = screen.getByRole('article')
-  const review = within(row).getByRole('button', { name: 'Details & Optimize' })
+  const review = within(row).getByRole('button', {
+    name: /^Details & Optimize · /,
+  })
   act(() => review.focus())
   expect(await within(row).findByText(/Consider.*Ellen/)).toBeTruthy()
   expect(row.textContent).toMatch(/Trial.*ATK%.*Also fits Billy/)
@@ -205,7 +213,7 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
   })
   fireEvent.click(
     screen.getByRole('button', {
-      name: 'No current farming match · 1',
+      name: 'Incomplete checks · 1',
       expanded: false,
     })
   )
@@ -281,7 +289,7 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
   expandUnmatchedDiscs()
   const row = screen.getByRole('article')
   const details = within(row).getByRole('button', {
-    name: 'Details & Optimize',
+    name: /^Details & Optimize · /,
   })
   act(() => details.focus())
   const chance = await within(row).findByText(
@@ -308,7 +316,7 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
   expect(row.textContent).not.toContain('25% chance')
   await within(row).findByText(/This Swap improves/)
   expect(row.textContent).toContain('Consider · Ellen')
-  expect(row.textContent).not.toContain('Lock · Ellen')
+  expect(row.textContent).not.toContain('Lock in game · Ellen')
   expect(row.textContent).not.toMatch(
     /Maximum level|chance to beat|Best eligible/
   )
@@ -334,7 +342,7 @@ it('ignores a late Swap after the Search filters change while keeping focus', as
   const row = screen.getByRole('article')
   await within(row).findByText(/This Swap improves/)
   const details = within(row).getByRole('button', {
-    name: 'Details & Optimize',
+    name: /^Details & Optimize · /,
   })
   act(() => details.focus())
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })

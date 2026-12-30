@@ -66,21 +66,32 @@ test('Disc Review shows the range and best fourth substat while Watchlist uses t
       localStorage.clear()
       for (const [key, value] of Object.entries(entries))
         localStorage.setItem(key, JSON.stringify(value))
-      history.replaceState(null, '', '#/discs')
+      history.replaceState(null, '', '#/discs?view=farming')
     }, inventory)
     await target.reload()
+    await target.getByRole('link', { name: 'Disc Review' }).click()
+    await expect(
+      target.getByRole('heading', { name: 'No discs to review' })
+    ).toBeVisible()
+    await target.getByRole('link', { name: 'Open Inventory' }).click()
     await target.getByRole('button', { name: 'Select discs' }).click()
     await target.getByRole('checkbox', { name: /Select Swing Jazz/ }).check()
     await target.getByRole('button', { name: 'Send to Disc Review' }).click()
     const row = target.getByRole('article')
-    await expect(row).toContainText('Lock · Anby', { useInnerText: true })
+    await expect(row).toContainText('Lock in game · Anby', {
+      useInnerText: true,
+    })
     await expect(row).toContainText('0%–68% upgrade chance', {
       useInnerText: true,
     })
     await expect(row).toContainText('Best fourth substat · PEN', {
       useInnerText: true,
     })
-    await row.getByText('Details & Optimize', { exact: true }).click()
+    await row
+      .getByRole('button', {
+        name: /Details & Optimize · Swing Jazz · Slot 1 · Copy/,
+      })
+      .click()
     await expect(row).toContainText(/11\.39% average.*meets.*11%/, {
       useInnerText: true,
     })
@@ -89,5 +100,17 @@ test('Disc Review shows the range and best fourth substat while Watchlist uses t
         name: /^(Keep|Try leveling|Review later|Reviewed)$/,
       })
     ).toHaveCount(0)
+    await target.getByRole('link', { name: 'Watchlist' }).click()
+    await target.getByRole('button', { name: 'Edit PEN upgrade' }).click()
+    const name = target.getByRole('textbox', { name: 'Rule name' })
+    await name.fill('Draft')
+    await target.getByRole('link', { name: /^Disc Review/ }).click()
+    await target.getByRole('link', { name: 'Watchlist' }).click()
+    await expect(name).toHaveValue('Draft')
+    await target.getByRole('button', { name: 'Remove rule' }).click()
+    await target.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(
+      target.getByRole('button', { name: 'Edit PEN upgrade' })
+    ).toBeVisible()
   }
 })

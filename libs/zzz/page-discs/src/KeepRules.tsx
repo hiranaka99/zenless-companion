@@ -16,6 +16,7 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
 import { checkDiscRule } from '@zenless-companion/zzz/solver/disc-advice'
 import { DiscStat, discStatName } from '@zenless-companion/zzz/ui/disc'
+import { inventoryState } from '@zenless-companion/zzz/ui/inventory-grid'
 import { ChevronDownIcon } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -24,31 +25,43 @@ import { Choices, SetPicker, toggle } from './DiscChoices'
 import { InfoButton } from './InfoButton'
 import { RuleResult, RuleSummary } from './RuleDetails'
 
+type Edit = { original: DiscRule; draft: DiscRule }
+export const useRuleDrafts = inventoryState<
+  Partial<Record<CharacterKey, Edit>>
+>({})
+
 export function KeepRules({
   agent,
   rules,
+  editing,
+  edit,
+  onSaved,
+  onRemoved,
 }: {
   agent: CharacterKey
   rules: DiscRule[]
+  editing?: Edit
+  edit: (value?: Edit) => void
+  onSaved: (rule: DiscRule) => void
+  onRemoved: (rule: DiscRule, index: number) => void
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const [open, setOpen] = useState<boolean>()
-  const expanded = open ?? rules.length > 0
+  const expanded = open ?? (!!editing || rules.length > 0)
   const panel = useId()
   const disclosure = useRef<HTMLButtonElement>(null)
-  const [editing, edit] = useState<DiscRule>()
   const add = useRef<HTMLButtonElement>(null)
   function change(original: DiscRule, next?: DiscRule) {
-    database.discFarming.set(({ rules }) => ({
-      rules: original.name
-        ? rules.flatMap((rule) =>
-            sameRule(original, rule) ? (next ? [next] : []) : [rule]
-          )
-        : next
-          ? [...rules, next]
-          : rules,
-    }))
+    const nextRules = [...database.discFarming.get().rules]
+    const index = original.name
+      ? nextRules.findIndex((rule) => sameRule(rule, original))
+      : nextRules.length
+    if (index < 0) return
+    nextRules.splice(index, original.name ? 1 : 0, ...(next ? [next] : []))
+    database.discFarming.set({ rules: nextRules })
+    if (next) onSaved(next)
+    else onRemoved(original, index)
   }
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-3 border-t pt-3 text-sm">
@@ -74,10 +87,10 @@ export function KeepRules({
           variant="outline"
           aria-disabled={!!editing}
           className="max-md:h-11 pointer-coarse:h-11 aria-disabled:opacity-50"
-          aria-expanded={!!editing && !editing.name}
-          onClick={() =>
-            !editing &&
-            edit({
+          aria-expanded={!!editing && !editing.original.name}
+          onClick={() => {
+            if (editing) return
+            const draft: DiscRule = {
               agent,
               name: '',
               enabled: true,
@@ -88,8 +101,9 @@ export function KeepRules({
               required: [],
               preferred: [],
               starting: 0,
-            })
-          }
+            }
+            edit({ original: draft, draft })
+          }}
         >
           {t('rules.add')}
         </Button>
@@ -124,7 +138,7 @@ export function KeepRules({
               className="max-md:h-11 pointer-coarse:h-11"
               disabled={!!editing}
               aria-label={t('rules.editNamed', { name: rule.name })}
-              onClick={() => edit(rule)}
+              onClick={() => edit({ original: rule, draft: rule })}
             >
               {t('rules.edit')}
             </Button>
@@ -132,8 +146,9 @@ export function KeepRules({
         ))}
         {editing && (
           <RuleEditor
-            key={editing.name}
-            original={editing}
+            key={editing.original.name}
+            {...editing}
+            setDraft={(draft) => edit({ ...editing, draft })}
             close={(removed) => {
               edit(undefined)
               if (removed && rules.length === 1) {
@@ -151,29 +166,49 @@ export function KeepRules({
 
 function RuleEditor({
   original,
+  draft,
+  setDraft,
   close,
   change,
 }: {
   original: DiscRule
+  draft: DiscRule
+  setDraft: (draft: DiscRule) => void
   close: (removed?: boolean) => void
   change: (original: DiscRule, next?: DiscRule) => void
 }) {
   const { t } = useTranslation('disc')
   const { database } = useDatabaseContext()
   const { rules } = useDataEntryBase(database.discFarming)
-  const [draft, setDraft] = useState(original)
+  const [touched, setTouched] = useState(false)
   const nameId = useId()
   const chanceId = useId()
   const startingId = useId()
   const futureHintId = useId()
   const nameInput = useRef<HTMLInputElement>(null)
-  useLayoutEffect(() => nameInput.current?.focus(), [])
-  const patch = (value: Partial<DiscRule>) => setDraft({ ...draft, ...value })
+  const fresh = useRef(draft === original)
+  useLayoutEffect(() => {
+    if (fresh.current) nameInput.current?.focus()
+  }, [])
+  const patch = (value: Partial<DiscRule>) => {
+    setTouched(true)
+    setDraft({ ...draft, ...value })
+  }
   const issue =
+    (original.name && !rules.some((rule) => sameRule(rule, original))
+      ? 'removedElsewhere'
+      : undefined) ??
     ruleIssue(draft) ??
     (rules.some((rule) => sameRule(rule, draft) && !sameRule(rule, original))
       ? 'duplicate'
       : undefined)
+  const errorId = useId()
+  const error = issue && (touched || draft !== original) && (
+    <p id={errorId} className="text-destructive" role="alert">
+      {t(`rules.${issue}`, { max: maxStartingLines })}
+    </p>
+  )
+  const nameError = issue === 'nameMissing' || issue === 'duplicate'
   return (
     <div className="grid w-full min-w-0 gap-4 lg:grid-cols-2">
       <div className="min-w-0 space-y-3">
@@ -182,12 +217,16 @@ function RuleEditor({
           <Input
             id={nameId}
             ref={nameInput}
+            onBlur={() => setTouched(true)}
+            aria-invalid={nameError && !!error}
+            aria-describedby={nameError && error ? errorId : undefined}
             value={draft.name}
             required
             className="max-md:h-11 pointer-coarse:h-11"
             onChange={(event) => patch({ name: event.target.value })}
           />
         </label>
+        {nameError && error}
         <div className="flex items-center gap-1">
           <label className="flex min-h-11 items-center gap-2">
             <input
@@ -223,6 +262,7 @@ function RuleEditor({
             patch({ slots: toggle(draft.slots, slot).sort(), mains })
           }}
         />
+        {issue === 'slotMissing' && error}
         {draft.slots.map((slotKey) => {
           const options = discSlotToMainStatKeys[slotKey]
           if (options.length === 1) return null
@@ -265,44 +305,63 @@ function RuleEditor({
             }}
           />
         ))}
+        {(issue === 'substatConflict' || issue === 'mainConflict') && error}
+        {draft.preferred.length > 0 && draft.starting === 0 && (
+          <p className="text-muted-foreground">{t('rules.preferredHint')}</p>
+        )}
         <div className="grid gap-2 sm:grid-cols-2">
-          <label htmlFor={startingId} className="grid content-end gap-1">
-            {t('rules.starting')}
-            <Input
-              id={startingId}
-              type="number"
-              min={0}
-              max={maxStartingLines}
-              className="max-md:h-11 pointer-coarse:h-11"
-              value={Number.isNaN(draft.starting) ? '' : draft.starting}
-              onChange={(event) =>
-                patch({ starting: event.target.valueAsNumber })
-              }
-            />
-          </label>
-          <label htmlFor={chanceId} className="grid content-end gap-1">
-            {t('rules.chance')}
-            <Input
-              id={chanceId}
-              type="number"
-              min={1}
-              max={100}
-              className="max-md:h-11 pointer-coarse:h-11"
-              value={draft.chance ?? ''}
-              onChange={(event) =>
-                patch({
-                  chance:
-                    event.target.value === ''
-                      ? undefined
-                      : event.target.valueAsNumber,
-                })
-              }
-            />
-          </label>
+          <div className="grid content-end gap-1">
+            <label htmlFor={startingId} className="grid content-end gap-1">
+              {t('rules.starting')}
+              <Input
+                id={startingId}
+                aria-invalid={issue === 'startingInvalid'}
+                aria-describedby={
+                  issue === 'startingInvalid' ? errorId : undefined
+                }
+                type="number"
+                min={0}
+                max={maxStartingLines}
+                className="max-md:h-11 pointer-coarse:h-11"
+                value={Number.isNaN(draft.starting) ? '' : draft.starting}
+                onChange={(event) =>
+                  patch({ starting: event.target.valueAsNumber })
+                }
+              />
+            </label>
+            {issue === 'startingInvalid' && error}
+          </div>
+          <div className="grid content-end gap-1">
+            <label htmlFor={chanceId} className="grid content-end gap-1">
+              {t('rules.chance')}
+              <Input
+                id={chanceId}
+                aria-invalid={issue === 'chanceInvalid'}
+                aria-describedby={
+                  issue === 'chanceInvalid' ? errorId : undefined
+                }
+                type="number"
+                min={1}
+                max={100}
+                className="max-md:h-11 pointer-coarse:h-11"
+                value={draft.chance ?? ''}
+                onChange={(event) =>
+                  patch({
+                    chance:
+                      event.target.value === ''
+                        ? undefined
+                        : event.target.valueAsNumber,
+                  })
+                }
+              />
+            </label>
+            {issue === 'chanceInvalid' && error}
+          </div>
         </div>
-        {issue && (
-          <p className="text-destructive" role="alert">
-            {t(`rules.${issue}`, { max: maxStartingLines })}
+        {issue === 'tooBroad' && error}
+        {issue === 'removedElsewhere' && (
+          <p role="alert" className="text-destructive">
+            {t('rules.removedElsewhere')}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -324,7 +383,7 @@ function RuleEditor({
           >
             {t('editor.cancel')}
           </Button>
-          {original.name && (
+          {original.name && issue !== 'removedElsewhere' && (
             <Button
               className="text-destructive max-md:h-11 pointer-coarse:h-11"
               variant="ghost"
@@ -339,7 +398,7 @@ function RuleEditor({
         </div>
       </div>
       <div className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-        <CopyPreview>
+        <CopyPreview rule={draft}>
           {(disc, advice) => {
             const check = advice.checks.find(
               (check) => check.agent === draft.agent

@@ -1,6 +1,6 @@
 {
   "combinations": {
-    "limit": "Automatic combination checks",
+    "limit": "Automatic check limit",
     "check": "Check combinations",
     "cancel": "Cancel check",
     "retry": "Retry check",
@@ -14,8 +14,13 @@
     "from": "From {{agent}}",
     "open": "Try maximum level in Optimize",
     "manual": "Manual only",
-    "timeLimit": "{{seconds}}s per check",
-    "preview": "Preview · Best eligible roll at maximum level"
+    "preview": "Preview · Best eligible roll at maximum level",
+    "checks_one": "{{count}} auto check",
+    "checks_other": "{{count}} auto checks",
+    "about": "About automatic checks",
+    "limitHint": "Each check tests one disc for one Agent with other gear. Up to {{seconds}}s per check.",
+    "failedBrief": "Combination check failed",
+    "failed": "Combination check failed. Direct Swap results still apply. Retry or open Optimize."
   },
   "pin": {
     "open": "Try in Optimize",
@@ -137,7 +142,9 @@
     "none": "The selected substat is already the main stat.",
     "useful": "Selected substats on this disc · <stats/>",
     "reset": "Restore defaults",
-    "save": "Save guide"
+    "save": "Save guide",
+    "close": "Close",
+    "chooseManual": "Choose substats manually"
   },
   "rules": {
     "title": "Lock rules",
@@ -200,7 +207,13 @@
     "preview": "Preview",
     "emptyPreview": "To preview advice, select a disc in Inventory and choose Send to Disc Review.",
     "disc": "Disc to preview",
-    "current": "Saved advice · {{verdict}}"
+    "current": "Saved advice · {{verdict}}",
+    "preferredHint": "Preferred substats count toward the minimum useful starting lines. At zero, they don’t affect matches.",
+    "removed": "Removed “{{name}}”.",
+    "removedElsewhere": "This rule no longer exists. Cancel to start a new rule.",
+    "undo": "Undo",
+    "savedHidden": "Saved “{{name}}” outside the current filters.",
+    "show": "Show rule"
   },
   "advice": {
     "details": "Details & Optimize",
@@ -240,7 +253,7 @@
     "scoreRange": "Unfiltered range {{worst}}–{{best}}",
     "pendingSubstat": "Upgrade chance unknown until all substats are revealed.",
     "unknown": "New substat odds are unknown · Unfiltered range {{worst}}–{{best}}",
-    "lock": "Lock",
+    "lock": "Lock in game",
     "confirmed": "Last reported as locked",
     "immediate": "This Swap improves the equipped build.",
     "rearranged": "Changing other gear improves the equipped build with this copy.",
@@ -252,7 +265,9 @@
     "consider": "Consider",
     "useful": "Trial rolls that helped the Target include <stats/>.",
     "also": "Also fits {{name}}",
-    "setup": "Set up {{name}}"
+    "setup": "Set up {{name}}",
+    "incompleteHint": "Open details to see what’s missing.",
+    "usefulMatch": "Useful substats · <stats/>"
   },
   "queue": {
     "title": "Drive Disc recommendations",
@@ -322,7 +337,12 @@
     "stats": "Rank {{rank}} · Level {{level}}",
     "rank": "Rank {{rank}}",
     "discLevel": "Level {{level}}",
-    "ambiguousWarning": "Uncertain copy · Check in game before deciding."
+    "ambiguousWarning": "Uncertain copy · Check in game before deciding.",
+    "setup": "Open Settings",
+    "addHint": "Add discs in Inventory or import them from Settings.",
+    "sendHint": "Select discs in Inventory, then choose Send to Disc Review.",
+    "openInventory": "Open Inventory",
+    "incomplete": "Incomplete checks"
   },
   "selection": {
     "start": "Select discs",
@@ -390,7 +410,7 @@
     "down": "Down",
     "remove": "Stop watching",
     "watchlist": "Watched Agents",
-    "source": "Defaults · In-game recommendations · Unranked · ZZZ {{version}}",
+    "source": "Defaults · In-game recommendations · Unranked · ZZZ {{version}}",
     "includePaired": "Include paired set ({{set}})",
     "example": "Example from {{name}}’s Plan goal · {{set}} · Slot {{slot}} · <stat/>",
     "planSets": "Plan set filters",
@@ -414,7 +434,10 @@
       "skipped": "<stat/> was skipped because it’s the main stat of every equipped disc."
     },
     "missing": "No in-game recommendation",
-    "empty": "No watched Agents yet"
+    "empty": "No watched Agents yet",
+    "manage": "Manage {{name}}",
+    "savedHidden": "Watching {{name}} outside the current filters.",
+    "show": "Show Agent"
   },
   "inventory": {
     "discs_one": "disc",

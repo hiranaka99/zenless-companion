@@ -20,7 +20,7 @@ async function expandDiscs() {
   await screen.findByRole('heading', { name: /^Disc Review ·/ })
   expandUnmatchedDiscs()
   const toggles = await screen.findAllByRole('button', {
-    name: 'Details & Optimize',
+    name: /^Details & Optimize · /,
     expanded: false,
   })
   for (const toggle of toggles) fireEvent.click(toggle)
@@ -205,7 +205,7 @@ it('limits automatic checks, explains the recovered set and lets a skipped twin 
     translations,
   })
   const limit = await screen.findByRole('combobox', {
-    name: 'Automatic combination checks',
+    name: 'Automatic check limit',
   })
   fireEvent.change(limit, { target: { value: '1' } })
   expect(db.discFarming.get().combinationLimit).toBe(1)

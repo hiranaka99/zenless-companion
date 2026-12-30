@@ -58,7 +58,7 @@ In **Live Farming → Watchlist**, choose **Watch an Agent** or select an active
 
 ### Choose which discs to keep
 
-In **Watchlist**, expand **Lock rules** on the Agent’s card and choose **Add rule**. Name the rule, choose slots and any set or stat requirements, then choose **Save rule**. You can preview a rule against a disc in the review queue.
+In **Watchlist**, expand **Lock rules** on the Agent’s card and choose **Add rule**. Name the rule, choose slots and any set or stat requirements, then choose **Save rule**. You can preview a rule against a disc in the review queue. Switching tabs or changing guide filters keeps your draft in memory for that Agent until you save, cancel or reload. If you remove a rule, choose **Undo** on the Watchlist to restore its settings and priority before reloading or removing another rule.
 
 - Leave a slot’s main stats blank to accept any. Every required substat must be present, unless it is already the disc’s main stat.
 - Required and preferred substats both count toward the minimum useful starting lines. The main stat doesn’t count, so the minimum drops when too few other useful stats remain.
@@ -69,7 +69,7 @@ In **Watchlist**, expand **Lock rules** on the Agent’s card and choose **Add r
 
 New and upgraded discs appear in **Live Farming → Disc Review**. To add other copies, select them in **Inventory** and choose **Send to Disc Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
 
-Disc Review shows **Lock**, **Consider** and **Future potential** first. Expand **No current farming match** to see the remaining discs, including those with incomplete checks. They move up if a check finds a match for any watched Agent.
+Disc Review shows **Lock in game**, **Consider** and **Future potential** first. Expand **Incomplete checks** to see which copies still need attention. The **To assess** filter shows those copies automatically. **No current farming match** contains only discs whose checks finished without a match.
 
 The percentage beside an Agent estimates the chance that the disc at maximum level beats their current build with all other gear unchanged. Only rolls that pass the Search filters count as upgrades. The estimate assumes known substats are equally likely to improve.
 
@@ -77,14 +77,14 @@ Expand **Details & Optimize** to see the odds for each possible fourth substat. 
 
 Lock, discard or level discs in the game. Disc Review updates its recommendations when it receives new stats. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
 
-- **Lock** means the disc matches an enabled **Lock rule** for a watched Agent. Disc Review shows the Agent and rule name. Without a matching rule, even a guaranteed upgrade can only earn **Consider**.
+- **Lock in game** means the disc matches an enabled **Lock rule** for a watched Agent. Disc Review shows the Agent and rule name. Without a matching rule, even a guaranteed upgrade can only earn **Consider**.
 - **Consider** means the disc could improve a watched build now or at maximum level, or it matches an Agent’s guide with at least one useful substat. Disc Review uses your manual substat list or, by default, trial rolls that helped the Target.
 - **Future potential** means the set and main stat match a guide, but Disc Review hasn’t found a useful substat or an upgrade.
 - **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
 
 ### Check combinations and leveling
 
-Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. In **Disc Review**, set **Automatic combination checks** to **Manual only** to start each check yourself. A timed-out search can miss better builds.
+Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. On a phone, tap the automatic check count to change the limit. Set **Automatic check limit** to **Manual only** to start each check yourself. A timed-out search can miss better builds.
 
 For unfinished discs, the search can test maximum level when filters allow it. It selects the other discs and W-Engine for the best eligible roll, then holds that gear fixed across the estimates. The roll assumptions under **Compare owned discs** also apply here. A best case alone cannot establish the chance of an improvement.
 

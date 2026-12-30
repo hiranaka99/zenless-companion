@@ -33,6 +33,7 @@ export function RuleSummary({ rule }: { rule: DiscRule }) {
           rule.required.length > 0 && (
             <Trans
               t={t}
+              key="required"
               i18nKey="rules.requires"
               components={{ stats: <DiscStatList stats={rule.required} /> }}
             />
@@ -40,6 +41,7 @@ export function RuleSummary({ rule }: { rule: DiscRule }) {
           rule.preferred.length > 0 && (
             <Trans
               t={t}
+              key="preferred"
               i18nKey="rules.prefers"
               components={{ stats: <DiscStatList stats={rule.preferred} /> }}
             />

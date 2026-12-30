@@ -87,7 +87,7 @@ it('compares consecutive estimates after reload, and recalculates both if the Ta
   renderPage(reloaded, { route, element: <PageDiscs />, translations })
   expect(await screen.findByText(/25% chance to beat/)).toBeTruthy()
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Details & Optimize' })
+    await screen.findByRole('button', { name: /^Details & Optimize · / })
   )
   const compare = screen.getByRole('button', {
     name: /Compare leveling options · Ellen/,
@@ -119,7 +119,7 @@ it('compares another owned candidate outside Review and refreshes when it leaves
   db.discs.set(id, observation(12))
   renderPage(db, { route, element: <PageDiscs /> })
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Details & Optimize' })
+    await screen.findByRole('button', { name: /^Details & Optimize · / })
   )
   fireEvent.click(
     await screen.findByRole('button', {
@@ -173,7 +173,9 @@ it('shows the fourth-substat range and replaces it with the revealed outcome', a
   const best = screen.getByText(/Best fourth substat/)
   expect(best.closest('[hidden]')).toBeNull()
   expect(best.textContent).toBe('Best fourth substat · PEN')
-  fireEvent.click(screen.getByRole('button', { name: 'Details & Optimize' }))
+  fireEvent.click(
+    screen.getByRole('button', { name: /^Details & Optimize · / })
+  )
   const heading = await screen.findByText('Upgrade chance by fourth substat')
   expect(heading.parentElement!.textContent).toMatch(/68%PEN0%/)
   act(() => {
@@ -242,7 +244,7 @@ it('shows one estimate if every fourth stat gives the same odds and updates afte
   expect(await screen.findByText(/68% chance to beat/)).toBeTruthy()
   expect(screen.queryByText(/Same chance with any fourth substat/)).toBeNull()
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Details & Optimize' })
+    await screen.findByRole('button', { name: /^Details & Optimize · / })
   )
   fireEvent.click(
     await screen.findByRole('button', {
@@ -276,7 +278,7 @@ it('uses an automatic Plan watch and separates its reached goal from improvement
   db.discs.set(id, observation(12))
   renderPage(db, { route, element: <PageDiscs /> })
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Details & Optimize' })
+    await screen.findByRole('button', { name: /^Details & Optimize · / })
   )
   fireEvent.click(
     await screen.findByRole('button', {

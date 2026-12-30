@@ -28,7 +28,7 @@ In this search, **Build 3** comes close to the top result and saves a swap. Open
 
 | [Agents](docs/user-guide.md#agents) | [Plan](docs/user-guide.md#level-up-goals-and-farming) |
 | --- | --- |
-| [![Agent roster with filters and equipped gear indicators](docs/screenshots/agents.webp)](docs/screenshots/agents.webp) | [![Skill goals, missing materials, and estimated Battery Charge recovery time for two Agents](docs/screenshots/plan.webp)](docs/screenshots/plan.webp) |
+| [![Agent roster with filters and equipped gear](docs/screenshots/agents.webp)](docs/screenshots/agents.webp) | [![Skill goals, missing materials, and estimated Battery Charge recovery time for two Agents](docs/screenshots/plan.webp)](docs/screenshots/plan.webp) |
 | Find missing gear and protect the builds you want to keep. | Set level and skill goals. Plan allocates shared materials from the top of your list down. |
 
 - Save teams in **[Squads](docs/user-guide.md#squads-and-endgame)**. In **Endgame**, check which suggested teams you can field and where two fights need the same Agent.

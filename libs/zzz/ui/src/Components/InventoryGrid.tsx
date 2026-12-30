@@ -17,7 +17,11 @@ import { InventorySurface } from './InventorySurface'
 export * from './FilterToggles'
 export { GEAR_TABLE_ROW_PX } from './GearCard'
 export { GearViewToggle, setGearView, useGearView } from './GearView'
-export { InventoryHeading, PageNavigation } from './InventoryHeading'
+export {
+  InventoryHeading,
+  inventoryBangboo,
+  PageNavigation,
+} from './InventoryHeading'
 export { SortControl } from './SortControl'
 export { useBelow } from './useBelow'
 export { gap as inventoryGap, InventorySurface }

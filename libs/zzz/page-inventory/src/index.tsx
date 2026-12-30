@@ -28,7 +28,10 @@ import {
   CommandBarSearch,
 } from '@zenless-companion/zzz/ui/command-bar'
 import { EmptyState } from '@zenless-companion/zzz/ui/components'
-import { InventoryHeading } from '@zenless-companion/zzz/ui/inventory-grid'
+import {
+  InventoryHeading,
+  inventoryBangboo,
+} from '@zenless-companion/zzz/ui/inventory-grid'
 import { PackageIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -69,7 +72,7 @@ export default function PageInventory() {
   const { database } = useDatabaseContext()
   const page = useMatch('/bangboo') ? 'bangboo' : 'items'
   const account = useDataEntryBase(database.accountData)
-  const entries = account[page]
+  const entries = page === 'bangboo' ? inventoryBangboo(account) : account.items
   const { t, i18n } = useTranslation(['page_inventory', 'header'])
   const { interKnotLevel, gameVersion, updatedAt } = account
   // The timestamp covers the account as a whole. Lists may be older.

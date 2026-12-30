@@ -1,6 +1,13 @@
 import type { ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  readFile,
+  rename,
+  symlink,
+  unlink,
+  writeFile,
+} from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { test, windows } from './desktop.mjs'
@@ -222,6 +229,15 @@ test('lost destination and interrupted exit cannot repeat an earlier success', a
     .poll(() => menu(app), { timeout: 5000 })
     .toContain('Export failed')
   expect(menu(app)).not.toContain('Export saved')
+  // A junction can redirect a previously safe choice without requiring
+  // developer privileges. It must not be used for staging or replacement.
+  await symlink(moved, folder, 'junction')
+  await start(app)
+  menu(app, 'S&top')
+  await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Stopped')
+  expect(menu(app)).toContain('Export failed')
+  expect(await readFile(file)).toEqual(previous)
+  await unlink(folder)
   await rename(moved, folder)
   await start(app)
   const exit = once(app, 'exit')

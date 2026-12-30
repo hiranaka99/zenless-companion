@@ -56,18 +56,16 @@ describe('channelHistories', () => {
   test('orders all pulls across channels while keeping counts channel-specific', () => {
     const [older, newer] = pullsOf(2, 1, { s: ELLEN })
     const [other] = pullsOf(1, { s: LYCAON })
-    const { pulls, histories, took, ranks } = channelHistories([
-      other,
-      newer,
-      older,
-    ])
+    const { pulls, histories, ranks } = channelHistories([other, newer, older])
     expect(pulls).toEqual([newer, older, other])
     expect(histories.map(({ pulls }) => pulls)).toEqual([
       [newer, older],
       [other],
     ])
-    expect(took.get(newer.id)).toEqual({ type: 'atLeast', count: 2 })
-    expect(took.get(other.id)).toEqual({ type: 'atLeast', count: 1 })
+    expect(histories.map(({ sRanks }) => sRanks[0].took)).toEqual([
+      { type: 'atLeast', count: 2 },
+      { type: 'atLeast', count: 1 },
+    ])
     expect(ranks).toEqual([4, 2])
   })
 

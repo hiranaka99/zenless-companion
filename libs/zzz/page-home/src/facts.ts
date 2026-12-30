@@ -2,7 +2,7 @@ import {
   allDiscSlotKeys,
   type CharacterKey,
   discMaxLevel,
-  maxLevel,
+  isCharacterKey,
 } from '@zenless-companion/zzz/consts'
 import type {
   AccountData,
@@ -10,6 +10,9 @@ import type {
   ICachedDisc,
   ServerKey,
 } from '@zenless-companion/zzz/db'
+// The entry point of `dm` reads files, so it can't run in a browser.
+// biome-ignore lint/style/noRestrictedImports: only the ID map
+import characterIds from '../../dm/src/dm/character/characterIdMap.json'
 
 export type RosterAgent = Pick<
   ICachedCharacter,
@@ -27,37 +30,86 @@ export function gearOf({ equippedDiscs, equippedWengine }: Gear) {
   }
 }
 
-export const isReady = (agent: RosterAgent) =>
-  agent.level === maxLevel && gearOf(agent).complete
+const newFor = 14 * 86_400
 
-/** The Agent used last, then the ones with gear reminders, then the others. */
+/** The Agents obtained in the past two weeks, as far as the game's data says. */
+export function newAgents(
+  { agents }: AccountData,
+  now: number
+): Set<CharacterKey> {
+  const keys: Record<string, string> = characterIds
+  return new Set(
+    (agents ?? [])
+      .filter(({ obtainedAt }) => now - obtainedAt < newFor)
+      .map(({ id }) => keys[id])
+      .filter((key) => isCharacterKey(key))
+  )
+}
+
+/**
+ * The Agents that the player seems to be building, the new ones first and then
+ * by level. An old one without any gear is most likely benched, unless nobody
+ * has gear yet.
+ */
+export function builtAgents<Agent extends RosterAgent>(
+  roster: readonly Agent[],
+  fresh: ReadonlySet<CharacterKey>,
+  skipped: readonly CharacterKey[] = []
+): Agent[] {
+  const hasGear = (agent: Agent) => {
+    const { discs, hasWengine } = gearOf(agent)
+    return hasWengine || discs > 0
+  }
+  const nobodyHasGear = !roster.some(hasGear)
+  return roster
+    .filter(
+      (agent) =>
+        !skipped.includes(agent.key) &&
+        (nobodyHasGear || hasGear(agent) || fresh.has(agent.key))
+    )
+    .sort(
+      (a, b) =>
+        Number(fresh.has(b.key)) - Number(fresh.has(a.key)) || b.level - a.level
+    )
+}
+
+/** The Agent used last, then the ones that need gear, then the others. */
 export function orderRoster<Agent extends RosterAgent>(
   agents: readonly Agent[],
-  lastUsed?: CharacterKey,
-  skipped?: ReadonlySet<CharacterKey>
+  needGear: readonly CharacterKey[],
+  lastUsed?: CharacterKey
 ): Agent[] {
-  const rank = (agent: Agent) => {
-    if (agent.key === lastUsed) return 0
-    return skipped?.has(agent.key) || gearOf(agent).complete ? 2 : 1
+  const rank = ({ key }: Agent) => {
+    if (key === lastUsed) return -1
+    const index = needGear.indexOf(key)
+    return index < 0 ? needGear.length : index
   }
   return [...agents].sort((a, b) => rank(a) - rank(b))
 }
 
 export type GearFact =
-  | { kind: 'needGear'; agents: CharacterKey[] }
+  | {
+      kind: 'needGear'
+      agents: CharacterKey[]
+      /** Whether the first one has no W-Engine, which a search needs. */
+      needsWengine: boolean
+    }
   | { kind: 'lowDiscs'; count: number; agents: CharacterKey[] }
   | { kind: 'geared'; count: number }
 
-/** What to do next about gear. Agents with a higher level come first. */
+/** What to do next about the gear of the Agents being built, in their order. */
 export function gearFact(
   roster: readonly RosterAgent[],
   discs: readonly Pick<ICachedDisc, 'location' | 'level' | 'rarity'>[]
 ): GearFact | undefined {
   if (!roster.length) return undefined
-  const byLevel = [...roster].sort((a, b) => b.level - a.level)
-  const lacking = byLevel.filter((agent) => !gearOf(agent).complete)
+  const lacking = roster.filter((agent) => !gearOf(agent).complete)
   if (lacking.length)
-    return { kind: 'needGear', agents: lacking.map(({ key }) => key) }
+    return {
+      kind: 'needGear',
+      agents: lacking.map(({ key }) => key),
+      needsWengine: !gearOf(lacking[0]).hasWengine,
+    }
 
   const tracked = new Set(roster.map(({ key }) => key))
   const low = discs.filter(
@@ -69,7 +121,7 @@ export function gearFact(
   return {
     kind: 'lowDiscs',
     count: low.length,
-    agents: byLevel.map(({ key }) => key).filter((key) => owners.has(key)),
+    agents: roster.map(({ key }) => key).filter((key) => owners.has(key)),
   }
 }
 
@@ -208,4 +260,52 @@ export function durationBetween(a: number, b: number): Duration {
   if (seconds >= 3600)
     return { unit: 'hour', count: Math.floor(seconds / 3600) }
   return { unit: 'minute', count: Math.max(Math.floor(seconds / 60), 1) }
+}
+
+export const factKeys = ['farm', 'gear', 'pulls', 'battery'] as const
+export type FactKey = (typeof factKeys)[number]
+
+/** How close the end of a channel has to be to come before anything else. */
+const channelSoon = 2 * 86_400
+const batterySoon = 2 * 3600
+
+/**
+ * The fact that can wait the least. A channel that ends doesn't come back, a
+ * full Battery wastes its recovery, and the rest can also be done tomorrow.
+ */
+export function leadFact(
+  {
+    canFarm,
+    gear,
+    pulls,
+    battery,
+  }: {
+    canFarm: boolean
+    gear?: GearFact
+    pulls?: PullFact
+    battery?: BatteryFact
+  },
+  updatedAt: number | undefined,
+  now: number
+): FactKey | undefined {
+  if (
+    pulls?.affordable !== 0 &&
+    pulls?.endsAt !== undefined &&
+    pulls.endsAt > now &&
+    pulls.endsAt - now <= channelSoon
+  )
+    return 'pulls'
+  // After a day, the player has most likely used some of it.
+  const isRecent = updatedAt !== undefined && now - updatedAt < 86_400
+  if (
+    battery &&
+    isRecent &&
+    (battery.kind === 'wasFull' || battery.fullAt - now <= batterySoon)
+  )
+    return 'battery'
+  if (canFarm) return 'farm'
+  if (gear && gear.kind !== 'geared') return 'gear'
+  if (pulls) return 'pulls'
+  if (battery) return 'battery'
+  return gear && 'gear'
 }

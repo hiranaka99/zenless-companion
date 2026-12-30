@@ -77,9 +77,9 @@
     "DodgeNimbusStep": {
       "name": "Dodge: Nimbus Step",
       "desc": {
-        "0": "When dragging the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick}, hold <IconEvade /> to activate:",
+        "0": "When dragging the joystick, hold <IconEvade /> to activate:",
         "1": "Enter a high‐speed <ct color=#FFFFFF>Light as Air</ct> state. While in the <ct color=#FFFFFF>Light as Air</ct> state in Investigation Zone Mode, automatically collect from all resource pickup points within range.",
-        "2": "While in the <ct color=#FFFFFF>Light as Air</ct> state, use the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to steer. Release the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to stop.",
+        "2": "While in the <ct color=#FFFFFF>Light as Air</ct> state, use the joystick to steer. Release the joystick to stop.",
         "3": "Character is invulnerable at the moment this skill activates."
       },
       "params": []

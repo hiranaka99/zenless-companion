@@ -84,6 +84,19 @@ export function useInventoryLocked(slot?: { accountId?: string }) {
   return slot ? access !== 'off' && !!slot.accountId : access === 'linked'
 }
 
+/** A socket following a different slot cannot vouch for this inventory. */
+export function useLiveImportStatus() {
+  const state = useContext(LiveImportContext)
+  const { database } = useDatabaseContext()
+  if (!state?.enabled) return 'off'
+  if (
+    state.status === 'live' &&
+    state.liveAccountId !== database.liveImport.accountId
+  )
+    return 'paused'
+  return state.status
+}
+
 export function useLiveImport() {
   const context = useContext(LiveImportContext)
   if (!context) throw new Error('Missing LiveImportProvider')

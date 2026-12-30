@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import {
   getTeamTarget,
   goalSetup,
@@ -74,7 +81,7 @@ async function showBuilds(db: ZzzDatabase) {
   await screen.findByRole('region', { name: 'Gear across goals' })
 }
 
-it('reserves the only usable gear for the first goal on Account and follows priority changes', async () => {
+it('reserves the only usable gear for the first goal on Home and follows priority changes', async () => {
   const app = await testApp()
   const { db, disc, engine } = setup()
   for (const goal of db.optimizationGoals.get().goals) {
@@ -93,14 +100,46 @@ it('reserves the only usable gear for the first goal on Account and follows prio
       { timeout: 5000 }
     )
     expect(
-      screen.getByRole('link', { name: /Ready to equip/ }).textContent
-    ).toContain(first)
+      screen.getByRole('link', { name: `Ready to equip for ${first}` })
+        .textContent
+    ).toBe('Ready to equip')
   }
   await check('Anby', 'Ellen')
   act(() => {
     db.optimizationGoals.move('Ellen', 0)
   })
   await check('Ellen', 'Anby')
+})
+
+it('says nothing about gear across goals while every goal can have its best build', async () => {
+  const app = await testApp()
+  const { db, disc, other, engine } = setup()
+  const spare = db.wengines.new(initialWengine('DemaraBatteryMarkII'))
+  db.wengines.set(engine, { location: 'Anby' })
+  db.wengines.set(spare, { location: 'Ellen' })
+  db.discs.set(disc, { location: 'Anby' })
+  db.discs.set(other, { location: 'Ellen' })
+  render(app(db, <PagePlan />, '/plan'))
+  for (const agent of ['Anby', 'Ellen'])
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: `Optimization goal for ${agent}`,
+      })
+    )
+  await waitFor(
+    () =>
+      expect(screen.getAllByText('Best owned build equipped')).toHaveLength(2),
+    { timeout: 5000 }
+  )
+  expect(screen.queryByRole('region', { name: 'Gear across goals' })).toBeNull()
+  act(() => {
+    db.wengines.set(spare, { location: '' })
+    db.wengines.set(engine, { location: '' })
+    db.wengines.remove(spare)
+  })
+  expect(
+    await screen.findByRole('region', { name: 'Gear across goals' })
+  ).toBeTruthy()
 })
 
 it('names both shared copies and explains the limits of the comparison', async () => {
@@ -304,11 +343,6 @@ it('keeps an independent third goal ready when the first two need the same engin
     },
   })
   render(app(db, <PageHome />))
-  await screen.findByRole(
-    'link',
-    { name: /Review shared gear for Ellen/ },
-    { timeout: 5000 }
-  )
   expect(
     await within(
       screen.getByRole('region', { name: 'Optimization goal for Billy' })

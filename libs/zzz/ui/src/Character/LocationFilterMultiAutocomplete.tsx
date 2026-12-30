@@ -20,7 +20,7 @@ export function LocationFilterMultiAutocomplete({
 }: {
   locations: LocationKey[]
   setLocations: (v: LocationKey[]) => void
-  totals: Record<LocationKey, string>
+  totals: Record<LocationKey, number>
   label?: string
 }) {
   const { t } = useTranslation(['disc', 'page_wengine'])

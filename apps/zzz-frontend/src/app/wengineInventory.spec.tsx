@@ -350,7 +350,7 @@ describe('W-Engine specialty filters', () => {
     return within(screen.getByRole('group', { name: 'Specialty' }))
   }
 
-  it('identifies All and every selected specialty even with no owned copies', () => {
+  it('identifies All as the choice and names every specialty even with no owned copies', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     render(page(db, <PageWengine />))
 
@@ -371,7 +371,7 @@ describe('W-Engine specialty filters', () => {
       expect(
         filters.getByRole('button', {
           name: `${specialty}, 0 of 0 shown`,
-          pressed: true,
+          pressed: false,
         })
       ).toBeTruthy()
   })
@@ -458,7 +458,7 @@ describe('W-Engine specialty filters', () => {
     expect(
       filters.getByRole('button', {
         name: `Support, 1 of ${total} shown`,
-        pressed: true,
+        pressed: false,
       })
     ).toBeTruthy()
     fireEvent.click(filters.getByRole('button', { name: /^Attack,/ }))
@@ -510,7 +510,9 @@ describe('W-Engine names', () => {
     })
     fireEvent.change(search, { target: { value: '[Lunar] Pleniluna' } })
     expect(visibleNames()).toEqual(['[Lunar] Pleniluna', '[Lunar] Pleniluna'])
-    expect(screen.getByText('Lv.2')).toBeTruthy()
+    expect(
+      screen.getAllByRole('listitem').map((card) => card.textContent)
+    ).toContainEqual(expect.stringMatching(/^Level 2\D/))
     fireEvent.change(search, { target: { value: 'Electro-Lip Gloss' } })
     expect(visibleNames()).toEqual(['Electro-Lip Gloss'])
   })
@@ -725,7 +727,7 @@ describe('W-Engine equipment filters', () => {
     const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
     fireEvent.click(screen.getByRole('option', { name: 'Soldier 11 1' }))
-    fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0/1' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0' }))
     fireEvent.keyDown(owners, { key: 'Escape' })
     fireEvent.click(drawer.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -758,18 +760,18 @@ describe('W-Engine equipment filters', () => {
     const drawer = within(screen.getByRole('dialog'))
     const allEquipped = (checked: boolean, count: string) =>
       drawer.getByRole('switch', {
-        name: `All equipped W-Engines ${count}`,
+        name: `Equipped ${count}`,
         checked,
       })
     const unequipped = (checked: boolean, count: string) =>
       drawer.getByRole('switch', {
-        name: `Unequipped W-Engines ${count}`,
+        name: `Unequipped ${count}`,
         checked,
       })
     fireEvent.click(unequipped(true, '1'))
     fireEvent.click(allEquipped(true, '2'))
-    expect(unequipped(false, '0/1')).toBeTruthy()
-    expect(allEquipped(false, '0/2')).toBeTruthy()
+    expect(unequipped(false, '0')).toBeTruthy()
+    expect(allEquipped(false, '0')).toBeTruthy()
     expect(container.textContent).toContain('0 of 3')
     expect(bar.getByText('Equipped hidden')).toBeTruthy()
     expect(bar.getByText('Unequipped hidden')).toBeTruthy()
@@ -777,18 +779,18 @@ describe('W-Engine equipment filters', () => {
 
     const owners = drawer.getByRole('combobox', { name: 'Agents' })
     fireEvent.mouseDown(owners)
-    fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0/1' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Zhu Yuan 0' }))
     fireEvent.keyDown(owners, { key: 'Escape' })
     expect(drawer.queryByText(/All W-Engines hidden/)).toBeNull()
     expect(bar.queryByText('Equipped hidden')).toBeNull()
     expect(bar.getByText('Equipped by Zhu Yuan')).toBeTruthy()
     expect(container.textContent).toContain('1 of 3')
-    fireEvent.click(allEquipped(false, '1/2'))
+    fireEvent.click(allEquipped(false, '1'))
     expect(bar.queryByText('Equipped by Zhu Yuan')).toBeNull()
     expect(container.textContent).toContain('2 of 3')
     fireEvent.click(allEquipped(true, '2'))
     expect(bar.getByText('Equipped hidden')).toBeTruthy()
-    fireEvent.click(unequipped(false, '0/1'))
+    fireEvent.click(unequipped(false, '0'))
     expect(unequipped(true, '1')).toBeTruthy()
     fireEvent.click(drawer.getByRole('button', { name: 'Close' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -852,7 +854,8 @@ describe('W-Engine inventory results and recovery', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   }
 
-  it('shows the remaining name query in the drawer and clears it independently', async () => {
+  it('shows the remaining name query in the drawer on a phone and clears it independently', async () => {
+    stubPhone()
     const search = populatedInventory()
     fireEvent.change(search, { target: { value: 'vault' } })
     const drawer = await filterLocked()
@@ -875,7 +878,7 @@ describe('W-Engine inventory results and recovery', () => {
       drawer.getByRole('heading', { name: /W-Engine filters/ })
     ).getByRole('status')
     expect(count.textContent).toBe('0 of 2 W-Engines')
-    fireEvent.click(drawer.getByRole('button', { name: 'Reset filters' }))
+    fireEvent.click(drawer.getByRole('button', { name: 'Reset' }))
     expect(count.textContent).toBe('1 of 2 W-Engines')
     await closeDrawer()
     expect(search.value).toBe('vault')
@@ -974,7 +977,7 @@ describe('W-Engine controls on narrow screens', () => {
     expect(screen.getByRole('button', { name: 'Ascending' })).toBe(direction)
   })
 
-  it('moves the specialties into the drawer, with their totals', () => {
+  it('moves the specialties into the drawer, with their matches', () => {
     const db = new ZzzDatabase(1, createTestDBStorage())
     db.wengines.set('first', initialWengine('LunarPleniluna'))
     db.wengines.set('second', initialWengine('TheVault'))
@@ -986,7 +989,7 @@ describe('W-Engine controls on narrow screens', () => {
     const excluded = screen.getByRole('button', {
       name: 'Support, 0 of 1 shown',
     })
-    expect(excluded.textContent).toBe('0/1')
+    expect(excluded.textContent).toBe('0')
     fireEvent.click(excluded)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
     fireEvent.change(search, { target: { value: '' } })

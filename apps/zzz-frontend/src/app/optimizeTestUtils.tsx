@@ -8,9 +8,10 @@ import {
   within,
 } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
-import { valueString } from '@zenless-companion/common/util'
+import { objKeyMap, valueString } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
+  allSkillKeys,
   type DiscSlotKey,
 } from '@zenless-companion/zzz/consts'
 import {
@@ -101,10 +102,14 @@ export function setupRemielle() {
   return { database, storage, atkDisc: addRemielleDisc('1', 'atk') }
 }
 
+/** Skills that can still be leveled, which those of a new Agent can't. */
+export const untrained = objKeyMap(allSkillKeys, () => 1)
+
 export function setupAnby(filters: Partial<OptConfig>) {
   const database = new ZzzDatabase(1, createTestSandboxStorage())
   database.dbMeta.set({ optCharKey: 'Anby' })
   database.chars.getOrCreate('Anby')
+  database.chars.set('Anby', untrained)
   database.teams.getOrCreate('Anby')
   const configId = database.optConfigs.new({
     wEngineTypes: ['stun'],
@@ -220,12 +225,13 @@ export async function linkGame(database: ZzzDatabase) {
   }
 }
 
-/** The target's current value, as an open upgrade panel shows it */
+/** The target's current value, while there are no results */
 export const targetNow = () =>
   Number(
     screen
-      .getByLabelText('What the numbers use')
-      .textContent.match(/now ([\d.]+)/)![1]
+      .getByRole('region', { name: 'Your gear now' })
+      .querySelector('strong')!
+      .textContent.replaceAll(',', '')
   )
 
 /** The upgrade candidates are done. A busy machine can need more than the default second. */
@@ -253,6 +259,13 @@ export const changeRows = (group: string) =>
   [...screen.getByRole('list', { name: group }).children].map((row) =>
     row.textContent.trim()
   )
+
+/** The changes without a gain, which share the last row */
+export const noGain = (group: string) =>
+  changeRow(group, 'No gain:')
+    ?.replace('No gain:', '')
+    .split(',')
+    .map((label) => label.trim()) ?? []
 
 /** The one that starts with a label, if there is one */
 export const changeRow = (group: string, label: string) =>

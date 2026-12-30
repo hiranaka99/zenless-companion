@@ -27,6 +27,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AfterShockToggleButton } from './AfterShockToggleButton'
 import { DmgTypeDropdown } from './DmgTypeDropdown'
+import { statLimitLabel } from './Optimize/statLimits'
 import { StatAttributeDropdown, ValueTypeDropdown } from './StatDropdowns'
 import {
   AddStatDropdown,
@@ -149,7 +150,11 @@ function BonusStatDisplay({
             className="relative size-5 after:absolute after:-inset-3"
           />
           <span id={id} className="min-w-0 [overflow-wrap:anywhere]">
-            <TagDisplay tag={tag} />
+            {/* The menu below has its type. */}
+            <span aria-hidden>{statLimitLabel(tag)}</span>
+            <span className="sr-only">
+              <TagDisplay tag={tag} />
+            </span>
           </span>
         </>
       }

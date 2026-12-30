@@ -167,7 +167,7 @@
         "./libs/zzz/page-plan/src/today.ts"
       ],
       "@zenless-companion/zzz/page-plan/goals": [
-        "./libs/zzz/page-plan/src/OptimizationGoals.tsx"
+        "./libs/zzz/page-plan/src/HomeGoals.tsx"
       ],
       "@zenless-companion/zzz/page-plan/goal-editor": [
         "./libs/zzz/page-plan/src/GoalEditor.tsx"
@@ -193,6 +193,9 @@
       "@zenless-companion/zzz/page-optimize/target-picker": [
         "./libs/zzz/page-optimize/src/targetPicker.ts"
       ],
+      "@zenless-companion/zzz/page-optimize/combinations": [
+        "./libs/zzz/page-optimize/src/Combinations.tsx"
+      ],
       "@zenless-companion/zzz/page-optimize/goal-search": [
         "./libs/zzz/page-optimize/src/goalSearch.ts"
       ],
@@ -207,6 +210,9 @@
         "./libs/zzz/simulation/src/index.ts"
       ],
       "@zenless-companion/zzz/solver": ["./libs/zzz/solver/src/index.ts"],
+      "@zenless-companion/zzz/solver/disc-advice": [
+        "./libs/zzz/solver/src/discAdvice.ts"
+      ],
       "@zenless-companion/zzz/solver/backend": [
         "./libs/zzz/solver/src/wasm/backend.mts"
       ],
@@ -289,6 +295,9 @@
         "./libs/zzz/ui/src/Components/CommandBar.tsx"
       ],
       "@zenless-companion/zzz/ui/disc": ["./libs/zzz/ui/src/Disc/index.tsx"],
+      "@zenless-companion/zzz/ui/disc-advice": [
+        "./libs/zzz/ui/src/DiscAdvice/index.tsx"
+      ],
       "@zenless-companion/zzz/ui/disc-editor": [
         "./libs/zzz/ui/src/Disc/DiscEditor/index.tsx"
       ],
@@ -306,6 +315,9 @@
       ],
       "@zenless-companion/zzz/ui/wengine-swap": [
         "./libs/zzz/ui/src/Wengine/WengineSwapModal.tsx"
+      ],
+      "@zenless-companion/zzz/ui/game-tooltip": [
+        "./libs/zzz/ui/src/GameTooltip/index.ts"
       ],
       "@zenless-companion/zzz/ui/inventory-grid": [
         "./libs/zzz/ui/src/Components/InventoryGrid.tsx"

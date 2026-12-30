@@ -1,7 +1,7 @@
 import type { TriggerString } from '@zenless-companion/common/database'
 import { deepFreeze, objKeyMap } from '@zenless-companion/common/util'
 import type { CharacterKey, DiscSlotKey } from '@zenless-companion/zzz/consts'
-import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
+import { allDiscSlotKeys, skillByLevel } from '@zenless-companion/zzz/consts'
 import type { ICharacter } from '@zenless-companion/zzz/schema'
 import {
   isUnknownStoredCharacter,
@@ -153,19 +153,22 @@ export class CharacterDataManager extends DataManager<
   }
 }
 
+/** Fully trained, as most Agents that a player adds by hand are for endgame. */
 export function initialCharacterData(key: CharacterKey): ICachedCharacter {
+  const level = 60
+  const skill = skillByLevel(level)
   return {
     key,
-    level: 60,
+    level,
     core: 6,
     promotion: 0,
     mindscape: 0,
     potential: 0,
-    dodge: 1,
-    basic: 1,
-    chain: 1,
-    special: 1,
-    assist: 1,
+    dodge: skill,
+    basic: skill,
+    chain: skill,
+    special: skill,
+    assist: skill,
     equippedDiscs: objKeyMap(allDiscSlotKeys, () => ''),
     equippedWengine: '',
   }

@@ -75,9 +75,11 @@ export function OptTargetLabel({
           className="flex items-center gap-1.5 text-sm"
         >
           <TargetHitLabel hit={hit} inline={inline} />
-          <strong className="shrink-0 text-heading">
-            {t('hitCount', { value: hit.count })}
-          </strong>
+          {hit.count !== 1 && (
+            <strong className="shrink-0 text-heading">
+              {t('hitCount', { value: hit.count })}
+            </strong>
+          )}
           {hit.stunned !== undefined && (
             <span className="shrink-0 text-muted-foreground">
               <HitStunned hit={hit} />

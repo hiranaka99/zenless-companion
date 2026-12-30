@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next'
 import { NumberField } from './NumberField'
 
 const thumbStyle =
-  'block size-5 rounded-full border border-primary bg-foreground outline-none ring-ring/50 transition-shadow hover:ring-4 focus-visible:ring-4'
+  'block size-5 rounded-full border border-primary bg-foreground outline-none ring-ring transition-shadow hover:ring-4 focus-visible:ring-4'
 
 /** Which levels the discs or the W-Engines of a search can have. */
 export const LevelFilter = memo(function LevelFilter({

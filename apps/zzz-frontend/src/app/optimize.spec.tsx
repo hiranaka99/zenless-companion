@@ -258,51 +258,26 @@ it('keeps focus and other builds usable while inspecting an unloaded W-Engine wi
       ({ id, location }) => [id, location]
     )
   const before = assignments()
-  const first = screen.getByRole('button', {
-    name: 'Compare stats for the best result',
-    expanded: false,
-  })
-  const second = screen.getByRole('button', { name: 'Expand build 2' })
-  act(() => first.focus())
-  fireEvent.click(first)
-  expect(
-    screen.getByRole('button', {
-      name: 'Compare stats for the best result',
-      expanded: true,
-    })
-  ).toBe(first)
-  expect(document.activeElement).toBe(first)
-  const details = screen.getByRole('region', { name: 'Best Result details' })
+  const bestDetails = () =>
+    screen.queryByRole('region', { name: 'Best Result details' })
+  // Only the changed stats wait for the sheet.
+  const details = bestDetails()!
   expect(within(details).getByRole('status').textContent).toMatch(/loading/i)
-  expect(screen.getByRole('button', { name: 'Expand build 2' })).toBe(second)
+  const second = screen.getByRole('button', { name: 'Expand build 2' })
+  act(() => second.focus())
   fireEvent.click(second)
   expect(
     screen.getByRole('button', { name: 'Collapse build 2', expanded: true })
   ).toBe(second)
+  expect(document.activeElement).toBe(second)
   expect(details.isConnected).toBe(false)
-  expect(screen.getByRole('heading', { name: 'Build 2' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: 'Build 2 details' })).toBeTruthy()
   fireEvent.click(second)
-  const compareAgain = screen.getByRole('button', {
-    name: 'Compare stats for the best result',
+  const reopened = bestDetails()!
+  await within(reopened).findByRole('button', {
+    name: 'Full calculation sheet for the best result',
   })
-  act(() => compareAgain.focus())
-  fireEvent.click(compareAgain)
-  const reopened = screen.getByRole('region', { name: 'Best Result details' })
-  await within(reopened).findByRole('img', { name: 'Steam Oven' })
   expect(within(reopened).queryByRole('status')).toBeNull()
-  expect(document.activeElement).toBe(compareAgain)
-  expect(assignments()).toEqual(before)
-  fireEvent.click(compareAgain)
-  expect(
-    screen.queryByRole('region', { name: 'Best Result details' })
-  ).toBeNull()
-  expect(
-    screen.getByRole('button', {
-      name: 'Compare stats for the best result',
-      expanded: false,
-    })
-  ).toBe(compareAgain)
-  expect(document.activeElement).toBe(compareAgain)
   expect(assignments()).toEqual(before)
 })
 
@@ -323,15 +298,12 @@ function saveRemielleBuild({
   })
 }
 
-it('shows only changed stats alongside equipment before the full calculation sheet', async () => {
+it('shows only changed stats, without repeating the gear, before the full calculation sheet', async () => {
   const setup = setupRemielle()
   const { database } = setup
   database.teams.setTeammate('Remielle', null, 1)
   saveRemielleBuild(setup)
   await renderOptimize(database)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for the best result' })
-  )
   const details = within(
     screen.getByRole('region', { name: 'Best Result details' })
   )
@@ -341,9 +313,9 @@ it('shows only changed stats alongside equipment before the full calculation she
   expect(changes.getByText('Final ATK')).toBeTruthy()
   expect(changes.getByText('Final DEF')).toBeTruthy()
   expect(changes.queryByText('Final HP')).toBeNull()
-  expect(
-    details.getAllByRole('img', { name: 'Disc Piece Image' })
-  ).toHaveLength(allDiscSlotKeys.length)
+  // The cards above the details already show every piece.
+  expect(screen.getByRole('list', { name: 'Selected gear' })).toBeTruthy()
+  expect(details.queryAllByRole('img')).toHaveLength(0)
   expect(details.queryByText('Stats')).toBeNull()
   const sheet = details.getByRole('button', {
     name: 'Full calculation sheet for the best result',
@@ -351,8 +323,13 @@ it('shows only changed stats alongside equipment before the full calculation she
   })
   fireEvent.click(sheet)
   expect(sheet.getAttribute('aria-expanded')).toBe('true')
-  expect(details.getByText('Stats')).toBeTruthy()
+  // The changed stats are above, so the sheet starts without its stats.
+  expect(details.queryByText('Final HP')).toBeNull()
+  fireEvent.click(
+    details.getByRole('button', { name: 'Stats', expanded: false })
+  )
   expect(details.getByText('Final HP')).toBeTruthy()
+  expect(database.charMeta.get('Remielle').collapsedOptCategories).toEqual([])
   expect(
     details.getByText('Luminize (Assist: Flower & Feather Dance)')
   ).toBeTruthy()
@@ -369,9 +346,6 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   second.database.teams.setTeammate('Remielle', null, 1)
   second.database.discs.set(second.atkDisc, { location: 'Remielle' })
   const view = await renderOptimize(first.database)
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for the best result' })
-  )
   const details = () =>
     within(screen.getByRole('region', { name: 'Best Result details' }))
   const comparison = { name: 'Changed stats vs equipped' }
@@ -386,7 +360,7 @@ it('resumes expanded stats with the active database’s gear and squad', async (
   await screen.findByRole('tab', { name: 'Setup', selected: true })
   view.switchDatabase(second.database)
   await openBuildsTab(screen.getByRole('tab', { name: 'Optimize & Builds' }))
-  expect(details().getByText('No stat changes vs equipped')).toBeTruthy()
+  expect(details().queryByRole('list', comparison)).toBeNull()
   expect(details().getByText(hit)).toBeTruthy()
   view.switchDatabase(first.database)
   expect(details().getByRole('list', comparison).textContent).toBe(original)
@@ -464,7 +438,7 @@ it('keeps an open editor and what is typed in it when the window gets wide', asy
   const { database } = setupAnby({})
   await renderOptimize(database, false)
   const defense =
-    openSetupRow('enemyStats').getByLabelText<HTMLInputElement>('Enemy DEF')
+    openSetupRow('enemyStats').getByLabelText<HTMLInputElement>('DEF')
   fireEvent.change(defense, { target: { value: '700' } })
   for (const next of [true, false]) {
     await act(async () => {
@@ -473,7 +447,7 @@ it('keeps an open editor and what is typed in it when the window gets wide', asy
       await vi.dynamicImportSettled()
     })
     expect(screen.queryAllByRole('tab')).toHaveLength(next ? 0 : 2)
-    expect(screen.getByLabelText('Enemy DEF')).toBe(defense)
+    expect(screen.getByLabelText('DEF')).toBe(defense)
     expect(defense.value).toBe('700')
   }
 })
@@ -574,12 +548,12 @@ it('updates damage when enemy DEF and stun settings change', async () => {
     fireEvent.blur(field)
   }
   // At a Level Factor of 794, that is a DEF Multiplier of 1/4, then 1/2.
-  edit('Enemy DEF', '2382')
-  edit('Enemy DEF', '794')
+  edit('DEF', '2382')
+  edit('DEF', '794')
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
-  fireEvent.click(enemy.getByRole('button', { name: /Enemy is Stunned/ }))
+  fireEvent.click(enemy.getByRole('button', { name: 'Stunned' }))
   expect(tile.textContent).toMatch(/DMG\+50(\.0)?% since the last change$/)
-  edit('Enemy Stun DMG Multiplier', '300')
+  edit('Stun DMG Multiplier', '300')
   expect(tile.textContent).toMatch(/DMG\+100(\.0)?% since the last change$/)
 })
 
@@ -598,7 +572,7 @@ it.each([
     const view = await renderOptimize(database, false)
     const enemy = () => openSetupRow('enemyStats')
     const addStat = () => {
-      fireEvent.click(enemy().getByRole('button', { name: 'Add enemy stat' }))
+      fireEvent.click(enemy().getByRole('button', { name: 'Add stat' }))
       fireEvent.click(screen.getByRole('menuitem', { name: `Enemy ${label}%` }))
     }
     const chooseAttribute = (name: string) => {

@@ -71,11 +71,11 @@ export function TargetTile() {
       <div
         className={cn(
           'text-sm [overflow-wrap:anywhere]',
-          // The row above it names a single hit already.
+          // The row above has the name of the target, or of its single hit.
           !agent && !chosen && !resolved.several && 'sr-only'
         )}
       >
-        {name && <strong>{name}</strong>}
+        {(agent || chosen) && name && <strong>{name}</strong>}
         <SetupOwnerTag>
           <OptTargetLabel
             target={resolved}

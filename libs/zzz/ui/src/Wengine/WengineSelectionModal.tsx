@@ -1,5 +1,5 @@
 import { usePrev } from '@zenless-companion/common/ui'
-import { catTotal, objKeyMap } from '@zenless-companion/common/util'
+import { objKeyMap } from '@zenless-companion/common/util'
 import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import type {
   SpecialtyKey,
@@ -131,17 +131,11 @@ function WengineSelectionModalBody({
     return totals
   }, [visible])
 
-  const wengineRarityTotals = useMemo(
-    () =>
-      catTotal(allWengineRarityKeys, (ct) =>
-        allWengineKeys.forEach((wk) => {
-          const wr = getWengineStat(wk).rarity
-          ct[wr].total++
-          if (visible.has(wk)) ct[wr].current++
-        })
-      ),
-    [visible]
-  )
+  const wengineRarityTotals = useMemo(() => {
+    const totals = objKeyMap(allWengineRarityKeys, () => 0)
+    for (const key of wengineIdList) totals[getWengineStat(key).rarity]++
+    return totals
+  }, [wengineIdList])
 
   return (
     <GearDialog
@@ -262,7 +256,7 @@ const WengineResults = memo(function WengineResults({
                   onHide()
                   onSelect(key)
                 }}
-                className="flex h-full w-full items-center gap-3 rounded-lg bg-card p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="flex h-full w-full items-center gap-3 rounded-lg bg-card p-2 text-left outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 <img
                   loading="lazy"

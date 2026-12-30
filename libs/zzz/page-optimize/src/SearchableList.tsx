@@ -50,7 +50,7 @@ export type SearchableItem<T> = {
 export type SearchableSection<T> = {
   id: string
   /** Missing for options that need no heading, such as "None". */
-  title?: string
+  title?: ReactNode
   items: readonly SearchableItem<T>[]
   /** Non-selectable rows rendered above `items`, e.g. disabled notices. */
   beforeItems?: ReactNode
@@ -243,7 +243,7 @@ export function SearchableList<T>({
                 setCursor(rows[next].key)
               }
             }}
-            className="h-11 w-full rounded-md border border-input bg-transparent pr-11 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-[0.9375rem]"
+            className="h-11 w-full rounded-md border border-input bg-transparent pr-11 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring md:text-[0.9375rem]"
           />
           {search.query && (
             <Button
@@ -277,7 +277,7 @@ export function SearchableList<T>({
             <div
               key={sectionId}
               role={title ? 'group' : 'presentation'}
-              aria-labelledby={title && headingId}
+              aria-labelledby={title ? headingId : undefined}
             >
               {title && (
                 <div

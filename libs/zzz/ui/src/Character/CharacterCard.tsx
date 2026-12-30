@@ -3,6 +3,8 @@ import {
   characterSelections,
 } from '@zenless-companion/zzz/assets/characters'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
   allSkillKeys,
@@ -11,7 +13,13 @@ import {
   milestoneMaxLevel,
 } from '@zenless-companion/zzz/consts'
 import type { ICachedCharacter } from '@zenless-companion/zzz/db'
-import { useCharacter, useKeepGear } from '@zenless-companion/zzz/db-ui'
+import {
+  useCharacter,
+  useDiscSets,
+  useDiscs,
+  useKeepGear,
+  useWengine,
+} from '@zenless-companion/zzz/db-ui'
 import { cn } from 'cn'
 import { ShieldIcon } from 'lucide-react'
 import { memo, useId } from 'react'
@@ -55,35 +63,56 @@ export function AgentPortrait({
 export const equippedDiscCount = ({ equippedDiscs }: ICachedCharacter) =>
   allDiscSlotKeys.filter((slot) => equippedDiscs[slot]).length
 
-/** Filled for what the Agent has, and hollow for what is missing. */
+/** The W-Engine and Drive Disc sets an Agent has, and hollow marks for the rest. */
 export function GearMarks({ character }: { character: ICachedCharacter }) {
-  const mark = (filled: boolean) =>
-    cn(
-      'block border',
-      filled ? 'border-foreground bg-foreground' : 'border-input'
-    )
+  const wengine = useWengine(character.equippedWengine)
+  const sets = Object.entries(useDiscSets(useDiscs(character.equippedDiscs)))
+  sets.sort(([, a], [, b]) => b - a)
+  const missing = allDiscSlotKeys.length - equippedDiscCount(character)
   return (
-    <span aria-hidden className="flex items-center gap-1">
-      <span
-        data-mark={character.equippedWengine ? 'filled' : 'hollow'}
-        className={cn(
-          'mr-1 size-3 rounded-[2px]',
-          mark(!!character.equippedWengine)
-        )}
-      />
-      {allDiscSlotKeys.map((slot) => (
-        <span
-          key={slot}
-          data-mark={character.equippedDiscs[slot] ? 'filled' : 'hollow'}
-          className={cn(
-            'size-2.5 rounded-full',
-            mark(!!character.equippedDiscs[slot])
-          )}
-        />
+    <span
+      aria-hidden
+      className="flex flex-wrap items-center gap-x-1.5 text-[0.8125rem] text-muted-foreground tabular-nums leading-5"
+    >
+      {wengine ? (
+        <GearMark src={wengineThumbnail(wengine.key)} />
+      ) : (
+        <HollowMark className="size-4 rounded-[2px]" />
+      )}
+      {sets.map(([key, count]) => (
+        <span key={key} className="flex items-center gap-0.5">
+          <GearMark src={discDefIcon(key)} />
+          {count > 1 && count}
+        </span>
       ))}
+      {!!missing && (
+        <span className="flex items-center gap-0.5">
+          {Array.from({ length: missing }, (_, index) => (
+            <HollowMark key={index} className="size-3 rounded-full" />
+          ))}
+        </span>
+      )}
     </span>
   )
 }
+
+const GearMark = ({ src }: { src: string }) => (
+  <img
+    data-mark="filled"
+    src={src}
+    alt=""
+    loading="lazy"
+    decoding="async"
+    className="size-5 shrink-0 object-contain"
+  />
+)
+
+const HollowMark = ({ className }: { className: string }) => (
+  <span
+    data-mark="hollow"
+    className={cn('block shrink-0 border border-input', className)}
+  />
+)
 
 export function useAgentDescription(character: ICachedCharacter | undefined) {
   const { t } = useTranslation('page_characters')
@@ -133,10 +162,12 @@ export const CharacterCard = memo(function CharacterCard({
           imagePriority={imagePriority}
         />
         <span className="mt-0.5 flex items-center gap-2 text-sm">
-          <span>{t('charLevel', { level })}</span>
           {level < maxLevel && (
-            <span className="-ml-1.5 text-muted-foreground">
-              / {milestoneMaxLevel[promotion]}
+            <span>
+              {t('charLevel', { level })}{' '}
+              <span className="text-muted-foreground">
+                / {milestoneMaxLevel[promotion]}
+              </span>
             </span>
           )}
           <span>{t('mindscape', { level: mindscape })}</span>
@@ -151,7 +182,7 @@ export const CharacterCard = memo(function CharacterCard({
             className="ml-auto text-[0.8125rem]"
           />
         </span>
-        <span className="mt-2 flex h-4 items-center">
+        <span className="mt-2 flex min-h-5 items-center pointer-coarse:pr-16">
           <GearMarks character={character} />
         </span>
         <span id={descriptionId} hidden>
@@ -162,7 +193,7 @@ export const CharacterCard = memo(function CharacterCard({
       <OptimizeLink
         characterKey={characterKey}
         variant="link"
-        className="absolute right-0 -bottom-3.5 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
+        className="absolute -right-1 -bottom-3 px-1 text-[0.8125rem] transition-opacity focus-visible:opacity-100 md:h-11 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100"
       />
     </>
   )
@@ -183,7 +214,7 @@ export const CompactCharacterCard = memo(function CompactCharacterCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex w-full items-center gap-3 rounded-lg p-2 text-left outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       <img
         loading="eager"

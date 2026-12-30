@@ -1,6 +1,8 @@
 import type { CardBackgroundColor } from '@zenless-companion/common/ui'
 import {
+  alignedValue,
   getUnitStr,
+  groupedValue,
   type Unit,
   valueString,
 } from '@zenless-companion/common/util'
@@ -42,18 +44,21 @@ import { FormulaDetails, type FormulaResult } from './FormulaDetails'
 import { FormulaPanel } from './FormulaPanel'
 import { Tooltip } from './Tooltip'
 
-const valueGroupClass = 'flex items-center justify-end gap-1.5'
+// Positioned for the target of its formula button.
+const valueGroupClass = 'relative flex items-center justify-end gap-1.5'
 
 /** A name on the left and its value on the right */
 function FieldRow({
   title,
   titleId,
+  titleClassName,
   className,
   children,
   ...props
 }: Omit<ComponentProps<'li'>, 'title'> & {
   title: ReactNode
   titleId?: string
+  titleClassName?: string
 }) {
   return (
     <li
@@ -65,7 +70,10 @@ function FieldRow({
     >
       <div
         id={titleId}
-        className="mr-auto flex min-w-0 items-center gap-1.5 [&_svg]:mr-0.5 [&_svg]:inline"
+        className={cn(
+          'mr-auto flex min-w-0 items-center gap-1.5 [&_svg]:mr-0.5 [&_svg]:inline',
+          titleClassName
+        )}
       >
         {title}
       </div>
@@ -94,22 +102,29 @@ export function CompareValueDisplay({
   compareCalcValue,
   unit,
   toFixed,
+  aligned,
 }: {
   calcValue: number
   compareCalcValue: number | undefined
   unit: Unit
   toFixed?: number
+  /** Every percentage gets one decimal, for a column of values. */
+  aligned?: boolean
 }) {
   const { t } = useTranslation('ui')
   const change = valueChange(calcValue, compareCalcValue, unit)
   const ref = useRef<HTMLSpanElement>(null)
   const [hint, setHint] = useState(false)
   const close = useCallback(() => setHint(false), [])
+  const text = (value: number) =>
+    toFixed === undefined
+      ? (aligned ? alignedValue : groupedValue)(value, unit)
+      : valueString(value, unit, toFixed)
 
   return (
     <>
-      <span className="font-medium text-heading">
-        {valueString(calcValue, unit, toFixed)}
+      <span className="whitespace-nowrap font-medium text-heading">
+        {text(calcValue)}
       </span>
       {!!change && (
         // biome-ignore lint/a11y/noStaticElementInteractions: only for the tooltip
@@ -125,8 +140,7 @@ export function CompareValueDisplay({
             : valueString(change, '%', 1)}
           {hint && (
             <Tooltip anchor={ref} onClose={close}>
-              {t('comparedWith')}{' '}
-              <strong>{valueString(compareCalcValue!, unit, toFixed)}</strong>
+              {t('comparedWith')} <strong>{text(compareCalcValue!)}</strong>
             </Tooltip>
           )}
         </span>
@@ -189,12 +203,49 @@ function TextFieldDisplay({ field }: { field: TextField }) {
   )
 }
 
+/** A value with its change and formula button, where there is room for columns. */
+const column = '@xl:min-w-28 @3xl:min-w-36'
+
+/** One of several values that every row of a list has. */
+export type ValueColumn = {
+  /** The label of the field that it shows */
+  id: string
+  label: ReactNode
+}
+
+/**
+ * The labels above the values of `MultiTagFieldDisplay` rows, for a heading that
+ * is an `@container`. Each row still names its values for screen readers.
+ */
+export function ValueColumnLabels({
+  columns,
+}: {
+  columns: readonly ValueColumn[]
+}) {
+  return (
+    <span
+      aria-hidden
+      // The heading has its arrow above the formula buttons.
+      className="-mr-7 hidden flex-1 justify-end gap-x-4 font-normal text-muted-foreground @xl:flex"
+    >
+      {columns.map(({ id, label }) => (
+        // Ends with the values, which have the formula button after them.
+        <span key={id} className={cn('pr-5.5 text-right', column)}>
+          {label}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 export function MultiTagFieldDisplay({
   field,
   showZero = process.env['NODE_ENV'] === 'development',
   rowClassName,
   'data-stat': stat,
   getRead,
+  columns,
+  aligned,
 }: {
   field: MultiTagField
   showZero?: boolean
@@ -202,6 +253,12 @@ export function MultiTagFieldDisplay({
   'data-stat'?: string
   /** Resolve a listing `Read` instead of `read(fieldRef)`. */
   getRead?: (tag: Tag) => Read | BaseRead
+  /**
+   * Those of `ValueColumnLabels` above the row, which then hides its own labels.
+   * Without room for both, the values go below the title.
+   */
+  columns?: readonly ValueColumn[]
+  aligned?: boolean
 }) {
   const calc = useContext(CalcContext)
   const compareCalc = useContext(CompareCalcContext)?.calc
@@ -245,19 +302,38 @@ export function MultiTagFieldDisplay({
       if (rowId) break
     }
   }
-  const stackValues = fieldRefs.length > 1
+  const stackValues = !!columns || fieldRefs.length > 1
 
   if (!calc) return null
 
-  if (!showZero && computed.every(({ valueCalcRes }) => !valueCalcRes.val))
+  if (
+    !showZero &&
+    computed.every(
+      ({ valueCalcRes, compareCalcValue }) =>
+        !valueCalcRes.val && !compareCalcValue
+    )
+  )
     return null
+  const values = columns
+    ? columns.map(({ id, label }) => {
+        const value = computed.find((value) => value.label === id)
+        return value && { ...value, label }
+      })
+    : computed
 
   return (
     <FieldRow
       data-tag-row={rowId}
       data-stat={stat}
-      className={cn(stackValues && '@container items-baseline', rowClassName)}
+      className={cn(
+        stackValues && '@container items-baseline',
+        columns ? 'flex-wrap gap-y-0' : 'pointer-coarse:min-h-11',
+        rowClassName
+      )}
       titleId={titleId}
+      titleClassName={
+        columns && 'basis-full @xl:flex-1 @xl:basis-0 pointer-coarse:min-h-6'
+      }
       title={
         <>
           {icon}
@@ -268,48 +344,63 @@ export function MultiTagFieldDisplay({
     >
       <div
         className={
-          stackValues
-            ? 'flex shrink-0 flex-col items-end gap-0.5 @xl:flex-row @xl:gap-x-4'
-            : valueGroupClass
+          columns
+            ? 'grid w-full grid-cols-3 gap-x-2 @xl:flex @xl:w-auto @xl:shrink-0 @xl:items-baseline @xl:gap-x-4'
+            : stackValues
+              ? 'flex shrink-0 flex-col items-end gap-0.5 @xl:flex-row @xl:items-baseline @xl:gap-x-4'
+              : valueGroupClass
         }
       >
-        {computed.map(
-          ({ label, fieldRead, valueCalcRes, compareCalcValue }, index) => {
-            const labelId = `${titleId}-${index}`
-            const calcValue = valueCalcRes.val
-            const key = `${fieldRead.tag['sheet']}_${fieldRead.tag['name']}_${fieldRead.tag['q']}`
-            if (!showZero && !calcValue && !compareCalcValue)
-              // Keeps the values of the rows in columns.
-              return <div key={key} className="hidden @xl:block @xl:w-28" />
-            const tag = fieldRead.tag
-            const unit = getUnitStr(tag['name'] || tag['q'] || '')
+        {values.map((value, index) => {
+          const calcValue = value?.valueCalcRes.val
+          if (!value || (!showZero && !calcValue && !value.compareCalcValue))
+            // Keeps the values of the rows in columns.
             return (
               <div
-                key={key}
-                className={cn(
-                  valueGroupClass,
-                  stackValues && 'justify-end @xl:min-w-28'
-                )}
-              >
-                {label && (
-                  <span id={labelId} className="text-muted-foreground">
-                    {label}
-                  </span>
-                )}
-                <CompareValueDisplay
-                  calcValue={calcValue}
-                  compareCalcValue={compareCalcValue}
-                  unit={unit}
-                />
-                <FormulaHelpIcon
-                  computed={valueCalcRes}
-                  fieldRead={fieldRead}
-                  titleIds={label ? `${titleId} ${labelId}` : titleId}
-                />
-              </div>
+                key={index}
+                className={cn(!columns && 'hidden @xl:block', column)}
+              />
             )
-          }
-        )}
+          const { label, fieldRead, valueCalcRes, compareCalcValue } = value
+          const labelId = `${titleId}-${index}`
+          const tag = fieldRead.tag
+          const unit = getUnitStr(tag['name'] || tag['q'] || '')
+          return (
+            <div
+              key={index}
+              className={cn(
+                valueGroupClass,
+                stackValues && column,
+                columns
+                  ? 'flex-wrap content-start justify-start gap-x-1.5 gap-y-0 @xl:justify-end pointer-coarse:min-h-8'
+                  : stackValues && 'pointer-coarse:min-h-11'
+              )}
+            >
+              {label && (
+                <span
+                  id={labelId}
+                  className={cn(
+                    'text-muted-foreground',
+                    columns && '@xl:sr-only'
+                  )}
+                >
+                  {label}
+                </span>
+              )}
+              <CompareValueDisplay
+                calcValue={valueCalcRes.val}
+                compareCalcValue={compareCalcValue}
+                unit={unit}
+                aligned={aligned}
+              />
+              <FormulaHelpIcon
+                computed={valueCalcRes}
+                fieldRead={fieldRead}
+                titleIds={label ? `${titleId} ${labelId}` : titleId}
+              />
+            </div>
+          )
+        })}
       </div>
     </FieldRow>
   )
@@ -321,6 +412,7 @@ export function TagFieldDisplay({
   calcRead: calcReadOverride,
   rowClassName,
   'data-stat': stat,
+  aligned,
 }: {
   field: TagField
 
@@ -330,6 +422,7 @@ export function TagFieldDisplay({
   calcRead?: Read
   rowClassName?: string
   'data-stat'?: string
+  aligned?: boolean
 }) {
   const calc = useContext(CalcContext)
   const contextTag = useContext(TagContext)
@@ -368,6 +461,7 @@ export function TagFieldDisplay({
       compareCalcValue={compareCalcValue}
       unit={unit}
       toFixed={field.toFixed}
+      aligned={aligned}
     />
   )
 
@@ -375,7 +469,7 @@ export function TagFieldDisplay({
     <FieldRow
       data-tag-row={getRowId?.(field.fieldRef)}
       data-stat={stat}
-      className={rowClassName}
+      className={cn('pointer-coarse:min-h-11', rowClassName)}
       titleId={titleId}
       title={
         <>
@@ -386,7 +480,9 @@ export function TagFieldDisplay({
       }
     >
       <div className={valueGroupClass}>
-        <div className={cn(valueGroupClass, 'flex-wrap')}>{fieldVal}</div>
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+          {fieldVal}
+        </div>
         <FormulaHelpIcon
           computed={valueCalcRes}
           fieldRead={fieldRead}
@@ -430,9 +526,8 @@ const FormulaHelpIcon = memo(function FormulaHelpIcon({
         ref={buttonRef}
         id={buttonId}
         {...roving}
-        // Rows are too close to each other for a taller target, but fingers can
-        // have a wider one, over the value that it explains.
-        className="-mx-1 pointer-coarse:-mx-3.5 inline-flex h-6 pointer-coarse:w-11 w-6 shrink-0 cursor-help items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring"
+        // Fingers can tap anywhere on the value that it explains.
+        className="-mx-1 inline-flex h-6 w-6 shrink-0 cursor-help items-center justify-center rounded-sm text-muted-foreground outline-none hover:text-heading focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:after:absolute pointer-coarse:after:-inset-x-1 pointer-coarse:after:bottom-1/2 pointer-coarse:after:h-11 pointer-coarse:after:translate-y-1/2"
         aria-label={t('formula')}
         aria-labelledby={`${titleIds} ${buttonId}`}
         aria-haspopup="dialog"

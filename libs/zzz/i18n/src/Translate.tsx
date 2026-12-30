@@ -2,7 +2,15 @@ import { ColorText, ImgIcon, TranslateBase } from '@zenless-companion/common/ui'
 import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { Tooltip } from 'radix-ui'
-import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  Suspense,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
 
 function LinkedTooltip({
   ns = '',
@@ -75,6 +83,16 @@ function LinkedTooltip({
   )
 }
 
+/** The level of the skill that the game text inside describes */
+export const SkillLevelContext = createContext<number | undefined>(undefined)
+
+/** A number that grows with the skill. Without a level, show its whole range. */
+function ByLevel({ values = '' }: { values?: string }) {
+  const level = use(SkillLevelContext)
+  const levels = values.split('|')
+  return (level && levels[level - 1]) || `${levels[0]}–${levels.at(-1)}`
+}
+
 const textComponents = {
   fire: <ColorText className="text-fire" />,
   ice: <ColorText className="text-ice" />,
@@ -86,6 +104,7 @@ const textComponents = {
   lumiflux: <ColorText className="text-lumiflux" />,
   ct: <ColorText />,
   tooltip: <LinkedTooltip />,
+  ByLevel: <ByLevel />,
   IconNormal: <ImgIcon src={commonDefIcon('basicFlat')} size={1.5} />,
   IconEvade: <ImgIcon src={commonDefIcon('dodgeFlat')} size={1.5} />,
   IconSpecial: <ImgIcon src={commonDefIcon('specialFlat')} size={1.5} />,
@@ -94,6 +113,15 @@ const textComponents = {
   ),
   IconSpecialReadyRp: (
     <ImgIcon src={commonDefIcon('specialRpReadyFlat')} size={1.5} />
+  ),
+  IconSpecialReadyEp: (
+    <ImgIcon src={commonDefIcon('specialEpReadyFlat')} size={1.5} />
+  ),
+  IconSpecialReadySunbringer: (
+    <ImgIcon src={commonDefIcon('specialReadySunbringerFlat')} size={1.5} />
+  ),
+  IconUltSunbringer: (
+    <ImgIcon src={commonDefIcon('ultimateReadySunbringerFlat')} size={1.5} />
   ),
   IconUltimateReady: (
     <ImgIcon src={commonDefIcon('chainReadyFlat')} size={1.5} />

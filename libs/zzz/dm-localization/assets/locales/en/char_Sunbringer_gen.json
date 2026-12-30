@@ -115,9 +115,9 @@
     "DodgeExpedition": {
       "name": "Dodge: Expedition",
       "desc": {
-        "0": "While moving the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick}, hold <IconEvade /> to activate:",
+        "0": "While moving the joystick, hold <IconEvade /> to activate:",
         "1": "Switch to Eldreda and enter the <ct color=#FFFFFF>Night Glide</ct> state, allowing her to move at high speed.",
-        "2": "While in the <ct color=#FFFFFF>Night Glide</ct> state, use the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to control her direction. Release the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to stop.",
+        "2": "While in the <ct color=#FFFFFF>Night Glide</ct> state, use the joystick to control her direction. Release the joystick to stop.",
         "3": "Character is invulnerable at the moment this skill activates."
       },
       "params": []

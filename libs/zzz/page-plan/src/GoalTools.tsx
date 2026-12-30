@@ -64,7 +64,8 @@ export function GoalTools({ goal }: { goal: OptimizationGoal }) {
           {toggle('disc')}
           {toggle('replacement')}
           {toggle('fight')}
-          {!!goal.history?.entries.length && toggle('history')}
+          {/* The goal itself already shows a single reading. */}
+          {(goal.history?.entries.length ?? 0) > 1 && toggle('history')}
         </div>
         <div className="flex flex-wrap items-center gap-1 text-sm max-md:order-last max-md:w-full max-md:border-t max-md:pt-2 max-md:[&_button]:px-2">
           <Button

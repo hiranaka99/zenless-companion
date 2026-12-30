@@ -9,7 +9,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
 import { measurePenDisc } from './goalTestUtils'
-import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
+import {
+  setupAnby,
+  targetTurboVolt,
+  testApp,
+  untrained,
+} from './optimizeTestUtils'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -40,6 +45,7 @@ it('suggests leveling a shared unfinished copy once, even with unknown odds', as
   const ref = { sheet: 'stat', name: 'atk', dim: 'final' } as const
   for (const agent of ['Anby', 'Billy'] as const) {
     db.chars.getOrCreate(agent)
+    db.chars.set(agent, untrained)
     db.teams.getOrCreate(agent)
     db.teams.setTargetHit(agent, ref)
     const saved = hitGoalSetup(db, agent, ref)
@@ -62,7 +68,6 @@ it('suggests leveling a shared unfinished copy once, even with unknown odds', as
   const link = screen.getByRole('link', { name: /Level an owned disc/ })
   expect(link.getAttribute('href')).toContain(`copy=${id}`)
   expect(link.textContent).not.toContain(id)
-  expect(screen.getByText(/Odds unknown/)).toBeTruthy()
   fireEvent.click(link)
   await screen.findByText('New substat odds unknown')
   expect(document.activeElement).toBe(
@@ -129,8 +134,8 @@ it('follows stock for a planned skill that closes the gap and links directly to 
   })
   const link = await action(/Ready to upgrade.*Basic Attack/)
   expect(screen.queryByText('Reached')).toBeNull()
-  expect(screen.getByText(/The plan would meet your goal/)).toBeTruthy()
   fireEvent.click(link)
+  expect(await screen.findByText(/The plan would meet your goal/)).toBeTruthy()
   const step = await screen.findByRole('button', { name: /Basic Attack 1 → 2/ })
   expect(document.activeElement).toBe(step)
   fireEvent.click(step)
@@ -169,7 +174,7 @@ it('recalculates a roll with the planned skill and opens that exact copy in Plan
   const link = await action(/Level an owned disc.*Slot 2/)
   expect(link.getAttribute('href')).toContain(`copy=${id}`)
   expect(link.textContent).not.toContain(id)
-  expect(screen.getByText(/With planned upgrades.*25%/)).toBeTruthy()
+  expect(link.getAttribute('href')).toContain('planned=1')
   // The skill is now affordable and useful even if the last roll misses.
   act(() => {
     db.accountData.set({
@@ -180,7 +185,6 @@ it('recalculates a roll with the planned skill and opens that exact copy in Plan
     })
   })
   const ready = await action(/Ready to upgrade.*Basic Attack/)
-  expect(screen.getByText(/With planned upgrades.*25%/)).toBeTruthy()
   fireEvent.click(ready)
   expect(await screen.findByText('Goal chance 25%')).toBeTruthy()
   expect(
@@ -222,13 +226,13 @@ it('prefers the planned skill with an owned swap to leveling a second copy', asy
   })
   render(app(db, pages))
   const link = await action(/Check stock.*Basic Attack/)
-  expect(screen.getByText(/Planned upgrades and owned gear meet/)).toBeTruthy()
+  expect(link.getAttribute('href')).toContain('gear=replacement')
   fireEvent.click(link)
   await screen.findByText('Gear and swaps')
   fireEvent.click(screen.getByText('Gear and swaps'))
   expect(
     screen.getByRole('group', { name: 'Slot 2 · Empty slot' }).textContent
-  ).toContain('Lv. 15/15')
+  ).toMatch(/^Slot 2 · Empty slotAstral VoiceATK/)
   expect(document.body.textContent).not.toContain(ids[2])
   expect(document.activeElement?.textContent).toContain('Basic Attack')
 })
@@ -353,8 +357,8 @@ it('weighs a higher goal chance from an affordable skill against rolling now', a
     minimum: value!,
   })
   render(app(db, pages))
-  await action(/Level an owned disc/)
-  expect(screen.getByText(/At current levels.*25%/)).toBeTruthy()
+  const roll = await action(/Level an owned disc/)
+  expect(roll.getAttribute('href')).not.toContain('planned=1')
   act(() => {
     db.accountData.set({
       items: [
@@ -363,7 +367,6 @@ it('weighs a higher goal chance from an affordable skill against rolling now', a
       ],
     })
   })
-  await action(/Ready to upgrade.*Basic Attack/)
-  expect(screen.getByText(/With planned upgrades.*100%/)).toBeTruthy()
-  expect(screen.getByText(/25% now.*Denny/)).toBeTruthy()
+  const ready = await action(/Ready to upgrade.*Basic Attack/)
+  expect(ready.getAttribute('href')).toContain('planned=1')
 })

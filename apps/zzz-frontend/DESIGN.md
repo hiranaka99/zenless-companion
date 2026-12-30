@@ -45,7 +45,7 @@ Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix 
 ## Colors
 
 - **Dark only.** `background` for the page, `card` for a surface that groups something, `popover` for what floats, `strip` for a band at the end of a page.
-- **Brass (`primary`) is for actions, links and focus.** One filled brass button per view.
+- **Brass (`primary`) is for actions, links and focus.** One filled brass button per view. The focus ring is full strength (`ring-ring`), as half strength is below 3:1.
 - **Attribute colours show a game fact, never an action.** `fire`, `ether` and the rest are for small text and icons. The `*-deep` ones are for the large name and light behind an Agent.
 - **`positive`** is for gains, **`destructive`** for losses, errors and deleting. Never say it with colour alone.
 
@@ -66,11 +66,12 @@ Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix 
 
 - **Never put an Agent in a box.** No lighter rectangle, card or frame behind the full art. The Agent stands on the page, with their name behind them and light that fades out before any edge: `AgentFigure` and `attributeLight` in `kit/agent-figure`.
 - The name behind the Agent is decoration. Say it as text too.
-- Full art on Account and an Agent's own page, a cut-out bust on Optimize, and `select` portraits in lists.
+- Full art on Home and an Agent's own page, a cut-out bust on Optimize, and `select` portraits in lists.
 
 ## Components
 
 - Buttons say what they do: "Equip 2 discs", not "Confirm". Primary filled, secondary outline, tertiary ghost.
+- Every `Dialog` has a League Gothic title on the page background.
 - Use `Dialog` only for a task that needs the whole focus, `Popover` for a small choice, `Sheet` for filters on a phone.
 - Drive Discs use the case art (`cd_s`, `cd_a`, `cd_b`) when large and `circle` in rows.
 - Empty states say what is missing and offer the next step. Missing data is left out, never shown as 0.
@@ -78,7 +79,7 @@ Tokens are CSS variables in `src/styles.css`. Components are shadcn/ui on Radix 
 
 ## Motion
 
-State changes take 150 to 250 ms. The one larger movement is the change of Agent on Account. Everything stops for `prefers-reduced-motion`.
+State changes take 150 to 250 ms. The one larger movement is the change of Agent on Home. Everything stops for `prefers-reduced-motion`.
 
 ## Do's and Don'ts
 

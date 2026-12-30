@@ -21,6 +21,8 @@ import { zzzSource } from '../Interfaces'
 import {
   AccountDataEntry,
   DBMetaEntry,
+  DiscFarmingEntry,
+  DiscReviewsEntry,
   DisplayDiscEntry,
   type IDBMeta,
   OptimizationGoalsEntry,
@@ -106,6 +108,7 @@ export class ZzzDatabase extends Database {
   charMeta: CharMetaDataManager
   namedSquads: NamedSquadDataManager
   dbMeta: DBMetaEntry
+  discReviews: DiscReviewsEntry
   displayDisc: DisplayDiscEntry
   displayCharacter: DisplayCharacterEntry
   displayWengine: DisplayWengineEntry
@@ -113,6 +116,7 @@ export class ZzzDatabase extends Database {
   accountData: AccountDataEntry
   pullHistory: PullHistoryEntry
   plans: PlansEntry
+  discFarming: DiscFarmingEntry
   optimizationGoals: OptimizationGoalsEntry
   dbIndex: 1 | 2 | 3 | 4
   dbVer: number
@@ -184,6 +188,7 @@ export class ZzzDatabase extends Database {
 
     // Handle DataEntries
     this.dbMeta = new DBMetaEntry(this, seed?.dbMeta.get())
+    this.discReviews = new DiscReviewsEntry(this, seed?.discReviews.get())
     this.displayDisc = new DisplayDiscEntry(this, seed?.displayDisc.get())
     this.displayCharacter = new DisplayCharacterEntry(
       this,
@@ -196,6 +201,7 @@ export class ZzzDatabase extends Database {
     this.pullHistory = new PullHistoryEntry(this, seed?.pullHistory.get())
     this.accountData = new AccountDataEntry(this, seed?.accountData.get())
     this.plans = new PlansEntry(this, seed?.plans.get())
+    this.discFarming = new DiscFarmingEntry(this, seed?.discFarming.get())
     this.optimizationGoals = new OptimizationGoalsEntry(
       this,
       seed?.optimizationGoals.get()
@@ -222,6 +228,7 @@ export class ZzzDatabase extends Database {
     this.charMeta.followAny(markEdited)
     this.namedSquads.followAny(markEdited)
     this.plans.follow((reason) => markEdited('', reason))
+    this.discFarming.follow((reason) => markEdited('', reason))
     this.optimizationGoals.follow((reason) => markEdited('', reason))
     // An ID removed from an ordered import can be reused by an unrelated row.
     const pruneOrder = () => {
@@ -318,12 +325,14 @@ export class ZzzDatabase extends Database {
   get dataEntries() {
     return [
       this.dbMeta,
+      this.discReviews,
       this.displayDisc,
       this.displayCharacter,
       this.displayWengine,
       this.accountData,
       this.pullHistory,
       this.plans,
+      this.discFarming,
       this.optimizationGoals,
     ] as const
   }
@@ -728,7 +737,9 @@ export class ZzzDatabase extends Database {
       this.dbMeta.follow(metaEdited),
       this.accountData.follow(edited),
       this.pullHistory.follow(edited),
+      this.discReviews.follow(edited),
       this.plans.follow(edited),
+      this.discFarming.follow(edited),
       this.optimizationGoals.follow(edited),
     ]
     const onVisibilityChange = async () => {

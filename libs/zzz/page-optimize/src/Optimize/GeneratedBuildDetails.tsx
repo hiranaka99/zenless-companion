@@ -1,7 +1,6 @@
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
 import type { CompareBuild } from '@zenless-companion/game-opt/sheet-ui'
 import { CompareCalcContext } from '@zenless-companion/game-opt/sheet-ui'
-import type { BuildGear } from '@zenless-companion/zzz/db'
 import {
   CharStatsDisplay,
   dimReadForDisplay,
@@ -10,7 +9,6 @@ import {
   useZzzCalcContext,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
-import { EquipGrid } from '@zenless-companion/zzz/ui/character'
 import { cn } from 'cn'
 import { ChevronDownIcon } from 'lucide-react'
 import {
@@ -26,40 +24,41 @@ import { EquippedContext } from './BuildRow'
 import type { PinnedBuild } from './BuildSummary'
 
 type DetailsProps = {
-  build: BuildGear
   title: string
   /** The title as it reads within a sentence. */
   name: string
   /** Compare with this build instead of the equipped one. */
   pinned?: PinnedBuild
+  /** Whether it is what it would be compared with. */
+  equipped: boolean
 }
 
 export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
-  build,
   title,
   name,
   pinned,
+  equipped,
 }: DetailsProps) {
   const { t } = useTranslation('page_optimize')
   const { calc } = useContext(EquippedContext)!
-  const equipped = pinned?.calc ?? calc
+  const base = pinned?.calc ?? calc
   const baseName = pinned?.title ?? t('currentlyEquippedBuild')
   const [showSheet, setShowSheet] = useState(false)
   const compare = useMemo(
     (): CompareBuild | null =>
-      equipped
+      base
         ? {
-            calc: equipped,
+            calc: base,
             name: baseName,
             currentName: title,
-            has: (tag) => listsFormula(equipped, tag),
+            has: (tag) => listsFormula(base, tag),
           }
         : null,
-    [equipped, baseName, title]
+    [base, baseName, title]
   )
   return (
     <div className="flex flex-col items-start gap-4 [overflow-wrap:anywhere]">
-      <ChangedStats equipped={equipped} pinned={pinned?.name} />
+      {!equipped && <ChangedStats equipped={base} pinned={pinned?.name} />}
       <Button
         variant="outline"
         aria-label={t('buildCalculationSheet', { name })}
@@ -75,13 +74,10 @@ export const GeneratedBuildDetails = memo(function GeneratedBuildDetails({
       {showSheet && (
         <CompareCalcContext.Provider value={compare}>
           <div className="w-full">
-            <CharStatsDisplay />
+            <CharStatsDisplay statsClosed />
           </div>
         </CompareCalcContext.Provider>
       )}
-      <div className="w-full">
-        <EquipGrid discIds={build.discIds} wengineId={build.wengineId} />
-      </div>
     </div>
   )
 })

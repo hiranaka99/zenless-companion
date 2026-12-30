@@ -9,13 +9,14 @@ import {
 import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PageHome from '@zenless-companion/zzz/page-home'
 import PagePlan from '@zenless-companion/zzz/page-plan'
-import { Link, Route, Routes } from 'react-router-dom'
+import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addDisc, addSearchDiscs } from './gearTestUtils'
-import { setupAnby, testApp } from './optimizeTestUtils'
+import { setupAnby, testApp, untrained } from './optimizeTestUtils'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -23,14 +24,27 @@ afterEach(() => {
   localStorage.clear()
 })
 
+function FarmingPage() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+      <PageDiscs />
+    </>
+  )
+}
+
 const pages = (
   <Routes>
     <Route path="/" element={<PageHome />} />
+    <Route path="/discs" element={<FarmingPage />} />
     <Route
       path="/plan"
       element={
         <>
-          <Link to="/">Back to Account</Link>
+          <Link to="/">Back to Home</Link>
           <PagePlan />
         </>
       }
@@ -38,10 +52,21 @@ const pages = (
   </Routes>
 )
 const back = () =>
-  fireEvent.click(screen.getByRole('link', { name: 'Back to Account' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Back to Home' }))
 const daily = () => screen.getByRole('list', { name: 'To farm today' })
+/** The Battery Charge that today's tasks take together. */
+const spend = () =>
+  within(daily())
+    .getAllByRole('listitem')
+    .reduce((sum, { textContent }) => {
+      const [, amount = 0] =
+        textContent.match(/(\d+) Battery today/) ??
+        textContent.match(/(\d+) Battery(?! total)/) ??
+        []
+      return sum + Number(amount)
+    }, 0)
 
-it('groups only actionable disc profiles by verified stage and removes stale or met needs', async () => {
+async function openHunts() {
   const app = await testApp()
   vi.stubGlobal('Worker', SolverWorker)
   const { database: db } = setupAnby({})
@@ -53,6 +78,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
     ['Billy', 'SwingJazz', 'TheBrimstone'],
   ] as const) {
     db.chars.getOrCreate(agent)
+    db.chars.set(agent, untrained)
     db.teams.getOrCreate(agent)
     db.teams.setTargetHit(agent, ref)
     db.wengines.new({ ...initialWengine(engine), location: agent })
@@ -82,19 +108,92 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
   await waitFor(() => expect(hunts().getAllByRole('link')).toHaveLength(3), {
     timeout: 10000,
   })
+  return { db, hunts }
+}
+
+it('opens both Plan sets from a Home hunt and narrows the guide without changing priority', async () => {
+  const { db, hunts } = await openHunts()
+  act(() => {
+    db.discFarming.set({
+      manual: ['Grace'],
+      rules: [
+        {
+          agent: 'Grace',
+          name: 'Spare build',
+          future: true,
+          enabled: true,
+          sets: ['AstralVoice'],
+          slots: ['1'],
+          mains: {},
+          required: [],
+          preferred: [],
+          starting: 0,
+        },
+      ],
+    })
+  })
+  const preferences = db.discFarming.get()
+  const order = () => db.optimizationGoals.get().goals.map(({ agent }) => agent)
+  const priority = order()
+  fireEvent.click(
+    hunts().getByRole('link', {
+      name: 'Open Farming at Monster Duet for Ellen',
+    })
+  )
+  const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Agent',
+  })
+  expect(agent.value).toBe('')
+  const profile = (name: string) => screen.queryByRole('region', { name })
+  expect(profile('Grace')?.textContent).toContain('Spare build')
+  expect(profile('Ellen')?.textContent).toContain('Branch & Blade Song')
+  expect(profile('Anby')?.textContent).toContain('Astral Voice')
+  expect(
+    screen.getByText(/Ellen’s Plan goal.*Branch & Blade Song/)
+  ).toBeTruthy()
+  fireEvent.change(agent, { target: { value: 'Anby' } })
+  expect(profile('Grace')).toBeNull()
+  expect(profile('Ellen')).toBeNull()
+  expect(profile('Anby')).toBeTruthy()
+  const previous = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Browser back' }))
+  previous()
+  await screen.findByRole('region', { name: 'Ellen' })
+  fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+  expect(screen.queryByText(/Ellen’s Plan goal/)).toBeNull()
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Stage' }).value
+  ).toBe('')
+  previous()
+  await screen.findByText(/Ellen’s Plan goal/)
+  previous()
+  await screen.findByRole(
+    'region',
+    { name: 'Optional disc hunting' },
+    { timeout: 5000 }
+  )
+  expect(db.discFarming.get()).toEqual(preferences)
+  expect(order()).toEqual(priority)
+})
+
+it('groups only actionable disc profiles by verified stage and removes stale or met needs', async () => {
+  const { db, hunts } = await openHunts()
   expect(
     hunts()
       .getAllByRole('heading')
       .map((node) => node.textContent)
   ).toEqual(['Monster Duet', 'Monster and Weirdo'])
-  expect(hunts().getByText(/2 goals/)).toBeTruthy()
+  // Each stage only names its Agents. The goals above describe the discs.
+  const agents = () =>
+    hunts()
+      .getAllByRole('link')
+      .map((a) => a.textContent)
+  expect(agents()).toEqual(['Anby', 'Ellen', 'Billy'])
   expect(hunts().getByText(/Routine Cleanup · ZZZ/)).toBeTruthy()
-  const profile = /Ellen.*Branch & Blade Song.*Slot 4.*ATK%/
-  fireEvent.click(hunts().getByRole('link', { name: profile }))
-  expect(
-    await screen.findByRole('region', { name: 'Example disc for slot 4' })
-  ).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
+  fireEvent.click(screen.getByRole('link', { name: 'View plan for Billy' }))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Move Billy’s goal up' })
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
   back()
   await screen.findByText('Monster Duet')
@@ -105,7 +204,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
     db.accountData.receive({ version: 1, gameVersion: '3.5' })
   })
   expect(hunts().queryByText('Monster Duet')).toBeNull()
-  expect(hunts().getByRole('link', { name: profile })).toBeTruthy()
+  expect(agents()).toEqual(['Billy', 'Anby', 'Ellen'])
   act(() => {
     db.accountData.receive({ version: 1, gameVersion: '3.4' })
     db.optimizationGoals.archive('Billy')
@@ -119,8 +218,7 @@ it('groups only actionable disc profiles by verified stage and removes stale or 
   expect(screen.queryByText('Monster and Weirdo')).toBeNull()
   await screen.findByText('Reached')
   await screen.findByText('Monster Duet', {}, { timeout: 5000 })
-  expect(hunts().queryByRole('link', { name: profile })).toBeNull()
-  expect(hunts().getAllByRole('link')).toHaveLength(1)
+  expect(agents()).toEqual(['Anby'])
 })
 
 it('shares Battery and remaining claims in goal order while Plan keeps its stock order', async () => {
@@ -132,6 +230,7 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   db.enableFormulaValidation(validation)
   for (const agent of ['Anby', 'Ellen'] as const) {
     db.chars.getOrCreate(agent)
+    db.chars.set(agent, untrained)
     db.teams.getOrCreate(agent)
     const ref = {
       sheet: agent,
@@ -173,7 +272,8 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   )
   back()
   await screen.findByRole('link', { name: /Agent Skill.*Ellen/ })
-  await screen.findByText(/80 of 90 Battery Charge/)
+  await screen.findByText(/Up to 90 Battery Charge/)
+  expect(spend()).toBe(80)
   expect(within(daily()).getAllByRole('listitem')).toHaveLength(2)
   expect(daily().textContent).toContain('Agent Skill · Ellen')
   expect(daily().textContent).toContain('Notorious Hunt · Ellen')
@@ -184,14 +284,14 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
     name: 'Ether Batteries to include',
   })
   fireEvent.change(include, { target: { value: '1' } })
-  expect(screen.getByText(/140 of 150 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(140)
   expect(daily().textContent).toContain(
     'Basic Material · Ellen20 Battery today'
   )
   expect(daily().textContent).not.toContain('Anby')
   expect(daily().textContent).toContain('1 fight')
   fireEvent.change(include, { target: { value: '0' } })
-  expect(screen.getByText(/80 of 90 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(80)
   expect(daily().textContent).not.toContain('Basic Material · Ellen')
   fireEvent.click(
     within(daily()).getByRole('link', { name: /Agent Skill.*Ellen/ })
@@ -232,7 +332,6 @@ it('separates estimates and unpriced needs from scheduled spend as stock arrives
   const facts = screen.getByLabelText('What to do next')
   await within(facts).findByText(/Battery Charge unknown/)
   expect(facts.textContent).toContain('Inventory unknown')
-  expect(facts.textContent).not.toContain('Planned spend')
   expect(facts.textContent).toMatch(
     /No verified Battery cost.*Hamster Cage Pass/
   )
@@ -279,7 +378,7 @@ it('shows the spend for each material and links both plans sharing the last two 
   })
   render(app(db, pages))
   fireEvent.click(await screen.findByRole('checkbox', { name: 'Fight 1' }))
-  expect(screen.getByText(/180 of 190 Battery Charge/)).toBeTruthy()
+  expect(spend()).toBe(180)
   const list = within(daily())
   expect(list.getAllByRole('listitem')).toHaveLength(3)
   expect(list.getByText('120 Battery')).toBeTruthy()
@@ -298,7 +397,10 @@ it('shows the spend for each material and links both plans sharing the last two 
       ],
     })
   })
-  expect(screen.getByText(/100 of 190 Battery Charge/)).toBeTruthy()
+  // A long list starts with the first tasks.
+  expect(list.getAllByRole('listitem')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Show 3 more' }))
+  expect(spend()).toBe(100)
   expect(list.getAllByRole('listitem')).toHaveLength(5)
   fireEvent.click(list.getByRole('link', { name: 'Notorious Hunt · Ellen' }))
   expect(
@@ -341,4 +443,27 @@ it('distinguishes untracked, partial and exhausted weekly claims for a planned C
   expect(
     await screen.findByText(/0 of 4 claims available this week/)
   ).toBeTruthy()
+})
+
+it('opens an unverified Home hunt without re-enabling an opted-out goal', async () => {
+  const { db, hunts } = await openHunts()
+  act(() => {
+    db.accountData.receive({ version: 1, gameVersion: '3.5' })
+    db.discFarming.set({ manual: ['Billy', 'Anby'], ignoredGoals: ['Ellen'] })
+  })
+  const preferences = db.discFarming.get()
+  fireEvent.click(hunts().getByRole('link', { name: 'Open Farming for Ellen' }))
+  expect(
+    await screen.findByText(
+      /Ellen’s Plan goal.*Branch & Blade Song.*Slot 4.*ATK%/
+    )
+  ).toBeTruthy()
+  expect(screen.getByText(/Ellen’s goal isn’t watched/)).toBeTruthy()
+  expect(
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: 'Watch Ellen’s goal',
+    }).checked
+  ).toBe(false)
+  expect(screen.queryByRole('option', { name: 'Monster Duet' })).toBeNull()
+  expect(db.discFarming.get()).toEqual(preferences)
 })

@@ -10,11 +10,13 @@ import {
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
 import '@zenless-companion/zzz/i18n' // import to load translations
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { NotFound } from '@zenless-companion/zzz/ui/not-found'
-import { pageMissing } from '@zenless-companion/zzz/util'
-import { type ReactNode, Suspense, useState } from 'react'
+import { agentInAddress, pageMissing } from '@zenless-companion/zzz/util'
+import { cn } from 'cn'
+import { type ReactNode, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.css'
@@ -112,12 +114,16 @@ function WindowMessage({ error }: { error?: unknown }) {
 
 /**
  * The optimizer keeps its tabs and search button on screen, and on a phone the
- * floating button would cover the results.
+ * floating button would cover the results. On an Agent's page it would cover
+ * their stats, and beside those the Agent stays in view.
  */
 function PageScrollTop() {
   const { pathname } = useLocation()
   const isPhone = useMedia('(max-width: 599.95px)')
-  return isPhone && pageOf(pathname) === '/optimize' ? null : <ScrollTop />
+  if (isPhone && pageOf(pathname) === '/optimize') return null
+  return agentInAddress(pathname.match(/^\/characters\/(.+)/)?.[1]) ? null : (
+    <ScrollTop />
+  )
 }
 
 function InventoryNotice() {
@@ -157,6 +163,7 @@ function Content() {
   const locked = useInventoryLocked()
   const location = useLocation()
   const { pathname } = location
+  const main = useRef<HTMLElement>(null)
   const loading = (
     <Skeleton
       role="progressbar"
@@ -167,9 +174,24 @@ function Content() {
   )
   return (
     <div className="relative flex min-h-screen flex-col">
+      {/* A link would change the address, which is that of the page. */}
+      <Button
+        variant="outline"
+        onClick={() => main.current?.focus({ preventScroll: true })}
+        className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:h-11 focus-visible:bg-popover! focus-visible:px-4"
+      >
+        {t('skipToContent')}
+      </Button>
       <Header />
-      {/* Account reaches the edges of the window and sets its own margins. */}
-      <main className={pathname === '/' ? '' : 'px-4 pt-6 pb-12 md:px-8'}>
+      {/* Home reaches the edges of the window and sets its own margins. */}
+      <main
+        ref={main}
+        tabIndex={-1}
+        className={cn(
+          'outline-none',
+          pathname !== '/' && 'px-4 pt-6 pb-12 md:px-8'
+        )}
+      >
         <ErrorBoundary
           resetKeys={[location, database]}
           recover={(error, dialogOpen) => {

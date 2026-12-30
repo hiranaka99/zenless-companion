@@ -111,7 +111,10 @@ function usePeriodEnd(
 
 function PeriodEnd({ end }: { end: Date }) {
   const { t, i18n } = useTranslation('page_squads')
-  const date = getDateTimeFormat(i18n.language, { dateStyle: 'long' })
+  const date = getDateTimeFormat(i18n.language, {
+    month: 'long',
+    day: 'numeric',
+  })
   const relative = getRelativeTimeFormat(i18n.language, {
     numeric: 'auto',
   })
@@ -186,7 +189,7 @@ function PeriodStages({ mode, period }: { mode: EndgameMode; period: Period }) {
       {list(main)}
       {main.length && earlier.length ? (
         <Collapsible className="mt-6 border-t pt-2">
-          <CollapsibleTrigger className="group flex min-h-11 items-center gap-2 rounded-sm font-medium text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <CollapsibleTrigger className="group flex min-h-11 items-center gap-2 rounded-sm font-medium text-primary outline-none focus-visible:ring-[3px] focus-visible:ring-ring">
             {t('endgame.earlier')}
             <ChevronDownIcon
               aria-hidden
@@ -211,22 +214,36 @@ function Stage({
   stage: EndgameStage
 }) {
   const { t } = useTranslation('page_squads')
+  const [{ level }] = stage.fights
+  const sameLevel = stage.fights.every((fight) => fight.level === level)
   return (
     <section className="mt-5">
-      <h3 className="pb-2 font-semibold text-heading text-lg">
-        {stage.number
-          ? t('endgame.stages.frontier', {
-              number: stage.number,
-              context: String(stage.number),
-            })
-          : t(`endgame.stages.${stage.kind}`)}
-      </h3>
+      <div className="flex flex-wrap items-baseline gap-x-3 pb-2">
+        <h3 className="font-semibold text-heading text-lg">
+          {stage.number
+            ? t('endgame.stages.frontier', {
+                number: stage.number,
+                context: String(stage.number),
+              })
+            : t(`endgame.stages.${stage.kind}`)}
+        </h3>
+        {sameLevel && (
+          <span className="text-muted-foreground text-sm">
+            {t('endgame.level', { level })}
+          </span>
+        )}
+      </div>
       <ul>
         {plan.places
           .filter((place) => place.stage === stage)
           .map((place) => (
             <li key={place.fight.id} className="border-t">
-              <FightRow result={result} place={place} {...plan} />
+              <FightRow
+                result={result}
+                place={place}
+                showLevel={!sameLevel}
+                {...plan}
+              />
             </li>
           ))}
       </ul>

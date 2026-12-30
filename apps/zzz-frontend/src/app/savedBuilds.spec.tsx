@@ -112,7 +112,10 @@ it('keeps a result under the suggested name through another search and a reload'
   const [name] = names()
   expect(name).toMatch(/Turbo Volt/)
   expect(score(name!)).toMatch(/DMG [\d.,]+\+[\d.,]+% vs equipped/)
-  expect(score(name!)).toMatch(/From a search: .*Turbo Volt.* · DMG · /)
+  // The name already is the target.
+  expect(score(name!)).toContain(
+    `Saved ${new Date().toLocaleDateString()} · DMG`
+  )
 
   // Leaves only the worn discs for the next search.
   const run = database.generatedBuildList.get(results)
@@ -142,6 +145,11 @@ it('keeps the equip buttons idle during filter edits and reviews the current own
     buildDate: 1,
     builds: [{ discIds: better, wengineId, value: 42 }],
   })
+  database.generatedBuildList.saveBuild({
+    agent: 'Anby',
+    name: 'Mine',
+    gear: { discIds: better, wengineId },
+  })
   await renderOptimize(database)
   expect(renderEquip).toHaveBeenCalled()
   renderEquip.mockClear()
@@ -152,7 +160,7 @@ it('keeps the equip buttons idle during filter edits and reviews the current own
   act(() => {
     database.discs.set(better[1], { location: 'Billy' })
   })
-  click('Review the best result')
+  click(equipName('Mine'))
   expect(
     within(await screen.findByRole('dialog')).getByText('Worn by Billy')
   ).toBeTruthy()
@@ -306,7 +314,6 @@ it('shows the value of builds that enable a target the equipped gear lacks', asy
 
   click('Use as baseline (Weak)')
   await waitFor(() => expect(score('Strong')).toMatch(/\+[\d.,]+% vs Weak/))
-  expect(score('Strong')).toContain(`vs Weak (${weak.toLocaleString('en')})`)
   expect(score('Unable')).not.toMatch(/DMG|% vs /)
   click('Use as baseline (Unable)')
   await waitFor(() => expect(score('Strong')).not.toMatch(/% vs /))
@@ -407,7 +414,6 @@ it('still shows DMG 0 and key stats when an available target genuinely deals 0 D
   })
   await renderOptimize(database)
   expect(score('Zero')).toMatch(/DMG 0/)
-  expect(score('Zero')).toContain('vs equipped (0)')
   expect(score('Zero')).toMatch(/CRIT Rate/)
   expect(score('Zero')).not.toMatch(/unavailable/i)
 })
@@ -569,7 +575,7 @@ it('reviews pieces of others and the empty slots that keep their gear', async ()
   click(equipName('Part'))
   const dialog = screen.getByRole('dialog', { name: 'Equip Part on Anby?' })
   expect(dialog.textContent).toMatch(
-    /Slot 1.*Lv\. 15.*Worn by Billy.*Lv\. 0.*Goes to Billy/
+    /Slot 1.*Worn by Billy.*Level 15.*Goes to Billy.*Level 0/
   )
   expect(dialog.textContent).toMatch(
     /keep their current gear: Disc 5, Disc 6, W-Engine/
@@ -701,23 +707,19 @@ it('moves nothing if a piece disappears during the review, and says when none is
 })
 
 it('saves the gear that a result replaces, to equip again after leaving the page', async () => {
-  const { database, worn, better, wengineId } = setup()
+  vi.stubGlobal('Worker', SolverWorker)
+  const { database, worn, wengineId } = setup()
   targetTurboVolt(database)
-  database.optConfigs.newOrSetGeneratedBuildList(database.optConfigs.keys[0], {
-    buildDate: 1,
-    builds: [{ discIds: better, wengineId, value: 42 }],
-  })
   const view = await renderOptimize(database)
+  fireEvent.click(screen.getByRole('button', { name: /^optimize$/i }))
+  await screen.findByText(/Best Result:/)
   expect(names()).toEqual([])
   const write = database.storage.set.bind(database.storage)
   const full = vi.spyOn(database.storage, 'set')
   full.mockImplementation(() => {
     throw Error('full')
   })
-  const equip = () => {
-    click('Review the best result')
-    fireEvent.click(confirmEquip())
-  }
+  const equip = () => click(equipName(1))
   equip()
   expect((await screen.findByRole('alert')).textContent).toMatch(
     /Your equipment is unchanged/
@@ -758,6 +760,6 @@ it('keeps a copy for good once its suggested name is confirmed', async () => {
   click(`Rename ${before}`)
   await save()
   expect(names().sort()).toEqual([before, 'New'])
-  expect(score(before)).toMatch(/Saved: /)
+  expect(score(before)).toMatch(/Saved /)
   expect(list().queryByText(/last 5/)).toBeNull()
 })

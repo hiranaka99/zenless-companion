@@ -971,6 +971,16 @@ export const isStunnedConditional = ({
 }: Pick<TeamConditional, 'sheet' | 'condKey'>) =>
   sheet === 'enemy' && condKey === 'isStunned'
 
+/** Those that are on and still belong to someone in the squad. */
+export function activeConditionals(team: Team): TeamConditional[] {
+  const members = new Set<string>(
+    team.teammates.map(({ characterKey }) => characterKey)
+  )
+  return getTeamTarget(team).settings.conditionals.filter(
+    ({ condValue, src }) => condValue && members.has(src)
+  )
+}
+
 /** Whether **Enemy is Stunned** is on for the Agent that the squad is for */
 export const isEnemyStunned = (
   conditionals: readonly TeamConditional[],
@@ -1130,6 +1140,16 @@ const hitKey = ({ ref, count, stunned }: CountedHit) =>
     // Hits with the same state keep the order from before they could differ.
     ...(stunned === undefined ? [] : [stunned]),
   ])
+
+/** Whether two targets have the same total, but maybe other settings. */
+export function sameHits(
+  a: readonly CountedHit[],
+  b: readonly CountedHit[]
+): boolean {
+  const keys = (hits: readonly CountedHit[]) =>
+    JSON.stringify(countedHits(hits).map(hitKey))
+  return keys(a) === keys(b)
+}
 
 /** Whether a target has hits with a Stunned enemy and others without */
 export const stunnedStatesDiffer = (

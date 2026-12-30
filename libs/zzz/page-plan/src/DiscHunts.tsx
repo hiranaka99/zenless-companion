@@ -1,9 +1,8 @@
-import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
+import { type DiscStage, useDiscLocations } from '@zenless-companion/zzz/db-ui'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
 import { ActionContext } from './AccountActions'
-import { type DiscStage, useDiscLocations } from './discLocations'
+import { FarmingLink } from './FarmingLink'
 
 /** Only verified stages compete. A missing location still leaves a useful profile. */
 export function DiscHunts() {
@@ -14,22 +13,20 @@ export function DiscHunts() {
     const example = actions.get(goal)
     if (!example || !('disc' in example)) return []
     const { disc } = example
-    const set = t(`discNames_gen:${disc.setKey}`)
     const { locations, issue, version } = destinations(disc.setKey)
     return [
       {
         agent: goal.agent,
         priority: index + 1,
-        slot: disc.slotKey,
+        disc,
         locations,
         version,
-        issue: issue && t(`discLocations.${issue}`, { set, version }),
-        label: t('discHunts.profile', {
-          agent: t(`charNames_gen:${goal.agent}`),
-          set,
-          slot: disc.slotKey,
-          stat: shortStat(disc.mainStatKey),
-        }),
+        issue:
+          issue &&
+          t(`discLocations.${issue}`, {
+            set: t(`discNames_gen:${disc.setKey}`),
+            version,
+          }),
       },
     ]
   })
@@ -44,51 +41,40 @@ export function DiscHunts() {
   const ranked = [...stages].sort(
     ([, a], [, b]) => a[0].priority - b[0].priority || b.length - a.length
   )
-  const profile = ({ agent, label, slot }: (typeof needs)[number]) => (
-    <Link
-      key={agent}
-      className="flex min-h-11 items-center text-primary underline underline-offset-4 md:min-h-7"
-      to={`/plan?goal=${agent}&gear=replacement&slot=${slot}`}
-    >
-      {label}
-    </Link>
+  const farm = (
+    { agent, disc }: (typeof needs)[number],
+    stage?: DiscStage['id']
+  ) => (
+    <FarmingLink key={agent} agent={agent} disc={disc} stage={stage}>
+      {t(`charNames_gen:${agent}`)}
+    </FarmingLink>
   )
   return (
     <section
       aria-label={t('discHunts.title')}
-      className="mt-4 space-y-3 text-sm [overflow-wrap:anywhere]"
+      className="flex flex-wrap items-baseline gap-x-4 border-t py-1.5 text-sm [overflow-wrap:anywhere]"
     >
-      <div>
-        <strong className="text-heading text-base">
-          {t('discHunts.title')}
-        </strong>
-        {ranked.length > 0 && (
-          <p>{t('discHunts.order', { version: needs[0].version })}</p>
-        )}
-      </div>
+      <strong className="text-heading">{t('discHunts.title')}</strong>
+      {ranked.length > 0 && (
+        <span className="text-muted-foreground">
+          {t('discHunts.order', { version: needs[0].version })}
+        </span>
+      )}
       {ranked.map(([id, group]) => (
-        <div key={id} className="border-l-2 border-primary pl-3">
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h4 className="font-semibold text-heading">
-              {t(`discLocations.stages.${id}`)}
-            </h4>
-            <span className="text-muted-foreground">
-              {t('discHunts.benefit', {
-                priority: group[0].priority,
-                count: group.length,
-              })}
-            </span>
-          </div>
-          {group.map(profile)}
+        <div key={id} className="flex flex-wrap items-baseline gap-x-2">
+          <h4 className="font-semibold text-heading">
+            {t(`discLocations.stages.${id}`)}
+          </h4>
+          {group.map((need) => farm(need, id))}
         </div>
       ))}
       {needs.map(
         (need) =>
           need.issue && (
-            <div key={need.agent}>
-              <p>{need.issue}</p>
-              {!need.locations.length && profile(need)}
-            </div>
+            <p key={need.agent}>
+              {!need.locations.length && <>{farm(need)} · </>}
+              {need.issue}
+            </p>
           )
       )}
     </section>

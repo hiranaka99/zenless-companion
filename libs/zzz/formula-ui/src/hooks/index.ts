@@ -1,4 +1,5 @@
 export * from './useCharCatalogRows'
+export { squadChangesLabel } from './useDynamicAttribute'
 export * from './useEquippedOptTargetValue'
 export * from './useOptCategoryCollapse'
 export * from './useResolvedOptTarget'

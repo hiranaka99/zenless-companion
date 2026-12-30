@@ -19,8 +19,8 @@ setupSheets(key, 'Soldier11')
 describe('Sunna — Ultimate heal', () => {
   it.each([
     [1, 0, '200'],
-    [12, 0, '2950'],
-    [12, 5, '3950'],
+    [12, 0, '2,950'],
+    [12, 5, '3,950'],
   ])(
     'at skill Lv. %i and Mindscape %i, heals %s HP',
     (skillLevel, mindscape, hp) => {

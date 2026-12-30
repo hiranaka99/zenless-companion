@@ -1,5 +1,7 @@
 # Generated rotations
 
+**Experimental, and not very accurate yet.** See [how good it is](#how-good-it-is) before you rely on a number.
+
 Give Companion a squad with its builds, and it looks for a strong rotation and calculates the damage of the whole team. It builds on [recorded Agent actions](agent-actions.md) and the [squad combat replay](combat-replay.md).
 
 The result is the best rotation it tried, not the best possible one. It only combines what players did in recorded fights, so it can't invent a trick.

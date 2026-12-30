@@ -102,6 +102,16 @@ export class DiscDataManager extends EquipmentDataManager<
     }
     super.cache(id, disc)
   }
+  override setCached(
+    id: string,
+    disc: ICachedDisc,
+    reason: 'new' | 'update' = 'update'
+  ) {
+    const before = this.get(id)
+    super.setCached(id, disc, reason)
+    if (!before || discStatsChanged(before, disc))
+      this.database.discReviews.observe(id, before)
+  }
   override copyFrom(source: this) {
     super.copyFrom(source)
     this.copyIds = undefined
@@ -237,6 +247,7 @@ export class DiscDataManager extends EquipmentDataManager<
   ): ICachedDisc | undefined {
     if (this.get(key)) this.database.generatedBuildList.removeGear('discs', key)
     const disc = super.removeCurrent(key, notify)
+    if (disc) this.database.discReviews.observe(key, disc)
     if (disc?.location)
       this.database.chars.setEquippedDisc(disc.location, disc.slotKey, '')
     return disc

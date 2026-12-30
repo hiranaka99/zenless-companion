@@ -11,6 +11,8 @@ export type FormulaText = {
   stats?: FormulaStat[]
   /** Set if this is the text of such a stat itself. */
   stat?: FormulaStat
+  /** Whether this is a factor that multiplies by 1, so it changes nothing. */
+  isNeutral?: boolean
 }
 
 /** A stat in a formula that can be opened to list what it is made of. */

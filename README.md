@@ -4,13 +4,13 @@
 
 Zenless Companion is a free, ad-free build optimizer and planner for [Zenless Zone Zero](https://zenless.hoyoverse.com/). Find better builds with the Drive Discs and W-Engines you already own, decide what to farm next, and estimate your odds of pulling an Agent and their W-Engine.
 
-![Account overview showing today’s farming plan, Agents missing gear, available pulls, and Battery Charge](docs/screenshots/account.webp)
+![Home page showing today’s farming plan, available pulls, Battery Charge, and the Agent roster](docs/screenshots/home.webp)
 
 *All screenshots use a [fictional account](tools/scripts/sample-account.mjs).*
 
 ## Get started
 
-On **Account**, choose **Import your account** to load a Zenless Companion backup or a JSON export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory). You can also choose **Add Agents manually** and enter gear as you go. To add a Drive Disc, [paste a screenshot](docs/user-guide.md#scan-a-disc) into the disc editor and check the stats before saving.
+On **Home**, choose **Import your account** to load a Zenless Companion backup or a JSON export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory). You can also choose **Add Agents manually** and enter gear as you go. To add a Drive Disc, [paste a screenshot](docs/user-guide.md#scan-a-disc) into the disc editor and check the stats before saving.
 
 Your inventory, plans, and saved builds stay in this browser. Use **Settings → Download** before clearing site data or switching browsers. Restore the backup with **Settings → Upload**.
 
@@ -28,7 +28,7 @@ In this search, **Build 3** comes close to the top result and saves a swap. Open
 
 | [Agents](docs/user-guide.md#agents) | [Plan](docs/user-guide.md#level-up-goals-and-farming) |
 | --- | --- |
-| [![Agent roster with filters and equipped gear indicators](docs/screenshots/agents.webp)](docs/screenshots/agents.webp) | [![Skill goals, missing materials, and estimated Battery Charge recovery time for two Agents](docs/screenshots/plan.webp)](docs/screenshots/plan.webp) |
+| [![Agent roster with filters and equipped gear](docs/screenshots/agents.webp)](docs/screenshots/agents.webp) | [![Skill goals, missing materials, and estimated Battery Charge recovery time for two Agents](docs/screenshots/plan.webp)](docs/screenshots/plan.webp) |
 | Find missing gear and protect the builds you want to keep. | Set level and skill goals. Plan allocates shared materials from the top of your list down. |
 
 - Save teams in **[Squads](docs/user-guide.md#squads-and-endgame)**. In **Endgame**, check which suggested teams you can field and where two fights need the same Agent.

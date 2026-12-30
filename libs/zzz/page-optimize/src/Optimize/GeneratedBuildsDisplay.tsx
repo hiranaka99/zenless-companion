@@ -1,28 +1,38 @@
-import { groupedValue, valueString } from '@zenless-companion/common/util'
+import {
+  groupedValue,
+  shallowCompareObj,
+  valueString,
+} from '@zenless-companion/common/util'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import {
-  countStunned,
+  activeConditionals,
   type GeneratedBuild,
   type GeneratedBuildList,
-  isSameGear,
+  isStunnedConditional,
   planBuildEquip,
-  wornGear,
+  sameHits,
+  type TeamConditional,
 } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useDatabaseContext,
   useDiscs,
+  useInventoryLocked,
+  useTargetSetting,
+  useTeamSlice,
 } from '@zenless-companion/zzz/db-ui'
 import {
   largestHit,
+  squadChangesLabel,
   targetMetricKey,
   useEquippedOptTargetValue,
+  useResolvedOptTarget,
+  useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { cn } from 'cn'
 import {
-  ArrowLeftRightIcon,
   BookmarkPlusIcon,
   ChevronDownIcon,
   TriangleAlertIcon,
@@ -31,7 +41,6 @@ import {
   type ComponentProps,
   type CSSProperties,
   memo,
-  type ReactNode,
   useContext,
   useId,
   useMemo,
@@ -44,7 +53,6 @@ import {
   idleFourPiece,
   stunnedText,
 } from '../assumptions'
-import { revealSearchFeedback, searchFeedbackClass } from '../optimizeSections'
 import { useAgentMetric, useTargetAgent } from '../targetChoice'
 import { useSearchState } from '../useSearch'
 import { BuildDetails } from './BuildDetails'
@@ -66,8 +74,7 @@ import {
   type PinnedBuild,
 } from './BuildSummary'
 import { CurrentScore } from './CurrentScore'
-import { EquipBuild, useChangeTexts } from './EquipBuild'
-import type { PreviousSearch } from './EquipReview'
+import { EquipBuild } from './EquipBuild'
 import { shortStat } from './format'
 import { ResultHits, useCurrentHits } from './HitShares'
 import { IconButton } from './IconButton'
@@ -79,15 +86,15 @@ import {
   useSecondStatLabel,
 } from './SecondStat'
 import { resultName, savedTime, targetBuildName } from './savedBuildName'
-import { openSetting } from './settings'
-import { TakenGear } from './TakenGear'
+import { useBangbooEffect } from './useBangbooEffect'
 
 type ListProps = {
   current: boolean
   generatedBuildList: GeneratedBuildList
   pinned?: PinnedBuild
   /** Missing if there is no other build to compare. */
-  onPin?: (pin: Pin | undefined) => void
+  onPin?: (pin: Pin) => void
+  openSetConditionals: () => void
 }
 
 const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
@@ -95,16 +102,12 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
   generatedBuildList,
   pinned,
   onPin,
+  openSetConditionals,
 }: ListProps) {
-  const { t } = useTranslation([
-    'page_optimize',
-    'charNames_gen',
-    'bangbooNames_gen',
-  ])
+  const { t } = useTranslation('page_optimize')
   const agentMetric = useAgentMetric()
   const equipped = useEquippedOptTargetValue()
   const equippedValue = Number.isFinite(equipped) ? equipped : undefined
-  const running = useSearchState((state) => state.status === 'running')
   const {
     builds,
     target,
@@ -125,8 +128,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
     !hits && target?.sheet === 'stat' && targetLabel ? targetLabel : metric,
     targetAgent
   )
-  const search = usePreviousSearch(generatedBuildList, metric)
-  const previous = current ? undefined : search
+  const previous = !current
   const baseValue = current ? equippedValue : undefined
   // An integer and a rounded decimal can display the same value with different trailing zeros.
   const rounded = builds.map(({ value }) => Number(valueString(value)))
@@ -156,14 +158,11 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       numbers: others.map((j) => String(j + 1)),
     })
   })
-  const baseline = pinned?.name ?? t('results.bestInText')
-  // Saved builds have no score from this search. Compare those separately below.
   const comparisonLabel =
-    !pinned || pinned.build === builds[0]
+    pinned &&
+    (pinned.build === builds[0]
       ? t('results.vsBest')
-      : pinned.value !== undefined
-        ? t('vsBuild', { name: baseline })
-        : undefined
+      : t('vsBuild', { name: pinned.name }))
   // The stats of this Agent say little about a hit of another one.
   const dims = builds.map((build) =>
     targetAgent ? undefined : scoredDim(generatedBuildList, build)
@@ -188,22 +187,17 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
       best: builds[0],
       pinned,
       onPin,
+      openSetConditionals,
     })
   )
   return (
     <div className="@container/builds flex flex-col gap-4">
-      {previous && (
-        <p role="status" className="text-muted-foreground">
-          {t('previousSearch', { search: previous })}
-          {!running && ` ${t('updatePrevious')}`}
-        </p>
-      )}
+      {previous && <PreviousSearch list={generatedBuildList} metric={metric} />}
       {partial && <p>{t('partialSearch')}</p>}
       <Results
         key={buildDate}
         rows={rows}
         rounded={rounded}
-        baseline={baseline}
         comparisonLabel={comparisonLabel}
         stats={columns.map((stat) => statKeyTextMap[stat])}
         secondLabel={
@@ -217,9 +211,9 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
 })
 export default GeneratedBuildsDisplay
 
-/** Describes the search that a list came from. */
-function usePreviousSearch(
-  {
+/** When a search was, and what changed since of what it was for. */
+function PreviousSearch({
+  list: {
     target,
     targetLabel,
     targetName,
@@ -229,46 +223,74 @@ function usePreviousSearch(
     conditionals,
     bangboo,
     targetAgent,
-  }: GeneratedBuildList,
+  },
+  metric,
+}: {
+  list: GeneratedBuildList
   metric: string
-): PreviousSearch {
+}) {
   const { t } = useTranslation([
     'page_optimize',
     'charNames_gen',
     'bangbooNames_gen',
   ])
+  const running = useSearchState((state) => state.status === 'running')
   const { key } = useCharacterContext()!
-  return useMemo(() => {
-    const parts = [targetName ?? targetLabel ?? t('unknownTarget'), metric]
-    if (targetAgent) parts.unshift(t(`charNames_gen:${targetAgent}`))
-    // Older lists don't say what they assumed.
-    if (critMode) parts.push(t('hitMode', { mode: t(`hitModes.${critMode}`) }))
-    if (conditionals) {
-      const { stunned, setup, wengine, disc } = countConditionals(
-        key,
-        conditionals
+  const owner = useSetupOwner()!
+  const { list: hitsNow, hits: resolvedHits } = useResolvedOptTarget()
+  const critModeNow = useTargetSetting(owner, 'critMode')
+  const conditionalsNow = useTeamSlice(owner, activeConditionals)
+  const bangbooNow = useBangbooEffect()
+  const agent = targetAgent ?? key
+
+  const parts: string[] = []
+  if (agent !== owner) parts.push(t(`charNames_gen:${agent}`))
+  const searched = hits ?? (target ? [{ ref: target, count: 1 }] : [])
+  if (
+    agent !== owner ||
+    !searched.length ||
+    !sameHits(searched, hitsNow) ||
+    resolvedHits.some(({ tag }) => tag && squadChangesLabel(tag))
+  )
+    parts.push(targetName ?? targetLabel ?? t('unknownTarget'), metric)
+  // Older lists don't say what they assumed.
+  if (critMode && critMode !== critModeNow)
+    parts.push(t('hitMode', { mode: t(`hitModes.${critMode}`) }))
+  if (conditionals) {
+    const before = countConditionals(key, conditionals)
+    const now = countConditionals(key, conditionalsNow)
+    const stunned = stunnedText(t, hits ?? [{}], before.stunned)
+    if (stunned !== stunnedText(t, hitsNow, now.stunned)) parts.push(stunned)
+    if (!sameEffects(conditionals, conditionalsNow))
+      parts.push(
+        t('conditionalsOn', {
+          count: before.setup + before.wengine + before.disc,
+        })
       )
-      const each = hits ?? [{}]
-      if (countStunned(each, stunned)) parts.push(stunnedText(t, each, stunned))
-      parts.push(t('conditionalsOn', { count: setup + wengine + disc }))
-    }
-    if (bangboo) parts.push(bangbooText(t, bangboo))
-    parts.push(savedTime(t, buildDate))
-    return parts.join(' · ')
-  }, [
-    target,
-    targetName,
-    targetLabel,
-    targetAgent,
-    t,
-    metric,
-    critMode,
-    conditionals,
-    bangboo,
-    hits,
-    key,
-    buildDate,
-  ])
+  }
+  if (bangboo && !shallowCompareObj(bangboo, bangbooNow ?? {}))
+    parts.push(bangbooText(t, bangboo))
+  parts.push(savedTime(t, buildDate))
+  return (
+    <p role="status" className="text-muted-foreground">
+      {t('previousSearch', { search: parts.join(' · ') })}
+      {!running && ` ${t('updatePrevious')}`}
+    </p>
+  )
+}
+
+/** Whether the same effects were on. The enemy's Stunned state is none. */
+function sameEffects(
+  a: readonly TeamConditional[],
+  b: readonly TeamConditional[]
+) {
+  const [before, now] = [a, b].map((list) =>
+    list.filter((conditional) => !isStunnedConditional(conditional))
+  )
+  return (
+    before.length === now.length &&
+    before.every((one) => now.some((other) => shallowCompareObj(one, other)))
+  )
 }
 
 /** The metric of its hit, or of the one that added the most to the build. */
@@ -296,13 +318,15 @@ type ResultProps = {
   equippedValue?: number
   best: GeneratedBuild
   pinned?: PinnedBuild
-  previous?: PreviousSearch
+  /** The inputs of the search changed since. */
+  previous: boolean
   list: GeneratedBuildList
   /** Those of the search, if it was for several. */
   hits: ComponentProps<typeof ResultHits>['hits']
   /** What they add to the equipped gear, while the results still apply to it. */
   baseHits: number[] | undefined
-  onPin?: (pin: Pin | undefined) => void
+  onPin?: (pin: Pin) => void
+  openSetConditionals: () => void
 }
 
 /** What the best build and the others have in common. */
@@ -342,13 +366,10 @@ function ResultActions({
   pinned,
   onPin,
   result: { title, name, plan },
-  children,
-}: ResultProps & {
-  result: Result
-  children?: ReactNode
-}) {
+}: ResultProps & { result: Result }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
   const { targetAgent } = list
+  const locked = useInventoryLocked()
   return (
     <>
       {onPin && (
@@ -375,13 +396,14 @@ function ResultActions({
           </IconButton>
         )}
       />
-      {children}
       <EquipBuild
         plan={plan}
         build={build}
         name={name}
         main={!previous && !list.partial}
-        previous={previous}
+        // The gear above already shows the swaps. Older results have to be
+        // searched again, and Live Import equips nothing here.
+        noSwaps={locked || previous}
         gainAgent={targetAgent}
         gain={
           baseValue === undefined
@@ -436,11 +458,6 @@ function VsPinned({
   )
 }
 
-/** Keep focus on Compare while bringing the first changed stats into view. */
-function revealComparison(panel: HTMLDivElement | null) {
-  if (panel) revealSearchFeedback(panel, false, 160)
-}
-
 /** The selected build owns the actions, hit breakdown and stat comparison. */
 function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
   const {
@@ -452,21 +469,25 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
     previous,
     list,
     pinned,
-    best,
+    openSetConditionals,
   } = props
   const { t } = useTranslation('page_optimize')
-  const worn = wornGear(useCharacterContext()!)
   const { title, name, pieces, plan, idleSet, other } = result
-  const { change } = useChangeTexts(plan)
-  const detailsId = useId()
-  const [expanded, setExpanded] = useState(false)
   const multi = list.builds.length > 1
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div data-slot="build-score" className="min-w-0 flex-1 basis-72">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
-            <h3 className="font-display text-3xl text-heading">{title}</h3>
+            {/* A single result is right below the heading of the results. */}
+            <h3
+              className={cn(
+                'font-display text-3xl text-heading',
+                !multi && 'sr-only'
+              )}
+            >
+              {title}
+            </h3>
             <p>
               {!multi && (
                 <span className="sr-only">
@@ -485,46 +506,22 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm empty:hidden">
-            {other ? (
-              <VsPinned build={build} pinned={other} previous={previous} />
-            ) : (
-              !pinned &&
-              baseValue !== undefined && (
-                <GainOverGear value={build.value} base={baseValue} />
-              )
-            )}
-            {props.index !== 0 &&
-              !pinned &&
-              best.value !== 0 &&
-              !isSameGear(best, worn) && (
-                <Comparison
-                  value={build.value}
-                  base={best.value}
-                  label={t('vsBuild', {
-                    name: t('results.bestInText'),
-                  })}
-                  muted
-                />
-              )}
-            {change && (
-              <p
-                className={cn(
-                  plan?.slots.length &&
-                    'flex items-center gap-1.5 font-semibold text-primary'
-                )}
-              >
-                {!!plan?.slots.length && (
-                  <ArrowLeftRightIcon aria-hidden className="size-4 shrink-0" />
-                )}
-                {change}
-              </p>
-            )}
-            <TakenGear plan={plan} />
+            {/* The row of several results has these. */}
+            {!multi &&
+              (other ? (
+                <VsPinned build={build} pinned={other} previous={previous} />
+              ) : (
+                !pinned &&
+                baseValue !== undefined &&
+                plan?.slots.length !== 0 && (
+                  <GainOverGear value={build.value} base={baseValue} />
+                )
+              ))}
             {idleSet && (
               <Button
                 variant="link"
                 className="h-11 px-0! underline decoration-input hover:decoration-current md:h-8"
-                onClick={() => openSetting('setConditionals')}
+                onClick={openSetConditionals}
               >
                 <TriangleAlertIcon aria-hidden />
                 {t('idleSet')}
@@ -533,31 +530,20 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <ResultActions {...props} result={result}>
-            <Button
-              variant="outline"
-              aria-label={t('results.compareBuild', { name })}
-              aria-expanded={expanded}
-              aria-controls={expanded ? detailsId : undefined}
-              onClick={() => setExpanded(!expanded)}
-              className="h-11 grow @3xl/builds:h-10 @3xl/builds:grow-0"
-            >
-              {t('results.compare')}
-              <ChevronDownIcon
-                className={cn('transition-transform', expanded && 'rotate-180')}
-              />
-            </Button>
-          </ResultActions>
+          <ResultActions {...props} result={result} />
         </div>
       </div>
       <GearArt {...pieces} plan={plan} detailed />
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <BuildStats dim={dim} />
+        {!multi && <BuildStats dim={dim} />}
         {list.secondStat && build.secondValue !== undefined && (
-          <SecondStatValue stat={list.secondStat} value={build.secondValue} />
+          // On wide screens, the row of several results has it.
+          <div className={cn(multi && '@2xl/builds:hidden')}>
+            <SecondStatValue stat={list.secondStat} value={build.secondValue} />
+          </div>
         )}
         <div className="text-muted-foreground">
-          <GearNames {...pieces} slots={!!tie} />
+          <GearNames discs={pieces.discs} slots={!!tie} />
           {other && <ChangedVsPinned build={build} pinned={other} />}
         </div>
       </div>
@@ -568,16 +554,10 @@ function SelectedBuild({ result, ...props }: ResultProps & { result: Result }) {
       >
         <Hits {...props} />
       </BuildCalculation>
-      {expanded && (
-        <div
-          ref={revealComparison}
-          className={cn(
-            searchFeedbackClass,
-            'border-t pt-3 max-lg:scroll-mt-[40dvh]'
-          )}
-        >
+      {/* Without a plan, a piece is gone and its stats are unknown. */}
+      {plan && (
+        <div className="border-t pt-3">
           <BuildDetails
-            id={detailsId}
             build={build}
             title={title}
             name={name}
@@ -629,9 +609,23 @@ function BuildStats({ dim, columns = 0 }: { dim?: string; columns?: number }) {
 }
 
 /** Read the row calculator so old scores are never divided by today's equipped score. */
-function LiveComparison({ base }: { base: number }) {
-  return <ComparisonCell value={useEquippedOptTargetValue()} base={base} />
+function LiveComparison(
+  props: Omit<ComponentProps<typeof ComparisonCell>, 'value'>
+) {
+  return (
+    <BuildCalculation
+      fallback={
+        <Skeleton aria-busy="true" className="mx-auto h-4 w-12 max-w-full" />
+      }
+    >
+      <LiveCell {...props} />
+    </BuildCalculation>
+  )
 }
+
+const LiveCell = (props: ComponentProps<typeof LiveComparison>) => (
+  <ComparisonCell {...props} value={useEquippedOptTargetValue()} />
+)
 
 function ComparisonCell({
   value,
@@ -649,7 +643,7 @@ function ComparisonCell({
     <Comparison
       value={value}
       base={base}
-      label={label ?? t('vsEquipped', { score: groupedValue(base) })}
+      label={label ?? t('results.vsEquipped')}
       labelClass="sr-only"
     />
   )
@@ -665,21 +659,20 @@ const line =
 function Results({
   rows,
   rounded,
-  baseline,
   comparisonLabel,
   stats,
   secondLabel,
 }: {
   rows: ResultProps[]
   rounded: number[]
-  baseline: string
   comparisonLabel?: string
   stats: (string | undefined)[]
   secondLabel?: string
 }) {
   const { t } = useTranslation('page_optimize')
   const [selected, setSelected] = useState(0)
-  const mobile = comparisonLabel ? 4 : 3
+  // Without the score, which must fit on one line.
+  const mobile = comparisonLabel ? 3 : 2
   const desktop = mobile + stats.length + Number(!!secondLabel)
   const multi = rows.length > 1
   const reference = useDiscs((rows[0].pinned?.build ?? rows[0].best).discIds)
@@ -687,10 +680,11 @@ function Results({
   const low = Math.min(...rounded)
   return (
     <div
-      className="grid min-w-0 grid-cols-[auto_repeat(var(--mobile),minmax(0,1fr))] @md/builds:grid-cols-[auto_auto_repeat(var(--mobile),minmax(0,1fr))] @2xl/builds:grid-cols-[auto_auto_repeat(var(--desktop),minmax(0,1fr))] @4xl/builds:grid-cols-[auto_auto_repeat(var(--wide),minmax(0,1fr))]"
+      className="grid min-w-0 grid-cols-[auto_repeat(var(--mobile),minmax(0,1fr))_minmax(var(--score),1fr)] @md/builds:grid-cols-[auto_auto_repeat(var(--mobile),minmax(0,1fr))_minmax(var(--score),1fr)] @2xl/builds:grid-cols-[auto_auto_repeat(var(--desktop),minmax(0,1fr))_minmax(var(--score),1fr)] @4xl/builds:grid-cols-[auto_auto_repeat(var(--wide),minmax(0,1fr))_minmax(var(--score),1fr)]"
       style={
         {
           '--mobile': mobile,
+          '--score': `calc(${Math.max(...rows.map(({ build }) => groupedValue(build.value).length))}ch + 0.5rem)`,
           '--desktop': desktop,
           '--wide': desktop + mainSlots.length,
         } as CSSProperties
@@ -719,7 +713,11 @@ function Results({
           ))}
           {secondLabel && <span className={statCell}>{secondLabel}</span>}
           <span>{t('results.changes')}</span>
-          {comparisonLabel && <span>{comparisonLabel}</span>}
+          {comparisonLabel && (
+            <span title={comparisonLabel} className="line-clamp-3">
+              {comparisonLabel}
+            </span>
+          )}
           <span>{t('results.vsEquipped')}</span>
           <span className="px-1 text-heading">{rows[0].valueLabel}</span>
         </div>
@@ -731,21 +729,11 @@ function Results({
           reference={reference}
           columns={stats.length}
           secondLabel={secondLabel}
-          showComparison={!!comparisonLabel}
           selected={!multi || selected === i}
           onSelect={() => setSelected(selected === i ? (i === 0 ? -1 : 0) : i)}
           heat={high === low ? 0 : (2 * (rounded[i] - low)) / (high - low) - 1}
         />
       ))}
-      {multi && (
-        <p className="col-span-full hidden items-center gap-2 py-2 text-muted-foreground text-sm @md/builds:flex">
-          <span
-            aria-hidden
-            className="size-2 shrink-0 rounded-full bg-primary"
-          />
-          {t('results.differences', { name: baseline })}
-        </p>
-      )}
     </div>
   )
 }
@@ -756,7 +744,6 @@ function ResultRow({
   onSelect,
   columns,
   secondLabel,
-  showComparison,
   heat,
   ...props
 }: ResultProps & {
@@ -765,27 +752,16 @@ function ResultRow({
   onSelect: () => void
   columns: number
   secondLabel?: string
-  showComparison: boolean
   heat: number
 }) {
   const { t } = useTranslation('page_optimize')
-  const {
-    build,
-    dim,
-    best,
-    pinned,
-    valueLabel,
-    equippedValue,
-    list,
-    previous,
-    tie,
-  } = props
+  const { build, dim, pinned, valueLabel, equippedValue, list, previous, tie } =
+    props
   const result = useResult(props)
-  const { title, name, pieces, plan, other } = result
+  const { title, name, pieces, plan } = result
   const multi = list.builds.length > 1
   const detailsId = useId()
   const count = plan?.slots.length
-  const baseline = pinned?.build ?? best
   const recalculate = multi && !!previous && !!plan && !!equippedValue
   const content = (
     // biome-ignore lint/a11y/useSemanticElements: A fieldset cannot participate in the parent grid.
@@ -865,27 +841,23 @@ function ResultRow({
               </>
             )}
           </p>
-          {showComparison && (
-            <ComparisonCell
-              value={build === baseline ? undefined : build.value}
-              base={pinned?.value ?? best.value}
-              label={t('vsBuild', {
-                name: pinned?.name ?? t('results.bestInText'),
-              })}
-            />
-          )}
+          {pinned &&
+            (pinned.value === undefined ? (
+              // The scores of a search don't compare with a saved build's.
+              <LiveComparison
+                base={pinned.currentValue}
+                label={t('vsBuild', { name: pinned.name })}
+              />
+            ) : (
+              <ComparisonCell
+                value={build === pinned.build ? undefined : build.value}
+                base={pinned.value}
+                label={t('vsBuild', { name: pinned.name })}
+              />
+            ))}
           <div data-slot="vs-equipped">
             {recalculate ? (
-              <BuildCalculation
-                fallback={
-                  <Skeleton
-                    aria-busy="true"
-                    className="mx-auto h-4 w-12 max-w-full"
-                  />
-                }
-              >
-                <LiveComparison base={equippedValue} />
-              </BuildCalculation>
+              <LiveComparison base={equippedValue} />
             ) : (
               <ComparisonCell
                 value={plan && !previous ? build.value : undefined}
@@ -903,19 +875,13 @@ function ResultRow({
             <span className="sr-only">
               {title}: {valueLabel}{' '}
             </span>
-            <strong className="font-semibold">
+            <strong className="whitespace-nowrap font-semibold">
               {groupedValue(build.value)}
             </strong>
           </p>
           {!columns && dim && keyStatsOf(dim).length > 0 && (
             <div className="col-span-full justify-self-end px-3 text-muted-foreground">
               <BuildStats dim={dim} />
-            </div>
-          )}
-          {other && other.value === undefined && !selected && (
-            <div className="col-span-full flex flex-wrap justify-end gap-x-4 px-3 text-muted-foreground">
-              <VsPinned build={build} pinned={other} previous={previous} />
-              <ChangedVsPinned build={build} pinned={other} />
             </div>
           )}
           <button

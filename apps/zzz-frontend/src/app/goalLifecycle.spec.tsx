@@ -19,7 +19,7 @@ const trackAnby = (db: ZzzDatabase, minimum: number) =>
     minimum,
   })
 
-it('keeps focus on a usable move button and shows the new priority on Account after reload', async () => {
+it('keeps focus on a usable move button and shows the new priority on Home after reload', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   trackAnby(database, 1)
@@ -54,7 +54,7 @@ it('keeps focus on a usable move button and shows the new priority on Account af
   ).toBeTruthy()
 })
 
-it('archives the only goal, hides it on Account, then restores the saved fight against today’s gear', async () => {
+it('archives the only goal, hides it on Home, then restores the saved fight against today’s gear', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   database.enableFormulaValidation(validation)
@@ -88,7 +88,8 @@ it('archives the only goal, hides it on Account, then restores the saved fight a
   render(app(loaded, <PagePlan />, '/plan'))
   expect(await screen.findByText(/Turbo Volt/)).toBeTruthy()
   fireEvent.click(button('Restore goal'))
-  expect(await screen.findByText(/DMG to go/)).toBeTruthy()
+  expect(await screen.findByText(/^Equipped .* DMG$/)).toBeTruthy()
+  expect(screen.queryByText('Reached')).toBeNull()
   expect(screen.queryByText('Archived goals')).toBeNull()
 })
 
@@ -110,6 +111,8 @@ it('previews both fights and only swaps the active goal into the archive on conf
   expect(preview.getByText('Minimum 200 DMG')).toBeTruthy()
   expect(preview.getByText(/Enemy DEF 123/)).toBeTruthy()
   expect(preview.getByText(/Enemy DEF 456/)).toBeTruthy()
+  expect(preview.getByText('Changed settings · Enemy')).toBeTruthy()
+  expect(preview.queryByText(/Disc level/)).toBeNull()
   fireEvent.click(button('Cancel'))
   expect(await active.findByText('Minimum 200 DMG')).toBeTruthy()
   fireEvent.click(button('Restore goal'))

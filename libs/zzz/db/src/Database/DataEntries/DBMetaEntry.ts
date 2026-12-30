@@ -24,7 +24,7 @@ export type IDBMeta = {
   name: string
   lastEdit: number
   optCharKey?: CharacterKey
-  /** Agents left out of gear reminders on Account. */
+  /** Agents the player isn't building, so Home never asks for their gear. */
   skippedGearAgents?: CharacterKey[]
   /** The game server, for its reset times. */
   server?: ServerKey
@@ -97,12 +97,10 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   trackHunts(patch: Pick<IDBMeta, 'server' | 'hunts'>) {
     this.set({ ...patch, lastEdit: Date.now() })
   }
-  setGearReminders(keys: CharacterKey[], enabled: boolean) {
+  setBuilding(key: CharacterKey, building: boolean) {
     const skipped = new Set(this.data.skippedGearAgents)
-    for (const key of keys) {
-      if (enabled) skipped.delete(key)
-      else skipped.add(key)
-    }
+    if (building) skipped.delete(key)
+    else skipped.add(key)
     this.set({ skippedGearAgents: [...skipped], lastEdit: Date.now() })
   }
   /** The equipment transaction saved this timestamp alongside the gear. */

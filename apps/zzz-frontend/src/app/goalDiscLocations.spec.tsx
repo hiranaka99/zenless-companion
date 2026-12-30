@@ -1,11 +1,13 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { hitGoalSetup, initialWengine } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
+import PageDiscs from '@zenless-companion/zzz/page-discs'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import {
   type DiscStage,
   DiscStages,
 } from '@zenless-companion/zzz/page-plan/today'
+import { Route, Routes } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { addSearchDiscs } from './gearTestUtils'
@@ -38,7 +40,16 @@ async function openReplacement(slot: 4 | 6 = 4, stages?: DiscStage[]) {
   ) : (
     <PagePlan />
   )
-  render(app(db, plan, '/plan?goal=Anby&gear=replacement'))
+  render(
+    app(
+      db,
+      <Routes>
+        <Route path="/plan" element={plan} />
+        <Route path="/discs" element={<PageDiscs />} />
+      </Routes>,
+      '/plan?goal=Anby&gear=replacement'
+    )
+  )
   const example = within(
     await screen.findByRole(
       'region',
@@ -122,4 +133,54 @@ it('flags conflicting drop tables and only lists undisputed destinations once', 
   expect(
     example.getByRole('group', { name: 'Slot 4 · Empty slot' }).textContent
   ).toMatch(/Astral Voice.*ATK%/)
+})
+
+it('opens Farming for the Plan example without restricting drops to its set or slot', async () => {
+  const { db, example } = await openReplacement()
+  const preferences = db.discFarming.get()
+  fireEvent.click(
+    example.getByRole('link', { name: 'Open Farming at Monster Duet for Anby' })
+  )
+  const stage = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Stage',
+  })
+  expect(stage.selectedOptions[0].textContent).toBe('Monster Duet')
+  expect(document.activeElement).toBe(
+    screen.getByText(/Anby’s Plan goal.*Astral Voice.*Slot 4.*ATK%/)
+  )
+  for (const name of ['Disc set', 'Slot'])
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', { name }).value
+    ).toBe('')
+  expect(screen.getByRole('region', { name: 'Anby' }).textContent).toContain(
+    'Astral Voice'
+  )
+  expect(db.discFarming.get()).toEqual(preferences)
+})
+
+it('keeps a locationless Plan profile readable and offers a way out after archiving', async () => {
+  const { db, example } = await openReplacement(6)
+  fireEvent.click(example.getByRole('link', { name: 'Open Farming for Anby' }))
+  const agent = await screen.findByRole<HTMLSelectElement>('combobox', {
+    name: 'Agent',
+  })
+  expect(agent.value).toBe('Anby')
+  expect(
+    screen.getByRole<HTMLSelectElement>('combobox', { name: 'Stage' }).value
+  ).toBe('')
+  expect(
+    screen.getByText(/Anby’s Plan goal.*Bloodwing Nocturne.*Slot 6.*ATK%/)
+  ).toBeTruthy()
+  expect(
+    screen.getByText(/No verified farming location for Bloodwing Nocturne/)
+  ).toBeTruthy()
+  act(() => {
+    db.optimizationGoals.archive('Anby')
+  })
+  expect(screen.queryByText(/Anby’s Plan goal.*Bloodwing/)).toBeNull()
+  expect(screen.getByText(/This Plan goal is no longer active/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: 'Show the full guide' }))
+  expect(screen.queryByText(/This Plan goal is no longer active/)).toBeNull()
+  expect(screen.getByText('No watched Agents yet')).toBeTruthy()
+  expect(db.discFarming.get().manual).toEqual([])
 })

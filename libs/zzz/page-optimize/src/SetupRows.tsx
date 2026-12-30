@@ -1,7 +1,9 @@
 import { getUnitStr, notEmpty } from '@zenless-companion/common/util'
 import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
+import { isDiscSetKey } from '@zenless-companion/zzz/consts'
 import {
+  activeConditionals,
   getMainCharacterKey,
   getTeamEnemy,
   getTeamTarget,
@@ -18,29 +20,31 @@ import {
   useTeamSlice,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
+import { hasConditionals } from '@zenless-companion/zzz/formula/conditionals'
 import {
   CharStatsDisplay,
-  DiscSheetDisplay,
   incompleteCharSheets,
   incompleteSheetLabel,
   OptTargetTagRowSxProvider,
   SunbringerEmberburstDisplay,
   TagDisplay,
-  WengineSheetDisplay,
 } from '@zenless-companion/zzz/formula-ui'
 import { useCharacterNames } from '@zenless-companion/zzz/ui/character'
 import { statHighlightScope } from '@zenless-companion/zzz/ui/highlight'
-import { type ComponentProps, Fragment, Suspense } from 'react'
+import { type ComponentProps, Fragment, Suspense, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AnomalySection } from './Anomaly'
-import { activeConditionals, stunnedText } from './assumptions'
+import { stunnedText } from './assumptions'
 import { BonusStatsSection } from './BonusStats'
 import { CharSheetSection } from './CharSheetsDisplay'
 import { EnemyStatsSection } from './EnemyStats'
 import { EquippedGrid } from './Optimize/EquippedGrid'
+import { SetConditionals } from './Optimize/SetConditionals'
+import { useSetupGear } from './Optimize/useSearchedGear'
 import { type SetupSection, setupSectionId } from './optimizeSections'
 import { SettingRow } from './SettingRow'
 import { TeammatesSection } from './Teammates'
+import { TargetChoiceContext } from './targetChoice'
 
 /** A row that `openSetting` finds by its key. */
 function SetupRow({
@@ -122,14 +126,14 @@ export function SetupRows() {
 }
 
 /** What the Agent wears and can do, which a search takes as it is. */
-export function AgentRows({ onEditAgent }: { onEditAgent: () => void }) {
+export function AgentRows() {
   const { key } = useCharacterContext()!
   const { own } = useTeamSlice(key, countOn)
   const incomplete = !!incompleteCharSheets[key]
   const on = useOnText()
   return (
     <>
-      <GearRow onEditAgent={onEditAgent} />
+      <GearRow />
       <SetupRow
         id="charSheet"
         value={on(own)}
@@ -172,7 +176,9 @@ function SquadRow({ conditionals }: { conditionals: number }) {
         </span>
       }
       detail={[
-        bangboo ? t(`bangbooNames_gen:${bangboo.key}`) : t('bangboo.none'),
+        bangboo
+          ? t(`bangbooNames_gen:${bangboo.key}`)
+          : !!teammates.length && t('bangboo.none'),
         !!conditionals && t('conditionalsOn', { count: conditionals }),
       ]
         .filter(Boolean)
@@ -203,7 +209,7 @@ function EnemyRow() {
       id="enemyStats"
       value={picked ? picked.choice.name : t('setupRows.ownEnemy')}
       detail={[
-        stunnedText(t, hits.length ? hits : [{}], shared),
+        stunnedText(t, hits.length ? hits : [{}], shared, 'setupRows'),
         t('setupRows.def', { value: enemy.enemyDef }),
         picked?.changed && t('setupRows.enemyChanged'),
       ]
@@ -215,42 +221,38 @@ function EnemyRow() {
   )
 }
 
+/** Those of the worn gear, and of the sets that a search can equip. */
 function ConditionalsRow({ counts }: { counts: Record<string, number> }) {
   const on = useOnText()
-  const { t } = useTranslation([
-    'page_optimize',
-    'wengineNames_gen',
-    'discNames_gen',
-  ])
+  const { t } = useTranslation('page_optimize')
+  const gear = useSetupGear()
+  // With another Agent's target, the search uses the switches of their setup.
+  const searched = !useContext(TargetChoiceContext).agent
   const { equippedDiscs, equippedWengine } = useCharacterContext()!
   const sets = useDiscSets(useDiscs(equippedDiscs))
   const wengine = useWengine(equippedWengine)
   const worn = Object.entries(sets)
-  const sets4p = worn.filter(([, count]) => count >= 4).map(([set]) => set)
-  const names = [
-    wengine && t(`wengineNames_gen:${wengine.key}`),
-    ...sets4p.map((set) => t(`discNames_gen:${set}`)),
-  ].filter(Boolean)
-  // Those of other gear are kept, but do nothing until it is worn.
-  const used = [wengine?.key, ...sets4p].reduce(
-    (sum, sheet) => sum + ((sheet && counts[sheet]) || 0),
+    .filter(([set, count]) => count >= 4 && hasConditionals(set))
+    .map(([set]) => set)
+  const onSets = Object.entries(counts).reduce(
+    (sum, [sheet, count]) => sum + (isDiscSetKey(sheet) ? count : 0),
     0
   )
-  if (!wengine && !worn.length)
-    return <SetupRow id="Conditionals" value={t('setupRows.noGear')} />
+  const missing = searched && !onSets && !!gear?.conditionalSets.size
   return (
-    <SetupRow id="Conditionals" value={on(used)} detail={names.join(', ')}>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-4">
-        {wengine && <WengineSheetDisplay wengine={wengine} />}
-        {worn.map(([setKey, count]) => (
-          <DiscSheetDisplay
-            key={setKey}
-            setKey={setKey}
-            fade2={count < 2}
-            fade4={count < 4}
-          />
-        ))}
-      </div>
+    <SetupRow
+      id="Conditionals"
+      // Those of other W-Engines are in the settings of the W-Engine search.
+      value={on(onSets + ((wengine && counts[wengine.key]) || 0))}
+      warning={missing}
+      detail={missing && t('searchSettings.noneOnHelp')}
+    >
+      <Suspense fallback={null}>
+        <SetConditionals
+          eligible={new Set([...worn, ...(gear?.conditionalSets ?? [])])}
+          wengine={wengine}
+        />
+      </Suspense>
     </SetupRow>
   )
 }
@@ -286,7 +288,7 @@ function BonusStatsRow() {
 }
 
 /** What the Agent wears now, and the stats that it gives. */
-function GearRow({ onEditAgent }: { onEditAgent: () => void }) {
+function GearRow() {
   const { t } = useTranslation([
     'page_optimize',
     'wengineNames_gen',
@@ -319,7 +321,7 @@ function GearRow({ onEditAgent }: { onEditAgent: () => void }) {
     >
       <div {...statHighlightScope} className="space-y-6">
         <div className="@container">
-          <EquippedGrid onClick={onEditAgent} />
+          <EquippedGrid />
         </div>
         <CharStatsDisplay />
       </div>

@@ -1,9 +1,12 @@
+import specialReadySunbringerFlat from './Icon_SpecialReady_Sunbringer.png'
+import ultimateReadySunbringerFlat from './Icon_Ult_Sunbringer.png'
 import coreFlat from './IconRoleSkillKeyCoreSkill.png'
 import dodgeFlat from './IconRoleSkillKeyEvade.png'
 import basicFlat from './IconRoleSkillKeyNormal.png'
 import specialFlat from './IconRoleSkillKeySpecial.png'
 import specialReadyFlat from './IconRoleSkillKeySpecialV2.png'
 import specialRpReadyFlat from './IconRoleSkillKeySpecialV3_02.png'
+import specialEpReadyFlat from './IconRoleSkillKeySpecialV3_Armorer.png'
 import assistFlat from './IconRoleSkillKeySwitch.png'
 import chainFlat from './IconRoleSkillKeyUltimate.png'
 import chainReadyFlat from './IconRoleSkillKeyUltimateV2.png'
@@ -30,5 +33,8 @@ const data = {
   chainFlat,
   chainReadyFlat,
   specialRpReadyFlat,
+  specialEpReadyFlat,
+  specialReadySunbringerFlat,
+  ultimateReadySunbringerFlat,
 } as const
 export default data

@@ -85,8 +85,6 @@ jobs:
         working-directory: libs/zzz/solver/wasm
         run: cargo test --locked
       - name: Replay solver tests on TypeScript and compare both engines
-        env:
-          NODE_OPTIONS: --max-old-space-size=4608
         run: |
           ZZZ_WASM=0 yarn vitest run --config libs/zzz/solver/vitest.config.mts
           ZZZ_WASM=1 yarn vitest run --config libs/zzz/solver/vitest.config.mts

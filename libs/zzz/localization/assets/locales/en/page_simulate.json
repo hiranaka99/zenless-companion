@@ -1,9 +1,10 @@
 {
   "back": "Squads",
+  "experimental": "Experimental",
   "gone": "This squad doesn’t exist any more.",
   "missing": "{{agents}} must be in your Agents before you can simulate this squad.",
   "addAgents": "Open Agents",
-  "intro": "Companion looks for a strong rotation, built from what players did in recorded fights, and adds up the damage of the whole squad.",
+  "intro": "Companion looks for a strong rotation, built from what players did in recorded fights, and adds up the damage of the whole squad. The result is a rough estimate.",
   "length": "Length of the fight",
   "minutes_one": "{{count}} min",
   "minutes_other": "{{count}} min",
@@ -49,7 +50,7 @@
     "title": "Result",
     "damage": "{{damage}} damage",
     "rate": "in {{time}}, or {{dps}} per second",
-    "accuracy": "This is an estimate for the best rotation it tried. In four recorded fights, direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other."
+    "accuracy": "Not very accurate yet: in four recorded fights, direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other."
   },
   "agents": {
     "title": "Damage by Agent",

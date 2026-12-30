@@ -1,5 +1,4 @@
 import type { OptimizationGoal } from '@zenless-companion/zzz/db'
-import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
@@ -8,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ActionContext, ShareFarmAction } from './AccountActions'
 import {
+  actionLink,
   exampleKeys,
   GearAdvice,
   gearKeys,
@@ -15,11 +15,9 @@ import {
 } from './GearAdvice'
 import { usePlanProjection } from './GoalProjection'
 import { analysisAction } from './goalAnalysis'
-import { useMaterialName, useNumberFormat } from './names'
 import { WeeklyClaims } from './ProjectionSteps'
 import { planSteps } from './planSteps'
 import { useDiscBuilds } from './useDiscBuilds'
-import { formatOdds, useGoalMetric } from './useGoalMetric'
 import { useReplacement } from './useReplacement'
 
 export function NextAction({
@@ -77,7 +75,7 @@ export function NextAction({
         to={`/plan?goal=${goal.agent}&step=wengine`}
       >
         <Link
-          className={linkStyle}
+          className={actionLink}
           to={`/plan?goal=${goal.agent}&step=wengine`}
         >
           {t('nextAction.gear')}
@@ -92,7 +90,6 @@ export function NextAction({
         funded={
           !!stock && !!view && view.materials.every((row) => !row.missing)
         }
-        gap={result?.gap}
         step={step}
         improves={
           !!result && !result.violations.length && result.value > equipped
@@ -105,16 +102,13 @@ export function NextAction({
       keys={fixed(true)}
       to={`/plan?goal=${goal.agent}&step=${step.key}`}
     >
-      <div>
-        {!!step.missing.length && <ShareFarmAction goal={goal} action={step} />}
-        <Link
-          className={linkStyle}
-          to={`/plan?goal=${goal.agent}&step=${step.key}`}
-        >
-          <StepLabel goal={goal} step={step} />
-        </Link>
-        <p>{t('projection.meets')}</p>
-      </div>
+      {!!step.missing.length && <ShareFarmAction goal={goal} action={step} />}
+      <Link
+        className={actionLink}
+        to={`/plan?goal=${goal.agent}&step=${step.key}`}
+      >
+        <StepLabel goal={goal} step={step} />
+      </Link>
     </GearAdvice>
   )
 }
@@ -186,32 +180,21 @@ function rollOptions(
 }
 
 type Step = ReturnType<typeof planSteps>[number]
-const linkStyle =
-  'inline-flex max-w-full items-center min-h-11 font-semibold text-primary underline md:min-h-7'
 
 function DiscAction({
   goal,
   planned,
   funded,
-  gap,
   step,
   improves,
 }: {
   goal: OptimizationGoal
   funded: boolean
-  gap?: number
   planned: boolean
   step?: Step
   improves: boolean
 }) {
-  const { t, i18n } = useTranslation([
-    'page_plan',
-    'discNames_gen',
-    'charNames_gen',
-  ])
-  const number = useNumberFormat()
-  const name = useMaterialName()
-  const { amount } = useGoalMetric(goal.team)
+  const { t } = useTranslation(['page_plan', 'discNames_gen'])
   const current = useDiscBuilds(goal)
   const projected = useDiscBuilds(goal, planned, true)
   const gear = useProposalGear(goal)
@@ -247,59 +230,23 @@ function DiscAction({
       (!gear.conflict(gearKeys(plannedBuild)) || gear.conflict(pick.keys)))
   )
     return <ReplacementAction goal={goal} step={step} ready={ready} />
-  const { upgrade, changes } = pick
-  const { disc } = upgrade
+  const { disc } = pick.upgrade
   const link = `/plan?goal=${goal.agent}&gear=disc&copy=${encodeURIComponent(disc.id)}${projectedOptions.includes(pick) ? '&planned=1' : ''}`
-  const discLabel = t('nextAction.level', {
-    slot: disc.slotKey,
-    set: t(`discNames_gen:${disc.setKey}`),
-    level: disc.level,
-    stat: shortStat(disc.mainStatKey),
-  })
-  const odds =
-    upgrade.kind === 'rolled' && formatOdds(i18n.language, upgrade.goalChance)
   return (
     <GearAdvice goal={goal} keys={pick.keys} to={link}>
-      <div>
-        <Link
-          className={linkStyle}
-          to={ready ? `${link}&step=${ready.key}` : link}
-        >
-          {ready
-            ? t('nextAction.ready', { step: t(`goals.${ready.key}`) })
-            : discLabel}
-        </Link>
-        <p>
-          {ready && `${discLabel} · `}
-          {t(preferPlan ? 'nextAction.planned' : 'nextAction.current')} ·{' '}
-          {odds
-            ? t('nextAction.odds', { chance: odds })
-            : t(
-                upgrade.kind === 'unknown'
-                  ? 'nextAction.unknownOdds'
-                  : 'nextAction.exact'
-              )}{' '}
-          {changes && t('nextAction.changes')}
-        </p>
-        {ready && (
-          <p>
-            {currentChance !== undefined &&
-              t('nextAction.nowOdds', {
-                chance: formatOdds(i18n.language, currentChance),
-              })}{' '}
-            {t('nextAction.cost', {
-              items: getListFormat(i18n.language).format(
-                ready.materials.map(
-                  ({ id, needed }) => `${number(needed)} × ${name(id)}`
-                )
-              ),
+      <Link
+        className={actionLink}
+        to={ready ? `${link}&step=${ready.key}` : link}
+      >
+        {ready
+          ? t('nextAction.ready', { step: t(`goals.${ready.key}`) })
+          : t('nextAction.level', {
+              slot: disc.slotKey,
+              set: t(`discNames_gen:${disc.setKey}`),
+              level: disc.level,
+              stat: shortStat(disc.mainStatKey),
             })}
-            {gap !== undefined && gap > 0 && (
-              <> · {t('projection.gap', { value: amount(gap) })}</>
-            )}
-          </p>
-        )}
-      </div>
+      </Link>
     </GearAdvice>
   )
 }
@@ -313,18 +260,18 @@ function Checking({
   const status = job.state?.status
   if (!status || status === 'done') return null
   const action = analysisAction[status]
+  // A check that is about to start or restart by itself is already working.
+  const isWorking = ['pending', 'stale', 'running'].includes(status)
+  const text = t(isWorking ? 'nextAction.working' : `ownedGear.${status}`)
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span role="status">
-        {t(
-          status === 'pending' || status === 'running'
-            ? 'nextAction.working'
-            : `ownedGear.${status}`
-        )}
+    <div className="flex items-center justify-end gap-2">
+      <span role="status" title={text} className="truncate">
+        {text}
       </span>
       <Button
-        className="max-md:h-11"
-        variant="outline"
+        size="sm"
+        variant="ghost"
+        className="text-primary max-md:h-11"
         onClick={action === 'retry' ? job.search : job.cancel}
       >
         {t(`discBuilds.${action}`)}
@@ -343,12 +290,11 @@ function ReplacementAction({
   ready?: Step
 }) {
   const { t } = useTranslation(['page_plan', 'discNames_gen'])
-  const { amount } = useGoalMetric(goal.team)
   const { conflict, fixed } = useProposalGear(goal)
   const job = useReplacement(goal)
   const result = job.state?.result
   if (!result) return <Checking job={job} />
-  const { reason, examples, projected } = result
+  const { reason, examples } = result
   const example =
     examples.find((ex) => !ex.gap && !conflict(exampleKeys(ex))) ?? examples[0]
   const to =
@@ -361,69 +307,42 @@ function ReplacementAction({
         keys={result.plannedBuild ? gearKeys(result.plannedBuild) : fixed(true)}
         to={to}
       >
-        <div>
-          {step && !!step.missing.length && (
-            <ShareFarmAction goal={goal} action={step} />
-          )}
-          <Link
-            className={linkStyle}
-            to={to + (step ? `&step=${step.key}` : '')}
-          >
-            {step ? (
-              <StepLabel goal={goal} step={step} />
-            ) : (
-              t('nextAction.gear')
-            )}
-          </Link>
-          <p>
-            {t('replacement.planned')}{' '}
-            {result.plannedBuild && t('nextAction.swaps')}
-          </p>
-        </div>
-      </GearAdvice>
-    )
-  if (!example || example.gap) {
-    return (
-      <div>
-        <Link className={linkStyle} to={to}>
-          {t('nextAction.review')}
+        {step && !!step.missing.length && (
+          <ShareFarmAction goal={goal} action={step} />
+        )}
+        <Link
+          className={actionLink}
+          to={to + (step ? `&step=${step.key}` : '')}
+        >
+          {step ? <StepLabel goal={goal} step={step} /> : t('nextAction.gear')}
         </Link>
-        <p>
-          {reason === 'examples'
-            ? t('replacement.unreachable')
-            : t(`replacement.${reason}`)}
-        </p>
-      </div>
-    )
-  }
-  const { disc } = example
-  if (ready)
-    return (
-      <GearAdvice goal={goal} keys={exampleKeys(example)} to={to}>
-        <div>
-          <Link className={linkStyle} to={`${to}&step=${ready.key}`}>
-            {t('nextAction.ready', { step: t(`goals.${ready.key}`) })}
-          </Link>
-          <p>{t('nextAction.first', { value: amount(result.baseline) })}</p>
-        </div>
       </GearAdvice>
     )
+  if (!example || example.gap)
+    return (
+      <Link className={actionLink} to={to}>
+        {t('nextAction.review')}
+      </Link>
+    )
+  const { disc } = example
   return (
     <GearAdvice goal={goal} keys={exampleKeys(example)} to={to}>
-      <div>
-        <ShareFarmAction goal={goal} action={example} />
-        <Link className={linkStyle} to={to}>
-          {t('nextAction.farm', {
-            set: t(`discNames_gen:${disc.setKey}`),
-            slot: disc.slotKey,
-            stat: shortStat(disc.mainStatKey),
-          })}
+      {ready ? (
+        <Link className={actionLink} to={`${to}&step=${ready.key}`}>
+          {t('nextAction.ready', { step: t(`goals.${ready.key}`) })}
         </Link>
-        <p>
-          {projected && `${t('nextAction.planned')} · `}
-          {t('nextAction.example', { value: amount(example.value) })}
-        </p>
-      </div>
+      ) : (
+        <>
+          <ShareFarmAction goal={goal} action={example} />
+          <Link className={actionLink} to={to}>
+            {t('nextAction.farm', {
+              set: t(`discNames_gen:${disc.setKey}`),
+              slot: disc.slotKey,
+              stat: shortStat(disc.mainStatKey),
+            })}
+          </Link>
+        </>
+      )}
     </GearAdvice>
   )
 }

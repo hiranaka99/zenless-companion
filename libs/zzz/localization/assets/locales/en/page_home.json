@@ -1,11 +1,11 @@
 {
   "daily": {
-    "budget": "Planned spend · {{spend}} of {{battery}} Battery Charge.",
     "estimate": "Full-day <b>estimate</b>",
     "estimatedSpend": "{{battery}} Battery in a full day",
     "unpriced": "No verified Battery cost for {{items}}. Excluded from the budget."
   },
-  "title": "Account",
+  "title": "Home",
+  "loadingDecisions": "Loading Drive Disc decisions…",
   "facts": {
     "title": "What to do next",
     "farm": "Farm for <b>{{name}}</b> today",
@@ -24,11 +24,13 @@
     "farmFights_one": "{{count}} fight",
     "farmFights_other": "{{count}} fights",
     "farmList": "To farm today",
+    "farmMore_one": "Show {{count}} more",
+    "farmMore_other": "Show {{count}} more",
+    "farmLess": "Show less",
     "farmNeeded": "{{amount}} needed",
     "farmNeededRanks": "<amounts></amounts> needed",
     "farmNoStock": "Inventory unknown. Assumes no materials on hand.",
     "hunts": "Notorious Hunt this week",
-    "huntsLeft": "{{left}} of {{count}} left.",
     "huntsUnknown": "Not tracked yet",
     "huntsFight": "Fight {{number}}",
     "huntsReset": "Resets {{time}},",
@@ -43,17 +45,15 @@
     "needGear_other": "<b>{{count}} Agents</b> need gear",
     "lowDiscs_one": "<b>{{count}} disc</b> can be leveled up",
     "lowDiscs_other": "<b>{{count}} discs</b> can be leveled up",
-    "geared_one": "<b>Your Agent</b> is fully geared",
-    "geared_other": "<b>All {{count}} Agents</b> are fully geared",
-    "trackedGeared_one": "<b>{{count}} selected Agent</b> is fully geared",
-    "trackedGeared_other": "<b>All {{count}} selected Agents</b> are fully geared",
-    "remindersOff": "Gear reminders off",
+    "geared_one": "<b>The Agent</b> you’re building is fully geared",
+    "geared_other": "<b>All {{count}} Agents</b> you’re building are fully geared",
     "gearedDetail": "Their equipped discs are all at max level.",
     "names": "{{names}}.",
     "equippedBy": "Equipped by {{names}}.",
     "others_one": "{{count}} other",
     "others_other": "{{count}} others",
     "findBuild": "Find a build for {{name}}",
+    "chooseWengine": "Choose a W-Engine for {{name}}",
     "openAgent": "Open {{name}}",
     "pulls_one": "<b>{{count}} pull</b> to a sure S-Rank",
     "pulls_other": "<b>{{count}} pulls</b> to a sure S-Rank",
@@ -67,21 +67,9 @@
     "batteryFull": "Battery is <b>full</b>",
     "batteryNow": "{{charge}} of {{cap}} now.",
     "batterySince": "Since {{time}}, if you haven’t used any.",
-    "batteryRead": "{{charge}} of {{cap}} when last read.",
     "etherBatteries_one": "{{count}} Ether Battery in reserve ({{charge}} Battery Charge).",
     "etherBatteries_other": "{{count}} Ether Batteries in reserve ({{charge}} Battery Charge).",
     "age": "Pulls and Battery are from data that is {{time}} old."
-  },
-  "gear": {
-    "choose": "Choose Agents",
-    "skipped": "{{count}} skipped",
-    "title": "Gear reminders",
-    "missing": "Missing gear ({{count}})",
-    "equipped": "Fully equipped ({{count}})",
-    "select": "Select all",
-    "clear": "Clear all",
-    "selected": "{{tracked}} of {{count}} selected",
-    "done": "Done"
   },
   "duration": {
     "day_one": "{{count}} day",
@@ -92,7 +80,8 @@
     "minute_other": "{{count}} minutes"
   },
   "agent": {
-    "level": "Lv. {{level}}, M{{mindscape}}.",
+    "level": "Lv. {{level}}.",
+    "mindscape": "M{{mindscape}}.",
     "lastUsed": "Your last Agent.",
     "noWengine": "No W-Engine.",
     "discs_zero": "No discs.",
@@ -105,8 +94,6 @@
   },
   "roster": {
     "title": "Your Agents",
-    "ready_one": "<b>{{ready}} of {{count}} Agent</b> is at Lv. 60 with a W-Engine and six discs",
-    "ready_other": "<b>{{ready}} of {{count}} Agents</b> are at Lv. 60 with a W-Engine and six discs",
     "needsGear": "{{name}}, needs gear",
     "pause": "Pause",
     "pauseLabel": "Pause the change of Agents",
@@ -137,7 +124,7 @@
   },
   "teamCard": {
     "title": "Credits and thanks",
-    "origin": "Zenless Companion began as Zenless Optimizer, by <frzyc>frzyc</frzyc> and the <contributors>contributors of genshin-optimizer</contributors>.",
+    "origin": "Zenless Companion began as Zenless Optimizer.",
     "data": "Thanks to <hakushin>hakushin.in</hakushin> for the game data and <enka>enka.network</enka> for the stat icons.",
     "community": "And to everyone who uses Zenless Companion and supports the project.",
     "jobTitle": {

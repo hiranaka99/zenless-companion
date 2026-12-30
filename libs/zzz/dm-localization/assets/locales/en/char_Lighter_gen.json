@@ -7,8 +7,8 @@
       "desc": {
         "0": "Press or hold <IconNormal /> to activate:",
         "1": "Perform up to five forward strikes, dealing <ct color=#F0D12B>Physical DMG</ct> and <ct color=#FF5521>Fire DMG</ct>.",
-        "2": "During the 3rd hit of the <ct color=#FFFFFF>Basic Attack</ct>, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick}, and repeatedly press or hold <IconNormal /> to unleash a series of melee follow-up attacks. Release the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to follow up with the 4th hit of the <ct color=#FFFFFF>Basic Attack</ct>.",
-        "3": "While performing the startup light punch in the 5th hit of the <ct color=#FFFFFF>Basic Attack</ct>, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} and repeatedly press or hold <IconNormal /> to keep alternating between the light punch and 4th hit of the <ct color=#FFFFFF>Basic Attack</ct>. Release the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to follow up with the subsequent jab combo.",
+        "2": "During the 3rd hit of the <ct color=#FFFFFF>Basic Attack</ct>, drag the joystick, and repeatedly press or hold <IconNormal /> to unleash a series of melee follow-up attacks. Release the joystick to follow up with the 4th hit of the <ct color=#FFFFFF>Basic Attack</ct>.",
+        "3": "While performing the startup light punch in the 5th hit of the <ct color=#FFFFFF>Basic Attack</ct>, drag the joystick and repeatedly press or hold <IconNormal /> to keep alternating between the light punch and 4th hit of the <ct color=#FFFFFF>Basic Attack</ct>. Release the joystick to follow up with the subsequent jab combo.",
         "4": "Continue repeatedly pressing or holding <IconNormal /> to extend the duration of the jab combo.",
         "5": "When you stop pressing or holding <IconNormal />, or when the combo reaches its maximum duration, launches a Finishing Move forward. Lighter is invulnerable during the Finishing Move.",
         "6": "During the 5th hit of the <ct color=#FFFFFF>Basic Attack</ct>, Lighter takes 40% less DMG.",
@@ -42,7 +42,7 @@
         "1": "A quick dash dodge.",
         "2": "Character is invulnerable while using this skill.",
         "3": "Press <IconEvade /> while the character is attacking to activate:",
-        "4": "Perform a quick shuffle dodge in the direction of the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#Joystick}.",
+        "4": "Perform a quick shuffle dodge in the direction of the Joystick.",
         "5": "This skill will not interrupt the combo count for <ct color=#FFFFFF>Basic Attacks</ct>.",
         "6": "Character is invulnerable while using this skill."
       },

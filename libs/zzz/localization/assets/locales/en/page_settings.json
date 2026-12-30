@@ -1,7 +1,7 @@
 {
   "title": "Settings",
   "mcp": {
-    "title": "AI app setup (local preview)",
+    "title": "AI app setup (experimental, local only)",
     "access": "AI apps and conversations on this computer that share this pairing can read the entire selected database, including Pull history, while Companion is open. Your AI provider may receive the records you ask it to use. Only you can change your account. Anyone on this computer with a private comparison link can view that comparison for up to 15 minutes while the paired session is open.",
     "repository": "Get the MCP server and setup guide on GitHub",
     "setup": "In the zenless-companion-mcp folder, run npm ci. Add a local stdio server in your AI app using node and the absolute path to src/index.js. Ask the AI app to run companion_status to start the shared bridge.",
@@ -35,8 +35,9 @@
     "page": "Page {{page}} of {{pages}}",
     "previousPage": "Previous",
     "nextPage": "Next",
-    "disc": "{{name}} · {{rarity}} · Slot {{slot}} · Lv. {{level}} · {{main}} · {{stats}}",
-    "engine": "{{name}} · Lv. {{level}} · Phase {{phase}} · Modification {{modification}}",
+    "disc": "{{name}} · {{rarity}} · Slot {{slot}} · {{main}}",
+    "discDetails": "Lv. {{level}} · {{stats}}",
+    "engineDetails": "Lv. {{level}} · Phase {{phase}} · Modification {{modification}}",
     "inventory": "Unequipped",
     "equipment": "Equipment changes",
     "pendingEquipment": "Resolve the remaining matches to see equipment changes.",
@@ -62,7 +63,7 @@
     "waitingForInventory": "Waiting for inventory. Keep ZZZ and ZZZ-Fetcher open.",
     "live": "Live. Updates are going to the linked database.",
     "paused": "Paused. Switch to an unlinked slot or unlink the current account to review this inventory. Unlinking keeps gear and builds.",
-    "reviewRequired": "Review required. Check the account and slot, then link once for automatic updates or review individual matches.",
+    "reviewRequired": "Review required. Check the account and slot.",
     "standby": "Paused. Waiting for this tab to become active in ZZZ-Fetcher.",
     "otherTab": "Paused. Another tab at {{origin}} is using Live Import. Close that tab to continue here.",
     "unverifiable": "Paused. ZZZ-Fetcher could not verify the account. Log in to ZZZ again or turn off Live Import to upload a JSON file below.",
@@ -74,10 +75,6 @@
     "unknownItems": "Paused. This version of Zenless Companion doesn't know {{names}} yet. Reload to check for an update.",
     "manyUnknownItems": "Paused. This version of Zenless Companion doesn't know {{names}} and {{more}} more yet. Reload to check for an update.",
     "incompatible": "Paused. Update ZZZ-Fetcher and Zenless Companion to compatible versions, then turn Live Import off and on."
-  },
-  "files": {
-    "title": "Upload and download",
-    "current": "For <strong>{{name}}</strong>, the database in use"
   },
   "contents": {
     "chars_one": "{{count, number}} Agent",
@@ -96,6 +93,8 @@
     "squads_other": "{{count, number}} squads",
     "plans_one": "{{count, number}} plan",
     "plans_other": "{{count, number}} plans",
+    "watchedAgents_one": "{{count, number}} watched Agent",
+    "watchedAgents_other": "{{count, number}} watched Agents",
     "goals_one": "{{count, number}} goal",
     "goals_other": "{{count, number}} goals"
   },
@@ -165,7 +164,7 @@
     "notInImport": "Not in the file:",
     "notInImportKept": "Not in the file (kept):",
     "differentKept": "Different in the file (kept):",
-    "dbTotal": "Total after the upload:",
+    "dbTotal": "Now → after the upload",
     "invalid": "Invalid:"
   },
   "uploadCard": {
@@ -222,6 +221,7 @@
     },
     "plannedSquads": "Saved squads",
     "plans": "Upgrade plans",
+    "watchedAgents": "Watched Agents",
     "dbSource": "Source:",
     "replaceDatabase": "Update database"
   }

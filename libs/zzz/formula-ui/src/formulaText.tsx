@@ -98,7 +98,7 @@ function format(
           }
         : format(op, cache, hit)
       if (text.name) {
-        deps.add(text)
+        if (!isOwnFormula(op)) deps.add(text)
         if (text.stat) stats.add(text.stat)
         if (isShare || isFactorRow(op)) {
           factorRows.add(text)
@@ -211,6 +211,7 @@ function format(
     deps: [...deps],
     factorRows: [...factorRows],
     stats: [...stats],
+    isNeutral: val === 1 && valueKind === 'multiplier',
   }
   const stat: FormulaStat = {
     name,
@@ -221,6 +222,17 @@ function format(
   else if (isOpenableStunMult(data)) result.stats = [...stats, stat]
   cache.set(data, result)
   return result
+}
+
+/** Whether the formula of `data` is only its own value again. */
+function isOwnFormula({ meta: { op, ops } }: CalcResult<number, Output>) {
+  return (
+    op === 'const' ||
+    (op !== 'sumfrac' &&
+      ops.length === 1 &&
+      !nameTag(ops[0]) &&
+      ops[0].meta.op === 'const')
+  )
 }
 
 /**

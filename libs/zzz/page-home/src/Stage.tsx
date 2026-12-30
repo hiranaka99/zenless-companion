@@ -22,23 +22,26 @@ export function Stage({
   const top = layers.at(-1)!
   if (top !== agent) setLayers([top, agent])
   return (
-    <div className="relative lg:absolute lg:inset-0">
-      {layers.map((key) => (
-        <Layer
-          key={key}
-          agent={key}
-          className={key === agent ? fades.in : fades.out}
-          onAnimationEnd={() => key !== agent && setLayers([agent])}
+    <div className="lg:absolute lg:inset-0">
+      {/* Fits the window, however long the facts beside it get. */}
+      <div className="relative lg:sticky lg:top-(--zo-header-h) lg:h-[min(100%,max(24rem,calc(100svh-var(--zo-header-h,4rem)-var(--zo-roster-h,0px))))]">
+        {layers.map((key) => (
+          <Layer
+            key={key}
+            agent={key}
+            className={key === agent ? fades.in : fades.out}
+            onAnimationEnd={() => key !== agent && setLayers([agent])}
+          />
+        ))}
+        <div
+          data-slot="stage"
+          className={cn(
+            'relative px-4 pt-[27rem] pb-6 md:px-8 lg:absolute lg:inset-y-0 lg:right-0 lg:left-[42%] lg:p-0',
+            className
+          )}
+          {...props}
         />
-      ))}
-      <div
-        data-slot="stage"
-        className={cn(
-          'relative px-4 pt-[27rem] pb-6 md:px-8 lg:absolute lg:inset-y-0 lg:right-0 lg:left-[42%] lg:p-0',
-          className
-        )}
-        {...props}
-      />
+      </div>
     </div>
   )
 }

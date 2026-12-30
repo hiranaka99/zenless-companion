@@ -5,7 +5,7 @@ import {
   type TrialResult,
 } from '@zenless-companion/zzz/formula-ui/upgrades'
 import { isBetter } from '@zenless-companion/zzz/solver'
-import { type ReactNode, useId } from 'react'
+import { Fragment, type ReactNode, useId } from 'react'
 import { Translation, useTranslation } from 'react-i18next'
 
 /** Changes of one kind, which are ranked against each other */
@@ -17,8 +17,6 @@ export type ChangeGroup = {
   rows: {
     id: string
     label: ReactNode
-    /** Below the row. Rendered in a block. */
-    notes?: ReactNode
     change: TrialChange
   }[]
 }
@@ -70,10 +68,14 @@ function Group({
   results: Results
   unit: Unit
 }) {
+  const { t } = useTranslation('whatWouldHelp')
   const titleId = useId()
   const list = rows.map((row) => ({ ...row, result: results.get(row.change) }))
-  if (list.every(({ result }) => result))
-    list.sort((a, b) => sortValue(b.result!) - sortValue(a.result!))
+  const done = list.every(({ result }) => result)
+  if (done) list.sort((a, b) => sortValue(b.result!) - sortValue(a.result!))
+  const [none, shown] = done
+    ? [list.filter(gainsNothing), list.filter((row) => !gainsNothing(row))]
+    : [[], list]
   return (
     <div className="min-w-0 [overflow-wrap:anywhere]">
       <h3 id={titleId} className="font-semibold">
@@ -81,7 +83,7 @@ function Group({
       </h3>
       {notes && <div className="text-muted-foreground text-sm">{notes}</div>}
       <ul aria-labelledby={titleId} className="mt-1.5">
-        {list.map(({ id, label, notes, result }) => (
+        {shown.map(({ id, label, result }) => (
           <li key={id} className="border-t py-1.5">
             <div className="flex justify-between gap-x-3">
               <span className="min-w-0">{label}</span>
@@ -91,15 +93,28 @@ function Group({
                 <span>…</span>
               )}
             </div>
-            {notes && (
-              <div className="text-muted-foreground text-sm">{notes}</div>
-            )}
           </li>
         ))}
+        {!!none.length && (
+          <li className="border-t py-1.5 text-muted-foreground [&_svg]:hidden!">
+            {t('row.noGain')}:{' '}
+            {none.map(({ id, label }, i) => (
+              <Fragment key={id}>
+                {i > 0 && ', '}
+                {label}
+              </Fragment>
+            ))}
+          </li>
+        )}
       </ul>
     </div>
   )
 }
+
+const gainsNothing = ({ result }: { result?: TrialResult }) =>
+  result?.value !== undefined &&
+  Number.isFinite(result.value) &&
+  sortValue(result) === (result.current ?? 0)
 
 /** Differences that are only rounding don't change the order. */
 function sortValue({ value, current = 0 }: TrialResult) {

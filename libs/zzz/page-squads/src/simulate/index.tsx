@@ -5,6 +5,7 @@ import type { ICachedNamedSquad } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { ValidatedTeams } from '@zenless-companion/zzz/db-ui/validated-teams'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { Badge } from '@zenless-companion/zzz/kit/badge'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
@@ -48,9 +49,14 @@ export default function PageSimulate() {
           {t('back')}
         </Link>
         {squad && (
-          <PageHeading className="text-balance [overflow-wrap:anywhere]">
-            {names.squad(squad)}
-          </PageHeading>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <PageHeading className="text-balance [overflow-wrap:anywhere]">
+              {names.squad(squad)}
+            </PageHeading>
+            <Badge variant="outline" className="text-sm">
+              {t('experimental')}
+            </Badge>
+          </div>
         )}
       </div>
       {squad ? (

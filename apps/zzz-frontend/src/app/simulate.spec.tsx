@@ -84,6 +84,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   const { database, id, open, router } = setup()
   open()
   screen.getByRole('heading', { name: 'Fire', level: 1 })
+  screen.getByText('Experimental')
   await screen.findByRole('button', { name: 'Simulate' })
   choose('1 min')
   choose('Quick')
@@ -94,7 +95,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
 
   await screen.findByRole('heading', { name: 'Damage by Agent' }, run)
   expect(damage()).toMatch(/^[\d.]+K damage in 1:00, or [\d.]+K per second$/)
-  screen.getByText(/Don’t rank squads that are within 25%/)
+  screen.getByText(/^Not very accurate yet: .* within 25%/)
   screen.getByRole('heading', { name: 'Rotation' })
   screen.getByText('The Bangboo’s own attacks')
   fireEvent.click(button(/^Soldier 11/))

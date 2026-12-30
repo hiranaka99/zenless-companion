@@ -53,8 +53,8 @@ it('keeps today’s enemy, and loads no table, for a player who picks nothing', 
   await act(async () => {
     await vi.dynamicImportSettled()
   })
-  expect(field('Enemy DEF').value).toBe('953')
-  expect(field('Enemy Stun DMG Multiplier').value).toBe('150')
+  expect(field('DEF').value).toBe('953')
+  expect(field('Stun DMG Multiplier').value).toBe('150')
   expect(savedEnemy(database)).toEqual({
     enemyDef: 953,
     enemyStunMultiplier: 150,
@@ -107,7 +107,7 @@ it.each([
       enemyStunMultiplier: 200,
     })
     expect(byTag(enemyStats)).toEqual(bossRows)
-    expect(field('Enemy Stun DMG Multiplier').value).toBe('200')
+    expect(field('Stun DMG Multiplier').value).toBe('200')
     expect(
       screen.getByRole('group', { name: 'Target with equipped gear' })
         .textContent
@@ -249,22 +249,20 @@ it('withdraws Undo once the enemy was edited or another Agent is shown', async (
   await pickEnemy(thrall)
   expect(undo()).toBeTruthy()
   // Not a value of the enemy, so Undo wouldn't lose it.
-  fireEvent.click(
-    enemyEditor().getByRole('button', { name: /Enemy is Stunned/ })
-  )
+  fireEvent.click(enemyEditor().getByRole('button', { name: 'Stunned' }))
   expect(undo()).toBeTruthy()
-  fireEvent.change(field('Enemy DEF'), { target: { value: '800' } })
-  fireEvent.blur(field('Enemy DEF'))
+  fireEvent.change(field('DEF'), { target: { value: '800' } })
+  fireEvent.blur(field('DEF'))
   expect(undo()).toBeNull()
   expect(savedEnemy(database).enemyDef).toBe(800)
 
   await pickEnemy('Dead End Butcher')
   expect(undo()).toBeTruthy()
   await switchAgent('Anby', 'Billy')
-  await waitFor(() => expect(field('Enemy DEF').value).toBe('1'))
+  await waitFor(() => expect(field('DEF').value).toBe('1'))
   expect(undo()).toBeNull()
   await switchAgent('Billy', 'Anby')
-  await waitFor(() => expect(field('Enemy DEF').value).not.toBe('1'))
+  await waitFor(() => expect(field('DEF').value).not.toBe('1'))
   expect(undo()).toBeNull()
   expect(savedEnemy(database, 'Billy').enemyDef).toBe(1)
 })
@@ -364,7 +362,7 @@ it('shows nothing for a preset that it does not know, and keeps the values', asy
     enemyEditor().getByRole('button', { name: 'Choose enemy' })
   ).toBeTruthy()
   expect(enemyEditor().queryByText(/changed/)).toBeNull()
-  expect(field('Enemy DEF').value).toBe('777')
+  expect(field('DEF').value).toBe('777')
   expect(savedEnemy(reopened)).toEqual(enemy)
 })
 

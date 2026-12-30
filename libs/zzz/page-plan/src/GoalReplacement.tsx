@@ -7,13 +7,13 @@ import {
 import {
   useCharacterContext,
   useDatabaseContext,
+  useDiscLocations,
 } from '@zenless-companion/zzz/db-ui'
-import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
-import { DiscComparison, substatName } from './DiscComparison'
-import { useDiscLocations } from './discLocations'
+import { DiscComparison, SwapColumns } from './DiscComparison'
+import { FarmingLink } from './FarmingLink'
 import { analysisAction } from './goalAnalysis'
 import type { ReplacementExample } from './replacement'
 import { useGoalMetric } from './useGoalMetric'
@@ -24,7 +24,6 @@ type Props = { goal: OptimizationGoal }
 export function GoalReplacement({ goal }: Props) {
   const { t } = useTranslation('page_plan')
   const { database } = useDatabaseContext()
-  const { amount } = useGoalMetric(goal.team)
   const [params] = useSearchParams()
   const { state, search, cancel } = useReplacement(goal)
   if (!state) return null
@@ -38,7 +37,7 @@ export function GoalReplacement({ goal }: Props) {
   return (
     <div className="space-y-2 text-sm tabular-nums">
       <div className="flex flex-wrap items-center gap-2">
-        <strong role="status">
+        <strong role="status" className={first && 'sr-only'}>
           {state.status === 'done'
             ? state.result.reason === 'examples'
               ? t(first ? 'replacement.success' : 'replacement.unreachable')
@@ -57,7 +56,9 @@ export function GoalReplacement({ goal }: Props) {
       </div>
       {result && (
         <>
-          {result.projected && <p>{t('replacement.projected')}</p>}
+          {result.projected && result.reason !== 'planned' && (
+            <p>{t('replacement.projected')}</p>
+          )}
           {planned && result.reason === 'planned' && (
             <Pieces
               discs={Object.values(planned.discIds).map(
@@ -68,9 +69,6 @@ export function GoalReplacement({ goal }: Props) {
           )}
           {first && (
             <>
-              <p>
-                {t('replacement.baseline', { value: amount(result.baseline) })}
-              </p>
               <Profile goal={goal} example={first} />
               {!!rest.length && (
                 <details>
@@ -88,16 +86,6 @@ export function GoalReplacement({ goal }: Props) {
               )}
             </>
           )}
-          {first && (
-            <p>
-              {first.peak > examples[0].peak
-                ? t('replacement.alternative', {
-                    peak: first.peak,
-                    lowest: examples[0].peak,
-                  })
-                : t('replacement.cap', { peak: first.peak })}
-            </p>
-          )}
         </>
       )}
     </div>
@@ -111,7 +99,7 @@ function Profile({
   goal: OptimizationGoal
   example: ReplacementExample
 }) {
-  const { t, i18n } = useTranslation(['page_plan', 'discNames_gen'])
+  const { t } = useTranslation(['page_plan', 'discNames_gen'])
   const { amount } = useGoalMetric(goal.team)
   const { disc, companions, wengine, value } = example
   const { slotKey: slot } = disc
@@ -133,32 +121,22 @@ function Profile({
           equipped={old ? database.discs.get(old) : undefined}
         />
         <div className="space-y-1">
-          <p className="font-semibold text-positive">
-            {t('replacement.meets', { value: amount(value) })}
-          </p>
+          <p className="font-semibold text-positive">{amount(value)}</p>
           {locations.map(({ id }) => (
             <p key={id}>
               {t('discLocations.verified', {
                 stage: t(`discLocations.stages.${id}`),
                 set,
                 version,
-              })}
+              })}{' '}
+              <FarmingLink agent={goal.agent} disc={disc} stage={id} />
             </p>
           ))}
           {issue && <p>{t(`discLocations.${issue}`, { set, version })}</p>}
+          {!locations.length && <FarmingLink agent={goal.agent} disc={disc} />}
         </div>
       </div>
-      <Pieces discs={companions} wengine={wengine}>
-        {!!example.useful.length && (
-          <p>
-            {t('replacement.useful', {
-              stats: getListFormat(i18n.language).format(
-                example.useful.map(substatName)
-              ),
-            })}
-          </p>
-        )}
-      </Pieces>
+      <Pieces discs={companions} wengine={wengine} />
     </section>
   )
 }
@@ -166,9 +144,7 @@ function Profile({
 function Pieces({
   discs,
   wengine,
-  children,
 }: {
-  children?: React.ReactNode
   discs: ICachedDisc[]
   wengine: ICachedWengine
 }) {
@@ -180,12 +156,15 @@ function Pieces({
     'discNames_gen',
     'wengineNames_gen',
   ])
+  const firstSwap = discs.find(({ slotKey, id }) => {
+    const old = character.equippedDiscs[slotKey]
+    return old && old !== id
+  })
   return (
     <details>
       <summary className="w-fit cursor-pointer py-3 text-primary md:py-1">
         {t('replacement.build')}
       </summary>
-      {children}
       <ul className="space-y-1">
         {[wengine, ...discs].map((piece) => {
           const old = isDisc(piece)
@@ -194,6 +173,7 @@ function Pieces({
           if (isDisc(piece) && old !== piece.id)
             return (
               <li key={piece.id} className="border-t py-2">
+                {piece === firstSwap && <SwapColumns />}
                 <DiscComparison
                   kind="swap"
                   disc={piece}

@@ -25,7 +25,7 @@ export function ExpandablePanel({
           aria-expanded={open}
           aria-controls={open ? contentId : undefined}
           onClick={() => setOpen(!open)}
-          className="flex min-h-14 w-full items-center gap-3 rounded-sm text-left font-display text-3xl text-heading leading-tight outline-none transition-colors hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="flex min-h-14 w-full items-center gap-3 rounded-sm text-left font-display text-3xl text-heading leading-tight outline-none transition-colors hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           {title}
           <ChevronDownIcon

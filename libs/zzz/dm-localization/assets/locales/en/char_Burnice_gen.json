@@ -83,7 +83,7 @@
       "desc": {
         "0": "With enough energy, press <IconSpecialReady /> to activate:",
         "1": "Continuously spray flames with a one-handed flamethrower, then release a fire blast in a straight line ahead, dealing massive <ct color=#FF5521>Fire DMG</ct>. Continue holding to steadily consume energy and extend the spray's duration.",
-        "2": "While continuously spraying, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to execute a sidestep dodge, adjusting your position in the corresponding direction.",
+        "2": "While continuously spraying, drag the joystick to execute a sidestep dodge, adjusting your position in the corresponding direction.",
         "3": "Anti-Interrupt Level is increased while continuously spraying, and DMG taken is reduced by 60%.",
         "4": "Character is invulnerable during sidestep dodge and fire blast."
       },

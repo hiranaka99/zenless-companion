@@ -7,43 +7,56 @@ import {
   getListFormat,
   getNumberFormat,
 } from '@zenless-companion/zzz/i18n/formatters'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   etherBatteries,
   etherCharge,
 } from '@zenless-companion/zzz/page-plan/batteries'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { lazy, type ReactNode, Suspense } from 'react'
+import { cn } from 'cn'
+import {
+  createContext,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useContext,
+  useState,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import type { FarmStatus } from './Farm'
 import {
   type BatteryFact,
   batteryCap,
   batteryFact,
   type Duration,
   durationBetween,
+  type FactKey,
+  factKeys,
   type GearFact,
+  leadFact,
   type PullFact,
   pullFact,
 } from './facts'
-import { GearPicker, type GearSelection } from './GearPicker'
 import { textLink } from './styles'
 
 // The cost of every upgrade is too large for the first load.
 const Farm = lazy(() =>
   import('./Farm.js').then(({ Farm }) => ({ default: Farm }))
 )
-const OptimizationGoals = lazy(() =>
-  import('@zenless-companion/zzz/page-plan/goals').then(
-    ({ OptimizationGoals }) => ({ default: OptimizationGoals })
-  )
+const HomeGoals = lazy(() =>
+  import('@zenless-companion/zzz/page-plan/goals').then(({ HomeGoals }) => ({
+    default: HomeGoals,
+  }))
 )
 
 export function Facts({
-  gear,
+  gear: gearNow,
   account,
 }: {
-  gear?: GearSelection & { fact: GearFact | undefined }
+  /** Only shown when there is nothing to farm. */
+  gear?: GearFact
   account: AccountData
 }) {
   const { t, i18n } = useTranslation('page_home')
@@ -57,49 +70,77 @@ export function Facts({
   )
   const pulls = pullFact(account, now)
   const battery = batteryFact(account, now)
-  const owned = etherBatteries(account)
-  const reserve = owned !== undefined && (
-    <p className="text-[1.0625rem]">
+  const owned = etherBatteries(account) ?? 0
+  const [hasBatteryInput, setHasBatteryInput] = useState(false)
+  const reserve = owned > 0 && !hasBatteryInput && (
+    <p>
       {t('facts.etherBatteries', {
         count: owned,
         charge: getNumberFormat(i18n.language).format(etherCharge(owned)),
       })}
     </p>
   )
+  // Until the plans are loaded, most likely one of them needs something.
+  const [farmStatus, setFarmStatus] = useState<FarmStatus>('farm')
+  const canFarm = hasPlans && farmStatus !== 'idle'
+  const gear = hasPlans && farmStatus === 'farm' ? undefined : gearNow
   const { updatedAt } = account
+  const urgent = leadFact({ canFarm, gear, pulls, battery }, updatedAt, now)
   // Older data can differ from what the game shows by now.
   const isOld = updatedAt !== undefined && now - updatedAt >= 3600
+  // Nothing moves while the player uses the facts.
+  const [held, setHeld] = useState<FactKey>()
+  const facts: Record<FactKey, ReactNode> = {
+    farm: (hasPlans || goals.length > 0) && (
+      <Suspense fallback={<Skeleton className="h-56" />}>
+        <Farm
+          account={account}
+          now={now}
+          goals={goals}
+          hasPlans={hasPlans}
+          onBatteryInput={setHasBatteryInput}
+          onStatus={setFarmStatus}
+        >
+          {goals.length > 0 && (
+            <div className={cn('min-w-0', hasPlans && 'mt-3')}>
+              <Suspense fallback={<Skeleton className="h-20" />}>
+                <HomeGoals goals={goals} />
+              </Suspense>
+            </div>
+          )}
+        </Farm>
+      </Suspense>
+    ),
+    gear: gear && <Gear fact={gear} />,
+    pulls: pulls && <Pulls fact={pulls} now={now} />,
+    battery: (battery || reserve) && (
+      <>
+        {battery && <Battery fact={battery} now={now} />}
+        {reserve}
+      </>
+    ),
+  }
+  const lead = held && facts[held] ? held : urgent
+  // Stable keys keep each fact mounted when another one takes the lead.
+  const order = lead
+    ? [lead, ...factKeys.filter((key) => key !== lead)]
+    : factKeys
   return (
     <section
       aria-label={t('facts.title')}
-      className={
-        hasPlans || goals.length
-          ? 'grid gap-6 lg:[&_h2]:text-[clamp(2.75rem,4vw,3.5rem)]'
-          : 'grid gap-8 lg:gap-10'
-      }
+      onFocus={() => setHeld(lead)}
+      onBlur={() => setHeld(undefined)}
+      className="grid max-w-xl gap-3 [&>div+div]:border-t [&>div+div]:pt-2.5"
     >
-      {(hasPlans || goals.length > 0) && (
-        <Suspense fallback={<Skeleton className="h-56 max-w-md" />}>
-          <Farm account={account} now={now} goals={goals} hasPlans={hasPlans}>
-            {goals.length > 0 && (
-              <Suspense fallback={<Skeleton className="h-32 max-w-md" />}>
-                <OptimizationGoals goals={goals} account />
-              </Suspense>
-            )}
-          </Farm>
-        </Suspense>
+      {order.map(
+        (key) =>
+          facts[key] && (
+            <div key={key} className="min-w-0">
+              <Lead value={key === lead}>{facts[key]}</Lead>
+            </div>
+          )
       )}
-      {gear && <Gear {...gear} />}
-      {pulls && <Pulls fact={pulls} now={now} />}
-      {battery ? (
-        <div>
-          <Battery fact={battery} now={now} />
-          {reserve}
-        </div>
-      ) : (
-        reserve
-      )}
-      {isOld && (pulls || battery || owned !== undefined) && (
+      {isOld && (pulls || battery || owned > 0) && (
         <p className="text-muted-foreground text-sm">
           {t('facts.age', {
             time: formatDuration(durationBetween(updatedAt, now)),
@@ -111,58 +152,78 @@ export function Facts({
 }
 
 export const factHeading =
-  'font-display text-[clamp(2.75rem,5.4vw,4.875rem)] text-muted-foreground leading-[.98]'
+  'font-display text-[clamp(2.75rem,min(5.4vw,8svh),4.875rem)] text-balance text-muted-foreground leading-[.98]'
 export const strong = <span className="text-heading" />
 
+/** Whether a fact is the one that can wait the least. */
+const Lead = createContext(false)
+
+/** The lead is set large and its action is the filled button of the page. */
 export function Fact({
   line,
   children,
+  action,
 }: {
   line: ReactNode
-  children: ReactNode
+  children?: ReactNode
+  action?: { to: string; label: string }
 }) {
+  const isLead = useContext(Lead)
   return (
     <div>
-      <h2 className={factHeading}>{line}</h2>
-      <p className="mt-2 text-[1.0625rem]">{children}</p>
+      <h2
+        className={
+          isLead
+            ? factHeading
+            : 'font-display text-[1.75rem] text-muted-foreground leading-tight'
+        }
+      >
+        {line}
+      </h2>
+      {(children || action) && (
+        <div
+          className={cn(
+            'flex flex-wrap',
+            isLead
+              ? 'mt-2 items-center gap-x-5 gap-y-2'
+              : 'items-baseline gap-x-4'
+          )}
+        >
+          {(children || (action && !isLead)) && (
+            <p className={cn(isLead && 'text-[1.0625rem]')}>
+              {children}{' '}
+              {action && !isLead && (
+                <Link to={action.to} className={textLink}>
+                  {action.label}
+                </Link>
+              )}
+            </p>
+          )}
+          {action && isLead && (
+            <Button asChild className="h-11 lg:h-10">
+              <Link to={action.to}>{action.label}</Link>
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-function Gear({
-  fact,
-  ...selection
-}: GearSelection & { fact: GearFact | undefined }) {
-  const { t } = useTranslation('page_home')
-  const filtered = selection.tracked < selection.agents.length
-  const heading =
-    fact?.kind === 'geared' && filtered ? 'trackedGeared' : fact?.kind
-  return (
-    <Fact
-      line={
-        fact ? (
-          <Trans
-            t={t}
-            i18nKey={`facts.${heading}`}
-            count={fact.kind === 'needGear' ? fact.agents.length : fact.count}
-            components={{ b: strong }}
-          />
-        ) : (
-          t('facts.remindersOff')
-        )
-      }
-    >
-      {fact && <GearDetail fact={fact} />}
-      <GearPicker {...selection} />
-    </Fact>
-  )
-}
-
-function GearDetail({ fact }: { fact: GearFact }) {
+function Gear({ fact }: { fact: GearFact }) {
   const { t, i18n } = useTranslation(['page_home', 'charNames_gen'])
-  if (fact.kind === 'geared') return t('facts.gearedDetail')
+  const line = (count: number) => (
+    <Trans
+      t={t}
+      i18nKey={`facts.${fact.kind}`}
+      count={count}
+      components={{ b: strong }}
+    />
+  )
+  if (fact.kind === 'geared')
+    return <Fact line={line(fact.count)}>{t('facts.gearedDetail')}</Fact>
 
-  const { kind, agents } = fact
+  const { agents } = fact
   const name = (key: CharacterKey) => t(`charNames_gen:${key}`)
   const shown = agents.length > 4 ? agents.slice(0, 3) : agents
   const list = shown.map(name)
@@ -170,19 +231,34 @@ function GearDetail({ fact }: { fact: GearFact }) {
   if (others) list.push(t('facts.others', { count: others }))
   const names = getListFormat(i18n.resolvedLanguage).format(list)
   const [first] = agents
-  const needsGear = kind === 'needGear'
-  return (
-    <>
-      {t(needsGear ? 'facts.names' : 'facts.equippedBy', { names })}{' '}
-      <Link
-        to={needsGear ? optimizeAddress(first) : `/characters/${first}`}
-        className={textLink}
+  if (fact.kind === 'lowDiscs')
+    return (
+      <Fact
+        line={line(fact.count)}
+        action={{
+          to: `/characters/${first}`,
+          label: t('facts.openAgent', { name: name(first) }),
+        }}
       >
-        {t(needsGear ? 'facts.findBuild' : 'facts.openAgent', {
-          name: name(first),
-        })}
-      </Link>
-    </>
+        {t('facts.equippedBy', { names })}
+      </Fact>
+    )
+  return (
+    <Fact
+      line={line(agents.length)}
+      action={{
+        to: fact.needsWengine ? `/characters/${first}` : optimizeAddress(first),
+        label: t(
+          fact.needsWengine ? 'facts.chooseWengine' : 'facts.findBuild',
+          {
+            name: name(first),
+          }
+        ),
+      }}
+    >
+      {/* The action already names a single Agent. */}
+      {agents.length > 1 && t('facts.names', { names })}
+    </Fact>
   )
 }
 
@@ -200,16 +276,17 @@ function Pulls({ fact, now }: { fact: PullFact; now: number }) {
           components={{ b: strong }}
         />
       }
+      action={{ to: '/pulls', label: t('facts.openPulls') }}
     >
-      {affordable !== undefined &&
-        `${t('facts.afford', { count: affordable })} `}
-      {endsAt !== undefined &&
-        `${t(endsAt > now ? 'facts.channelEnds' : 'facts.channelEnded', {
-          time: formatDuration(durationBetween(endsAt, now)),
-        })} `}
-      <Link to="/pulls" className={textLink}>
-        {t('facts.openPulls')}
-      </Link>
+      {[
+        affordable !== undefined && t('facts.afford', { count: affordable }),
+        endsAt !== undefined &&
+          t(endsAt > now ? 'facts.channelEnds' : 'facts.channelEnded', {
+            time: formatDuration(durationBetween(endsAt, now)),
+          }),
+      ]
+        .filter(Boolean)
+        .join(' ')}
     </Fact>
   )
 }
@@ -237,11 +314,10 @@ function Battery({ fact, now }: { fact: BatteryFact; now: number }) {
         <Trans t={t} i18nKey="facts.batteryFull" components={{ b: strong }} />
       }
     >
-      {fact.kind === 'full'
-        ? t('facts.batterySince', {
-            time: formatTime(fact.fullAt, now, i18n.language),
-          })
-        : t('facts.batteryRead', { charge: fact.charge, cap: batteryCap })}
+      {fact.kind === 'full' &&
+        t('facts.batterySince', {
+          time: formatTime(fact.fullAt, now, i18n.language),
+        })}
     </Fact>
   )
 }

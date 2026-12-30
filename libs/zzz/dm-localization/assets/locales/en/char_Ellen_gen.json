@@ -73,7 +73,7 @@
       "desc": {
         "0": "Hold or double-press <IconEvade /> to activate:",
         "1": "Enter the <ct color=#FFFFFF>Roaming</ct> state, allowing dashing movement.",
-        "2": "In the <ct color=#FFFFFF>Roaming</ct> state, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to control Ellen's direction, and release to stop.",
+        "2": "In the <ct color=#FFFFFF>Roaming</ct> state, drag the joystick to control Ellen's direction, and release to stop.",
         "3": "Ellen is invulnerable for a brief time after activation."
       },
       "params": []
@@ -206,9 +206,9 @@
         "0": "When the active character is launched, press <IconSwitch /> to activate:",
         "1": "Speedily move through the enemy with open scissors for a cutting strike, dealing <ct color=#98EFF0>Ice DMG</ct>.",
         "2": "Character is invulnerable while using this skill.",
-        "3": "When the character on the field is launched, drag the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} and press <IconSwitch /> to activate:",
+        "3": "When the character on the field is launched, drag the joystick and press <IconSwitch /> to activate:",
         "4": "Enter the <ct color=#FFFFFF>Roaming</ct> state, enabling dashing movement.",
-        "5": "While in the <ct color=#FFFFFF>Roaming</ct> state, use the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to change directions and release to stop.",
+        "5": "While in the <ct color=#FFFFFF>Roaming</ct> state, use the joystick to change directions and release to stop.",
         "6": "Character is invulnerable briefly when triggering the skill.",
         "7": "Upon triggering a <ct color=#FFFFFF>Quick Assist</ct>, Ellen gains the <ct color=#FFFFFF>Quick Charge</ct> effect, shortening the charging time of <ct color=#FFFFFF>Dash Attack: Arctic Ambush</ct>, lasting up to 5s or until it triggers once."
       },

@@ -7,13 +7,14 @@ import {
   allAttributeKeys,
   allCharacterKeys,
   allSpecialtyKeys,
+  maxLevel,
 } from '@zenless-companion/zzz/consts'
-import { useCharacter } from '@zenless-companion/zzz/db-ui'
+import { useCharacter, useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import { cn } from 'cn'
 import { BanIcon } from 'lucide-react'
 import {
   memo,
   Suspense,
-  useCallback,
   useDeferredValue,
   useMemo,
   useRef,
@@ -29,6 +30,7 @@ import {
   CharacterFilters,
   CharSpecialtyToggle,
   ElementToggle,
+  useNarrowFilters,
 } from '../toggles'
 import { AgentIcons } from './AgentIcons'
 import { AgentSearch } from './AgentSearch'
@@ -42,9 +44,10 @@ import type { CharacterSortKey } from './CharacterSort'
 type CharacterSingleSelectionModalProps = {
   title?: string
   show: boolean
+  /** Closed without a choice */
   onHide: () => void
+  /** The caller closes the dialog. */
   onSelect: (cKey: CharacterKey | null) => void
-  newFirst?: boolean
   showNone?: boolean
   characterFilter?: (ck: CharacterKey) => boolean
 }
@@ -62,19 +65,10 @@ export function CharacterSingleSelectionModal(
 }
 
 function CharacterSingleSelectionModalBody({
-  onHide,
   onSelect,
-  newFirst = false,
   showNone = false,
   characterFilter,
 }: CharacterSingleSelectionModalProps) {
-  const choose = useCallback(
-    (key: CharacterKey | null) => {
-      onHide()
-      onSelect(key)
-    },
-    [onHide, onSelect]
-  )
   const [searchTerm, setSearchTerm] = useState('')
   const [preferences, setPreferences] = useState<PickerPreferences>(() => ({
     ...allPickerFilters(),
@@ -89,12 +83,11 @@ function CharacterSingleSelectionModalBody({
         : allCharacterKeys,
     [characterFilter]
   )
-  const { matches, charSpecialtyTotals, attributeTotals } = useCharacterQuery(
-    eligible,
-    deferredState,
-    searchTerm,
-    newFirst
-  )
+  const { database } = useDatabaseContext()
+  // Only tells Agents apart where some are owned.
+  const showNew = eligible.some((key) => database.chars.get(key))
+  const { matches, charSpecialtyTotals, attributeTotals, matchesSearch } =
+    useCharacterQuery(eligible, deferredState, searchTerm)
 
   const { t } = useTranslation('page_characters')
   const { specialtyType, attribute, sortType, ascending } = preferences
@@ -102,11 +95,9 @@ function CharacterSingleSelectionModalBody({
   function updatePreferences(changes: Partial<PickerPreferences>) {
     setPreferences((prev) => ({ ...prev, ...changes }))
   }
-  const { chips, activeCount } = useCharacterFilterChips(
+  const chips = useCharacterFilterChips(
     preferences,
-    searchTerm,
     updatePreferences,
-    () => setSearchTerm(''),
     searchInput
   )
   const resultCount = (
@@ -116,7 +107,7 @@ function CharacterSingleSelectionModalBody({
       label={t('catalog.agents', { count: eligible.length })}
     />
   )
-  const noMatches = !matches.length && !!chips.length
+  const noMatches = !matches.length && !!eligible.length
   function resetFilters() {
     updatePreferences(allPickerFilters())
   }
@@ -126,6 +117,25 @@ function CharacterSingleSelectionModalBody({
     searchInput.current?.focus()
   }
 
+  const narrow = useNarrowFilters()
+  const filters = (
+    <CharacterFilters
+      count={resultCount}
+      activeCount={chips.length}
+      onReset={resetFilters}
+    >
+      <CharSpecialtyToggle
+        onChange={(specialtyType) => updatePreferences({ specialtyType })}
+        value={specialtyType}
+        totals={charSpecialtyTotals}
+      />
+      <ElementToggle
+        onChange={(attribute) => updatePreferences({ attribute })}
+        value={attribute}
+        totals={attributeTotals}
+      />
+    </CharacterFilters>
+  )
   return (
     <>
       <div className="flex shrink-0 flex-col gap-3 border-b px-4 pt-2 pb-4 md:px-6">
@@ -135,6 +145,11 @@ function CharacterSingleSelectionModalBody({
             inputRef={searchInput}
             value={searchTerm}
             onChange={setSearchTerm}
+            onSubmit={() => {
+              const [only, ...others] = matches
+              // The results can still be those of an earlier search.
+              if (only && !others.length && matchesSearch(only)) onSelect(only)
+            }}
             className="basis-full sm:max-w-72 sm:basis-48"
           />
           <AgentSort
@@ -144,27 +159,9 @@ function CharacterSingleSelectionModalBody({
             onChangeAsc={(ascending) => updatePreferences({ ascending })}
           />
           {/* On a phone the button of the filters fits in this row. */}
-          <div className="md:order-last md:basis-full">
-            <CharacterFilters
-              count={resultCount}
-              activeCount={activeCount}
-              onReset={resetFilters}
-            >
-              <CharSpecialtyToggle
-                onChange={(specialtyType) =>
-                  updatePreferences({ specialtyType })
-                }
-                value={specialtyType}
-                totals={charSpecialtyTotals}
-              />
-              <ElementToggle
-                onChange={(attribute) => updatePreferences({ attribute })}
-                value={attribute}
-                totals={attributeTotals}
-              />
-            </CharacterFilters>
-          </div>
+          {narrow && filters}
           <div className="ml-auto">{resultCount}</div>
+          {!narrow && <div className="basis-full">{filters}</div>}
         </div>
         <ActiveFilterChips
           chips={chips}
@@ -172,6 +169,7 @@ function CharacterSingleSelectionModalBody({
         />
       </div>
       <div className="min-h-40 flex-1 overflow-auto px-4 py-6 md:px-6">
+        {!eligible.length && <p>{t('catalog.allOwned')}</p>}
         {noMatches && (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <h2 className="font-semibold text-heading text-lg">
@@ -183,7 +181,8 @@ function CharacterSingleSelectionModalBody({
         <CharacterResults
           matches={matches}
           showNone={showNone}
-          choose={choose}
+          showNew={showNew}
+          choose={onSelect}
         />
       </div>
     </>
@@ -193,17 +192,30 @@ function CharacterSingleSelectionModalBody({
 const CharacterResults = memo(function CharacterResults({
   matches,
   showNone,
+  showNew,
   choose,
 }: {
   matches: CharacterKey[]
   showNone: boolean
+  showNew: boolean
   choose: (key: CharacterKey | null) => void
 }) {
   return (
     <div className={agentGrid}>
-      {showNone && <SelectionCard characterKey={undefined} choose={choose} />}
+      {showNone && (
+        <SelectionCard
+          characterKey={undefined}
+          showNew={showNew}
+          choose={choose}
+        />
+      )}
       {matches.map((key) => (
-        <SelectionCard key={key} characterKey={key} choose={choose} />
+        <SelectionCard
+          key={key}
+          characterKey={key}
+          showNew={showNew}
+          choose={choose}
+        />
       ))}
     </div>
   )
@@ -225,9 +237,11 @@ type PickerPreferences = {
 
 const SelectionCard = memo(function SelectionCard({
   characterKey,
+  showNew,
   choose,
 }: {
   characterKey: CharacterKey | undefined
+  showNew: boolean
   choose: (key: CharacterKey | null) => void
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
@@ -250,17 +264,24 @@ const SelectionCard = memo(function SelectionCard({
             {character ? (
               <>
                 <span className="sr-only">{t('catalog.owned')} </span>
-                <span>{t('charLevel', { level: character.level })}</span>{' '}
+                <span className={cn(character.level === maxLevel && 'sr-only')}>
+                  {t('charLevel', { level: character.level })}
+                </span>{' '}
                 <span>{t('mindscape', { level: character.mindscape })}</span>
               </>
             ) : (
-              <span className="text-muted-foreground">
-                {t('characterEditor.new')}
-              </span>
+              showNew && (
+                <span className="text-muted-foreground">
+                  {t('characterEditor.new')}
+                </span>
+              )
             )}
             <AgentIcons
               characterKey={characterKey}
-              className="ml-auto text-[0.8125rem]"
+              className={cn(
+                'text-[0.8125rem]',
+                (character || showNew) && 'ml-auto'
+              )}
             />
           </span>
         </>

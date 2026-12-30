@@ -48,6 +48,11 @@ export function MenuButton<Value extends string | number>({
     const current = items.findIndex((item) => item.ariaCurrent === 'true')
     const next = items[current + 1] ?? items[current - 1]
     queueMicrotask(() => next?.focus())
+    // Only once the menu is placed does it have a height to scroll in.
+    requestAnimationFrame(() => {
+      next?.scrollIntoView?.({ block: 'nearest' })
+      items[current]?.scrollIntoView?.({ block: 'nearest' })
+    })
   }
 
   return (

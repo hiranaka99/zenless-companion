@@ -65,7 +65,6 @@ export type ChannelHistory = {
 export function channelHistories(records: readonly Pull[]) {
   const pulls = [...records].sort(newestFirst)
   const ranks = new Set<number>()
-  const took = new Map<string, Took>()
   // Use one bar scale across channels, including S-Ranks beyond the first page.
   let highest = 1
   const byType = new Map<number, ChannelHistory>()
@@ -89,7 +88,6 @@ export function channelHistories(records: readonly Pull[]) {
         : { type: history.sRanks.length ? 'exact' : 'atLeast', count }
     if (result.type !== 'unknown') highest = Math.max(highest, result.count)
     history.sRanks.push({ pull, took: result })
-    took.set(pull.id, result)
     history.sinceS = 0
   }
   const histories = [...byType.values()].sort((a, b) =>
@@ -112,7 +110,6 @@ export function channelHistories(records: readonly Pull[]) {
     histories,
     highest,
     ranks: [...ranks].sort((a, b) => b - a),
-    took,
   }
 }
 

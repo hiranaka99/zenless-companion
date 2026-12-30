@@ -18,7 +18,7 @@ export function PotentialSelect({
       onSelect={setPotential}
       choices={potentialLimits.map((level) => ({
         value: level,
-        label: label(level),
+        label: level,
       }))}
     >
       {label(potential)}

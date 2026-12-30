@@ -1,5 +1,4 @@
 import { useDataManagerValues } from '@zenless-companion/common/database-ui'
-import { ShowingItem } from '@zenless-companion/common/ui'
 import type { DiscSlotKey } from '@zenless-companion/zzz/consts'
 import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
@@ -15,7 +14,7 @@ import {
 import { cn } from 'cn'
 import { Suspense, useMemo, useReducer } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FilterDrawerButton } from '../Components/CommandBar'
+import { CommandBarCount, FilterDrawerButton } from '../Components/CommandBar'
 import { GearDialog } from '../Components/GearDialog'
 import { useBelow } from '../Components/useBelow'
 import { GearMoveOutlet } from '../GearMove'
@@ -91,11 +90,6 @@ function DiscSwapModalBody({
     onClose,
     onChangeId
   )
-  const totalShowing =
-    discIds.length !== totalDiscNum
-      ? `${discIds.length}/${totalDiscNum}`
-      : String(totalDiscNum)
-
   const narrow = useBelow('lg')
   const filters = (
     <DiscFilterPanel
@@ -139,12 +133,11 @@ function DiscSwapModalBody({
               {filters}
             </FilterDrawerButton>
           )}
-          <div className="mr-auto text-muted-foreground text-sm">
-            <ShowingItem
-              numShowing={visibleIds.length}
-              total={totalShowing}
-              t={t}
-              namespace="disc"
+          <div className="mr-auto">
+            <CommandBarCount
+              count={discIds.length}
+              total={totalDiscNum}
+              label={t('disc:inventory.discs', { count: totalDiscNum })}
             />
           </div>
           <DiscSortButton />
@@ -160,6 +153,8 @@ function DiscSwapModalBody({
               <DiscCardObj
                 disc={database.discs.get(id)!}
                 onClick={selected ? undefined : select}
+                hideOwner={selected}
+                hideSlot
               />
             )}
           </SwapGrid>

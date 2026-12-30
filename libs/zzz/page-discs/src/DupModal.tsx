@@ -1,12 +1,15 @@
+import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import {
   useDatabaseContext,
-  useDisc,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import {
-  DISC_ROW_CARD_HEIGHT_PX,
-  DiscRowCard,
+  DiscRowActions,
+  DiscRowFace,
   DiscRowTooltip,
+  discStatName,
+  discSubstats,
   useDiscInventoryLabels,
   useDiscMove,
 } from '@zenless-companion/zzz/ui/disc'
@@ -14,17 +17,9 @@ import {
   inventoryGap as gap,
   InventorySurface,
   inventoryCells,
-  inventoryColumns,
-  inventoryGridStyle,
 } from '@zenless-companion/zzz/ui/inventory-grid'
 import { cn } from 'cn'
-import {
-  type ComponentProps,
-  useCallback,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiscListModal } from './DiscListModal'
 
@@ -37,14 +32,32 @@ export function DupModal({
 }) {
   const { t } = useTranslation('disc')
   return (
-    <DiscListModal title={t('showDupes')} onClose={onHide}>
+    <DiscListModal
+      title={t('showDupes')}
+      onClose={onHide}
+      className="sm:max-w-3xl"
+    >
       <DupContent setDiscToEdit={setDiscToEdit} />
     </DiscListModal>
   )
 }
 
-const headingHeight = 36
-const rowHeight = DISC_ROW_CARD_HEIGHT_PX + 24 + gap
+// A long list only mounts what is near the window, so it needs these heights
+// before anything is on the page.
+const faceHeight = 180
+const copyHeight = 48
+/** Two lines of substats on a phone */
+const ownStatsHeight = 40
+const overscan = 480
+
+const substatsKey = ({ substats }: ICachedDisc) => JSON.stringify(substats)
+
+/** The most complete copy stands for the group. */
+function groupFace(copies: readonly ICachedDisc[]) {
+  return copies.reduce((face, copy) =>
+    copy.substats.length > face.substats.length ? copy : face
+  )
+}
 
 function DupContent({
   setDiscToEdit,
@@ -61,23 +74,35 @@ function DupContent({
     useCallback((notify) => discs.followStore(notify), [discs]),
     () => discs.duplicateCopyIds
   )
+  // An edit can change a copy without changing its group.
+  const allDiscs = useDataManagerValues(discs)
   const [focusedId, setFocusedId] = useState<string>()
-  const [viewport, setViewport] = useState({ top: 0, height: 800, columns: 1 })
-  const { columns, height } = viewport
+  const [viewport, setViewport] = useState({ top: 0, height: 800, wide: false })
+  const { wide, height } = viewport
   const layout = useMemo(() => {
+    const byId = new Map(allDiscs.map((disc) => [disc.id, disc]))
     let total = 0
     const positions = new Map<string, number>()
     const groups = dupList.map((ids) => {
+      const copies = ids.flatMap((id) => byId.get(id) ?? [])
+      const face = groupFace(copies)
+      const shared = substatsKey(face)
+      const rowHeight = copies.some((copy) => substatsKey(copy) !== shared)
+        ? copyHeight + ownStatsHeight
+        : copyHeight
+      const listHeight = copies.length * rowHeight
       const top = total
       const offset = positions.size
       for (const id of ids) positions.set(id, positions.size)
-      total += headingHeight + Math.ceil(ids.length / columns) * rowHeight + gap
-      return { ids, top, bottom: total, offset }
+      total +=
+        (wide ? Math.max(faceHeight, listHeight) : faceHeight + listHeight) +
+        gap
+      return { copies, face, shared, rowHeight, top, bottom: total, offset }
     })
     return { groups, total, positions }
-  }, [dupList, columns])
+  }, [dupList, allDiscs, wide])
 
-  // Short lists scroll with the dialog and allow headings to wrap.
+  // Short lists scroll with the dialog and size themselves.
   const windowed = layout.positions.size > 24
   const scroller = useCallback((node: HTMLElement | null) => {
     if (!node) return
@@ -85,7 +110,7 @@ function DupContent({
       setViewport({
         top: node.scrollTop,
         height: node.clientHeight || window.innerHeight,
-        columns: inventoryColumns(node.clientWidth),
+        wide: node.clientWidth >= 608,
       })
     resize()
     const observer = new ResizeObserver(resize)
@@ -95,8 +120,8 @@ function DupContent({
 
   const focused = focusedId ? layout.positions.get(focusedId) : undefined
   const top = Math.min(viewport.top, Math.max(0, layout.total - height))
-  const start = windowed ? top - 2 * rowHeight : 0
-  const end = windowed ? top + height + 2 * rowHeight : layout.total
+  const start = windowed ? top - overscan : 0
+  const end = windowed ? top + height + overscan : Number.POSITIVE_INFINITY
 
   return (
     <>
@@ -110,8 +135,8 @@ function DupContent({
               : undefined
           }
           onScroll={(event) => {
-            const top =
-              Math.floor(event.currentTarget.scrollTop / rowHeight) * rowHeight
+            const step = overscan / 2
+            const top = Math.floor(event.currentTarget.scrollTop / step) * step
             setViewport((prev) => (prev.top === top ? prev : { ...prev, top }))
           }}
         >
@@ -120,73 +145,107 @@ function DupContent({
               style={
                 windowed
                   ? { position: 'relative', height: layout.total }
-                  : { display: 'grid', gap: 2 * gap }
+                  : { display: 'grid', gap }
               }
             >
-              {layout.groups.map(({ ids, top, bottom, offset }) => {
+              {layout.groups.map((group) => {
+                const { copies, face, shared, rowHeight, top, bottom } = group
                 const focus =
-                  focused === undefined ? undefined : focused - offset
+                  focused === undefined ? undefined : focused - group.offset
                 const pinned =
-                  focus !== undefined && focus >= -1 && focus <= ids.length
+                  focus !== undefined && focus >= -1 && focus <= copies.length
                 if (!pinned && (bottom < start || top > end)) return null
-                const first = discs.get(ids[0])!
+                const listTop = wide ? top : top + faceHeight
                 const cells = inventoryCells(
-                  ids.length,
-                  columns,
-                  Math.floor((start - top - headingHeight) / rowHeight),
-                  Math.ceil((end - top - headingHeight) / rowHeight),
+                  copies.length,
+                  1,
+                  Math.floor((start - listTop) / rowHeight),
+                  Math.ceil((end - listTop) / rowHeight),
                   pinned ? focus : undefined
                 )
-                const title = t('duplicateGroup', {
-                  set: labels.names[first.setKey],
-                  slot: labels.slots[first.slotKey],
-                  count: ids.length,
-                })
                 return (
                   <section
-                    key={ids[0]}
+                    key={copies[0].id}
+                    className={cn(
+                      'w-full rounded-lg bg-card text-card-foreground',
+                      wide && 'grid grid-cols-2'
+                    )}
                     style={
                       windowed
-                        ? { position: 'absolute', top, width: '100%' }
+                        ? {
+                            position: 'absolute',
+                            top,
+                            height: bottom - top - gap,
+                          }
                         : undefined
                     }
                   >
-                    <h3
-                      title={title}
-                      className={cn(
-                        'font-semibold text-heading',
-                        windowed ? 'truncate' : 'mb-2'
-                      )}
-                      style={windowed ? { height: headingHeight } : undefined}
-                    >
-                      {title}
+                    <h3 className="sr-only">
+                      {t('duplicateGroup', {
+                        set: labels.names[face.setKey],
+                        slot: labels.slots[face.slotKey],
+                        count: copies.length,
+                      })}
                     </h3>
-                    <ol
-                      style={inventoryGridStyle(
-                        Math.min(columns, ids.length),
-                        rowHeight - gap
-                      )}
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: keeps the focused group on the page. */}
+                    <div
+                      onFocus={() => setFocusedId(copies[0].id)}
+                      className={cn('p-3', wide && 'sticky top-0 self-start')}
+                      style={windowed ? { height: faceHeight } : undefined}
                     >
-                      {cells.map(({ index, gridRow, gridColumn }) => (
-                        <li
-                          key={ids[index]}
-                          onFocus={() => setFocusedId(ids[index])}
-                          style={{ gridRow, gridColumn, minWidth: 0 }}
-                          aria-posinset={index + 1}
-                          aria-setsize={ids.length}
-                        >
-                          <h4 className="h-6 text-muted-foreground text-sm">
-                            {t('duplicateCopy', { number: index + 1 })}
-                          </h4>
-                          <DuplicateDisc
-                            locked={locked}
-                            labels={labels}
-                            discId={ids[index]}
-                            onMove={moveDisc}
-                            onEdit={setDiscToEdit}
-                          />
-                        </li>
-                      ))}
+                      <DiscRowFace
+                        disc={face}
+                        labels={labels}
+                        meta={t('duplicateCopies', { count: copies.length })}
+                      />
+                    </div>
+                    <ol
+                      className="px-3"
+                      style={{
+                        display: 'grid',
+                        alignContent: 'start',
+                        gridAutoRows: windowed ? rowHeight : undefined,
+                      }}
+                    >
+                      {cells.map(({ index, gridRow }) => {
+                        const disc = copies[index]
+                        return (
+                          <li
+                            key={disc.id}
+                            onFocus={() => setFocusedId(disc.id)}
+                            style={{ gridRow }}
+                            className={cn(
+                              'min-w-0 border-t',
+                              wide && index === 0 && 'border-transparent'
+                            )}
+                            aria-posinset={index + 1}
+                            aria-setsize={copies.length}
+                          >
+                            <div className="flex h-12 items-center gap-1">
+                              <h4 className="w-16 shrink-0 text-muted-foreground text-sm">
+                                {t('duplicateCopy', { number: index + 1 })}
+                              </h4>
+                              <DiscRowActions
+                                disc={disc}
+                                locked={locked}
+                                labels={labels}
+                                onMove={moveDisc}
+                                onEdit={setDiscToEdit}
+                              />
+                            </div>
+                            {substatsKey(disc) !== shared && (
+                              <p className="line-clamp-2 pb-1 text-[0.8125rem] text-muted-foreground leading-[1.125rem]">
+                                {discSubstats(disc)
+                                  .map(
+                                    ({ key, value }) =>
+                                      `${discStatName(key)} ${value}`
+                                  )
+                                  .join(' · ') || '–'}
+                              </p>
+                            )}
+                          </li>
+                        )
+                      })}
                     </ol>
                   </section>
                 )
@@ -200,14 +259,4 @@ function DupContent({
       {moveNotice}
     </>
   )
-}
-
-// Duplicate groups only publish IDs. An edit can change the card without
-// changing group membership, so these copies still follow their own record.
-function DuplicateDisc({
-  discId,
-  ...props
-}: Omit<ComponentProps<typeof DiscRowCard>, 'disc'> & { discId: string }) {
-  const disc = useDisc(discId)
-  return disc ? <DiscRowCard {...props} disc={disc} /> : null
 }

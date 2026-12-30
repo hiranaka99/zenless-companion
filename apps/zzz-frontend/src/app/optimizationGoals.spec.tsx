@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   hitGoalSetup,
@@ -64,31 +71,33 @@ it('tracks an own hit independently of Optimize, reaches the exact minimum and r
   expect(summary.getAttribute('aria-expanded')).toBe('true')
   fireEvent.click(button('Fight & filters'))
   expect(screen.getByText(/Enemy DEF/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Score history' })).toBeNull()
+  fireEvent.click(button('Edit minimum'))
+  const edit = within(await screen.findByRole('dialog'))
+  // The goal behind the dialog already shows its fight and filters.
+  expect(edit.queryByText(/Enemy DEF|Changed settings/)).toBeNull()
+  threshold(score)
+  fireEvent.click(button('Save goal'))
+  expect(await screen.findByText('Reached')).toBeTruthy()
   fireEvent.click(button('Score history'))
   expect(screen.queryByText(/Enemy DEF/)).toBeNull()
   expect(screen.getByRole('list', { name: 'Equipped history' })).toBeTruthy()
   fireEvent.click(summary)
   expect(screen.queryByRole('list', { name: 'Equipped history' })).toBeNull()
-  fireEvent.click(summary)
-  fireEvent.click(button('Edit minimum'))
-  threshold(score)
-  fireEvent.click(button('Save goal'))
-  expect(await screen.findByText('Reached')).toBeTruthy()
   plan.unmount()
   database.teams.set('Anby', { enemyDef: 50000 })
 
   const loaded = new ZzzDatabase(1, database.storage)
   const account = render(app(loaded, pages))
   expect(await screen.findByText('Reached')).toBeTruthy()
-  expect(screen.getByText('100%')).toBeTruthy()
   act(() => {
     loaded.discs.set(disc, { location: '' })
   })
-  expect(await screen.findByText(/DMG to go/)).toBeTruthy()
-  expect(screen.queryByText('Reached')).toBeNull()
+  await waitFor(() => expect(screen.queryByText('Reached')).toBeNull())
+  expect(screen.queryByText(/DMG to go/)).toBeNull()
   const empty = new ZzzDatabase(2, createTestSandboxStorage())
   account.rerender(app(empty, pages))
-  expect(screen.queryByText(/DMG to go/)).toBeNull()
+  expect(screen.queryByText(/^Equipped .* DMG$/)).toBeNull()
   account.rerender(app(loaded, pages))
   const link = await screen.findByRole('link', { name: 'View plan for Anby' })
   fireEvent.click(link)
@@ -96,10 +105,10 @@ it('tracks an own hit independently of Optimize, reaches the exact minimum and r
     name: 'Optimization goal for Anby',
   })
   expect(goal.contains(document.activeElement)).toBe(true)
-  expect(within(goal).getByText(/DMG to go/)).toBeTruthy()
+  expect(within(goal).getByText(/^Equipped .* DMG$/)).toBeTruthy()
   fireEvent.click(button('Stop tracking'))
   fireEvent.click(button('Delete goal'))
-  expect(screen.queryByText(/DMG to go/)).toBeNull()
+  expect(screen.queryByText(/^Equipped .* DMG$/)).toBeNull()
 })
 
 it('adds a hit to an existing plan without claiming ownership, then follows restored squad members', async () => {
@@ -123,15 +132,16 @@ it('adds a hit to an existing plan without claiming ownership, then follows rest
   threshold(1)
   fireEvent.click(button('Save goal'))
   expect(await screen.findByText('Needs review')).toBeTruthy()
+  expect(screen.getByText(/Add Anby to your roster/)).toBeTruthy()
   expect(database.plans.get()).toEqual(materialPlan)
   expect(database.chars.size).toBe(0)
   plan.unmount()
   render(app(database, pages))
-  expect(await screen.findByText(/Add Anby to your roster/)).toBeTruthy()
+  expect(await screen.findByText('Needs review')).toBeTruthy()
   act(() => {
     database.chars.getOrCreate('Anby')
   })
-  expect(await screen.findByText(/Add Ellen to your roster/)).toBeTruthy()
+  expect(await screen.findByText('Needs review')).toBeTruthy()
   act(() => {
     database.chars.getOrCreate('Ellen')
   })
@@ -167,12 +177,12 @@ it('keeps the minimum and the exact missing W-Engine hit through reload without 
     await screen.findByRole('region', { name: 'Optimization goal for Billy' })
   )
   expect(await row.findByText('Needs review')).toBeTruthy()
-  expect(row.getByText('Minimum 678 DMG')).toBeTruthy()
   expect(row.queryByText(/Equipped .* DMG/)).toBeNull()
   act(() => {
     loaded.wengines.set(engine, { location: 'Billy' })
   })
   expect(await row.findByText(/Equipped .* DMG/)).toBeTruthy()
+  expect(row.getByText('Minimum 678 DMG')).toBeTruthy()
   expect(row.queryByText('Needs review')).toBeNull()
   expect(loaded.generatedBuildList.values).toEqual(results)
 })

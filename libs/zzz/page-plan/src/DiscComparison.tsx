@@ -12,7 +12,7 @@ import type { IDisc } from '@zenless-companion/zzz/schema'
 import { ArrowRightIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-export const substatName = (key: DiscSubStatKey) =>
+const substatName = (key: DiscSubStatKey) =>
   key === 'pen' ? (statKeyTextMap[key] ?? key) : shortStat(key)
 
 export function discStats(disc: IDisc) {
@@ -53,6 +53,7 @@ export function DiscComparison({
           disc={equipped}
           kind="equipped"
           label={`${slot} · ${t('discCompare.equipped')}`}
+          title={kind === 'swap' ? slot : undefined}
         />
         <ArrowRightIcon
           aria-hidden
@@ -62,6 +63,7 @@ export function DiscComparison({
           disc={disc}
           kind={kind}
           label={t(`discCompare.${kind}`)}
+          title={kind === 'swap' ? '' : undefined}
           showOwner
         />
       </div>
@@ -69,19 +71,33 @@ export function DiscComparison({
   )
 }
 
+/** Labels both sides of every swap in a list once. */
+export function SwapColumns() {
+  const { t } = useTranslation('page_plan')
+  return (
+    <p className="text-muted-foreground">
+      {t('discCompare.equipped')} → {t('discCompare.swap')}
+    </p>
+  )
+}
+
 function DiscInfo({
   disc,
   kind,
   label,
+  title = label,
   showOwner,
 }: {
   disc: IDisc
   kind: Proposal['kind'] | 'equipped'
   label: string
+  /** What shows of the label, if something else shows the rest */
+  title?: string
   showOwner?: boolean
 }) {
   const { t } = useTranslation(['page_plan', 'discNames_gen', 'charNames_gen'])
   const example = kind === 'example'
+  const max = discMaxLevel[disc.rarity]
   return (
     <fieldset
       aria-label={label}
@@ -94,25 +110,29 @@ function DiscInfo({
           className="size-9 shrink-0 @lg/pair:size-11"
         />
         <div>
-          <p
-            className={
-              kind === 'equipped' ? 'text-muted-foreground' : 'text-primary'
-            }
-          >
-            {label}
-          </p>
+          {title && (
+            <p
+              className={
+                kind === 'equipped' ? 'text-muted-foreground' : 'text-primary'
+              }
+            >
+              {title}
+            </p>
+          )}
           <p className="font-semibold text-heading">
             {t(`discNames_gen:${disc.setKey}`)}
           </p>
         </div>
       </div>
       <p>
-        {t('discCompare.stats', {
-          rank: disc.rarity,
-          level: disc.level,
-          max: discMaxLevel[disc.rarity],
-          stat: shortStat(disc.mainStatKey),
-        })}
+        {[
+          disc.rarity !== 'S' && t('discCompare.rank', { rank: disc.rarity }),
+          disc.level < max &&
+            t('discCompare.unfinished', { level: disc.level, max }),
+          shortStat(disc.mainStatKey),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </p>
       <div className="flex flex-wrap gap-x-3 text-muted-foreground">
         {example ? (

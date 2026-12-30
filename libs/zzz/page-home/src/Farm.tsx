@@ -21,7 +21,13 @@ import {
   weeklyFights,
 } from '@zenless-companion/zzz/page-plan/today'
 import { cn } from 'cn'
-import { type ReactNode, useContext, useMemo } from 'react'
+import {
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
@@ -32,18 +38,29 @@ import { textLink } from './styles'
 
 registerEnglish({ page_plan })
 
+/** Whether there is something to farm today, or only to upgrade, or neither. */
+export type FarmStatus = 'farm' | 'upgrade' | 'idle'
+
+/** With more tasks than this, all but the first ones wait behind a button. */
+const shortList = 3
+
 /** What to farm for the Agents in Plan, and the fights left this week. */
 export function Farm({
   account,
   now,
   goals,
   hasPlans,
+  onBatteryInput,
+  onStatus,
   children,
 }: {
   account: AccountData
   now: number
   goals: OptimizationGoal[]
   hasPlans: boolean
+  /** Whether the input for Ether Batteries, with the number owned, is shown. */
+  onBatteryInput: (shown: boolean) => void
+  onStatus: (status: FarmStatus) => void
   children: ReactNode
 }) {
   const { database } = useDatabaseContext()
@@ -53,50 +70,66 @@ export function Farm({
   const claims = remainingClaims(done)
   return (
     <AccountActions goals={goals} claims={claims}>
-      {children}
       {hasPlans && (
         <div className="min-w-0">
-          <Today account={account} now={now} />
+          <Today
+            account={account}
+            now={now}
+            onBatteryInput={onBatteryInput}
+            onStatus={onStatus}
+          />
           <Unpriced />
           <Hunts done={done} now={now} />
         </div>
       )}
+      {children}
     </AccountActions>
   )
 }
 
 function Unpriced() {
-  const { t, i18n } = useTranslation(['page_home', 'charNames_gen'])
+  const { t, i18n } = useTranslation('page_home')
   const name = useMaterialName()
   const {
-    plans: { views },
+    plans: { total },
   } = useContext(ActionContext)!
-  return views.map(({ plan, materials }) => {
-    const items = unpricedMaterials(materials)
-    if (!items.length) return null
-    return (
-      <p className="mt-2 text-sm text-muted-foreground" key={plan.agent}>
-        <Link className={textLink} to={`/plan?agent=${plan.agent}`}>
-          {t(`charNames_gen:${plan.agent}`)}
-        </Link>
-        {' · '}
-        {t('daily.unpriced', {
-          items: getListFormat(i18n.language).format(
-            items.map(({ id }) => name(id))
-          ),
-        })}
-      </p>
-    )
-  })
+  const items = unpricedMaterials(total)
+  if (!items.length) return null
+  return (
+    <p className="mb-2 text-sm text-muted-foreground">
+      {t('daily.unpriced', {
+        items: getListFormat(i18n.language).format(
+          items.map(({ id }) => name(id))
+        ),
+      })}
+    </p>
+  )
 }
 
 /** What to spend the Battery on today. */
-function Today({ account, now }: { account: AccountData; now: number }) {
+function Today({
+  account,
+  now,
+  onBatteryInput,
+  onStatus,
+}: {
+  account: AccountData
+  now: number
+  onBatteryInput: (shown: boolean) => void
+  onStatus: (status: FarmStatus) => void
+}) {
   const {
     plans: { total },
     claims,
   } = useContext(ActionContext)!
   const batteries = useEtherBatteries()
+  const hasInput =
+    batteries.owned > 0 &&
+    total.some(({ id, missing }) => missing && sourceOf(id))
+  useLayoutEffect(() => {
+    onBatteryInput(hasInput)
+    return () => onBatteryInput(false)
+  }, [hasInput, onBatteryInput])
   return (
     <>
       <Tasks
@@ -104,10 +137,9 @@ function Today({ account, now }: { account: AccountData; now: number }) {
         now={now}
         fights={claims ?? weeklyFights}
         extraCharge={batteries.charge}
+        onStatus={onStatus}
       />
-      {total.some(({ id, missing }) => missing && sourceOf(id)) && (
-        <EtherBatteryInput {...batteries} />
-      )}
+      {hasInput && <EtherBatteryInput {...batteries} />}
     </>
   )
 }
@@ -117,11 +149,13 @@ function Tasks({
   now,
   fights,
   extraCharge,
+  onStatus,
 }: {
   account: AccountData
   now: number
   fights: number
   extraCharge: number
+  onStatus: (status: FarmStatus) => void
 }) {
   const { t, i18n } = useTranslation([
     'page_home',
@@ -149,14 +183,22 @@ function Tasks({
     getListFormat(i18n.resolvedLanguage).format(
       agents.map((agent) => t(`charNames_gen:${agent}`))
     )
-  const planLink = (agent?: FarmTask['agents'][number]) => (
-    <Link
-      to={agent ? `/plan?agent=${agent}` : '/plan'}
-      className={`whitespace-nowrap ${textLink}`}
-    >
-      {t('facts.openPlan')}
-    </Link>
-  )
+  const openPlan = (agent?: FarmTask['agents'][number]) => ({
+    to: agent ? `/plan?agent=${agent}` : '/plan',
+    label: t('facts.openPlan'),
+  })
+  // Something can be missing that no known stage drops.
+  const open = plans.filter(({ materials }) => materials.length)
+  const isReady =
+    !next &&
+    open.length > 0 &&
+    !open.some(({ materials }) => materials.some(({ missing }) => missing))
+  const status = tasks.length ? 'farm' : isReady ? 'upgrade' : 'idle'
+  useLayoutEffect(() => {
+    onStatus(status)
+    return () => onStatus('farm')
+  }, [status, onStatus])
+  const [showsAll, setShowsAll] = useState(false)
 
   if (!tasks.length) {
     if (next && next.stage !== 'hunt')
@@ -169,36 +211,34 @@ function Tasks({
               components={{ b: strong }}
             />
           }
+          action={openPlan(next.agents[0])}
         >
           {t('facts.farmNext', {
             material: materialName(next.needed[0].id),
             name: names(next.agents),
             battery: number(next.batteryNeeded),
-          })}{' '}
-          {planLink(next.agents[0])}
+          })}
         </Fact>
       )
-    // Something can be missing that no known stage drops.
-    const open = plans.filter(({ materials }) => materials.length)
-    if (
-      !open.length ||
-      open.some(({ materials }) => materials.some(({ missing }) => missing))
-    )
-      return null
+    if (!isReady) return null
     return (
       <Fact
         line={
           <Trans t={t} i18nKey="facts.farmReady" components={{ b: strong }} />
         }
+        action={openPlan(open.length === 1 ? open[0].agent : undefined)}
       >
         {t('facts.farmUpgrade', {
           names: names(open.map(({ agent }) => agent)),
-        })}{' '}
-        {planLink(open.length === 1 ? open[0].agent : undefined)}
+        })}
       </Fact>
     )
   }
 
+  const shown =
+    showsAll || tasks.length <= shortList
+      ? tasks
+      : tasks.slice(0, shortList - 1)
   const usesBattery = tasks.some(({ stage }) => stage !== 'hunt')
   const estimate = usesBattery && known === undefined
   const budget =
@@ -210,10 +250,6 @@ function Tasks({
             perDay: batteryPerDay,
           })
         : t('facts.farmDay', { battery: batteryPerDay })
-  const spend = tasks.reduce(
-    (sum, task) => sum + (task.stage === 'hunt' ? 0 : task.batteryToday),
-    0
-  )
   return (
     <div>
       <Fact
@@ -233,16 +269,14 @@ function Tasks({
             components={{ b: strong }}
           />
         }
+        action={openPlan()}
       >
-        {usesBattery && `${budget} `}
-        {usesBattery &&
-          known !== undefined &&
-          `${t('daily.budget', { spend, battery })} `}
-        {!stock && `${t('facts.farmNoStock')} `}
-        {planLink()}
+        {[usesBattery && budget, !stock && t('facts.farmNoStock')]
+          .filter(Boolean)
+          .join(' ')}
       </Fact>
-      <ul aria-label={t('facts.farmList')} className="mt-3 max-w-md border-b">
-        {tasks.map((task) => {
+      <ul aria-label={t('facts.farmList')} className="mt-2">
+        {shown.map((task) => {
           const { stage, agents, needed } = task
           const [{ id }] = needed
           const partial =
@@ -302,6 +336,18 @@ function Tasks({
           )
         })}
       </ul>
+      {tasks.length > shortList && (
+        <button
+          type="button"
+          aria-expanded={showsAll}
+          onClick={() => setShowsAll(!showsAll)}
+          className={`cursor-pointer text-sm ${textLink} lg:py-1`}
+        >
+          {showsAll
+            ? t('facts.farmLess')
+            : t('facts.farmMore', { count: tasks.length - shown.length })}
+        </button>
+      )}
     </div>
   )
 }

@@ -72,14 +72,14 @@ export function GearDialog({
         }}
         {...props}
         className={cn(
-          'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden rounded-xl bg-popover p-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 sm:max-w-3xl',
+          'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:rounded-none max-sm:border-0 sm:max-w-3xl',
           className
         )}
       >
         <ReturnFocus />
         <div className="flex shrink-0 items-start gap-2 border-b py-2 pr-2 pl-4 sm:pl-6">
-          <div className="min-w-0 flex-1 py-1.5">
-            <DialogTitle className="text-heading leading-6">
+          <div className="min-w-0 flex-1 pt-1 pb-1.5">
+            <DialogTitle className="font-display font-normal text-3xl text-heading leading-tight [overflow-wrap:anywhere]">
               {title}
             </DialogTitle>
             {description}

@@ -79,6 +79,8 @@ it('measures UTF-8 storage after render without allocating blobs or encoded copi
   expect(await screen.findByText('1.00 MB of 5 MB used')).toBeTruthy()
   expect(blob).not.toHaveBeenCalled()
   expect(encode.mock.calls.length).toBe(0)
+  // The total says it all for one database.
+  expect(screen.queryByRole('table')).toBeNull()
 })
 
 it('confirms an upload without rewriting unchanged equipment or repeating its backup', async () => {
@@ -136,7 +138,7 @@ it('confirms an upload without rewriting unchanged equipment or repeating its ba
 it('previews large file uploads without placing the file in the paste box', async () => {
   settings()
   fireEvent.click(screen.getAllByText('Upload')[0])
-  await screen.findByRole('textbox')
+  await screen.findByRole('textbox', { name: 'Or paste its text' })
   const file = new File(
     [
       JSON.stringify({
@@ -252,6 +254,19 @@ it('says when a database was copied as JSON', async () => {
   expect(JSON.parse(writeText.mock.calls[0][0]).discs).toHaveLength(1)
 })
 
+it('asks for a name only once a slot has data', async () => {
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.dbMeta.set({ name: 'For my alt' })
+  await saved.toExtraLocalDB()
+  settings()
+  // The first is in use, and the second was named while it was empty.
+  expect(slotRow(1).queryByRole('textbox')).toBeNull()
+  expect(slotRow(1).getByText('In use')).toBeTruthy()
+  expect(slotRow(2).getByDisplayValue('For my alt')).toBeTruthy()
+  fireEvent.click(await openUpload(1))
+  expect(await screen.findByDisplayValue('Uploaded')).toBeTruthy()
+})
+
 it('persists an inactive rename even when another tab edits the active slot during compression', async () => {
   const saved = new ZzzDatabase(2, new SandboxStorage())
   saved.dbMeta.set({ name: 'Before' })
@@ -326,7 +341,7 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
   })
   expect(localStorage.getItem(backup)).toBe('original')
   expect(savedSlot(2).chars.size).toBe(1)
-  await screen.findByDisplayValue('Database 2')
+  await slotRow(2).findByText('Empty')
   expect(localStorage.getItem(backup)).toBeNull()
   expect(localStorage.getItem('zzz_databaseRevision')).not.toBe(revision)
   expect(alert).toHaveBeenCalledOnce()
@@ -334,6 +349,9 @@ it('keeps the pre-sync copy and restores a failed inactive deletion before a ret
 
 it('treats Enter followed by blur as one successful inactive rename', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  const saved = new ZzzDatabase(2, new SandboxStorage())
+  saved.discs.new(disc)
+  await saved.toExtraLocalDB()
   settings()
   const name = screen.getByDisplayValue('Database 2')
   fireEvent.change(name, { target: { value: 'New name' } })
@@ -400,11 +418,14 @@ it('leaves the live backup pending on Settings access and opens only the inactiv
 
 async function previewUpload(data: object) {
   fireEvent.click(screen.getAllByText('Upload')[0])
-  fireEvent.change(await screen.findByRole('textbox'), {
-    target: {
-      value: JSON.stringify({ format: 'ZOOD', source: 'Scan', ...data }),
-    },
-  })
+  fireEvent.change(
+    await screen.findByRole('textbox', { name: 'Or paste its text' }),
+    {
+      target: {
+        value: JSON.stringify({ format: 'ZOOD', source: 'Scan', ...data }),
+      },
+    }
+  )
   await screen.findByText('Scan')
 }
 
@@ -444,7 +465,7 @@ it('counts rejected discs in the upload preview, names what is unknown and warns
       null,
     ],
   })
-  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 13 / 14')
+  expect(screen.getByText(/^Invalid:/).textContent).toBe('Invalid: 13')
   expect(listItems('Reasons')).toEqual([
     'Unknown set: NewSet × 2',
     `Unknown set: ${markup} · Unknown rarity: missing`,
@@ -505,12 +526,12 @@ it('previews new, updated and unchanged Agents as they are stored after confirmi
   })
   const lines = [
     'Agents: 5',
-    'New: 2 / 5',
-    'Unchanged: 1 / 5',
-    'Updated: 1 / 5',
+    'Now → after the upload 4 → 6',
+    'New: 2',
+    'Unchanged: 1',
+    'Updated: 1',
     'Not in the file (kept): 2',
-    'Total after the upload: 4 → 6',
-    'Invalid: 1 / 5',
+    'Invalid: 1',
   ]
   expect(previewSection('Agents:')).toEqual(lines)
   // Deleting is on, and only applies to the disc.
@@ -565,28 +586,28 @@ it('previews what an upload does to W-Engines and stores exactly that', async ()
     "Invalid W-Engines don't count as present in the file. A W-Engine you still own can be removed if its entry was rejected."
   expect(previewSection('W-Engines:')).toEqual([
     'W-Engines: 4',
-    'New: 1 / 4',
-    'Unchanged: 1 / 4',
-    'Upgraded: 1 / 4',
+    'Now → after the upload 3 → 3',
+    'New: 1',
+    'Unchanged: 1',
+    'Upgraded: 1',
     'Removed: 1',
     removals,
-    'Total after the upload: 3 → 3',
-    'Invalid: 1 / 4',
+    'Invalid: 1',
   ])
   const option = screen.getByText('Delete gear that is not in the file')
   const dups = screen.getByText('Match with your gear')
   fireEvent.click(dups)
-  expect(previewSection('W-Engines:')).toContain('New: 3 / 4')
+  expect(previewSection('W-Engines:')).toContain('New: 3')
   fireEvent.click(dups)
   fireEvent.click(option)
   expect(previewSection('W-Engines:')).toEqual([
     'W-Engines: 4',
-    'New: 1 / 4',
-    'Unchanged: 1 / 4',
-    'Upgraded: 1 / 4',
+    'Now → after the upload 3 → 4',
+    'New: 1',
+    'Unchanged: 1',
+    'Upgraded: 1',
     'Not in the file: 1',
-    'Total after the upload: 3 → 4',
-    'Invalid: 1 / 4',
+    'Invalid: 1',
   ])
   fireEvent.click(screen.getByText('Update database'))
   await waitFor(() =>
@@ -640,18 +661,19 @@ it('previews and stores the account data of ZZZ-Fetcher', async () => {
   await previewUpload({ accountData: accountData(2, '20') })
   expect(previewSection('Account data')).toEqual([
     'Account data',
-    'Bangboo: 0',
     'Item types: 1',
-    'Pulls: 1',
-    'New: 1 / 1',
-    'Total after the upload: 2 → 1',
     'This is from another game account, so it replaces the account data and pulls in this database.',
   ])
+  expect(previewSection('Pulls:')).toEqual([
+    'Pulls: 1',
+    'Now → after the upload 2 → 1',
+    'New: 1',
+  ])
   await previewUpload({ accountData: accountData(1, '12', '11') })
-  expect(previewSection('Account data').slice(3)).toEqual([
+  expect(previewSection('Pulls:')).toEqual([
     'Pulls: 2',
-    'New: 1 / 2',
-    'Total after the upload: 2 → 3',
+    'Now → after the upload 2 → 3',
+    'New: 1',
   ])
   fireEvent.click(screen.getByText('Update database'))
   await waitFor(() =>
@@ -683,7 +705,7 @@ it('counts squads and plans, and previews those of a file', async () => {
     namedSquads: [{ name: 'New', agents: ['Billy'] }],
     plans: [plan('Anby'), plan('Billy')],
   })
-  const total = 'Total after the upload: 1 → 2'
+  const total = 'Now → after the upload 1 → 2'
   expect(previewSection('Saved squads')).toEqual(['Saved squads', total])
   expect(previewSection('Upgrade plans')).toEqual(['Upgrade plans', total])
 })
@@ -719,7 +741,7 @@ it('explains each combination of the options, and does that', async () => {
   const partial =
     'No deletions or overwrites of existing squads, settings, results or notes.'
   const removed = () => screen.queryAllByText(/^Removed:/).length
-  const replaced = () => previewSection('Squads:').includes('Replaced: 1 / 1')
+  const replaced = () => previewSection('Squads:').includes('Replaced: 1')
 
   expect(explanation(dups)).toBe(matching)
   expect(explanation(option)).toBe(
@@ -766,22 +788,16 @@ it.each([true, false])(
       fireEvent.click(screen.getByText('Delete gear that is not in the file'))
     expect(previewSection('Squads:')).toEqual([
       'Squads: 2',
-      'New: 1 / 2',
-      'Unchanged: 0 / 2',
+      'Now → after the upload 2 → 3',
+      'New: 1',
       ...(replace
         ? [
-            'Replaced: 1 / 2',
+            'Replaced: 1',
             'Not in the file (kept): 1',
-            'Total after the upload: 2 → 3',
             'The file replaces the squad, search settings and search results of: Ju Fufu',
             'The file replaces the note of: Ju Fufu',
           ]
-        : [
-            'Replaced: 0 / 2',
-            'Different in the file (kept): 1 / 2',
-            'Not in the file (kept): 1',
-            'Total after the upload: 2 → 3',
-          ]),
+        : ['Different in the file (kept): 1', 'Not in the file (kept): 1']),
       'The file turns on "Keep this Agent\'s gear" for: Anby',
       ...(replace
         ? ['The file turns off "Keep this Agent\'s gear" for: Billy']
@@ -828,8 +844,8 @@ it('names unknown Agents and W-Engines as invalid', async () => {
       .getAllByRole('list', { name: 'Reasons' })
       .map((list) => list.textContent)
   ).toEqual(['Unknown W-Engine: NewEngine × 2', 'Unknown Agent: NewAgent'])
-  expect(previewSection('W-Engines:')).toContain('Invalid: 2 / 3')
-  expect(previewSection('Agents:')).toContain('Invalid: 1 / 2')
+  expect(previewSection('W-Engines:')).toContain('Invalid: 2')
+  expect(previewSection('Agents:')).toContain('Invalid: 1')
 })
 
 it('shows gear protection changes even when the file contains no squads', async () => {
@@ -837,10 +853,7 @@ it('shows gear protection changes even when the file contains no squads', async 
   await previewUpload({ charMetas: [{ id: 'Anby', keepGear: true }] })
   expect(previewSection('Squads:')).toEqual([
     'Squads: 0',
-    'New: 0 / 0',
-    'Unchanged: 0 / 0',
-    'Replaced: 0 / 0',
-    'Total after the upload: 0 → 0',
+    'Now → after the upload 0 → 0',
     'The file turns on "Keep this Agent\'s gear" for: Anby',
   ])
 })
@@ -878,7 +891,7 @@ it('lists unknown teammates only for squads the preview imports', async () => {
   })
   const omitted = () => listItems('The file leaves out unknown teammates from:')
   const anby = `Anby: ${markup}, ${'x'.repeat(60)}…`
-  expect(previewSection('Squads:')).toContain('Unchanged: 1 / 3')
+  expect(previewSection('Squads:')).toContain('Unchanged: 1')
   expect(omitted()).toEqual([
     anby,
     'Ju Fufu: FutureDealer',
@@ -977,6 +990,7 @@ it.each(refusals)(
 // Live Import also edits the active slot in this tab, which reloads nothing.
 it('reports an upload to the inactive slot refused because this tab changed the active slot', async () => {
   const alert = vi.spyOn(window, 'alert').mockImplementation(() => {})
+  savedSlot(1).discs.new(disc)
   settings()
   const button = await openUpload(2)
   fireEvent.click(button)

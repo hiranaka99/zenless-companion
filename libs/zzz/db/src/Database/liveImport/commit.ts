@@ -79,6 +79,17 @@ export function commitInventory({
   writes.set(db.dbMeta.toStorageKey(), staged.dbMeta.get())
   expected.set(db.dbMeta.toStorageKey(), JSON.stringify(db.dbMeta.get()))
   const old = typeof previous === 'object' ? previous : undefined
+  const reviews = db.discReviews
+  const history = staged.discReviews.get()
+  if (history !== reviews.get()) {
+    const key = reviews.toStorageKey()
+    writes.set(key, history)
+    expected.set(key, JSON.stringify(reviews.get()))
+    install.push(() => {
+      reviews.data = history
+    })
+    notify.push(() => reviews.trigger('update', history))
+  }
   expected.set(linkKey, JSON.stringify(old ? header(old) : previous))
   // Bound mapping writes even when a session never needs a full resync.
   // Change only the staged link so a failed commit can retry the same patch.

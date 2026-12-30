@@ -152,7 +152,9 @@ it('links each Optimize dropdown to its own popup alongside the target picker', 
 
 function sheetScore(label: string) {
   const row = openSetupRow('charSheet').getByText(label).closest('li')!
-  return within(row).getByText(/^\d+(\.\d+)?$/).textContent
+  return within(row)
+    .getByText(/^[\d,]+(\.\d+)?$/)
+    .textContent.replaceAll(',', '')
 }
 
 /** The score of a result, without the marks between its digits */
@@ -369,9 +371,13 @@ it('keeps saved scores but rejects invalid historical targets and run times on r
     /Turbo Volt|DMG|Unverified hit|vs equipped/
   )
   expect(
-    screen.queryByRole('button', { name: 'Review the best result' })
+    screen.queryByRole('button', { name: /^(Equip|Review) .*the best result$/ })
   ).toBeNull()
   expect(screen.getByRole('button', { name: 'Back to search' })).toBeTruthy()
+  // Its gear is gone, so there are no stats to compare.
+  expect(
+    screen.queryByRole('region', { name: 'Best Result details' })
+  ).toBeNull()
 })
 
 it('announces the Aftershock selection when toggling a damage target', async () => {

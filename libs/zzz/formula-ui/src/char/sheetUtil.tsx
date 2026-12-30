@@ -13,7 +13,10 @@ import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
 import { allSkillKeys } from '@zenless-companion/zzz/consts'
 import type { Tag } from '@zenless-companion/zzz/formula'
 import { own } from '@zenless-companion/zzz/formula'
-import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import {
+  SkillLevelContext,
+  Translate,
+} from '@zenless-companion/zzz/i18n/translate'
 import { potential as potentials } from '@zenless-companion/zzz/stats/shared'
 import { tagToTagField, trans } from '../util'
 import {
@@ -92,7 +95,11 @@ function createSkillsSheets(
           },
           text: headerOnlyAbilities?.includes(ability)
             ? null
-            : chg(`${skill}.${ability}.desc`),
+            : (calc) => (
+                <SkillLevelContext value={calc.compute(own.char[skill]).val}>
+                  {chg(`${skill}.${ability}.desc`)}
+                </SkillLevelContext>
+              ),
         }),
         ...(perSkillAbility?.[skill]?.[ability] ?? []),
       ]),

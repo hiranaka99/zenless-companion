@@ -33,9 +33,12 @@ function useRange() {
 export const Total = memo(function Total({
   materials,
   stock,
+  listed,
 }: {
   materials: Material[]
   stock: Stock | undefined
+  /** An open plan already lists the same materials */
+  listed: boolean
 }) {
   const { t, i18n } = useTranslation('page_plan')
   const { missing, farm } = useMemo(() => {
@@ -74,7 +77,9 @@ export const Total = memo(function Total({
       {farm ? (
         <>
           <FarmingSection farm={farm} />
-          <section>
+          {/* Phones show this list far above the plan, where hiding it would
+          move the plan that the player just opened. */}
+          <section className={listed ? 'lg:hidden' : undefined}>
             <SectionHeading className="mt-10 mb-2">
               {t(stock ? 'total.missing' : 'total.needed')}
             </SectionHeading>

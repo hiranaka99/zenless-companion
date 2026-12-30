@@ -4,6 +4,7 @@ import {
   fireEvent,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react'
 import { Calculator } from '@zenless-companion/game-opt/engine'
 import {
@@ -326,7 +327,7 @@ describe('stats in the formula panel', () => {
     ])
     cleanup()
     const mastery = openPanel('Anby', own.final.anomMas.tag, { member })
-    expect(mastery.sources(/Anomaly Mastery/)).toEqual([
+    expect(linesOf(mastery.statList())).toEqual([
       'Base Anomaly Mastery 94',
       'Initial Anomaly Mastery% 30%',
     ])
@@ -396,20 +397,16 @@ describe('stats in the formula panel', () => {
   })
 
   it('opens in-combat Sheer Force into what ATK and HP gain in combat', () => {
-    const { statRows, sources } = openPanel(
-      'Yixuan',
-      own.combat.sheerForce.tag,
-      {
-        member: [
-          ...discTagMapNodeEntries({ atk: 316 }, {}),
-          ownBuff.combat.atk_.add(0.1),
-          ownBuff.combat.atk.add(100),
-        ],
-      }
-    )
+    const { statList } = openPanel('Yixuan', own.combat.sheerForce.tag, {
+      member: [
+        ...discTagMapNodeEntries({ atk: 316 }, {}),
+        ownBuff.combat.atk_.add(0.1),
+        ownBuff.combat.atk.add(100),
+      ],
+    })
     // 30% of 1188.57 × 10% + 100
-    expect(sources(/Sheer Force 65.66/)).toEqual(['From ATK 65.66'])
-    const [gain] = rowsIn(statRows(/Sheer Force 65.66/)[0])
+    expect(linesOf(statList())).toEqual(['From ATK 65.66'])
+    const [gain] = rowsIn(statList())
     open(gain)
     expect(linesOf(gain)).toEqual([
       'Initial ATK 1188.6',
@@ -847,7 +844,7 @@ describe('stats in the formula panel', () => {
     // Deep Sea Visitor has two buffs that give 10% CRIT Rate each
     // (wengine_DeepSeaVisitor_gen.json phaseDescs)
     const crit = conditionalEntries('DeepSeaVisitor', 'Ellen', null)
-    const { statRows, sources } = openPanel('Ellen', own.final.crit_.tag, {
+    const { statRows, statList } = openPanel('Ellen', own.final.crit_.tag, {
       member: wengineTagMapNodeEntries({
         key: 'DeepSeaVisitor',
         level: 60,
@@ -856,14 +853,27 @@ describe('stats in the formula panel', () => {
       }),
       team: [crit('basicHit', 1), crit('iceDashAtkHit', 1)],
     })
-    // Final, initial, in combat and base
     expect(statRows(/^CRIT Rate/).map((row) => row.textContent.trim())).toEqual(
-      ['CRIT Rate 63.4%', 'CRIT Rate 43.4%', 'CRIT Rate 20%', 'CRIT Rate 19.4%']
+      ['CRIT Rate 19.4%']
     )
-    expect(sources('CRIT Rate 20%')).toEqual([
-      'Deep Sea Visitor · Lord of Seas Enemy hit with a Basic Attack 10%',
-      'Deep Sea Visitor · Lord of Seas Dealing Ice DMG with a Dash Attack 10%',
-    ])
+    expect(linesOf(statList())).toEqual(
+      expect.arrayContaining([
+        'Deep Sea Visitor · Lord of Seas Enemy hit with a Basic Attack 10%',
+        'Deep Sea Visitor · Lord of Seas Dealing Ice DMG with a Dash Attack 10%',
+      ])
+    )
+  })
+
+  it('keeps factors with no effect in one closed row', () => {
+    const { dialog } = openPanel('Anby', basicHit)
+    expect(dialog.textContent).toContain('CRIT Rate 5%')
+    expect(dialog.textContent).not.toContain('RES Ignore 0%')
+    const fold = within(dialog).getByRole('button', {
+      name: /^Factors with no effect \(\d+\)$/,
+    })
+    expect(fold.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(fold)
+    expect(dialog.textContent).toContain('RES Ignore 0%')
   })
 
   it('works a stat out only once it is opened, and tells whether it is', () => {

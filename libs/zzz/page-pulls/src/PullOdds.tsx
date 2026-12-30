@@ -83,11 +83,7 @@ export function PullOdds({
     .map((type) => levels[type][plan[type].target - 1])
     .filter(Boolean)
     .join(' + ')
-  const needed = goals
-    .filter((g) => g.copies > 0)
-    .map(({ type, copies }) =>
-      t(type === 2 ? 'odds.agents' : 'odds.engines', { count: copies })
-    )
+  const reached = goals.every((g) => !g.copies)
   const invalidPity = goals.some((g) => g.invalid)
   const odds =
     target && Number.isFinite(pulls) && !invalidPity
@@ -125,61 +121,45 @@ export function PullOdds({
           <SectionHeading>
             {target ? t('odds.chance', { target }) : t('odds.pick')}
           </SectionHeading>
-          {odds ? (
+          {!odds ? (
+            target && <p>{t(invalidPity ? 'odds.checkPity' : 'odds.enter')}</p>
+          ) : pulls >= odds.worstCase ? (
+            <p className="text-positive">
+              {t(reached ? 'odds.met' : 'odds.enough')}
+            </p>
+          ) : (
             <>
               <p className="font-display text-4xl text-muted-foreground leading-none">
                 <span className="text-6xl text-heading">
-                  {formatChance(odds, pulls, i18n.language)}
+                  {formatChance(odds.chance, i18n.language)}
                 </span>{' '}
                 {t('odds.with', { count: pulls })}
               </p>
-              {!needed.length ? (
-                <p className="text-positive">{t('odds.met')}</p>
-              ) : pulls >= odds.worstCase ? (
-                <p className="text-positive">{t('odds.enough')}</p>
-              ) : (
-                <p>{t('odds.short', { count: odds.worstCase - pulls })}</p>
-              )}
+              <p>{t('odds.short', { count: odds.worstCase - pulls })}</p>
             </>
-          ) : (
-            target && <p>{t(invalidPity ? 'odds.checkPity' : 'odds.enter')}</p>
           )}
         </div>
       </div>
-      <div className="space-y-2 text-muted-foreground">
-        {!!needed.length && (
-          <p>
-            {t('odds.need', {
-              copies: new Intl.ListFormat(i18n.language).format(needed),
-            })}
-          </p>
-        )}
-        {budget && (
-          <p>
-            {t('odds.pool', {
-              tapes: t('now.tape.111', { count: budget.tapes }),
-              polychromes: t('now.polychromes', {
-                count: budget.polychromes,
-              }),
-            })}
-          </p>
-        )}
-      </div>
+      {budget && (
+        <p className="text-muted-foreground">
+          {t('odds.pool', {
+            tapes: t('now.tape.111', { count: budget.tapes }),
+            polychromes: t('now.polychromes', {
+              count: budget.polychromes,
+            }),
+          })}
+        </p>
+      )}
     </div>
   )
 }
 
-// Keep very small chances visible and reserve 100% for a real guarantee.
-function formatChance(
-  { chance, worstCase }: ReturnType<typeof targetOdds>,
-  pulls: number,
-  language: string
-) {
+// Keep very small chances visible and never round up to a guarantee.
+function formatChance(chance: number, language: string) {
   const percent = new Intl.NumberFormat(language, {
     style: 'percent',
     maximumFractionDigits: 2,
   })
-  if (pulls >= worstCase) return percent.format(1)
   if (chance > 0 && chance < 0.0001) return `<${percent.format(0.0001)}`
   if (chance > 0.9999) return `>${percent.format(0.9999)}`
   return percent.format(chance)

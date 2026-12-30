@@ -99,11 +99,11 @@ it('moves the target ring from formula rows to a stat without repainting unrelat
   act(() => {
     database.teams.setTargetHit('Anby', {
       sheet: 'stat',
-      name: 'pen',
+      name: 'anomProf',
       dim: 'final',
     })
   })
-  expect(targetRows().map((row) => row.dataset['stat'])).toEqual(['pen'])
+  expect(targetRows().map((row) => row.dataset['stat'])).toEqual(['anomProf'])
   expect(renderRow.mock.calls.length).toBeLessThanOrEqual(2)
   act(() => {
     database.teams.setTargetHit('Anby', {
@@ -135,7 +135,7 @@ it('keeps the enemy editor stable across unrelated conditional edits', async () 
   act(() => {
     database.teams.set('Anby', { enemyDef: 42 })
   })
-  expect(screen.getByLabelText<HTMLInputElement>('Enemy DEF').value).toBe('42')
+  expect(screen.getByLabelText<HTMLInputElement>('DEF').value).toBe('42')
 })
 
 it('holds Setup fields and draft notes while conditionals change on Optimize', async () => {

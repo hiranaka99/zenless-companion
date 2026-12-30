@@ -11,19 +11,12 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
-import { CharacterEditor } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   getEligibleEquipment,
   type LimitCheck,
 } from '@zenless-companion/zzz/solver'
-import {
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useMemo,
-  useState,
-} from 'react'
+import { type ReactNode, type RefObject, useContext, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { searchFeedbackClass, searchRequirementsId } from '../optimizeSections'
@@ -171,17 +164,18 @@ export function SearchRequirements({
   targetMessage,
   squad,
   gear,
+  openSetup,
 }: {
   targetRef: RefObject<Pick<HTMLButtonElement, 'focus' | 'click'> | null>
   targetMessage: ReactNode
   squad: readonly CharacterKey[]
   gear: ReturnType<typeof useSearchedGear>
+  openSetup: (section: string) => void
 }) {
   const { discs, wengines, keepsGear, eligible, excluded, absent, widen } = gear
   const { t } = useTranslation('page_optimize')
   const { filters: optConfig } = gear
   const { key } = useCharacterContext()!
-  const [editing, setEditing] = useState(false)
   const locked = useInventoryLocked()
   // What the same filters would allow if nobody's gear were left out.
   const needDiscs = !!excluded.length
@@ -282,7 +276,7 @@ export function SearchRequirements({
                 <Button
                   variant="outline"
                   className={actionStyle}
-                  onClick={() => setEditing(true)}
+                  onClick={() => openSetup('eq')}
                   disabled={locked}
                 >
                   {t('editEquipment')}
@@ -342,9 +336,6 @@ export function SearchRequirements({
           </Requirement>
         )}
       </ul>
-      {editing && (
-        <CharacterEditor characterKey={key} onClose={() => setEditing(false)} />
-      )}
     </div>
   )
 }

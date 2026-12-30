@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from '@zenless-companion/zzz/kit/alert-dialog'
 import { Button } from '@zenless-companion/zzz/kit/button'
+import { cn } from 'cn'
 import { Trash2Icon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -22,9 +23,14 @@ import { useNavigate } from 'react-router-dom'
 export function DeleteCharacterButton({
   characterKey,
   disabled,
+  onDeleted,
+  className,
 }: {
   characterKey: CharacterKey
   disabled?: boolean
+  /** To say so on the page that follows. */
+  onDeleted?: () => void
+  className?: string
 }) {
   const { t } = useTranslation(['page_characters', 'charNames_gen'])
   const { database } = useDatabaseContext()
@@ -38,7 +44,7 @@ export function DeleteCharacterButton({
         <Button
           disabled={disabled}
           variant="ghost"
-          className="h-11 text-muted-foreground md:h-10"
+          className={cn('h-11 text-muted-foreground md:h-10', className)}
         >
           <Trash2Icon />
           {t('characterEditor.delete')}
@@ -65,7 +71,7 @@ export function DeleteCharacterButton({
             variant="destructive"
             className="h-11 md:h-9"
             onClick={() => {
-              database.chars.remove(characterKey)
+              if (database.chars.remove(characterKey)) onDeleted?.()
               navigate('/characters', {
                 replace: true,
                 state: { focusAddCharacter: true },

@@ -1,18 +1,25 @@
 # Zenless Companion user guide
 
-[Account](#account) · [Agents](#agents) · [Drive Discs and W-Engines](#drive-discs-and-w-engines) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
+[Home](#home) · [Agents](#agents) · [Drive Discs and W-Engines](#drive-discs-and-w-engines) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
 
-## Account
+## Home
 
 Start with **Import your account** to load a backup or an export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher). You can also add Agents manually. Your data stays in this browser. Download a backup in Settings before clearing site data or switching browsers.
 
-- **Choose Agents** controls whose missing gear and disc upgrades appear on Account. Everyone stays in your roster.
-- **Optimization goals** shows the equipped value and the gap to your minimum. Select a recommendation to open the corresponding comparison in Plan.
+- The most urgent fact comes first, with the filled button. A channel in its last two days leads unless you have no pulls for it. Next is a Battery Charge that is full or will be within two hours, if you updated it in the past day. Otherwise today’s farming leads. Missing gear and disc upgrades appear only when there is nothing to farm.
+- **Your Agents** scrolls sideways. A grey portrait with a dashed outline is an Agent without a W-Engine or with fewer than six discs. Agents without any gear are left out as benched, unless nobody in your roster has gear or the game’s data says you got the Agent in the past two weeks. That date comes from ZZZ-Fetcher 1.9.0 or later.
+- Turn on **Not building this Agent** on an Agent’s page to keep Home from asking for their gear. They stay in your roster.
+- **Optimization goals** has one line for each goal, with its progress and next step. Select the next step to open the corresponding comparison in Plan, or the Agent’s name to see the equipped value and your minimum.
 - **Farming** follows goal priority. Plan reserves shared stock in plan order. If the current Battery Charge is unknown, the daily budget uses one day of recovery. Check off your weekly hunts so Plan can show the remaining claims.
 
 ## Agents
 
-Open an Agent to edit levels, skills, Mindscapes and gear. Edits save as you make them. **Keep this Agent’s gear** protects their discs and W-Engine from other Agents’ searches. Protecting a squad adds its current members to the protected list. Editing the squad later leaves those protections in place.
+Open an Agent to edit levels, skills, Mindscapes and gear. Edits save as you make them. **Keep this Agent’s gear** protects their discs and W-Engine from other Agents’ searches. Protecting a squad adds its current members to the protected list. Editing the squad later leaves those protections in place. A shield marks protected gear when you swap by hand, which can still take it.
+
+- **Previous** and **Next** follow the order and filters of the roster, including a column you sorted in the table. Press Back to return to the same list.
+- Lowering a level also lowers the skills and Core that need the higher one. Choose **Undo** in the message to get them back. An empty level box keeps the old level.
+- **Stats and damage** uses the squad, enemy and conditions saved in Optimize, which the line below the heading sums up. After a swap, each changed value shows the difference from the previous gear for as long as you can undo it.
+- An Agent you add by hand starts at level 60 with Core 6 and the other skills at 12. Change what differs in your game.
 
 ## Drive Discs and W-Engines
 
@@ -30,13 +37,39 @@ Use **Select discs** to compare candidates across Agents. Each Agent uses their 
 
 For discs with all substats known, the average and chance to improve include every remaining roll outcome. The calculation assumes equal chances for the existing substats. When a substat is missing, the app shows a range and assumes that missing substats appear before upgrades. **Both assumptions are unverified.** Unknown odds do not mean zero chance.
 
+### Farm for an Agent
+
+In **Gear → Discs → Farming**, choose **Watch an Agent** or select an active **Plan goal**. You can watch Agents you don’t own. Manual watches come first, followed by goals in Plan order. If both include the same Agent, the goal supplies the Target and Search filters.
+
+- **Guide filters** narrow the sets, slots and main stats you see. An example from Plan is one possible drop. Review still checks other drops against all watched Agents.
+- **Useful substats** compares one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
+
+### Review drops and upgrades
+
+New and upgraded discs appear in **Review**. To add other copies, select them in **Inventory** and choose **Send to Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
+
+**Decisions stay in the current database.** Lock or discard the disc in the game yourself. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
+
+- In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
+- **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
+- For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
+- **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present. Required and preferred substats both count toward the minimum useful starting lines. Unknown odds or starting lines cannot satisfy a minimum. Mark a **Future build** to record why you kept a disc.
+
+### Check combinations and leveling
+
+Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. Choose **Review settings → Automatic combination checks → Manual only** and save to start each check yourself. A timed-out search can miss better builds.
+
+For unfinished discs, the search can test maximum level when filters allow it. It selects the other discs and W-Engine for the best eligible roll, then holds that gear fixed across the estimates. The roll assumptions under **Compare owned discs** also apply here. A best case alone cannot establish the chance of an improvement.
+
+**Try in Optimize** previews the selected copy at its current level or, for a maximum-level preview, its best eligible roll. The gear list shows current inventory stats. The preview leaves equipment, saved setup and Search results unchanged. When comparing levels, check for changes to the Target, gear or filters before attributing a score change to a roll.
+
 ## Squads and Endgame
 
 Save a named squad with its Agents and optional Bangboo. Sending a squad to Optimize replaces the selected Agent’s squad and keeps their target and enemy. The Bangboo picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.
 
-**Simulate** on a squad looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
+**Simulate** is experimental and not very accurate yet. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
 
-Read the total as an estimate. In [four recorded fights](../libs/zzz/docs/generated-rotations.md#how-good-it-is), direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
+Read the total as a rough estimate. In [four recorded fights](../libs/zzz/docs/generated-rotations.md#how-good-it-is), direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
 
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.
 
@@ -53,9 +86,9 @@ Choose the Agent whose gear you want to change, then choose the value to maximiz
 
 ### Compare and save builds
 
-**Upgrade candidates** checks discs in your inventory. **What would help** simulates one change at a time, including equipment you might not own. Percentages measure the change relative to the starting target value. Each Mindscape row includes the earlier ones. Closing the trial resets the trial W-Engine.
+**Upgrade candidates** checks discs in your inventory and lists those that can beat the equipped build, at least with the best possible rolls. **What would help** simulates one change at a time, including equipment you might not own. Percentages measure the change relative to the starting target value. Each Mindscape row includes the earlier ones. Closing the trial resets the trial W-Engine.
 
-The **vs equipped** column compares each result with your equipped gear using the current target and setup, even for an older search. Saved builds use the current target, squad, enemy and gear levels. Use a baseline to compare builds under the same conditions. Equipping a build saves the replaced gear as **Before**. The app keeps the [five most recent automatic copies per Agent](../libs/zzz/db/src/Database/DataManagers/GeneratedBuildListDataManager.ts). Rename a copy to keep it. With Live Import active, make the swaps in the game and check progress in the swap list.
+The **vs equipped** column compares each result with your equipped gear using the current target and setup, even for an older search. Saved builds use the current target, squad, enemy and gear levels. Use a baseline to compare builds under the same conditions. Sets and main stats that differ from the baseline, or from the best result if you haven't chosen one, are highlighted. Equipping a build saves the replaced gear as **Before**. The app keeps the [five most recent automatic copies per Agent](../libs/zzz/db/src/Database/DataManagers/GeneratedBuildListDataManager.ts). Rename a copy to keep it. With Live Import active, make the swaps in the game. To check your progress in a list, save the build and choose **Show swaps**.
 
 ## Plan
 
@@ -68,7 +101,7 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 | Level owned discs | The equipped disc on the left and the candidate on the right. Only candidates that can reach the minimum alone or with a tested gear swap appear. |
 | Find new discs    | Example replacements and where to farm them.                                                                                                      |
 | Fight & filters   | The setup and limits saved with the goal.                                                                                                         |
-| Score history     | Changes in the equipped score over time.                                                                                                          |
+| Score history     | Changes in the equipped score over time. Appears once there are two readings.                                                                     |
 
 ### How estimates work
 
@@ -76,27 +109,27 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 
 **With gear swaps.** The extra search prioritizes high scores and reserves room for a candidate that breaks a set. Each example holds the other pieces fixed across rolls. Its odds apply to that combination. An empty list means no tested combination reached the goal.
 
-**New discs.** For each eligible set, slot and main stat, the search ranks substats by the benefit of one more roll on the equipped build. It tries the upgrade splits for the selected substats. The roll cap is the largest count on any one substat, including its starting roll. A selected slot may require a higher cap than the lowest found across slots. Other distributions may work too. These examples do not predict drop rates.
+**New discs.** For each eligible set, slot and main stat, the search ranks substats by the benefit of one more roll on the equipped build. It tries the upgrade splits for the selected substats. Other distributions may work too. These examples do not predict drop rates.
 
 ### Level-up goals and farming
 
 Set the desired levels and skills. Plans consume shared items from top to bottom. Move the most important plan up if two Agents need the same material.
 
-Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Account and Plan share the choice for the current session. Changing it leaves your inventory untouched.
+Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Home and Plan share the choice for the current session. Changing it leaves your inventory untouched.
 
 The [farming calculator](../libs/zzz/page-plan/src/farming.ts) uses the highest difficulty and natural daily Battery recovery. It includes rank conversions for chips, seals and components and excludes incidental Dennies from other stages. Weekly hunts are tracked separately. Disc hunting reserves no Battery Charge. Routine Cleanup prioritizes the highest unmet goal and breaks ties by the number of goals a stage helps.
 
 ## Pulls
 
-Each open channel shows what you could afford if you spent your entire Polychrome balance there. Adding those counts together would count the same currency twice.
+Your balance is above the open channels. Each channel shows what you could afford if you spent all your Polychromes there. Adding those counts together would count the same currency twice.
 
-For a combined goal, set owned and desired copies and check the imported balance or enter the available pulls if no balance is available. **Pull odds** shares one budget across the selected channels and tracks pity and guarantees separately. The app checks a guarantee automatically when the history proves the last featured attempt missed. The [odds model](../libs/zzz/page-pulls/src/odds.ts) excludes special reruns and refunds and uses an [estimated soft pity curve from GGanalysis](https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87).
+For a combined goal, set owned and desired copies and check the imported balance or enter the available pulls if no balance is available. **Pull odds** shares one budget across the selected channels and tracks pity and guarantees separately. The app checks a guarantee automatically when the history proves the last featured attempt missed. M0 is one copy, so M2 from None takes three. The [odds model](../libs/zzz/page-pulls/src/odds.ts) excludes special reruns and refunds and uses an [estimated soft pity curve from GGanalysis](https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87).
 
 To import history, enable **Save pull history** in ZZZ-Fetcher and open Search History in the game. S-Rank counts run newest first. A plus marks a partial count and a question mark indicates missing pulls. Only complete counts enter the average. Reruns have separate histories.
 
 ## Settings
 
-Each database slot holds a separate account. Check the active slot before importing. **Download** saves a JSON backup. To restore or merge data, upload a file or paste its JSON and review the preview.
+Each database slot holds a separate account. Changes may not be saved when the browser’s storage is almost full. Check the active slot before importing. **Download** saves a JSON backup. To restore or merge data, upload a file or paste its JSON and review the preview.
 
 - **Match with your gear** merges matching copies and upgrades. Turning it off can add duplicates.
 - **Delete gear that is not in the file** can remove missing items from each gear category represented by valid entries. Check the removal counts and affected squads, settings, results and notes before confirming.

@@ -9,9 +9,13 @@ import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { isMaxLevel, type Upgrade } from '@zenless-companion/zzz/solver'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import { DiscSetName } from '@zenless-companion/zzz/ui/disc'
+import { cn } from 'cn'
 import { memo, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Gain } from './Gain'
+
+const rowColumns = 'gap-x-6 @3xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]'
+const numberColumns = 'grid min-w-0 grid-cols-3 gap-x-3'
 
 /**
  * One upgrade candidate as a list item: which disc it is, and what it does for
@@ -20,31 +24,20 @@ import { Gain } from './Gain'
 export const UpgradeRow = memo(function UpgradeRow({
   upgrade,
   unit,
-  agent,
-  target,
-  action,
-  details,
-  numbers,
 }: {
   upgrade: Upgrade
   /** Of the target's value */
   unit: Unit
-  /** Who the numbers are for, in a list of several Agents */
-  agent?: ReactNode
-  /** What the numbers are for, in a list of several Agents */
-  target?: ReactNode
-  /** Something to do with the result, such as a link */
-  action?: ReactNode
-  /** Additional copy information and a comparison specific to this view. */
-  details?: ReactNode
-  numbers?: ReactNode
 }) {
   const { t } = useTranslation('upgrades')
   const { disc } = upgrade
   return (
     <li
       tabIndex={-1}
-      className="grid items-start gap-x-6 gap-y-3 py-3 outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring @3xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]"
+      className={cn(
+        'grid items-start gap-y-3 py-3 outline-none [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-ring',
+        rowColumns
+      )}
     >
       <div className="flex min-w-0 gap-3">
         <ImgIcon
@@ -54,25 +47,46 @@ export const UpgradeRow = memo(function UpgradeRow({
         />
         <div className="min-w-0 text-sm">
           <p className="font-semibold text-[0.9375rem] text-heading">
-            {agent && <>{agent}, </>}
             {t('row.slot', { slot: disc.slotKey })} ·{' '}
             <DiscSetName setKey={disc.setKey} />
           </p>
           <DiscDetails disc={disc} />
-          {details ?? <ComparedWith upgrade={upgrade} />}
+          <ComparedWith upgrade={upgrade} />
           {upgrade.kind === 'unknown' && (
             <p className="text-muted-foreground">{t('row.unknownOdds')}</p>
           )}
         </div>
       </div>
-      <div className="min-w-0">
-        {target}
-        {numbers ?? <Numbers upgrade={upgrade} unit={unit} />}
-        {action}
-      </div>
+      <Numbers upgrade={upgrade} unit={unit} />
     </li>
   )
 })
+
+/** Names the numbers once, where the rows are wide enough for columns. */
+export function UpgradeHeading({ upgrades }: { upgrades: readonly Upgrade[] }) {
+  const { t } = useTranslation('upgrades')
+  const labels = upgrades.some(({ kind }) => kind === 'rolled')
+    ? [t('row.average'), t('row.chance'), t('row.best')]
+    : upgrades.some(({ kind }) => kind === 'exact')
+      ? [t('row.gain')]
+      : []
+  if (!labels.length) return null
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        '@max-3xl:hidden grid pb-1.5 text-muted-foreground text-sm',
+        rowColumns
+      )}
+    >
+      <div className={cn('col-start-2', numberColumns)}>
+        {labels.map((label) => (
+          <span key={label}>{label}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 function DiscDetails({ disc }: { disc: ICachedDisc }) {
   const { t } = useTranslation('upgrades')
@@ -81,12 +95,16 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
   return (
     <>
       <p>
-        <Trans
-          t={t}
-          i18nKey="row.level"
-          values={{ rarity, level, max: discMaxLevel[rarity] }}
-          components={{ strong: <strong /> }}
-        />
+        {t('row.rank', { rarity })}
+        <span className={cn(isMaxLevel(disc) && 'sr-only')}>
+          {' · '}
+          <Trans
+            t={t}
+            i18nKey="row.level"
+            values={{ level, max: discMaxLevel[rarity] }}
+            components={{ strong: <strong /> }}
+          />
+        </span>
         {' · '}
         <strong>
           <StatDisplay statKey={mainStatKey} showPercent disableIcon />
@@ -159,10 +177,18 @@ function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
             [t('row.worst'), gain(upgrade.worst)],
           ]
   return (
-    <dl className="grid grid-cols-3 gap-x-3">
+    <dl className={numberColumns}>
       {numbers.map(([label, value]) => (
         <div key={label}>
-          <dt className="text-muted-foreground text-sm">{label}</dt>
+          <dt
+            className={cn(
+              'text-muted-foreground text-sm',
+              // The heading has no column for the worst case.
+              upgrade.kind !== 'unknown' && '@3xl:sr-only'
+            )}
+          >
+            {label}
+          </dt>
           <dd className="font-semibold text-heading">{value}</dd>
         </div>
       ))}
@@ -171,7 +197,7 @@ function Numbers({ upgrade, unit }: { upgrade: Upgrade; unit: Unit }) {
 }
 
 /** Never rounds a chance to certain or impossible. */
-function chanceText(chance: number) {
+export function chanceText(chance: number) {
   const percent = Math.round(chance * 100)
   if (percent === 0 && chance > 0) return '<1%'
   if (percent === 100 && chance < 1) return '>99%'

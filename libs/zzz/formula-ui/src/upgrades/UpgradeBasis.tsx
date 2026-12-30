@@ -1,5 +1,4 @@
 import { getUnitStr, groupedValue } from '@zenless-companion/common/util'
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type BangbooEffect,
   countStunned,
@@ -13,21 +12,18 @@ import { BangbooName } from '@zenless-companion/zzz/ui/bangboo'
 import { Trans, useTranslation } from 'react-i18next'
 import type { ResolvedOptTarget } from '../agentCalculator'
 import { TagDisplay } from '../components'
-import { OptTargetLabel, targetMetricKey, targetUnit } from '../OptTargetLabel'
+import { targetMetricKey, targetUnit } from '../OptTargetLabel'
 
-/** The target, squad and enemy that an Agent's upgrade candidates count with. */
+/** The hit mode, squad and enemy that an Agent's upgrade candidates count with. */
 export function UpgradeBasis({
-  agent,
   target,
   current,
   team,
   bangboo,
 }: {
-  /** Whose target it is, if not that of the Agent whose gear is compared */
-  agent?: CharacterKey
   target: ResolvedOptTarget
-  /** The target's value with the equipped build, once it is known */
-  current: number | undefined
+  /** The target's value with the equipped build */
+  current: number
   team: Team
   bangboo: BangbooEffect | undefined
 }) {
@@ -44,27 +40,17 @@ export function UpgradeBasis({
     >
       <dt>{t('basis.target')}</dt>
       <dd>
-        {agent && <strong>{agentName(agent)}</strong>}
-        <OptTargetLabel target={target} inline />
-        <div>
-          <TargetMetric target={target} />
-          {' · '}
-          {t('page_optimize:hitMode', {
-            mode: t(`page_optimize:hitModes.${critMode}`),
-          })}
-          {current !== undefined && (
-            <>
-              {' · '}
-              <Trans
-                t={t}
-                i18nKey="basis.now"
-                values={{
-                  value: groupedValue(current, targetUnit(target)),
-                }}
-              />
-            </>
-          )}
-        </div>
+        <TargetMetric target={target} />
+        {' · '}
+        {t('page_optimize:hitMode', {
+          mode: t(`page_optimize:hitModes.${critMode}`),
+        })}
+        {' · '}
+        <Trans
+          t={t}
+          i18nKey="basis.now"
+          values={{ value: groupedValue(current, targetUnit(target)) }}
+        />
       </dd>
       <dt>{t('basis.squad')}</dt>
       <dd>

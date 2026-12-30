@@ -35,25 +35,25 @@ it('shows each heal under its skill and Mindscape 1', () => {
   expect(heals('Basic Attack: Crushing Strike 3rd-Hit Healing')).toEqual([
     {
       section: crushingStrike,
-      row: 'Basic Attack: Crushing Strike 3rd-Hit Healing2000',
+      row: 'Basic Attack: Crushing Strike 3rd-Hit Healing2,000',
     },
   ])
   expect(heals('EX Special Attack: Frost Coil Healing')).toEqual([
     {
       section: 'EX Special Attack: Frost Coil',
-      row: 'EX Special Attack: Frost Coil Healing4950',
+      row: 'EX Special Attack: Frost Coil Healing4,950',
     },
   ])
   expect(heals('EX Special Attack: Glacial Crush Healing')).toEqual([
     {
       section: 'EX Special Attack: Glacial Crush',
-      row: 'EX Special Attack: Glacial Crush Healing4950',
+      row: 'EX Special Attack: Glacial Crush Healing4,950',
     },
   ])
   expect(heals('Chained EX Special Attack: Glacial Crush Healing')).toEqual([
     {
       section: 'The Past Lost Beneath the Abyss',
-      row: 'Chained EX Special Attack: Glacial Crush Healing9900',
+      row: 'Chained EX Special Attack: Glacial Crush Healing9,900',
     },
   ])
 })

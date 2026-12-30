@@ -1,17 +1,22 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { useCharacter, useInventoryLocked } from '@zenless-companion/zzz/db-ui'
+import {
+  CharacterContext,
+  useCharacter,
+  useInventoryLocked,
+} from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   AgentIcons,
   AgentProfile,
   DeleteCharacterButton,
-  KeepGearSwitch,
 } from '@zenless-companion/zzz/ui/character'
 import { useTranslation } from 'react-i18next'
-import { AgentBuild } from './AgentBuild'
-import { CharStatsDisplay } from './CharStatsDisplay'
+import { AgentSkills } from './AgentBuild'
 
-/** The Agent's editor in a dialog. Their own page has the same parts. */
+/**
+ * The Agent's own values in a dialog. The Gear row of Optimize has their gear and
+ * stats, and their own page has all of it.
+ */
 export function CharacterEditorContent({
   characterKey,
   onClose,
@@ -27,19 +32,23 @@ export function CharacterEditorContent({
     <div className="flex flex-col gap-8 px-4 pb-6 md:px-6">
       <div className="flex flex-wrap items-center gap-2 border-b pb-3">
         <AgentIcons characterKey={characterKey} />
-        <p className="flex-[1_1_16rem] text-muted-foreground text-sm">
-          {locked
-            ? t('ui:liveImport.lockedInventory')
-            : t('characterEditor.localSave')}
-        </p>
+        {locked && (
+          <p className="flex-[1_1_16rem] text-muted-foreground text-sm">
+            {t('ui:liveImport.lockedInventory')}
+          </p>
+        )}
         <DeleteCharacterButton characterKey={characterKey} disabled={locked} />
         <Button onClick={onClose} className="ml-auto h-11 px-6 md:h-10">
           {t('characterEditor.done')}
         </Button>
       </div>
       <AgentProfile characterKey={characterKey} />
-      <KeepGearSwitch characterKey={characterKey} />
-      <AgentBuild characterKey={characterKey} stats={<CharStatsDisplay />} />
+      <CharacterContext.Provider value={character}>
+        {/* The key closes open menus when the lock changes. */}
+        <fieldset key={String(locked)} disabled={locked} className="min-w-0">
+          <AgentSkills />
+        </fieldset>
+      </CharacterContext.Provider>
     </div>
   )
 }

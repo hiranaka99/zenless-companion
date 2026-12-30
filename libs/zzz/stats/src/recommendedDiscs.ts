@@ -1,7 +1,9 @@
-import type {
-  CharacterKey,
-  DiscMainStatKey,
-  DiscSetKey,
+import {
+  type CharacterKey,
+  type DiscMainStatKey,
+  type DiscSetKey,
+  type DiscSlotKey,
+  discSlotToMainStatKeys,
 } from '@zenless-companion/zzz/consts'
 import recommendations from './recommendedDiscs_gen.json'
 
@@ -18,4 +20,15 @@ export type RecommendedDiscs = {
 
 export function getRecommendedDiscs(key: CharacterKey): RecommendedDiscs {
   return (recommendations as Record<CharacterKey, RecommendedDiscs>)[key]
+}
+
+export function recommendedMainStats(
+  picks: RecommendedDiscs,
+  slot: DiscSlotKey
+) {
+  const fixed = slot === '1' || slot === '2' || slot === '3'
+  return {
+    fixed,
+    stats: fixed ? discSlotToMainStatKeys[slot] : picks[`slot${slot}`],
+  }
 }

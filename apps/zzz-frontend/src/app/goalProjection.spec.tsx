@@ -9,7 +9,12 @@ import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { expect, it } from 'vitest'
 import { addDisc } from './gearTestUtils'
-import { setupAnby, targetTurboVolt, testApp } from './optimizeTestUtils'
+import {
+  setupAnby,
+  targetTurboVolt,
+  testApp,
+  untrained,
+} from './optimizeTestUtils'
 
 function setup() {
   const { database } = setupAnby({})
@@ -33,6 +38,7 @@ it('projects the support’s planned levels in the teammate’s saved stat and u
     // Same support setup as agentCalculator.test.tsx, another squad member’s setup.
     db.chars.getOrCreate('Ellen')
     db.chars.getOrCreate('Soukaku')
+    db.chars.set('Soukaku', untrained)
     db.teams.getOrCreate('Ellen')
     db.teams.setTeammate('Ellen', 'Soukaku', 0)
     db.teams.setConditional(
@@ -106,13 +112,10 @@ it('matches a separately upgraded build at the exact minimum without applying an
   expect(goal.getByText(`Equipped ${format(before.value!)} DMG`)).toBeTruthy()
   expect(goal.getByText('The plan would meet your goal.')).toBeTruthy()
   expect(goal.queryByText('Reached')).toBeNull()
-  fireEvent.click(await goal.findByRole('button', { name: 'Score history' }))
-  const history = within(
-    await goal.findByRole('list', { name: 'Equipped history' })
-  )
-  expect(history.getAllByRole('listitem')).toHaveLength(1)
-  expect(history.getByText(`${format(before.value!)} DMG`)).toBeTruthy()
-  expect(history.getByText('Below minimum')).toBeTruthy()
+  const [saved] = db.optimizationGoals.get().goals
+  expect(saved.history?.entries.map(({ value }) => value)).toEqual([
+    before.value,
+  ])
   expect([db.chars.values, db.wengines.values, db.accountData.get()]).toEqual(
     original
   )
@@ -143,13 +146,11 @@ it('allocates materials in plan order and jumps to an affordable skill even whil
       ],
     })
   })
-  expect(goal.getByText(/Basic Shock Chip/)).toBeTruthy()
   expect(goal.getByText(/Battery Charge/)).toBeTruthy()
   expect(goal.getByText(/Notorious Hunt.*4 fights/)).toBeTruthy()
   expect(goal.queryByText('Ready now')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Move Anby up' }))
   expect(goal.getByText('Ready now')).toBeTruthy()
-  expect(goal.queryByText(/Basic Shock Chip/)).toBeNull()
   fireEvent.click(goal.getByRole('button', { name: /Basic Attack/ }))
   expect(document.activeElement).toBe(
     screen.getByRole('combobox', { name: 'Basic Attack' })
@@ -259,6 +260,7 @@ it('separates the W-Engine swap from leveling it, then retires the projection af
   await goal.findByText(/Projected/)
   const format = new Intl.NumberFormat('en', { maximumFractionDigits: 2 })
     .format
+  expect(goal.getByText('Equip Steam Oven from inventory')).toBeTruthy()
   expect(
     goal.getByText(`Swap alone · ${format(swapped.value!)} DMG`)
   ).toBeTruthy()
@@ -266,6 +268,7 @@ it('separates the W-Engine swap from leveling it, then retires the projection af
     db.wengines.set(id, { location: 'Anby' })
   })
   expect(goal.queryByText(/Swap alone/)).toBeNull()
+  expect(goal.queryByText(/Steam Oven/)).toBeNull()
   expect(goal.getByText(/Projected/)).toBeTruthy()
   act(() => {
     db.wengines.set(id, { level: 60, modification: 5 })

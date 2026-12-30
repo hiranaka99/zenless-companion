@@ -328,15 +328,21 @@ it('pages both swap dialogs and resets the count when filters change', async () 
     name: 'Choose a Drive Disc for slot 4',
   })
   await within(discDialog).findAllByAltText('Disc Piece Image')
-  expect(discDialog.textContent).toContain('Showing 6 out of 8 Discs')
+  const discs = () => within(discDialog).getAllByAltText('Disc Piece Image')
+  const discCount = within(discDialog).getByRole('status')
+  expect(discs()).toHaveLength(6)
+  expect(discCount.textContent).toBe('8 discs')
+  // The title has the slot.
+  expect(within(discDialog).queryByText('Slot 4')).toBeNull()
 
-  // Filtering to rank A leaves 2 of 8 slot-4 discs and exercises a "/" total.
+  // Filtering to rank A leaves 2 of 8 slot-4 discs.
   fireEvent.click(within(discDialog).getByRole('button', { name: /^A\b/ }))
-  expect(discDialog.textContent).toContain('Showing 2 out of 2/8 Discs')
+  expect(discCount.textContent).toBe('2 of 8 discs')
+  expect(discs()).toHaveLength(2)
   fireEvent.click(within(discDialog).getByRole('button', { name: /^A\b/ }))
-  expect(discDialog.textContent).toContain('Showing 6 out of 8 Discs')
+  expect(discs()).toHaveLength(6)
   act(() => loadMore())
-  expect(discDialog.textContent).toContain('Showing 8 out of 8 Discs')
+  expect(discs()).toHaveLength(8)
   discView.unmount()
 
   for (let i = 0; i < 8; i++)
@@ -357,9 +363,14 @@ it('pages both swap dialogs and resets the count when filters change', async () 
     )
   )
   const wengineDialog = screen.getByRole('dialog', { name: 'Swap W-Engine' })
-  expect(wengineDialog.textContent).toContain('Showing 6 out of 8 W-Engines')
+  const wengines = () =>
+    within(wengineDialog).getAllByText(wengineNames_gen.TheBrimstone)
+  expect(within(wengineDialog).getByRole('status').textContent).toBe(
+    '8 W-Engines'
+  )
+  expect(wengines()).toHaveLength(6)
   act(() => loadMore())
-  expect(wengineDialog.textContent).toContain('Showing 8 out of 8 W-Engines')
+  expect(wengines()).toHaveLength(8)
 })
 
 it('finds a swap candidate by display name and by the previous compact key', () => {
@@ -422,7 +433,9 @@ it('retains the W-Engine swap search across closes and still permits unequipping
   const { rerender } = render(modal(true))
   const dialog = screen.getByRole('dialog', { name: 'Swap W-Engine' })
   expect(dialog.textContent).toContain('Swap W-Engine')
-  expect(dialog.textContent).toContain('Showing 1 out of 1 W-Engine')
+  expect(within(dialog).getByRole('status').textContent).toBe('1 W-Engine')
+  // The dialog belongs to the Agent who has it.
+  expect(screen.queryByRole('combobox')).toBeNull()
   expect(screen.getByRole('button', { name: 'Add W-Engine' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
   expect(
@@ -523,7 +536,7 @@ it('names who loses gear swapped in the Agent editor, and gives it back from wit
   fireEvent.click(within(next).getAllByRole('button', { name: 'Close' })[0])
   let notice = await within(agentEditor()).findByRole('alert')
   expect(notice.textContent).toMatch(
-    /Astral Voice · Slot 4 · Lv. 0 moved from Billy to Anby\.Billy now has Swing Jazz · Slot 4 · Lv. 0\./
+    /Astral Voice · Slot 4 · Lv. 0 moved from Billy to Anby\.Billy now has Swing Jazz · Lv. 0\./
   )
   await undoFromKeyboard(notice)
   expect(db.chars.get('Anby')?.equippedDiscs[4]).toBe('own')
@@ -589,7 +602,7 @@ it('keeps one message within the topmost dialog for gear moved from the W-Engine
 it('shares the message of the Agent editor with its disc editor, and refuses an outdated Undo', async () => {
   const db = await openAgentEditor()
   const editButton = within(agentEditor()).getByRole('button', {
-    name: disc.edit,
+    name: /^Edit Drive Disc in slot/,
   })
   fireEvent.click(editButton)
   await act(() => vi.dynamicImportSettled())

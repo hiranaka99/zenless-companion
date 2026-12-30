@@ -51,7 +51,7 @@ export function useDiscSort({
 }
 
 /** The order that the Discs page and the swap dialog share. */
-export function DiscSortButton() {
+export function DiscSortButton({ table = false }: { table?: boolean }) {
   const { database } = useDatabaseContext()
   const { sortType, ascending } = useDisplayDisc()
   return (
@@ -60,7 +60,12 @@ export function DiscSortButton() {
       value={sortType}
       onChange={(sortType) => database.displayDisc.set({ sortType })}
       ascending={ascending}
-      onChangeAsc={(ascending) => database.displayDisc.set({ ascending })}
+      onChangeAsc={
+        // Only the newest order has no heading in the table.
+        table && sortType !== 'newest'
+          ? undefined
+          : (ascending) => database.displayDisc.set({ ascending })
+      }
     />
   )
 }

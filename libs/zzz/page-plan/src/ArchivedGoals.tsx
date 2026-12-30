@@ -14,7 +14,7 @@ import {
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { useTranslation } from 'react-i18next'
-import { SavedFight } from './GoalControls'
+import { ChangedSettings, SavedFight } from './GoalControls'
 import { GoalAssumptions, SavedTargetLabel } from './GoalProgress'
 import { useGoalMetric } from './useGoalMetric'
 
@@ -107,11 +107,15 @@ function RestoreGoal({
     </Button>
   )
   if (!current) return trigger
-  const preview = (label: string, row: OptimizationGoal) => (
+  const preview = (
+    label: string,
+    row: OptimizationGoal,
+    other: OptimizationGoal
+  ) => (
     <div className="min-w-0 space-y-1 border-t pt-2">
       <h3 className="font-semibold text-heading">{label}</h3>
       <SavedTarget goal={row} />
-      <GoalAssumptions setup={row} />
+      <GoalAssumptions setup={row} compare={other} />
     </div>
   )
   return (
@@ -128,8 +132,9 @@ function RestoreGoal({
             {t('goalActions.explainSwap')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        {preview(t('goalActions.current'), current)}
-        {preview(t('goalActions.incoming'), goal)}
+        <ChangedSettings goal={current} setup={goal} />
+        {preview(t('goalActions.current'), current, goal)}
+        {preview(t('goalActions.incoming'), goal, current)}
         <AlertDialogFooter>
           <AlertDialogCancel className="max-md:h-11">
             {t('goalActions.cancel')}

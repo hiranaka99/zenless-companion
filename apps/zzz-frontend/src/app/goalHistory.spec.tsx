@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import { hitGoalSetup, ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { calculateAgent } from '@zenless-companion/zzz/formula-ui'
@@ -13,7 +20,7 @@ async function openHistory() {
   return within(await screen.findByRole('list', { name: 'Equipped history' }))
 }
 
-it('shows dated equipped values from Account in Plan, including a drop after reaching the goal', async () => {
+it('shows dated equipped values from Home in Plan, including a drop after reaching the goal', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   database.enableFormulaValidation(validation)
@@ -38,7 +45,7 @@ it('shows dated equipped values from Account in Plan, including a drop after rea
   act(() => {
     database.discs.set(disc, { location: '' })
   })
-  await screen.findByText(/DMG to go/)
+  await waitFor(() => expect(screen.queryByText('Reached')).toBeNull())
   const low = screen
     .getByText(/^Equipped .* DMG$/)
     .textContent.replace(/^Equipped /, '')
@@ -76,8 +83,7 @@ it('separates changes of formula, minimum, fight and target and skips an unavail
   act(() => {
     goals.put({ ...setup, minimum: 200 })
   })
-  expect(list.getByText('Minimum changed')).toBeTruthy()
-  expect(list.getByText('Goal 200 DMG')).toBeTruthy()
+  expect(list.getByText('Minimum 100 DMG → 200 DMG')).toBeTruthy()
   const missing = {
     ...setup.team,
     teammates: [...setup.team.teammates, { characterKey: 'Ellen' as const }],
@@ -127,7 +133,7 @@ it('shows only the last 50 readings and distinguishes a drop hidden by display r
   const list = await openHistory()
   const rows = list.getAllByRole('listitem')
   expect(rows).toHaveLength(50)
-  expect(rows[1].textContent).toContain('Below minimum')
+  expect(rows[1].textContent).not.toContain('Met minimum')
   expect(rows[2].textContent).toContain('Met minimum')
   expect(within(rows[49]).getByText('3 DMG')).toBeTruthy()
 })

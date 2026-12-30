@@ -15,7 +15,7 @@ import { SearchField } from './SearchField'
 
 /** The menu, in order. `pages` are the addresses that belong to an entry. */
 const entries = [
-  { name: 'account', pages: ['/'] },
+  { name: 'home', pages: ['/'] },
   { name: 'characters', pages: ['/characters'] },
   { name: 'optimize', pages: ['/optimize'] },
   { name: 'gear', pages: ['/discs', '/wengines'] },
@@ -25,7 +25,7 @@ const entries = [
   { name: 'pulls', pages: ['/pulls'] },
 ] as const
 
-/** Pages that the browser tab names. Account goes by the name of the app. */
+/** Pages that the browser tab names. Home goes by the name of the app. */
 export const titledPages = [
   'characters',
   'optimize',
@@ -78,12 +78,12 @@ function HeaderContent() {
     <header
       ref={headerRef}
       id={scrollTopAnchorId}
-      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-background/95 px-4 md:h-16 md:px-8 2xl:gap-6"
+      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-background px-4 md:h-16 md:px-8 2xl:gap-6"
     >
       <Link
         to="/"
         {...prefetchEvents('/')}
-        className="flex min-w-0 items-center gap-2 whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
+        className="flex min-h-11 min-w-0 items-center gap-2 whitespace-nowrap rounded-sm font-bold text-[1.0625rem] text-heading"
       >
         {/* No room just above lg, where the menu appears, and xl, where the search field does. */}
         <img
@@ -113,8 +113,7 @@ function HeaderContent() {
         <Button
           ref={trigger}
           variant="ghost"
-          size="icon-lg"
-          className="lg:hidden"
+          className="size-11 lg:hidden"
           aria-label={t('header:menu')}
           aria-haspopup="dialog"
           aria-expanded={!!open}

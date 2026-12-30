@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
+import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
+import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import {
   agentLink,
@@ -31,7 +33,9 @@ const showTable = () =>
 const rows = () => screen.getAllByRole('row').slice(1)
 const order = () =>
   rows().map((row) =>
-    within(row).getByRole('link').ariaLabel?.replace('Edit ', '')
+    within(row)
+      .getByRole('link', { name: /^Edit / })
+      .ariaLabel?.replace('Edit ', '')
   )
 const header = (name: string) => screen.getByRole('columnheader', { name })
 const sortBy = (name: string) =>
@@ -74,7 +78,7 @@ it('pages the whole sorted roster and returns to a later row', async () => {
   expect(order()).toEqual(agents.slice(0, 6))
   sortBy('Core')
   expect(order()).toEqual(['Rina', ...agents.slice(0, 5)])
-  // Only the name sort persists on return, putting Rina past the first batch.
+  // The sort stays for the way back.
   fireEvent.click(agentLink('Rina'))
   await agentPage('Rina')
   await backToRoster()
@@ -83,9 +87,9 @@ it('pages the whole sorted roster and returns to a later row', async () => {
   fireEvent.change(search, { target: { value: 'Rina' } })
   expect(order()).toEqual(['Rina'])
   fireEvent.change(search, { target: { value: '' } })
-  expect(order()).toEqual(agents.slice(0, 6))
+  expect(order()).toEqual(['Rina', ...agents.slice(0, 5)])
   act(() => loadMore())
-  expect(order()).toEqual(agents)
+  expect(order()).toEqual(['Rina', ...agents.slice(0, 6)])
 })
 
 it('compares levels, skills and gear in a table and leaves out what is missing', () => {
@@ -167,23 +171,15 @@ it('shows the roster if the browser blocks its storage', () => {
   expect(agentLink('Anby')).toBeTruthy()
 })
 
-it('marks which gear an Agent has below their portrait', () => {
+it('shows the gear an Agent has below their portrait', () => {
   const { db } = threeAgents()
   renderPage(db)
   const marks = () =>
-    [...agentLink('Anby').querySelectorAll('[data-mark]')].map((mark) =>
-      mark.getAttribute('data-mark')
+    [...agentLink('Anby').querySelectorAll('[data-mark]')].map(
+      (mark) => mark.getAttribute('src') ?? mark.getAttribute('data-mark')
     )
-  const filled = 'filled'
-  expect(marks()).toEqual([
-    filled,
-    filled,
-    filled,
-    filled,
-    filled,
-    'hollow',
-    filled,
-  ])
+  const disc = discDefIcon('SwingJazz')
+  expect(marks()).toEqual([wengineThumbnail('TheBrimstone'), disc, 'hollow'])
   expect(
     screen.getByRole('link', {
       name: 'Edit Anby',

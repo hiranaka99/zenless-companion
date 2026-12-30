@@ -1,7 +1,4 @@
-import {
-  allDiscSlotKeys,
-  type CharacterKey,
-} from '@zenless-companion/zzz/consts'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   applyBuildEquip,
   type BuildEquipPlan,
@@ -23,7 +20,7 @@ import { type RefObject, useContext, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { focusSearchControls, searchControlsId } from '../optimizeSections'
 import { useTargetAgent } from '../targetChoice'
-import { EquipReview, type PreviousSearch, SwapRows } from './EquipReview'
+import { EquipReview, SwapRows } from './EquipReview'
 import { EquipActionsContext, EquipContext } from './EquipSession'
 import { TargetChanges } from './TargetChanges'
 
@@ -72,31 +69,15 @@ export function EquipConfirmation({
   )
 }
 
-/** What a plan changes, and the button that does it. */
-export function useChangeTexts(plan: BuildEquipPlan | undefined) {
+/** Names the button that does a plan after what it changes. */
+function useEquipAction(plan: BuildEquipPlan | undefined) {
   const { t } = useTranslation('page_optimize')
-  if (!plan) return { change: undefined, action: t('eq') }
-  const slots = plan.slots.flatMap(({ incoming }) =>
-    isDisc(incoming) ? [incoming.slotKey] : []
-  )
-  const count = slots.length
-  const wengine = count < plan.slots.length
-  const allDiscs = count === allDiscSlotKeys.length
-  return {
-    change: !count
-      ? t(wengine ? 'results.wengineChanges' : 'results.noChanges')
-      : allDiscs
-        ? t(wengine ? 'results.allGearChanges' : 'results.allDiscsChange')
-        : t(wengine ? 'results.wengineAndDiscsChange' : 'results.discsChange', {
-            count,
-            slots,
-          }),
-    action: !wengine
-      ? t('results.equipDiscs', { count })
-      : count
-        ? t('results.equipWengineAndDiscs', { count })
-        : t('results.equipWengine'),
-  }
+  if (!plan) return t('eq')
+  const count = plan.slots.filter(({ incoming }) => isDisc(incoming)).length
+  if (count === plan.slots.length) return t('results.equipDiscs', { count })
+  return count
+    ? t('results.equipWengineAndDiscs', { count })
+    : t('results.equipWengine')
 }
 
 const labels = {
@@ -111,7 +92,7 @@ export function EquipBuild({
   name,
   saved = false,
   main = false,
-  previous,
+  noSwaps = false,
   goalReview,
   gain,
   gainAgent,
@@ -124,7 +105,8 @@ export function EquipBuild({
   saved?: boolean
   /** The one filled button of the page. */
   main?: boolean
-  previous?: PreviousSearch
+  /** Leave out the button until the build is equipped. */
+  noSwaps?: boolean
   /** Always review a goal build, including when every piece is unequipped. */
   goalReview?: {
     team: Team
@@ -156,9 +138,9 @@ export function EquipBuild({
     ? 'equipped'
     : locked
       ? 'showSwaps'
-      : (previous || goalReview) && 'review'
-  const { action } = useChangeTexts(plan)
-  const reviewed = useChangeTexts(preview)
+      : goalReview && 'review'
+  const action = useEquipAction(plan)
+  const reviewed = useEquipAction(preview)
   const cancel = useRef<HTMLButtonElement>(null)
   const agent = t(`charNames_gen:${key}`)
   function confirm(change: BuildEquipPlan) {
@@ -189,13 +171,11 @@ export function EquipBuild({
       showSwaps({
         plan: current,
         name,
-        previous,
         targetAgent,
         savedTeam: goalReview?.team,
       })
     else if (
       goalReview ||
-      previous ||
       current.kept.length ||
       current.slots.some(({ incoming }) => incoming.location)
     )
@@ -219,7 +199,7 @@ export function EquipBuild({
             {t('backToSearch')}
           </Button>
         )
-      ) : (
+      ) : noSwaps && !equipped ? null : (
         <Button
           ref={goalReview?.button}
           variant={equipped ? 'ghost' : main ? 'default' : 'outline'}
@@ -270,16 +250,11 @@ export function EquipBuild({
                 {t('cancel')}
               </Button>
               <Button className="h-11 md:h-10" onClick={() => confirm(preview)}>
-                {reviewed.action}
+                {reviewed}
               </Button>
             </>
           }
         >
-          {previous && (
-            <p className="[overflow-wrap:anywhere]">
-              {t('reviewPrevious', { search: previous })}
-            </p>
-          )}
           <TargetChanges
             plan={preview}
             targetAgent={targetAgent}

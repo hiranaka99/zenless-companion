@@ -1,5 +1,7 @@
+import { objKeyMap } from '@zenless-companion/common/util'
 import type { Progress } from '@zenless-companion/game-opt/solver'
 import {
+  allSkillKeys,
   type CharacterKey,
   type DiscSetKey,
   type DiscSlotKey,
@@ -52,7 +54,10 @@ export const disc = (
 })
 
 export type MemberStats = Partial<ReturnType<typeof initialCharacterData>>
-/** A squad member at Lv. 60, with every promotion and Core Skill, in this gear. */
+/**
+ * A squad member at Lv. 60 in this gear, with every promotion and Core Skill,
+ * and the other skills at Lv. 1.
+ */
 export const wornBy = (
   key: CharacterKey,
   wengine?: ICachedWengine,
@@ -66,6 +71,7 @@ export const wornBy = (
       level: 60,
       promotion: 5,
       core: 6,
+      ...objKeyMap(allSkillKeys, () => 1),
       ...stats,
     }),
     ...(wengine ? wengineTagMapNodeEntries(wengine) : []),

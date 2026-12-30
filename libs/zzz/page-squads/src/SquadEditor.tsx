@@ -241,7 +241,7 @@ const AgentChoice = memo(function AgentChoice({
                     aria-label={t('editor.remove', { name: names.agent(key) })}
                     title={names.agent(key)}
                     onClick={() => toggle(key)}
-                    className="group relative block rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    className="group relative block rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                   >
                     <AgentPortrait agent={key} className="size-14" />
                     <XIcon
@@ -258,7 +258,7 @@ const AgentChoice = memo(function AgentChoice({
             )
           })}
         </ul>
-        <p aria-live="polite" className="text-muted-foreground text-sm">
+        <p aria-live="polite" className="sr-only">
           {t('editor.chosen', {
             count: agents.length,
             max: maxNamedSquadAgents,
@@ -307,7 +307,7 @@ const AgentChoice = memo(function AgentChoice({
                           disabled={full && !chosen}
                           onClick={() => toggle(key)}
                           className={cn(
-                            'flex h-full w-full flex-col items-center gap-1 rounded-md p-1.5 text-center text-[.8125rem] leading-tight outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset disabled:opacity-40 disabled:hover:bg-transparent',
+                            'flex h-full w-full flex-col items-center gap-1 rounded-md p-1.5 text-center text-[.8125rem] leading-tight outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-40 disabled:hover:bg-transparent',
                             chosen &&
                               'bg-accent text-heading ring-1 ring-primary ring-inset'
                           )}

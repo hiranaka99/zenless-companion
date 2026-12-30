@@ -15,7 +15,7 @@ function filterBy(label: string) {
   fireEvent.click(
     screen.getByRole('button', {
       name: new RegExp(`^${label}, \\d+`),
-      pressed: true,
+      pressed: false,
     })
   )
 }
@@ -47,21 +47,18 @@ function expectFreshPicker(ownedCount: number) {
   expect(openPicker()).toHaveProperty('value', '')
   expect(screen.getByRole('button', { name: 'Level' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Descending' })).toBeTruthy()
-  const badges = screen.getAllByText('New')
-  expect(badges).toHaveLength(allCharacterKeys.length - ownedCount)
-  const owned = screen.getByRole('heading', { name: 'Anby' })
-  expect(
-    badges.at(-1)!.compareDocumentPosition(owned) &
-      Node.DOCUMENT_POSITION_FOLLOWING
-  ).toBeTruthy()
+  expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(
+    allCharacterKeys.length - ownedCount
+  )
+  expect(screen.queryByRole('heading', { name: 'Anby' })).toBeNull()
 }
 
-function narrowPickerTo(agent: 'Nicole' | 'Anby') {
+function narrowPickerToNicole() {
   const search = openPicker()
-  fireEvent.change(search, { target: { value: agent } })
-  // See libs/zzz/stats/Data/Characters/{Anby,Nicole}.json.
-  filterBy(agent === 'Anby' ? 'Stun' : 'Support')
-  filterBy(agent === 'Anby' ? 'Electric' : 'Ether')
+  fireEvent.change(search, { target: { value: 'Nicole' } })
+  // See libs/zzz/stats/Data/Characters/Nicole.json.
+  filterBy('Support')
+  filterBy('Ether')
   sortAscendingBy('Rarity')
   return search
 }
@@ -76,7 +73,7 @@ function expectRoster(query: string) {
 
 // The file's first test also pays for the first render of the roster and picker.
 // That takes 0.6 s on its own, and took 3.6 s next to the other suites.
-it('opens the entire catalog with new agents first from a filtered, sorted roster', async () => {
+it('offers every missing agent from a filtered, sorted roster', async () => {
   filteredRoster()
   expectFreshPicker(1)
   expect(document.activeElement).toBe(await screen.findByRole('textbox'))
@@ -101,7 +98,7 @@ it.each(['Close', 'Escape', 'backdrop'])(
   async (exit) => {
     const { database, storage, view } = filteredRoster()
     const saved = database.displayCharacter.get()
-    const search = narrowPickerTo('Nicole')
+    const search = narrowPickerToNicole()
     expect(database.displayCharacter.getStorage()).toEqual(saved)
     if (exit === 'Close')
       fireEvent.click(screen.getByRole('button', { name: /^Close/ }))
@@ -124,28 +121,24 @@ it.each(['Close', 'Escape', 'backdrop'])(
   }
 )
 
-it.each(['Nicole', 'Anby'] as const)(
-  'opens the page of %s once without relaxing the roster and forgets the picker query',
-  async (agent) => {
-    const { database, storage, view } = filteredRoster()
-    const saved = database.displayCharacter.get()
-    const owned = database.chars.get('Anby')
-    narrowPickerTo(agent)
-    expect(database.displayCharacter.getStorage()).toEqual(saved)
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(agent) }))
-    await agentPage(agent)
-    await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
-    const keys = agent === 'Nicole' ? ['Anby', 'Nicole'] : ['Anby']
-    expect(database.chars.keys).toEqual(keys)
-    expect(database.chars.get('Anby')).toEqual(owned)
-    await backToRoster()
-    expectRoster('Anb')
-    expectFreshPicker(keys.length)
-    view.unmount()
-    const reloaded = new ZzzDatabase(1, storage)
-    renderPage(reloaded)
-    expect(reloaded.displayCharacter.get()).toEqual(saved)
-    expect(reloaded.chars.keys).toEqual(keys)
-    expectRoster('')
-  }
-)
+it('opens the page of a new agent once without relaxing the roster and forgets the picker query', async () => {
+  const { database, storage, view } = filteredRoster()
+  const saved = database.displayCharacter.get()
+  const owned = database.chars.get('Anby')
+  narrowPickerToNicole()
+  expect(database.displayCharacter.getStorage()).toEqual(saved)
+  fireEvent.click(screen.getByRole('button', { name: /Nicole/ }))
+  await agentPage('Nicole')
+  await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
+  expect(database.chars.keys).toEqual(['Anby', 'Nicole'])
+  expect(database.chars.get('Anby')).toEqual(owned)
+  await backToRoster()
+  expectRoster('Anb')
+  expectFreshPicker(2)
+  view.unmount()
+  const reloaded = new ZzzDatabase(1, storage)
+  renderPage(reloaded)
+  expect(reloaded.displayCharacter.get()).toEqual(saved)
+  expect(reloaded.chars.keys).toEqual(['Anby', 'Nicole'])
+  expectRoster('')
+})

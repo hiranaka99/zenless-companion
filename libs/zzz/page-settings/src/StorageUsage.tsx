@@ -75,6 +75,9 @@ function Usage({ megabytes, total }: ReturnType<typeof measureStorage>) {
     used: total.toFixed(2),
     limit: MAX_LOCAL_STORAGE_MB,
   })
+  const rows = Object.entries(megabytes)
+    .filter(([, size]) => size)
+    .sort((a, b) => b[1] - a[1])
   return (
     <>
       {percent > WARNING_PERCENT_THRESH && (
@@ -89,22 +92,20 @@ function Usage({ megabytes, total }: ReturnType<typeof measureStorage>) {
           className="bg-secondary *:bg-muted-foreground"
         />
       </div>
-      <Table className="w-auto text-[0.9375rem]">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="min-w-48 pl-0 text-muted-foreground">
-              {t('storage.category')}
-            </TableHead>
-            <TableHead className="text-right text-muted-foreground">
-              {t('storage.size')}
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {Object.entries(megabytes)
-            .filter(([, size]) => size)
-            .sort((a, b) => b[1] - a[1])
-            .map(([key, size]) => (
+      {rows.length > 1 && (
+        <Table className="w-auto text-[0.9375rem]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="min-w-48 pl-0 text-muted-foreground">
+                {t('storage.category')}
+              </TableHead>
+              <TableHead className="text-right text-muted-foreground">
+                {t('storage.size')}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(([key, size]) => (
               <TableRow key={key} className="hover:bg-transparent">
                 <TableCell className="pl-0">{t(`storage.${key}`)}</TableCell>
                 <TableCell className="text-right">
@@ -112,8 +113,9 @@ function Usage({ megabytes, total }: ReturnType<typeof measureStorage>) {
                 </TableCell>
               </TableRow>
             ))}
-        </TableBody>
-      </Table>
+          </TableBody>
+        </Table>
+      )}
     </>
   )
 }

@@ -30,7 +30,7 @@ export function RangeSlider({
         <SliderPrimitive.Thumb
           key={index}
           {...thumb}
-          className="block size-5 shrink-0 rounded-full border-2 border-primary bg-background outline-none ring-ring/50 transition-[box-shadow] hover:ring-4 focus-visible:ring-4"
+          className="block size-5 shrink-0 rounded-full border-2 border-primary bg-background outline-none ring-ring transition-[box-shadow] hover:ring-4 focus-visible:ring-4"
         />
       ))}
     </SliderPrimitive.Root>

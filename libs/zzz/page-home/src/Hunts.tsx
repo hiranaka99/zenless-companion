@@ -45,17 +45,12 @@ export function Hunts({
   return (
     <section
       aria-label={t('facts.hunts')}
-      className="mt-3 flex max-w-md items-center gap-x-4"
+      className="flex items-center gap-x-4 border-t pt-1"
     >
       <div className="min-w-0 flex-1">
         <div className="text-heading">{t('facts.hunts')}</div>
-        <div className="text-muted-foreground text-sm">
-          {done === undefined
-            ? t('facts.huntsUnknown')
-            : t('facts.huntsLeft', {
-                left: Math.max(weeklyFights - done, 0),
-                count: weeklyFights,
-              })}{' '}
+        <div className="flex flex-wrap gap-x-3 text-muted-foreground text-sm">
+          {done === undefined && <span>{t('facts.huntsUnknown')}</span>}
           <span className="inline-flex max-w-full flex-wrap gap-x-1.5 whitespace-nowrap">
             {t('facts.huntsReset', { time: reset })}
             <Select value={server} onValueChange={setServer}>

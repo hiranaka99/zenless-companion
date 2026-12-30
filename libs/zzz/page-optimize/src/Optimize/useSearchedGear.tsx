@@ -1,4 +1,7 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import {
+  useDataManagerBase,
+  useDataManagerValues,
+} from '@zenless-companion/common/database-ui'
 import { useStableValue } from '@zenless-companion/common/react-util'
 import {
   allDiscSlotKeys,
@@ -8,6 +11,7 @@ import {
 } from '@zenless-companion/zzz/consts'
 import {
   createOptConfig,
+  defaultOptConfig,
   type ICachedDisc,
   type OptConfig,
   type Team,
@@ -83,7 +87,8 @@ function Inventory({
   active: boolean
   children: ReactNode
 }) {
-  const gear = useInventory(active)
+  const { optConfig } = useContext(OptConfigContext)
+  const gear = useInventory(active, optConfig)
   return (
     <SearchedGearContext.Provider value={gear}>
       {children}
@@ -95,12 +100,26 @@ export function useSearchedGear() {
   return useContext(SearchedGearContext)!
 }
 
+/**
+ * For the setup, which on narrow windows shows without the search. It doesn't
+ * create search settings, as opening an Agent changes nothing.
+ */
+export function useSetupGear() {
+  const shared = useContext(SearchedGearContext)
+  const { key } = useCharacterContext()!
+  const { database } = useDatabaseContext()
+  const { issue } = useContext(TargetChoiceContext)
+  const id = useTeamSlice(key, readId)
+  const saved = useDataManagerBase(database.optConfigs, (!shared && id) || '')
+  const own = useInventory(!shared && !issue, saved ?? defaultOptConfig(key))
+  return shared ?? own
+}
+
 const emptyInventory = { values: [] as never[], followStore: () => () => {} }
 
-function useInventory(active: boolean) {
+function useInventory(active: boolean, optConfig: OptConfig) {
   const { database } = useDatabaseContext()
   const { key } = useCharacterContext()!
-  const { optConfig } = useContext(OptConfigContext)
   const team = useContext(TeamEntriesContext)!
   const discs = useDataManagerValues(active ? database.discs : emptyInventory)
   const wengines = useDataManagerValues(

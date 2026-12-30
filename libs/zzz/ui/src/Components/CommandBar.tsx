@@ -156,22 +156,18 @@ function focusPanel(event: Event) {
  * the button, or over the page on a phone.
  */
 export function FilterDrawerButton({
-  activeCount = 0,
   title,
   count,
   onReset,
-  resetLabel,
   children,
   className,
 }: {
-  activeCount?: number
   /** Has no effect. Pages that still use Material UI pass it. */
   buttonSx?: unknown
   title?: ReactNode
   /** Shown on a phone, where the panel covers the count in the bar. */
   count?: ReactNode
   onReset?: () => void
-  resetLabel?: string
   children: ReactNode
   className?: string
 }) {
@@ -183,12 +179,6 @@ export function FilterDrawerButton({
     <Button variant="outline" className={cn('pointer-coarse:h-11', className)}>
       <SlidersHorizontalIcon aria-hidden />
       {t('moreFilters')}
-      {!!activeCount && (
-        <>
-          {' '}
-          <CountBadge count={activeCount} />
-        </>
-      )}
     </Button>
   )
   const name = <span id={titleId}>{title ?? t('filters')}</span>
@@ -202,7 +192,7 @@ export function FilterDrawerButton({
           onClick={onReset}
           className="pointer-coarse:h-11"
         >
-          {resetLabel ?? t('reset')}
+          {t('reset')}
         </Button>
       )}
       <Button
@@ -305,7 +295,7 @@ export function ActiveFilterChips({
           onKeyUp={(event) => {
             if (event.key === 'Backspace' || event.key === 'Delete') onDelete()
           }}
-          className="inline-flex min-h-7 items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-left text-secondary-foreground text-sm outline-none [overflow-wrap:anywhere] hover:bg-accent hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-11 pointer-coarse:px-3"
+          className="inline-flex min-h-7 items-center gap-1.5 rounded-md bg-secondary px-2 py-0.5 text-left text-secondary-foreground text-sm outline-none [overflow-wrap:anywhere] hover:bg-accent hover:text-heading focus-visible:ring-[3px] focus-visible:ring-ring pointer-coarse:min-h-11 pointer-coarse:px-3"
         >
           <span>{label}</span>
           <XIcon aria-hidden className="size-3.5 shrink-0 opacity-70" />

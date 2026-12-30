@@ -1,9 +1,9 @@
-import {
-  commonDefIcon,
-  mindscapeDefIcon,
-} from '@zenless-companion/zzz/assets/common'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import type { CharacterKey, SkillKey } from '@zenless-companion/zzz/consts'
-import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import {
+  SkillLevelContext,
+  Translate,
+} from '@zenless-companion/zzz/i18n/translate'
 import { useTranslation } from 'react-i18next'
 import {
   GameTooltip,
@@ -51,7 +51,6 @@ function MindscapeTooltipContent({
   return (
     <>
       <GameTooltipHeader
-        icon={mindscapeDefIcon(mindscape)}
         title={<Translate ns={ns} key18={`mindscapes.${mindscape}.name`} />}
         meta={t('mindscape', { level: mindscape })}
       />
@@ -102,10 +101,15 @@ function SkillTooltipContent({
   const ns = `char_${characterKey}_gen`
   const { t } = useTranslation(['sheet', 'page_characters', ns])
   const abilities = t(`${ns}:${skillKey}`, { returnObjects: true })
+  // Some entries only name a row of the hit table and have no text.
   const abilityKeys =
-    abilities && typeof abilities === 'object' ? Object.keys(abilities) : []
+    abilities && typeof abilities === 'object'
+      ? Object.entries(abilities as Record<string, { desc?: unknown }>)
+          .filter(([, { desc }]) => desc)
+          .map(([key]) => key)
+      : []
   return (
-    <>
+    <SkillLevelContext value={level}>
       <GameTooltipHeader
         icon={commonDefIcon(skillKey)}
         title={t(`sheet:skills.${skillKey}`)}
@@ -125,7 +129,7 @@ function SkillTooltipContent({
           <Translate ns={ns} key18={`${skillKey}.${abilityKey}.desc`} />
         </GameTooltipSection>
       ))}
-    </>
+    </SkillLevelContext>
   )
 }
 

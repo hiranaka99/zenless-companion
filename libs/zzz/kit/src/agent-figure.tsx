@@ -19,8 +19,8 @@ export function attributeLight(attribute: AttributeColor): CSSProperties {
 }
 
 /**
- * An Agent standing on the page, with the name behind them in their colour. The
- * name is decoration here, so the page has to say it as text as well.
+ * An Agent standing on the page. A name stands behind them in their colour. It is
+ * decoration, so the page has to say it as text as well.
  */
 export function AgentFigure({
   src,
@@ -31,7 +31,7 @@ export function AgentFigure({
 }: {
   src: string
   fetchPriority?: 'high' | 'low' | 'auto'
-  name: string
+  name?: string
   attribute: AttributeColor
   className?: string
 }) {
@@ -40,17 +40,19 @@ export function AgentFigure({
       aria-hidden
       className={cn('@container relative isolate h-full w-full', className)}
     >
-      <div
-        className="absolute inset-x-0 top-[4%] -z-10 text-center font-display leading-[.85]"
-        style={{
-          color: `var(--${attribute}-deep)`,
-          // The whole name stays readable, so a long one is set smaller.
-          fontSize: `min(${Math.round(285 / Math.max(name.length, 4))}cqw, 30rem)`,
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {name}
-      </div>
+      {name && (
+        <div
+          className="absolute inset-x-0 top-[4%] -z-10 text-center font-display leading-[.85]"
+          style={{
+            color: `var(--${attribute}-deep)`,
+            // The whole name stays readable, so a long one is set smaller.
+            fontSize: `min(${Math.round(285 / Math.max(name.length, 4))}cqw, 30rem)`,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {name}
+        </div>
+      )}
       <img
         src={src}
         fetchPriority={fetchPriority}

@@ -5,6 +5,12 @@ export {
   type LimitCheck,
 } from './buildSolver'
 export type { TargetFrame } from './config'
+export {
+  type DiscAdvice,
+  getDiscAdvice,
+  type SubstatAdvice,
+  type WatchEvidence,
+} from './discAdvice'
 export { forEachRoll, isBetter, isMaxLevel, remainingRolls } from './discRolls'
 export {
   countWenginesBySpecialty,
@@ -14,7 +20,11 @@ export {
 export { combinableDiscs } from './filters'
 export { type GearEffectArgs, gearCanChange } from './gearEffect'
 export {
+  createDiscComparison,
   createGoalDiscScorer,
+  type DiscComparison,
+  type DiscUpgrade,
+  findDiscAlternative,
   findGoalUpgrades,
   type GoalUpgrade,
 } from './goalUpgrades'

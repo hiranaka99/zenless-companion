@@ -1,33 +1,36 @@
-import type { SortConfigs } from '@zenless-companion/common/util'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 
-const characterSortKeys = ['new', 'level', 'rarity', 'name'] as const
+export const characterSortKeys = ['level', 'rarity', 'name'] as const
 export type CharacterSortKey = (typeof characterSortKeys)[number]
 
-// sortFunction subtracts numeric values in the opposite order to strings.
-const rarityRank = { A: 1, S: 0 }
+const rarityRank = { S: 0, A: 1 }
 
-export function characterSortConfigs(
+/**
+ * Agents that are equal in what they are sorted by are always S-Rank first,
+ * then by level and name. The direction doesn't change that.
+ */
+export function compareCharacters(
   database: ZzzDatabase,
-  nameOrder: Record<CharacterKey, number>
-): SortConfigs<CharacterSortKey, CharacterKey> {
-  return {
-    new: (ck) => (database.chars.get(ck) ? 0 : 1),
-    name: (ck) => nameOrder[ck],
-    level: (ck) => {
-      const char = database.chars.get(ck)
-      return char ? char.level * (char.promotion + 1) : 0
-    },
-    rarity: (ck) => rarityRank[getCharacterMeta(ck).rarity],
+  nameOrder: Record<CharacterKey, number>,
+  { sortType, ascending }: { sortType: CharacterSortKey; ascending: boolean }
+) {
+  const level = (key: CharacterKey) => {
+    const character = database.chars.get(key)
+    return character ? character.level * (character.promotion + 1) : 0
   }
-}
-
-export const characterSortMap: Partial<
-  Record<CharacterSortKey, CharacterSortKey[]>
-> = {
-  name: ['name'],
-  level: ['level', 'rarity', 'name'],
-  rarity: ['rarity', 'level', 'name'],
+  const compare = {
+    level: (a: CharacterKey, b: CharacterKey) => level(a) - level(b),
+    // Ascending has S-Rank first.
+    rarity: (a: CharacterKey, b: CharacterKey) =>
+      rarityRank[getCharacterMeta(a).rarity] -
+      rarityRank[getCharacterMeta(b).rarity],
+    name: (a: CharacterKey, b: CharacterKey) => nameOrder[a] - nameOrder[b],
+  }
+  return (a: CharacterKey, b: CharacterKey) =>
+    (ascending ? 1 : -1) * compare[sortType](a, b) ||
+    compare.rarity(a, b) ||
+    compare.level(b, a) ||
+    compare.name(a, b)
 }

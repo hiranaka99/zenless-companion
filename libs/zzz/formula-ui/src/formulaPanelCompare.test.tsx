@@ -1,5 +1,10 @@
-import { act, fireEvent, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react'
 import { Calculator } from '@zenless-companion/game-opt/engine'
+import { TagContext } from '@zenless-companion/game-opt/formula-ui'
+import {
+  CompareCalcContext,
+  MultiTagFieldDisplay,
+} from '@zenless-companion/game-opt/sheet-ui'
 import type { NumNode } from '@zenless-companion/pando/engine'
 import { prod } from '@zenless-companion/pando/engine'
 import type { WengineKey } from '@zenless-companion/zzz/consts'
@@ -11,7 +16,15 @@ import {
   wengineTagMapNodeEntries,
 } from '@zenless-companion/zzz/formula'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { addSourceNames, linesOf, openPanel, rowsIn } from './formulaTestUtils'
+import { ZzzSheetUiProviders } from './char/CharCalcProvider'
+import type { Setup } from './formulaTestUtils'
+import {
+  addSourceNames,
+  calc,
+  linesOf,
+  openPanel,
+  rowsIn,
+} from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 
 beforeAll(async () => {
@@ -60,6 +73,40 @@ function compare() {
   return { ...panel, tab, show: (name: string) => fireEvent.click(tab(name)) }
 }
 
+it('shows a zero only next to a build that has more', () => {
+  const show = (equipped: Setup) => {
+    const { unmount, container } = render(
+      <ZzzSheetUiProviders calc={calc('Anby', {})}>
+        <TagContext.Provider value={{ src: 'Anby', dst: 'Anby' }}>
+          <CompareCalcContext.Provider
+            value={{
+              calc: calc('Anby', equipped),
+              name: 'Equipped build',
+              currentName: 'Build 1',
+              has: () => true,
+            }}
+          >
+            <MultiTagFieldDisplay
+              field={{
+                title: 'PEN',
+                fieldRefs: [{ label: 'Ratio', ref: own.final.pen_.tag }],
+              }}
+              showZero={false}
+            />
+          </CompareCalcContext.Provider>
+        </TagContext.Provider>
+      </ZzzSheetUiProviders>
+    )
+    const text = container.textContent
+    unmount()
+    return text
+  }
+  expect(show({})).toBe('')
+  expect(show({ member: [ownBuff.initial.pen_.add(0.24)] })).toContain(
+    '-24.0 pts'
+  )
+})
+
 describe('comparing two builds in the formula panel', () => {
   it("opens each build's stats into that build's own gear", () => {
     const { sources, show } = compare()
@@ -99,7 +146,7 @@ describe('comparing two builds in the formula panel', () => {
     expect(
       within(dialog).getByRole('tabpanel', { name: 'Equipped build' })
         .textContent
-    ).toContain('DMG Bonus 0%')
+    ).not.toContain('DMG Bonus 40%')
   })
 
   it('switches by keyboard', async () => {

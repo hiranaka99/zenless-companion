@@ -20,7 +20,7 @@ async function betweenBars(item: Locator, tabs: Locator, action: Locator) {
     .toBe(true)
 }
 
-test('Phone search reveals the winner, comparison and Undo feedback between the sticky controls', async ({
+test('Phone search reveals the winner and Undo feedback between the sticky controls', async ({
   site,
 }) => {
   const { page } = site
@@ -40,12 +40,7 @@ test('Phone search reveals the winner, comparison and Undo feedback between the 
     page.getByRole('button', { name: 'Search details' })
   ).toBeFocused()
 
-  const compare = page.getByRole('button', {
-    name: 'Compare stats for the best result',
-  })
-  await compare.click()
-  await betweenBars(page.getByText('Changed stats vs equipped'), tabs, run)
-  await compare.click()
+  await expect(page.getByText('Changed stats vs equipped')).toBeVisible()
   await page
     .getByRole('button', { name: /Equip .* of the best result/ })
     .click()

@@ -25,6 +25,7 @@ type SlotCopySummary = {
   numDiscs: number
   numWengines: number
   numGoals?: number
+  numWatchedAgents?: number
 }
 
 /**
@@ -64,16 +65,27 @@ export function parseSlotCopyHeader(
   header: string
 ): SlotCopySummary | undefined {
   try {
-    const { date, numChar, numDiscs, numWengines, numGoals } =
+    const { date, numChar, numDiscs, numWengines, numGoals, numWatchedAgents } =
       JSON.parse(header)
     if (
       typeof date === 'number' &&
       Number.isFinite(new Date(date).getTime()) &&
-      [numChar, numDiscs, numWengines, numGoals ?? 0].every(
-        (n) => Number.isSafeInteger(n) && n >= 0
-      )
+      [
+        numChar,
+        numDiscs,
+        numWengines,
+        numGoals ?? 0,
+        numWatchedAgents ?? 0,
+      ].every((n) => Number.isSafeInteger(n) && n >= 0)
     )
-      return { date, numChar, numDiscs, numWengines, numGoals }
+      return {
+        date,
+        numChar,
+        numDiscs,
+        numWengines,
+        numGoals,
+        numWatchedAgents,
+      }
   } catch {
     // The player can still delete it.
   }
@@ -87,6 +99,7 @@ async function encodeSlotCopy(db: ZzzDatabase) {
     numDiscs: db.discs.size,
     numWengines: db.wengines.size,
     numGoals: db.optimizationGoals.size || undefined,
+    numWatchedAgents: db.discFarming.watches.agents.length || undefined,
   }
   const content = JSON.stringify(db.exportZOOD())
   return `${JSON.stringify(summary)}\n${await gzipTextAsync(content)}`

@@ -1,7 +1,7 @@
 import { useDataManagerBase } from '@zenless-companion/common/database-ui'
 import { groupedValue } from '@zenless-companion/common/util'
 import { allDiscSlotKeys } from '@zenless-companion/zzz/consts'
-import { wornGear } from '@zenless-companion/zzz/db'
+import { activeConditionals, wornGear } from '@zenless-companion/zzz/db'
 import {
   OptConfigContext,
   useCharacterContext,
@@ -35,6 +35,7 @@ import { ChevronDownIcon, RotateCcwIcon } from 'lucide-react'
 import {
   memo,
   type RefObject,
+  useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
@@ -43,7 +44,6 @@ import {
   useState,
 } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { activeConditionals } from '../assumptions'
 import type { OptTargetHandle } from '../OptTargetRow'
 import { useTargetName } from '../OptTargetRow/useTargetHits'
 import {
@@ -65,16 +65,18 @@ import { useSearch, useSearchState } from '../useSearch'
 import { GearArt, GearNames, useWornPieces } from './BuildGear'
 import { BuildLists } from './BuildLists'
 import { CurrentKeyStats } from './BuildSummary'
+import { CurrentMetric } from './CurrentScore'
 import { EquipConfirmation } from './EquipBuild'
 import { GearEffectWarning } from './GearEffect'
+import { CurrentHits } from './HitShares'
 import { HitWarnings } from './HitWarnings'
 import { Notice } from './Notice'
 import { SearchAssumptions } from './SearchAssumptions'
 import { NoMatchingBuilds, SearchRequirements } from './SearchRequirements'
 import { SettingRows } from './SearchSettings'
 import { compactCount, LongSearchWarning } from './SearchSize'
-import { useSecondStat } from './SecondStat'
-import { useWorkers } from './settings'
+import { EquippedSecondStat, useSecondStat } from './SecondStat'
+import { openSetting, useWorkers } from './settings'
 import { UpgradeCandidates } from './UpgradeCandidates'
 import { useBangbooEffect } from './useBangbooEffect'
 import { useSearchedGear } from './useSearchedGear'
@@ -153,6 +155,12 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
     [filteredWengines]
   )
   const setConditionals = gear.conditionalSets.size > 0
+  // A teammate's target leaves only those of the gear on this page.
+  const openSetConditionals = useCallback(
+    () =>
+      targetAgent ? openSetting('setConditionals') : openSetup('Conditionals'),
+    [targetAgent, openSetup]
+  )
   const targetId = useTargetId()
   // Usually a hit without this multiplier, which scores 0 with any gear. Only
   // warn: other gear can raise the rest, such as RES Ignore on an immune enemy.
@@ -264,6 +272,7 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
       targetMessage={targetMessage}
       squad={team.members}
       gear={gear}
+      openSetup={openSetup}
     />
   )
 
@@ -277,8 +286,8 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
         </TabContent>
       )}
       <section aria-label={heading} className="flex flex-col gap-4">
-        {/* The Setup tab has the one for the Agent's own target. */}
-        {targetAgent && <TargetTile />}
+        {/* Setup has the one for the own target, and WornGear shows the same. */}
+        {targetAgent && showResults && <TargetTile />}
         <div
           ref={summary}
           tabIndex={-1}
@@ -345,16 +354,21 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
         <BuildLists
           current={current}
           results={showResults ? generatedBuildList : undefined}
+          openSetConditionals={openSetConditionals}
+          // The settings are next to the results otherwise.
           assumptions={
-            <SearchAssumptions
-              critMode={hitMode}
-              conditionals={conditionals}
-              bangboo={bangboo}
-              wengineConditionals={wengineConditionals}
-              setConditionals={setConditionals}
-              openSetup={openSetup}
-              openHits={() => targetRef.current?.click()}
-            />
+            (!wide || targetAgent) && (
+              <SearchAssumptions
+                critMode={hitMode}
+                conditionals={conditionals}
+                bangboo={bangboo}
+                wengineConditionals={wengineConditionals}
+                setConditionals={setConditionals}
+                openSetup={openSetup}
+                openSetConditionals={openSetConditionals}
+                openHits={() => targetRef.current?.click()}
+              />
+            )
           }
         >
           {(!ref || available) &&
@@ -368,7 +382,7 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
                 </p>
               )
             ))}
-          <WornGear />
+          <WornGear hideOwnValue={wide} />
         </BuildLists>
       </section>
       <div className="mt-7">
@@ -381,9 +395,13 @@ function Results({ wide, active, targetRef, openSetup }: OptimizeProps) {
 }
 
 /** What a search has to beat, until there are results. */
-function WornGear() {
+function WornGear({
+  hideOwnValue,
+}: {
+  /** The tile next to it has the value of the Agent's own target. */
+  hideOwnValue: boolean
+}) {
   const { t } = useTranslation('page_optimize')
-  const agentMetric = useAgentMetric()
   const targetAgent = useTargetAgent()
   const target = useResolvedOptTarget()
   const value = useEquippedOptTargetValue()
@@ -394,21 +412,27 @@ function WornGear() {
   return (
     <div className="@container/builds">
       <div className="flex flex-col gap-4 rounded-xl bg-card px-4 py-5 @3xl/builds:px-6">
-        {value !== undefined && Number.isFinite(value) && (
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <strong className="font-display font-normal text-6xl text-heading leading-[0.9]">
-              {groupedValue(value, targetUnit(target))}
-            </strong>
-            <span className="text-muted-foreground">
-              {agentMetric(
-                t([targetMetricKey(target), 'unknownMetric']),
-                targetAgent
-              )}
-            </span>
-          </p>
-        )}
+        {!(hideOwnValue && !targetAgent) &&
+          value !== undefined &&
+          Number.isFinite(value) && (
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <strong className="font-display font-normal text-6xl text-heading leading-[0.9]">
+                {groupedValue(value, targetUnit(target))}
+              </strong>{' '}
+              <span className="text-muted-foreground">
+                <CurrentMetric />
+              </span>
+            </p>
+          )}
         <GearArt {...pieces} />
-        {!targetAgent && <CurrentKeyStats />}
+        {targetAgent ? (
+          <>
+            <EquippedSecondStat />
+            <CurrentHits />
+          </>
+        ) : (
+          <CurrentKeyStats />
+        )}
         <div className="text-muted-foreground text-sm">
           <GearNames {...pieces} />
         </div>
@@ -426,7 +450,9 @@ function SearchSummary({
   const [expanded, setExpanded] = useState(false)
   return (
     <>
-      <p role="status">{t('buildsFound', { count })}</p>
+      <p role="status" className="sr-only">
+        {t('buildsFound', { count })}
+      </p>
       <Button
         variant="ghost"
         aria-expanded={expanded}

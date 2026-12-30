@@ -20,7 +20,7 @@ export const CompactWengineCard = memo(function CompactWengineCard({
     <>
       <StatHighlightRules />
       <GearCard location="" onClick={onClick}>
-        <WengineFace wengine={wengine} nameArt />
+        <WengineFace wengine={wengine} nameArt hideMaxLevel />
       </GearCard>
     </>
   )

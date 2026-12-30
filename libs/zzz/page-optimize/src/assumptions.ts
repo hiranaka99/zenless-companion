@@ -12,25 +12,13 @@ import {
   type BangbooEffect,
   countStunned,
   type GeneratedBuildList,
-  getTeamTarget,
   type ICachedDisc,
   isStunnedConditional,
   type TargetHit,
-  type Team,
   type TeamConditional,
 } from '@zenless-companion/zzz/db'
 import { hasConditionals } from '@zenless-companion/zzz/formula/conditionals'
 import type { TFunction } from 'i18next'
-
-/** Those that are on and still belong to someone in the squad. */
-export function activeConditionals(team: Team): TeamConditional[] {
-  const members = new Set<string>(
-    team.teammates.map(({ characterKey }) => characterKey)
-  )
-  return getTeamTarget(team).settings.conditionals.filter(
-    ({ condValue, src }) => condValue && members.has(src)
-  )
-}
 
 /**
  * What a search takes for granted, grouped by where the player sets it. A
@@ -54,16 +42,18 @@ export function countConditionals(
 /**
  * Whether the enemy is Stunned, or for how many of the hits if they differ
  * @param shared The state of the hits that don't say so themselves
+ * @param texts Those of a row about the enemy leave out that it is the enemy.
  */
 export function stunnedText(
   t: TFunction<'page_optimize'>,
   hits: readonly Pick<TargetHit, 'stunned'>[],
-  shared: boolean
+  shared: boolean,
+  texts: 'assumptions' | 'setupRows' = 'assumptions'
 ) {
   const stunned = countStunned(hits, shared)
   if (stunned && stunned < hits.length)
-    return t('assumptions.stunnedForSome', { stunned, total: hits.length })
-  return t(stunned ? 'assumptions.stunned' : 'assumptions.notStunned')
+    return t(`${texts}.stunnedForSome`, { stunned, total: hits.length })
+  return t(`${texts}.${stunned ? 'stunned' : 'notStunned'}`)
 }
 
 export const bangbooText = (

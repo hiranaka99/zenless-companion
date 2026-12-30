@@ -221,9 +221,6 @@ it('creates a squad and shows what its Agents lack', async () => {
   expect(squad.getByRole('link', { name: 'Miyabi' }).getAttribute('href')).toBe(
     '/characters/Miyabi'
   )
-  expect(
-    squad.getByRole('link', { name: 'Optimize Miyabi' }).getAttribute('href')
-  ).toBe('/optimize/Miyabi')
   squad.getByText('No W-Engine')
   squad.getByText('6 discs missing')
   squad.getByText('Not in your Agents')
@@ -315,6 +312,44 @@ it('says what it replaces before it uses a squad in Optimize', async () => {
   expect(screen.getByTestId('address').textContent).toBe('/optimize/Nicole')
 })
 
+it('leaves out what a squad does not replace in Optimize', async () => {
+  const { database, open } = setup()
+  database.teams.setBangboo('Miyabi', 'Knightboo')
+  database.namedSquads.create({ name: 'Ice', agents: ['Miyabi', 'Nicole'] })
+  open()
+  fireEvent.click(button('Use Ice in Optimize'))
+  const dialog = within(screen.getByRole('dialog', { name: 'Use in Optimize' }))
+  expect(dialog.queryByText('Teammates')).toBeNull()
+  expect(dialog.queryByText('Bangboo')).toBeNull()
+  fireEvent.click(dialog.getByRole('button', { name: 'Use for Miyabi' }))
+  expect(teamCharacterKeys(database.teams.get('Miyabi')!)).toEqual([
+    'Miyabi',
+    'Nicole',
+  ])
+  expect(database.teams.get('Miyabi')?.bangboo?.key).toBe('Knightboo')
+})
+
+it('names a Bangboo that it adds in Optimize', () => {
+  const { open, add } = setup()
+  add('Ice', 'Miyabi')
+  open()
+  fireEvent.click(button('Use Ice in Optimize'))
+  const dialog = within(screen.getByRole('dialog', { name: 'Use in Optimize' }))
+  dialog.getByText('Bangboo')
+  dialog.getByText('Snap')
+  expect(dialog.queryByText('Teammates')).toBeNull()
+})
+
+it('shows the level of an Agent only below the maximum', () => {
+  const { database, open, add } = setup()
+  database.chars.set('Miyabi', { level: 60, mindscape: 2 })
+  database.chars.set('Nicole', { level: 59, mindscape: 1 })
+  add('Ice', 'Miyabi', 'Nicole')
+  open()
+  screen.getByText('M2')
+  screen.getByText('Lv. 59, M1')
+})
+
 const fightRow = async (name: string) =>
   within((await screen.findByRole('heading', { name })).closest('li')!)
 
@@ -349,7 +384,7 @@ it('shows fight attributes without a squad picker or roster matches', async () =
   expect(row.queryByText('Your matches')).toBeNull()
   expect(row.queryByRole('img', { name: 'Miyabi' })).toBeNull()
   expect(row.queryByRole('img', { name: 'Billy' })).toBeNull()
-  screen.getByText('Ends January 1, 2027, in 4 days')
+  screen.getByText('Ends January 1, in 4 days')
   screen.getByRole('heading', { name: 'Trial' })
   await screen.findByRole('heading', { name: 'Fifth Frontier' })
   expect(
@@ -360,6 +395,32 @@ it('shows fight attributes without a squad picker or roster matches', async () =
   expect(screen.queryByRole('button', { name: /Choose a squad/ })).toBeNull()
 })
 
+it('gives the level of a stage once, and per fight if they differ', async () => {
+  const { open } = setup('/endgame')
+  const { unmount } = open()
+  const stage = async () =>
+    within(
+      (await screen.findByRole('heading', { name: 'Trial' })).closest(
+        'section'
+      )!
+    )
+  expect((await stage()).getAllByText('Lv. 70')).toHaveLength(1)
+  unmount()
+
+  const path = 'zzz/3.4/en/boss/690521.json'
+  const other = structuredClone(files[path]) as {
+    modes: { zone: Record<string, { monster_level: number }> }[]
+  }
+  other.modes[0].zone[69052103].monster_level = 65
+  fetchMock.mockImplementation(async (url) =>
+    url.endsWith(path) ? Response.json(other) : answer(url)
+  )
+  open()
+  const row = await fightRow('Girtablullu')
+  row.getByText('Lv. 65')
+  expect((await stage()).getAllByText(/^Lv\. /)).toHaveLength(2)
+})
+
 it('keeps existing assignments and lets you clear a conflict without deleting the squad', async () => {
   const { database, open, add } = setup('/endgame')
   const secondRoom = { ...thrall, room: '690521031' }
@@ -368,7 +429,7 @@ it('keeps existing assignments and lets you clear a conflict without deleting th
   database.namedSquads.assign(secondRoom, second)
   open()
   const row = await fightRow('Ye Shiyuan the Thrall')
-  row.getByText('Miyabi matches Ice')
+  row.getByText('Match weakness: Miyabi')
   const other = await fightRow('Girtablullu')
   other.getByText(
     'Nicole and Snap can’t be used again, already in Ye Shiyuan the Thrall'
@@ -490,7 +551,7 @@ it('previews one team with available Agents and only assigns a reviewed squad on
       .map((img) => img.getAttribute('alt'))
   ).toEqual(['Miyabi', 'Nicole', 'Billy'])
   within(preview).getByText('Miyabi, Nicole, and Billy')
-  within(preview).getByText('2 sources')
+  within(preview).getByText('Recommended by 2 sources')
   expect(row.queryByRole('img', { name: 'Ellen' })).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
   fireEvent.click(preview)

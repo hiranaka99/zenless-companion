@@ -50,14 +50,7 @@ export function OptimizeDialog({
 
   const agentList = (keys: CharacterKey[]) =>
     names.list(keys.map(names.agent)) || t('use.none')
-  const describe = (changed: boolean, before: string, after: string) =>
-    !changed
-      ? t('use.stays', { name: after })
-      : before === t('use.none')
-        ? t('use.adds', { after })
-        : t('use.replaces', { before, after })
-  const bangbooName = (key = bangboo.before) =>
-    key ? names.bangboo(key) : t('use.none')
+  const replacesTeammates = changesTeammates && !!teammates.before.length
 
   function confirm() {
     if (changes && !applyToOptimize(database, squad, agent)) {
@@ -103,26 +96,35 @@ export function OptimizeDialog({
             ))}
           </RadioGroup>
         </div>
-        {changes ? (
+        {(replacesTeammates || changesBangboo) && (
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 border-t pt-4 text-sm">
-            <dt className="text-muted-foreground">{t('use.teammates')}</dt>
-            <dd>
-              {describe(
-                changesTeammates,
-                agentList(teammates.before),
-                agentList(teammates.after)
-              )}
-            </dd>
-            <dt className="text-muted-foreground">{t('use.bangboo')}</dt>
-            <dd>
-              {describe(
-                changesBangboo,
-                bangbooName(),
-                bangbooName(bangboo.after)
-              )}
-            </dd>
+            {replacesTeammates && (
+              <>
+                <dt className="text-muted-foreground">{t('use.teammates')}</dt>
+                <dd>
+                  {t('use.replaces', {
+                    before: agentList(teammates.before),
+                    after: agentList(teammates.after),
+                  })}
+                </dd>
+              </>
+            )}
+            {changesBangboo && bangboo.after && (
+              <>
+                <dt className="text-muted-foreground">{t('use.bangboo')}</dt>
+                <dd>
+                  {bangboo.before
+                    ? t('use.replaces', {
+                        before: names.bangboo(bangboo.before),
+                        after: names.bangboo(bangboo.after),
+                      })
+                    : names.bangboo(bangboo.after)}
+                </dd>
+              </>
+            )}
           </dl>
-        ) : (
+        )}
+        {!changes && (
           <p className="border-t pt-4 text-sm">{t('use.same', { name })}</p>
         )}
         {changes && !!missing.length && (

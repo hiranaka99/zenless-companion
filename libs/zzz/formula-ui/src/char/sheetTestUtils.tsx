@@ -149,7 +149,9 @@ export const rows = (view: RenderResult, title: string) =>
     if (!row) return []
     return {
       section: section(view, el),
-      value: Number(row.textContent!.match(/[\d.]+(?=%)/)?.[0]),
+      value: Number(
+        row.textContent!.match(/[\d.,]+(?=%)/)?.[0].replaceAll(',', '')
+      ),
     }
   })
 

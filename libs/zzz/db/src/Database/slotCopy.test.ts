@@ -59,6 +59,7 @@ const engine: IWengine = {
 
 /** Something in every part of the export, with values other than the defaults. */
 function fill(db: ZzzDatabase) {
+  db.discFarming.set({ manual: ['Anby', 'Billy'] })
   db.accountData.receive({
     version: 1,
     gameVersion: '3.4',
@@ -100,6 +101,8 @@ function fill(db: ZzzDatabase) {
     engine,
     engine,
   ].map((engine) => db.wengines.new(engine))
+  db.discReviews.select([discIds[0], discIds[2]])
+  db.discReviews.decide(discIds[2], 'keep')
   // IDs with gaps, as after deleting gear.
   db.discs.remove(discIds[1])
   db.wengines.remove(wengineIds[1])
@@ -258,8 +261,10 @@ const exportedParts = [
   'accountData',
   'plans',
   'optimizationGoals',
+  'discFarming',
   'characters',
   'discs',
+  'discReviews',
   'wengines',
   'charMetas',
   'namedSquads',
@@ -298,6 +303,7 @@ it.each([
       numDiscs: 3,
       numWengines: 2,
       numGoals: 1,
+      numWatchedAgents: 2,
     })
     const after = content(uploaded)
     const restored = await restore(uploaded)
@@ -338,6 +344,8 @@ it('restores every kind of data after a delete, which leaves none of it in the s
     'zzz_dbIndex',
     'zzz_dbMeta',
     'zzz_db_ver',
+    'zzz_discFarming',
+    'zzz_discReviews',
     'zzz_display_character',
     'zzz_display_disc',
     'zzz_display_wengine',

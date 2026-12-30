@@ -212,14 +212,15 @@ it('lists the current enemies first, with their mode, dates, fight and level', a
           .textContent!.replace(/\s/g, ' ')
       )
   ).toEqual([
-    'Deadly Assault · Dec 18, 2026 – Jan 1, 2027',
+    'Deadly Assault · Dec 18, 2026 – Jan 1, 2027 · Lv. 70',
     'Shiyu Defense · Dec 11 – 25, 2026',
     'Bosses',
     'Other enemies',
   ])
   const [first] = optionsOf(/^Deadly Assault/)
   expect(first).toContain(thrall)
-  expect(first).toContain(`${thrall} · Lv. 70`)
+  // The heading has the level that they share.
+  expect(first).not.toContain('Lv.')
   expect(first).toContain('Stun DMG Multiplier 200%')
   expect(missing()).toBeNull()
 
@@ -387,7 +388,7 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
   expect(within(unknown).getByAltText('').getAttribute('src')).toBe(
     `${host}assets/zzz/Monster_FutureBoss.webp`
   )
-  expect(unknown.textContent).toContain('Lv. 70Room 1')
+  expect(unknown.textContent).toContain('Room 1')
   expect(unknown.textContent).toContain('come with an update')
   expect(unknown.getAttribute('aria-disabled')).toBe('true')
   fireEvent.click(unknown)
@@ -403,13 +404,12 @@ it('names an enemy that the table doesn’t know, but can’t pick it', async ()
 
 it('shows the extra buffs as plain text and says that they aren’t calculated', async () => {
   await open()
-  const button = screen.getByRole('button', { name: 'Extra buffs' })
+  const button = screen.getByRole('button', { name: 'Excluded buffs' })
   expect(button.getAttribute('aria-expanded')).toBe('false')
   expect(screen.queryByText('Pierce')).toBeNull()
   fireEvent.click(button)
   expect(button.getAttribute('aria-expanded')).toBe('true')
-  const buffs = within(screen.getByRole('region', { name: 'Extra buffs' }))
-  expect(buffs.getByText('Excluded buffs')).toBeTruthy()
+  const buffs = within(screen.getByRole('region', { name: 'Excluded buffs' }))
   expect(buffs.getByRole('heading', { name: 'Deadly Assault' })).toBeTruthy()
   // Both fights have it.
   expect(buffs.getAllByText('Pierce')).toHaveLength(1)

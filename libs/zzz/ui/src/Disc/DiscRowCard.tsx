@@ -78,18 +78,67 @@ function SelectDisc({
         aria-label={`${labels.select} ${labels.names[setKey]} ${labels.slots[slotKey]}, ${labels.level} ${level}`}
         checked={selected}
         onChange={(event) => onSelect(id, event.target.checked)}
-        className="size-5 cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="size-5 cursor-pointer rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
       />
     </label>
   )
 }
 
 const nameButton =
-  'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'
+  'cursor-help rounded-sm text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring'
+
+/** What a disc is and what it gives, with a button that explains its set. */
+export function DiscRowFace({
+  disc,
+  imagePriority,
+  labels,
+  meta,
+}: Pick<DiscRowProps, 'disc' | 'imagePriority' | 'labels'> & {
+  /** Follows the slot. */
+  meta?: string
+}) {
+  const { slotKey, setKey, rarity, level, mainStatKey } = disc
+  return (
+    <GearFace
+      art={{ src: discCase(setKey, rarity), imagePriority }}
+      level={level}
+      levelLabel={labels.level}
+      name={
+        <button
+          type="button"
+          data-inventory-tooltip={disc.id}
+          className={cn('line-clamp-2', nameButton)}
+        >
+          <span className="sr-only">
+            {labels.rank} {rarity}
+          </span>{' '}
+          {labels.names[setKey]}
+        </button>
+      }
+      meta={[labels.slots[slotKey], meta].filter(Boolean).join(' · ')}
+      mainStatKey={mainStatKey}
+      mainValue={discMainValue(disc)}
+    >
+      <DiscStats disc={disc} />
+    </GearFace>
+  )
+}
+
+/** Who has a disc, and its buttons, for a list that shows the disc itself once. */
+export const DiscRowActions = memo(function DiscRowActions(
+  props: DiscRowProps
+) {
+  const { owner, buttons } = useDiscActions(props)
+  return (
+    <>
+      <InventoryOwner {...owner} />
+      <InventoryButtons {...buttons} />
+    </>
+  )
+})
 
 export const DiscRowCard = memo(function DiscRowCard(props: DiscRowProps) {
   const { disc, imagePriority, labels, selected } = props
-  const { slotKey, setKey, rarity, level, mainStatKey } = disc
   const { owner, buttons } = useDiscActions(props)
   return (
     <div
@@ -99,28 +148,7 @@ export const DiscRowCard = memo(function DiscRowCard(props: DiscRowProps) {
         selected && 'ring-2 ring-primary'
       )}
     >
-      <GearFace
-        art={{ src: discCase(setKey, rarity), imagePriority }}
-        level={level}
-        levelLabel={labels.level}
-        name={
-          <button
-            type="button"
-            data-inventory-tooltip={disc.id}
-            className={cn('line-clamp-2', nameButton)}
-          >
-            <span className="sr-only">
-              {labels.rank} {rarity}
-            </span>{' '}
-            {labels.names[setKey]}
-          </button>
-        }
-        meta={labels.slots[slotKey]}
-        mainStatKey={mainStatKey}
-        mainValue={discMainValue(disc)}
-      >
-        <DiscStats disc={disc} />
-      </GearFace>
+      <DiscRowFace disc={disc} imagePriority={imagePriority} labels={labels} />
       <InventoryActions {...owner} {...buttons}>
         <SelectDisc {...props} />
       </InventoryActions>

@@ -38,8 +38,9 @@ function usePlaceName(mode: EndgameMode) {
 
 export const FightRow = memo(function FightRow({
   result,
+  showLevel,
   ...props
-}: FightProps & { result?: Recommendations | null }) {
+}: FightProps & { result?: Recommendations | null; showLevel: boolean }) {
   const { mode, place, period, assignments } = props
   const room = roomOf(mode, period, place.fight)
   const { fight } = place
@@ -52,7 +53,7 @@ export const FightRow = memo(function FightRow({
   )
   return (
     <div className="grid gap-x-6 gap-y-2 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-cols-[minmax(0,1fr)_minmax(10rem,0.6fr)_minmax(0,1.25fr)]">
-      <FightEnemies title={title} fight={fight} />
+      <FightEnemies title={title} fight={fight} showLevel={showLevel} />
       <dl className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm lg:grid lg:content-center lg:gap-y-2">
         <Attributes label={t('endgame.weak')} keys={fight.weaknesses} />
         <Attributes label={t('endgame.resists')} keys={fight.resistances} />
@@ -92,9 +93,11 @@ export const FightRow = memo(function FightRow({
 function FightEnemies({
   title,
   fight,
+  showLevel,
 }: {
   title: string
   fight: EndgameFight
+  showLevel: boolean
 }) {
   const { t } = useTranslation('page_squads')
   const enemies = new Map(
@@ -103,7 +106,11 @@ function FightEnemies({
   const heading = (
     <h4 className="font-semibold text-base text-heading">{title}</h4>
   )
-  const level = t('endgame.level', { level: fight.level })
+  const level = showLevel && (
+    <p className="text-muted-foreground text-sm">
+      {t('endgame.level', { level: fight.level })}
+    </p>
+  )
   if (enemies.size === 1) {
     const [[name, portrait]] = enemies
     return (
@@ -111,9 +118,11 @@ function FightEnemies({
         <EnemyPortrait src={portrait} className="h-16 w-14" />
         <div>
           {heading}
-          <p className="text-muted-foreground text-sm">
-            {name === title ? level : [level, name].join(', ')}
-          </p>
+          {level}
+          {/* Otherwise the title already names the boss. */}
+          {title !== fight.name && (
+            <p className="text-muted-foreground text-sm">{name}</p>
+          )}
         </div>
       </div>
     )
@@ -122,7 +131,7 @@ function FightEnemies({
     <div>
       <div className="flex flex-wrap items-baseline gap-x-3">
         {heading}
-        <span className="text-muted-foreground text-sm">{level}</span>
+        {level}
       </div>
       <ul className="mt-2 space-y-1.5 text-sm">
         {Array.from(enemies, ([name, portrait]) => (
@@ -207,14 +216,13 @@ function SquadFacts({
   if (!matching.length && !overlaps.length) return null
   return (
     <span className="mt-1.5 block space-y-0.5 text-sm">
-      {matching.map((key) => (
-        <span key={key} className="block text-muted-foreground">
+      {!!matching.length && (
+        <span className="block text-muted-foreground">
           {t('endgame.matches', {
-            name: names.agent(key),
-            attribute: elementalData[attributeOf(key)],
+            names: names.list(matching.map(names.agent)),
           })}
         </span>
-      ))}
+      )}
       {overlaps.map(({ place, agents, bangboo, forbidden }) => (
         <span
           key={place.fight.id}

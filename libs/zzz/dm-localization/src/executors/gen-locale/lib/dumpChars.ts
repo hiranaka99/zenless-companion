@@ -101,7 +101,7 @@ function getSkillStrings(charKey: CharacterKey, data: CharacterData['skills']) {
   return Object.fromEntries(
     Object.entries(data).map(([key, { Description }]) => {
       // Headers and hit rows can be separate entries. Normalize each name
-      // once, since Corin's Defensive Assist garbles the dash on the row.
+      // once, since Corin's Defensive Assist garbles the dash on the header.
       const headers = new Map<string, (typeof Description)[number]>()
       const rows = new Map<string, typeof Description>()
       for (const ability of Description) {
@@ -121,7 +121,10 @@ function getSkillStrings(charKey: CharacterKey, data: CharacterData['skills']) {
           Array.from(headers, ([name, ability]) => [
             name,
             {
-              name: ability.Name,
+              name:
+                [ability, ...(rows.get(name) ?? [])].find(
+                  ({ Name }) => !Name.includes('\ufffd')
+                )?.Name ?? ability.Name,
               desc: processText(ability.Desc || ''),
               params: (rows.get(name) ?? [])
                 .flatMap((row) => getHitRows(charKey, row))

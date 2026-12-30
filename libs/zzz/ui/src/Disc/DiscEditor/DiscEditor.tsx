@@ -16,14 +16,9 @@ import {
   validateDiscWithErrors,
 } from '@zenless-companion/zzz/schema'
 import { StatIcon } from '@zenless-companion/zzz/svgicons/stat'
+import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
-import {
-  LockIcon,
-  LockOpenIcon,
-  MinusIcon,
-  PlusIcon,
-  RotateCcwIcon,
-} from 'lucide-react'
+import { LockIcon, LockOpenIcon, RotateCcwIcon } from 'lucide-react'
 import type { ChangeEvent, RefObject } from 'react'
 import {
   Suspense,
@@ -33,6 +28,7 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LocationAutocomplete } from '../../Character/LocationAutocomplete'
@@ -154,27 +150,50 @@ export function DiscEditorBody({
   const { saveDisc } = useGearMoves()
   const { disc, matchDisc, validatedDisc, setDisc, errors, dirty } =
     useDiscValidation(discFromProp)
-  const {
-    prev,
-    prevEditType,
-  }: {
-    prev: ICachedDisc | undefined
-    prevEditType: 'edit' | 'duplicate' | 'upgrade' | ''
-  } = useMemo(() => {
-    const dbDisc = disc.id && database.discs.get(disc.id)
-    if (dbDisc) return { prev: dbDisc, prevEditType: 'edit' }
-    if (!matchDisc) return { prev: undefined, prevEditType: '' }
+  // The scanner supplies defaults for fields it can't read. Only an explicit
+  // edit can replace the saved copy's wearer or marks.
+  const [scan, setScan] = useState<{
+    copy?: ICachedDisc
+    location?: IDisc['location']
+    lock?: boolean
+  }>()
+  const readScan = useCallback(
+    (value: Partial<ICachedDisc>) => {
+      setScan({})
+      setDisc(value)
+    },
+    [setDisc]
+  )
+  const matches = useMemo(() => {
+    if (disc.id || !matchDisc) return []
     const { duplicated, upgraded } = database.discs.findDups(matchDisc)
-    return {
-      prev: duplicated[0] ?? upgraded[0],
-      prevEditType:
-        duplicated.length !== 0
-          ? 'duplicate'
-          : upgraded.length !== 0
-            ? 'upgrade'
-            : '',
-    }
+    return [...duplicated, ...upgraded]
   }, [disc.id, matchDisc, database])
+  const chooseCopy = !!scan && matches.length > 1
+  const prev = disc.id
+    ? database.discs.get(disc.id)
+    : chooseCopy
+      ? matches.find((copy) => copy === scan.copy)
+      : matches[0]
+  const scanUpdate =
+    scan && prev
+      ? {
+          location: scan.location ?? prev.location,
+          lock: scan.lock ?? prev.lock,
+          trash: prev.trash,
+        }
+      : undefined
+  const prevEditType = disc.id
+    ? 'edit'
+    : prev?.level === disc.level
+      ? 'duplicate'
+      : 'upgrade'
+  const owner = (copy: ICachedDisc) =>
+    copy.location
+      ? t('editor.equippedBy', { owner: t(`charNames_gen:${copy.location}`) })
+      : t('editor.inInventory')
+  const copyLabel = (copy: ICachedDisc) =>
+    t('duplicateCopy', { number: gearCopyNumber(copy.id) })
 
   const { rarity = 'S', level = 0, slotKey } = disc
   const allowUpload = !!onShowForUpload
@@ -194,7 +213,7 @@ export function DiscEditorBody({
     setScanDebug,
     clearQueue,
     clearScannedData,
-  } = useHandleScanningQueue(setDisc)
+  } = useHandleScanningQueue(readScan)
 
   const hasErrors = errors.length > 0
   const saveDisabled = !validatedDisc || hasErrors
@@ -202,6 +221,7 @@ export function DiscEditorBody({
   function clearEditor() {
     cancelEdit?.()
     setDisc({})
+    setScan(undefined)
     clearScannedData()
   }
 
@@ -216,6 +236,7 @@ export function DiscEditorBody({
   }
 
   function addDisc(disc: IDisc) {
+    if (scan) database.discReviews.watch()
     return finishSave(saveDisc(undefined, disc), 'added')
   }
 
@@ -224,6 +245,10 @@ export function DiscEditorBody({
     changes: Partial<IDisc>,
     kind: DiscEditorSnackbarKind = 'updated'
   ) {
+    if (scanUpdate) {
+      if (database.discs.get(id) !== prev) return false
+      changes = { ...changes, ...scanUpdate }
+    }
     return finishSave(saveDisc(id, changes), kind)
   }
 
@@ -235,11 +260,7 @@ export function DiscEditorBody({
     const prompt = t('editor.confirmDelete', {
       set: t(`discNames_gen:${saved.setKey}`),
       slot: saved.slotKey,
-      location: saved.location
-        ? t('editor.equippedBy', {
-            owner: t(`charNames_gen:${saved.location}`),
-          })
-        : t('editor.inInventory'),
+      location: owner(saved),
     })
     if (
       !window.confirm(saved.lock ? t('editor.lockedWarning') + prompt : prompt)
@@ -254,7 +275,10 @@ export function DiscEditorBody({
   // to save either. Stopping the capture clears the scan and keeps its values.
   const setMissing = !!disc.mainStatKey && !disc.setKey
   const captureReady =
-    !hasErrors && !setMissing && (!scannedData || !!validatedDisc)
+    !chooseCopy &&
+    !hasErrors &&
+    !setMissing &&
+    (!scannedData || !!validatedDisc)
   const warnedOnArrivalRef = useRef(false)
   function commitCaptureScan(): CycleTickResult {
     if (!captureReady) {
@@ -339,6 +363,7 @@ export function DiscEditorBody({
     setDisc({ substats: handleSubstats(index, substat, disc) })
   }
 
+  const locked = scanUpdate?.lock ?? !!disc.lock
   const removeId = disc.id || prev?.id
   const texts = scannedData?.texts
   const canClearDisc = () =>
@@ -506,39 +531,17 @@ export function DiscEditorBody({
                   </FilterField>
                   <FilterField label={t('editor.level')}>
                     <div className="flex flex-wrap gap-2">
-                      <div className="flex gap-1">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          aria-label={t('editor.decreaseLevel')}
-                          onClick={() => setDisc({ level: level - 1 })}
-                          disabled={level === 0}
-                          className="pointer-coarse:size-11"
-                        >
-                          <MinusIcon />
-                        </Button>
-                        <Input
-                          aria-label={t('editor.level')}
-                          inputMode="numeric"
-                          value={level}
-                          onChange={(event) =>
-                            setDisc({
-                              level: Number.parseInt(event.target.value) || 0,
-                            })
-                          }
-                          className="w-14 text-center text-base md:text-[0.9375rem] pointer-coarse:h-11"
-                        />
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          aria-label={t('editor.increaseLevel')}
-                          onClick={() => setDisc({ level: level + 1 })}
-                          disabled={level === discMaxLevel[rarity]}
-                          className="pointer-coarse:size-11"
-                        >
-                          <PlusIcon />
-                        </Button>
-                      </div>
+                      <Input
+                        aria-label={t('editor.level')}
+                        inputMode="numeric"
+                        value={level}
+                        onChange={(event) =>
+                          setDisc({
+                            level: Number.parseInt(event.target.value) || 0,
+                          })
+                        }
+                        className="w-14 text-center text-base md:text-[0.9375rem] pointer-coarse:h-11"
+                      />
                       <fieldset
                         aria-label={t('editor.level')}
                         className="flex flex-wrap gap-1"
@@ -563,8 +566,13 @@ export function DiscEditorBody({
                 <FilterField label={t('mainStat')}>
                   {disc.mainStatKey && (
                     <div className="flex items-center gap-2 font-semibold text-heading text-lg">
-                      <StatIcon statKey={disc.mainStatKey} />
-                      <span>{discStatName(disc.mainStatKey)}</span>
+                      {/* The pressed button below names it. */}
+                      {mainStatKeys.length === 1 && (
+                        <>
+                          <StatIcon statKey={disc.mainStatKey} />
+                          <span>{discStatName(disc.mainStatKey)}</span>
+                        </>
+                      )}
                       <span className="tabular-nums">
                         {discMainValue({
                           rarity,
@@ -621,18 +629,24 @@ export function DiscEditorBody({
                       aria-label={t('editor.owner')}
                       discSlotKey={slotKey}
                       discId={disc.id ?? ''}
-                      locKey={disc.location ?? ''}
-                      setLocKey={(charKey) => setDisc({ location: charKey })}
+                      locKey={scanUpdate?.location ?? disc.location ?? ''}
+                      setLocKey={(location) => {
+                        if (scan) setScan({ ...scan, location })
+                        setDisc({ location })
+                      }}
                     />
                   </div>
                   <ChoiceButton
                     aria-label={t('editor.lock')}
                     title={t('editor.lock')}
-                    pressed={!!disc.lock}
-                    onClick={() => setDisc({ lock: !disc.lock })}
+                    pressed={locked}
+                    onClick={() => {
+                      if (scan) setScan({ ...scan, lock: !locked })
+                      setDisc({ lock: !locked })
+                    }}
                     className="size-10 px-0 pointer-coarse:size-11"
                   >
-                    {disc.lock ? <LockIcon /> : <LockOpenIcon />}
+                    {locked ? <LockIcon /> : <LockOpenIcon />}
                   </ChoiceButton>
                 </div>
               </FilterField>
@@ -645,6 +659,24 @@ export function DiscEditorBody({
                 showDetails && 'lg:col-span-2'
               )}
             >
+              {chooseCopy && (
+                <GearAlert tone="warning">
+                  <p className="mb-2">{t('editor.scan.ambiguous')}</p>
+                  <GearMenu
+                    aria-label={t('editor.scan.chooseCopy')}
+                    value={prev?.id}
+                    choices={matches.map((copy) => ({
+                      value: copy.id,
+                      label: `${copyLabel(copy)} · ${t('review.stats', { rank: copy.rarity, level: copy.level })} · ${owner(copy)}`,
+                    }))}
+                    onSelect={(id) =>
+                      setScan({ ...scan, copy: database.discs.get(id) })
+                    }
+                  >
+                    {prev ? copyLabel(prev) : t('editor.scan.chooseCopy')}
+                  </GearMenu>
+                </GearAlert>
+              )}
               <DiscScanPanel
                 uploadLabel={t('editor.uploadBtn')}
                 onUpload={onUpload}
@@ -694,32 +726,22 @@ export function DiscEditorBody({
           )}
         </div>
 
-        {prev && (
-          <div className="mt-6 grid gap-4 border-t pt-6 sm:grid-cols-2">
-            <ComparedDisc
-              title={
-                prevEditType === 'edit'
-                  ? t('editor.beforeEdit')
-                  : prevEditType === 'duplicate'
-                    ? t('editor.dupeDisc')
-                    : t('editor.updateDisc')
-              }
-              disc={prev}
-            />
-            <ComparedDisc title={t('editor.preview')} disc={validatedDisc} />
-          </div>
+        {prev && (prevEditType !== 'edit' || dirty) && (
+          <section className="mt-6 border-t pt-6">
+            <h3 className="mb-2 font-semibold text-heading">
+              {prevEditType === 'edit'
+                ? t('editor.beforeEdit')
+                : prevEditType === 'duplicate'
+                  ? t('editor.dupeDisc')
+                  : t('editor.updateDisc')}
+            </h3>
+            <div className="max-w-md">
+              <DiscCardObj disc={prev} />
+            </div>
+          </section>
         )}
         <GearMoveOutlet />
       </GearDialog>
     </Suspense>
-  )
-}
-
-function ComparedDisc({ title, disc }: { title: string; disc?: IDisc }) {
-  return (
-    <section>
-      <h3 className="mb-2 font-semibold text-heading">{title}</h3>
-      {disc && <DiscCardObj disc={disc} />}
-    </section>
   )
 }

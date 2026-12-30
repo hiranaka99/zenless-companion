@@ -8,8 +8,10 @@ import {
   changeRows,
   changesTried,
   clickWhatWouldHelp,
+  noGain,
   renderOptimize,
   setupAnby,
+  untrained,
   upgradeRows,
   upgradesChecked,
 } from './optimizeTestUtils'
@@ -54,24 +56,20 @@ it('ranks skill levels, Mindscapes and the W-Engine phase, and changes nothing',
   // Five skills, as the Core Skill is at its maximum, six Mindscapes, a phase
   // and nine substats, as flat ATK is the main stat of the only disc
   await changesTried(21)
-  const [first, ...others] = changeRows(skills)
-  expect(first).toMatch(/^Basic Lv\. 2\+[\d.]+%$/)
-  expect(others).toHaveLength(4)
-  for (const row of others) expect(row).toMatch(/ Lv\. 2No gain$/)
+  expect(changeRows(skills)).toHaveLength(2)
+  expect(changeRow(skills, 'Basic')).toMatch(/^Basic Lv\. 2\+[\d.]+%$/)
+  expect(noGain(skills)).toHaveLength(4)
+  for (const label of noGain(skills)) expect(label).toMatch(/ Lv\. 2$/)
   const rows = changeRows(mindscapes)
   // Mindscape 6 has the skill levels of 5 and 3, and 4 those of 3.
-  expect(rows.map((row) => row.match(/^Mindscape (\d)/)![1])).toEqual([
-    '5',
-    '6',
-    '3',
-    '4',
+  expect(rows.map((row) => row.match(/Mindscape (\d)/)![1])).toEqual([
+    ...['5', '6', '3', '4'],
     '1',
-    '2',
   ])
   expect(rows[0]).toMatch(/^Mindscape 5\+[\d.]+%/)
-  expect(rows[5]).toMatch(/^Mindscape 2No gain/)
+  expect(noGain(mindscapes)).toEqual(['Mindscape 1', 'Mindscape 2'])
   // The W-Engine only adds Impact.
-  expect(changeRows(phase)).toEqual(['Phase 2No gain'])
+  expect(changeRows(phase)).toEqual(['No gain: Phase 2'])
   expect(JSON.stringify(database.storage.entries)).toBe(before)
 })
 
@@ -85,10 +83,8 @@ it('lists the new effects of a Mindscape until they are set', async () => {
     screen
       .queryAllByRole('list', { name: unset })
       .map((list) => list.textContent)
-  expect(changeRow(mindscapes, 'Mindscape 5')).not.toContain(unset)
-  expect(changeRow(mindscapes, 'Mindscape 6')).toContain(unset)
   // She already has the effect of Mindscape 1, although it is off.
-  expect(effects()).toEqual(['Stack of Charge consumed'])
+  expect(effects()).toEqual(['Mindscape 6: Stack of Charge consumed'])
   await act(async () => {
     database.teams.setConditional(
       'Anby',
@@ -104,10 +100,10 @@ it('lists the new effects of a Mindscape until they are set', async () => {
   expect(changeRows(mindscapes)[0]).toMatch(/^Mindscape 6\+/)
 })
 
-it('names an effect whose control changes its text', async () => {
+it('names an effect once, although its control changes its text and further Mindscapes keep it', async () => {
   const { database } = setupAnby({})
   database.chars.getOrCreate('Sunbringer')
-  database.chars.set('Sunbringer', { mindscape: 3 })
+  database.chars.set('Sunbringer', { ...untrained, mindscape: 3 })
   database.dbMeta.set({ optCharKey: 'Sunbringer' })
   await open(database)
   // Five skills and three Mindscapes
@@ -115,9 +111,9 @@ it('names an effect whose control changes its text', async () => {
   const lists = screen.getAllByRole('list', {
     name: 'Unset conditional effects',
   })
-  expect(lists.map(({ textContent }) => textContent)).toEqual(
-    Array(3).fill('Skill that builds up bonus Embermark')
-  )
+  expect(lists.map(({ textContent }) => textContent)).toEqual([
+    'Mindscape 4: Skill that builds up bonus Embermark',
+  ])
 })
 
 it('has no rows for what is at its maximum', async () => {
@@ -129,17 +125,19 @@ it('has no rows for what is at its maximum', async () => {
   // Five skills, as the Core Skill can't go higher at Lv. 20, a Mindscape and
   // a phase
   await changesTried(7)
-  expect(changeRows(skills)).toHaveLength(5)
+  expect(changeRows(skills).length - 1 + noGain(skills).length).toBe(5)
   expect(changeRow(skills, 'Core')).toBeUndefined()
   await act(async () => void chars.set('Anby', { core: 0 }))
   await changesTried(8)
-  expect(changeRow(skills, 'Core Lv. 1')).toBeTruthy()
+  expect(
+    changeRow(skills, 'Core Lv. 1') ?? noGain(skills).includes('Core Lv. 1')
+  ).toBeTruthy()
   const max = { basic: 3, dodge: 3, assist: 3, special: 3, chain: 3 }
   await act(async () => {
     chars.set('Anby', { ...max, core: 1, mindscape: 6 })
   })
   await changesTried(1)
-  expect(changeRows(phase)).toEqual(['Phase 5No gain'])
+  expect(changeRows(phase)).toEqual(['No gain: Phase 5'])
   expect(panel.queryByRole('list', { name: skills })).toBeNull()
   expect(panel.queryByRole('list', { name: mindscapes })).toBeNull()
   const [id] = wengines.keys
@@ -181,7 +179,7 @@ it('compares upgrades and changes without editing the inventory while Live Impor
   await changesTried(21)
   expect(changeRow('One more substat roll', 'CRIT Rate')).toMatch(/\+[\d.]+%$/)
   expect(changeRow(skills, 'Basic Lv. 2')).toMatch(/\+[\d.]+%$/)
-  expect(changeRows(mindscapes)).toHaveLength(6)
+  expect(changeRows(mindscapes).length - 1 + noGain(mindscapes).length).toBe(6)
   expect(changeRows(phase)).toHaveLength(1)
 
   fireEvent.click(screen.getByRole('button', { name: 'Upgrade candidates' }))

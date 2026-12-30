@@ -47,9 +47,6 @@ function setupComparison() {
 
 it('opens the formulas of both the generated and the equipped build', async () => {
   await renderOptimize(setupComparison())
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Compare stats for the best result' })
-  )
   // The build's W-Engine isn't equipped, so its sheet is only imported now.
   fireEvent.click(
     await screen.findByRole('button', {
@@ -58,6 +55,10 @@ it('opens the formulas of both the generated and the equipped build', async () =
   )
   const details = within(
     screen.getByRole('region', { name: 'Best Result details' })
+  )
+  // The stats start closed.
+  fireEvent.click(
+    details.getByRole('button', { name: 'Stats', expanded: false })
   )
   const open = (row: string) => {
     const help = details
@@ -73,8 +74,6 @@ it('opens the formulas of both the generated and the equipped build', async () =
     )
     return {
       shown: () => dialog.getByRole('tabpanel'),
-      openStat: (name: RegExp) =>
-        fireEvent.click(dialog.getAllByRole('button', { name })[0]),
       switchTo: (name: string) =>
         fireEvent.click(dialog.getByRole('tab', { name })),
       close: async () => {
@@ -85,7 +84,6 @@ it('opens the formulas of both the generated and the equipped build', async () =
   }
 
   const crit = open('CRIT Rate')
-  crit.openStat(/CRIT Rate/)
   expect(crit.shown().textContent).toContain('Cannon Rotor')
   expect(crit.shown().textContent).not.toContain('Woodpecker Electro')
   crit.switchTo('Equipped build')

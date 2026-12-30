@@ -32,7 +32,7 @@ async function openDuplicates(database: ZzzDatabase) {
   return within(await screen.findByRole('dialog', { name: 'Duplicate discs' }))
 }
 
-it('shows each saved copy once with its own owner, lock, edit action and named stats', async () => {
+it('shows the disc once, and each saved copy with its own owner, lock and edit action', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
   db.discs.set('first', base)
   db.discs.set('equipped', { ...base, location: 'Nicole', lock: true })
@@ -54,14 +54,16 @@ it('shows each saved copy once with its own owner, lock, edit action and named s
   expect(modal.getAllByRole('button', { name: 'Edit disc' })).toHaveLength(3)
   const copy = within(modal.getAllByRole('listitem')[1])
   expect(copy.getByRole('heading', { name: 'Copy 2' })).toBeTruthy()
-  expect(copy.getByRole('button', { name: /Rank S Astral Voice/ })).toBeTruthy()
   expect(copy.getByRole<HTMLInputElement>('combobox').value).toBe('Nicole')
-  expect(copy.getAllByRole('term').map((el) => el.textContent)).toEqual([
+  expect(
+    modal.getByRole('button', { name: /Rank S Astral Voice/ })
+  ).toBeTruthy()
+  expect(modal.getAllByRole('term').map((el) => el.textContent)).toEqual([
     'ATK',
     'DEF',
     'CRIT Rate',
   ])
-  expect(copy.getAllByRole('definition')).toHaveLength(3)
+  expect(modal.getAllByRole('definition')).toHaveLength(3)
   fireEvent.click(copy.getByRole('button', { name: 'Locked', pressed: true }))
   expect(db.discs.get('equipped')?.lock).toBe(false)
   act(() => {
@@ -126,10 +128,10 @@ it('keeps focus and tab neighbors mounted across duplicate groups', async () => 
   ).toBeTruthy()
 })
 
-it('merges comparison rows linked by partial substats and keeps unrelated groups separate', async () => {
+it('merges copies linked by partial substats, shows what differs and keeps unrelated groups separate', async () => {
   const db = new ZzzDatabase(1, createTestDBStorage())
-  db.discs.set('first', base)
   db.discs.set('partial', { ...base, substats: base.substats.slice(0, 2) })
+  db.discs.set('first', base)
   db.discs.set('last', base)
   db.discs.set('other', { ...base, setKey: 'SwingJazz' })
   db.discs.set('otherCopy', { ...base, setKey: 'SwingJazz' })
@@ -141,5 +143,11 @@ it('merges comparison rows linked by partial substats and keeps unrelated groups
   expect(
     modal.getByRole('heading', { name: /Swing Jazz · Slot 4 · 2 copies/ })
   ).toBeTruthy()
-  expect(modal.getAllByRole('listitem')).toHaveLength(5)
+  const copies = modal.getAllByRole('listitem').map((row) => row.textContent)
+  expect(copies).toHaveLength(5)
+  // The most complete copy stands for the group.
+  expect(modal.getAllByText('CRIT Rate')).toHaveLength(2)
+  expect(copies.filter((text) => text?.includes('ATK%'))).toEqual([
+    expect.stringMatching(/^Copy 1.*ATK% 3\.0% · DEF% 4\.8%$/),
+  ])
 })

@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import { allCharacterKeys } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { agentPage, renderPage } from './characterTestUtils'
+import { renderPage } from './characterTestUtils'
 
 const total = allCharacterKeys.length
 
@@ -19,7 +19,7 @@ function openPicker(
 
 it('counts available agents even on an empty roster', () => {
   const search = openPicker()
-  expect(screen.getAllByText('New')).toHaveLength(total)
+  expect(screen.queryByText('New')).toBeNull()
   const status = screen.getByRole('status')
   expect(status.textContent).toBe(`${total} Agents`)
   // Shipped English labels and libs/zzz/stats/Data/Characters/Soldier{0Anby,11}.json
@@ -81,7 +81,7 @@ it('explains no matches and resets only picker criteria, preserving sort and the
   expect(screen.getByRole('button', { name: 'Clear all' })).toBeTruthy()
   fireEvent.change(search, { target: { value: 'Anby' } })
   const status = screen.getByRole('status')
-  expect(status.textContent).toBe(`0 of ${total} Agents`)
+  expect(status.textContent).toBe(`0 of ${total - 1} Agents`)
   const message = 'No Agents match your search or filters'
   expect(screen.getByRole('heading', { name: message })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
@@ -89,7 +89,7 @@ it('explains no matches and resets only picker criteria, preserving sort and the
   expect(document.activeElement).toBe(search)
   expect(screen.queryByText(message)).toBeNull()
   expect(screen.queryByRole('button', { name: /^Remove filter/ })).toBeNull()
-  expect(status.textContent).toBe(`${total} Agents`)
+  expect(status.textContent).toBe(`${total - 1} Agents`)
   expect(screen.getByRole('button', { name: 'Name' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Ascending' })).toBeTruthy()
   fireEvent.keyDown(search, { key: 'Escape' })
@@ -99,23 +99,25 @@ it('explains no matches and resets only picker criteria, preserving sort and the
   expect(reloaded.displayCharacter.get()).toEqual(saved)
 })
 
-it('distinguishes new and owned agents at 320px and opens the existing record', async () => {
+it('offers only the Agents that the player does not own', () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
-  database.chars.set('Soldier0Anby', { mindscape: 2 })
-  const saved = database.chars.get('Soldier0Anby')
   const search = openPicker(database, 320)
+  const status = screen.getByRole('status')
+  expect(status.textContent).toBe(`${total - 1} Agents`)
   fireEvent.change(search, { target: { value: 'Anby' } })
-  expect(screen.getByRole('status').textContent).toBe(`2 of ${total} Agents`)
-  expect(screen.getByRole('button', { name: /^Anby.*New/ })).toBeTruthy()
-  const owned = screen.getByRole('button', { name: /Soldier 0 - Anby.*Owned/i })
-  expect(owned.textContent).toContain('Owned')
-  expect(owned.textContent).toContain('M2')
-  fireEvent.click(owned)
-  await agentPage('Soldier 0 - Anby')
-  await screen.findByRole('group', { name: 'Skills' }, { timeout: 60000 })
-  const reloaded = new ZzzDatabase(1, storage)
-  expect(reloaded.chars.keys).toEqual(['Soldier0Anby'])
-  expect(reloaded.chars.get('Soldier0Anby')).toEqual(saved)
+  expect(status.textContent).toBe(`1 of ${total - 1} Agents`)
+  expect(screen.getByRole('button', { name: /^Anby/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /Soldier 0/ })).toBeNull()
+})
+
+it('says so when the player has every Agent', () => {
+  const database = new ZzzDatabase(1, createTestSandboxStorage())
+  for (const key of allCharacterKeys) database.chars.getOrCreate(key)
+  openPicker(database)
+  expect(screen.getByText('You have every Agent')).toBeTruthy()
+  expect(
+    screen.queryByText('No Agents match your search or filters')
+  ).toBeNull()
 })

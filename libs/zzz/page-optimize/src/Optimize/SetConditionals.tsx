@@ -1,5 +1,6 @@
+import { useStableValue } from '@zenless-companion/common/react-util'
 import { allDiscSetKeys, type DiscSetKey } from '@zenless-companion/zzz/consts'
-import { defaultTeam } from '@zenless-companion/zzz/db'
+import { defaultTeam, type ICachedWengine } from '@zenless-companion/zzz/db'
 import {
   useCharacterContext,
   useTargetSetting,
@@ -10,6 +11,7 @@ import {
   DiscSheetDisplay,
   useSetConditionals,
   useSetupOwner,
+  WengineSheetDisplay,
 } from '@zenless-companion/zzz/formula-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { memo, useRef, useState } from 'react'
@@ -19,11 +21,17 @@ import { ChangesSetupOf, isActiveFor } from './FilterControls'
 // Switching one effect leaves the other cards alone.
 const SetSheet = memo(DiscSheetDisplay)
 
-/** Which set effects the search counts on, apart from which sets it allows. */
+/**
+ * Which set effects the search counts on, apart from which sets it allows, and
+ * those of the W-Engine that the Agent wears.
+ */
 export function SetConditionals({
   eligible,
+  wengine,
 }: {
+  /** Listed first, in this order. */
   eligible: ReadonlySet<DiscSetKey>
+  wengine?: ICachedWengine
 }) {
   const { t } = useTranslation('page_optimize')
   const character = useCharacterContext()!
@@ -32,12 +40,22 @@ export function SetConditionals({
   const conditionals = useTargetSetting(owner, 'conditionals')
   const setConditionals = useSetConditionals(owner)
   const active = conditionals.filter(isActiveFor(character.key, 'disc'))
+  const shown = [
+    ...active,
+    ...conditionals.filter(
+      (row) =>
+        row.sheet === wengine?.key && isActiveFor(character.key, 'wengine')(row)
+    ),
+  ]
   const [showAll, setShowAll] = useState(false)
   const toggleSets = useRef<HTMLButtonElement>(null)
   const activeSets = new Set(active.map(({ sheet }) => sheet))
-  const sets = showAll
-    ? allDiscSetKeys
-    : allDiscSetKeys.filter((set) => eligible.has(set) || activeSets.has(set))
+  const sets = useStableValue([
+    ...new Set([
+      ...eligible,
+      ...allDiscSetKeys.filter((set) => showAll || activeSets.has(set)),
+    ]),
+  ])
   return (
     <div className="flex flex-col gap-3">
       <ChangesSetupOf />
@@ -53,9 +71,9 @@ export function SetConditionals({
         <Button
           variant="outline"
           className="h-11 md:h-9"
-          disabled={!active.length}
+          disabled={!shown.length}
           onClick={() => {
-            setConditionals(active.map((row) => ({ ...row, condValue: 0 })))
+            setConditionals(shown.map((row) => ({ ...row, condValue: 0 })))
             toggleSets.current?.focus() // the button disables itself
           }}
         >
@@ -63,17 +81,18 @@ export function SetConditionals({
         </Button>
       </div>
       {!sets.length && <p>{t('noSetConditionals')}</p>}
-      <CharCalcMockCountProvider
-        character={character}
-        team={team}
-        discSetKeys={sets}
-      >
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3 [overflow-wrap:anywhere]">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] items-start gap-3 [overflow-wrap:anywhere]">
+        {wengine && <WengineSheetDisplay wengine={wengine} />}
+        <CharCalcMockCountProvider
+          character={character}
+          team={team}
+          discSetKeys={sets}
+        >
           {sets.map((set) => (
             <SetSheet key={set} setKey={set} />
           ))}
-        </div>
-      </CharCalcMockCountProvider>
+        </CharCalcMockCountProvider>
+      </div>
     </div>
   )
 }

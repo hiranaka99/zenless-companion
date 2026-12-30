@@ -1,8 +1,4 @@
-import {
-  handleMultiSelect,
-  objKeyMap,
-  sortFunction,
-} from '@zenless-companion/common/util'
+import { handleMultiSelect, objKeyMap } from '@zenless-companion/common/util'
 import {
   type AttributeKey,
   allAttributeKeys,
@@ -15,14 +11,10 @@ import {
 } from '@zenless-companion/zzz/consts'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
-import { type RefObject, useDeferredValue, useMemo } from 'react'
+import { type RefObject, useCallback, useDeferredValue, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ActiveFilterChip } from '../Components/CommandBar'
-import {
-  type CharacterSortKey,
-  characterSortConfigs,
-  characterSortMap,
-} from './CharacterSort'
+import { type CharacterSortKey, compareCharacters } from './CharacterSort'
 import { useCharacterNames } from './CharacterTrans'
 
 type CharacterFilters = {
@@ -42,8 +34,7 @@ export function useCharacterQuery(
     sortType: CharacterSortKey
     ascending: boolean
   },
-  search: string,
-  newFirst = false
+  search: string
 ) {
   const { database } = useDatabaseContext()
   const { names, nameOrder } = useCharacterNames()
@@ -52,25 +43,22 @@ export function useCharacterQuery(
     [names]
   )
   const deferredSearch = useDeferredValue(search)
-  return useMemo(() => {
-    const query = normalizeName(deferredSearch)
-    const results = filterCharacters(
-      candidates,
-      preferences,
-      (key) =>
+  const matchesName = useCallback(
+    (key: CharacterKey, search: string) => {
+      const query = normalizeName(search)
+      return (
         !query ||
         searchNames[key].includes(query) ||
         searchKeys[key].includes(query)
-    )
-    const sortKeys = characterSortMap[preferences.sortType] ?? []
-    results.matches.sort(
-      sortFunction(
-        newFirst ? ['new', ...sortKeys] : sortKeys,
-        preferences.ascending,
-        characterSortConfigs(database, nameOrder),
-        ['new']
       )
+    },
+    [searchNames]
+  )
+  const results = useMemo(() => {
+    const results = filterCharacters(candidates, preferences, (key) =>
+      matchesName(key, deferredSearch)
     )
+    results.matches.sort(compareCharacters(database, nameOrder, preferences))
     return { ...results, names }
   }, [
     candidates,
@@ -79,9 +67,13 @@ export function useCharacterQuery(
     database,
     names,
     nameOrder,
-    searchNames,
-    newFirst,
+    matchesName,
   ])
+  return {
+    ...results,
+    /** For the search as typed, which the matches can be behind. */
+    matchesSearch: (key: CharacterKey) => matchesName(key, search),
+  }
 }
 
 /** Each option counts candidates matching the search and all other groups. */
@@ -116,9 +108,7 @@ const toggleRank = handleMultiSelect([...allCharacterRarityKeys])
 
 export function useCharacterFilterChips(
   { specialtyType, attribute, rarity }: CharacterFilters,
-  search: string,
   setFilters: (changes: Partial<CharacterFilters>) => void,
-  clearSearch: () => void,
   searchInput: RefObject<HTMLInputElement | null>
 ) {
   const { t } = useTranslation(['page_characters', 'page_wengine', 'sheet'])
@@ -127,17 +117,13 @@ export function useCharacterFilterChips(
     chips.push({
       key,
       label,
-      removeLabel:
-        key === 'search'
-          ? t('page_wengine:inventory.clearSearch')
-          : t('page_wengine:inventory.removeFilter', { label }),
+      removeLabel: t('page_wengine:inventory.removeFilter', { label }),
       onDelete: () => {
         remove()
         searchInput.current?.focus()
       },
     })
   }
-  if (search) add('search', search, clearSearch)
   if (specialtyType.length !== allSpecialtyKeys.length)
     for (const key of specialtyType)
       add(key, t(`page_wengine:specialty.${key}`), () =>
@@ -153,8 +139,5 @@ export function useCharacterFilterChips(
       add(key, t('filter.rankName', { rank: key }), () =>
         setFilters({ rarity: toggleRank(rarity, key) })
       )
-  return {
-    chips,
-    activeCount: chips.filter(({ key }) => key !== 'search').length,
-  }
+  return chips
 }

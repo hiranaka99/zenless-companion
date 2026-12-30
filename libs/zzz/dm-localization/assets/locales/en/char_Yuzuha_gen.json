@@ -46,7 +46,7 @@
         "0": "Enemies under the effect of <ct color=#FFFFFF>Sweet Scare</ct> will be attacked by a <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> once every 1s.",
         "1": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> initially deals <ct color=#F0D12B>Physical DMG</ct>.",
         "2": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> does not contribute its accumulated Attribute Anomaly Buildup toward Anomaly DMG calculation.",
-        "3": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> Anomaly Buildup Rate increases by <ct color=#2BAD00>{CAL:0.07+AvatarSkillLevel(0)*0.015,100,4}%</ct>."
+        "3": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> Anomaly Buildup Rate increases by <ct color=#2BAD00><ByLevel values=8.5|10|11.5|13|14.5|16|17.5|19|20.5|22|23.5|25|26.5|28|29.5|31 />%</ct>."
       },
       "params": [
         " "
@@ -58,7 +58,7 @@
         "0": "Enemies affected by <ct color=#FFFFFF>Sweet Scare</ct> will be attacked by a <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> when hit with a heavy attack from <ct color=#FFFFFF>Basic Attack: Hard Candy Shot</ct> or <ct color=#FFFFFF>Assist Follow-Up: Stuffed Hard Candy Shot</ct>.",
         "1": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> initially deals <ct color=#F0D12B>Physical DMG</ct>.",
         "2": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> does not contribute its accumulated Attribute Anomaly Buildup toward Anomaly DMG calculation.",
-        "3": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> Anomaly Buildup Rate increases by <ct color=#2BAD00>{CAL:0.07+AvatarSkillLevel(0)*0.015,100,4}%</ct>."
+        "3": "<ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> Anomaly Buildup Rate increases by <ct color=#2BAD00><ByLevel values=8.5|10|11.5|13|14.5|16|17.5|19|20.5|22|23.5|25|26.5|28|29.5|31 />%</ct>."
       },
       "params": [
         " "
@@ -151,7 +151,7 @@
     "SweetScare": {
       "name": "Sweet Scare",
       "desc": {
-        "0": "The <ct color=#FFFFFF>Sweet Scare</ct> state lasts for <ct color=#2BAD00>{CAL:16+AvatarSkillLevel(1)*2,1,2}</ct>s, repeated triggers reset the duration.",
+        "0": "The <ct color=#FFFFFF>Sweet Scare</ct> state lasts for <ct color=#2BAD00><ByLevel values=18|20|22|24|26|28|30|32|34|36|38|40|42|44|46|48 /></ct>s, repeated triggers reset the duration.",
         "1": "When an enemy affected by <ct color=#FFFFFF>Sweet Scare</ct> is first hit by an active character using an attack of their attribute, <ct color=#FFFFFF>Flavor Match</ct> is triggered against that enemy, changing the attribute of <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> and <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> against that enemy to match that of the character who triggered Flavor Match.",
         "2": "When <ct color=#FFFFFF>Sweet Scare</ct> is triggered again on an enemy, their existing <ct color=#FFFFFF>Flavor Match</ct> state is removed. The process can be repeated to change the attribute of <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles</ct> and <ct color=#FFFFFF>Basic Attack: Sugarburst Sparkles - Max</ct> again."
       },
@@ -178,7 +178,7 @@
         "0": "When Decibel Rating reaches Maximum, press <IconUltimateReady /> to trigger:",
         "1": "Unleash a powerful strike on enemies in a large area around the character, dealing massive <ct color=#F0D12B>Physical DMG</ct>.",
         "2": "Enemies hit with a heavy attack are inflicted with the <ct color=#FFFFFF>Sweet Scare</ct> state.",
-        "3": "Upon activating this skill, other squad members gain <ct color=#2BAD00>{CAL:7+AvatarSkillLevel(3)*1.5,1,2}</ct> Energy.",
+        "3": "Upon activating this skill, other squad members gain <ct color=#2BAD00><ByLevel values=8.5|10|11.5|13|14.5|16|17.5|19|20.5|22|23.5|25|26.5|28|29.5|31 /></ct> Energy.",
         "4": "Upon activating this skill, gain 2 <ct color=#FFFFFF>Sugar Points</ct>.",
         "5": "A <ct color=#FFFFFF>Quick Assist</ct> is triggered when this skill hits an enemy.",
         "6": "Character is invulnerable while using this skill."

@@ -76,7 +76,7 @@ it.each([
     ).toBeTruthy()
     expect(names()[0]).toMatch(/^Anby/)
     expect(names().slice(1)).toEqual([
-      'Account',
+      'Home',
       'Agents',
       'Optimize',
       'Discs',
@@ -108,8 +108,10 @@ it('finds Agents that the player has and those they do not have', async () => {
   open()
   fireEvent.click(field())
   await search('anby')
-  // The player's own Agent comes before one with the same name.
+  // The player's own Agent comes before one with the same name. Only screen
+  // readers get the maximum level.
   expect(names()[0]).toBe('AnbyLv. 60')
+  expect(screen.getByText('Lv. 60').className).toBe('sr-only')
   const box = await search('soldier 0 anby')
   expect(names()).toEqual(['Soldier 0 - AnbyNot in your account'])
   fireEvent.keyDown(box, { key: 'Enter' })

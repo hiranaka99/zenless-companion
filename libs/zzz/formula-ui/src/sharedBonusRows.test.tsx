@@ -18,58 +18,35 @@ import { openPanel, type Setup } from './formulaTestUtils'
 import { loadTeamSheets } from './teamSheets'
 import { WengineSheetDisplay } from './wengine/components'
 
-/** Gear, its wearer, its settings, and the rows it then shows */
+/**
+ * Gear, its wearer, its settings, and the rows it then shows. What is always on
+ * has none, as the text of the gear says it.
+ */
 type SheetCase<Key> = [Key, CharacterKey, Record<string, number>, string[]]
 
 // Values are of Phase 1, from phaseDescs[0] of
 // dm-localization/assets/locales/en/wengine_<key>_gen.json (3.4)
 const wengineCases: SheetCase<WengineKey>[] = [
-  [
-    'PeacekeeperSpecialized',
-    'Seth',
-    { shielded: 1 },
-    [
-      'Energy Regen 0.400',
-      'EX Special Attack and Assist Follow-Up Anomaly Buildup increase 36%',
-    ],
-  ],
-  [
-    'RoaringFurnace',
-    'JuFufu',
-    { chainOrUlt: 2 },
-    [
-      'EX Special Attack, Chain Attack and Ultimate Daze Increase 28.0%',
-      'Squad DMG Bonus 20%',
-    ],
-  ],
-  [
-    'TremorTrigramVessel',
-    'PanYinhu',
-    {},
-    ['EX Special Attack and Ultimate DMG Bonus 25%'],
-  ],
+  ['PeacekeeperSpecialized', 'Seth', { shielded: 1 }, ['Energy Regen 0.400']],
+  ['RoaringFurnace', 'JuFufu', { chainOrUlt: 2 }, ['Squad DMG Bonus 20%']],
+  ['TremorTrigramVessel', 'PanYinhu', {}, []],
   [
     'CordisGermina',
     'Seed',
     { basic_exSpecial_used: 2 },
-    [
-      'CRIT Rate 15%',
-      'Electric DMG Bonus 25%',
-      'Basic Attack and Ultimate DEF Ignore 20%',
-    ],
+    ['Electric DMG Bonus 25%', 'Basic Attack and Ultimate DEF Ignore 20%'],
   ],
   [
     'HeartstringNocturne',
     'Evelyn',
     { heartstring: 2 },
-    ['CRIT DMG 50%', 'Chain Attack and Ultimate Fire RES Ignore 25%'],
+    ['Chain Attack and Ultimate Fire RES Ignore 25%'],
   ],
   [
     'QingmingBirdcage',
     'Yixuan',
     { qingmingCompanionStacks: 2 },
     [
-      'CRIT Rate 20%',
       'Ether DMG Bonus 16%',
       'Ultimate and EX Special Attack Ether Sheer DMG Bonus 20%',
     ],
@@ -78,14 +55,14 @@ const wengineCases: SheetCase<WengineKey>[] = [
     'RiotSuppressorMarkVI',
     'ZhuYuan',
     { charge: 1 },
-    ['CRIT Rate 15%', 'Basic Attack and Dash Attack Ether DMG Bonus 35%'],
+    ['Basic Attack and Dash Attack Ether DMG Bonus 35%'],
   ],
   // A Fire Aftershock triggers it, but the row covers every direct hit
   [
     'BellicoseBlaze',
     'OrphieMagus',
     { fire_aftershocks: 2 },
-    ['CRIT Rate 20%', 'Direct DMG DEF Ignore 30%'],
+    ['Direct DMG DEF Ignore 30%'],
   ],
   // Attributes keep a row each
   [
@@ -98,40 +75,26 @@ const wengineCases: SheetCase<WengineKey>[] = [
     'AngelInTheShell',
     'Aria',
     { onFieldOrSpecialUsed: 1, enemyAnomaly: 1 },
-    [
-      'Anomaly Proficiency 90',
-      'Attribute Anomaly and Disorder DMG Bonus 10%',
-      'DMG Bonus 20%',
-    ],
+    ['Attribute Anomaly and Disorder DMG Bonus 10%', 'DMG Bonus 20%'],
   ],
   [
     'JoyauDore',
     'Velina',
     { windExSpecialUsed: 2 },
-    [
-      'Anomaly Proficiency 70',
-      'Vortex and Windswept DMG Bonus 14.0%',
-      'Squad Anomaly Proficiency 60',
-    ],
+    ['Vortex and Windswept DMG Bonus 14.0%', 'Squad Anomaly Proficiency 60'],
   ],
   // A stat of its own, which the row explains (#773)
   [
     'DemaraBatteryMarkII',
     'Anby',
     { dodgeCounterOrAssistHit: 1 },
-    [
-      'Electric DMG Bonus 15%',
-      'Energy Generation Rate Not part of Energy Regen 18%',
-    ],
+    ['Energy Generation Rate Not part of Energy Regen 18%'],
   ],
   [
     'SpringEmbrace',
     'Ben',
     { when_attacked: 1 },
-    [
-      'DMG Taken Reduction 7.5%',
-      'Squad Energy Generation Rate Not part of Energy Regen 10%',
-    ],
+    ['Squad Energy Generation Rate Not part of Energy Regen 10%'],
   ],
   // The title says that the whole squad gets it (#719, #778)
   [
@@ -162,12 +125,7 @@ const discCases: SheetCase<DiscSetKey>[] = [
     { exSpecialHit: 1 },
     ['Enemy Ice Anomaly Buildup RES -20%'],
   ],
-  [
-    'ShockstarDisco',
-    'Anby',
-    {},
-    ['Basic Attack, Dash Attack and Dodge Counter Daze Increase 20%'],
-  ],
+  ['ShockstarDisco', 'Anby', {}, []],
   [
     'PolarMetal',
     'Ellen',
@@ -178,12 +136,7 @@ const discCases: SheetCase<DiscSetKey>[] = [
     'ChaosJazz',
     'Burnice',
     { while_off_field: 1 },
-    [
-      // Attributes keep a row each
-      'Fire DMG Bonus 15%',
-      'Electric DMG Bonus 15%',
-      'EX Special Attack and Assist Attack DMG Bonus 20%',
-    ],
+    ['EX Special Attack and Assist Attack DMG Bonus 20%'],
   ],
   [
     'NotesFromTheChained',
@@ -284,18 +237,12 @@ describe('Angel in the Shell lists each bonus under the setting that turns it on
     [
       'only the on-field setting',
       { onFieldOrSpecialUsed: 1 },
-      [
-        'Anomaly Proficiency 90',
-        onField,
-        'Attribute Anomaly and Disorder DMG Bonus 10%',
-        enemyAfflicted,
-      ],
+      [onField, 'Attribute Anomaly and Disorder DMG Bonus 10%', enemyAfflicted],
     ],
     [
       'both settings',
       { onFieldOrSpecialUsed: 1, enemyAnomaly: 1 },
       [
-        'Anomaly Proficiency 90',
         onField,
         'Attribute Anomaly and Disorder DMG Bonus 10%',
         enemyAfflicted,

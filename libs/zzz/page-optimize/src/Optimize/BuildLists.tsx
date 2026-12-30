@@ -29,12 +29,14 @@ export function BuildLists({
   results,
   current,
   assumptions,
+  openSetConditionals,
   children,
 }: {
   results: GeneratedBuildList | undefined
   current: boolean
   /** What the next search takes for granted. */
   assumptions: ReactNode
+  openSetConditionals: () => void
   /** Takes the place of missing results. */
   children: ReactNode
 }) {
@@ -62,6 +64,7 @@ export function BuildLists({
           generatedBuildList={results}
           pinned={pinned}
           onPin={comparable ? setPin : undefined}
+          openSetConditionals={openSetConditionals}
         />
       ) : (
         children

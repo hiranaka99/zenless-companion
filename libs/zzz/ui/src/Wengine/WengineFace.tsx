@@ -1,7 +1,11 @@
 import { statValueString } from '@zenless-companion/common/util'
 import { specialtyDefIcon } from '@zenless-companion/zzz/assets/common'
 import wengineIcons from '@zenless-companion/zzz/assets/wengine-icons'
-import type { Raritykey, SpecialtyKey } from '@zenless-companion/zzz/consts'
+import {
+  type Raritykey,
+  type SpecialtyKey,
+  wengineMaxLevel,
+} from '@zenless-companion/zzz/consts'
 import type { IWengine } from '@zenless-companion/zzz/schema'
 import {
   getWengineStat,
@@ -67,11 +71,13 @@ export function wengineStatValues({
 export function WengineFace({
   wengine,
   nameArt = false,
+  hideMaxLevel = false,
   meta,
 }: {
   wengine: Pick<IWengine, 'key' | 'level' | 'modification' | 'phase'>
   /** Gives the image the W-Engine's name. */
   nameArt?: boolean
+  hideMaxLevel?: boolean
   /** Follows the Phase. */
   meta?: ReactNode
 }) {
@@ -88,7 +94,9 @@ export function WengineFace({
           rarity,
           alt: nameArt ? name : '',
         }}
-        level={t('card.level', { value: level })}
+        level={level}
+        levelLabel={t('ui:sortMap.level')}
+        hideLevel={hideMaxLevel && level === wengineMaxLevel}
         name={<span className="line-clamp-2">{name}</span>}
         meta={
           <>

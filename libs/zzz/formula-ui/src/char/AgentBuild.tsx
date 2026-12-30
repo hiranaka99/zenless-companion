@@ -17,9 +17,12 @@ import { useTranslation } from 'react-i18next'
 /** An Agent's gear and skills, and the stats and damage that come of them. */
 export function AgentBuild({
   characterKey,
+  setup,
   stats,
 }: {
   characterKey: CharacterKey
+  /** What the stats and damage take for granted */
+  setup: ReactNode
   /** May wait for the sheets of new gear. The gear and its focus stay. */
   stats: ReactNode
 }) {
@@ -42,32 +45,41 @@ export function AgentBuild({
             </SectionHeading>
             <EquippedGrid />
           </section>
-          <section>
-            <SectionHeading className="mb-3">
-              {t('characterEditor.skills')}
-            </SectionHeading>
-            {/* biome-ignore lint/a11y/useSemanticElements: already in a fieldset */}
-            <div
-              role="group"
-              aria-label={t('characterEditor.skills')}
-              className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-            >
-              {allSkillKeys.map((key) => (
-                <SkillDropdown key={key} skillKey={key} />
-              ))}
-              <SkillDropdown skillKey="core" />
-            </div>
-          </section>
+          <AgentSkills />
         </fieldset>
-        <section className="max-w-3xl [&_svg]:inline-block">
-          <SectionHeading className="mb-3">
-            {t('characterEditor.stats')}
-          </SectionHeading>
-          <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-            {stats}
-          </Suspense>
+        <section className="@container/stats [&_svg]:inline-block">
+          <SectionHeading>{t('characterEditor.stats')}</SectionHeading>
+          {setup}
+          <div className="@max-[56rem]/stats:max-w-3xl">
+            <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+              {stats}
+            </Suspense>
+          </div>
         </section>
       </div>
     </CharacterContext.Provider>
+  )
+}
+
+/** Needs a `CharacterContext`, and a fieldset that locks it. */
+export function AgentSkills() {
+  const { t } = useTranslation('page_characters')
+  return (
+    <section>
+      <SectionHeading className="mb-3">
+        {t('characterEditor.skills')}
+      </SectionHeading>
+      {/* biome-ignore lint/a11y/useSemanticElements: already in a fieldset */}
+      <div
+        role="group"
+        aria-label={t('characterEditor.skills')}
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3"
+      >
+        {allSkillKeys.map((key) => (
+          <SkillDropdown key={key} skillKey={key} />
+        ))}
+        <SkillDropdown skillKey="core" />
+      </div>
+    </section>
   )
 }

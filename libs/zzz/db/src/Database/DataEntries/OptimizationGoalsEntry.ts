@@ -62,7 +62,7 @@ const goalRow = z.object({
 
 // Unlike an editable squad, a saved comparison must never silently fall back
 // to different filters, hit qualifiers, or fight settings during validation.
-function sameData(a: unknown, b: unknown): boolean {
+export function sameData(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
   if (Array.isArray(a) !== Array.isArray(b)) return false

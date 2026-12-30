@@ -68,4 +68,4 @@ The managed review checks use separate disposable WebView2 and browser profiles.
 
 On Windows 11 x64 build 26300, the [fake pilot tests](../zzz-frontend/e2e/synthetic.windows.mts) passed with notice cancellation, duplicate commands, Live Import toggles, minimize, restart and close. A separate Windows UI Automation check opened the notification icon and used the **T** access key to stop the minimized Run. One exploratory attempt lost the WebView before opening the tray. Subsequent tray and packaged checks passed. The ordinary offline build passed the dropped-file and ranked Search restart checks.
 
-Rust tests cover the in-memory client, simulated connection failures and closing during a stalled connection. See the [installed service results for the original 0.2.0 pilot](installed-pilot.md) for the tested pair and remaining gaps.
+Rust tests cover the in-memory client, simulated connection failures and closing during a stalled connection. See the [installed service results](installed-pilot.md) for the 0.3.0 review and export checks and the earlier 0.2.0 controls pilot.

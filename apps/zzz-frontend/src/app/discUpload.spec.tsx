@@ -26,7 +26,7 @@ async function preview(discs: object[]) {
   return { text, confirm }
 }
 
-it('leaves Review alone on cancel and explains which copies need fresh decisions on confirmation', async () => {
+it('preserves Review on cancel and flags uncertain copies without carrying over old decisions on upload', async () => {
   const db = savedSlot(1)
   db.discs.new(disc)
   db.discs.new(disc)
@@ -48,7 +48,11 @@ it('leaves Review alone on cancel and explains which copies need fresh decisions
     'review.ambiguousWarning',
     'Check this copy again'
   )
-  render(page(savedSlot(1), <PageDiscs />, translations, '/discs?view=review'))
+  const updated = savedSlot(1)
+  for (const row of updated.discReviews.get().rows) {
+    expect(row.decision).toBeUndefined()
+  }
+  render(page(updated, <PageDiscs />, translations, '/discs?view=review'))
   const remaining = within(
     await screen.findByRole('article', { name: /Fanged Metal/ })
   )
@@ -56,8 +60,7 @@ it('leaves Review alone on cancel and explains which copies need fresh decisions
   expect(
     within(screen.getByRole('article', { name: /Swing Jazz/ })).getByText('New')
   ).toBeTruthy()
-  fireEvent.click(remaining.getByRole('button', { name: 'Reviewed' }))
-  expect(remaining.queryByText('Check this copy again')).toBeNull()
-  fireEvent.click(remaining.getByRole('button', { name: 'Undo' }))
-  expect(remaining.getByText('Check this copy again')).toBeTruthy()
+  expect(
+    remaining.queryByRole('button', { name: /^(Reviewed|Undo)$/ })
+  ).toBeNull()
 })

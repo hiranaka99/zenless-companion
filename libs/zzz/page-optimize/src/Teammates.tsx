@@ -8,6 +8,7 @@ import {
   SetConditionalContext,
   type SetConditionalFunc,
   TagFieldDisplay,
+  TagFieldSourceContext,
 } from '@zenless-companion/game-opt/sheet-ui'
 import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import {
@@ -27,6 +28,8 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { isSharedConditional, type Tag } from '@zenless-companion/zzz/formula'
 import {
+  listingBuffSource,
+  TeammateBuffSources,
   TeammateDiscSheetDisplay,
   TeammateWengineSheetDisplay,
   tagToTagField,
@@ -211,9 +214,11 @@ function TeammateBuffsContent({
 
   return (
     <div className="space-y-2">
-      {kitDocuments.map((document, index) => (
-        <DocumentDisplay key={index} document={document} bgt="light" />
-      ))}
+      <TeammateBuffSources agent={teammateKey} mindscape={mindscape}>
+        {kitDocuments.map((document, index) => (
+          <DocumentDisplay key={index} document={document} bgt="light" />
+        ))}
+      </TeammateBuffSources>
       {hiddenOutsideRoster && (
         <p className="text-muted-foreground text-sm">
           {t('teammateOutsideRoster', {
@@ -287,16 +292,18 @@ function ListingOnlyFieldList({ reads }: { reads: Read<Tag>[] }) {
   // Fallback when a buff is in team listing but has no matching sheet field row.
   if (!reads.length) return null
   return (
-    <FieldDisplayList>
-      {reads.map((read, index) => (
-        <TagFieldDisplay
-          key={`${read.tag.sheet}:${read.tag.name}:${index}`}
-          field={tagToTagField(read.tag)}
-          calcRead={read}
-          showZero={false}
-        />
-      ))}
-    </FieldDisplayList>
+    <TagFieldSourceContext.Provider value={listingBuffSource}>
+      <FieldDisplayList>
+        {reads.map((read, index) => (
+          <TagFieldDisplay
+            key={`${read.tag.sheet}:${read.tag.name}:${index}`}
+            field={tagToTagField(read.tag)}
+            calcRead={read}
+            showZero={false}
+          />
+        ))}
+      </FieldDisplayList>
+    </TagFieldSourceContext.Provider>
   )
 }
 

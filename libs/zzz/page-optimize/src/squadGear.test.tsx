@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { SandboxStorage } from '@zenless-companion/common/database'
 import {
   type CharacterKey,
@@ -9,7 +9,10 @@ import { initialWengine, ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { i18n } from '@zenless-companion/zzz/i18n'
 import { describe, expect, it } from 'vitest'
+import protoPunk from '../../dm-localization/assets/locales/en/disc_ProtoPunk_gen.json'
 import discNames from '../../dm-localization/assets/locales/en/discNames_gen.json'
+import starsong from '../../dm-localization/assets/locales/en/wengine_IridescentStarsong_gen.json'
+import cradle from '../../dm-localization/assets/locales/en/wengine_WeepingCradle_gen.json'
 import sheetLabels from '../../localization/assets/locales/en/sheet.json'
 import { open, score } from './squadTestFixture'
 
@@ -92,6 +95,83 @@ const switchOf = ({ label }: Gear) =>
 const isOn = (gear: Gear) =>
   switchOf(gear).getAttribute('aria-pressed') === 'true'
 const slider = () => screen.getByRole<HTMLInputElement>('slider')
+
+it('opens the equipped phase from the W-Engine card', async () => {
+  i18n.addResourceBundle('en', 'wengine_WeepingCradle_gen', cradle)
+  const { database } = squad('WeepingCradle', 'Rina', 'Billy')
+  database.wengines.set(database.chars.get('Rina')!.equippedWengine!, {
+    phase: 3,
+  })
+  open(database, 'Billy')
+  const effect = await screen.findByRole('button', {
+    name: `${cradle.phase} · Phase 3`,
+  })
+  fireEvent.click(effect)
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.textContent).toContain(
+    cradle.phaseDescs[2].replace(/<[^>]+>/g, '')
+  )
+  expect(dialog.querySelector('mark')?.textContent).toBe(
+    `${cradle.phaseDescs[2]
+      .split('. ')
+      .slice(1, 3)
+      .join('. ')
+      .replace(/<[^>]+>/g, '')}.`
+  )
+})
+
+it('opens the equipped set bonus from the Drive Disc card', async () => {
+  i18n.addResourceBundle('en', 'disc_ProtoPunk_gen', protoPunk)
+  open(squad('ProtoPunk', 'Ben', 'Billy').database, 'Billy')
+  fireEvent.click(await screen.findByRole('button', { name: '4-Set' }))
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.textContent).toContain(protoPunk.desc4.replace(/<[^>]+>/g, ''))
+  expect(dialog.querySelector('mark')?.textContent).toBe(
+    `${protoPunk.desc4.split('. ')[0].replace(/<[^>]+>/g, '')}.`
+  )
+})
+
+it('opens both squad effects from the passive and just the selected one from a stat', async () => {
+  i18n.addResourceBundle('en', 'wengine_IridescentStarsong_gen', starsong)
+  const { database } = squad('IridescentStarsong', 'Robin', 'Billy')
+  database.teams.setConditional(
+    'Billy',
+    'IridescentStarsong',
+    'shieldGranted',
+    'Robin',
+    null,
+    1
+  )
+  database.teams.setConditional(
+    'Billy',
+    'IridescentStarsong',
+    'aftershock',
+    'Robin',
+    null,
+    1
+  )
+  open(database, 'Billy')
+  await screen.findByRole('status')
+  const before = score()
+  const sentences = starsong.phaseDescs[0].replace(/<[^>]+>/g, '').split('. ')
+  for (const [name, indices] of [
+    [`${starsong.phase} · Phase 1`, [1, 4]],
+    ['Squad Laceration DMG', [1]],
+    ['Squad DMG Bonus', [4]],
+  ] as const) {
+    fireEvent.click(screen.getByRole('button', { name }))
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      [...dialog.querySelectorAll('mark')].map((el) => el.textContent)
+    ).toEqual(indices.map((i) => `${sentences[i]}.`))
+    expect(dialog.textContent).toContain(sentences[0])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+  }
+  expect(
+    screen.getByRole('button', { name: 'Squad DMG Bonus formula' })
+  ).toBeTruthy()
+  expect(score()).toBe(before)
+})
 
 it('drops an empty teammate disc card and restores only the active section on re-equip', async () => {
   i18n.addResourceBundle('en', 'discNames_gen', discNames)

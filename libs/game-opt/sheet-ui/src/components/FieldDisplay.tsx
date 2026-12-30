@@ -18,6 +18,7 @@ import { cn } from 'cn'
 import { CircleQuestionMarkIcon } from 'lucide-react'
 import {
   type ComponentProps,
+  createContext,
   memo,
   type ReactNode,
   type Ref,
@@ -46,6 +47,15 @@ import { Tooltip } from './Tooltip'
 
 // Positioned for the target of its formula button.
 const valueGroupClass = 'relative flex items-center justify-end gap-1.5'
+
+/** A source can link the stat name itself or add a separate line below it. */
+type FieldSource = (
+  tag: TagField['fieldRef'],
+  title: ReactNode
+) => { title?: ReactNode; below?: ReactNode } | null
+export const TagFieldSourceContext = createContext<FieldSource | undefined>(
+  undefined
+)
 
 /** A name on the left and its value on the right */
 function FieldRow({
@@ -427,6 +437,7 @@ export function TagFieldDisplay({
   const calc = useContext(CalcContext)
   const contextTag = useContext(TagContext)
   const getRowId = useContext(TagRowIdContext)
+  const getSource = useContext(TagFieldSourceContext)
   const fieldRead = useMemo(
     () => calcReadOverride ?? read(field.fieldRef),
     [calcReadOverride, field.fieldRef]
@@ -453,6 +464,7 @@ export function TagFieldDisplay({
   }
 
   const unitTag = fieldRead.tag
+  const source = getSource?.(field.fieldRef, title)
   const unit = unitOverride ?? getUnitStr(unitTag['q'] || unitTag['name'] || '')
 
   const fieldVal = (
@@ -469,12 +481,16 @@ export function TagFieldDisplay({
     <FieldRow
       data-tag-row={getRowId?.(field.fieldRef)}
       data-stat={stat}
-      className={cn('pointer-coarse:min-h-11', rowClassName)}
+      className={cn(
+        'pointer-coarse:min-h-11',
+        source?.below && 'grid grid-cols-[minmax(0,1fr)_auto] gap-y-0',
+        rowClassName
+      )}
       titleId={titleId}
       title={
         <>
           {icon}
-          {title}
+          {source?.title ?? title}
           {subtitle}
         </>
       }
@@ -489,6 +505,9 @@ export function TagFieldDisplay({
           titleIds={titleId}
         />
       </div>
+      {source?.below && (
+        <div className="col-span-2 min-w-0">{source.below}</div>
+      )}
     </FieldRow>
   )
 }

@@ -1,5 +1,20 @@
-import { Fragment, type ReactElement, type ReactNode, Suspense } from 'react'
+import {
+  type ComponentType,
+  createContext,
+  Fragment,
+  type ReactElement,
+  type ReactNode,
+  Suspense,
+  use,
+} from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+
+type ParagraphComponent = ComponentType<{ children?: ReactNode }>
+
+/** Let a reader emphasize an individual paragraph while Trans renders its rich text. */
+export const TranslationParagraphContext = createContext<
+  ((namespace: string, key: string) => ParagraphComponent | undefined) | null
+>(null)
 
 export function TranslateBase({
   ns,
@@ -29,6 +44,7 @@ export function TranslateBase({
       </span>
     )
 
+  const paragraphFor = use(TranslationParagraphContext)
   function renderBlock(block: object, path: string): ReactNode {
     const list = Array.isArray(block)
     const paragraphs = Object.entries(block).map(([key, value]) => {
@@ -37,7 +53,12 @@ export function TranslateBase({
         return <Fragment key={key}>{renderBlock(value, i18nKey)}</Fragment>
       if (typeof value !== 'string' || !value || value === '<br/>') return null
       const paragraph = (
-        <Trans key={key} i18nKey={i18nKey} parent={Paragraph} {...props} />
+        <Trans
+          key={key}
+          i18nKey={i18nKey}
+          parent={paragraphFor?.(ns, key) ?? Paragraph}
+          {...props}
+        />
       )
       return list ? <li key={key}>{paragraph}</li> : paragraph
     })

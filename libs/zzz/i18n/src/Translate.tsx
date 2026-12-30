@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { Trans } from 'react-i18next'
 
 function LinkedTooltip({
   ns = '',
@@ -135,4 +136,9 @@ export function Translate(props: {
   values?: Record<string, string | number>
 }) {
   return <TranslateBase {...props} components={textComponents} />
+}
+
+/** Render an excerpt of an already translated game description with its markup. */
+export function GameText({ text }: { text: string }) {
+  return <Trans defaults={text} components={textComponents} parent="span" />
 }

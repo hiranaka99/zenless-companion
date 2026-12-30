@@ -3,7 +3,6 @@ import { expect, type Page } from '@playwright/test'
 import type { DiscSetKey } from '@zenless-companion/zzz/consts'
 import { test as base } from './desktop.mjs'
 import { discs, seed } from './seed.mjs'
-import { serveBuild } from './server.mjs'
 
 const inventory = { ...seed }
 // Keep only Thunder Metal in slots 1-3 so the top five include two distinct scores and ties.
@@ -122,19 +121,9 @@ async function search(page: Page) {
 }
 
 const test = base.extend<{ site: Page }>({
-  site: async ({ page }, use) => {
-    const server = await serveBuild(() => {})
-    const { origin } = new URL(server.url)
-    try {
-      await page.route(
-        (url) => url.origin !== origin,
-        (route) => route.abort()
-      )
-      await page.goto(server.url)
-      await use(page)
-    } finally {
-      await server.close()
-    }
+  site: async ({ page, comparison }, use) => {
+    await page.goto(comparison.url)
+    await use(page)
   },
 })
 

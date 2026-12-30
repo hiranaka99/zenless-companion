@@ -10,7 +10,6 @@ import {
   slot,
 } from './desktop-database.mjs'
 import { choose, menu, notice } from './native-menu.mjs'
-import { serveBuild } from './server.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
 test.use({ synthetic: true })
@@ -59,7 +58,7 @@ test('choosing standalone leaves connection off and a refused origin has recover
   expect(items).toContain('False Choose &America')
   expect(items).toContain('False &Start')
   expect(items).toContain('False &Export')
-  expect(items).toContain('False Pull &history')
+  expect(items).toContain('False Request new Pull &history')
   expect(items).toContain('False S&top')
   await expect(live).not.toBeChecked()
   expect(fetcher.attempts).toEqual([])
@@ -174,6 +173,19 @@ test('authorized WebView2 negotiates Account data by capability and preserves om
       await button(page, 'Link and import').click()
     }
     await expect(page.getByText(/^Live\. Updates/)).toBeVisible()
+    if (serverVersion === '2.0.0') {
+      const gap = await example('06-interrupted-capture-and-resync')
+      send(socket, { ...gap[3].message, runId })
+      await expect(
+        page.getByText(/Waiting for a fresh inventory/)
+      ).toBeVisible()
+      send(
+        socket,
+        { ...initial.at(-2).message, runId, latestSeq: 4 },
+        { ...gap[2].message, runId, seq: 4 }
+      )
+      await expect(page.getByText(/^Live\. Updates/)).toBeVisible()
+    }
     const expected =
       index === 4 ? { ...data, ...account[5].message.data } : data
     await expect
@@ -193,69 +205,60 @@ test('authorized WebView2 negotiates Account data by capability and preserves om
 })
 
 test('switching back to managed releases only the desktop lease to the waiting browser', async ({
+  comparison,
   desktop,
   page: browser,
 }) => {
-  const site = await serveBuild(() => {})
-  try {
-    const origin = new URL(site.url).origin
-    await using fetcher = await listen(packaged, origin)
-    const steps = await example('08-competing-tabs-and-handover')
-    const { app, page } = await desktop.open(1, { loopback: true })
-    const live = await liveSwitch(page)
-    menu(app, 'Use standalone')
-    const first = once(fetcher.server, 'connection')
-    await live.click()
-    const [active] = await first
-    const released = once(active, 'close')
-    send(
-      active,
-      { ...steps[0].message, serverVersion: '1.8.0' },
-      { ...steps[1].message, activeOrigin: packaged },
-      steps[2].message,
-      steps[3].message
-    )
-    await button(page, 'Review inventory').click()
-    const confirm = button(page, 'Link and import')
-    await expect(confirm).toBeVisible()
-
-    await browser.route(
-      (url) => url.origin !== origin,
-      (route) => route.abort()
-    )
-    await browser.goto(site.url)
-    const second = once(fetcher.server, 'connection')
-    await (await liveSwitch(browser)).click()
-    const [standby] = await second
-    send(
-      standby,
-      { ...steps[4].message, serverVersion: '1.8.0' },
-      { ...steps[5].message, activeOrigin: packaged },
-      steps[6].message
-    )
-    await expect(browser.getByText(`Another tab at ${packaged}`)).toBeVisible()
-    const review = button(browser, 'Review inventory')
-    await expect(review).toBeHidden()
-    menu(app, 'Use &managed')
-    await released
-    await expect(confirm).toBeHidden()
-    await expect(live).not.toBeChecked()
-    send(
-      standby,
-      { ...steps[12].message, activeOrigin: origin },
-      steps[13].message
-    )
-    await expect(browser.getByText(/Waiting for inventory/)).toBeVisible()
-    await expect(review).toBeHidden()
-    send(standby, steps[14].message)
-    await expect(review).toBeVisible()
-    await desktop.close()
-    await expect(review).toBeVisible()
-    expect(fetcher.attempts).toEqual([
-      ['/ws', packaged],
-      ['/ws', origin],
-    ])
-  } finally {
-    await site.close()
-  }
+  const origin = comparison.origin
+  await using fetcher = await listen(packaged, origin)
+  const steps = await example('08-competing-tabs-and-handover')
+  const { app, page } = await desktop.open(1, { loopback: true })
+  const live = await liveSwitch(page)
+  menu(app, 'Use standalone')
+  const first = once(fetcher.server, 'connection')
+  await live.click()
+  const [active] = await first
+  const released = once(active, 'close')
+  send(
+    active,
+    { ...steps[0].message, serverVersion: '1.8.0' },
+    { ...steps[1].message, activeOrigin: packaged },
+    steps[2].message,
+    steps[3].message
+  )
+  await button(page, 'Review inventory').click()
+  const confirm = button(page, 'Link and import')
+  await expect(confirm).toBeVisible()
+  await browser.goto(comparison.url)
+  const second = once(fetcher.server, 'connection')
+  await (await liveSwitch(browser)).click()
+  const [standby] = await second
+  send(
+    standby,
+    { ...steps[4].message, serverVersion: '1.8.0' },
+    { ...steps[5].message, activeOrigin: packaged },
+    steps[6].message
+  )
+  await expect(browser.getByText(`Another tab at ${packaged}`)).toBeVisible()
+  const review = button(browser, 'Review inventory')
+  await expect(review).toBeHidden()
+  menu(app, 'Use &managed')
+  await released
+  await expect(confirm).toBeHidden()
+  await expect(live).not.toBeChecked()
+  send(
+    standby,
+    { ...steps[12].message, activeOrigin: origin },
+    steps[13].message
+  )
+  await expect(browser.getByText(/Waiting for inventory/)).toBeVisible()
+  await expect(review).toBeHidden()
+  send(standby, steps[14].message)
+  await expect(review).toBeVisible()
+  await desktop.close()
+  await expect(review).toBeVisible()
+  expect(fetcher.attempts).toEqual([
+    ['/ws', packaged],
+    ['/ws', origin],
+  ])
 })

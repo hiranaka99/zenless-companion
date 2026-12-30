@@ -10,11 +10,8 @@ use tauri::{
     menu::{Menu, MenuItem, Submenu},
     tray::TrayIconBuilder,
 };
-use windows_sys::{
-    Win32::UI::WindowsAndMessaging::{
-        IDOK, MB_DEFBUTTON2, MB_ICONWARNING, MB_OKCANCEL, MessageBoxW,
-    },
-    core::w,
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    IDOK, MB_DEFBUTTON2, MB_ICONWARNING, MB_OKCANCEL, MessageBoxW,
 };
 
 type Owner = Arc<Mutex<Option<Run>>>;
@@ -64,42 +61,44 @@ fn unsubscribe_inventory(owner: tauri::State<'_, Owner>, id: u32) {
     }
 }
 
-fn consent(window: &WebviewWindow) -> bool {
+fn confirm(window: &WebviewWindow, title: &str, message: &str) -> bool {
     let Ok(owner) = window.hwnd() else {
         return false;
     };
     let _ = window.unminimize();
     let _ = window.set_focus();
-    // SAFETY: the owner is the main window and both strings are static UTF-16.
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<_>>();
+    // SAFETY: the main window owns this synchronous dialog and both
+    // NUL-terminated buffers live until it returns.
     unsafe {
         MessageBoxW(
             owner.0,
-            w!(
-                "Real game capture may put your account at risk and expose private data.\n\nThis synthetic pilot processes test inventory and Account data locally. No game traffic or external history requests. Real Pull history requires separate permission for online access in standalone Fetcher.\n\nLive Import can change linked databases. Use a disposable profile. If export is on, Stop or closing the app saves the last complete inventory, even before a gap. An existing file is copied before replacement. Use a private test folder.\n\nChoose OK to select America, then Start to begin."
-            ),
-            w!("Game sync privacy and account risk"),
+            wide(message).as_ptr(),
+            wide(title).as_ptr(),
             MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
         ) == IDOK
     }
 }
 
+fn consent(window: &WebviewWindow) -> bool {
+    confirm(
+        window,
+        "Game sync privacy and account risk",
+        concat!(
+            "Real game capture may put your account at risk and expose private data. This synthetic pilot uses test inventory and Account data locally. No game traffic or external requests. Online Pull history requires separate consent in standalone Fetcher.\n\n",
+            "Companion can miss a standalone Run if its server is off or starts later. Stop that Run in Fetcher or choose Use standalone Fetcher instead of starting here.\n\n",
+            "Live Import can change linked databases. Use a disposable profile and a private folder. With export on, Stop or close requests an export of the last complete inventory, even before a gap. Existing files are backed up. Closing waits up to one second. Check Game sync for the result.\n\n",
+            "Choose OK to select America, then Start to begin."
+        ),
+    )
+}
+
 fn confirm_switch(window: &WebviewWindow) -> bool {
-    let Ok(owner) = window.hwnd() else {
-        return false;
-    };
-    let _ = window.unminimize();
-    let _ = window.set_focus();
-    // SAFETY: the owner is the main window and both strings are static UTF-16.
-    unsafe {
-        MessageBoxW(
-            owner.0,
-            w!(
-                "Stop the managed Run and turn off Live Import? Any pending inventory review will close. If export is on, Stop will save the last complete inventory. Standalone Fetcher will keep running independently."
-            ),
-            w!("Switch to standalone Fetcher?"),
-            MB_OKCANCEL | MB_ICONWARNING | MB_DEFBUTTON2,
-        ) == IDOK
-    }
+    confirm(
+        window,
+        "Switch to standalone Fetcher?",
+        "Stop the managed Run and turn off Live Import? Pending reviews will close. If export is on, check Game sync for the result. Standalone Fetcher will keep running independently.",
+    )
 }
 
 // Check only on native Start. Never connect to the process at this address,

@@ -259,7 +259,90 @@ it('requests one full resync after a gap, ignoring intervening deltas and old sn
 
 const changed = serverMessages(change)
 
-it('keeps stale capture blocked until a new login and rejects delayed messages from the old session', () => {
+it('recovers standalone inventory only on a newer ready and matching full snapshot in the same login', () => {
+  const { socket, state } = connect()
+  const ready = { ...initial.steps.at(-2)!.message, latestSeq: 4 }
+  const recovered = { ...fresh, seq: 4 }
+  socket().emit(
+    ...login,
+    stale,
+    unavailable,
+    recovered,
+    { ...ready, latestSeq: 3 },
+    fresh,
+    recovered
+  )
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(
+    ready,
+    fresh,
+    { ...missed, baseSeq: 3, seq: 4 },
+    { ...fresh, seq: 5 }
+  )
+  expect(state()).toEqual({ status: 'outOfDate' })
+  expect(socket().sent).toEqual([])
+  socket().emit(recovered)
+  expect(state()).toEqual({ status: 'reviewRequired', snapshot: recovered })
+})
+
+it('requires a new login for managed gaps and unverifiable captures', () => {
+  const ready = { ...initial.steps.at(-2)!.message, latestSeq: 4 }
+  const snapshot = { ...fresh, seq: 4 }
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport(managed, (state) => states.push(state))
+  Fetcher.sockets[0].emit(...managedLogin, stale, ready, snapshot)
+  expect(states.at(-1)).toEqual({ status: 'outOfDate' })
+  stop()
+  const { socket, state } = connect()
+  socket().emit(
+    ...login,
+    stale,
+    ready,
+    {
+      ...initial.steps.at(-3)!.message,
+      state: 'unverifiable_account',
+      account: {
+        status: 'unverifiable',
+        reason: 'missing_account_uid',
+        message: 'Missing UID',
+      },
+    },
+    ready,
+    snapshot
+  )
+  expect(state()).toEqual({ status: 'unverifiable' })
+})
+
+it('rejects a recovery snapshot for a different account', () => {
+  const { socket, state } = connect()
+  socket().emit(
+    ...login,
+    stale,
+    { ...initial.steps.at(-2)!.message, latestSeq: 4 },
+    { ...fresh, seq: 4, account: change.steps[0].message.account }
+  )
+  expect(state()).toEqual({ status: 'invalidMessage' })
+})
+
+it('cannot roll back a recovery announcement or reuse it on a later lease', () => {
+  const { socket, state } = connect()
+  const ready = { ...initial.steps.at(-2)!.message, latestSeq: 5 }
+  const snapshot = { ...fresh, seq: 5 }
+  socket().emit(
+    ...login,
+    stale,
+    ready,
+    { ...ready, latestSeq: 4 },
+    { ...fresh, seq: 4 }
+  )
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(login[1], snapshot)
+  expect(state()).toEqual({ status: 'outOfDate' })
+  socket().emit(ready, snapshot)
+  expect(state().snapshot?.seq).toBe(5)
+})
+
+it('rejects stale readiness and delayed messages from the old session', () => {
   const { socket, state } = connect()
   socket().emit(...login, stale, unavailable, ...login.slice(-2), fresh)
   expect(state()).toEqual({ status: 'outOfDate' })

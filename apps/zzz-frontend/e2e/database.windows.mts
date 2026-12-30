@@ -14,7 +14,6 @@ import {
   upload,
 } from './desktop-database.mjs'
 import { discs, seed } from './seed.mjs'
-import { serveBuild } from './server.mjs'
 
 const link = 'Europe:90000001'
 const secret = 'ab'.repeat(32)
@@ -62,100 +61,92 @@ const browserData = {
 }
 
 test('a reviewed browser download survives a desktop edit and restart in slot 2', async ({
+  comparison,
   desktop,
   page: site,
 }) => {
-  const server = await serveBuild(() => {})
-  try {
-    await site.route(
-      (url) => url.origin !== new URL(server.url).origin,
-      (route) => route.abort()
-    )
-    await site.routeWebSocket(/.*/, (socket) => socket.close())
-    await site.addInitScript((entries) => {
-      for (const [key, value] of Object.entries(entries))
-        localStorage.setItem(key, JSON.stringify(value))
-    }, browserData)
-    await site.goto(`${server.url}#/settings`)
-    await expect(slot(site, 1)).toContainText(`Linked to ${link}`)
-    await site.evaluate(
-      (value) => localStorage.setItem('companion.mcp.v1', value),
-      secret
-    )
-    const file = await browserDownload(site, 'browser')
-    const original = await normalized(file)
-    expect(JSON.stringify(original)).not.toContain(link)
-    expect(JSON.stringify(original)).not.toContain(secret)
-    expect(original).toMatchObject({
-      teams: [{ id: 'Anby' }],
-      namedSquads: [{ name: 'Boss squad' }],
-      generatedBuildList: [{ name: 'Boss build', builds: [gear] }],
-      charMetas: [{ keepGear: true }],
-      plans: [{ agent: 'Anby' }],
-      wengines: [{ id: gear.wengineId, lock: true }],
-      accountData: {
-        items: [{ count: 5 }],
-        pullHistory: { pulls: [{ id: '7' }] },
-      },
-    })
-    expect(original.discs).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ id: 'zzz_disc_0', trash: true }),
-        expect.objectContaining({
-          id: gear.discIds[1],
-          lock: true,
-          location: 'Anby',
-        }),
-      ])
-    )
+  await site.routeWebSocket(/.*/, (socket) => socket.close())
+  await site.addInitScript((entries) => {
+    for (const [key, value] of Object.entries(entries))
+      localStorage.setItem(key, JSON.stringify(value))
+  }, browserData)
+  await site.goto(`${comparison.url}#/settings`)
+  await expect(slot(site, 1)).toContainText(`Linked to ${link}`)
+  await site.evaluate(
+    (value) => localStorage.setItem('companion.mcp.v1', value),
+    secret
+  )
+  const file = await browserDownload(site, 'browser')
+  const original = await normalized(file)
+  expect(JSON.stringify(original)).not.toContain(link)
+  expect(JSON.stringify(original)).not.toContain(secret)
+  expect(original).toMatchObject({
+    teams: [{ id: 'Anby' }],
+    namedSquads: [{ name: 'Boss squad' }],
+    generatedBuildList: [{ name: 'Boss build', builds: [gear] }],
+    charMetas: [{ keepGear: true }],
+    plans: [{ agent: 'Anby' }],
+    wengines: [{ id: gear.wengineId, lock: true }],
+    accountData: {
+      items: [{ count: 5 }],
+      pullHistory: { pulls: [{ id: '7' }] },
+    },
+  })
+  expect(original.discs).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: 'zzz_disc_0', trash: true }),
+      expect.objectContaining({
+        id: gear.discIds[1],
+        lock: true,
+        location: 'Anby',
+      }),
+    ])
+  )
 
-    const { page } = await desktop.open()
-    await settings(page)
-    const download = await desktopDownloads(page)
-    await expect(slot(page, 1)).toContainText('Empty')
-    await confirm(await paste(page, 1, fetcher))
-    const other = await download(1, 'other')
-    const dialog = await upload(page, 2)
-    const picker = page.waitForEvent('filechooser')
-    await button(dialog, 'Choose a file').click()
-    await (await picker).setFiles(file)
-    await expect(
-      dialog.getByRole('heading', { name: 'Saved squads' })
-    ).toBeVisible()
-    await expect(
-      dialog.getByRole('heading', { name: 'Upgrade plans' })
-    ).toBeVisible()
-    await expect(
-      dialog.getByRole('heading', { name: 'Account data' })
-    ).toBeVisible()
-    await confirm(dialog)
-    await expect(slot(page, 2)).not.toContainText('Linked to')
-    expect(await download(2, 'imported')).toEqual(original)
-    await button(slot(page, 2), 'Switch').click()
-    await expect(slot(page, 2)).toContainText('In use')
-    const name = slot(page, 2).getByRole('textbox')
-    await name.fill('Desktop')
-    await name.press('Tab')
-    const edited = {
-      ...original,
-      dbMeta: { ...original.dbMeta, name: 'Desktop' },
-    }
-    expect(await download(2, 'edited')).toEqual(edited)
-    await desktop.close()
-    const reopened = (await desktop.open()).page
-    await settings(reopened)
-    await expect(slot(reopened, 2)).toContainText('In use')
-    await expect(slot(reopened, 2)).not.toContainText('Linked to')
-    const again = await desktopDownloads(reopened)
-    expect(await again(2, 'restarted')).toEqual(edited)
-    expect(await again(1, 'other-restarted')).toEqual(other)
-    await expect(slot(site, 1)).toContainText(`Linked to ${link}`)
-    expect(await normalized(await browserDownload(site, 'unchanged'))).toEqual(
-      original
-    )
-  } finally {
-    await server.close()
+  const { page } = await desktop.open()
+  await settings(page)
+  const download = await desktopDownloads(page)
+  await expect(slot(page, 1)).toContainText('Empty')
+  await confirm(await paste(page, 1, fetcher))
+  const other = await download(1, 'other')
+  const dialog = await upload(page, 2)
+  const picker = page.waitForEvent('filechooser')
+  await button(dialog, 'Choose a file').click()
+  await (await picker).setFiles(file)
+  await expect(
+    dialog.getByRole('heading', { name: 'Saved squads' })
+  ).toBeVisible()
+  await expect(
+    dialog.getByRole('heading', { name: 'Upgrade plans' })
+  ).toBeVisible()
+  await expect(
+    dialog.getByRole('heading', { name: 'Account data' })
+  ).toBeVisible()
+  await confirm(dialog)
+  await expect(slot(page, 2)).not.toContainText('Linked to')
+  expect(await download(2, 'imported')).toEqual(original)
+  await button(slot(page, 2), 'Switch').click()
+  await expect(slot(page, 2)).toContainText('In use')
+  const name = slot(page, 2).getByRole('textbox')
+  await name.fill('Desktop')
+  await name.press('Tab')
+  const edited = {
+    ...original,
+    dbMeta: { ...original.dbMeta, name: 'Desktop' },
   }
+  expect(await download(2, 'edited')).toEqual(edited)
+  await desktop.close()
+  const reopened = (await desktop.open()).page
+  await settings(reopened)
+  await expect(slot(reopened, 2)).toContainText('In use')
+  await expect(slot(reopened, 2)).not.toContainText('Linked to')
+  const again = await desktopDownloads(reopened)
+  expect(await again(2, 'restarted')).toEqual(edited)
+  expect(await again(1, 'other-restarted')).toEqual(other)
+  await expect(slot(site, 1)).toContainText(`Linked to ${link}`)
+  expect(await normalized(await browserDownload(site, 'unchanged'))).toEqual(
+    original
+  )
 })
 
 async function restore(page: Page, number: number) {

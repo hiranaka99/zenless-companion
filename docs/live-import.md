@@ -12,6 +12,8 @@ Matching reserves unchanged copies first, then looks for compatible upgrades. Id
 
 To keep unmatched local gear, turn off **Mirror game gear** before choosing **Link and sync**. **Review inventory** still lets you choose individual matches manually.
 
+If Settings shows **Out of date**, gear updates pause. [ZZZ-Fetcher can rebuild a complete inventory during the same login](https://github.com/hiranaka99/ZZZ-Fetcher/blob/3c3fb79d30716e7f4408cf49a3220b0399fd3240/docs/live-import-contract.md#5-capture-sessions-ordering-duplicates-resync-and-stale-state). Live Import resumes when the verified account supplies a newer complete inventory. If updates stall, log in to ZZZ again. Reconnecting the browser alone cannot recover missing game data.
+
 ## Make the swaps of a build
 
 While Live Import manages the inventory, a saved build offers **Show swaps** instead of **Equip**, and the owned gear of a Plan goal offers it instead of **Review**. Search results mark the changed pieces on their cards but have no list, so save a result to get one. The list names each piece to equip and who wears it now, and ticks off each swap that the game reports. It changes nothing itself and isn't saved: open it again to see what is left. If Live Import stops, or another tab is using it, the list says that its progress may be out of date.

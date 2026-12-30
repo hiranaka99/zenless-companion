@@ -78,14 +78,12 @@ export function connectLiveImport(
   let accountId: string | undefined
   let session = 0
   let minimumSeq = 0
+  let staleThrough = 0
   let accountData: ReceivedAccountData | undefined
   const latestAccount = () => accountData
   let blocked: 'outOfDate' | 'unverifiable' | undefined
-  const { origin, open } =
-    typeof source === 'string'
-      ? { origin: source, open: () => new WebSocket('ws://127.0.0.1:23314/ws') }
-      : source
   const managed = typeof source !== 'string'
+  const origin = managed ? source.origin : source
   let current: LiveImportConnection | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   const initialDelay = managed ? 1000 : 3000
@@ -97,6 +95,7 @@ export function connectLiveImport(
     accountId = undefined
     blocked = undefined
     minimumSeq = 0
+    staleThrough = 0
     accountData = undefined
   }
 
@@ -140,7 +139,9 @@ export function connectLiveImport(
     if (!disconnected) publish({ status: 'connecting' })
     let socket: LiveImportConnection
     try {
-      socket = open()
+      socket = managed
+        ? source.open()
+        : new WebSocket('ws://127.0.0.1:23314/ws')
     } catch {
       return retry()
     }
@@ -190,7 +191,10 @@ export function connectLiveImport(
           snapshot = undefined
           return publish({ status: 'standby' })
         }
+        if (!blocked) staleThrough = minimumSeq
         blocked ??= 'outOfDate'
+        ready = false
+        snapshot = undefined
         return publish({ status: blocked })
       }
       if (message.type === 'hello') {
@@ -199,7 +203,7 @@ export function connectLiveImport(
         if (runId !== message.runId) resetCapture(0)
         runId = message.runId
         accountOffered = offersAccountData(message.serverVersion)
-        if (onAccountData && accountOffered)
+        if (!managed && onAccountData && accountOffered)
           socket.send?.(
             JSON.stringify({
               protocolVersion: 1,
@@ -221,6 +225,7 @@ export function connectLiveImport(
         )
           return invalid()
         snapshot = undefined
+        ready = false
         resyncing = false
         if (!active)
           publish({ status: 'standby', activeOrigin: message.activeOrigin })
@@ -239,19 +244,36 @@ export function connectLiveImport(
       // Standalone Fetcher can send this before the gear. Managed replies
       // are only valid for a current, verified inventory.
       if (message.type === 'account_data') return receiveAccountData(message)
-      if (blocked) return
+      if (blocked && (managed || blocked === 'unverifiable')) return
       if (message.type === 'status') return updateStatus(message)
       receiveInventory(message)
     }
 
     function updateStatus(message: CaptureStatus) {
-      if (message.state === 'out_of_date') blocked = 'outOfDate'
+      if (message.state === 'out_of_date') {
+        blocked =
+          message.account?.status === 'unverifiable'
+            ? 'unverifiable'
+            : 'outOfDate'
+        staleThrough = Math.max(
+          minimumSeq,
+          staleThrough,
+          message.latestSeq ?? 0
+        )
+      }
       if (message.state === 'unverifiable_account') blocked = 'unverifiable'
       if ('account' in message && message.account?.status === 'verified') {
         if (accountId && accountId !== message.account.id) return invalid()
         accountId = message.account.id
       }
       if (message.state === 'ready') {
+        if (
+          blocked &&
+          (!active ||
+            message.latestSeq <= staleThrough ||
+            message.latestSeq < minimumSeq)
+        )
+          return
         ready = true
         minimumSeq = Math.max(minimumSeq, message.latestSeq)
         if (snapshot && snapshot.seq >= minimumSeq) return
@@ -288,6 +310,13 @@ export function connectLiveImport(
 
     function receiveInventory(message: LiveSnapshot | LiveDelta) {
       if (!active || !ready || message.seq < minimumSeq) return
+      // Standalone v1 may rebuild in this login. Keep the warning until
+      // the active lease supplies exactly the newer snapshot it announced.
+      if (
+        blocked &&
+        (message.type !== 'snapshot' || message.seq !== minimumSeq)
+      )
+        return
       if (message.account.id !== accountId) return invalid()
       if (snapshot && message.seq <= snapshot.seq) return
       // A missed update sets a floor even if the socket drops before resync.
@@ -295,6 +324,7 @@ export function connectLiveImport(
       if (message.type === 'snapshot') {
         resyncing = false
         snapshot = trackInventory(message)
+        blocked = undefined
         publish({ status: 'reviewRequired', snapshot: message })
       } else if (resyncing) return
       else if (snapshot && message.baseSeq === snapshot.seq) {
@@ -307,12 +337,12 @@ export function connectLiveImport(
         if (!onDelta?.(message, latest)) publish(latest())
       } else {
         resyncing = true
-        if (!socket.send) {
+        if (managed) {
           retire()
           socket.close()
           return retry(true)
         }
-        socket.send(
+        socket.send?.(
           JSON.stringify({
             protocolVersion: 1,
             type: 'resync_request',

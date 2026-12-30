@@ -461,6 +461,20 @@ it('applies known flags at approval and on new rows, never from an unrelated Age
   expect(db.wengines.values[0].lock).toBe(true)
 })
 
+it('keeps linked gear unchanged until Fetcher rebuilds the inventory in this login', () => {
+  linkInventory()
+  const socket = Fetcher.sockets[0]
+  const status = () => screen.getByRole('status').textContent
+  act(() =>
+    socket.emit(stale, { ...initial.steps.at(-2)!.message, latestSeq: 4 })
+  )
+  expect(status()).toContain('Waiting for a fresh inventory')
+  expect(activeDatabase().discs.size).toBe(4)
+  send({ discs: inventory.discs.slice(0, 2) }, 4)
+  expect(status()).toContain('Live.')
+  expect(activeDatabase().discs.size).toBe(2)
+})
+
 it('resumes only the approved login on reload and updates outside Settings', () => {
   const view = startImport()
   const status = () => screen.getByRole('status').textContent

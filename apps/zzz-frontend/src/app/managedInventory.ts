@@ -1,5 +1,6 @@
 import type {
   LiveImportConnection,
+  LiveImportSource,
   LiveImportTransport,
 } from '@zenless-companion/zzz/db-ui'
 import { useSyncExternalStore } from 'react'
@@ -61,26 +62,27 @@ function subscribe(notify: () => void) {
   return () => listeners.delete(notify)
 }
 
-type Selection = { transport?: LiveImportTransport; session?: string | null }
-let selection: Selection = {}
+let selection: LiveImportSource = { kind: 'hosted' }
 let revision = 0
-function publish(next: Selection) {
+function publish(next: LiveImportSource) {
   selection = next
   for (const notify of listeners) notify()
 }
 async function refresh() {
   const request = ++revision
   // Withdraw the old lease before waiting for IPC. Stay offline on failure.
-  publish({ session: null, transport: managedInventory })
+  publish({ kind: 'pending' })
   const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
   try {
     const [standalone, generation] =
       await ipc.invoke<[boolean, number]>('inventory_source')
     if (revision !== request) return
-    publish({
-      transport: standalone ? undefined : managedInventory,
-      session: String(generation),
-    })
+    const session = String(generation)
+    publish(
+      standalone
+        ? { kind: 'standalone', session }
+        : { kind: 'managed', session, transport: managedInventory }
+    )
   } catch {
     // Reloading retries the read without choosing another source.
   }

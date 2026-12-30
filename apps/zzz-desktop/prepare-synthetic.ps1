@@ -39,7 +39,7 @@ version = "=0.3.0"
 
 [features]
 default = ["$mode"]
-synthetic = ["tauri/tray-icon", "windows-sys/Win32_UI_Controls_Dialogs"]
+synthetic = ["tauri/tray-icon", "windows-sys/Win32_UI_Controls_Dialogs", "windows-sys/Win32_Storage_FileSystem"]
 $mode = ["synthetic"]
 
 [[bin]]

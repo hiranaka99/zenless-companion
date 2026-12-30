@@ -14,7 +14,6 @@ import {
 } from './desktop-database.mjs'
 import { choose, menu } from './native-menu.mjs'
 import { discs } from './seed.mjs'
-import { serveBuild } from './server.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
 test.use({ synthetic: true })
@@ -28,7 +27,10 @@ test('Game sync requires a native region choice before Start', async ({
   expect(items).toContain('False &Start')
   expect(items).toContain('False S&top')
   expect(items).toContain('Live Import in Settings')
-  expect(choose(app, false)).toMatch(/account.*risk.*synthetic.*no game/is)
+  const notice = choose(app, false)
+  expect(notice).toMatch(/account.*risk.*synthetic.*no game/is)
+  expect(notice).toMatch(/standalone.*server.*later.*stop.*use standalone/is)
+  expect(notice).toMatch(/request.*export.*one second.*check/is)
   expect(menu(app)).toContain('False &Start')
   choose(app, true)
   expect(menu(app)).toContain('True &Start')
@@ -133,7 +135,9 @@ test('a managed mirror backs up first, catches up after disabling, and pauses fo
   await expect(page.getByText(/^Live\. Updates/)).toBeVisible()
   expect(await download(1, 'resubscribed')).toEqual(current)
   menu(app, '&Next')
-  await expect(page.getByText(/Waiting for inventory/)).toBeVisible()
+  await expect(
+    page.getByText(/Waiting for inventory.*Game sync.*Next synthetic update/)
+  ).toBeVisible()
   menu(app, '&Next')
   await expect(page.getByText(/Verified account Europe:20000002/)).toBeVisible()
   await expect(
@@ -144,111 +148,107 @@ test('a managed mirror backs up first, catches up after disabling, and pauses fo
   expect(await download(1, 'other-account')).toEqual(current)
   expect(await download(1, 'retained', backup)).toEqual(original)
   menu(app, '&Next')
-  await expect(page.getByText(/Out of date\. ZZZ-Fetcher/)).toBeVisible()
+  await expect(
+    page.getByText(/Out of date.*Game sync.*Next synthetic update/)
+  ).toBeVisible()
   menu(app, '&Next')
-  await expect(page.getByText(/could not verify the account/)).toBeVisible()
+  await expect(
+    page.getByText(
+      /could not verify the account.*Game sync.*Next synthetic update/
+    )
+  ).toBeVisible()
   expect(await download(1, 'unverified')).toEqual(current)
 })
 
 test('manual matches, missing flags and Account data match a standalone download', async ({
+  comparison,
   desktop,
   page: site,
 }) => {
   const { page, app } = await desktop.open()
   await page.routeWebSocket(/.*/, (socket) => socket.close())
-  const server = await serveBuild(() => {})
-  try {
-    const initial = await example('01-initial-connection')
-    const account = await example('10-account-data')
-    const hello = initial[0].message
-    const { pullHistory: _history, ...data } = account[4].message.data
-    let browser!: WebSocketRoute
-    await site.route(
-      (url) => url.origin !== new URL(server.url).origin,
-      (route) => route.abort()
-    )
-    await site.routeWebSocket(/.*/, (socket) => {
-      browser = socket
-      socket.onMessage((request) => {
-        expect(JSON.parse(String(request)).type).toBe('account_data_request')
-        socket.send(
-          JSON.stringify({ ...account[4].message, runId: hello.runId, data })
-        )
-      })
+  const initial = await example('01-initial-connection')
+  const account = await example('10-account-data')
+  const hello = initial[0].message
+  const { pullHistory: _history, ...data } = account[4].message.data
+  let browser!: WebSocketRoute
+  await site.routeWebSocket(/.*/, (socket) => {
+    browser = socket
+    socket.onMessage((request) => {
+      expect(JSON.parse(String(request)).type).toBe('account_data_request')
       socket.send(
-        JSON.stringify({ ...hello, serverVersion: '1.9.0+account-data' })
+        JSON.stringify({ ...account[4].message, runId: hello.runId, data })
       )
-      socket.send(
-        JSON.stringify({
-          ...initial[1].message,
-          activeOrigin: new URL(server.url).origin,
-        })
-      )
-      for (const { message } of initial.slice(-2))
-        socket.send(JSON.stringify(message))
     })
-    await site.goto(`${server.url}#/settings`)
-    await settings(page)
-    choose(app, true)
-    menu(app, '&Start')
-    await expect.poll(() => menu(app)).toContain('Running')
-    const { id: _id, ...copy } = initial.at(-1).message.discs[0]
-    async function link(view: Page) {
-      await uploadDiscs(view, [
-        { ...copy, location: '', lock: true },
-        { ...copy, location: '', trash: true },
-        discs[0],
-      ])
-      await view.getByLabel('Live Import', { exact: true }).click()
-      await button(view, 'Review inventory').click()
-      const match = (name: RegExp) => view.getByRole('radiogroup', { name })
-      await match(/disc:100/)
-        .getByRole('radio', { name: /Locked/ })
-        .click()
-      await expect(
-        match(/disc:101/).getByRole('radio', { name: /Locked/ })
-      ).toBeDisabled()
-      await match(/disc:101/)
-        .getByRole('radio', { name: /Marked as trash/ })
-        .click()
-      await button(view, 'Link and import').click()
-      await expect(slot(view, 1)).toContainText('1 Bangboo', { timeout: 5000 })
-    }
-    await link(site)
-    await link(page)
-    async function expected(label: string) {
-      const source = await normalized(await browserDownload(site, label))
-      // These imports happen at different times in separate profiles.
-      source.discReviews.lastCopy = expect.any(Number)
-      for (const disc of source.discs) disc.addedDate = expect.any(Number)
-      return source
-    }
-    const download = await desktopDownloads(page)
-    const original = await download(1, 'managed')
-    expect(original).toEqual(await expected('standalone'))
-    expect(original.discs).toHaveLength(5)
-    expect(original.accountData).toEqual(data)
-    expect(original.discs).toContainEqual(
-      expect.objectContaining({ lock: true, location: 'Nekomata' })
+    socket.send(
+      JSON.stringify({ ...hello, serverVersion: '1.9.0+account-data' })
     )
-    menu(app, '&Next')
-    browser.send(
-      JSON.stringify(
-        (await example('03-equipment-swap-and-unequip'))[0].message
-      )
+    socket.send(
+      JSON.stringify({
+        ...initial[1].message,
+        activeOrigin: comparison.origin,
+      })
     )
-    browser.send(JSON.stringify({ ...account[5].message, runId: hello.runId }))
-    const swapped = await expected('browser-swap')
-    expect(swapped.discs).toContainEqual(
-      expect.objectContaining({ lock: true, location: 'Anby' })
-    )
-    expect(swapped.discs).toContainEqual(
-      expect.objectContaining({ trash: true, location: 'Nekomata' })
-    )
-    await expect
-      .poll(() => download(1, 'managed-swap'), { timeout: 5000 })
-      .toEqual(swapped)
-  } finally {
-    await server.close()
+    for (const { message } of initial.slice(-2))
+      socket.send(JSON.stringify(message))
+  })
+  await site.goto(`${comparison.url}#/settings`)
+  await settings(page)
+  choose(app, true)
+  menu(app, '&Start')
+  await expect.poll(() => menu(app)).toContain('Running')
+  const { id: _id, ...copy } = initial.at(-1).message.discs[0]
+  async function link(view: Page) {
+    await uploadDiscs(view, [
+      { ...copy, location: '', lock: true },
+      { ...copy, location: '', trash: true },
+      discs[0],
+    ])
+    await view.getByLabel('Live Import', { exact: true }).click()
+    await button(view, 'Review inventory').click()
+    const match = (name: RegExp) => view.getByRole('radiogroup', { name })
+    await match(/disc:100/)
+      .getByRole('radio', { name: /Locked/ })
+      .click()
+    await expect(
+      match(/disc:101/).getByRole('radio', { name: /Locked/ })
+    ).toBeDisabled()
+    await match(/disc:101/)
+      .getByRole('radio', { name: /Marked as trash/ })
+      .click()
+    await button(view, 'Link and import').click()
+    await expect(slot(view, 1)).toContainText('1 Bangboo', { timeout: 5000 })
   }
+  await link(site)
+  await link(page)
+  async function expected(label: string) {
+    const source = await normalized(await browserDownload(site, label))
+    // These imports happen at different times in separate profiles.
+    source.discReviews.lastCopy = expect.any(Number)
+    for (const disc of source.discs) disc.addedDate = expect.any(Number)
+    return source
+  }
+  const download = await desktopDownloads(page)
+  const original = await download(1, 'managed')
+  expect(original).toEqual(await expected('standalone'))
+  expect(original.discs).toHaveLength(5)
+  expect(original.accountData).toEqual(data)
+  expect(original.discs).toContainEqual(
+    expect.objectContaining({ lock: true, location: 'Nekomata' })
+  )
+  menu(app, '&Next')
+  browser.send(
+    JSON.stringify((await example('03-equipment-swap-and-unequip'))[0].message)
+  )
+  browser.send(JSON.stringify({ ...account[5].message, runId: hello.runId }))
+  const swapped = await expected('browser-swap')
+  expect(swapped.discs).toContainEqual(
+    expect.objectContaining({ lock: true, location: 'Anby' })
+  )
+  expect(swapped.discs).toContainEqual(
+    expect.objectContaining({ trash: true, location: 'Nekomata' })
+  )
+  await expect
+    .poll(() => download(1, 'managed-swap'), { timeout: 5000 })
+    .toEqual(swapped)
 })

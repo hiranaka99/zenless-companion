@@ -8,10 +8,7 @@ use std::{
 };
 use tauri::{App, WebviewWindow, Wry, menu::MenuItem};
 use tempfile::NamedTempFile;
-use windows_sys::{
-    Win32::UI::WindowsAndMessaging::{IDOK, MB_DEFBUTTON2, MB_OKCANCEL, MessageBoxW},
-    core::w,
-};
+use windows_sys::core::w;
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Preferences {
@@ -72,9 +69,9 @@ impl Preferences {
 
     fn label(&self) -> &'static str {
         if self.history {
-            "Pull &history on (synthetic)"
+            "Request new Pull &history on (synthetic)"
         } else {
-            "Pull &history off (synthetic)…"
+            "Request new Pull &history off (older pulls may carry over)…"
         }
     }
 }
@@ -166,25 +163,15 @@ impl Controls {
     }
 
     pub fn toggle(&self, window: &WebviewWindow) {
-        let Ok(owner) = window.hwnd() else { return };
         let mut prefs = self.prefs.lock().unwrap().clone();
-        if !prefs.history {
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-            // SAFETY: the main window owns this synchronous dialog and both strings are static.
-            let choice = unsafe {
-                MessageBoxW(
-                    owner.0,
-                    w!(
-                        "Include synthetic Pull history in future exports when available? This test uses no network. Real history requires separate consent in standalone Fetcher."
-                    ),
-                    w!("Include synthetic Pull history?"),
-                    MB_OKCANCEL | MB_DEFBUTTON2,
-                )
-            };
-            if choice != IDOK {
-                return;
-            }
+        if !prefs.history
+            && !super::confirm(
+                window,
+                "Request new Pull history?",
+                "Request new synthetic pulls for future exports? This test uses no network. Matching older pulls can carry over even with requests off. Real history requires separate consent in standalone Fetcher.",
+            )
+        {
+            return;
         }
         prefs.history = !prefs.history;
         self.update(prefs);

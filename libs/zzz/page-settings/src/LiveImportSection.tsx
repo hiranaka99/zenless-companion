@@ -30,6 +30,14 @@ import { GearMatches } from './GearMatches'
 
 const FETCHER_REPO_URL = 'https://github.com/hiranaka99/ZZZ-Fetcher'
 
+const managedMessages = {
+  disconnected: 'managedDisconnected',
+  waitingForLogin: 'managedWaiting',
+  waitingForInventory: 'managedWaiting',
+  outOfDate: 'managedOutOfDate',
+  unverifiable: 'managedUnverifiable',
+} as const
+
 export function LiveImportSection() {
   const switchId = useId()
   const { t } = useTranslation('page_settings')
@@ -82,8 +90,10 @@ export function LiveImportSection() {
     >
       {/* The switch shows this already. */}
       <p role="status" className={cn(status === 'off' && 'sr-only')}>
-        {managed && status === 'disconnected'
-          ? t('liveImport.managedDisconnected')
+        {managed && status in managedMessages
+          ? t(
+              `liveImport.${managedMessages[status as keyof typeof managedMessages]}`
+            )
           : linkedSlot
             ? t('liveImport.switchSlot', { slot: linkedSlot })
             : status === 'standby' && activeOrigin

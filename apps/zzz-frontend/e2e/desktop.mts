@@ -3,6 +3,7 @@ import { copyFile, mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
+import { serveBuild } from './server.mjs'
 
 class Desktop {
   private readonly exe: string
@@ -98,7 +99,26 @@ export function windows(app: ChildProcess, command: string) {
   ).trim()
 }
 
-export const test = base.extend<{ desktop: Desktop; synthetic: boolean }>({
+export const test = base.extend<{
+  desktop: Desktop
+  synthetic: boolean
+  comparison: { url: string; origin: string }
+}>({
+  // Only the browser baseline goes through this server. Each comparison
+  // controls navigation, storage seeding and WebSocket routing itself.
+  comparison: async ({ page }, use) => {
+    const server = await serveBuild(() => {})
+    try {
+      const { origin } = new URL(server.url)
+      await page.route(
+        (url) => url.origin !== origin,
+        (route) => route.abort()
+      )
+      await use({ url: server.url, origin })
+    } finally {
+      await server.close()
+    }
+  },
   synthetic: false,
   desktop: async ({ synthetic }, use) => {
     const desktop = new Desktop(await mkdtemp(join(tmpdir(), 'companion-')))

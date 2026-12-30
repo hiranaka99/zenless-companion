@@ -74,7 +74,7 @@ export default function App() {
       <VersionCheck>
         <DatabaseProvider>
           <WindowErrorBoundary>
-            <LiveImportProvider {...source}>
+            <LiveImportProvider source={source}>
               <HashRouter basename="/">
                 <PageTitle />
                 <Content />

@@ -4,7 +4,6 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { expect, type Page } from '@playwright/test'
 import { test, windows } from './desktop.mjs'
-import { serveBuild } from './server.mjs'
 
 const screenshot = resolve(
   import.meta.dirname,
@@ -62,23 +61,15 @@ async function scan(page: Page) {
 
 for (const scale of [1, 1.25, 1.5])
   test(`offline scan matches the browser and Cancel restores focus at ${scale * 100}%`, async ({
+    comparison,
     desktop,
     page,
   }) => {
-    const server = await serveBuild(() => {})
-    try {
-      await page.route(
-        (url) => url.origin !== new URL(server.url).origin,
-        (route) => route.abort()
-      )
-      await page.goto(server.url)
-      const reference = await scan(page)
-      const packaged = await desktop.open(scale)
-      expect(await packaged.page.evaluate(() => devicePixelRatio)).toBe(scale)
-      expect(await scan(packaged.page)).toEqual(reference)
-    } finally {
-      await server.close()
-    }
+    await page.goto(comparison.url)
+    const reference = await scan(page)
+    const packaged = await desktop.open(scale)
+    expect(await packaged.page.evaluate(() => devicePixelRatio)).toBe(scale)
+    expect(await scan(packaged.page)).toEqual(reference)
   })
 
 // Query only the disposable app's accessibility tree. A picker tooltip

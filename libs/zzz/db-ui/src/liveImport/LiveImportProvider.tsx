@@ -100,20 +100,26 @@ export function useLiveImport() {
   return context
 }
 
+/** Only a native selection has a window-scoped opt-in token. */
+export type LiveImportSource =
+  | { kind: 'hosted' }
+  | { kind: 'pending' }
+  | { kind: 'standalone'; session: string }
+  | { kind: 'managed'; session: string; transport: LiveImportTransport }
+
 export function LiveImportProvider({
   children,
-  transport,
-  session,
+  source = { kind: 'hosted' },
 }: {
   children: ReactNode
-  transport?: LiveImportTransport
-  /** Private desktop opt-in lasts only for this native source selection. */
-  session?: string | null
+  source?: LiveImportSource
 }) {
-  const supported = session !== null && isLiveImportOrigin(window.origin)
+  const supported =
+    source.kind !== 'pending' && isLiveImportOrigin(window.origin)
+  const transport = source.kind === 'managed' ? source.transport : undefined
   const { database, databases, setBackgroundSync } = useDatabaseContext()
-  const storage = session === undefined ? localStorage : sessionStorage
-  const token = session ?? 'true'
+  const storage = source.kind === 'hosted' ? localStorage : sessionStorage
+  const token = 'session' in source ? source.session : 'true'
   // Read again at commit time. A storage event can arrive after a write.
   const isLiveImportEnabled = useCallback(
     () => supported && storage.getItem(preference) === token,

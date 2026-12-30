@@ -92,23 +92,23 @@ test('history needs separate consent, persists per profile and can be turned off
   desktop,
 }) => {
   const { app } = await desktop.open()
-  expect(menu(app)).toContain('Pull &history off')
+  expect(menu(app)).toContain('Request new Pull &history off')
   expect(choose(app, false)).toMatch(/risk.*local.*external.*standalone/is)
-  menu(app, 'Pull &history')
-  expect(notice(app, 'Include synthetic Pull history?', false)).toMatch(
-    /synthetic.*no network/is
+  menu(app, 'Request new Pull &history')
+  expect(notice(app, 'Request new Pull history?', false)).toMatch(
+    /synthetic.*no network.*older pulls.*off/is
   )
-  expect(menu(app)).toContain('Pull &history off')
-  menu(app, 'Pull &history')
-  notice(app, 'Include synthetic Pull history?', true)
+  expect(menu(app)).toContain('Request new Pull &history off')
+  menu(app, 'Request new Pull &history')
+  notice(app, 'Request new Pull history?', true)
   await expect
     .poll(() => menu(app), { timeout: 5000 })
-    .toContain('Pull &history on')
+    .toContain('Request new Pull &history on')
   await desktop.close()
   const reopened = await desktop.open()
-  expect(menu(reopened.app)).toContain('Pull &history on')
-  menu(reopened.app, 'Pull &history')
-  expect(menu(reopened.app)).toContain('Pull &history off')
+  expect(menu(reopened.app)).toContain('Request new Pull &history on')
+  menu(reopened.app, 'Request new Pull &history')
+  expect(menu(reopened.app)).toContain('Request new Pull &history off')
 })
 
 test('closing protects older pulls and Upload keeps the Pre-sync backup intact', async ({
@@ -120,8 +120,8 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
   await expect
     .poll(() => menu(app), { timeout: 5000 })
     .toContain('inventory.json')
-  menu(app, 'Pull &history')
-  notice(app, 'Include synthetic Pull history?', true)
+  menu(app, 'Request new Pull &history')
+  notice(app, 'Request new Pull history?', true)
   // The overlap and older pull are from Fetcher 0.3.0's synthetic account probe.
   const previous = JSON.stringify({
     ...fetcher,

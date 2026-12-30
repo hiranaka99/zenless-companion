@@ -27,14 +27,16 @@ fn recovery(error: io::Error) -> State {
     State::Failed(
         match (error.raw_os_error().map(i32::cast_unsigned), error.kind()) {
             (Some(ERROR_SERVICE_DOES_NOT_EXIST), _) => {
-                "Service missing — ask an admin to install it"
+                "Game sync is missing — rerun the Companion installer"
             }
             (Some(ERROR_SERVICE_DISABLED), _) => "Service disabled — ask an admin to enable it",
             (Some(ERROR_PIPE_BUSY), _) | (_, ResourceBusy) => {
                 "Service busy — close the other controller first"
             }
             (_, PermissionDenied) => "Access denied — check enrollment with an admin",
-            (_, Unsupported | InvalidData) => "Incompatible service — install matching versions",
+            (_, Unsupported | InvalidData) => {
+                "Incompatible service — rerun the Companion installer"
+            }
             _ => "Connection lost or refused — retry as the only local console user",
         },
     )
@@ -69,7 +71,7 @@ impl Run {
             let saving = export.is_some();
             let result = control(connect, requests, &cancelled, export, &report);
             if saving {
-                super::export::record(&result);
+                super::export::record(result.as_ref().ok().and_then(|value| value.as_deref()));
             }
             let _ = done.send(());
             report(result.map_or_else(recovery, State::Stopped));
@@ -111,6 +113,10 @@ impl Run {
         // A full queue must never prevent Stop.
         self.stopping.store(true, Ordering::Release);
         let _ = self.requests.try_send(Request::Stop);
+    }
+
+    pub fn stopping(&self) -> bool {
+        self.stopping.load(Ordering::Acquire)
     }
 
     pub fn shutdown(self) {
@@ -256,7 +262,14 @@ mod tests {
             (Error::from_raw_os_error(1058), "enable"),
             (Error::from_raw_os_error(231), "busy"),
             (Error::from_raw_os_error(5), "enrollment"),
-            (ErrorKind::Unsupported.into(), "matching"),
+            (
+                ErrorKind::Unsupported.into(),
+                "rerun the Companion installer",
+            ),
+            (
+                ErrorKind::InvalidData.into(),
+                "rerun the Companion installer",
+            ),
             (ErrorKind::BrokenPipe.into(), "console"),
         ] {
             let (send, states) = mpsc::channel();

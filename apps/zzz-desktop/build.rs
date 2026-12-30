@@ -6,12 +6,14 @@ fn main() {
     println!("cargo:rerun-if-changed=../zzz-frontend/package.json");
     println!("cargo:rerun-if-changed=../zzz-frontend/public/favicon.ico");
     if std::env::var_os("CARGO_FEATURE_SYNTHETIC").is_some() {
-        let manifest = tauri_build::AppManifest::new().commands(&[
+        let commands = &[
             "inventory_source",
             "subscribe_inventory",
             "next_inventory",
             "unsubscribe_inventory",
-        ]);
+            "game_sync",
+        ];
+        let manifest = tauri_build::AppManifest::new().commands(commands);
         tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
             .expect("Could not configure inventory permissions");
     } else {

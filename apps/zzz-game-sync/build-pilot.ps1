@@ -1,7 +1,9 @@
 # Local, private Windows 11 pilot. No production key, root trust or timestamp.
+param([switch]$Desktop)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 if ($env:CI -or $env:GITHUB_ACTIONS) { throw 'Private signing is local only.' }
+Import-Module Microsoft.PowerShell.Security
 Set-Location -LiteralPath $PSScriptRoot
 
 $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
@@ -20,15 +22,28 @@ if ($service.version -ne $setup.version -or $source.Count -ne 1 -or
 }
 $revision = $Matches[1]
 
+if ($Desktop) {
+    & "$PSScriptRoot\..\zzz-desktop\prepare-synthetic.ps1" -Installed
+    $pilot = '../.zzz-desktop-pilot/Cargo.toml'
+    cargo build --manifest-path $pilot --target-dir ../zzz-desktop/target --release --bin companion-installed
+    if ($LASTEXITCODE) { throw 'Desktop build failed.' }
+    $client = cargo metadata --manifest-path $pilot --locked --format-version 1 --no-deps | ConvertFrom-Json
+    if ($LASTEXITCODE) { throw 'Cannot read desktop client dependencies.' }
+    $dependency = $client.packages.dependencies | Where-Object name -eq 'fetcher-service'
+    if ($dependency.req -ne "=$($service.version)" -or
+        (Resolve-Path -LiteralPath $dependency.path).Path -ne (Resolve-Path './service').Path) {
+        throw 'Desktop needs the exact local service version.'
+    }
+}
 node build-setup.mjs --services
 if ($LASTEXITCODE) { throw 'Service build failed.' }
 $release = Join-Path $PSScriptRoot 'target\setup\release'
 $dir = (New-Item -ItemType Directory -Path "target\pilot\$([guid]::NewGuid())").FullName
 $files = [ordered]@{}
 
-function Sign-PilotCopy([string]$name) {
+function Sign-PilotCopy([string]$name, [string]$sourceDir = $release) {
     $file = Join-Path $dir $name
-    Copy-Item -LiteralPath (Join-Path $release $name) -Destination $file
+    Copy-Item -LiteralPath (Join-Path $sourceDir $name) -Destination $file
     & $tool.FullName sign /fd SHA256 /s My /sha1 $cert.Thumbprint $file
     if ($LASTEXITCODE) { throw "Signing failed for $name." }
     # The build machine deliberately does not trust this test certificate.
@@ -49,6 +64,18 @@ try {
     node build-setup.mjs --pack $dir
     if ($LASTEXITCODE) { throw 'Setup build failed.' }
     Sign-PilotCopy 'fetcher-service-setup.exe'
+    if ($Desktop) {
+        Sign-PilotCopy 'companion-installed.exe' '../zzz-desktop/target/release'
+        $env:COMPANION_DESKTOP = Join-Path $dir 'companion-installed.exe'
+        $env:COMPANION_SETUP = Join-Path $dir 'fetcher-service-setup.exe'
+        $env:COMPANION_DESKTOP_SHA256 = $files['companion-installed.exe']
+        $env:COMPANION_SETUP_SHA256 = $files['fetcher-service-setup.exe']
+        $env:COMPANION_CLIENT_VERSION = $dependency.req.Substring(1)
+        $env:GAME_SYNC_SIGNER = $public
+        cargo --config "build.rustflags=['-C','target-feature=+crt-static']" build --locked --release --target-dir target/setup -p fetcher-setup --bin companion-installer --features installer
+        if ($LASTEXITCODE) { throw 'Installer build failed.' }
+        Sign-PilotCopy 'companion-installer.exe'
+    }
 } finally {
     Remove-Item -LiteralPath "Cert:\CurrentUser\My\$($cert.Thumbprint)" -DeleteKey -Force
 }
@@ -57,6 +84,7 @@ $manifest = Join-Path $dir 'manifest.json'
 [ordered]@{
     purpose = 'private-pilot'
     version = $service.version
+    desktop = [bool]$Desktop
     captureVersion = $capture.version
     fetcherCommit = $revision
     expiresUtc = $cert.NotAfter.ToUniversalTime().ToString('o')

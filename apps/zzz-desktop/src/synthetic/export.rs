@@ -21,15 +21,13 @@ fn directory() -> io::Result<PathBuf> {
         .map(PathBuf::from)
         .filter(|root| root.is_absolute())
         .ok_or(io::ErrorKind::NotFound)?;
+    let profile = root.join("io.github.hiranaka99.zenless-companion");
     let mode = if cfg!(feature = "installed") {
         "installed"
     } else {
         "fake"
     };
-    Ok(root
-        .join("io.github.hiranaka99.zenless-companion")
-        .join("synthetic")
-        .join(mode))
+    Ok(profile.join("synthetic").join(mode))
 }
 
 fn store(name: &str, data: &impl Serialize) -> io::Result<()> {
@@ -51,11 +49,8 @@ fn load<T: serde::de::DeserializeOwned>(name: &str) -> Option<T> {
     serde_json::from_slice(&bytes).ok()
 }
 
-pub fn record(result: &io::Result<Option<String>>) {
-    let message = match result {
-        Ok(Some(message)) => message.as_str(),
-        _ => INTERRUPTED,
-    };
+pub fn record(result: Option<&str>) {
+    let message = result.unwrap_or(INTERRUPTED);
     // If even this write fails the durable interruption warning remains.
     let _ = store(OUTCOME, &message);
 }
@@ -64,11 +59,14 @@ impl Preferences {
     // Stat the destination on the controller worker. A missing drive must
     // never block the native menu or the bounded window-close handler.
     pub fn prepare(self) -> Option<Export> {
-        self.destination.map(|path| Export::new(path, self.history))
+        self.destination
+            .map(|path| Export::new(path, !cfg!(feature = "installed") && self.history))
     }
 
     fn label(&self) -> &'static str {
-        if self.history {
+        if cfg!(feature = "installed") {
+            "For new Pull history, use standalone Fetcher"
+        } else if self.history {
             "Request new Pull &history on (synthetic)"
         } else {
             "Request new Pull &history off (older pulls may carry over)…"
@@ -86,6 +84,11 @@ pub struct Controls {
 }
 
 impl Controls {
+    #[cfg(feature = "installed")]
+    pub fn destination_path(&self) -> Option<PathBuf> {
+        self.prefs.lock().unwrap().destination.clone()
+    }
+
     pub fn new(app: &App) -> tauri::Result<Self> {
         let item = |label, enabled| MenuItem::new(app, label, enabled, None::<&str>);
         let controls = Self {
@@ -117,7 +120,9 @@ impl Controls {
         let _ = self
             .disable
             .set_enabled(enabled && prefs.destination.is_some());
-        let _ = self.history.set_enabled(enabled);
+        let _ = self
+            .history
+            .set_enabled(enabled && !cfg!(feature = "installed"));
     }
 
     pub fn begin(&self) -> io::Result<Preferences> {
@@ -162,6 +167,7 @@ impl Controls {
         self.update(prefs);
     }
 
+    #[cfg(not(feature = "installed"))]
     pub fn toggle(&self, window: &WebviewWindow) {
         let mut prefs = self.prefs.lock().unwrap().clone();
         if !prefs.history
@@ -188,7 +194,11 @@ fn pick(window: &WebviewWindow) -> Option<PathBuf> {
     let mut dialog = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner.0,
-        lpstrTitle: w!("Choose a private synthetic export"),
+        lpstrTitle: if cfg!(feature = "installed") {
+            w!("Choose a private inventory export")
+        } else {
+            w!("Choose a private synthetic export")
+        },
         lpstrFilter: w!("Fetcher export (*.json)\0*.json\0"),
         lpstrDefExt: w!("json"),
         lpstrFile: buffer.as_mut_ptr(),

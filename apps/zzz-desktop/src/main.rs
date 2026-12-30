@@ -110,9 +110,11 @@ fn main() {
                     NewWindowResponse::Deny
                 });
             #[cfg(feature = "synthetic")]
-            let window = window.initialization_script(
-                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: true})",
-            );
+            let window = window.initialization_script(if cfg!(feature = "installed") {
+                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'installed'})"
+            } else {
+                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'synthetic'})"
+            });
             if let Ok(_window) = window.build() {
                 #[cfg(feature = "synthetic")]
                 synthetic::install(app, &_window)?;

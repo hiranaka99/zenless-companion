@@ -1,16 +1,9 @@
-# Stage the private dependency outside the ordinary Cargo graph. Never build
-# from the contents of the Fetcher working tree or a moving branch.
-param([Parameter(Mandatory)][string]$Fetcher, [switch]$Installed)
+# Both synthetic modes use the same local client as the signed machine package.
+# Retain -Fetcher for callers of the legacy staging script.
+param([string]$Fetcher, [switch]$Installed)
 $ErrorActionPreference = 'Stop'
-$revision = '17e15376e8c6482ee245fa58b0535d7044c1f7e2'
 $pilot = Join-Path $PSScriptRoot '../.zzz-desktop-pilot'
-$kit = Join-Path $pilot $revision
-New-Item -ItemType Directory -Force -Path $kit | Out-Null
-$archive = Join-Path $pilot 'kit.tar'
-git -C $Fetcher archive --format=tar --output=$archive $revision -- Cargo.toml crates/fetcher-service crates/fetcher-export crates/live-import-contract contracts/live-import/v1/examples
-if ($LASTEXITCODE) { throw 'Pinned local Fetcher source unavailable' }
-tar -xf $archive -C $kit
-if ($LASTEXITCODE) { throw 'Could not extract the synthetic client' }
+New-Item -ItemType Directory -Force -Path $pilot | Out-Null
 
 # Share the real host, dependencies and assets. A sibling
 # manifest keeps all the relative paths in Tauri's configuration intact.
@@ -20,6 +13,9 @@ $config.app.security.capabilities[0].permissions = @(
     'allow-inventory-source',
     'allow-subscribe-inventory', 'allow-next-inventory', 'allow-unsubscribe-inventory'
 )
+if ($Installed) {
+    $config.app.security.capabilities[0].permissions += 'allow-game-sync'
+}
 # Keep the ordinary host's exact loopback endpoint for standalone Fetcher.
 $config.app.security.csp.'connect-src' += ' https://ipc.localhost'
 $config | ConvertTo-Json -Depth 20 | Set-Content "$pilot/tauri.conf.json" -Encoding ascii
@@ -34,8 +30,8 @@ socket2 = "0.6"
 tempfile = "3"
 
 [dependencies.fetcher-service]
-path = "$revision/crates/fetcher-service"
-version = "=0.3.0"
+path = "../zzz-game-sync/service"
+version = "=0.5.0"
 
 [features]
 default = ["$mode"]

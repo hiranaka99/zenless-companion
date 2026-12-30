@@ -14,6 +14,9 @@ if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $ManifestSha256
 $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
 if ($manifest.purpose -ne 'private-pilot') { throw 'Expected a private pilot.' }
 $programs = 'fetcher-service.exe', 'fetcher-capture.exe', 'fetcher-service-setup.exe'
+if ($manifest.PSObject.Properties['desktop'] -and $manifest.desktop) {
+    $programs += 'companion-installed.exe', 'companion-installer.exe'
+}
 foreach ($name in @('signer.cer') + $programs) {
     $file = Join-Path $Directory $name
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $manifest.sha256.$name) {

@@ -49,6 +49,15 @@ function clientDefines(mode: string) {
 export default defineConfig(({ mode }) => ({
   resolve: {
     tsconfigPaths: true,
+    alias:
+      mode === 'desktop'
+        ? {
+            './spawnSearchWorker.mjs': resolve(
+              import.meta.dirname,
+              '../../libs/zzz/solver/src/wasm/inlineSearchWorker.mts'
+            ),
+          }
+        : undefined,
   },
   base: '',
   root: import.meta.dirname,
@@ -226,8 +235,11 @@ export default defineConfig(({ mode }) => ({
         },
       },
     },
-    sourcemap: true,
-    outDir: '../../dist/apps/zzz-frontend',
+    sourcemap: mode !== 'desktop',
+    outDir:
+      mode === 'desktop'
+        ? '../../dist/apps/zzz-desktop'
+        : '../../dist/apps/zzz-frontend',
   },
 
   test: {

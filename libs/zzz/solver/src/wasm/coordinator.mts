@@ -2,6 +2,7 @@ import type { OptimizeResponse, StopRequest } from '../coordinator.js'
 import type { OptimizeRequest } from '../request.js'
 import { decode, encode } from './codec.js'
 import { type Command, instantiate, type Reply } from './instance.js'
+import { spawnSearchWorker } from './spawnSearchWorker.mjs'
 
 declare function postMessage(response: OptimizeResponse): void
 
@@ -146,11 +147,7 @@ onmessage = async ({ data }: MessageEvent<OptimizeRequest | StopRequest>) => {
         clearTimeout(idle.get(warm))
         idle.delete(warm)
       }
-      const worker =
-        warm ??
-        new Worker(new URL('./child.mts', import.meta.url), {
-          type: 'module',
-        })
+      const worker = warm ?? spawnSearchWorker()
       loading = false
       children[id] = worker
       if (!warm) cold.add(worker)

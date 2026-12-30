@@ -1,4 +1,5 @@
 ---
+
 name: maintain-agent
 description: Add, audit, fix or update playable Zenless Zone Zero Agents in the Zenless Companion codebase. Covers skill multipliers, Core and Mindscape formulas, team synergies, Optimize, UI, assets, imports and release changes. Use for development work, not player build advice or AI agent configuration.
 ---

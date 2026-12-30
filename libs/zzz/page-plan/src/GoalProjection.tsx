@@ -11,8 +11,10 @@ import {
   useBuildInputs,
 } from '@zenless-companion/zzz/formula-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
+import { formatLabels } from '@zenless-companion/zzz/ui/components'
 import { useContext, useEffect, useMemo, useRef } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import { ProjectionContext } from './ProjectionContext'
 import { ProjectionSteps } from './ProjectionSteps'
@@ -114,13 +116,24 @@ function ProjectionScore({
       )}
       {violations.length > 0 && (
         <span>
-          {t('projection.limits', {
-            stats: getListFormat(i18n.language).format(
-              violations.map(
-                ({ tag }) => statKeyTextMap[getTagLabel(tag)] ?? tag.q
-              )
-            ),
-          })}
+          <Trans
+            t={t}
+            i18nKey="projection.limits"
+            components={{
+              stats: (
+                <>
+                  {formatLabels(
+                    getListFormat(i18n.language),
+                    violations.map(({ tag }, i) => (
+                      <StatLabel key={i} statKey={tag.attribute ?? tag.q}>
+                        {statKeyTextMap[getTagLabel(tag)] ?? tag.q}
+                      </StatLabel>
+                    ))
+                  )}
+                </>
+              ),
+            }}
+          />
         </span>
       )}
     </div>

@@ -21,7 +21,7 @@ import {
 } from '../Components/FilterToggles'
 import { LevelRangeSlider } from '../Components/LevelRangeSlider'
 import { DiscSetFilter, FilterPopover } from './DiscSetPicker'
-import { discStatName } from './discStats'
+import { DiscStat } from './DiscStat'
 
 const lockedValues = ['locked', 'unlocked'] as const
 const lineValues = [1, 2, 3, 4] as const
@@ -130,7 +130,7 @@ export function DiscMainStatFilter({
       onChange={(mainStatKeys) => filterOptionDispatch({ mainStatKeys })}
       totals={totals?.['mainStatTotal']}
     >
-      {discStatName}
+      {(key) => <DiscStat statKey={key} />}
     </FilterToggles>
   )
 }
@@ -198,7 +198,7 @@ export const DiscFilterControls = memo(function DiscFilterControls({
           onChange={(substats) => filterOptionDispatch({ substats })}
           totals={totals['subStatTotal']}
         >
-          {discStatName}
+          {(key) => <DiscStat statKey={key} />}
         </FilterToggles>
       </FilterField>
       <FilterField label={t('editor.level')}>

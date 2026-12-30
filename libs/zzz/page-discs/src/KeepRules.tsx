@@ -18,9 +18,9 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Input } from '@zenless-companion/zzz/kit/input'
 import { checkDiscRule } from '@zenless-companion/zzz/solver/disc-advice'
-import { discStatName } from '@zenless-companion/zzz/ui/disc'
+import { DiscStat, discStatName } from '@zenless-companion/zzz/ui/disc'
 import { XIcon } from 'lucide-react'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useId, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { InfoButton } from './InfoButton'
 import { CopyPreview } from './LockPreferences'
@@ -255,7 +255,7 @@ function RuleEditor({
               title={t('rules.mains', { slotKey })}
               options={options}
               selected={selected}
-              label={discStatName}
+              label={(key) => <DiscStat statKey={key} />}
               onToggle={(key) => {
                 const mains = { ...draft.mains }
                 const values = toggle(selected, key)
@@ -272,7 +272,7 @@ function RuleEditor({
             title={t(`rules.${kind}`)}
             options={allDiscSubStatKeys}
             selected={draft[kind]}
-            label={discStatName}
+            label={(key) => <DiscStat statKey={key} />}
             name={(key) =>
               t(kind === 'required' ? 'rules.require' : 'rules.prefer', {
                 stat: discStatName(key),
@@ -405,7 +405,7 @@ function Choices<T extends string>({
   title: string
   options: readonly T[]
   selected: T[]
-  label: (key: T) => string
+  label: (key: T) => ReactNode
   /** Accessible name, where the label alone depends on the group's title. */
   name?: (key: T) => string
   onToggle: (key: T) => void

@@ -160,8 +160,8 @@ function Stat({
 }) {
   return (
     <div data-stat={statKey} className="flex min-w-0 items-baseline gap-1.5">
-      <dt className="min-w-0 text-muted-foreground">
-        <StatDisplay statKey={statKey} disableIcon />
+      <dt className="min-w-0 text-pretty text-muted-foreground">
+        <StatDisplay statKey={statKey} />
         {!!rolls && (
           <>
             {' '}
@@ -286,7 +286,7 @@ const DiscCredit = memo(function DiscCredit({
       }
       title={
         <span data-stat={mainStatKey} className="flex flex-wrap gap-x-1.5">
-          <StatDisplay statKey={mainStatKey} disableIcon />
+          <StatDisplay statKey={mainStatKey} />
           <span>
             {statValueString(
               getDiscMainStatVal(rarity, mainStatKey, level),

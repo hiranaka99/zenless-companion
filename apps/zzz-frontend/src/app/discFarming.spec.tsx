@@ -301,17 +301,22 @@ it('shows only rolls that help the equipped build and updates when the Target or
   expect(screen.getByRole('region', { name: 'Billy' }).textContent).toContain(
     'Equip a disc to compare substats.'
   )
-  expect(await ellen.findByText('PEN')).toBeTruthy()
+  const rolls = within(ellen.getByText('Useful substats').parentElement!)
+  expect(await rolls.findByText('PEN')).toBeTruthy()
   expect(ellen.getByText(/Saved Target · Current gear/)).toBeTruthy()
   act(() => target('atk'))
-  expect(ellen.queryByText('PEN')).toBeNull()
+  expect(rolls.queryByText('PEN')).toBeNull()
   // The only worn disc has flat ATK as its main stat, so the trial skips it.
-  expect(await ellen.findByText('ATK%')).toBeTruthy()
-  expect(ellen.queryByText('ATK')).toBeNull()
+  const recommended = (await rolls.findByText('ATK%')).closest('p')!
+  expect(within(recommended).getByTestId('AtkIcon')).toBeTruthy()
+  expect(within(recommended).queryByText('ATK')).toBeNull()
+  expect(rolls.getByText(/was skipped/).textContent).toContain(
+    'ATK was skipped'
+  )
   act(() => {
     db.discs.remove(id)
   })
-  expect(ellen.queryByText('ATK%')).toBeNull()
+  expect(rolls.queryByText('ATK%')).toBeNull()
   expect(ellen.getByText('Equip a disc to compare substats.')).toBeTruthy()
   expect(ellen.getByText(/Polar Metal/)).toBeTruthy()
 })

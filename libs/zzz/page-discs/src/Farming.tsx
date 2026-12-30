@@ -10,14 +10,13 @@ import {
   discLocationVersion,
   useDatabaseContext,
 } from '@zenless-companion/zzz/db-ui'
-import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   getRecommendedDiscs,
   recommendedMainStats,
 } from '@zenless-companion/zzz/stats/recommended-discs'
 import { CharacterSingleSelectionModal } from '@zenless-companion/zzz/ui/character'
-import { discStatName } from '@zenless-companion/zzz/ui/disc'
+import { DiscStatList } from '@zenless-companion/zzz/ui/disc'
 import { useDiscWatches } from '@zenless-companion/zzz/ui/disc-advice'
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -230,10 +229,9 @@ function Recommendations({
   planSets,
   slot,
 }: GuideProfile & { slot?: DiscSlotKey }) {
-  const { t, i18n } = useTranslation('disc')
+  const { t } = useTranslation('disc')
   const picks = getRecommendedDiscs(agent)
   const mains = slot && recommendedMainStats(picks, slot).stats
-  const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
   const missing = t('farming.missing')
   const others = sets.filter((key) => !planSets.includes(key))
   const setRows = [
@@ -263,7 +261,7 @@ function Recommendations({
             <dt className="text-muted-foreground text-sm">
               {t('slotName', { slotKey })} · {t('mainStat')}
             </dt>
-            <dd>{list.format(stats.map(discStatName)) || missing}</dd>
+            <dd>{stats.length ? <DiscStatList stats={stats} /> : missing}</dd>
           </div>
         )
       })}

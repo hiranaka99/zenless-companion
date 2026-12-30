@@ -3,6 +3,8 @@ import {
   SandboxStorage,
 } from '@zenless-companion/common/database'
 import {
+  allDiscMainStatKeys,
+  allDiscSubStatKeys,
   discSlotToMainStatKeys,
   type LocationKey,
 } from '@zenless-companion/zzz/consts'
@@ -119,6 +121,11 @@ it.each([
     const row = container.querySelector('.disc-row')!.textContent
     expect(row).toContain(hp)
     expect(row).toContain(`ATK${atk} +1`)
+    expect(
+      container
+        .querySelector('.disc-row [data-stat="atk"] svg')
+        ?.getAttribute('data-testid')
+    ).toBe('AtkIcon')
     unmount()
 
     const card = render(
@@ -162,6 +169,9 @@ it('keeps focus in the Disc Editor when dismissing and selecting a substat', asy
     fireEvent.click(screen.getByRole('menuitem', { name: 'PEN' }))
   })
   expect(picker.textContent).toContain('PEN')
+  expect(
+    within(picker).getByTestId('PENIcon').getAttribute('aria-hidden')
+  ).toBe('true')
   await waitFor(() => expect(document.activeElement).toBe(picker))
   expect(close).not.toHaveBeenCalled()
 })
@@ -505,6 +515,38 @@ it('updates fixed-slot counts when a matching disc is edited', () => {
   })
   expect(screen.getByRole('button', { name: 'Locked 0' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Unlocked 1' })).toBeTruthy()
+})
+
+it('shows one decorative icon per main stat and substat without losing the label', () => {
+  const db = inventory()
+  render(
+    page(
+      db,
+      <DiscFilterPanel
+        allDiscs={[]}
+        filteredIds={[]}
+        filterOption={db.displayDisc.get().filterOption}
+        filterOptionDispatch={() => {}}
+      />
+    )
+  )
+  for (const [name, keys] of [
+    ['Main stats', allDiscMainStatKeys],
+    ['Substats', allDiscSubStatKeys],
+  ] as const) {
+    const group = within(screen.getByRole('group', { name }))
+    const buttons = group.getAllByRole('button')
+    expect(buttons).toHaveLength(keys.length)
+    for (const button of buttons) {
+      expect(button.querySelectorAll('svg')).toHaveLength(1)
+      expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+        'true'
+      )
+    }
+    expect(group.getByRole('button', { name: 'ATK% 0' })).toBeTruthy()
+    expect(group.getByRole('button', { name: 'ATK 0' })).toBeTruthy()
+  }
+  expect(screen.getByTestId('FireIcon')).toBeTruthy()
 })
 
 it('offers the main stat filter of a swap only where there is a choice', () => {
@@ -936,8 +978,11 @@ describe('Disc order', () => {
 
   it('shows the last disc added in the editor first under Newest, and discs without a date last', async () => {
     const { db, storage } = savedDiscs()
+    // Keep all seven cards mounted when checking their order in the virtual grid.
+    vi.stubGlobal('innerHeight', 2048)
     vi.useFakeTimers({ toFake: ['Date'] })
     onTestFinished(() => {
+      vi.unstubAllGlobals()
       vi.useRealTimers()
     })
     async function addInEditor(date: string, added: Partial<ICachedDisc>) {

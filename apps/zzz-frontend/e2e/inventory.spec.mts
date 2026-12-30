@@ -1,6 +1,47 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './site.mjs'
 
+test('long stat names fit beside icons and values in the inventory and editor', async ({
+  site,
+}) => {
+  const { page } = site
+  await site.open('Discs')
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+
+  async function checkLabels(scope: string, name: string) {
+    const labels = page.locator(scope).getByText(name, { exact: true })
+    await expect(labels.first()).toBeVisible()
+    const clipped = await labels.evaluateAll(
+      (elements) =>
+        elements.filter((element) => {
+          const row = element.closest('.disc-row, tr, button')!
+          for (
+            let node = element;
+            node && node !== row;
+            node = node.parentElement!
+          ) {
+            if (node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+              return true
+          }
+          return (
+            element.getBoundingClientRect().bottom >
+            row.getBoundingClientRect().bottom + 1
+          )
+        }).length
+    )
+    expect(clipped, name).toBe(0)
+  }
+
+  await page.getByRole('radio', { name: 'Table' }).click()
+  await checkLabels('tbody', 'Electric DMG Bonus')
+  await checkLabels('tbody', 'Anomaly Proficiency')
+  await page.getByRole('radio', { name: 'Cards' }).click()
+  await page.setViewportSize({ width: 320, height: 840 })
+  await checkLabels('.disc-row', 'Anomaly Proficiency')
+  await page.getByRole('button', { name: 'Edit disc' }).first().click()
+  await checkLabels('[role="dialog"] button', 'Anomaly Proficiency')
+})
+
 test('A downloaded backup restores equipment and search results in an empty slot', async ({
   site,
 }) => {

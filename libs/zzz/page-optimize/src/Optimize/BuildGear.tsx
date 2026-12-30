@@ -6,6 +6,7 @@ import {
   allDiscSlotKeys,
   type DiscSetKey,
   discMaxLevel,
+  type StatKey,
   statKeyTextMap,
   wengineMaxLevel,
 } from '@zenless-companion/zzz/consts'
@@ -16,6 +17,7 @@ import {
   useDiscs,
   useWengine,
 } from '@zenless-companion/zzz/db-ui'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import {
   discMainValue,
   discStatName,
@@ -175,13 +177,22 @@ export function GearArt({
               )}
             >
               <p className={cn('font-semibold', swap && 'text-primary')}>
-                {slot === 'wengine'
-                  ? detailed && wengine
-                    ? name
-                    : t('wengine')
-                  : discs[slot] && !detailed
-                    ? `${slot} · ${shortStat(discs[slot].mainStatKey)}`
-                    : t('discSlot', { slot })}
+                {slot === 'wengine' ? (
+                  detailed && wengine ? (
+                    name
+                  ) : (
+                    t('wengine')
+                  )
+                ) : discs[slot] && !detailed ? (
+                  <>
+                    {slot} ·{' '}
+                    <StatLabel statKey={discs[slot].mainStatKey}>
+                      {shortStat(discs[slot].mainStatKey)}
+                    </StatLabel>
+                  </>
+                ) : (
+                  t('discSlot', { slot })
+                )}
               </p>
               <p className={cn(!swap && 'text-muted-foreground')}>
                 {!item
@@ -219,8 +230,8 @@ function EngineValues({
   return (
     <div className="mt-2 w-full space-y-0.5 border-t pt-2">
       <dl className="grid gap-x-6 gap-y-0.5 @xl/builds:grid-cols-2 @5xl/builds:grid-cols-1">
-        <GearValue name={statKeyTextMap[mainKey]} value={mainValue} />
-        <GearValue name={statKeyTextMap[subKey]} value={subValue} />
+        <GearValue statKey={mainKey} value={mainValue} />
+        <GearValue statKey={subKey} value={subValue} />
       </dl>
       <p className="text-muted-foreground">
         {t('phase', { value: wengine.phase })}
@@ -237,12 +248,14 @@ function DiscValues({
   return (
     <dl className="mt-2 space-y-0.5 border-t pt-2">
       <GearValue
+        statKey={disc.mainStatKey}
         name={shortStat(disc.mainStatKey)}
         value={discMainValue(disc)}
       />
       {discSubstats(disc).map(({ key, value, upgrades }) => (
         <GearValue
           key={key}
+          statKey={key}
           name={discStatName(key)}
           value={value}
           upgrades={upgrades}
@@ -253,11 +266,13 @@ function DiscValues({
 }
 
 function GearValue({
-  name,
+  statKey,
+  name = statKeyTextMap[statKey],
   value,
   upgrades = 0,
 }: {
-  name: string | undefined
+  statKey: StatKey
+  name?: string
   value: string
   /** How many times a substat went up. */
   upgrades?: number
@@ -265,7 +280,7 @@ function GearValue({
   return (
     <div className="flex items-baseline justify-between gap-1 first:font-medium">
       <dt className="min-w-0 text-muted-foreground" title={name}>
-        {name}
+        <StatLabel statKey={statKey}>{name}</StatLabel>
       </dt>
       <dd className="shrink-0">
         {value}
@@ -376,7 +391,7 @@ export function MainStats({ discs }: Pick<BuildPieces, 'discs'>) {
         return (
           stat && (
             <li key={slot}>
-              {slot} {shortStat(stat)}
+              {slot} <StatLabel statKey={stat}>{shortStat(stat)}</StatLabel>
             </li>
           )
         )

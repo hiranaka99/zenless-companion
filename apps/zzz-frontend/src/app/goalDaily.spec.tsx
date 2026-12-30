@@ -467,10 +467,9 @@ it('opens an unverified Home hunt without re-enabling an opted-out goal', async 
   const preferences = db.discFarming.get()
   fireEvent.click(hunts().getByRole('link', { name: 'Open Farming for Ellen' }))
   expect(
-    await screen.findByText(
-      /Ellen’s Plan goal.*Branch & Blade Song.*Slot 4.*ATK%/
-    )
-  ).toBeTruthy()
+    (await screen.findByText(/Ellen’s Plan goal.*Branch & Blade Song.*Slot 4/))
+      .textContent
+  ).toContain('ATK%')
   expect(screen.getByText(/Ellen’s goal isn’t watched/)).toBeTruthy()
   expect(
     screen.getByRole<HTMLInputElement>('checkbox', {

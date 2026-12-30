@@ -15,6 +15,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import type { DiscFilterOption } from '@zenless-companion/zzz/util'
 import {
   discFilter,
@@ -452,7 +453,11 @@ function useActiveDiscFilterChips(
     mainStatKeys.forEach((key) =>
       chips.push({
         key: `main:${key}`,
-        label: `${t('mainStat')}: ${discStatName(key)}`,
+        label: (
+          <StatLabel statKey={key}>
+            {t('mainStat')}: {discStatName(key)}
+          </StatLabel>
+        ),
         onDelete: () =>
           dispatch({ mainStatKeys: mainStatKeys.filter((k) => k !== key) }),
       })
@@ -460,7 +465,11 @@ function useActiveDiscFilterChips(
     substats.forEach((key) =>
       chips.push({
         key: `sub:${key}`,
-        label: t('chips.sub', { value: discStatName(key) }),
+        label: (
+          <StatLabel statKey={key}>
+            {t('chips.sub', { value: discStatName(key) })}
+          </StatLabel>
+        ),
         onDelete: () =>
           dispatch({ substats: substats.filter((k) => k !== key) }),
       })

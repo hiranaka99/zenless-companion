@@ -319,7 +319,7 @@
   },
   "gearNoEffect": {
     "text": "All eligible builds tie on {{agent}}’s target.",
-    "secondStat": "Only {{stat}} ranks them.",
+    "secondStat": "Only <stat/> ranks them.",
     "fix": "Check {{geared}}’s effects in {{agent}}’s setup."
   },
   "secondStat": {
@@ -511,7 +511,7 @@
     "set": "{{pieces}}p set · {{name}}",
     "setCount_other": "{{count}} allowed",
     "discLevel": "Disc levels · {{range}}",
-    "slot": "Slot {{slot}} · {{stats}}",
+    "slot": "Slot {{slot}} · <stats/>",
     "statCount_other": "{{count}} main stats"
   },
   "restoreDefaults": "Restore defaults",

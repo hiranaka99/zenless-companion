@@ -43,8 +43,7 @@ function RollNotes({ leftOut }: { leftOut: DiscSubStatKey }) {
   const { t } = useTranslation('whatWouldHelp')
   return (
     <>
-      {t('discs.rollLeftOut')}{' '}
-      <StatDisplay statKey={leftOut} showPercent disableIcon />
+      {t('discs.rollLeftOut')} <StatDisplay statKey={leftOut} showPercent />
     </>
   )
 }
@@ -63,7 +62,7 @@ function MainStatNotes({
           values={{ rarity, level }}
           components={{
             strong: <strong />,
-            stat: <StatDisplay statKey={mainStatKey} showPercent disableIcon />,
+            stat: <StatDisplay statKey={mainStatKey} showPercent />,
           }}
         />
       </div>
@@ -81,6 +80,6 @@ const StatNames = ({ stats }: { stats: readonly DiscMainStatKey[] }) =>
   stats.map((stat, i) => (
     <span key={stat}>
       {!!i && ', '}
-      <StatDisplay statKey={stat} showPercent disableIcon />
+      <StatDisplay statKey={stat} showPercent />
     </span>
   ))

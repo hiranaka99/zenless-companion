@@ -16,6 +16,7 @@ import {
   getEligibleEquipment,
   type LimitCheck,
 } from '@zenless-companion/zzz/solver'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { type ReactNode, type RefObject, useContext, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -133,15 +134,17 @@ function BlockingLimit({
   return (
     <Requirement>
       <p>
-        <Trans
-          t={t}
-          i18nKey={isMax ? 'limitTooLow' : 'limitTooHigh'}
-          values={{
-            stat,
-            limit: `${value}${getUnitStr(tag.q)}`,
-            best: reachableText(check),
-          }}
-        />
+        <StatLabel statKey={tag.attribute ?? tag.q}>
+          <Trans
+            t={t}
+            i18nKey={isMax ? 'limitTooLow' : 'limitTooHigh'}
+            values={{
+              stat,
+              limit: `${value}${getUnitStr(tag.q)}`,
+              best: reachableText(check),
+            }}
+          />
+        </StatLabel>
       </p>
       {editable && (
         <Button

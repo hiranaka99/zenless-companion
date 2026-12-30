@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@zenless-companion/zzz/kit/select'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { COMMAND_BAR_BOTTOM } from '@zenless-companion/zzz/ui/command-bar'
 import type { TFunction } from 'i18next'
 import { ArrowDownIcon } from 'lucide-react'
@@ -192,7 +193,7 @@ function Row({
   ...props
 }: { setting: SearchSetting } & ComponentProps<typeof SettingRow>) {
   return (
-    <div id={settingId(setting)}>
+    <div id={settingId(setting)} className="@container/setting">
       <SettingRow {...props} />
     </div>
   )
@@ -256,24 +257,28 @@ function MainStatsRow({
       warning={!!problem}
       detail={problem}
       value={
-        <span className="grid grid-cols-3 gap-1.5 font-normal text-sm">
+        <span className="grid @min-[28rem]/setting:grid-cols-3 gap-1.5 font-normal text-sm">
           {(['4', '5', '6'] as const).map((slot) => {
             const allowed = optConfig[`slot${slot}`]
             return (
               <span
                 key={slot}
-                className="rounded-sm border border-input px-2 py-1 leading-snug"
+                className="rounded-sm border border-input px-2 py-1 leading-snug @max-[28rem]/setting:flex @max-[28rem]/setting:gap-2 @max-[28rem]/setting:items-baseline"
               >
-                <span className="block text-[0.8125rem] text-muted-foreground">
+                <span className="block shrink-0 text-[0.8125rem] text-muted-foreground">
                   {t('searchSettings.slot', { slot })}
                 </span>{' '}
-                {allowed.length === 1
-                  ? shortStat(allowed[0])
-                  : allowed.length === discSlotToMainStatKeys[slot].length
-                    ? t('searchSettings.any')
-                    : allowed.length
-                      ? t('searchSettings.stats', { count: allowed.length })
-                      : t('searchSettings.none')}
+                {allowed.length === 1 ? (
+                  <StatLabel statKey={allowed[0]}>
+                    {shortStat(allowed[0])}
+                  </StatLabel>
+                ) : allowed.length === discSlotToMainStatKeys[slot].length ? (
+                  t('searchSettings.any')
+                ) : allowed.length ? (
+                  t('searchSettings.stats', { count: allowed.length })
+                ) : (
+                  t('searchSettings.none')
+                )}
               </span>
             )
           })}
@@ -300,10 +305,15 @@ function LimitsRow() {
         active.length
           ? active.map(({ tag, value, isMax }, i) => (
               <span key={i} className="block">
-                {t(isMax ? 'searchSettings.atMost' : 'searchSettings.atLeast', {
-                  stat: statLimitLabel(tag),
-                  value: `${value}${getUnitStr(tag.q)}`,
-                })}
+                <StatLabel statKey={tag.attribute ?? tag.q}>
+                  {t(
+                    isMax ? 'searchSettings.atMost' : 'searchSettings.atLeast',
+                    {
+                      stat: statLimitLabel(tag),
+                      value: `${value}${getUnitStr(tag.q)}`,
+                    }
+                  )}
+                </StatLabel>
               </span>
             ))
           : t('searchSettings.none')
@@ -318,7 +328,11 @@ function SecondStatName() {
   const { t } = useTranslation('page_optimize')
   const stat = useSecondStat()
   const label = useSecondStatLabel()
-  return stat ? label(stat) : t('secondStat.none')
+  return stat ? (
+    <StatLabel statKey={stat.attribute ?? stat.q}>{label(stat)}</StatLabel>
+  ) : (
+    t('secondStat.none')
+  )
 }
 
 function KeepGearRow({

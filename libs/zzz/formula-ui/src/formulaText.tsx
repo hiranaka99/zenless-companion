@@ -17,6 +17,7 @@ import {
   isHitDmgQ,
   isMember,
 } from '@zenless-companion/zzz/formula'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import { TagDisplay } from './components'
@@ -300,9 +301,9 @@ function attributeDmgName({
 }: CalcResult<number, Output>): ReactNode {
   const label = tagQualifierLabel({ attribute: meta.tag!.attribute }, 'DMG')
   return (
-    <span>
+    <StatLabel statKey={meta.tag!.attribute ?? 'dmg_'}>
       {label} {formulaValueString(val, 'flat')}
-    </span>
+    </StatLabel>
   )
 }
 
@@ -327,7 +328,11 @@ function FormulaName({ tag }: { tag: Tag }) {
   if (tag.et === 'enemy') return <span>{enemyStatLabel(tag)}</span>
   // "Physical Basic DMG Bonus", in the order of the tooltip's header chips
   if (tag.q === 'dmg_')
-    return <span>{tagQualifierLabel(tag, statKeyTextMap['dmg_']!)}</span>
+    return (
+      <StatLabel statKey={tag.attribute ?? tag.q}>
+        {tagQualifierLabel(tag, statKeyTextMap['dmg_']!)}
+      </StatLabel>
+    )
   return <TagDisplay tag={tag} />
 }
 

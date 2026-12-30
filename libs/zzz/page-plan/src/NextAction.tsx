@@ -2,8 +2,9 @@ import type { OptimizationGoal } from '@zenless-companion/zzz/db'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { shortStat } from '@zenless-companion/zzz/page-optimize/target-picker'
 import type { GoalUpgrade } from '@zenless-companion/zzz/solver'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { useContext, useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ActionContext, ShareFarmAction } from './AccountActions'
 import {
@@ -238,14 +239,26 @@ function DiscAction({
         className={actionLink}
         to={ready ? `${link}&step=${ready.key}` : link}
       >
-        {ready
-          ? t('nextAction.ready', { step: t(`goals.${ready.key}`) })
-          : t('nextAction.level', {
+        {ready ? (
+          t('nextAction.ready', { step: t(`goals.${ready.key}`) })
+        ) : (
+          <Trans
+            t={t}
+            i18nKey="nextAction.level"
+            values={{
               slot: disc.slotKey,
               set: t(`discNames_gen:${disc.setKey}`),
               level: disc.level,
-              stat: shortStat(disc.mainStatKey),
-            })}
+            }}
+            components={{
+              stat: (
+                <StatLabel statKey={disc.mainStatKey}>
+                  {shortStat(disc.mainStatKey)}
+                </StatLabel>
+              ),
+            }}
+          />
+        )}
       </Link>
     </GearAdvice>
   )
@@ -335,11 +348,21 @@ function ReplacementAction({
         <>
           <ShareFarmAction goal={goal} action={example} />
           <Link className={actionLink} to={to}>
-            {t('nextAction.farm', {
-              set: t(`discNames_gen:${disc.setKey}`),
-              slot: disc.slotKey,
-              stat: shortStat(disc.mainStatKey),
-            })}
+            <Trans
+              t={t}
+              i18nKey="nextAction.farm"
+              values={{
+                set: t(`discNames_gen:${disc.setKey}`),
+                slot: disc.slotKey,
+              }}
+              components={{
+                stat: (
+                  <StatLabel statKey={disc.mainStatKey}>
+                    {shortStat(disc.mainStatKey)}
+                  </StatLabel>
+                ),
+              }}
+            />
           </Link>
         </>
       )}

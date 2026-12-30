@@ -4,11 +4,12 @@ import {
   useDatabaseContext,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
+import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import {
   DiscRowActions,
   DiscRowFace,
   DiscRowTooltip,
-  discStatName,
+  DiscStat,
   discSubstats,
   useDiscInventoryLabels,
   useDiscMove,
@@ -44,10 +45,10 @@ export function DupModal({
 
 // A long list only mounts what is near the window, so it needs these heights
 // before anything is on the page.
-const faceHeight = 180
+const faceHeight = 216
 const copyHeight = 48
-/** Two lines of substats on a phone */
-const ownStatsHeight = 40
+/** Three lines of substats and bottom padding on a phone. */
+const ownStatsHeight = 58
 const overscan = 480
 
 const substatsKey = ({ substats }: ICachedDisc) => JSON.stringify(substats)
@@ -234,13 +235,18 @@ function DupContent({
                               />
                             </div>
                             {substatsKey(disc) !== shared && (
-                              <p className="line-clamp-2 pb-1 text-[0.8125rem] text-muted-foreground leading-[1.125rem]">
-                                {discSubstats(disc)
-                                  .map(
-                                    ({ key, value }) =>
-                                      `${discStatName(key)} ${value}`
-                                  )
-                                  .join(' · ') || '–'}
+                              <p className="pb-1 text-[0.8125rem] text-muted-foreground leading-[1.125rem]">
+                                {disc.substats.length
+                                  ? joinLabels(
+                                      discSubstats(disc).map(
+                                        ({ key, value }) => (
+                                          <span key={key}>
+                                            <DiscStat statKey={key} /> {value}
+                                          </span>
+                                        )
+                                      )
+                                    )
+                                  : '–'}
                               </p>
                             )}
                           </li>

@@ -8,9 +8,10 @@ import {
   type BuildSolverArgs,
   gearCanChange,
 } from '@zenless-companion/zzz/solver'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
 import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Notice } from './Notice'
 import { useSecondStat, useSecondStatLabel } from './SecondStat'
@@ -71,7 +72,19 @@ export function GearEffectWarning({
     >
       <p>
         {t('gearNoEffect.text', names)}{' '}
-        {stat && t('gearNoEffect.secondStat', { stat: label(stat) })}
+        {stat && (
+          <Trans
+            t={t}
+            i18nKey="gearNoEffect.secondStat"
+            components={{
+              stat: (
+                <StatLabel statKey={stat.attribute ?? stat.q}>
+                  {label(stat)}
+                </StatLabel>
+              ),
+            }}
+          />
+        )}
       </p>
       <p>{t('gearNoEffect.fix', names)}</p>
     </Notice>

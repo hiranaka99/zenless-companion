@@ -30,6 +30,7 @@ import {
   discActions,
   pendingDiscActions,
 } from '@zenless-companion/zzz/solver/disc-advice'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
 import {
   DiscAdviceProvider,
@@ -351,11 +352,15 @@ function ReviewRow({
           </p>
           <div className="flex flex-wrap gap-x-3">
             <strong>
-              {t(`statKey_gen:${mainStatKey}`)} {discMainValue(disc)}
+              <StatLabel statKey={mainStatKey}>
+                {t(`statKey_gen:${mainStatKey}`)} {discMainValue(disc)}
+              </StatLabel>
             </strong>
             {discSubstats(disc).map(({ key, value, upgrades }) => (
               <span key={key}>
-                {t(`statKey_gen:${key}`)} {value}
+                <StatLabel statKey={key}>
+                  {t(`statKey_gen:${key}`)} {value}
+                </StatLabel>
                 {upgrades > 0 && ` (+${upgrades})`}
               </span>
             ))}

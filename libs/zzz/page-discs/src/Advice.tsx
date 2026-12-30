@@ -5,10 +5,9 @@ import type {
   ICachedDisc,
   LockStrictness,
 } from '@zenless-companion/zzz/db'
-import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
-import { discStatName } from '@zenless-companion/zzz/ui/disc'
+import { DiscStat, DiscStatList } from '@zenless-companion/zzz/ui/disc'
 import {
   type DiscAdviceSetup,
   useDiscAdvice,
@@ -17,7 +16,7 @@ import {
 } from '@zenless-companion/zzz/ui/disc-advice'
 import { ChevronDownIcon } from 'lucide-react'
 import { lazy, type ReactNode, Suspense, useId, useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { TryInOptimize } from './DiscPin'
 import { RuleResult } from './RuleDetails'
@@ -268,7 +267,7 @@ function MatchReason({ check }: { check: Check }) {
 }
 
 function Reason({ check, primary }: { check: Check; primary?: boolean }) {
-  const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
+  const { t } = useTranslation(['disc', 'charNames_gen'])
   const { agent, useful, fits, otherSet, trial, profileComplete, comparison } =
     check
   const work = useDiscComparisons(agent)
@@ -305,11 +304,11 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
       )}
       {(fits || otherSet) && useful.length > 0 && (
         <p>
-          {t('advice.useful', {
-            stats: getListFormat(i18n.resolvedLanguage, {
-              type: 'unit',
-            }).format(useful.map(discStatName)),
-          })}
+          <Trans
+            t={t}
+            i18nKey="advice.useful"
+            components={{ stats: <DiscStatList stats={useful} /> }}
+          />
         </p>
       )}
       {comparison.status === 'done' ? (
@@ -354,11 +353,15 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
       ) : (
         !profileComplete && (
           <p>
-            {trial.leftOut
-              ? t('farming.rolls.skipped', {
-                  stat: discStatName(trial.leftOut),
-                })
-              : t('farming.missing')}
+            {trial.leftOut ? (
+              <Trans
+                t={t}
+                i18nKey="farming.rolls.skipped"
+                components={{ stat: <DiscStat statKey={trial.leftOut} /> }}
+              />
+            ) : (
+              t('farming.missing')
+            )}
           </p>
         )
       )}

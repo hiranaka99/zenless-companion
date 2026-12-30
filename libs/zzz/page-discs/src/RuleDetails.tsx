@@ -4,8 +4,9 @@ import {
   getNumberFormat,
 } from '@zenless-companion/zzz/i18n/formatters'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
-import { discStatName } from '@zenless-companion/zzz/ui/disc'
-import { useTranslation } from 'react-i18next'
+import { formatLabels, joinLabels } from '@zenless-companion/zzz/ui/components'
+import { DiscStatList } from '@zenless-companion/zzz/ui/disc'
+import { Trans, useTranslation } from 'react-i18next'
 import { FarmingSets } from './FarmingSets'
 
 export function RuleSummary({ rule }: { rule: DiscRule }) {
@@ -14,28 +15,38 @@ export function RuleSummary({ rule }: { rule: DiscRule }) {
   const slots = rule.slots.map((slotKey) => {
     const mains = rule.mains[slotKey]
     const slot = t('slotName', { slotKey })
-    return mains ? `${slot} (${list.format(mains.map(discStatName))})` : slot
+    return mains ? (
+      <span key={slotKey}>
+        {slot} (<DiscStatList stats={mains} />)
+      </span>
+    ) : (
+      slot
+    )
   })
   return (
     <div className="space-y-1 text-muted-foreground">
       {rule.sets.length > 0 && <FarmingSets sets={rule.sets} />}
       <p>
-        {[
+        {joinLabels([
           !rule.sets.length && t('rules.anySet'),
-          list.format(slots),
-          rule.required.length > 0 &&
-            t('rules.requires', {
-              stats: list.format(rule.required.map(discStatName)),
-            }),
-          rule.preferred.length > 0 &&
-            t('rules.prefers', {
-              stats: list.format(rule.preferred.map(discStatName)),
-            }),
+          slots.length > 0 && formatLabels(list, slots),
+          rule.required.length > 0 && (
+            <Trans
+              t={t}
+              i18nKey="rules.requires"
+              components={{ stats: <DiscStatList stats={rule.required} /> }}
+            />
+          ),
+          rule.preferred.length > 0 && (
+            <Trans
+              t={t}
+              i18nKey="rules.prefers"
+              components={{ stats: <DiscStatList stats={rule.preferred} /> }}
+            />
+          ),
           rule.starting > 0 && t('rules.minimum', { count: rule.starting }),
           rule.chance && t('rules.cutoff', { chance: rule.chance }),
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        ])}
       </p>
     </div>
   )
@@ -56,24 +67,36 @@ export function RuleResult({ result }: { result: Result }) {
     chance,
     matched,
   } = result
-  const list = getListFormat(i18n.resolvedLanguage, { type: 'unit' })
   const required = rule.required.filter((stat) => !missing.includes(stat))
   // A match passes every requirement by definition.
   const requirements = [
     set ? t('rules.setPass') : t('rules.setFail'),
     slot ? t('rules.slotPass') : t('rules.slotFail'),
     slot && (main ? t('rules.mainPass') : t('rules.mainFail')),
-    required.length > 0 &&
-      t('rules.present', { stats: list.format(required.map(discStatName)) }),
-    missing.length > 0 &&
-      t('rules.missing', { stats: list.format(missing.map(discStatName)) }),
+    required.length > 0 && (
+      <Trans
+        t={t}
+        i18nKey="rules.present"
+        components={{ stats: <DiscStatList stats={required} /> }}
+      />
+    ),
+    missing.length > 0 && (
+      <Trans
+        t={t}
+        i18nKey="rules.missing"
+        components={{ stats: <DiscStatList stats={missing} /> }}
+      />
+    ),
   ]
   const parts = [
     ...(matched ? [] : requirements),
-    preferred.length > 0 &&
-      t('rules.preferredFound', {
-        stats: list.format(preferred.map(discStatName)),
-      }),
+    preferred.length > 0 && (
+      <Trans
+        t={t}
+        i18nKey="rules.preferredFound"
+        components={{ stats: <DiscStatList stats={preferred} /> }}
+      />
+    ),
     minimum > 0 &&
       (starting === undefined
         ? t('rules.unknownStart')
@@ -95,7 +118,7 @@ export function RuleResult({ result }: { result: Result }) {
         {t(matched ? 'rules.matched' : 'rules.unmet', { name: rule.name })}
         {rule.future && <> · {t('rules.future')}</>}
       </strong>
-      {parts.length > 0 && <p>{parts.join(' · ')}</p>}
+      {parts.length > 0 && <p>{joinLabels(parts)}</p>}
     </div>
   )
 }

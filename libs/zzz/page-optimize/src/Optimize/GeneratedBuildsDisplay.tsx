@@ -30,6 +30,7 @@ import {
   useSetupOwner,
 } from '@zenless-companion/zzz/formula-ui'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { cn } from 'cn'
 import {
   BookmarkPlusIcon,
@@ -215,7 +216,7 @@ const GeneratedBuildsDisplay = memo(function GeneratedBuildsDisplay({
         rows={rows}
         rounded={rounded}
         comparisonLabel={comparisonLabel}
-        stats={columns.map((stat) => statKeyTextMap[stat])}
+        stats={columns}
         secondLabel={
           secondStat && seconds.some(Boolean)
             ? secondLabel(secondStat)
@@ -699,12 +700,13 @@ function Results({
   rows: ResultProps[]
   rounded: number[]
   comparisonLabel?: string
-  stats: (string | undefined)[]
+  stats: ReturnType<typeof keyStatsOf>
   secondLabel?: string
 }) {
   const { t } = useTranslation('page_optimize')
   const [selected, setSelected] = useState(0)
   // Without the score, which must fit on one line.
+  const secondStat = rows[0].list.secondStat
   const comparisonColumns = comparisonLabel ? 3 : 2
   const desktop = comparisonColumns + stats.length + Number(!!secondLabel)
   const detailsId = useId()
@@ -743,10 +745,16 @@ function Results({
         ))}
         {stats.map((stat) => (
           <span key={stat} className={statCell}>
-            {stat}
+            <StatLabel statKey={stat}>{statKeyTextMap[stat]}</StatLabel>
           </span>
         ))}
-        {secondLabel && <span className={statCell}>{secondLabel}</span>}
+        {secondLabel && secondStat && (
+          <span className={statCell}>
+            <StatLabel statKey={secondStat.attribute ?? secondStat.q}>
+              {secondLabel}
+            </StatLabel>
+          </span>
+        )}
         <span className="px-1">{t('results.changes')}</span>
         {comparisonLabel && (
           <span
@@ -884,7 +892,13 @@ function ResultRow({
               <span className="sr-only">
                 {t('searchSettings.slot', { slot })}{' '}
               </span>
-              {disc ? shortStat(disc.mainStatKey) : '—'}
+              {disc ? (
+                <StatLabel statKey={disc.mainStatKey}>
+                  {shortStat(disc.mainStatKey)}
+                </StatLabel>
+              ) : (
+                '—'
+              )}
             </span>
           )
         })}

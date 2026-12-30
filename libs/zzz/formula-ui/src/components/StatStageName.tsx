@@ -3,6 +3,7 @@ import { TagContext } from '@zenless-companion/game-opt/formula-ui'
 import { statKeyTextMap } from '@zenless-companion/zzz/consts'
 import type { Tag } from '@zenless-companion/zzz/formula'
 import { flatAndPercentStats, isMember } from '@zenless-companion/zzz/formula'
+import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cappedStats } from '../listingStatLabels'
@@ -14,8 +15,7 @@ const percentStats: ReadonlySet<string> = new Set(
 )
 
 /** A stat without its stage. Percentage bonuses differ from flat ones by a %. */
-function statLabel(tag: Tag) {
-  const q = cappedStats[tag.q!] ?? tag.q!
+function statLabel(tag: Tag, q: string) {
   const label = statKeyTextMap[q] ?? q
   // "Physical Basic DMG Bonus", as the formula calls it
   if (q === 'dmg_') return tagQualifierLabel(tag, label)
@@ -42,7 +42,8 @@ export function StatStageName({
   if (tag.et === 'enemy')
     return enemyStatLabel({ ...tag, attribute: undefined })
   const member = tag.et === 'target' ? tag.dst : tag.src
-  const stat = statLabel(tag)
+  const key = cappedStats[tag.q!] ?? tag.q!
+  const stat = statLabel(tag, key)
   const flat = naming === 'flat'
   function name() {
     if (naming === 'origin') return t('statStages.from', { stat })
@@ -68,7 +69,11 @@ export function StatStageName({
   }
   return (
     <>
-      {name()}
+      <StatLabel
+        statKey={key === 'dmg_' && tag.attribute ? tag.attribute : key}
+      >
+        {name()}
+      </StatLabel>
       {member && isMember(member) && member !== src && (
         <MemberName member={member} />
       )}

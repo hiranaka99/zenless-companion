@@ -65,6 +65,9 @@ export function GoalEditor({
   const metric = useGoalMetric(setup.team)
   const { hits } = getTeamTarget(setup.team)
   const complete = hits.length > 0 && !missingTargetHits(setup.team)
+  // A single DMG hit has nothing to edit here. Combining hits is for Optimize.
+  const editable =
+    !fromOptimize && complete && (hits.length > 1 || !isDamageRef(hits[0].ref))
   const replacing = fromOptimize && goal
   const changes = goal ? changedGoalSettings(goal, setup) : []
   const [input, setInput] = useState(() => {
@@ -84,9 +87,10 @@ export function GoalEditor({
   }
   const field = useId()
   const inputRef = useRef<HTMLInputElement>(null)
+  // Closing the hits returns to their button, unless one DMG hit is left.
   useLayoutEffect(() => {
-    if (!picking) inputRef.current?.focus()
-  }, [picking])
+    if (!picking && !editingHits) inputRef.current?.focus()
+  }, [picking, editingHits])
   return (
     <PickerDialog
       open
@@ -138,24 +142,38 @@ export function GoalEditor({
                 </>
               )}
               <GoalFight setup={setup} assumptions compare={goal}>
-                <GoalProgress team={setup.team} />
-                {!fromOptimize && complete && (
+                {(review) => (
                   <>
-                    <Button
-                      type="button"
-                      className="max-md:h-11"
-                      variant="outline"
-                      onClick={() => setEditingHits(true)}
-                    >
-                      {t(
-                        hits.length > 1
-                          ? 'page_optimize:hitList.edit'
-                          : hits[0] && isDamageRef(hits[0].ref)
-                            ? 'page_optimize:hitList.add'
-                            : 'goalTarget.metric'
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-[1_1_16rem] space-y-2">
+                        {review ?? <GoalProgress team={setup.team} />}
+                      </div>
+                      {!fromOptimize && (
+                        <Button
+                          type="button"
+                          className="max-md:h-11"
+                          variant="outline"
+                          onClick={() => setPicking(true)}
+                        >
+                          {t('optimization.change')}
+                        </Button>
                       )}
-                    </Button>
-                    {editingHits && (
+                    </div>
+                    {!review && editable && (
+                      <Button
+                        type="button"
+                        className="max-md:h-11"
+                        variant="outline"
+                        onClick={() => setEditingHits(true)}
+                      >
+                        {t(
+                          hits.length > 1
+                            ? 'page_optimize:hitList.edit'
+                            : 'goalTarget.metric'
+                        )}
+                      </Button>
+                    )}
+                    {!review && editingHits && (
                       <GoalHits
                         team={setup.team}
                         onChange={(team) => {
@@ -168,16 +186,6 @@ export function GoalEditor({
                   </>
                 )}
               </GoalFight>
-              {!fromOptimize && (
-                <Button
-                  type="button"
-                  className="flex w-fit max-md:h-11"
-                  variant="outline"
-                  onClick={() => setPicking(true)}
-                >
-                  {t('optimization.change')}
-                </Button>
-              )}
               <label className="block font-medium" htmlFor={field}>
                 {t('optimization.minimum', { unit: metric.label })}
                 <Input

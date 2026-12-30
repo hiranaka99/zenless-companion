@@ -92,6 +92,7 @@ In Endgame, choose a fight and review suggested teams. Teams you can field come 
 Choose the Agent whose gear you want to change, then choose the value to maximize. To measure a support’s effect on a teammate, use the teammate’s target. The target, squad, effects and enemy come from that teammate’s setup. The search changes only the original Agent’s gear.
 
 - **Multiple hits** add each hit’s damage multiplied by its count. The hits share the enemy, hit mode, bonus stats and conditionals. Stun can differ by hit. The first hit controls the displayed stats, formulas and stat limits.
+- **Squad** shows the source beneath each teammate buff. Select the book icon, W-Engine passive or Drive Disc set bonus to see the relevant passage highlighted in the in-game description. If a W-Engine grants several separate effects, select a linked stat name to highlight just that effect. The question mark beside a value opens its calculation.
 - **Enemy** presets replace enemy values and keep your debuffs. The app treats unlisted resistances as zero. Check the excluded buffs before comparing an estimate to a fight.
 - **Search** accepts multiple sets as alternatives. Enabled set effects apply to each qualifying build. Other squad members keep their gear so their buffs still count. W-Engine previews use sample stats. Searches use each copy’s saved level and phase.
 - **Second stat** breaks ties using the geared Agent’s stat. Search details count combinations evaluated individually and those ruled out early.

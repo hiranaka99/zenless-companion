@@ -1,8 +1,20 @@
 import { cleanup, render } from '@testing-library/react'
 import { isTagField, type TagField } from '@zenless-companion/game-opt/sheet-ui'
-import { allDiscSetKeys, allWengineKeys } from '@zenless-companion/zzz/consts'
+import {
+  allDiscSetKeys,
+  allWengineKeys,
+  isDiscSetKey,
+  isWengineKey,
+} from '@zenless-companion/zzz/consts'
 import { registeredBuffEntryType } from '@zenless-companion/zzz/formula'
+import { i18n } from '@zenless-companion/zzz/i18n'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { addSourceNames } from './formulaTestUtils'
+import {
+  gearPassages,
+  passivePassages,
+  set4Passages,
+} from './teammate/gearBuffPassages'
 import { fieldsFromDocument } from './teammate/teamBuffDocuments'
 import {
   charSheets,
@@ -33,6 +45,40 @@ function titleOf(field: TagField): string {
   cleanup()
   return text
 }
+
+it('links each squad gear buff to a passage at every phase', () => {
+  addSourceNames()
+  for (const { fieldRef } of gearRows()) {
+    const scope = registeredBuffEntryType(fieldRef)
+    if (
+      scope !== 'teamBuff' &&
+      scope !== 'notOwnBuff' &&
+      scope !== 'enemyDeBuff'
+    )
+      continue
+    const { sheet, name } = fieldRef
+    const label = `${sheet} · ${name}`
+    if (isWengineKey(sheet)) {
+      const { all, byBuff } = passivePassages(sheet)
+      const indices = byBuff ? byBuff[name!] : all
+      expect(indices, label).toBeDefined()
+      const phases = i18n.getResource(
+        'en',
+        `wengine_${sheet}_gen`,
+        'phaseDescs'
+      )
+      for (const text of phases)
+        for (const index of indices!)
+          expect(gearPassages(text)[index], label).toBeTruthy()
+    } else if (isDiscSetKey(sheet)) {
+      const indices = set4Passages[sheet]
+      expect(indices, label).toBeDefined()
+      const text = i18n.getResource('en', `disc_${sheet}_gen`, 'desc4')
+      for (const index of indices!)
+        expect(gearPassages(text)[index], label).toBeTruthy()
+    }
+  }
+})
 
 describe('gear sheet buff row titles name their target scope', () => {
   it.each([

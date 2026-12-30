@@ -4,7 +4,7 @@ import { i18n } from '@zenless-companion/zzz/i18n'
 const names = import.meta.glob<object>(
   [
     '../../dm-localization/assets/locales/en/*Names_gen.json',
-    '../../dm-localization/assets/locales/en/{char,wengine,bangboo}_*_gen.json',
+    '../../dm-localization/assets/locales/en/{char,wengine,bangboo,disc}_*_gen.json',
     '../../localization/assets/locales/en/sheet.json',
   ],
   { eager: true, import: 'default' }

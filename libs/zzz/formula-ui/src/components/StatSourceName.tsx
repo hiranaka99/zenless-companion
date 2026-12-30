@@ -199,6 +199,19 @@ function MindscapeName({ mindscape }: { mindscape: string }) {
   return t('statSources.mindscape', { number: mindscape })
 }
 
+/** A listed buff with no field of its own can still name its sheet and section. */
+export function listingBuffSource(tag: Tag) {
+  const place = tag.name && placeOnSheet(tag, tag.name, undefined)
+  return {
+    below: (
+      <span className="text-[0.8125rem] text-muted-foreground">
+        <SheetName tag={tag} />
+        {place && <> · {place}</>}
+      </span>
+    ),
+  }
+}
+
 function SheetName({ tag: { sheet, qt, q, et, preset } }: { tag: Tag }) {
   const { t } = useTranslation('ui')
   // Debuffs are on `enemyDeBuff`, so only settings are entered on the enemy.

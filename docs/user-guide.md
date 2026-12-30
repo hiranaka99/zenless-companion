@@ -1,6 +1,6 @@
 # Zenless Companion user guide
 
-[Home](#home) · [Agents](#agents) · [Drive Discs and W-Engines](#drive-discs-and-w-engines) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
+[Home](#home) · [Agents](#agents) · [Inventory](#inventory) · [Live Farming](#live-farming) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
 
 ## Home
 
@@ -21,9 +21,15 @@ Open an Agent to edit levels, skills, Mindscapes and gear. Edits save as you mak
 - **Stats and damage** uses the squad, enemy and conditions saved in Optimize, which the line below the heading sums up. After a swap, each changed value shows the difference from the previous gear for as long as you can undo it.
 - An Agent you add by hand starts at level 60 with Core 6 and the other skills at 12. Change what differs in your game.
 
-## Drive Discs and W-Engines
+## Inventory
 
-Open **Gear** and choose **Discs** or **W-Engines**. The Agent filter narrows the equipped items. Use the unequipped filter separately.
+**Items** shows the last reported quantities of currencies, Battery Charge, level-up materials and other items. Search by name or game ID, or filter by category. The tab count is the number of different items. **Bangboo** shows level, rank, promotion, skills and acquisition dates when available. Unrecognized items and Bangboo appear by ID.
+
+Both lists are read-only. [ZZZ-Fetcher 1.9.0 and later](https://github.com/hiranaka99/ZZZ-Fetcher/blob/3c3fb79d30716e7f4408cf49a3220b0399fd3240/docs/reference.md#account-data-in-the-export) can supply them through a file or Live Import. A missing list leaves the previous list in place. After a capture gap, quantities can stay at their earlier values until the game sends the full list again.
+
+### Drive Discs and W-Engines
+
+Choose **Discs** or **W-Engines** to manage equipment. The Agent filter narrows the equipped items. Use the unequipped filter separately.
 
 ### Scan a disc
 
@@ -37,29 +43,31 @@ Use **Select discs** to compare candidates across Agents. Each Agent uses their 
 
 For discs with all substats known, the average and chance to improve include every remaining roll outcome. The calculation assumes equal chances for the existing substats. When a substat is missing, the app shows a range and assumes that missing substats appear before upgrades. **Both assumptions are unverified.** Unknown odds do not mean zero chance.
 
+## Live Farming
+
 ### Farm for an Agent
 
-In **Gear → Discs → Farming**, choose **Watch an Agent** or select an active **Plan goal**. You can watch Agents you don’t own. Manual watches come first, followed by goals in Plan order. If both include the same Agent, the goal supplies the Target and Search filters.
+In **Live Farming → Watchlist**, choose **Watch an Agent** or select an active **Plan goal**. You can watch Agents you don’t own. Manual watches come first, followed by goals in Plan order. If both include the same Agent, the goal supplies the Target and Search filters.
 
-- **Guide filters** narrow the sets, slots and main stats you see. Choose a **Disc set** and check **Include paired set** to see both sets that drop together in Routine Cleanup. Changing the set clears the checkbox. Farming links from Home and Plan include both sets when the pair is verified for your game version. The example is one possible drop. Review still checks all drops against all watched Agents.
+- **Guide filters** narrow the sets, slots and main stats you see. Choose a **Disc set** and check **Include paired set** to see both sets that drop together in Routine Cleanup. Changing the set clears the checkbox. Watchlist links from Home and Plan include both sets when the pair is verified for your game version. The example is one possible drop. Disc Review still checks all drops against all watched Agents.
 - **Useful substats** compares one extra S-Rank roll at a time against the saved or recommended Target. The trial uses current gear and levels. A Plan goal uses its saved fight and excludes planned upgrades.
 
 ### Review drops and upgrades
 
-New and upgraded discs appear in **Review**. To add other copies, select them in **Inventory** and choose **Send to Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
+New and upgraded discs appear in **Live Farming → Disc Review**. To add other copies, select them in **Inventory** and choose **Send to Disc Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
 
-Review shows **Lock**, **Consider** and **Future potential** first. Expand **No current farming match** to see the remaining discs, including those with incomplete checks. They move up if a check finds a match for any watched Agent.
+Disc Review shows **Lock**, **Consider** and **Future potential** first. Expand **No current farming match** to see the remaining discs, including those with incomplete checks. They move up if a check finds a match for any watched Agent.
 
 **Decisions stay in the current database.** Lock or discard the disc in the game yourself. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
 
-- In **Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
+- In **Disc Review settings**, set the minimum chance of beating equipped gear at maximum level. An eligible improvement now also qualifies. The cutoff includes an exact match and uses the unrounded chance. A possible gain with lower or unknown odds can earn **Consider**.
 - **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
 - For guide matches, **Consider** counts current substats that helped in trials. Below the minimum, a match still has **Future potential**. Including other sets requires a matching main stat and at least one useful substat.
 - **Keep rules** can recommend a lock even without a score increase. Leave a slot’s main stats blank to accept any. Every required substat must be present, unless it is already the disc’s main stat. Required and preferred substats both count toward the minimum useful starting lines. The main stat doesn’t count, so the minimum drops when too few other useful stats remain. Unknown odds or starting lines cannot satisfy a minimum. **Label as future build** records why you keep a disc. It doesn’t change which discs match or the advice.
 
 ### Check combinations and leveling
 
-Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. Choose **Review settings → Automatic combination checks → Manual only** and save to start each check yourself. A timed-out search can miss better builds.
+Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. Choose **Disc Review settings → Automatic combination checks → Manual only** and save to start each check yourself. A timed-out search can miss better builds.
 
 For unfinished discs, the search can test maximum level when filters allow it. It selects the other discs and W-Engine for the best eligible roll, then holds that gear fixed across the estimates. The roll assumptions under **Compare owned discs** also apply here. A best case alone cannot establish the chance of an improvement.
 

@@ -73,7 +73,7 @@ it('counts arriving copies once across watches and hides the idle Home summary',
   act(() => db.discReviews.decide(ids[1], 'reviewed'))
   expect(screen.queryByText('Discs to decide on')).toBeNull()
   act(() => db.discReviews.undo(ids[1]))
-  fireEvent.click(await screen.findByRole('link', { name: 'Open Review' }))
+  fireEvent.click(await screen.findByRole('link', { name: 'Open Disc Review' }))
   expect(await screen.findAllByRole('article')).toHaveLength(2)
 })
 

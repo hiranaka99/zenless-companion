@@ -1,0 +1,37 @@
+{
+  "interKnot": "Inter-Knot Level {{level}}",
+  "version": "ZZZ {{version}}",
+  "updated": "Account updated {{date}}",
+  "search": {
+    "items": "Item name or ID",
+    "bangboo": "Bangboo name or ID"
+  },
+  "clearSearch": "Clear search",
+  "category": "Item category",
+  "groups": {
+    "all": "All categories",
+    "resources": "Currencies and resources",
+    "leveling": "Level-up materials",
+    "materials": "Upgrade materials",
+    "other": "Other items"
+  },
+  "unknownItem": "Item #{{id}}",
+  "unknownBangboo": "Bangboo #{{id}}",
+  "recovered": "Last recovery · {{date}}",
+  "level": "Level {{level}}",
+  "promotion": "Promotion {{promotion}}",
+  "rank": "Rank {{rank}}",
+  "skill": "Skill {{type}} · Level {{level}}",
+  "obtained": "Obtained {{date}}",
+  "missing": {
+    "items": "Items haven’t been imported",
+    "bangboo": "Bangboo haven’t been imported"
+  },
+  "import": "Use Live Import or upload a file from ZZZ-Fetcher 1.9.0 or later.",
+  "empty": {
+    "items": "No items in this inventory.",
+    "bangboo": "No Bangboo in this inventory."
+  },
+  "noResults": "No matches",
+  "reset": "Reset filters"
+}

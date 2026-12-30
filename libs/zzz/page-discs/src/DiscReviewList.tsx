@@ -118,7 +118,7 @@ export function Review({
 }
 
 function DiscReviewList() {
-  const { t, i18n } = useTranslation(['disc', 'charNames_gen'])
+  const { t, i18n } = useTranslation(['disc', 'charNames_gen', 'header'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
   const { agents } = useDiscWatches()
@@ -248,7 +248,7 @@ function DiscReviewList() {
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
         <div className="flex flex-wrap items-baseline gap-x-3 text-muted-foreground text-sm">
           <h2 className="font-display text-3xl text-heading">
-            {t('review.title')} · {total}
+            {t('header:tabs.review')} · {total}
           </h2>
           {!agents.length && (
             <Link

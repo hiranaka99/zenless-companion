@@ -32,12 +32,13 @@ it('keeps the Farming guide available while waiting for login, drops or a fresh 
       db,
       <LiveImportProvider>
         <PageDiscs />
-      </LiveImportProvider>
+      </LiveImportProvider>,
+      i18n,
+      '/discs?view=farming'
     )
   )
   const socket = Fetcher.sockets[0]
   act(() => socket.emit(...login.slice(0, 3)))
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
   expect(await screen.findByText(/Log in to ZZZ/)).toBeTruthy()
   const guide = /In-game recommendations · Unranked/
   expect(await screen.findByText(guide)).toBeTruthy()
@@ -62,12 +63,12 @@ it('follows individual game marks and upgrades in Review through a disconnect an
       <LiveImportProvider>
         <PageDiscs />
       </LiveImportProvider>,
-      translations
+      translations,
+      '/discs?view=review'
     )
   )
   const socket = Fetcher.sockets[0]
   act(() => socket.emit(...login))
-  fireEvent.click(screen.getByRole('link', { name: 'Review' }))
   expect(await screen.findByText(/Live Import connected/)).toBeTruthy()
   expect(screen.queryByRole('article')).toBeNull()
 

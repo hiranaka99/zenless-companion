@@ -30,7 +30,7 @@ const drop: IDisc = {
   trash: false,
 }
 
-it('matches arriving copies across watches, keeps focus and follows the priority set in Farming', async () => {
+it('matches arriving copies across watches, keeps focus and follows the priority set on the Watchlist', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   db.discFarming.set({ manual: ['Billy', 'Ellen'] })
   const translations = i18n.cloneInstance({ forkResourceStore: true })
@@ -68,10 +68,10 @@ it('matches arriving copies across watches, keeps focus and follows the priority
     db.discs.new(drop)
   })
   expect(document.activeElement).toBe(keep)
-  fireEvent.click(screen.getByRole('link', { name: 'Farming' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Watchlist' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Move Ellen up' }))
   expect(screen.queryByRole('article')).toBeNull()
-  fireEvent.click(screen.getByRole('link', { name: 'Review · 2' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 2' }))
   const copies = screen.getAllByRole('article')
   expect(copies).toHaveLength(2)
   for (const copy of copies)
@@ -131,7 +131,7 @@ it('groups incomplete checks below matches and moves a copy up when a keep rule 
   fireEvent.click(within(other).getByRole('button', { name: 'Keep' }))
   fireEvent.click(toggle)
   expect(screen.getAllByRole('article')).toEqual([match])
-  expect(screen.getByRole('heading', { name: 'Review · 2' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Disc Review · 2' })).toBeTruthy()
   act(() => {
     db.discFarming.set({
       rules: [
@@ -204,7 +204,7 @@ it('scopes a miss to watched profiles and withdraws it when a check is unavailab
   const row = await screen.findByRole('article')
   expect(
     screen
-      .getByRole('link', { name: 'Choose Agents in Farming' })
+      .getByRole('link', { name: 'Choose Agents on the Watchlist' })
       .getAttribute('href')
   ).toBe('/discs?view=farming')
   expect(row.textContent).not.toContain('No match')

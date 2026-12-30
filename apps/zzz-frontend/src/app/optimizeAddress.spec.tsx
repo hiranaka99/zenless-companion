@@ -155,16 +155,23 @@ it('names the open page in the browser tab, as the header does', async () => {
   await open('/')
   expect(document.title).toBe('Zenless Companion')
   for (const [path, entry, name = entry] of [
-    ['/discs', 'Gear', 'Discs'],
-    ['/wengines', 'Gear', 'W-Engines'],
+    ['/discs', 'Inventory', 'Discs'],
+    ['/wengines', 'Inventory', 'W-Engines'],
+    ['/items', 'Inventory', 'Items'],
+    ['/bangboo', 'Inventory', 'Bangboo'],
+    ['/discs?view=farming', 'Live Farming', 'Watchlist'],
+    ['/discs?view=review&filter=pending', 'Live Farming', 'Disc Review'],
     ['/characters', 'Agents'],
     ['/settings', 'Settings'],
   ]) {
     await openFromHeader('/optimize')
     await shows('Anby')
     expect(document.title).toBe('Optimize - Anby - Zenless Companion')
-    // Gear in the header opens the Drive Discs.
-    if (path === '/wengines')
+    // Open secondary pages by their addresses.
+    if (
+      ['/wengines', '/items', '/bangboo'].includes(path) ||
+      path.includes('view=review')
+    )
       await act(async () => {
         location.hash = path
       })

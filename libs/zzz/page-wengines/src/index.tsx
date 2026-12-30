@@ -34,9 +34,9 @@ import {
   ColumnHeading,
   FilterField,
   GEAR_TABLE_ROW_PX,
-  GearHeading,
   GearViewToggle,
   InventoryGrid,
+  InventoryHeading,
   SortControl,
   useBelow,
   useGearView,
@@ -415,7 +415,7 @@ export default function PageWengine() {
           />
         )}
       </Suspense>
-      <GearHeading page="wengines">
+      <InventoryHeading page="wengines">
         <Button
           ref={addition.addButton}
           disabled={inventoryLocked}
@@ -428,7 +428,7 @@ export default function PageWengine() {
           {t('addWengine')}
         </Button>
         {addition.notice}
-      </GearHeading>
+      </InventoryHeading>
       <CommandBar
         chips={
           <ActiveFilterChips

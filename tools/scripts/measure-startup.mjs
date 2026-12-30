@@ -183,6 +183,7 @@ if (process.argv.includes('--check')) {
     'characters',
     'wengines',
     'discs',
+    'inventory',
     'settings',
     'optimize',
     'squads',

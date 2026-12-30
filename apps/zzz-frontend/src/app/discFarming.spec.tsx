@@ -9,15 +9,24 @@ import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { Route, Routes } from 'react-router-dom'
 import { renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
+import Header from './Header'
 
 const button = (name: string) => screen.getByRole('button', { name })
 const link = (name: string) => screen.getByRole('link', { name })
 
-it('opens Inventory by default and keeps the search, filters and selection across Farming', async () => {
+it('opens Inventory by default and keeps the search, filters and selection across Live Farming', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   addDisc(db, '1')
   addDisc(db, '2')
-  const { router } = renderPage(db, { route: '/discs', element: <PageDiscs /> })
+  const { router } = renderPage(db, {
+    route: '/discs',
+    element: (
+      <>
+        <Header />
+        <PageDiscs />
+      </>
+    ),
+  })
   const search = () =>
     screen.getByRole<HTMLInputElement>('textbox', { name: 'Search discs' })
   fireEvent.change(search(), { target: { value: 'Swing' } })
@@ -28,9 +37,12 @@ it('opens Inventory by default and keeps the search, filters and selection acros
   )
   fireEvent.click(button('Select discs'))
   fireEvent.click(screen.getByRole('checkbox', { name: /Swing Jazz Slot 1/ }))
-  fireEvent.click(link('Farming'))
+  expect(screen.queryByRole('link', { name: 'Disc Review' })).toBeNull()
+  fireEvent.click(link('Live Farming'))
   expect(await screen.findByText('No watched Agents yet')).toBeTruthy()
   expect(router.state.location.search).toBe('?view=farming')
+  expect(link('Live Farming').getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('link', { name: /^W-Engines/ })).toBeNull()
   expect(screen.queryByRole('textbox', { name: 'Search discs' })).toBeNull()
   fireEvent.click(link('Inventory'))
   expect(search().value).toBe('Swing')
@@ -38,7 +50,7 @@ it('opens Inventory by default and keeps the search, filters and selection acros
   expect(screen.getAllByRole('checkbox')).toHaveLength(1)
 })
 
-it('opens Farming directly and shows the game recommendations without an import', async () => {
+it('opens the Watchlist directly and shows the game recommendations without an import', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage())
   renderPage(db, {
     route: '/discs?view=farming',

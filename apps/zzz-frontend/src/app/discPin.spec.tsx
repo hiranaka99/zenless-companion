@@ -17,7 +17,7 @@ import { i18n, renderPage } from './characterTestUtils'
 import { addDisc, addSearchDiscs, expandUnmatchedDiscs } from './gearTestUtils'
 
 async function expandDiscs() {
-  await screen.findByRole('heading', { name: /^Review ·/ })
+  await screen.findByRole('heading', { name: /^Disc Review ·/ })
   expandUnmatchedDiscs()
   const toggles = await screen.findAllByRole('button', {
     name: 'Details & Optimize',
@@ -101,7 +101,7 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
   expect(dialog.textContent).toContain(`Copy ${number}`)
   expect(dialog.textContent).toMatch(/PEN.*Disc 5From Billy/)
   fireEvent.click(
-    within(dialog).getByRole('button', { name: 'Back to Review' })
+    within(dialog).getByRole('button', { name: 'Back to Disc Review' })
   )
   await waitFor(() => expect(document.activeElement).toBe(open))
   expect(router.state.location.search).toBe('?view=review&filter=pending')
@@ -205,7 +205,7 @@ it('limits automatic checks, explains the recovered set and lets a skipped twin 
     translations,
   })
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Review settings' })
+    await screen.findByRole('button', { name: 'Disc Review settings' })
   )
   const limit = await screen.findByRole('combobox', {
     name: 'Automatic combination checks',
@@ -323,7 +323,7 @@ it('keeps both manual checks across Review and Home only for the same equipment 
   expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
   await act(() => router.navigate('/'))
   await screen.findByRole('link', { name: '2 to lock' })
-  fireEvent.click(screen.getByRole('link', { name: 'Open Review' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Open Disc Review' }))
   await waitFor(() =>
     expect(screen.getAllByText(/With other gear now/)).toHaveLength(2)
   )

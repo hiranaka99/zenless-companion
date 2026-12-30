@@ -12,6 +12,29 @@ export const pages = {
     shows: (page) => page.getByRole('link', { name: 'Open Anby', exact: true }),
   },
   Discs: { path: '/discs', title: 'Discs', shows: button('Add disc') },
+  'Live Farming': {
+    path: '/discs?view=farming',
+    title: 'Watchlist',
+    shows: heading('Live Farming'),
+  },
+  'Disc Review': {
+    path: '/discs?view=review',
+    title: 'Disc Review',
+    shows: (page) =>
+      page.locator('main a[href="#/discs?view=review"][aria-current="page"]'),
+  },
+  Items: {
+    path: '/items',
+    title: 'Items',
+    shows: (page) =>
+      page.locator('main a[href="#/items"][aria-current="page"]'),
+  },
+  Bangboo: {
+    path: '/bangboo',
+    title: 'Bangboo',
+    shows: (page) =>
+      page.locator('main a[href="#/bangboo"][aria-current="page"]'),
+  },
   Agents: {
     path: '/characters',
     title: 'Agents',
@@ -43,8 +66,10 @@ export const pages = {
 >
 export type PageName = keyof typeof pages
 export const pageNames = Object.keys(pages) as PageName[]
-/** The Discs page leads to W-Engines, so the header only links to Gear once. */
-export const headerPageNames = pageNames.filter((name) => name !== 'W-Engines')
+/** Inventory and Live Farming each have one link in the header. */
+export const headerPageNames = pageNames.filter(
+  (name) => !['W-Engines', 'Items', 'Bangboo', 'Disc Review'].includes(name)
+)
 
 function button(name: string | RegExp) {
   return (page: Page) => page.getByRole('button', { name }).first()

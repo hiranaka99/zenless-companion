@@ -63,8 +63,12 @@ const pages = [
   ['home', '/'],
   ['characters', '/characters'],
   ['optimize', '/optimize'],
-  ['discs', '/discs'],
+  ['discs', '/discs', 'inventory'],
   ['wengines', '/wengines'],
+  ['items', '/items'],
+  ['bangboo', '/bangboo'],
+  ['farming', '/discs?view=farming', 'liveFarming'],
+  ['review', '/discs?view=review'],
   ['squads', '/squads'],
   ['endgame', '/endgame'],
   ['plan', '/plan'],
@@ -142,9 +146,11 @@ function useResults() {
           },
         }))
         .sort(byName),
-      pages: pages.map(([name, path]) => ({
+      pages: pages.map(([name, path, parent]) => ({
         id: `page:${name}`,
-        name: t(`header:tabs.${name}`),
+        name: parent
+          ? `${t(`header:tabs.${parent}`)} · ${t(`header:tabs.${name}`)}`
+          : t(`header:tabs.${name}`),
         open: () => navigate(path),
       })),
     }

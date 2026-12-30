@@ -18,3 +18,9 @@ export function agentInAddress(name: string | undefined) {
   if (!key) return undefined
   return isCharacterKey(key) ? key : null
 }
+
+/** Live Farming shares the Discs route so switching back keeps the selection. */
+export function discView(params: URLSearchParams) {
+  const view = params.get('view')
+  return view === 'farming' || view === 'review' ? view : 'discs'
+}

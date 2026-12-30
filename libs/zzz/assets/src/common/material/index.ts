@@ -1,5 +1,18 @@
 // Written by tools/scripts/upgrade-items.mjs. By the game's item ID.
 import m10 from './10.png'
+import m100 from './100.png'
+import m101 from './101.png'
+import m111 from './111.png'
+import m115 from './115.png'
+import m116 from './116.png'
+import m117 from './117.png'
+import m118 from './118.png'
+import m119 from './119.png'
+import m142 from './142.png'
+import m201 from './201.png'
+import m501 from './501.png'
+import m502 from './502.png'
+import m503 from './503.png'
 import m100110 from './100110.png'
 import m100111 from './100111.png'
 import m100112 from './100112.png'
@@ -43,6 +56,9 @@ import m100235 from './100235.png'
 import m100236 from './100236.png'
 import m100237 from './100237.png'
 import m100941 from './100941.png'
+import m100942 from './100942.png'
+import m100943 from './100943.png'
+import m100944 from './100944.png'
 import m101010 from './101010.png'
 import m101011 from './101011.png'
 import m101012 from './101012.png'
@@ -64,6 +80,15 @@ import m101033 from './101033.png'
 import m101034 from './101034.png'
 import m101035 from './101035.png'
 import m101036 from './101036.png'
+import m102010 from './102010.png'
+import m102020 from './102020.png'
+import m102030 from './102030.png'
+import m103020 from './103020.png'
+import m103030 from './103030.png'
+import m103040 from './103040.png'
+import m104001 from './104001.png'
+import m104002 from './104002.png'
+import m104003 from './104003.png'
 import m110001 from './110001.png'
 import m110002 from './110002.png'
 import m110003 from './110003.png'
@@ -99,9 +124,28 @@ import m300003 from './300003.png'
 import m301001 from './301001.png'
 import m301002 from './301002.png'
 import m301003 from './301003.png'
+import m302001 from './302001.png'
+import m302002 from './302002.png'
+import m302003 from './302003.png'
+import m303001 from './303001.png'
+import m303002 from './303002.png'
+import m303003 from './303003.png'
 
 const materials: Record<string, string> = {
   10: m10,
+  100: m100,
+  101: m101,
+  111: m111,
+  115: m115,
+  116: m116,
+  117: m117,
+  118: m118,
+  119: m119,
+  142: m142,
+  201: m201,
+  501: m501,
+  502: m502,
+  503: m503,
   100110: m100110,
   100111: m100111,
   100112: m100112,
@@ -145,6 +189,9 @@ const materials: Record<string, string> = {
   100236: m100236,
   100237: m100237,
   100941: m100941,
+  100942: m100942,
+  100943: m100943,
+  100944: m100944,
   101010: m101010,
   101011: m101011,
   101012: m101012,
@@ -166,6 +213,15 @@ const materials: Record<string, string> = {
   101034: m101034,
   101035: m101035,
   101036: m101036,
+  102010: m102010,
+  102020: m102020,
+  102030: m102030,
+  103020: m103020,
+  103030: m103030,
+  103040: m103040,
+  104001: m104001,
+  104002: m104002,
+  104003: m104003,
   110001: m110001,
   110002: m110002,
   110003: m110003,
@@ -201,5 +257,11 @@ const materials: Record<string, string> = {
   301001: m301001,
   301002: m301002,
   301003: m301003,
+  302001: m302001,
+  302002: m302002,
+  302003: m302003,
+  303001: m303001,
+  303002: m303002,
+  303003: m303003,
 }
 export default materials

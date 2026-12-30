@@ -125,3 +125,50 @@ for (const [name, prefix] of [
     await page.keyboard.press('Shift+Tab')
     await expect(previous).toBeFocused()
   })
+
+test('Inventory opens the items and Bangboo from a Fetcher file on a phone', async ({
+  site,
+}) => {
+  const { page } = site
+  await site.open('Settings')
+  const example = JSON.parse(
+    await readFile(
+      new URL(
+        '../../../libs/zzz/db/src/lib/liveImport/examples/10-account-data.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  )
+  const accountData = example.steps[4].message.data
+  await page
+    .getByRole('button', { name: 'Upload', exact: true })
+    .first()
+    .click()
+  const dialog = page.getByRole('dialog', { name: 'Upload a file' })
+  await dialog
+    .getByRole('textbox')
+    .fill(JSON.stringify({ format: 'ZOD', source: 'ZZZ-Fetcher', accountData }))
+  await dialog.getByRole('button', { name: 'Update database' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.setViewportSize({ width: 360, height: 800 })
+  const menu = async (name: string) => {
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('dialog').getByRole('link', { name }).click()
+  }
+  await menu('Inventory')
+  await page.getByRole('link', { name: 'Items 2' }).click()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Polychrome' })
+  ).toContainText('16,000')
+  await page.getByRole('link', { name: 'Bangboo 1' }).click()
+  await expect(page.getByRole('heading', { name: 'Sharkboo' })).toBeVisible()
+  await menu('Live Farming')
+  await expect(page.getByRole('link', { name: 'Watchlist' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
+  await page.getByRole('link', { name: /^Disc Review/ }).click()
+  await expect(page).toHaveTitle('Disc Review - Zenless Companion')
+})

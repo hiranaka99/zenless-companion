@@ -52,21 +52,16 @@ export function DiscHunts() {
   return (
     <section
       aria-label={t('discHunts.title')}
-      className="mt-4 space-y-3 text-sm [overflow-wrap:anywhere]"
+      className="flex flex-wrap items-baseline gap-x-4 border-t py-1.5 text-sm [overflow-wrap:anywhere]"
     >
-      <div>
-        <strong className="text-heading text-base">
-          {t('discHunts.title')}
-        </strong>
-        {ranked.length > 0 && (
-          <p>{t('discHunts.order', { version: needs[0].version })}</p>
-        )}
-      </div>
+      <strong className="text-heading">{t('discHunts.title')}</strong>
+      {ranked.length > 0 && (
+        <span className="text-muted-foreground">
+          {t('discHunts.order', { version: needs[0].version })}
+        </span>
+      )}
       {ranked.map(([id, group]) => (
-        <div
-          key={id}
-          className="flex flex-wrap items-baseline gap-x-3 border-l-2 border-primary pl-3"
-        >
+        <div key={id} className="flex flex-wrap items-baseline gap-x-2">
           <h4 className="font-semibold text-heading">
             {t(`discLocations.stages.${id}`)}
           </h4>

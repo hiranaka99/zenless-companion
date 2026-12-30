@@ -4,7 +4,7 @@
 
 Zenless Companion is a free, ad-free build optimizer and planner for [Zenless Zone Zero](https://zenless.hoyoverse.com/). Find better builds with the Drive Discs and W-Engines you already own, decide what to farm next, and estimate your odds of pulling an Agent and their W-Engine.
 
-![Home page showing today’s farming plan, Agents missing gear, available pulls, and Battery Charge](docs/screenshots/home.webp)
+![Home page showing today’s farming plan, available pulls, Battery Charge, and the Agent roster](docs/screenshots/home.webp)
 
 *All screenshots use a [fictional account](tools/scripts/sample-account.mjs).*
 

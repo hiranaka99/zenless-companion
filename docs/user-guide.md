@@ -6,8 +6,10 @@
 
 Start with **Import your account** to load a backup or an export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher). You can also add Agents manually. Your data stays in this browser. Download a backup in Settings before clearing site data or switching browsers.
 
-- **Choose Agents** controls whose missing gear and disc upgrades appear on Home. Everyone stays in your roster.
-- **Optimization goals** shows the equipped value and your minimum. Select a recommendation to open the corresponding comparison in Plan.
+- The most urgent fact comes first, with the filled button. A channel in its last two days leads unless you have no pulls for it. Next is a Battery Charge that is full or will be within two hours, if you updated it in the past day. Otherwise today’s farming leads. Missing gear and disc upgrades appear only when there is nothing to farm.
+- **Your Agents** scrolls sideways. A grey portrait with a dashed outline is an Agent without a W-Engine or with fewer than six discs. Agents without any gear are left out as benched, unless nobody in your roster has gear or the game’s data says you got the Agent in the past two weeks. That date comes from ZZZ-Fetcher 1.9.0 or later.
+- Turn on **Not building this Agent** on an Agent’s page to keep Home from asking for their gear. They stay in your roster.
+- **Optimization goals** has one line for each goal, with its progress and next step. Select the next step to open the corresponding comparison in Plan, or the Agent’s name to see the equipped value and your minimum.
 - **Farming** follows goal priority. Plan reserves shared stock in plan order. If the current Battery Charge is unknown, the daily budget uses one day of recovery. Check off your weekly hunts so Plan can show the remaining claims.
 
 ## Agents

@@ -15,20 +15,20 @@ describe('Database', () => {
   test('initialValue', () => {
     expect(database.dbMeta.get().lastEdit).toEqual(0)
   })
-  test('keeps gear reminder choices through inventory imports and backups', () => {
+  test('keeps which Agents aren’t being built through inventory imports and backups', () => {
     const db = newDatabase()
     db.chars.getOrCreate('Anby')
-    db.dbMeta.setGearReminders(['Anby'], false)
+    db.dbMeta.setBuilding('Anby', false)
     const inventory = upload({ characters: file(db).characters }, 'zzz-fetcher')
     importFile(db, inventory)
     expect(db.dbMeta.get().skippedGearAgents).toEqual(['Anby'])
     const restored = newDatabase()
     importFile(restored, file(db))
     expect(restored.dbMeta.get().skippedGearAgents).toEqual(['Anby'])
-    restored.dbMeta.setGearReminders(['Anby'], true)
+    restored.dbMeta.setBuilding('Anby', true)
     expect(restored.dbMeta.get().skippedGearAgents).toEqual([])
   })
-  test('ignores unknown and duplicate Agents in gear reminders', () => {
+  test('ignores unknown and duplicate Agents that aren’t being built', () => {
     expect(
       database.dbMeta.validate({
         skippedGearAgents: ['Billy', 'Billy', 'Unknown', null],

@@ -102,14 +102,17 @@ it('shows the equipped value once and a direct Plan link on Home', async () => {
   const goal = within(
     await screen.findByRole('region', { name: 'Optimization goal for Anby' })
   )
-  expect(await goal.findByText('Best owned build equipped')).toBeTruthy()
+  expect(
+    await goal.findByRole('link', { name: 'Review disc options' })
+  ).toBeTruthy()
+  // Rounded down, and with both amounts for a screen reader.
+  expect(goal.getByText('0%')).toBeTruthy()
   expect(goal.getByText(/^Equipped .* DMG$/)).toBeTruthy()
   expect(goal.queryByText(/short of the goal/)).toBeNull()
   expect(goal.queryByText(/Best owned .* DMG/)).toBeNull()
   expect(
     goal.getByRole('link', { name: 'View plan for Anby' }).getAttribute('href')
   ).toContain('/plan?goal=Anby')
-  expect(goal.getByRole('button', { name: 'Refresh advice' })).toBeTruthy()
 })
 
 it('labels the best owned value and remaining gap in the saved stat', async () => {

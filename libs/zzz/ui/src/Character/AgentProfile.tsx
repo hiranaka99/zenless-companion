@@ -1,3 +1,4 @@
+import { useDataEntryBase } from '@zenless-companion/common/database-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   useCharacter,
@@ -53,23 +54,58 @@ export function AgentProfile({ characterKey }: { characterKey: CharacterKey }) {
   )
 }
 
-/** Not part of the inventory, so Live Import doesn't lock it. */
-export function KeepGearSwitch({
+/** The player's own choices about an Agent, which Live Import doesn't lock. */
+export function AgentSwitches({
   characterKey,
 }: {
   characterKey: CharacterKey
 }) {
   const { t } = useTranslation('page_characters')
   const { database } = useDatabaseContext()
+  const notBuilding = useDataEntryBase(
+    database.dbMeta,
+    ({ skippedGearAgents }) => !!skippedGearAgents?.includes(characterKey)
+  )
+  return (
+    <div className="flex flex-col gap-3">
+      <LabeledSwitch
+        label={t('characterEditor.keepGear')}
+        checked={useKeepGear(characterKey)}
+        onChange={(keepGear) =>
+          database.charMeta.set(characterKey, { keepGear })
+        }
+      />
+      <LabeledSwitch
+        label={t('characterEditor.notBuilding')}
+        description={t('characterEditor.notBuildingDescription')}
+        checked={notBuilding}
+        onChange={(checked) =>
+          database.dbMeta.setBuilding(characterKey, !checked)
+        }
+      />
+    </div>
+  )
+}
+
+function LabeledSwitch({
+  label,
+  description,
+  checked,
+  onChange,
+}: {
+  label: string
+  description?: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
   const id = useId()
   return (
     <div className="flex items-start gap-3">
       <Switch
         id={id}
-        checked={useKeepGear(characterKey)}
-        onCheckedChange={(keepGear) =>
-          database.charMeta.set(characterKey, { keepGear })
-        }
+        checked={checked}
+        onCheckedChange={onChange}
+        aria-describedby={description && `${id}-description`}
         className="mt-0.5"
       />
       <div>
@@ -77,8 +113,13 @@ export function KeepGearSwitch({
           htmlFor={id}
           className="block cursor-pointer pointer-coarse:py-2"
         >
-          {t('characterEditor.keepGear')}
+          {label}
         </label>
+        {description && (
+          <p id={`${id}-description`} className="text-muted-foreground text-sm">
+            {description}
+          </p>
+        )}
       </div>
     </div>
   )

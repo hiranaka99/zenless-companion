@@ -6,10 +6,14 @@ import {
 import {
   batteryFact,
   batteryToday,
+  builtAgents,
   durationBetween,
+  type GearFact,
   gearFact,
   huntsDone,
+  leadFact,
   likelyServer,
+  newAgents,
   nextWeeklyReset,
   orderRoster,
   pullFact,
@@ -35,7 +39,7 @@ function agent(
 }
 
 describe('gear', () => {
-  it('names the Agents without a W-Engine or a disc, highest level first', () => {
+  it('names the Agents without a W-Engine or a disc', () => {
     const roster = [
       agent('Anby', { level: 20, discs: 0, wengine: false }),
       agent('Billy'),
@@ -44,7 +48,11 @@ describe('gear', () => {
     ]
     expect(gearFact(roster, [])).toEqual({
       kind: 'needGear',
-      agents: ['Rina', 'Nicole', 'Anby'],
+      agents: ['Anby', 'Rina', 'Nicole'],
+      needsWengine: true,
+    })
+    expect(gearFact([agent('Nicole', { discs: 5 })], [])).toMatchObject({
+      needsWengine: false,
     })
   })
   it('then counts equipped discs below the max level of their rank', () => {
@@ -76,20 +84,43 @@ describe('gear', () => {
     expect(gearFact([], [])).toBeUndefined()
   })
   it('orders the last used Agent, the ones that need gear, and the others', () => {
-    const roster = [
-      agent('Anby'),
-      agent('Billy', { discs: 0 }),
-      agent('Rina'),
-      agent('Nicole', { wengine: false }),
-    ]
+    const roster = ['Anby', 'Rina', 'Billy', 'Nicole'].map((key) =>
+      agent(key as CharacterKey)
+    )
     const keys = (lastUsed?: CharacterKey) =>
-      orderRoster(roster, lastUsed).map(({ key }) => key)
-    expect(keys('Rina')).toEqual(['Rina', 'Billy', 'Nicole', 'Anby'])
-    expect(keys('Ellen')).toEqual(['Billy', 'Nicole', 'Anby', 'Rina'])
-    expect(keys()).toEqual(['Billy', 'Nicole', 'Anby', 'Rina'])
-    expect(
-      orderRoster(roster, undefined, new Set(['Billy'])).map(({ key }) => key)
-    ).toEqual(['Nicole', 'Anby', 'Billy', 'Rina'])
+      orderRoster(roster, ['Nicole', 'Rina'], lastUsed).map(({ key }) => key)
+    expect(keys('Billy')).toEqual(['Billy', 'Nicole', 'Rina', 'Anby'])
+    expect(keys('Rina')).toEqual(['Rina', 'Nicole', 'Anby', 'Billy'])
+    expect(keys()).toEqual(['Nicole', 'Rina', 'Anby', 'Billy'])
+  })
+  it('leaves out Agents without any gear, unless they are new or nobody has gear', () => {
+    const none = { discs: 0, wengine: false }
+    const roster = [
+      agent('Billy', none),
+      agent('Rina', { level: 50, wengine: false }),
+      agent('Nicole', { ...none, level: 1 }),
+      agent('Anby', { discs: 0 }),
+    ]
+    const keys = (
+      agents: RosterAgent[],
+      fresh: CharacterKey[] = [],
+      skipped?: CharacterKey[]
+    ) => builtAgents(agents, new Set(fresh), skipped).map(({ key }) => key)
+    expect(keys(roster)).toEqual(['Anby', 'Rina'])
+    expect(keys(roster, ['Nicole'])).toEqual(['Nicole', 'Anby', 'Rina'])
+    expect(keys(roster, ['Nicole'], ['Nicole', 'Rina'])).toEqual(['Anby'])
+    const bare = [agent('Billy', none), agent('Nicole', none)]
+    expect(keys(bare)).toEqual(['Billy', 'Nicole'])
+    expect(keys(bare, [], ['Billy'])).toEqual(['Nicole'])
+  })
+  it('knows new Agents by the date in the game’s data', () => {
+    const agents = [
+      { id: 1011, obtainedAt: now - 14 * day },
+      { id: 1081, obtainedAt: now - 14 * day + 1 },
+      { id: 9999, obtainedAt: now },
+    ]
+    expect([...newAgents({ agents }, now)]).toEqual(['Billy'])
+    expect(newAgents({}, now).size).toBe(0)
   })
 })
 
@@ -229,5 +260,56 @@ describe('weekly Notorious Hunts', () => {
       'asia',
       'asia',
     ])
+  })
+})
+
+describe('leadFact', () => {
+  const hour = 3600
+  const pulls = (endsIn: number, affordable?: number) => ({
+    pulls: 40,
+    affordable,
+    endsAt: now + endsIn,
+  })
+  const filling = (fullIn: number) =>
+    ({ kind: 'filling', charge: 100, fullAt: now + fullIn }) as const
+  const gear: GearFact = {
+    kind: 'needGear',
+    agents: ['Anby'],
+    needsWengine: false,
+  }
+  const lead = (
+    facts: Partial<Parameters<typeof leadFact>[0]>,
+    updatedAt: number | undefined = now
+  ) => leadFact({ canFarm: true, gear, ...facts }, updatedAt, now)
+
+  it('puts a channel first only in its last two days and with a pull to spend', () => {
+    const battery = filling(0)
+    expect(lead({ pulls: pulls(48 * hour, 3), battery })).toBe('pulls')
+    expect(lead({ pulls: pulls(48 * hour), battery })).toBe('pulls')
+    expect(lead({ pulls: pulls(48 * hour, 0) })).toBe('farm')
+    expect(lead({ pulls: pulls(49 * hour, 3) })).toBe('farm')
+    expect(lead({ pulls: pulls(-hour, 3) })).toBe('farm')
+  })
+
+  it('puts the Battery first when it is nearly full in recent data', () => {
+    expect(lead({ battery: filling(2 * hour) })).toBe('battery')
+    expect(lead({ battery: filling(3 * hour) })).toBe('farm')
+    expect(lead({ battery: { kind: 'wasFull', charge: 300 } })).toBe('battery')
+    const full = { kind: 'full', fullAt: now - hour } as const
+    expect(lead({ battery: full }, now - 23 * hour)).toBe('battery')
+    expect(lead({ battery: full }, now - 24 * hour)).toBe('farm')
+    expect(leadFact({ canFarm: true, battery: full }, undefined, now)).toBe(
+      'farm'
+    )
+  })
+
+  it('falls back to gear and then to what is known', () => {
+    const geared = { kind: 'geared', count: 1 } as const
+    expect(lead({ canFarm: false })).toBe('gear')
+    const calm = { canFarm: false, gear: geared }
+    expect(lead({ ...calm, pulls: pulls(90 * hour) })).toBe('pulls')
+    expect(lead({ ...calm, battery: filling(9 * hour) })).toBe('battery')
+    expect(lead(calm)).toBe('gear')
+    expect(leadFact({ canFarm: false }, now, now)).toBeUndefined()
   })
 })

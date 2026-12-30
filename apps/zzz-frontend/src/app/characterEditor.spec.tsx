@@ -59,7 +59,7 @@ it('saves skill changes at once and retains them on reopening', async () => {
   expect(screen.getByRole('button', { name: 'Basic Lv. 2' })).toBeTruthy()
 })
 
-it('protects an Agent’s gear while Live Import locks the inventory', async () => {
+it('protects an Agent’s gear and benches them while Live Import locks the inventory', async () => {
   const storage = createTestSandboxStorage()
   const database = new ZzzDatabase(1, storage)
   database.chars.getOrCreate('Soldier0Anby')
@@ -90,6 +90,18 @@ it('protects an Agent’s gear while Live Import locks the inventory', async () 
   fireEvent.click(keepGear())
   expect(keepGear().ariaChecked).toBe('false')
   expect(saved()).toBe(false)
+
+  const notBuilding = screen.getByRole('switch', {
+    name: 'Not building this Agent',
+  })
+  const skipped = () =>
+    new ZzzDatabase(1, storage).dbMeta.get().skippedGearAgents
+  fireEvent.click(notBuilding)
+  expect(notBuilding.ariaChecked).toBe('true')
+  expect(skipped()).toEqual(['Soldier0Anby'])
+  fireEvent.click(notBuilding)
+  expect(notBuilding.ariaChecked).toBe('false')
+  expect(skipped()).toEqual([])
   view.unmount()
 })
 

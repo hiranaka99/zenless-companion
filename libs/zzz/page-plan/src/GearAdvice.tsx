@@ -10,6 +10,10 @@ import { Link } from 'react-router-dom'
 import { ActionContext, useSuggestion } from './AccountActions'
 import type { ReplacementExample } from './replacement'
 
+/** One line. A name that is cut off is still whole for a screen reader. */
+export const actionLink =
+  'block truncate rounded-sm py-3 font-semibold text-primary underline underline-offset-4 hover:text-heading md:py-1'
+
 export function gearKeys({ discIds, wengineId }: BuildGear) {
   const keys = Object.values(discIds).flatMap((id) =>
     id ? [`disc:${id}`] : []
@@ -85,10 +89,7 @@ export function GearAdvice({
   if (!previous) return children
   const disc = previous.disc && database.discs.get(previous.id)
   return (
-    <Link
-      className="inline-flex min-h-11 items-center font-semibold text-primary underline md:min-h-7"
-      to={to}
-    >
+    <Link className={actionLink} to={to}>
       {t('nextAction.reserved', {
         agent: t(`charNames_gen:${previous.agent}`),
         piece: disc

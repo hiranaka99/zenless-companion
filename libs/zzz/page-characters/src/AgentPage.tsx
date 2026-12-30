@@ -15,9 +15,9 @@ import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import {
   AgentProfile,
+  AgentSwitches,
   AttributeIcon,
   DeleteCharacterButton,
-  KeepGearSwitch,
   OptimizeLink,
 } from '@zenless-companion/zzz/ui/character'
 import { GearMoveProvider } from '@zenless-companion/zzz/ui/gear-move'
@@ -137,7 +137,7 @@ export function AgentPage({
               disabled={locked}
             />
           </div>
-          <KeepGearSwitch characterKey={characterKey} />
+          <AgentSwitches characterKey={characterKey} />
         </div>
         <GearMoveProvider agent={characterKey}>
           <Suspense fallback={<BuildLoading />}>

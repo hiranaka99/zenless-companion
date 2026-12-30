@@ -395,6 +395,9 @@ it('shows the spend for each material and links both plans sharing the last two 
       ],
     })
   })
+  // A long list starts with the first tasks.
+  expect(list.getAllByRole('listitem')).toHaveLength(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Show 3 more' }))
   expect(spend()).toBe(100)
   expect(list.getAllByRole('listitem')).toHaveLength(5)
   fireEvent.click(list.getByRole('link', { name: 'Notorious Hunt · Ellen' }))

@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { DamageType } from '../data/util'
 import type { FormulaRef } from '../persistence'
+import { isResourceKey } from './agentActions'
 import {
   decibelOwners,
   type Enemy,
@@ -8,10 +9,14 @@ import {
   type SquadAnomalies,
   trackEnemy,
 } from './enemy'
-import type { KitOpening } from './kitResources'
+import type { KitOpening, KitState } from './kitResources'
 import { type HitResult, sharesOf } from './replay'
 import {
+  type Chance,
+  countUses,
+  goesOnWith,
   happens,
+  placeInRow,
   type Rotation,
   type RotationStep,
   type ScheduledEvent,
@@ -58,6 +63,10 @@ export type WalkRules = {
   inPlace?: ReadonlySet<string>
   openings?: Partial<Record<CharacterKey, readonly KitOpening[]>>
   hits: HitTable
+  /** What actions take to start without spending it, by action */
+  needs?: Readonly<Record<string, Readonly<Record<string, number>>>>
+  /** Actions that only exist for a while after another one, by action */
+  during?: Readonly<Record<string, KitState>>
   /** What the builds do to Anomalies. Without it, nothing reacts with them */
   anomalies?: SquadAnomalies
   /** Energy per second, by Agent */
@@ -109,7 +118,7 @@ type Upcoming = { atMs: number; event: ScheduledEvent }
 type Prepared = {
   after: number
   whileActing?: true
-  chance?: number
+  chance?: Chance
   event: ScheduledEvent
 }[]
 
@@ -142,6 +151,8 @@ export function walkPlan(
     perMinute,
     inPlace,
     openings = {},
+    needs = {},
+    during = {},
     hits,
     anomalies,
     regen,
@@ -163,6 +174,10 @@ export function walkPlan(
         owner,
         key,
         amount: initial,
+        /** What didn't fit since it last paid for something */
+        over: initial < cap ? 0 : Number.POSITIVE_INFINITY,
+        // Kits give theirs in whole parts, at known times.
+        isEstimate: isResourceKey(key) || !!perSecond,
         cap,
         perMs: (perSecond === 'enerRegen' ? regen[owner]! : perSecond) / 1000,
       },
@@ -180,6 +195,8 @@ export function walkPlan(
   let damage = 0
   const windows: { from: number; to: number }[] = []
   let stun = { from: -1, to: -1, chains: 0 }
+  /** Its length changes while it lasts. */
+  let stunEvent: { durationMs: number } | undefined
   /** What the kit of the active member opened for the next one */
   let open: { by: KitOpening; step: number } | undefined
 
@@ -188,15 +205,35 @@ export function walkPlan(
     while (at && pending[at - 1].atMs <= atMs) at--
     pending.splice(at, 0, { atMs, event })
   }
+  type Balance = NonNullable<ReturnType<typeof balances.get>>
+  function add(balance: Balance, amount: number) {
+    const total = balance.amount + amount
+    balance.amount = Math.min(balance.cap, total)
+    balance.over += total - balance.amount
+  }
+  function pay(balance: Balance | undefined, amount: number) {
+    if (!balance) return
+    balance.amount = Math.max(0, balance.amount - amount)
+    balance.over = 0
+  }
+  /**
+   * Whether it covers an amount with the reserve. Costs can be as high as the
+   * cap, so what didn't fit counts as well.
+   */
+  function covers(balance: Balance | undefined, amount: number) {
+    if (!balance) return true
+    const { cap, over, isEstimate } = balance
+    return (
+      balance.amount >= Math.min(cap, amount) &&
+      balance.amount + over >= amount * (isEstimate ? 1 + reserve : 1)
+    )
+  }
   function happen(atMs: number, event: ScheduledEvent) {
     if (event.type === 'gain') {
       for (const balance of balances.values()) {
         if (balance.key !== event.key) continue
         const part = balance.owner === event.owner ? 1 : (event.teammates ?? 0)
-        balance.amount = Math.min(
-          balance.cap,
-          balance.amount + event.amount * part
-        )
+        add(balance, event.amount * part)
       }
       return
     }
@@ -222,6 +259,7 @@ export function walkPlan(
         if (stuns) continue
         const from = mid(effect.atMs)
         stun = { from, to: from + effect.durationMs, chains: 0 }
+        stunEvent = effect
         windows.push(stun)
       }
       caused.push(effect)
@@ -232,6 +270,7 @@ export function walkPlan(
       )
         place(mid(effect.atMs), effect)
     }
+    if (stunEvent) stun.to = stun.from + stunEvent.durationMs
   }
   const isStunned = (at: number) => stun.from <= at && at < stun.to
 
@@ -256,21 +295,17 @@ export function walkPlan(
       happen(next.atMs, next.event)
     }
     for (const balance of balances.values())
-      balance.amount = Math.min(
-        balance.cap,
-        balance.amount + balance.perMs * (at - now)
-      )
+      add(balance, balance.perMs * (at - now))
     now = at
     const known = stuns?.find((s) => s.from <= at && at < s.to)
     if (known && known.from !== stun.from) stun = { ...known, chains: 0 }
     if (known && known !== windows.at(-1)) windows.push(known)
   }
-  const uses = new Map<string, number>()
-  function schedule(id: string, from: number, lengthMs: number) {
-    const use = uses.get(id) ?? 0
-    uses.set(id, use + 1)
+  const usesOf = countUses()
+  function schedule(id: string, from: number, lengthMs: number, inRow: number) {
+    const use = usesOf(id, inRow)
     for (const { after, whileActing, chance, event } of eventsOf(base, id))
-      if ((!whileActing || after < lengthMs) && happens(chance, use))
+      if ((!whileActing || after < lengthMs) && happens(chance, ...use))
         place(from + after, event)
   }
 
@@ -279,6 +314,8 @@ export function walkPlan(
   let canAct = 0
   const busyUntil = new Map<CharacterKey, number>()
   const used = new Map<string, number[]>()
+  /** When a state last ended early, by the action that starts it */
+  const over = new Map<string, number>()
   let nextAttack = 0
 
   /** What the member pays to start this now, or undefined if they can't */
@@ -303,17 +340,22 @@ export function walkPlan(
       (!before || !answers.has(actions[before].kind))
     )
       return undefined
+    const state = during[id]
+    if (state) {
+      const from = used.get(state.after)?.at(-1)
+      const ended = over.get(state.after) ?? Number.NEGATIVE_INFINITY
+      if (from === undefined || from <= ended || at > from + state.ms)
+        return undefined
+    }
     const isPaid = kind === 'ult' && Object.keys(costs).length > 0
     if (!isPaid && (kind !== 'chain' || alone)) {
       const recent = (used.get(id) ?? []).filter((t) => t > at - 60000)
       if (recent.length >= (perMinute[id] ?? Number.POSITIVE_INFINITY))
         return undefined
     }
-    return Object.entries(costs).every(([key, cost]) => {
-      const balance = balances.get(`${actor}:${key}`)
-      if (!balance) return true
-      return balance.amount >= Math.min(balance.cap, cost * (1 + reserve))
-    })
+    return [...Object.entries(costs), ...Object.entries(needs[id] ?? {})].every(
+      ([key, amount]) => covers(balances.get(`${actor}:${key}`), amount)
+    )
       ? { costs }
       : undefined
   }
@@ -323,8 +365,7 @@ export function walkPlan(
     const opener = steps[step]
     if (!('action' in opener)) return
     const { actor, costs } = actions[opener.action]
-    const balance = balances.get(`${actor}:${by.resource}`)
-    if (balance) balance.amount -= by.costs
+    pay(balances.get(`${actor}:${by.resource}`), by.costs)
     steps[step] = {
       ...opener,
       costs: { ...(opener.costs ?? costs), [by.resource]: by.costs },
@@ -336,8 +377,8 @@ export function walkPlan(
       ({ actions: names, stunned, resource, needs }) =>
         names.includes(id.slice(key.length + 1)) &&
         (!stunned || isStunned(at)) &&
-        (balances.get(`${key}:${resource}`)?.amount ?? 0) >=
-          needs * (1 + reserve)
+        balances.has(`${key}:${resource}`) &&
+        covers(balances.get(`${key}:${resource}`), needs)
     )
     return by && { by, step: steps.length - 1 }
   }
@@ -383,17 +424,24 @@ export function walkPlan(
         ...(price.costs !== action.costs && { costs: price.costs }),
       })
       done.push(id)
-      for (const [resource, cost] of Object.entries(price.costs)) {
-        const balance = balances.get(`${key}:${resource}`)
-        if (balance) balance.amount = Math.max(0, balance.amount - cost)
-      }
+      for (const [resource, cost] of Object.entries(price.costs))
+        pay(balances.get(`${key}:${resource}`), cost)
+      const state = during[id]
+      for (const [resource, least] of Object.entries(state?.least ?? {}))
+        if ((balances.get(`${key}:${resource}`)?.amount ?? 0) < least)
+          over.set(state.after, at)
       used.set(id, [...(used.get(id) ?? []), at])
       // An upgraded Chain Attack still uses up a Chain Attack of the Stun.
       if (swaps && isStunned(at) && (kind === 'chain' || price.opened))
         stun.chains++
       open = openingAfter(key, id, at)
       if (answers.has(action.kind)) nextAttack = at + enemy.attackEveryMs
-      schedule(id, at, length)
+      schedule(
+        id,
+        at,
+        length,
+        placeInRow(goesOnWith(id, names[i - 1]), goesOnWith(id, names[i + 1]))
+      )
       canAct = at + length
       canSwap = Math.min(
         canAct,

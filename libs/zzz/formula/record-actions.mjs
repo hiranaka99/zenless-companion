@@ -14,6 +14,8 @@ import { learn, readFights, SLACK, testActions } from './learn-actions.mjs'
 
 const [logs, out, without] = process.argv.slice(2)
 assert(logs, 'Pass the directory with the logs')
+/** Fights are tested in this many groups, with actions from the others */
+const GROUPS = 10
 const site = 'https://assets.analytics.moe/runs/'
 
 const fightsOf = readFights(logs, without)
@@ -25,19 +27,20 @@ const allOffsets = []
 if (out) mkdirSync(out, { recursive: true })
 for (const key of Object.keys(fightsOf).sort()) {
   const fights = fightsOf[key]
+  const count = Math.min(fights.length, GROUPS)
   const tests =
     fights.length < 2 || without
       ? []
-      : fights.map((fight) =>
-          testActions(
+      : Array.from({ length: count }, (_, group) => {
+          const isTested = (_fight, i) => i % count === group
+          const learned = learn(
             key,
-            learn(
-              key,
-              fights.filter((f) => f !== fight)
-            ),
-            fight
+            fights.filter((f, i) => !isTested(f, i))
           )
-        )
+          return fights
+            .filter(isTested)
+            .map((fight) => testActions(key, learned, fight))
+        }).flat()
   const offsets = tests.flatMap((t) => t.offsets)
   const off = tests.map((t) => t.predicted / t.recorded - 1)
   errors.push(...off)

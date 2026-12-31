@@ -65,6 +65,35 @@ it.each([
   }
 )
 
+it('lets Jane use her normal EX Special Attack without a Potential level', async () => {
+  const key = 'Jane'
+  const [onslaught, clearout] = ['Onslaught', 'Clearout'].map(
+    (name) => `EXSpecialAttackAerialSweep${name}`
+  )
+  const recorded = await load(key)
+  const calc = await build({ key })
+  const { actions, unavailable } = availableAgentActions(calc, key, recorded)
+  expect(unavailable).toEqual([onslaught])
+  const uses = (of: typeof recorded, name: string) =>
+    of.visits.flatMap((v) => v.actions.filter((a) => a === name)).length
+  expect(uses(actions, clearout)).toBe(
+    uses(recorded, clearout) + uses(recorded, onslaught)
+  )
+  expect(actions.actions[clearout].perMinute).toBe(
+    recorded.actions[onslaught].perMinute
+  )
+  for (const { actions: names, afterMs } of actions.visits)
+    expect(afterMs?.length ?? 0).toBe(names.length - 1)
+
+  const { result } = generateSquadRotation(calc, {
+    squad: [{ key, actions: recorded }],
+    durationMs: 60000,
+    tries: 8,
+  })
+  const energy = result.balances.find((b) => b.key === 'energy')
+  expect(energy?.spent).toBeGreaterThanOrEqual(120)
+})
+
 it.each([
   { potential: 0, row: 'UltimateVoidstrike_0' },
   { potential: 6, row: 'UltimateVoidstrike_aftershock0' },

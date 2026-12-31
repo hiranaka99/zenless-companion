@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   dazeLevels,
   type Enemy,
@@ -158,19 +158,33 @@ it('waits for a heavy attack of the attribute once the bar is full', () => {
   expect(anomalies(light(0, 300, 'core_afterburn_dmg'))).toEqual([1])
 })
 
-it('lets some heavy attacks inflict nothing, or only on the field', () => {
-  const anomalies = (name: string, active: CharacterKey) => {
-    const { event, hit: result } = hit(0, 'Pyrois', builds('fire', 300))
+it('builds nothing up in another attribute than that of the Agent', () => {
+  const { event, hit: result } = hit(0, 'Nicole', builds('physical', 600))
+  const ofNicole = enemyEvents([{ event, hit: result }], enemy)
+  expect(ofNicole.filter((e) => e.type === 'anomaly')).toEqual([])
+})
+
+it('lets few attacks inflict Anomalies off the field', () => {
+  const anomalies = (
+    name: string,
+    active: CharacterKey,
+    { owner, attribute }: { owner: CharacterKey; attribute: AttributeKey } = {
+      owner: 'Phoenix',
+      attribute: 'fire',
+    }
+  ) => {
+    const { event, hit: result } = hit(0, owner, builds(attribute, 300))
     const formula = { ...event.formula, name }
     return enemyEvents(
       [{ event: { ...event, formula }, hit: result, active }],
       enemy
     ).filter((e) => e.type === 'anomaly').length
   }
-  expect(anomalies('BasicAttackCelestialLight_3', 'Pyrois')).toBe(1)
-  expect(anomalies('BasicAttackCelestialLight_3', 'Lucy')).toBe(0)
-  expect(anomalies('EXSpecialAttackSunsHalo_0', 'Lucy')).toBe(1)
-  expect(anomalies('BasicAttackHarmonizingShot_0', 'Pyrois')).toBe(0)
+  expect(anomalies('BasicAttackSeverLife_3', 'Phoenix')).toBe(1)
+  expect(anomalies('BasicAttackSeverLife_3', 'Lucy')).toBe(0)
+  expect(anomalies('BasicAttackPurifyingFlame_0', 'Lucy')).toBe(1)
+  const roxy = { owner: 'Roxy', attribute: 'wind' } as const
+  expect(anomalies('row', 'Lucy', roxy)).toBe(1)
 })
 
 it('inflicts nothing for 3s after a Disorder, except Windswept', () => {
@@ -577,4 +591,139 @@ it('lets Sparkles build up an Anomaly that others deal', () => {
   const burns = events.filter((e) => e.type === 'hit')
   expect(burns).toHaveLength(20)
   for (const burn of burns) expect(burn).toMatchObject({ owner: 'Lucy' })
+})
+
+it('lets Ultimates inflict Anomalies right after a Disorder', () => {
+  const anomalies = (name: string) => {
+    const { event, hit: result } = hit(2000, 'Grace', builds('electric', 300))
+    const formula = { ...event.formula, name }
+    return enemyEvents(
+      [
+        hit(0, 'Lucy', builds('fire', 300)),
+        hit(1000, 'Piper', builds('physical', 400)),
+        { event: { ...event, formula }, hit: result },
+      ],
+      enemy
+    ).filter((e) => e.type === 'anomaly').length
+  }
+  expect(anomalies('BasicAttackHighPressureSpike_3')).toBe(2)
+  expect(anomalies('UltimateDemolitionBlastBeware_0')).toBe(3)
+})
+
+/** The Stuns, with the kits of these members at this Mindscape */
+const stuns = (
+  ledger: Parameters<typeof enemyEvents>[0],
+  actor: CharacterKey,
+  mindscape = 0
+) =>
+  enemyEvents(ledger, enemy, undefined, {
+    ...squad(actor),
+    mindscapes: new Map([[actor, mindscape]]),
+    reactions: kitReactions[actor]!.filter(
+      (r) => (r.mindscape ?? 0) <= mindscape
+    ).map((reaction) => ({ actor, reaction })),
+  }).flatMap((e) => (e.type === 'stun' ? [`${e.atMs} ${e.durationMs}`] : []))
+
+it('makes a Stun longer, before or during it', () => {
+  const daze = hit(1000, 'Lucy', { daze: 100 })
+  // Dialyn's attack counts before the Stun only, and once.
+  const paper = (atMs: number) =>
+    heavy(atMs, 'Dialyn', 'EXSpecialAttackPaper_0')
+  expect(stuns([daze], 'Dialyn')).toEqual(['1001 5000'])
+  expect(stuns([paper(0), paper(500), daze], 'Dialyn')).toEqual(['1001 7000'])
+  expect(stuns([daze, paper(2000)], 'Dialyn')).toEqual(['1001 5000'])
+  // Banyue's counts during it. The enemy collects no Daze until its end.
+  const peaks = heavy(2000, 'Banyue', 'BasicAttackCrushingPeaks_0')
+  const again = [6500, 8500].map((t) => hit(t, 'Lucy', { daze: 100 }))
+  expect(stuns([daze, peaks, ...again], 'Banyue')).toEqual([
+    '1001 7000',
+    '8501 5000',
+  ])
+})
+
+it('needs Windswept for the longer Stun of Pyrois', () => {
+  const ledger = [
+    hit(0, 'Velina', builds('wind', 150)),
+    hit(1000, 'Lucy', { daze: 100 }),
+    heavy(2000, 'Pyrois', 'UltimateUnboundSwordstorm_0'),
+  ]
+  expect(stuns(ledger, 'Pyrois', 6)).toEqual(['1001 8000'])
+  expect(stuns(ledger, 'Pyrois', 5)).toEqual(['1001 5000'])
+  expect(stuns(ledger.slice(1), 'Pyrois', 6)).toEqual(['1001 5000'])
+})
+
+it('ends the Stun with a Totalize, which takes the time that is left', () => {
+  const ledger = [
+    hit(0, 'Lucy', { daze: 100 }),
+    heavy(2001, 'Hugo', 'EXSpecialAttackSoulHunterPunishment_0'),
+  ]
+  expect(stuns(ledger, 'Hugo')).toEqual(['1 2001'])
+  // 5s of Stun, of which 2s are over and 1s is for the last Chain Attack.
+  expect(
+    enemyEvents(ledger, enemy, undefined, squad('Hugo')).filter(
+      (e) => e.type === 'effect'
+    )
+  ).toMatchObject([{ condition: 'stun_left', value: 2 }])
+  // The attack that Stuns the enemy can't end the same Stun.
+  const { event } = heavy(0, 'Hugo', 'EXSpecialAttackSoulHunterPunishment_0')
+  const own = { event, hit: { damage: 1, daze: 100 } }
+  expect(stuns([own], 'Hugo')).toEqual(['1 5000'])
+})
+
+it('makes Shock longer with Discordant Echo, up to a limit', () => {
+  const elapsed = (echoes: number[]) =>
+    enemyEvents(
+      [
+        hit(0, 'Kafka', builds('electric', 300)),
+        ...echoes.map((t) => heavy(t, 'Kafka', 'BasicAttackDiscordantEcho_0')),
+        hit(9500, 'Lucy', builds('fire', 600)),
+      ],
+      enemy,
+      undefined,
+      squad('Kafka', 'Lucy')
+    ).flatMap((e) =>
+      e.type === 'hit' && e.formula.name === 'disorderDmgInst_electric'
+        ? [e.elapsedMs]
+        : []
+    )[0]
+  const [none, one, two] = [[], [1000], [1000, 2000]].map(elapsed)
+  expect(none! - one!).toBe(3000)
+  // 11s are left then, and no more than 13s can be.
+  expect(none! - two!).toBe(5000)
+})
+
+it('summons a cyclone of Velina with every Vortex that has Windbite', () => {
+  const rows = (mindscape: number, ...times: number[]) => {
+    const events = enemyEvents(
+      [
+        hit(0, 'Velina', builds('wind', 150)),
+        ...times.map((t) => hit(t, 'Lucy', builds('fire', 900))),
+      ],
+      enemy,
+      undefined,
+      {
+        ...squad('Velina', 'Lucy'),
+        mindscapes: new Map([
+          ['Velina', mindscape],
+          ['Lucy', 0],
+        ]),
+      }
+    )
+    const cyclones = events.flatMap((e) =>
+      e.type === 'hit' && /Cyclone_0/.test(e.formula.name)
+        ? [e.formula.name]
+        : []
+    )
+    return ['CondensedCyclone_0', 'SweepingCyclone_0'].map(
+      (name) => cyclones.filter((row) => row === name).length
+    )
+  }
+  // One use of the first hits seven times, one of the second ten times.
+  expect(rows(0, 1000)).toEqual([7, 0])
+  // No Windbite within 3s
+  expect(rows(0, 1000, 3000)).toEqual([7, 0])
+  expect(rows(0, 1000, 5000)).toEqual([14, 0])
+  expect(rows(0, 1000, 5000, 9000)).toEqual([14, 10])
+  // With Mindscape 2, Windswept gives the first point.
+  expect(rows(2, 1000, 5000)).toEqual([7, 10])
 })

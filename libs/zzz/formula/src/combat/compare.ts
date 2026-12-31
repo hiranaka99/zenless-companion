@@ -78,7 +78,7 @@ export type RotationComparison = {
 )
 
 /** Enough for fights of several minutes. Most need three or four */
-const maxPasses = 12
+const maxPasses = 20
 
 /**
  * With an `enemy`, the hits decide when it is Stunned, and that changes the hits.

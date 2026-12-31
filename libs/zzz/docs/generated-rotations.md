@@ -58,18 +58,21 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 1. **Plan.** A plan has two lists of visits, one to repeat outside of a Stun and one for each Stun. A visit is what a player did between switching to an Agent and switching away. A plan can also save actions for a Stun.
 2. **Walk.** [planWalker.ts](../formula/src/combat/planWalker.ts) turns the plan into steps and leaves out what isn't possible at the time. It estimates damage, Daze, buildup and resources with averages from earlier replays.
 3. **Improve.** [generateRotation.ts](../formula/src/combat/generateRotation.ts) changes the plan step by step. It estimates about 60 changes and replays one. Some replays test other changes, because the estimate doesn't know what a buff is worth. Four short searches come first, and only the best one goes on.
-4. **Settle.** The four best rotations are repeated until the Stuns in the plan and in the replay agree. The strongest one is the result.
+4. **Settle.** The four best rotations are repeated until the Stuns in the plan and in the replay agree. If a replay can't pay for a step, the plan is repeated with more of every resource in reserve. The strongest one is the result.
 
 ## What counts as possible
 
-- **Resources.** Energy, Decibels, Adrenaline, Sharpness and the [resources of kits](../formula/src/combat/kitResources.ts) have to cover every cost.
+- **Resources.** Energy, Decibels, Adrenaline, Sharpness and the [resources of kits](../formula/src/combat/kitResources.ts) have to cover every cost. Some strong attacks use up charges, such as Aria's Fandom Power and Ellen's Flash Freeze, so they need the attacks that give those.
+- **States.** Aria's enhanced charged attack only exists for 15 seconds after her Ultimate. Anton's Burst Mode starts with his EX Special Attack at 40 Energy, and each of its hits drains Energy until none is left.
 - **Chain Attacks.** Three members can enter with one in each Stun. In 403 recorded Stuns, only one had more. Norma's Hat Trick opens one at any time, and Dialyn turns one into a free Ultimate, as their skill texts say.
 - **Parries and counters** need an attack of the enemy. There is one every 21 seconds, as often as players answered one on average, and none during a Stun. An Assist Follow-Up needs a parry.
-- **Everything else** that costs nothing is limited to the most uses per minute in any recorded fight. This stands for conditions that aren't simulated.
+- **Everything except paid Ultimates and Chain Attacks** is limited to the most uses per minute in any recorded fight. This stands for conditions that aren't simulated.
+- **Moves of another build.** If a move needs a Potential level that a build lacks, players leave it out. Jane uses her Aerial Sweep: Clearout instead of the Onslaught, because it is on the same button.
+- **EX Special Attacks at the start.** A visit can start with one that players used after at least three kinds of attacks, even if no recorded visit starts with it.
 
 ## Stuns and Anomalies
 
-[enemy.ts](../formula/src/combat/enemy.ts) has the numbers of the Newborn Dead End Butcher, the boss of all 135 recorded fights:
+[enemy.ts](../formula/src/combat/enemy.ts) has the numbers of the Newborn Dead End Butcher, the boss of all 659 recorded fights:
 
 - 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts 16.75 seconds on the fight's clock, the median of 424. That includes the slowed time of Chain Attacks and Ultimates.
 - An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by about 2%, up to nine times. The first two Windswept need only 1,875 and 3,375. The numbers come from a table in the game data and match the recorded fights.
@@ -78,38 +81,36 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Usually too low.** In 89 recorded fights with 52 Agents, the squad's damage had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Usually too low.** In 471 recorded fights with 55 Agents, the squad's damage had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
 | Squad                                 | Presses | Generated        |
 | ------------------------------------- | ------: | ---------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   52.8M | 58.0M to 62.1M   |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.3M | 19.6M to 24.5M   |
-| [Armorer][c]: Sunbringer, Norma, Rina |   96.9M | 113.6M to 116.3M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   63.9M | 59.4M to 72.7M   |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   54.7M | 59.4M to 63.8M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.4M | 25.1M to 28.2M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |   99.4M | 117.5M to 119.0M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   60.3M | 75.4M to 77.0M   |
 
-**Three seeds aren't always enough.** One of the Rupture searches ended below the player's rotation.
-
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For 31 other squads with 90 seconds and 40 tries, it had a median of 1.12 times the player's damage in the simulation. The most were 1.5 to 1.9 times, for squads with Yidhari, Harumasa, Promeia, Cissia, Corin or Severian. Their kits probably still lack a cost or a condition, so read those results with more care.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
-| Squad   | Direct damage |     From Anomalies | Stuns, recorded and simulated                 |
-| ------- | ------------: | -----------------: | --------------------------------------------- |
-| Attack  |         −1.4% |              +3.5% | 30, 70, 112, 157 s and 32, 70, 113, 158 s     |
-| Anomaly |         −6.0% |              −4.9% | 53, 119 s and 54, 117 s                       |
-| Armorer |         +0.2% |             −16.2% | 33, 74, 120, 163 s and 28, 67, 112, 154 s     |
-| Rupture |        −24.3% | −4.9%, very little | 24, 61, 96, 131, 165 s and 24, 64, 104, 150 s |
+| Squad   | Direct damage |      From Anomalies | Stuns, recorded and simulated                 |
+| ------- | ------------: | ------------------: | --------------------------------------------- |
+| Attack  |         +1.8% |               +9.7% | 30, 70, 112, 157 s and 31, 70, 114, 158 s     |
+| Anomaly |         −3.7% |               −5.7% | 53, 119 s and 54, 119 s                       |
+| Armorer |         +2.4% |              −12.4% | 33, 74, 120, 163 s and 28, 67, 113, 156 s     |
+| Rupture |        −28.4% | −34.6%, very little | 24, 61, 96, 131, 165 s and 28, 78, 119, 157 s |
 
-In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −8.4%.
+In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −11.5%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 99% of cases, and all larger ones were. Smaller gaps were right in 81%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 97% of cases, and nearly all larger ones were. Smaller gaps were right in 75%.
 
 ## What is missing
 
 - **Damage:** a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
-- **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, and Kafka's five don't list her actions. So they only add their passive buffs. Robin and Astra Yao have few.
+- **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, so they only add their passive buffs. Anton and Soukaku have one fight, and Billy and Lucy two.
 - **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.
 

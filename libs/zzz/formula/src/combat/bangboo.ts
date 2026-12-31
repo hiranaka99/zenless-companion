@@ -16,10 +16,14 @@ type BangbooAttack = {
   everyMs: number
   /** One use can hit several times. Without this, it does so once and at once */
   afterMs?: readonly number[]
-  /** What each of these does, in this squad and with this active member */
+  /**
+   * What each of these does, in this squad, with this active member, and to an
+   * enemy with this Attribute Anomaly
+   */
   hits: (
     squad: readonly CharacterKey[],
-    active: CharacterKey
+    active: CharacterKey,
+    anomaly?: Gauge
   ) => readonly BangbooHit[]
 }
 
@@ -29,6 +33,8 @@ const always =
   ]
 const isPhysical = (key: CharacterKey) =>
   getCharacterMeta(key).attribute === 'physical'
+const isSection6 = (key: CharacterKey) =>
+  getCharacterMeta(key).faction === 'HollowSpecialOoperationsSection6'
 
 /**
  * What the Bangboo's Active Skill does to the enemy. Their own damage is about
@@ -43,18 +49,26 @@ const isPhysical = (key: CharacterKey) =>
  */
 export const bangbooAttacks = {
   AgentGulliver: {
-    // More buildup in some squads isn't included.
+    // 120% more buildup on an enemy with another Attribute Anomaly
     id: '54014',
     firstMs: 13400,
     everyMs: 24000,
-    hits: always('electric', 369, 458),
+    hits: (squad, _, anomaly) =>
+      always(
+        'electric',
+        anomaly &&
+          anomaly !== 'electric' &&
+          squad.filter(isSection6).length >= 2
+          ? 812
+          : 369,
+        458
+      )(),
   },
   Ariel: {
-    // Only 20% of the values in the game's files landed in all seven fights.
     id: '54023',
     firstMs: 11000,
     everyMs: 31100,
-    hits: always('ether', 92, 128),
+    hits: always('ether', 462, 642),
   },
   Bangvolver: {
     // Four of eight shots were enhanced ones.
@@ -117,7 +131,11 @@ export const bangbooAttacks = {
     firstMs: 14100,
     everyMs: 30200,
     hits: (squad) =>
-      always('physical', squad.includes('Robin') ? 648 : 360, 502)(),
+      always(
+        'physical',
+        squad.includes('Kafka') || squad.includes('Robin') ? 648 : 360,
+        502
+      )(),
   },
   RedMoccus: {
     id: '54011',
@@ -135,7 +153,8 @@ export const bangbooAttacks = {
       const cards = {
         attack: always('physical', 365, 474),
         stun: always('physical', 319, 1102),
-        anomaly: always('ether', 1350, 474),
+        // 14 to 22 cards with 84 each. The mean of 189 uses in 46 fights.
+        anomaly: always('ether', 1510, 474),
       }
       const { specialty } = getCharacterMeta(active)
       const isMockingbird = (key: CharacterKey) =>
@@ -205,9 +224,9 @@ export function bangbooHits(
   const { hits } = bangboo
   let count = 0
   const next = () => timeOf(bangboo, count)
-  return (atMs: number, active: CharacterKey) => {
+  return (atMs: number, active: CharacterKey, anomaly?: Gauge) => {
     const due: BangbooHit[] = []
-    for (; next() <= atMs; count++) due.push(...hits(squad, active))
+    for (; next() <= atMs; count++) due.push(...hits(squad, active, anomaly))
     return due
   }
 }

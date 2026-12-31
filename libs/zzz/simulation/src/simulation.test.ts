@@ -188,7 +188,7 @@ it('marks the damage of every reaction', async () => {
   }
   const { markers, rows, visits } = await reportOf(
     ready(database, { agents: squad }),
-    1
+    4
   )
   const ults = markers.filter(
     (m) => m.type === 'skill' && m.move.kind === 'ult'
@@ -197,7 +197,10 @@ it('marks the damage of every reaction', async () => {
   expect(ults).toHaveLength(
     visits.flatMap((v) => v.moves).filter((m) => m.kind === 'ult').length
   )
-  for (const { damage } of ults) expect(damage).toBeGreaterThan(0)
+  // The end of the fight cuts off one that starts right before it.
+  const whole = ults.filter((m) => m.atMs < 57000)
+  expect(whole.length).toBeGreaterThan(0)
+  for (const { damage } of whole) expect(damage).toBeGreaterThan(0)
   const marked = (...kinds: string[]) =>
     sum(
       markers
@@ -248,8 +251,8 @@ it('lets the chosen Bangboo attack, or the one of the squad', async () => {
 
 it('says when nobody has recorded actions', async () => {
   const database = setup()
-  database.chars.getOrCreate('Kafka')
-  const { inputs } = ready(database, { agents: ['Kafka'] })
+  database.chars.getOrCreate('Seth')
+  const { inputs } = ready(database, { agents: ['Seth'] })
   const answers = []
   for await (const answer of simulate({
     type: 'search',

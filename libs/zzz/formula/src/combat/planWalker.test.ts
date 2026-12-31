@@ -126,6 +126,48 @@ it('saves actions for a Stun, and spends only what there is', () => {
   ).toMatchObject([{ stunned: true }])
 })
 
+it('keeps a reserve for costs that are as high as the cap', () => {
+  const plan = {
+    normal: [visit('Lucy', ['ult']), visit('Soldier11', ['basic'])],
+    stunned: [],
+  }
+  const firstUlt = (reserve: number) => {
+    const filling = rules(0, { reserve }, 2000)
+    filling.base.resources = filling.base.resources!.map((r) => ({
+      ...r,
+      perSecond: 300,
+    }))
+    return played(walkPlan(plan, filling), 'ult')[0].atMs
+  }
+  expect(firstUlt(0)).toBeGreaterThanOrEqual(3334)
+  // Another 600 Decibels take two seconds.
+  expect(firstUlt(0.2) - firstUlt(0)).toBeGreaterThanOrEqual(1500)
+  // What the squad starts with is certain.
+  const full = rules(0, { reserve: 0.2 }, 3000)
+  expect(played(walkPlan(plan, full), 'ult')[0].atMs).toBe(0)
+})
+
+it('plays an action only while its state lasts, and with what it needs', () => {
+  const plan = {
+    normal: [visit('Lucy', ['basic']), visit('Lucy', ['ult'])],
+    stunned: [],
+  }
+  const basics = (extra: Partial<WalkRules>, initial = 3000) =>
+    played(walkPlan(plan, rules(0, extra, initial)), 'basic').map((v) => v.atMs)
+  const state = { after: 'Lucy.ult', ms: 3000 }
+  const during = { 'Lucy.basic': state }
+  expect(basics({ during })).toEqual([1000, 2000, 3000])
+  expect(basics({ during }, 0)).toEqual([])
+  // Its own action spends the last of something.
+  const least = { decibels: 1 }
+  expect(basics({ during: { 'Lucy.basic': { ...state, least } } })).toEqual([
+    1000,
+  ])
+  const needs = { 'Lucy.basic': { decibels: 3000 } }
+  expect(basics({ needs }, 3000)).toEqual([0])
+  expect(basics({ needs }, 2999)).toEqual([])
+})
+
 it('limits uses per minute', () => {
   const plan = {
     normal: [visit('Lucy', ['ult']), visit('Soldier11', ['basic'])],
@@ -242,4 +284,28 @@ it('counts hits that only a part of the uses has', () => {
   }
   // Three hits Stun: those of uses 1 to 3, or of 1, 3 and 5.
   expect(firstChain(0.5) - firstChain(1)).toBe(2000)
+})
+
+it('gives the last attack of a row what only that one has', () => {
+  const partly = action('Soldier11', 'basic')
+  const events = partly.events.map((event) => ({
+    ...event,
+    chance: [1, 0, 0, 1] as const,
+  }))
+  const base = rules(0).base
+  const damage = (names: string[]) =>
+    walkPlan(
+      { normal: [visit('Soldier11', names)], stunned: [] },
+      {
+        ...rules(0),
+        base: {
+          ...base,
+          durationMs: names.length * 1000,
+          actions: { ...actions, 'Soldier11.basic': { ...partly, events } },
+        },
+      }
+    ).damage
+  const once = damage(['basic'])
+  expect(once).toBeGreaterThan(0)
+  expect(damage(['basic', 'basic', 'basic'])).toBe(once)
 })

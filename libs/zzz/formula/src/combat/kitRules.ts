@@ -46,7 +46,9 @@ const bindingSeal: EffectRule = {
         'DodgeCounterStranglingReversal',
       ],
     },
-    { hit: ['chain', 'ult', 'quickAssist', 'assistFollowUp'] },
+    // Not every damage of this kind, because that of Mindscape 6 is one too.
+    { row: ['ChainAttackLunaluxSnare'] },
+    { hit: ['ult', 'quickAssist', 'assistFollowUp'] },
   ],
   ms: 'fight',
   end: {
@@ -385,8 +387,18 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
   },
   Burnice: {
+    // While she sprays, until its next hit
+    exSpecial_active: {
+      on: [
+        {
+          row: ['EXSpecialAttackIntenseHeatStirringMethodDoubleShot'],
+          mindscape: 6,
+        },
+      ],
+      ms: 200,
+    },
     thermal_penetration: {
-      on: [{ row: ['core_afterburn_dmg'] }],
+      on: [{ row: ['core_afterburn_dmg', 'm6_additional_afterburn_dmg'] }],
       ms: 6000,
       max: 5,
     },
@@ -584,6 +596,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     passion: {
       on: [
         { cast: chainUlt },
+        { anomaly: 'physical', by: 'squad', mindscape: 6 },
         {
           row: [
             'BasicAttackSalchowJump',
@@ -616,6 +629,31 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ],
       20000
     ),
+    no_electric_anomaly: {
+      on: [
+        {
+          row: ['EXSpecialAttackNocturneHuntAria'],
+          outside: 'electric',
+          needsIt: true,
+        },
+      ],
+      ms: 50,
+    },
+    m6_after_ult: {
+      on: [{ cast: ['ult'] }],
+      ms: 'fight',
+      end: {
+        on: [
+          {
+            row: [
+              'EXSpecialAttackNocturneHuntRecitative',
+              'EXSpecialAttackNocturneHuntAria',
+            ],
+          },
+        ],
+        uses: 6,
+      },
+    },
   },
   Koleda: {
     charge: {
@@ -634,9 +672,9 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       max: 2,
       oncePerAction: true,
     },
-    // Counts one Furnace Fire for each enhanced Basic Attack.
+    // The enhanced Basic Attack already had both in 14 of 15 recorded uses.
     furnaceFire: {
-      on: [{ row: ['BasicAttackSmashNBash_5'] }],
+      on: [{ row: ['BasicAttackSmashNBash_5'], stacks: 2, needsIt: true }],
       ms: 40000,
       max: 2,
       oncePerAction: true,
@@ -971,6 +1009,16 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     // The first hit of another Attribute contaminates a Windswept enemy.
     contamination: { while: { anomaly: 'wind' } },
     mirage: rows(['UltimateTotalAnnihilation'], 21000),
+    // Contamination gives more than she spends. In 20 recorded fights, 291 of 317
+    // fourth hits of Celestial Light had a stack.
+    radiantEdgeStacks: {
+      on: [
+        { anomaly: 'wind', by: 'squad', mindscape: 6, stacks: 3 },
+        { row: ['UltimateUnboundSwordstorm'], mindscape: 6, stacks: 3 },
+      ],
+      ms: 'fight',
+      max: 3,
+    },
     sunflare: rows(['UltimateTriumphantReturn'], 200000),
   },
   Qingyi: {
@@ -1323,11 +1371,33 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
 }
 
 /**
+ * Actions that go on with each other as they do with themselves. Kafka's
+ * Nocturne Hunt only ends with its last attack if no other one follows.
+ */
+export const sameRow: readonly (readonly string[])[] = [
+  [
+    'Kafka.EXSpecialAttackNocturneHuntAria',
+    'Kafka.EXSpecialAttackNocturneHuntRecitative',
+  ],
+]
+
+/**
  * Attacks of a kit that start by themselves. Recorded actions leave them out,
  * because they depend on teammates, Anomalies or a Mindscape.
  */
 export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
   {
+    // Eye of the Storm summons a Sweeping Cyclone for 5s, also if an Ultimate
+    // cuts it short. A Vortex summons the other ones, see enemy.ts.
+    Velina: ['SweepingCyclone_0', 'SweepingCyclone_1'].map((row) => ({
+      row,
+      on: [{ row: ['EXSpecialAttackWindShearEyeOfTheStorm'] }],
+      oncePerAction: true,
+      everyMs: 0,
+      afterMs: 1000,
+      burst: { times: 10, gapMs: 500 },
+      heavy: true,
+    })),
     // The text gives the time.
     Alice: [
       {
@@ -1347,6 +1417,35 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
         since: [{ hit: 'any' }],
         everyMs: 1500,
         faster: { potential: 2, everyMs: 1350 },
+      },
+      // The last hit of the Finishing Move adds one that ignores the limit.
+      // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1171.json
+      {
+        row: 'core_afterburn_dmg',
+        on: [{ row: ['BasicAttackMixedFlameBlend_1'], heavy: true }],
+        everyMs: 0,
+      },
+      // The text gives both limits. No recorded fight has Mindscape 6.
+      {
+        row: 'm6_additional_afterburn_dmg',
+        on: [
+          {
+            row: ['EXSpecialAttackIntenseHeatStirringMethodDoubleShot'],
+            mindscape: 6,
+          },
+        ],
+        everyMs: 500,
+      },
+      {
+        row: 'm6_burn_dmg',
+        on: [
+          {
+            row: ['EXSpecialAttackIntenseHeatStirringMethodDoubleShot_1'],
+            during: 'fire',
+            mindscape: 6,
+          },
+        ],
+        everyMs: 20000,
       },
     ],
     // The text allows one a second, up to 12 for an ally who enters with an
@@ -1441,22 +1540,209 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
     ],
     Vivian: [
       { row: 'core_prophecy_dmg', while: 'prophecy', everyMs: 550 },
-      // In 15 recorded fights, 132 of 134 Merciless Judgments triggered it, 0.2s
-      // after their first hit. Other EX Special Attacks took up to 1s. This
-      // doesn't count her Guard Feathers.
+      // The first heavy hit of an EX Special Attack or an Anomaly came with 2,405
+      // of 2,458 in 51 recorded fights. This doesn't count her Guard Feathers.
       {
         row: 'BasicAttackFeatherbloom_0',
         on: [
-          { hit: ex, by: 'squad' },
+          { hit: ex, by: 'squad', heavy: true },
+          // Recorded actions list this one as steady hits.
+          { row: ['EXSpecialAttackExecutionMercilessJudgment'], by: 'squad' },
           { anomaly: 'any', by: 'others' },
         ],
         except: secondParts,
         oncePerAction: true,
         since: [{ row: vivianAttacks }],
         atOnceFrom: 4,
-        afterMs: 220,
         everyMs: 0,
         heavy: true,
+      },
+    ],
+    // One for each attack, or two for those with a second part. The text gives
+    // the 16 and the 20s, but no time between two. With 450ms, a replay of the
+    // only recorded fight has 97 instead of 95.
+    // https://assets.analytics.moe/runs/run_1795952298167_pkeaq2n
+    Evelyn: [
+      {
+        row: 'm6_follow_up_dmg_',
+        on: [{ hit: ['basic', 'dash', 'special', 'exSpecial'], mindscape: 6 }],
+        everyMs: 450,
+        points: {
+          initial: 0,
+          max: 16,
+          gains: [{ on: { cast: chainUlt }, points: 16 }],
+          ms: 20000,
+        },
+        notCast: true,
+      },
+    ],
+    // Counts every Assault as critical, as all 140 in seven recorded fights
+    // were. Those Janes had an Anomaly Proficiency of 342 and more.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/JaneDoe_UniqueSkill.json
+    Jane: [
+      {
+        row: 'm6_additional_dmg',
+        on: [
+          { anomaly: 'physical', by: 'squad', with: 'gnawed', mindscape: 6 },
+        ],
+        afterMs: 50,
+        everyMs: 0,
+      },
+    ],
+    // The text gives the time and the attacks, which don't include Dash Attacks.
+    // No recorded fight has it.
+    Lighter: [
+      {
+        row: 'm6_blazing_impact_dmg',
+        on: [
+          {
+            hit: [
+              'basic',
+              'dodgeCounter',
+              'special',
+              'exSpecial',
+              'assistSkill',
+              'chain',
+              'ult',
+            ],
+            heavy: true,
+            mindscape: 6,
+          },
+        ],
+        everyMs: 8000,
+      },
+      // The more powerful Finishing Move adds one that ignores the limit.
+      {
+        row: 'm6_blazing_impact_dmg',
+        on: [
+          {
+            row: ['BasicAttackLFormThunderingFist_15'],
+            heavy: true,
+            mindscape: 6,
+          },
+        ],
+        everyMs: 0,
+      },
+    ],
+    Soldier0Anby: [
+      // Mindscape 1 adds three to each EX Special Attack, with a Thunder Smite.
+      {
+        row: 'SpecialAttackAzureFlash_0',
+        on: [{ row: ['EXSpecialAttackSunderingBolt'], mindscape: 1 }],
+        oncePerAction: true,
+        everyMs: 0,
+        hits: [
+          { afterMs: 141, heavy: true },
+          { afterMs: 343, heavy: true },
+          { afterMs: 546, heavy: true },
+          { afterMs: 546, row: 'SpecialAttackThunderSmite_0', heavy: true },
+        ],
+      },
+      // One for every sixth White Thunder. In the recorded fight, 114 of them
+      // had 19. Those of Mindscape 1 count too, so two of its attacks have one.
+      // https://assets.analytics.moe/runs/run_1793291406932_cjvdxfl
+      {
+        row: 'm6_additional_dmg',
+        on: [{ row: ['SpecialAttackAzureFlash_0'], mindscape: 6 }],
+        oncePerAction: true,
+        nth: 6,
+        everyMs: 0,
+        heavy: true,
+      },
+      {
+        row: 'm6_additional_dmg',
+        on: [{ row: ['EXSpecialAttackSunderingBolt'], mindscape: 6 }],
+        oncePerAction: true,
+        nth: 2,
+        everyMs: 0,
+        afterMs: 546,
+        heavy: true,
+      },
+    ],
+    // The next Harmonizing Shot after she enters or extends Coordinated Support.
+    // In six recorded fights without the Mindscape, that shot came 2.8s after
+    // all 29 EX Special Attacks and 0.98s after all 15 Ultimates (medians).
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/_unsorted/Trigger_Talent_03.json
+    Trigger: [
+      ...(
+        [
+          ['exSpecial', 2800],
+          ['ult', 980],
+        ] as const
+      ).map(
+        ([kind, afterMs]): FollowUp => ({
+          row: 'm4_disconnect_dmg',
+          on: [{ cast: [kind], mindscape: 4 }],
+          afterMs,
+          everyMs: 0,
+        })
+      ),
+      // The text gives the time. Her rounds aren't counted: in the same fights,
+      // 45 of 49 possible ones would have had one.
+      {
+        row: 'm6_armor_break_rounds_dmg',
+        on: [{ row: ['BasicAttackSilencedShot'], mindscape: 6 }],
+        everyMs: 200,
+      },
+    ],
+    Yixuan: [
+      // The lightning when a Perfect Assist switches her out. In five recorded
+      // fights, all 45 of these had one, a median of 1.13s after the switch.
+      {
+        row: 'ability_dmg',
+        on: [{ cast: ['defensiveAssist', 'evasiveAssist'], by: 'others' }],
+        afterMs: 1130,
+        everyMs: 0,
+      },
+      // The text gives the time. In the game data, only heavy hits start it.
+      // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/_unsorted/YiXuan_Talent_01.json
+      {
+        row: 'm1_dmg',
+        on: [{ hit: 'any', heavy: true, by: 'squad', mindscape: 1 }],
+        everyMs: 6000,
+      },
+    ],
+    // The texts give the points and the limits. In 44 recorded fights, 633 of 817
+    // came within a second after they were possible again. Their hits always had
+    // these times.
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json
+    Yuzuha: [
+      {
+        row: 'BasicAttackHardCandyShot_0',
+        on: [{ hit: 'any', by: 'others', offField: true }],
+        everyMs: 8000,
+        faster: { mindscape: 2, everyMs: 6000 },
+        points: {
+          initial: 3,
+          max: 6,
+          gains: [
+            { on: { cast: exUlt }, points: 2 },
+            { on: { cast: ['chain', 'defensiveAssist'] }, points: 1 },
+            { on: { cast: ['chain'], by: 'others', mindscape: 2 }, points: 1 },
+            { on: { cast: ['defensiveAssist'], mindscape: 4 }, points: 1 },
+          ],
+        },
+        hits: [
+          ...[420, 540, 670, 800].map((afterMs) => ({ afterMs, share: 0.15 })),
+          { afterMs: 1730, share: 0.4, heavy: true },
+          {
+            afterMs: 1730,
+            row: 'BasicAttackSugarburstSparklesMax_0',
+            with: 'sweet_scare',
+          },
+        ],
+      },
+      {
+        row: 'BasicAttackSugarburstSparklesMax_0',
+        on: [
+          {
+            row: ['AssistFollowUpStuffedHardCandyShot'],
+            heavy: true,
+            with: 'sweet_scare',
+          },
+        ],
+        oncePerAction: true,
+        everyMs: 0,
       },
     ],
   }

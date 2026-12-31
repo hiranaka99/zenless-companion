@@ -112,13 +112,28 @@ function laterCasts(
   return casts
 }
 
+/** How long the enemy suffers each Anomaly, until its end or the next one */
+export function anomalyWindows(events: readonly CombatEvent[]) {
+  const anomalies: (Window & { attribute: AttributeKey })[] = []
+  for (const event of events) {
+    if (event.type !== 'anomaly') continue
+    const { attribute, atMs, durationMs } = event
+    // Only another Windswept replaces Windswept. It ends the other Anomalies.
+    for (const old of anomalies)
+      if (attribute === 'wind' || old.attribute !== 'wind')
+        old.to = Math.min(old.to, atMs)
+    anomalies.push({ attribute, from: atMs, to: atMs + durationMs })
+  }
+  return anomalies
+}
+
 /** What happened in the trial, apart from the effects */
 function history(
   { active: first, events, durationMs }: CombatTrial,
   origins: readonly (number | undefined)[]
 ) {
   const fields: (Window & { member: CharacterKey })[] = []
-  const anomalies: (Window & { attribute: AttributeKey })[] = []
+  const anomalies = anomalyWindows(events)
   let active = first
   let since = 0
   const stuns: Window[] = []
@@ -137,17 +152,6 @@ function history(
       // Another one before the end replaces it.
       if (last && atMs < last.to) last.to = to
       else stuns.push({ from: atMs, to })
-    } else if (event.type === 'anomaly') {
-      // Only another Windswept replaces Windswept. It ends the other Anomalies.
-      const { attribute } = event
-      for (const old of anomalies)
-        if (attribute === 'wind' || old.attribute !== 'wind')
-          old.to = Math.min(old.to, atMs)
-      anomalies.push({
-        attribute,
-        from: atMs,
-        to: atMs + event.durationMs,
-      })
     } else if (event.type === 'hit') {
       tags.set(event, hitTags(event))
       if (event.owner === active && !event.automatic) fielded.add(event)

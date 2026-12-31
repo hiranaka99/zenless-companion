@@ -113,6 +113,13 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(list.children.length).toBeGreaterThan(8)
   click('Show fewer entries')
   expect(list.children).toHaveLength(8)
+  // Lucy's own label, with its share of the fight and of the Stuns
+  const cheerOn = (await screen.findByText('In the Cheer On! state')).closest(
+    'li'
+  )!
+  expect(cheerOn.textContent).toMatch(/Uptime \d+%.*On from \d:\d\d to \d:\d\d/)
+  // Only with Mindscape 2
+  expect(screen.queryByText('When triggering Fire Suppression')).toBeNull()
   fireEvent.click(button(/^Soldier 11/))
   const hits = within(
     await screen.findByRole('region', { name: /^Soldier 11/ })
@@ -145,6 +152,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).not.toBe(before)
   expect(screen.queryByText(/have changed since/)).toBeNull()
   expect(isChosen('Quick')).toBe(true)
+  await screen.findByText('When triggering Fire Suppression')
 }, 120000)
 
 it('lets a squad without a Bangboo choose who attacks', async () => {

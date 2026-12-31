@@ -44,6 +44,11 @@ export async function simulateSquad(page: Page) {
   const damage = await result.textContent()
   await page.getByText('Damage by time', { exact: true }).click()
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(61)
+  // The effects load their names from the sheets of the squad.
+  const cheerOn = page
+    .getByRole('listitem')
+    .filter({ hasText: 'In the Cheer On! state' })
+  await expect(cheerOn).toContainText(/Uptime \d+%/)
   await radio('3 min').click()
   await expect(page.getByText(/Previous result · Quick/)).toBeVisible()
   await page.getByRole('button', { name: 'Simulate again' }).click()

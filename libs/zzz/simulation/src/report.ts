@@ -2,12 +2,14 @@ import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type AgentActions,
   actionKind,
+  anomalyWindows,
   type DamageType,
   type FormulaRef,
   type HeldCondition,
   type NotSimulated,
   type Rotation,
   type RotationResult,
+  type TimedEffect,
 } from '@zenless-companion/zzz/formula'
 
 /** Something an Agent does */
@@ -49,7 +51,10 @@ export type SimulationReport = {
   }[]
   visits: Visit[]
   stuns: Period[]
-  anomalies: (Period & { actor: CharacterKey; attribute: AttributeKey })[]
+  /** What the enemy suffers from. A new Anomaly ends the last one */
+  anomalies: (Period & { attribute: AttributeKey })[]
+  /** Those that made a difference, by squad member */
+  effects: TimedEffect[]
   /** Damage of the whole squad in every `sliceMs` */
   slices: number[]
   sliceMs: number
@@ -89,6 +94,7 @@ export function simulationReport(
   rotation: Rotation,
   result: RotationResult,
   recorded: Recorded,
+  effects: TimedEffect[],
   gaps: Pick<SimulationReport, 'notSimulated' | 'unavailable'>
 ): SimulationReport {
   const { ledger, elapsedMs: durationMs, damage, untimed = [], held } = result
@@ -136,17 +142,12 @@ export function simulationReport(
     stuns: events.flatMap((e) =>
       e.type === 'stun' ? [period(e.atMs, e.durationMs)] : []
     ),
-    anomalies: events.flatMap((e) =>
-      e.type === 'anomaly'
-        ? [
-            {
-              ...period(e.atMs, e.durationMs),
-              actor: e.actor,
-              attribute: e.attribute,
-            },
-          ]
-        : []
-    ),
+    anomalies: anomalyWindows(events).map(({ attribute, from, to }) => ({
+      attribute,
+      atMs: from,
+      endMs: Math.min(durationMs, to),
+    })),
+    effects,
     slices: values,
     sliceMs,
     fixed: untimed.map(({ actor, sheet, condition }) => ({

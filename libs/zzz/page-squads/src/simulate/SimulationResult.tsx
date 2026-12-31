@@ -13,7 +13,15 @@ import { useMoveNames } from './useMoveNames'
 import { type Outcome, searches } from './useSimulation'
 
 export function SimulationResult({
-  outcome: { report, before, settingsOf, hasBangboo, options, stoppedEarly },
+  outcome: {
+    report,
+    inputs,
+    before,
+    settingsOf,
+    hasBangboo,
+    options,
+    stoppedEarly,
+  },
   previous,
   onTop,
 }: {
@@ -72,6 +80,7 @@ export function SimulationResult({
         <Timeline
           key={`${report.durationMs}:${report.damage}`}
           report={report}
+          inputs={inputs}
         />
       </section>
       <Button variant="ghost" className="h-11 text-primary" onClick={onTop}>

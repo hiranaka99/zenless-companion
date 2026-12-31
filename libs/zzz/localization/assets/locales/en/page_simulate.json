@@ -85,6 +85,19 @@
     "values": "Damage by time",
     "time": "Time"
   },
+  "effects": {
+    "title": "Buffs and debuffs",
+    "hint": "Effects that are always on, or that changed nothing in this fight, aren’t listed.",
+    "uptime": "Uptime",
+    "inStun": "In Stun",
+    "enemy": "Enemy",
+    "anomaly": "{{attribute}} Anomaly",
+    "onlyFor": "Only {{agent}}",
+    "on": "On",
+    "off": "Off",
+    "stacks": "{{count}} of {{max}} stacks",
+    "periods": "On from {{periods}}"
+  },
   "gaps": {
     "title": "What’s missing",
     "part": "{{agent}}: {{what}}",

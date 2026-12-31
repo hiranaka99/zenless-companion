@@ -48,7 +48,7 @@ Use integer milliseconds on one supplied stage clock. Effects and cooldowns expi
 
 The [engine](../formula/src/combat/replay.ts) records the active member, timed effects, Stun and resource balances after each event. The [calculator adapter](../formula/src/combat/formulas.ts) turns the damage rows into [plain functions](../formula/src/combat/compiledRows.ts) of the timed buffs and Stun, since a calculator for every combination of buffs takes ten times as long. A new replay starts with fresh state. `held` lists saved settings that stay on because no event times them. Compare two builds by running the same history against separate calculators.
 
-Totals include damage by member and formula, field time, Stun time and timed control uptime. Uptime measures how long the input was active. A formula may still gate the bonus. DPS divides damage by the entire supplied duration in seconds, including idle time. Invalid initial balances or a missing squad build throw before the replay. A failed event returns its index, input and reason, the successful prefix and no DPS.
+Totals include damage by member and formula, field time, Stun time and timed control uptime. Uptime measures how long the input was active. A formula may still gate the bonus. For the periods behind it, use `squadEffectTimeline` on the result of a rotation. It leaves out effects that changed no hit and no Energy, which it finds by [playing the same events without each one](../formula/src/combat/effectTimeline.ts). DPS divides damage by the entire supplied duration in seconds, including idle time. Invalid initial balances or a missing squad build throw before the replay. A failed event returns its index, input and reason, the successful prefix and no DPS.
 
 ## Limits for callers
 

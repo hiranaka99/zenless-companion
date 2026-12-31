@@ -128,6 +128,19 @@ it('reports who did what, and where the damage comes from', async () => {
     row: 'BasicAttackFireSuppression_4',
     kind: 'basic',
   })
+  // Everyone's kit is without Mindscapes, so Soldier 11 lacks `m2_stacks`.
+  const effects = report.effects.map(({ actor, condition }) => [
+    actor,
+    condition,
+  ])
+  expect(effects).toContainEqual(['Lucy', 'cheerOn'])
+  expect(effects).not.toContainEqual(['Soldier11', 'm2_stacks'])
+  for (const { periods } of [...report.effects, { periods: report.anomalies }])
+    for (const [i, { atMs, endMs }] of periods.entries()) {
+      expect(endMs).toBeGreaterThan(atMs)
+      expect(atMs).toBeGreaterThanOrEqual(periods[i - 1]?.endMs ?? 0)
+      expect(endMs).toBeLessThanOrEqual(60000)
+    }
   expect(JSON.stringify(report).length).toBeLessThan(500_000)
 
   // The same rotation is worth the same with the same gear, and more with more.

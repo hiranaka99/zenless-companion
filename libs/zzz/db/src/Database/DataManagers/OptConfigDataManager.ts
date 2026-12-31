@@ -239,15 +239,22 @@ export class OptConfigDataManager extends DataManager<
     if (!this.database.isActive()) return false
     lists.saveStorageEntry(id, result)
     if (linked) {
+      // Another tab can upgrade the store between the list and its link.
+      if (!this.database.isActive()) return false
       try {
         this.saveStorageEntry(optConfigId, linked)
       } catch (error) {
+        if (!this.database.isActive()) return false
         lists.removeStorageEntry(id)
         throw error
       }
     }
+    if (!this.database.isActive()) return false
     lists.publishSaved(id, result)
-    if (linked) this.publishSaved(optConfigId, linked)
+    if (linked) {
+      if (!this.database.isActive()) return false
+      this.publishSaved(optConfigId, linked)
+    }
     return true
   }
 }

@@ -334,6 +334,7 @@ function commitSwaps(
   }
   const failure = saveEquipment(db, staged, checked, items, copy)
   if (failure) return failure
+  if (!db.isCurrent()) return 'conflict'
 
   db.chars.copyFrom(staged.chars)
   db.discs.copyFrom(staged.discs)
@@ -380,14 +381,23 @@ function saveEquipment(
     }
     const raw = db.storage.getString(meta)
     if (raw !== JSON.stringify(db.dbMeta.get())) return 'conflict'
+    // A newer tab can take ownership between writes. Leave it the records
+    // it inherited, including any pieces we already moved.
     for (const item of items) {
       const value = equipmentManager(staged, item).serializedValue(item.id)!
+      if (!db.isCurrent()) return 'conflict'
       writeEntry(db.storage, item.id, value, undo)
     }
-    if (copy) writeEntry(db.storage, copy.id, lists.serialize(copy.list), undo)
+    if (copy) {
+      if (!db.isCurrent()) return 'conflict'
+      writeEntry(db.storage, copy.id, lists.serialize(copy.list), undo)
+    }
+    if (!db.isCurrent()) return 'conflict'
     db.storage.set(meta, staged.dbMeta.get())
     return undefined
   } catch {
-    return rollback(undo).length ? 'restore-failed' : 'failed'
+    const errors = rollback(undo, db.isCurrent)
+    if (!db.isCurrent()) return 'conflict'
+    return errors.length ? 'restore-failed' : 'failed'
   }
 }

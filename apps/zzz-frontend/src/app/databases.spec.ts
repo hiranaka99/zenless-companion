@@ -862,7 +862,111 @@ function updateElsewhere() {
   localStorage.setItem('zzz_db_ver', '10')
 }
 
+// A storage event can arrive too late to interrupt a multi-entry save.
+function upgradeAfterWrite(key: string, edit: () => void) {
+  const write = Storage.prototype.setItem
+  const spy = vi
+    .spyOn(Storage.prototype, 'setItem')
+    .mockImplementation(function (this: Storage, name, value) {
+      write.call(this, name, value)
+      if (name !== key) return
+      spy.mockRestore()
+      updateElsewhere()
+      edit()
+    })
+}
+
 describe('in a tab that is older than the saved data', () => {
+  it('does not install a replacement if its final backup was interrupted', async () => {
+    await populate(1)
+    const { result } = await openTab()
+    const { database } = result.current
+    const next = database.createStaging()
+    next.dbMeta.set({ name: 'Replacement' })
+    upgradeAfterWrite('zzz_extraDatabase_1', () => {
+      localStorage.setItem('zzz_dbMeta', JSON.stringify({ name: 'Newer' }))
+    })
+    await act(async () => {
+      const { replaceWith } = await import('@zenless-companion/zzz/db')
+      expect(await replaceWith(database, next)).toBe(false)
+    })
+    expect(result.current.outdated).toBe(true)
+    expect(JSON.parse(localStorage.getItem('zzz_dbMeta')!).name).toBe('Newer')
+  })
+
+  it('leaves newer display preferences intact when an inactive rename is interrupted', async () => {
+    await populate(1)
+    const { result } = await openTab()
+    const other = result.current.databases[1]
+    other.dbMeta.set({ name: 'Renamed' })
+    const onSaved = vi.fn()
+    const display = JSON.stringify({ optCharKey: 'Nicole' })
+    upgradeAfterWrite('zzz_extraDatabase_2', () => {
+      localStorage.setItem('zzz_slotDisplay_2', display)
+      localStorage.setItem('zzz_backupPending_2', '1')
+    })
+    await act(async () => {
+      expect(await other.toExtraLocalDB({ onSaved })).toBe(false)
+    })
+    expect(result.current.outdated).toBe(true)
+    expect(localStorage.getItem('zzz_slotDisplay_2')).toBe(display)
+    expect(localStorage.getItem('zzz_backupPending_2')).toBe('1')
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('stops mid-equip without reverting gear or publishing the old build', async () => {
+    await populate(1)
+    const { result } = await openTab()
+    const { database, planBuildEquip, applyBuildEquip } = result.current
+    database.chars.getOrCreate('Nicole')
+    const plan = planBuildEquip(
+      database,
+      'Nicole',
+      {
+        discIds: objKeyMap(allDiscSlotKeys, (slot) =>
+          slot === '1' ? 'zzz_disc_0' : undefined
+        ),
+        wengineId: 'zzz_wengine_0',
+      },
+      { allowEmptySlots: true }
+    )!
+    upgradeAfterWrite('zzz_disc_0', () => {
+      localStorage.setItem('zzz_dbMeta', JSON.stringify({ name: 'Newer' }))
+    })
+    await act(async () => {
+      expect(applyBuildEquip(database, plan)).toBe('conflict')
+    })
+    expect(result.current.outdated).toBe(true)
+    // The new tab inherited the first write. Neither undo it nor finish the swap.
+    expect(JSON.parse(localStorage.getItem('zzz_disc_0')!).location).toBe(
+      'Nicole'
+    )
+    expect(JSON.parse(localStorage.getItem('zzz_wengine_0')!).location).toBe(
+      'Anby'
+    )
+    expect(JSON.parse(localStorage.getItem('zzz_dbMeta')!).name).toBe('Newer')
+    expect(database.discs.get('zzz_disc_0')?.location).toBe('Anby')
+  })
+
+  it('does not link or publish first Search results over newer settings', async () => {
+    await populate(1)
+    const { result } = await openTab()
+    const { optConfigs, generatedBuildList } = result.current.database
+    const id = optConfigs.new({ levelLow: 12 })
+    upgradeAfterWrite('zzz_generatedBuildList_0', () => {
+      localStorage.setItem(id, JSON.stringify({ levelLow: 14 }))
+    })
+    await act(async () => {
+      expect(
+        optConfigs.newOrSetGeneratedBuildList(id, { buildDate: 1, builds: [] })
+      ).toBe(false)
+    })
+    expect(result.current.outdated).toBe(true)
+    expect(JSON.parse(localStorage.getItem(id)!)).toEqual({ levelLow: 14 })
+    expect(generatedBuildList.size).toBe(0)
+    expect(optConfigs.get(id)?.generatedBuildListId).toBeUndefined()
+  })
+
   it('does not save a squad edit, and notices without hearing from the other tab', async () => {
     await populate(1)
     const { result } = await openTab()

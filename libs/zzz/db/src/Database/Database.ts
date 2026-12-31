@@ -489,7 +489,7 @@ export class ZzzDatabase extends Database {
         rollbackOrThrow(undo)
         return { status: 'aborted' }
       }
-      next.saveBackup(compressed)
+      if (!next.saveBackup(compressed)) return { status: 'aborted' }
     } catch (cause) {
       rollbackOrThrow(undo)
       if (copy && this.fitsWithoutCopy(next, snapshot, compressed, copyKey))
@@ -721,13 +721,22 @@ export class ZzzDatabase extends Database {
       this.backupState = 'dirty'
     }
     let { name: lastName, lastEdit: lastEditTime } = this.dbMeta.get()
+    let lastAccount = this.liveImport.accountId
     const metaEdited = (reason: TriggerString, meta: IDBMeta) => {
       if (reason === 'invalid') return
+      // Linking or unlinking changes the slot backup even without an edit.
+      const account = this.liveImport.accountId
       // Remembered navigation (optCharKey) stays out of the shared revision so
       // opening another Agent in a second tab doesn't reload other tabs.
-      if (meta.name === lastName && meta.lastEdit === lastEditTime) return
+      if (
+        meta.name === lastName &&
+        meta.lastEdit === lastEditTime &&
+        account === lastAccount
+      )
+        return
       lastName = meta.name
       lastEditTime = meta.lastEdit
+      lastAccount = account
       edited(reason)
     }
     const unfollow = [
@@ -818,8 +827,7 @@ export class ZzzDatabase extends Database {
       const compressed = await gzipTextAsync(serializeSnapshot(this.snapshot()))
       // pagehide or a slot swap may already have flushed this same edit.
       if (this.backupState !== pending || !pending.current()) return saved
-      this.saveBackup(compressed)
-      return true
+      return this.saveBackup(compressed)
     } finally {
       if (storage instanceof SandboxStorage)
         window.removeEventListener('pagehide', release)
@@ -827,20 +835,32 @@ export class ZzzDatabase extends Database {
     }
   }
   private saveBackup(encoded: string) {
+    // Writing the backup invalidates the inactive slot's original-value
+    // check. Keep checking the format before each subsequent storage change.
     withSlotAccount(
       new DBLocalStorage(localStorage),
       this.dbIndex,
       this.liveImport.accountId,
-      () => localStorage.setItem(slotBackupKey(this.dbIndex), encoded)
+      () => {
+        if (!isOutdated())
+          localStorage.setItem(slotBackupKey(this.dbIndex), encoded)
+      }
     )
-    if (displayKey(this.dbIndex) in localStorage)
+    if (displayKey(this.dbIndex) in localStorage) {
+      if (isOutdated()) return false
       localStorage.removeItem(displayKey(this.dbIndex))
-    if (this.pendingKey in localStorage)
+    }
+    if (this.pendingKey in localStorage) {
+      if (isOutdated()) return false
       localStorage.removeItem(this.pendingKey)
+    }
+    if (isOutdated()) return false
+    saveSlotSummary(this)
+    if (isOutdated()) return false
     const pending = this.backupState
     // Keep a failed write pending so another swap cannot discard live edits.
     this.backupState = 'clean'
-    saveSlotSummary(this)
     if (typeof pending === 'object') pending.committed()
+    return true
   }
 }

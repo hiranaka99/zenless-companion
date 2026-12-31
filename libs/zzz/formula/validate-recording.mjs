@@ -12,7 +12,12 @@ import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { hitShare, ms, readLog, skillRows } from './combat-log.mjs'
 import { playAgainst, pressPlayer, readPresses } from './play-recording.mjs'
-import { addDiscStats, ownSkillLevels, skillLevels } from './recorded-setup.mjs'
+import {
+  addDiscStats,
+  ownSkillLevels,
+  recordedBangboo,
+  skillLevels,
+} from './recorded-setup.mjs'
 import { recordings } from './recordings.mjs'
 import {
   formulaCatalog,
@@ -475,7 +480,10 @@ function playPresses() {
     caused,
     settled,
     pass,
-  } = playAgainst(play, recordedEnemy)
+  } = playAgainst(play, {
+    ...recordedEnemy,
+    bangboo: recordedBangboo(table('hits')),
+  })
   console.log('\nwith the enemy worked out from the hits', { pass, settled })
   const at = (list) => list.map((ms_) => Math.round(ms_ / 1000)).join(' ')
   console.log('Stuns recorded', at(recordedStuns.map((w) => ms(w.from))))

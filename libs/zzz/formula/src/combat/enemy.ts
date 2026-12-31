@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { flavors } from '../data/char/yuzuhaFlavorMatch'
 import type { FormulaRef } from '../persistence'
+import { type AttackingBangboo, bangbooHits } from './bangboo'
 import { damageRef, skillOfRow } from './damageRef'
 import {
   type Bar,
@@ -45,6 +46,8 @@ export type Enemy = {
   chainAttacks: number
   /** How often an attack gives the chance to answer it, for example to parry */
   attackEveryMs: number
+  /** It attacks by itself, next to what a rotation plays */
+  bangboo?: AttackingBangboo
 }
 
 /** The rows of a boss in the game's table */
@@ -212,7 +215,7 @@ type Active = {
  * @param withDecibels The members whose Decibels count
  */
 export function trackEnemy(
-  { daze: maxDaze, stunMs, buildup }: Enemy,
+  { daze: maxDaze, stunMs, buildup, bangboo }: Enemy,
   withDecibels: ReadonlySet<CharacterKey> = new Set(),
   { mindscapes, lasts, deals, reactions }: SquadAnomalies = noSquad
 ) {
@@ -225,6 +228,7 @@ export function trackEnemy(
   let active: (Active & { ready: number }) | undefined
   let windbite = { points: 0, ready: 0 }
   const withVelina = mindscapes.has('Velina')
+  const attacksOf = bangboo && bangbooHits(bangboo, [...mindscapes.keys()])
   /** Who built the Anomalies behind the latest Voidflares up */
   let voidflares: Builder[] = []
   /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
@@ -439,11 +443,11 @@ export function trackEnemy(
   function fill(
     bar: Bar,
     gauge: Gauge,
-    { atMs, heavy, formula }: HitEvent,
+    atMs: number,
     amount: number,
     owner?: CharacterKey,
     strength?: AnomalyStrength
-  ) {
+  ): Buildup {
     const state: Buildup = bars.get(bar) ?? {
       built: new Map(),
       amount: 0,
@@ -451,46 +455,57 @@ export function trackEnemy(
     }
     bars.set(bar, state)
     const { built } = state
-    if (state.fullAt === undefined) {
-      if (owner) {
-        const known = built.get(owner)
-        built.set(owner, {
-          amount: (known?.amount ?? 0) + amount,
-          ...(strength && {
-            strength: strength.map(
-              (value, i) => (known?.strength?.[i] ?? 0) + value * amount
-            ),
-          }),
-        })
-      }
-      state.amount += amount
-      const needs =
-        gauge === 'physical' || gauge === 'wind'
-          ? buildup[gauge]
-          : buildup.other
-      if (state.amount < needs[Math.min(state.count, needs.length - 1)])
-        return undefined
-      state.fullAt = atMs
+    if (state.fullAt !== undefined) return state
+    if (owner) {
+      const known = built.get(owner)
+      built.set(owner, {
+        amount: (known?.amount ?? 0) + amount,
+        ...(strength && {
+          strength: strength.map(
+            (value, i) => (known?.strength?.[i] ?? 0) + value * amount
+          ),
+        }),
+      })
     }
+    state.amount += amount
+    const needs =
+      gauge === 'physical' || gauge === 'wind' ? buildup[gauge] : buildup.other
+    if (state.amount >= needs[Math.min(state.count, needs.length - 1)])
+      state.fullAt = atMs
+    return state
+  }
+
+  /** What built the Anomaly up that this attack inflicts, if it does */
+  function burst(
+    bar: Bar,
+    { built, count, fullAt }: Buildup,
+    { atMs, heavy, formula }: HitEvent
+  ) {
     if (
-      !heavy &&
-      formula.name !== 'core_afterburn_dmg' &&
-      atMs < state.fullAt + longestWaitMs
+      fullAt === undefined ||
+      (!heavy &&
+        formula.name !== 'core_afterburn_dmg' &&
+        atMs < fullAt + longestWaitMs)
     )
       return undefined
-    bars.set(bar, { built: new Map(), amount: 0, count: state.count + 1 })
+    bars.set(bar, { built: new Map(), amount: 0, count: count + 1 })
     return built
   }
 
-  function addDaze(amount: number, owner: CharacterKey, atMs: number) {
+  /** @param owner Without one, nobody gains Decibels for the Stun */
+  function addDaze(
+    amount: number,
+    owner: CharacterKey | undefined,
+    atMs: number
+  ): ScheduledEvent[] {
     if (atMs < stunnedUntil) return []
     daze += amount
     if (daze < maxDaze) return []
     const at = atMs + 1
     stun(at, stunMs)
     return [
-      { type: 'stun', atMs: at, durationMs: stunMs } as const,
-      ...reward(owner, decibels.stun, at),
+      { type: 'stun', atMs: at, durationMs: stunMs },
+      ...(owner ? reward(owner, decibels.stun, at) : []),
     ]
   }
   function stun(atMs: number, durationMs: number) {
@@ -498,6 +513,18 @@ export function trackEnemy(
     stuns++
     daze = 0
     if (mindscapes.has('NangongYu')) vibrato = 0
+  }
+
+  /**
+   * What the Bangboo did since the last hit. Its buildup can fill a bar, and the
+   * next attack of a member then inflicts the Anomaly.
+   */
+  function assist(atMs: number, onField: CharacterKey) {
+    return (attacksOf?.(atMs, onField) ?? []).flatMap((attack) => {
+      const { attribute, buildup, daze } = attack
+      fill(attribute, attribute, atMs, buildup)
+      return addDaze(daze, undefined, atMs)
+    })
   }
 
   /** What the kits let this attack do with the enemy's Anomaly */
@@ -569,9 +596,10 @@ export function trackEnemy(
       onField: CharacterKey = event.owner
     ): ScheduledEvent[] {
       const { atMs, owner, formula, creditTo = owner } = event
+      const events = assist(atMs, onField)
       // Only Disorders have any.
-      if (isAnomalyHit(formula)) return addDaze(hit.daze ?? 0, creditTo, atMs)
-      const events: ScheduledEvent[] = []
+      if (isAnomalyHit(formula))
+        return [...events, ...addDaze(hit.daze ?? 0, creditTo, atMs)]
       const at = atMs + 1
       if (vibrato !== undefined && atMs >= stunnedUntil) {
         events.push(...clearVibrato(atMs))
@@ -609,14 +637,15 @@ export function trackEnemy(
         const bar = sparkles
           ? (inSweetScare && match?.bar) || gauge
           : barOf(owner, gauge)
-        const built = fill(
+        const state = fill(
           bar,
           gauge,
-          event,
+          atMs,
           hit.buildup * buildupUnit,
           sparkles ? undefined : owner,
           hit.strength
         )
+        const built = burst(bar, state, event)
         if (built) events.push(...inflict(bar, gauge, built, owner, atMs))
       }
       // A hit inflicts its own Anomaly before a kit reacts to it. The Polarity

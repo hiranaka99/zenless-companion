@@ -20,6 +20,8 @@ export async function simulateSquad(page: Page) {
   const open = page.getByRole('link', { name: 'Simulate Fire' })
   await open.click()
   await expect(page).toHaveTitle('Simulate a squad - Zenless Companion')
+  const bangboo = page.getByRole('combobox', { name: 'Bangboo' })
+  await expect(bangboo).toHaveText('Ultra Jake')
   const radio = (name: string) => page.getByRole('radio', { name, exact: true })
   await radio('2 min').press('ArrowLeft')
   await expect(radio('1 min')).toBeChecked()

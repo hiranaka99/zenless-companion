@@ -16,6 +16,7 @@ import { Suspense, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import page_optimize from '../../../localization/assets/locales/en/page_optimize.json'
+import page_pulls from '../../../localization/assets/locales/en/page_pulls.json'
 import page_simulate from '../../../localization/assets/locales/en/page_simulate.json'
 import { AgentPortrait } from '../AgentPortrait'
 import { SquadFigures } from '../SquadFigures'
@@ -25,7 +26,7 @@ import { SimulationResult } from './SimulationResult'
 import { SimulationSettings } from './SimulationSettings'
 import { useSimulation } from './useSimulation'
 
-registerEnglish({ page_optimize, page_simulate })
+registerEnglish({ page_optimize, page_pulls, page_simulate })
 
 /** Finds a rotation for a saved squad and says how much damage it deals. */
 export default function PageSimulate() {
@@ -224,6 +225,7 @@ function Simulation({
                       type: 'replay',
                       inputs,
                       rotation: outcome.report.rotation,
+                      bangboo: outcome.options.bangboo,
                     })
                   }
                 >
@@ -245,7 +247,8 @@ function Simulation({
                 isChanged ||
                 !!failure ||
                 draft.durationMs !== outcome.options.durationMs ||
-                draft.tries !== outcome.options.tries
+                draft.tries !== outcome.options.tries ||
+                (!squad.bangboo && draft.bangboo !== outcome.options.bangboo)
               }
             />
           </Suspense>

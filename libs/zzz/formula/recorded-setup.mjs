@@ -12,6 +12,7 @@ import {
   skillRows,
 } from './combat-log.mjs'
 import { own } from './src'
+import { attackingBangboos, bangbooAttacks } from './src/combat/bangboo'
 import { recordedSquad } from './src/combat/testRecording'
 
 const idMap = (path) => JSON.parse(readFileSync(`libs/zzz/dm/${path}`, 'utf8'))
@@ -220,6 +221,13 @@ const elements = {
   Wind: ['wind', 'Wind'],
 }
 
+/** Which Bangboo the squad had, if its attacks can be simulated */
+export function recordedBangboo(hits) {
+  return attackingBangboos.find((key) =>
+    hits.some((h) => `${h.skill_id}`.startsWith(bangbooAttacks[key].id))
+  )
+}
+
 /**
  * The squad of a fight as `recordedSquad` takes it, without the stats of the
  * Discs, or the reasons why the log can't tell
@@ -230,7 +238,11 @@ export function readSetup(file) {
   /** What the log doesn't tell */
   const assumed = []
   const hits = table('hits').filter((h) => h.damage > 0)
-  const names = [...new Set(hits.map((h) => h.attacker))]
+  // Robin is also the name of a Bangboo.
+  const byBangboo = (h) => /^5[34]\d{5}$/.test(h.skill_id)
+  const names = [
+    ...new Set(hits.filter((h) => !byBangboo(h)).map((h) => h.attacker)),
+  ]
   const keyOf = {}
   for (const name of names) {
     const key = agents.get(nameToKey(name).toLowerCase())
@@ -322,6 +334,7 @@ export function readSetup(file) {
     problems,
     assumed,
     keyOf,
+    bangboo: recordedBangboo(hits),
     squad: {
       enemy: { def: 952.8, stun: 1.5 },
       members,

@@ -142,6 +142,31 @@ it('waits for a heavy attack of the attribute once the bar is full', () => {
   expect(anomalies(light(0, 300, 'core_afterburn_dmg'))).toEqual([1])
 })
 
+it('adds what the Bangboo does by itself', () => {
+  // Fire Buildup of 165 and Daze of 229 after 14.4 seconds
+  const withJake: Enemy = {
+    ...enemy,
+    daze: 300,
+    buildup: { ...enemy.buildup, other: [200] },
+    bangboo: 'UltraJake',
+  }
+  const fire = (atMs: number, buildup: number, daze = 0) =>
+    hit(atMs, 'Lucy', { ...builds('fire', buildup), daze })
+  const ledger = [fire(0, 40, 71), fire(14000, 0.1), fire(15000, 0.1)]
+  const types = (against: Enemy) =>
+    enemyEvents(ledger, against, new Set(['Lucy'])).map((e) => e.type)
+  expect(types({ ...withJake, bangboo: undefined })).toEqual([])
+  // Nobody gains Decibels for this Stun. The Anomaly is Lucy's.
+  const events = enemyEvents(ledger, withJake, new Set(['Lucy']))
+  expect(events.filter((e) => e.type === 'stun')).toMatchObject([
+    { atMs: 15001 },
+  ])
+  expect(events.filter((e) => e.type === 'anomaly')).toMatchObject([
+    { atMs: 15001 },
+  ])
+  expect(events.find((e) => e.type === 'hit')).toMatchObject({ owner: 'Lucy' })
+})
+
 it('fills a bar of its own for the Agents who have one', () => {
   const ledger = [
     hit(0, 'Yixuan', builds('ether', 200)),

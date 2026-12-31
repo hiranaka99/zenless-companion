@@ -1,6 +1,9 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
-import type { SearchProgress } from '@zenless-companion/zzz/formula'
+import type {
+  AttackingBangboo,
+  SearchProgress,
+} from '@zenless-companion/zzz/formula'
 import {
   type SimulationFailure,
   type SimulationReport,
@@ -11,7 +14,12 @@ import {
 import { useSyncExternalStore } from 'react'
 
 export const searches = { quick: 40, thorough: 120 }
-export type SearchOptions = { durationMs: number; tries: number }
+export type SearchOptions = {
+  durationMs: number
+  tries: number
+  /** Only for a squad without a saved one */
+  bangboo?: AttackingBangboo
+}
 export type Outcome = {
   report: SimulationReport
   inputs: string
@@ -37,7 +45,14 @@ type State = {
 
 // The worker belongs to the squad, so a visit to Optimize only detaches the view.
 function simulationSession() {
-  let state: State = { draft: { durationMs: 120000, tries: searches.thorough } }
+  let state: State = {
+    draft: {
+      durationMs: 120000,
+      tries: searches.thorough,
+      // The most common one in the recorded fights
+      bangboo: 'UltraJake',
+    },
+  }
   let run: SimulationRun | undefined
   const listeners = new Set<() => void>()
   function update(patch: Partial<State>) {
@@ -53,7 +68,7 @@ function simulationSession() {
     const result = {
       inputs: JSON.stringify(inputs),
       settingsOf: inputs.agent.character.key,
-      hasBangboo: !!inputs.squad.bangboo,
+      hasBangboo: !!(inputs.squad.bangboo ?? request.bangboo),
     }
     const total = request.type === 'search' ? request.tries : 0
     update({ failure: undefined, running: { type, total } })

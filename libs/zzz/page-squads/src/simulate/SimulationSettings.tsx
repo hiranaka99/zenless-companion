@@ -1,15 +1,35 @@
-import { elementalData } from '@zenless-companion/zzz/consts'
+import { otherBangbooIcon } from '@zenless-companion/zzz/assets/bangboos'
+import { allBangbooKeys, elementalData } from '@zenless-companion/zzz/consts'
+import {
+  type AttackingBangboo,
+  attackingBangboos,
+  bangbooAttacks,
+} from '@zenless-companion/zzz/formula'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Progress } from '@zenless-companion/zzz/kit/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
 import type { SquadSetup } from '@zenless-companion/zzz/simulation'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import type { ReactNode, Ref } from 'react'
+import { type ReactNode, type Ref, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useNames } from '../useNames'
 import { useFormats } from './format'
 import { Options } from './Options'
 import { type Running, type SearchOptions, searches } from './useSimulation'
+
+const noBangboo = 'none'
+// The others also raise the squad's damage, so they are saved with it.
+const bangbooChoices = attackingBangboos.filter(
+  (key) => !allBangbooKeys.some((saved) => saved === key)
+)
 
 export function SimulationSettings({
   setup,
@@ -66,6 +86,13 @@ export function SimulationSettings({
         />
         <p className="text-muted-foreground text-sm">{t('search.hint')}</p>
       </div>
+      {!setup.inputs.squad.bangboo && (
+        <BangbooChoice
+          value={draft.bangboo}
+          disabled={!!running}
+          onChange={(bangboo) => onChange({ ...draft, bangboo })}
+        />
+      )}
       {running ? (
         <div
           ref={progress}
@@ -91,6 +118,67 @@ export function SimulationSettings({
         </div>
       )}
       <Enemy setup={setup} />
+    </div>
+  )
+}
+
+function BangbooChoice({
+  value,
+  disabled,
+  onChange,
+}: {
+  value?: AttackingBangboo
+  disabled: boolean
+  onChange: (value?: AttackingBangboo) => void
+}) {
+  const { t, i18n } = useTranslation([
+    'page_simulate',
+    'page_squads',
+    'page_pulls',
+  ])
+  const id = useId()
+  const { compare } = getCollator(i18n.language)
+  const options = bangbooChoices
+    .map((key) => ({
+      key,
+      icon: otherBangbooIcon(bangbooAttacks[key].id),
+      name: t(`page_pulls:bangboo.${bangbooAttacks[key].id}`),
+    }))
+    .sort((a, b) => compare(a.name, b.name))
+  return (
+    <div className="space-y-2">
+      <h2 id={id} className="font-medium text-sm">
+        {t('bangboo.title')}
+      </h2>
+      <Select
+        value={value ?? noBangboo}
+        disabled={disabled}
+        onValueChange={(key) =>
+          onChange(bangbooChoices.find((other) => other === key))
+        }
+      >
+        <SelectTrigger
+          aria-labelledby={id}
+          aria-describedby={`${id}hint`}
+          className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          <SelectItem value={noBangboo}>
+            {t('page_squads:squad.noBangboo')}
+          </SelectItem>
+          {options.map(({ key, icon, name }) => (
+            <SelectItem key={key} value={key}>
+              <img src={icon} alt="" className="size-6" />
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p id={`${id}hint`} className="text-muted-foreground text-sm">
+        {t('bangboo.hint')}
+      </p>
     </div>
   )
 }

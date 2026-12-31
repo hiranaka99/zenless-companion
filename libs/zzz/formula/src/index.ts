@@ -51,6 +51,11 @@ export {
   loadAgentActions,
   squadRotation,
 } from './combat/agentActions'
+export {
+  type AttackingBangboo,
+  attackingBangboos,
+  bangbooAttacks,
+} from './combat/bangboo'
 export type {
   Change,
   RotationComparison,

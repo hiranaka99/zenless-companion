@@ -110,12 +110,22 @@ function report(label, files) {
 // Scrolling to the notes starts the deferred parser and release request together.
 const routes = new Set()
 const pages = new Map()
-const validation = new Set()
+// A file that other chunks also import statically is no entry of its own.
+const lazy = new Set([...chunks.values()].flatMap((c) => c.dynamicImports))
+const validation = new Set(
+  [...chunks.values()]
+    .filter(
+      ({ fileName, moduleIds }) =>
+        lazy.has(fileName) &&
+        moduleIds.some((id) =>
+          normalizePath(id).endsWith('/zzz/db-ui/src/ValidatedTeams.tsx')
+        )
+    )
+    .map(({ fileName }) => fileName)
+)
 for (const chunk of chunks.values()) {
   if (!chunk.isDynamicEntry) continue
   const source = normalizePath(chunk.facadeModuleId ?? chunk.fileName)
-  if (source.endsWith('/zzz/db-ui/src/ValidatedTeams.tsx'))
-    validation.add(chunk.fileName)
   const page = source.endsWith('/zzz/page-squads/src/Endgame.tsx')
     ? 'endgame'
     : source.match(/\/libs\/zzz\/page-([^/]+)\/src\/index\.tsx?$/)?.[1]
@@ -177,7 +187,10 @@ if (process.argv.includes('--check')) {
     !output.some((file) => /\/trap-/.test(file.fileName)),
     'Unused trap artwork emitted'
   )
-  assert(validation.size, 'Missing deferred validation for saved teams')
+  assert(
+    validation.size && validation.isDisjointFrom(roster),
+    'Missing deferred validation for saved teams'
+  )
   for (const page of [
     'home',
     'characters',

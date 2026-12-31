@@ -55,7 +55,7 @@ Totals include damage by member and formula, field time, Stun time and timed con
 - A formula row may represent several impacts. Schedule the combined row once, split it with `share`, or use the corresponding parts. Do not mix them.
 - Costs, resource rates, cooldowns and timestamps come from the caller. [Rotations](rotations.md) place actions in order, but nothing models hitstop or proves that a player can execute them. A swap alone cannot establish every kit trigger. For example, a control named [offField](../formula/src/data/char/sheets/Zhao.ts#L225-L232) can represent a [timed effect after switching out](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1341.json#L1645).
 - The replay itself needs Stun windows, Anomaly and Disorder rows as events. [Rotations](rotations.md) with an `enemy` work them out and repeat the replay until they fit. `elapsedMs` on a Disorder hit is how long its Anomaly had lasted.
-- Anomaly rows use the stats at the trigger, not the average over the buildup. The replay stores no older stats for later reactions and has no Bangboo attacks.
+- Anomaly rows use the stats at the trigger, unless `built` on the hit gives the strength that the Anomaly has kept. The replay has no Bangboo attacks. The [enemy](enemy-reactions.md#bangboo) counts their Daze and buildup.
 - The [Veil timeline](combat-events.md) still evaluates its own history in seconds. Its grants and timers do not automatically feed this replay. A future rotation layer must translate those events once and resolve overlaps.
 - No UI or MCP endpoint consumes the replay yet.
 

@@ -14,6 +14,10 @@
     "thorough": "Thorough",
     "hint": "Thorough takes about three times as long and often finds more damage."
   },
+  "bangboo": {
+    "title": "Bangboo",
+    "hint": "It adds Daze and Anomaly Buildup, but not its own damage."
+  },
   "enemy": {
     "title": "Enemy",
     "def": "DEF",
@@ -51,7 +55,7 @@
     "title": "Result",
     "damage": "{{damage}} damage",
     "rate": "in {{time}}, or {{dps}} per second",
-    "accuracy": "Not very accurate yet: in 78 recorded fights, damage was usually about 13% too low. Don’t rank squads that are within 25% of each other or have missing damage.",
+    "accuracy": "Not very accurate yet: in 89 recorded fights, damage was usually about 11% too low. Don’t rank squads that are within 25% of each other or have missing damage.",
     "previous": "Previous result",
     "early": "Stopped early"
   },
@@ -86,11 +90,11 @@
     "part": "{{agent}}: {{what}}",
     "unavailable": "{{agent}}’s level or Optimize settings ruled out these recorded variants during the search: {{moves}}",
     "fixed": "Some effects of {{names}} have no timing yet. They stay as set in {{agent}}’s squad in Optimize for the whole fight.",
-    "bangboo": "The Bangboo’s own attacks and Anomaly Buildup",
+    "bangboo": "The Bangboo’s own damage",
     "always": "Movement, and hits that the squad takes",
     "omitted": "Incomplete simulation for {{agents}}.",
     "variants": "Some recorded moves excluded for {{agents}}.",
-    "noBangboo": "Bangboo attacks and Anomaly Buildup excluded.",
+    "noBangboo": "Bangboo damage excluded.",
     "hit": "{{name}} ({{hit}})"
   },
   "kinds": {

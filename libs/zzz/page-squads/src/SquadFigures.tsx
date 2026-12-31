@@ -136,7 +136,7 @@ function SquadAgent({
     >
       {compact && <AgentPortrait agent={agent} className="size-14" />}
       {character ? (
-        <Link to={`/characters/${agent}`} className={label}>
+        <Link data-agent={agent} to={`/characters/${agent}`} className={label}>
           {names.agent(agent)}
         </Link>
       ) : onMissing ? (

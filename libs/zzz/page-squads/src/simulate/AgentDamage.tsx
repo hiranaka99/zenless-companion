@@ -42,6 +42,7 @@ export function AgentDamage({ report }: { report: SimulationReport }) {
                   {formats.damage(damage)}{' '}
                   <span className="ml-2 inline-block w-10 font-normal text-muted-foreground">
                     {formats.share(share)}
+                    <span className="sr-only"> {t('agents.ofSquad')}</span>
                   </span>
                 </span>
                 <span
@@ -55,7 +56,7 @@ export function AgentDamage({ report }: { report: SimulationReport }) {
                 </span>
               </span>
             </AccordionTrigger>
-            <AccordionContent className="pl-16">
+            <AccordionContent className="sm:pl-16">
               <DamageRows
                 rows={report.rows.filter(({ owner }) => owner === key)}
                 total={damage}
@@ -77,6 +78,9 @@ function DamageRows({ rows, total }: { rows: Rows; total: number }) {
     return <p className="text-muted-foreground">{t('agents.none')}</p>
   return (
     <>
+      <p className="text-right text-muted-foreground text-sm">
+        {t('agents.basis')}
+      </p>
       <ul className="divide-y">
         {rows
           .slice(0, all ? undefined : shown)
@@ -94,6 +98,7 @@ function DamageRows({ rows, total }: { rows: Rows; total: number }) {
                 {formats.damage(damage)}{' '}
                 <span className="ml-2 inline-block w-10 text-muted-foreground">
                   {formats.share(damage / total)}
+                  <span className="sr-only"> {t('agents.ofAgent')}</span>
                 </span>
               </span>
             </li>

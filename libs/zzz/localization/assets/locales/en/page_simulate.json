@@ -36,7 +36,8 @@
     "finishing": "Checking the best rotations…",
     "replaying": "Playing the same rotation…",
     "finish": "Use the best so far",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "percent": "Search {{count}}% complete"
   },
   "failed": {
     "noRecordings": "There are no recorded fights with these Agents yet, so there is nothing to build a rotation from.",
@@ -54,13 +55,18 @@
     "title": "Result",
     "damage": "{{damage}} damage",
     "rate": "in {{time}}, or {{dps}} per second",
-    "accuracy": "Not very accurate yet: in 89 recorded fights, damage was usually about 11% too low. Don’t rank squads that are within 25% of each other or have missing damage."
+    "accuracy": "Not very accurate yet: in 89 recorded fights, damage was usually about 11% too low. Don’t rank squads that are within 25% of each other or have missing damage.",
+    "previous": "Previous result",
+    "early": "Stopped early"
   },
   "agents": {
     "title": "Damage by Agent",
     "field": "{{seconds}} s on the field",
     "all": "Show all {{count}}",
-    "none": "No damage"
+    "none": "No damage",
+    "basis": "% of Agent damage",
+    "ofAgent": "of Agent damage",
+    "ofSquad": "of squad damage"
   },
   "rotation": {
     "title": "Rotation",
@@ -69,15 +75,27 @@
     "between": "{{from}} to {{to}}",
     "stun": "Stun, {{from}} to {{to}}",
     "stunBand": "Stun",
-    "times": "{{name}} ×{{count}}"
+    "times": "{{name}} ×{{count}}",
+    "all": "Show all {{count}} entries",
+    "less": "Show fewer entries",
+    "scale_one": "Damage per second",
+    "scale_other": "Damage per {{count}} seconds",
+    "peak": "Peak {{damage}} · {{time}}",
+    "slice": "{{time}} · {{damage}} damage",
+    "values": "Damage by time",
+    "time": "Time"
   },
   "gaps": {
     "title": "What’s missing",
     "part": "{{agent}}: {{what}}",
-    "unavailable": "{{agent}} doesn’t have these recorded moves at their current level, or without a setting in Optimize: {{moves}}",
+    "unavailable": "{{agent}}’s level or Optimize settings ruled out these recorded variants during the search: {{moves}}",
     "fixed": "Some effects of {{names}} have no timing yet. They stay as set in {{agent}}’s squad in Optimize for the whole fight.",
     "bangboo": "The Bangboo’s own damage",
-    "always": "Movement, and hits that the squad takes"
+    "always": "Movement, and hits that the squad takes",
+    "omitted": "Incomplete simulation for {{agents}}.",
+    "variants": "Some recorded moves excluded for {{agents}}.",
+    "noBangboo": "Bangboo damage excluded.",
+    "hit": "{{name}} ({{hit}})"
   },
   "kinds": {
     "basic": "Basic Attack",
@@ -92,5 +110,10 @@
     "evasiveAssist": "Evasive Assist",
     "counterAssist": "Counter Assist",
     "assistFollowUp": "Assist Follow-Up"
-  }
+  },
+  "empty": "Add an Agent to this squad before simulating.",
+  "openSquads": "Open Squads",
+  "chooseSquad": "Choose another squad",
+  "gear_one": "Check missing gear on {{count}} Agent",
+  "gear_other": "Check missing gear on {{count}} Agents"
 }

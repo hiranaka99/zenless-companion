@@ -10,12 +10,9 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { PageHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import {
-  readSquadSetup,
-  type SimulationRequest,
-} from '@zenless-companion/zzz/simulation'
-import { ArrowLeftIcon } from 'lucide-react'
-import { Suspense, useRef } from 'react'
+import { readSquadSetup } from '@zenless-companion/zzz/simulation'
+import { ArrowLeftIcon, CircleAlertIcon } from 'lucide-react'
+import { Suspense, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 import page_optimize from '../../../localization/assets/locales/en/page_optimize.json'
@@ -39,10 +36,13 @@ export default function PageSimulate() {
   const { namedSquads } = useDatabaseContext().database
   useDataManagerValues(namedSquads)
   const squad = namedSquads.get(squadId)
+  const sessionKey = squad && `${squad.id}:${[...squad.agents].sort()}`
+  const back = useRef<HTMLAnchorElement>(null)
   return (
     <>
       <div className="space-y-3 border-b pb-4">
         <Link
+          ref={back}
           to="/squads"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-sm text-primary text-sm underline-offset-4 hover:underline md:min-h-0"
         >
@@ -60,12 +60,16 @@ export default function PageSimulate() {
           </div>
         )}
       </div>
-      {squad ? (
+      {squad && sessionKey ? (
         <ValidatedTeams>
           {/* Another squad has its own run and result. */}
           <Simulation
-            key={`${squadId}:${[...squad.agents].sort()}`}
-            id={squadId}
+            key={sessionKey}
+            sessionKey={sessionKey}
+            onTop={() => {
+              window.scrollTo({ top: 0 })
+              back.current?.focus({ preventScroll: true })
+            }}
             squad={squad}
           />
         </ValidatedTeams>
@@ -76,7 +80,15 @@ export default function PageSimulate() {
   )
 }
 
-function Simulation({ id, squad }: { id: string; squad: ICachedNamedSquad }) {
+function Simulation({
+  squad,
+  sessionKey,
+  onTop,
+}: {
+  squad: ICachedNamedSquad
+  sessionKey: string
+  onTop: () => void
+}) {
   const { t } = useTranslation('page_simulate')
   const names = useNames()
   const { database } = useDatabaseContext()
@@ -85,12 +97,52 @@ function Simulation({ id, squad }: { id: string; squad: ICachedNamedSquad }) {
   useDataManagerValues(database.discs)
   useDataManagerValues(database.wengines)
   useDataManagerValues(database.teams)
-  const { outcome, running, failure, start, finish, cancel } = useSimulation(
-    database,
-    id
-  )
+  const { outcome, running, failure, draft, change, start, finish, cancel } =
+    useSimulation(database, sessionKey)
   const results = useRef<HTMLDivElement>(null)
+  const startButton = useRef<HTMLButtonElement>(null)
+  const progress = useRef<HTMLDivElement>(null)
+  const busy = !!running
+  const wasBusy = useRef(busy)
+  const cancelled = useRef(false)
+  useLayoutEffect(() => {
+    if (busy === wasBusy.current) return
+    wasBusy.current = busy
+    if (busy) {
+      cancelled.current = false
+      progress.current?.focus()
+    } else if (cancelled.current) {
+      startButton.current?.focus()
+    } else if (document.activeElement === document.body) {
+      results.current?.focus({ preventScroll: true })
+      const top = results.current?.getBoundingClientRect().top ?? 0
+      if (top < 0 || top > window.innerHeight / 2)
+        results.current?.scrollIntoView()
+    }
+  }, [busy])
   const setup = readSquadSetup(database, squad)
+  if (!squad.agents.length || failure === 'noRecordings')
+    return (
+      <div
+        ref={results}
+        tabIndex={-1}
+        className="scroll-mt-20 space-y-6 py-8 outline-none"
+      >
+        <Notice
+          tone="warning"
+          action={
+            <Button asChild variant="outline" className="h-11 md:h-9">
+              <Link to="/squads">
+                {t(squad.agents.length ? 'chooseSquad' : 'openSquads')}
+              </Link>
+            </Button>
+          }
+        >
+          {t(squad.agents.length ? 'failed.noRecordings' : 'empty')}
+        </Notice>
+        {!!squad.agents.length && <SquadFigures squad={squad} lazy={false} />}
+      </div>
+    )
   if ('missing' in setup)
     return (
       <Notice
@@ -106,41 +158,62 @@ function Simulation({ id, squad }: { id: string; squad: ICachedNamedSquad }) {
       </Notice>
     )
 
-  async function run(request: SimulationRequest) {
-    await start(request)
-    // On a phone, the results are below the settings.
-    const top = results.current?.getBoundingClientRect().top ?? 0
-    if (top < 0 || top > window.innerHeight / 2)
-      results.current?.scrollIntoView()
-  }
-
-  const { inputs, settingsOf } = setup
-  const isMine = outcome?.report.agents.every(({ key }) =>
-    squad.agents.includes(key)
+  const { inputs } = setup
+  const isChanged = !!outcome && outcome.inputs !== JSON.stringify(inputs)
+  const missingGear = squad.agents.filter((key) =>
+    gearGaps(database.chars.get(key))
   )
-  const shown = isMine ? outcome : undefined
-  const isChanged = !!shown && shown.inputs !== JSON.stringify(inputs)
   return (
     <div className="grid gap-x-12 gap-y-8 py-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
       <div className="space-y-6">
-        {shown && <Members squad={squad} />}
+        {outcome && <Members squad={squad} />}
         <SimulationSettings
           setup={setup}
-          last={shown?.options}
-          isAgain={!!shown}
+          draft={draft}
+          onChange={change}
+          startButton={startButton}
+          progress={progress}
+          gearWarning={
+            !outcome &&
+            !!missingGear.length && (
+              <button
+                type="button"
+                className="flex min-h-11 items-center gap-2 text-left text-primary text-sm underline-offset-4 hover:underline md:min-h-0"
+                onClick={() => {
+                  const link =
+                    results.current?.querySelector<HTMLAnchorElement>(
+                      `a[data-agent="${missingGear[0]}"]`
+                    )
+                  link?.focus({ preventScroll: true })
+                  link?.scrollIntoView({ block: 'center' })
+                }}
+              >
+                <CircleAlertIcon className="size-4 shrink-0" aria-hidden />
+                {t('gear', { count: missingGear.length })}
+              </button>
+            )
+          }
+          isAgain={!!outcome}
           running={running}
-          onStart={(options) => run({ type: 'search', inputs, ...options })}
+          onStart={() => start({ type: 'search', inputs, ...draft })}
           onFinish={finish}
-          onCancel={cancel}
+          onCancel={() => {
+            cancelled.current = true
+            cancel()
+          }}
         />
       </div>
-      <div ref={results} className="min-w-0 scroll-mt-20 space-y-6">
+      <div
+        ref={results}
+        tabIndex={-1}
+        className="min-w-0 scroll-mt-20 space-y-6 outline-none"
+      >
         {failure && !running && (
           <Notice tone={failure === 'error' ? 'error' : 'warning'}>
             {t(`failed.${failure}`)}
           </Notice>
         )}
-        {isChanged && !running && (
+        {isChanged && outcome && !running && (
           <Notice
             action={
               failure !== 'unplayable' && (
@@ -148,11 +221,11 @@ function Simulation({ id, squad }: { id: string; squad: ICachedNamedSquad }) {
                   variant="outline"
                   className="h-11 md:h-9"
                   onClick={() =>
-                    run({
+                    start({
                       type: 'replay',
                       inputs,
-                      rotation: shown.report.rotation,
-                      bangboo: shown.options?.bangboo,
+                      rotation: outcome.report.rotation,
+                      bangboo: outcome.options.bangboo,
                     })
                   }
                 >
@@ -164,13 +237,19 @@ function Simulation({ id, squad }: { id: string; squad: ICachedNamedSquad }) {
             {t('changed.text')}
           </Notice>
         )}
-        {shown ? (
-          <Suspense fallback={<Skeleton className="h-96" />}>
+        {outcome ? (
+          <Suspense fallback={<Skeleton className="h-96 min-h-screen" />}>
             <SimulationResult
-              report={shown.report}
-              before={shown.before}
-              settingsOf={settingsOf}
-              hasBangboo={!!(squad.bangboo ?? shown.options?.bangboo)}
+              outcome={outcome}
+              onTop={onTop}
+              previous={
+                busy ||
+                isChanged ||
+                !!failure ||
+                draft.durationMs !== outcome.options.durationMs ||
+                draft.tries !== outcome.options.tries ||
+                (!squad.bangboo && draft.bangboo !== outcome.options.bangboo)
+              }
             />
           </Suspense>
         ) : (
@@ -200,21 +279,23 @@ function Members({ squad: { agents } }: { squad: ICachedNamedSquad }) {
             ]
           : []
         return (
-          <li key={key} className="flex items-center gap-3">
-            <AgentPortrait agent={key} className="size-11" />
-            <div className="min-w-0">
-              <Link
-                to={`/characters/${key}`}
-                className="text-heading underline-offset-4 hover:underline"
-              >
-                {names.agent(key)}
-              </Link>
-              {!!missing.length && (
-                <p className="text-muted-foreground text-sm">
-                  {names.list(missing)}
-                </p>
-              )}
-            </div>
+          <li key={key}>
+            <Link
+              to={`/characters/${key}`}
+              className="group flex min-h-11 items-center gap-3 rounded-sm"
+            >
+              <AgentPortrait agent={key} className="size-11" />
+              <div className="min-w-0">
+                <span className="text-heading underline-offset-4 group-hover:underline">
+                  {names.agent(key)}
+                </span>
+                {!!missing.length && (
+                  <p className="text-muted-foreground text-sm">
+                    {names.list(missing)}
+                  </p>
+                )}
+              </div>
+            </Link>
           </li>
         )
       })}

@@ -12,10 +12,12 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
 import * as validation from '@zenless-companion/zzz/formula/validation'
+import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import PageSquads from '@zenless-companion/zzz/page-squads'
 import PageSimulate from '@zenless-companion/zzz/page-squads/simulate'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import char_Soldier11_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/char_Soldier11_gen.json'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker'
 import { testDatabaseContext } from '../../../../tools/testing/testDatabaseContext'
 
@@ -23,6 +25,7 @@ const run = { timeout: 60000 }
 const scrollIntoView = vi.fn()
 
 beforeEach(() => {
+  registerEnglish({ char_Soldier11_gen })
   scrollIntoView.mockReset()
   Element.prototype.scrollIntoView = scrollIntoView
   vi.stubGlobal('Worker', SolverWorker)
@@ -36,7 +39,6 @@ beforeEach(() => {
   )
 })
 afterEach(() => {
-  // Unmounting ends a simulation that is still running.
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -77,7 +79,7 @@ const click = (name: string) => fireEvent.click(button(name))
 const choose = (name: string) =>
   fireEvent.click(screen.getByRole('radio', { name }))
 const isChosen = (name: string) =>
-  screen.getByRole('radio', { name }).getAttribute('aria-checked')
+  screen.getByRole<HTMLInputElement>('radio', { name }).checked
 const damage = () => screen.getByRole('status').textContent
 
 it('simulates a squad, and plays the rotation again with other gear', async () => {
@@ -99,12 +101,24 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).toMatch(/^[\d.]+K damage in 1:00, or [\d.]+K per second$/)
   screen.getByText(/^Not very accurate yet: .* within 25%/)
   screen.getByRole('heading', { name: 'Rotation' })
+  const coverage = screen.getByText(/recorded moves excluded for Soldier 11/)
+  fireEvent.click(coverage)
+  screen.getByText(/Fire Suppression \(5th-Hit\)/)
   screen.getByText('The Bangboo’s own damage')
+  fireEvent.click(screen.getByText('Damage by time'))
+  expect(screen.getAllByRole('row')).toHaveLength(61)
+  const list = document.querySelector('ol')!
+  expect(list.children).toHaveLength(8)
+  fireEvent.click(button(/^Show all .* entries/))
+  expect(list.children.length).toBeGreaterThan(8)
+  click('Show fewer entries')
+  expect(list.children).toHaveLength(8)
   fireEvent.click(button(/^Soldier 11/))
   const hits = within(
     await screen.findByRole('region', { name: /^Soldier 11/ })
   )
   expect(hits.getAllByRole('listitem').length).toBeGreaterThan(1)
+  hits.getByText('% of Agent damage')
 
   // It outlasts a visit to another page, with its settings.
   const before = damage()
@@ -113,8 +127,8 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   await act(() => router.navigate(`/simulate/${id}`))
   await screen.findByRole('heading', { name: 'Damage by Agent' })
   expect(damage()).toBe(before)
-  expect(isChosen('1 min')).toBe('true')
-  expect(isChosen('Quick')).toBe('true')
+  expect(isChosen('1 min')).toBe(true)
+  expect(isChosen('Quick')).toBe(true)
   expect(screen.queryByText(/have changed since/)).toBeNull()
 
   act(() => {
@@ -130,7 +144,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   )
   expect(damage()).not.toBe(before)
   expect(screen.queryByText(/have changed since/)).toBeNull()
-  expect(isChosen('Quick')).toBe('true')
+  expect(isChosen('Quick')).toBe(true)
 }, 120000)
 
 it('lets a squad without a Bangboo choose who attacks', async () => {
@@ -160,22 +174,40 @@ it('lets a squad without a Bangboo choose who attacks', async () => {
 }, 120000)
 
 it('stops early with the best rotation so far, or without one', async () => {
-  const { open } = setup()
+  const { open, router, id } = setup()
   open()
-  fireEvent.click(await screen.findByRole('button', { name: 'Simulate' }))
+  await screen.findByRole('button', { name: 'Simulate' })
+  choose('3 min')
+  await act(() => router.navigate('/optimize/Soldier11'))
+  await act(() => router.navigate(`/simulate/${id}`))
+  await screen.findByRole('button', { name: 'Simulate' })
+  expect(isChosen('3 min')).toBe(true)
+  click('Simulate')
   await screen.findByText(/^Rotation \d+ of 120$/, undefined, run)
   click('Cancel')
-  expect(button('Simulate')).toBeTruthy()
+  expect(document.activeElement).toBe(button('Simulate'))
   expect(screen.queryByRole('status')).toBeNull()
 
   choose('1 min')
   click('Simulate')
   await screen.findByText(/^Rotation \d+ of 120$/, undefined, run)
+  await act(() => router.navigate('/characters/Lucy'))
+  await act(() => router.navigate(`/simulate/${id}`))
+  await screen.findByRole('button', { name: 'Use the best so far' })
   click('Use the best so far')
   screen.getByText('Checking the best rotations…')
   await screen.findByRole('heading', { name: 'Damage by Agent' }, run)
   expect(damage()).toMatch(/in 1:00/)
-  expect(button('Simulate again')).toBeTruthy()
+  screen.getByText(/Thorough · Stopped early/)
+  choose('Quick')
+  screen.getByText(/Previous result · Thorough/)
+  click('Simulate again')
+  click('Cancel')
+  expect(document.activeElement).toBe(button('Simulate again'))
+  expect(damage()).toMatch(/in 1:00/)
+  screen.getByText(/Previous result · Thorough/)
+  choose('Thorough')
+  expect(screen.queryByText(/Previous result/)).toBeNull()
 }, 120000)
 
 it('says why it has no result', async () => {
@@ -188,6 +220,22 @@ it('says why it has no result', async () => {
     run
   )
 
+  expect(screen.queryByRole('button', { name: 'Simulate' })).toBeNull()
+  screen.getByRole('link', { name: 'Choose another squad' })
+}, 60000)
+
+it('offers a route back to Squads when a saved lineup has been emptied', async () => {
+  const { open } = setup([])
+  open()
+  await screen.findByText(/Add an Agent to this squad/)
+  expect(screen.queryByRole('link', { name: 'Open Agents' })).toBeNull()
+  screen.getByRole('link', { name: 'Open Squads' })
+})
+
+it('allows a retry after a worker error', async () => {
+  const { open } = setup()
+  open()
+  await screen.findByRole('button', { name: 'Simulate' })
   // The worker can't load, for example after an update of the site.
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.stubGlobal(

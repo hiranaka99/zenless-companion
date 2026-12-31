@@ -1,3 +1,4 @@
+import { simulateSquad } from './simulation.mjs'
 import { expect, headerPageNames, pageNames, pages, test } from './site.mjs'
 
 for (const name of pageNames)
@@ -55,29 +56,8 @@ test('Search loads its engine on demand and finds a build', async ({
 })
 
 test('A squad is simulated in a worker', async ({ site }) => {
-  const { page } = site
   await site.open('Squads')
-  await page.evaluate(() => {
-    const anby = JSON.parse(localStorage.getItem('zzz_character_Anby')!)
-    const save = (key: string, value: object) =>
-      localStorage.setItem(key, JSON.stringify(value))
-    // Unlike Anby, they have recorded actions.
-    save('zzz_character_Soldier11', { ...anby, key: 'Soldier11' })
-    save('zzz_character_Lucy', { ...anby, key: 'Lucy' })
-    save('zzz_namedSquad_0', { name: 'Fire', agents: ['Soldier11', 'Lucy'] })
-  })
-  await page.reload()
-  await page.getByRole('link', { name: 'Simulate Fire' }).click()
-  await expect(page).toHaveTitle('Simulate a squad - Zenless Companion')
-  await expect(page.getByRole('combobox', { name: 'Bangboo' })).toHaveText(
-    'Ultra Jake'
-  )
-  await page.getByRole('radio', { name: '1 min' }).click()
-  await page.getByRole('radio', { name: 'Quick' }).click()
-  await page.getByRole('button', { name: 'Simulate', exact: true }).click()
-  await expect(
-    page.getByRole('status').filter({ hasText: / damage in 1:00/ })
-  ).toBeVisible()
+  await simulateSquad(site.page)
   await site.settle()
 })
 

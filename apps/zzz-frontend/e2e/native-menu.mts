@@ -93,7 +93,12 @@ export function notice(
   )
 }
 
-export function pickDestination(app: ChildProcess, title: string, file = '') {
+export function pickDestination(
+  app: ChildProcess,
+  title: string,
+  file = '',
+  suggested = ''
+) {
   windows(
     app,
     `
@@ -112,12 +117,33 @@ export function pickDestination(app: ChildProcess, title: string, file = '') {
     if (!$button) { throw 'Missing Save dialog' }
     Add-Type -Namespace Native -Name Picker -MemberDefinition '
       [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, string text);
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, System.Text.StringBuilder text);
+      public static string Text(IntPtr hwnd) {
+        var text = new System.Text.StringBuilder(1024);
+        SendMessage(hwnd, 13, text.Capacity, text);
+        return text.ToString();
+      }
     '
     if ('${file.replaceAll("'", "''")}') {
       $field = Find-Control 'FileNameControlHost'
       $name = $field.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, '1001')))
       if ($name.Current.ClassName -ne 'Edit') { throw 'Missing filename field' }
-      if (![Native.Picker]::SendMessage($name.Current.NativeWindowHandle, 12, 0, '${file.replaceAll("'", "''")}').ToInt64()) { throw 'Could not set file name' }
+      $hwnd = [IntPtr]$name.Current.NativeWindowHandle
+      $file = '${file.replaceAll("'", "''")}'
+      # Windows can fill in the suggested name after it shows the field.
+      while (![Native.Picker]::Text($hwnd).StartsWith('${suggested}')) {
+        if ([DateTime]::UtcNow -gt $deadline) { throw "Unexpected suggestion: $([Native.Picker]::Text($hwnd))" }
+        Start-Sleep -Milliseconds 20
+      }
+      $kept = [DateTime]::UtcNow
+      do {
+        if ([Native.Picker]::Text($hwnd) -ne $file) {
+          [void][Native.Picker]::SendMessage($hwnd, 12, 0, $file)
+          $kept = [DateTime]::UtcNow
+        }
+        if ([DateTime]::UtcNow -gt $deadline.AddSeconds(6)) { throw 'Could not set file name' }
+        Start-Sleep -Milliseconds 20
+      } until ([DateTime]::UtcNow -gt $kept.AddMilliseconds(500))
     }
     ${dialogCommand}
     if (![Native.Dialog]::Choose($picker.Current.NativeWindowHandle, ${file ? 1 : 2})) { throw 'Picker still open' }

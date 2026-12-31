@@ -43,6 +43,7 @@ export function LiveImportSection() {
   const { t } = useTranslation('page_settings')
   const {
     managed,
+    followsGameSync,
     enabled,
     setEnabled,
     status,
@@ -56,20 +57,25 @@ export function LiveImportSection() {
   const accountId = snapshot?.account.id ?? liveAccountId
   const { database } = useDatabaseContext()
   const { name } = useDataEntryBase(database.dbMeta)
+  if (followsGameSync && !enabled && (status === 'off' || !managed)) return null
   return (
     <SettingsSection
       title={
-        <span className="flex items-center justify-between gap-4 max-md:min-h-11">
-          <label htmlFor={switchId} className="flex-1 cursor-pointer">
-            {t('liveImport.title')}
-          </label>
-          <Switch
-            id={switchId}
-            checked={enabled}
-            disabled={status === 'unsupported' || status === 'outdatedTab'}
-            onCheckedChange={setEnabled}
-          />
-        </span>
+        followsGameSync ? (
+          t('liveImport.title')
+        ) : (
+          <span className="flex items-center justify-between gap-4 max-md:min-h-11">
+            <label htmlFor={switchId} className="flex-1 cursor-pointer">
+              {t('liveImport.title')}
+            </label>
+            <Switch
+              id={switchId}
+              checked={enabled}
+              disabled={status === 'unsupported' || status === 'outdatedTab'}
+              onCheckedChange={setEnabled}
+            />
+          </span>
+        )
       }
       about={
         !managed && (

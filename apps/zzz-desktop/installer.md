@@ -18,7 +18,7 @@ Open the installer normally as the player. **Cancel** exits. **No** installs the
 
 Only the fixed machine action runs elevated. It resolves the console player again and asks the administrator to confirm the displayed account. It stages the verified service setup under Program Files. The original process offers to launch Companion as the player. Installation and launch leave sync idle.
 
-Use **Settings → Game sync** or the tray to start a test Run. Confirm the native notice, then enable **Live Import** to review the synthetic inventory. Stop from Settings or the tray. File upload and Search work without the service. Missing WebView2 requires installing or repairing the runtime before reopening Companion.
+Use **Settings → Game sync** or the tray to start a test Run. Confirm the native notice. Live Import starts automatically so you can review the synthetic inventory. Stop from Settings or the tray. File upload and Search work without the service. Missing WebView2 requires installing or repairing the runtime before reopening Companion.
 
 ## Update, repair and removal
 

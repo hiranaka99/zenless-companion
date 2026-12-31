@@ -1,3 +1,4 @@
+import { useLiveImportStatus } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Switch } from '@zenless-companion/zzz/kit/switch'
 import {
@@ -6,7 +7,7 @@ import {
 } from '@zenless-companion/zzz/kit/toggle-group'
 import PageSettings from '@zenless-companion/zzz/page-settings'
 import { SettingsSection } from '@zenless-companion/zzz/ui/settings'
-import { FileJsonIcon, PlayIcon, SquareIcon } from 'lucide-react'
+import { FileJsonIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 type Action =
@@ -45,6 +46,7 @@ export default function DesktopSettingsPage() {
 }
 
 function GameSync({ host }: { host: DesktopWindow }) {
+  const inventory = useLiveImportStatus()
   const exportId = useId()
   const [panel, setPanel] = useState<Panel>()
   const [busy, setBusy] = useState(false)
@@ -106,24 +108,12 @@ function GameSync({ host }: { host: DesktopWindow }) {
         <span className="flex items-center justify-between gap-3">
           Game sync
           {!panel.standalone && (
-            <Button
-              className="font-sans"
-              variant={panel.canStop ? 'outline' : 'default'}
+            <Switch
+              aria-label="Game sync"
+              checked={panel.canStop}
               disabled={busy || (!panel.canStart && !panel.canStop)}
-              onClick={() => request(panel.canStop ? 'stop' : 'start')}
-            >
-              {panel.canStop ? (
-                <>
-                  <SquareIcon />
-                  Stop sync
-                </>
-              ) : (
-                <>
-                  <PlayIcon />
-                  Start sync
-                </>
-              )}
-            </Button>
+              onCheckedChange={(on) => request(on ? 'start' : 'stop')}
+            />
           )}
         </span>
       }
@@ -132,12 +122,16 @@ function GameSync({ host }: { host: DesktopWindow }) {
         <span
           aria-hidden
           className={
-            panel.canStop && panel.status.startsWith('Running')
+            panel.canStop && inventory === 'live'
               ? 'size-2 shrink-0 rounded-full bg-positive'
               : 'size-2 shrink-0 rounded-full bg-muted-foreground'
           }
         />
-        {idle ? 'Private pilot. Sync uses test inventory only.' : panel.status}
+        {idle
+          ? 'Live Import starts automatically with test inventory only.'
+          : panel.canStop && inventory === 'outOfDate'
+            ? 'Inventory out of date'
+            : panel.status}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>Source</span>

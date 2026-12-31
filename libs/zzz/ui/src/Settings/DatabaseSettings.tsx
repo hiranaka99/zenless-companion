@@ -12,6 +12,7 @@ import {
   downloadDatabase,
   downloadJSON,
   useDatabaseContext,
+  useFollowsGameSync,
   useInventoryLocked,
   useOutdated,
 } from '@zenless-companion/zzz/db-ui'
@@ -159,6 +160,7 @@ function FileActions({
   const { databases, database: mainDB } = useDatabaseContext()
   const outdated = useOutdated()
   const locked = useInventoryLocked(summary)
+  const followsGameSync = useFollowsGameSync()
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
@@ -189,7 +191,11 @@ function FileActions({
     <>
       {locked && (
         <p className="text-muted-foreground">
-          {t('ui:liveImport.lockedInventory')}
+          {t(
+            followsGameSync
+              ? 'ui:liveImport.gameSyncLocked'
+              : 'ui:liveImport.lockedInventory'
+          )}
         </p>
       )}
       <div className="-mx-2.5 flex flex-wrap">

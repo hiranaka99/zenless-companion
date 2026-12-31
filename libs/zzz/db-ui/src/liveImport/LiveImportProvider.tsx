@@ -68,6 +68,7 @@ export type ReviewError = ReturnType<typeof reviewError>
 type LiveImportContextValue = ImportState & {
   managed: boolean
   enabled: boolean
+  followsGameSync: boolean
   setEnabled: (enabled: boolean) => void
   confirm: (review: LiveImportPreview) => Promise<'applied' | ReviewError>
 }
@@ -75,6 +76,10 @@ const LiveImportContext = createContext<LiveImportContextValue | null>(null)
 // Inventory rows only need to rerender when the lock changes, not for each
 // snapshot or connection status update.
 const InventoryAccess = createContext<'off' | 'unlinked' | 'linked'>('off')
+
+export function useFollowsGameSync() {
+  return useContext(LiveImportContext)?.followsGameSync ?? false
+}
 
 export function useInventoryLocked(slot?: { accountId?: string }) {
   const access = useContext(InventoryAccess)
@@ -105,7 +110,12 @@ export type LiveImportSource =
   | { kind: 'hosted' }
   | { kind: 'pending' }
   | { kind: 'standalone'; session: string }
-  | { kind: 'managed'; session: string; transport: LiveImportTransport }
+  | {
+      kind: 'managed'
+      session: string
+      transport: LiveImportTransport
+      syncing?: boolean
+    }
 
 export function LiveImportProvider({
   children,
@@ -116,19 +126,23 @@ export function LiveImportProvider({
 }) {
   const supported =
     source.kind !== 'pending' && isLiveImportOrigin(window.origin)
+  // A native Run owns its subscription. Never inherit a saved switch from
+  // standalone Fetcher, or persist the Run as consent for a later session.
+  const syncing = source.kind === 'managed' ? source.syncing : undefined
+  const followsGameSync = syncing !== undefined || source.kind === 'pending'
   const transport = source.kind === 'managed' ? source.transport : undefined
   const { database, databases, setBackgroundSync } = useDatabaseContext()
   const storage = source.kind === 'hosted' ? localStorage : sessionStorage
   const token = 'session' in source ? source.session : 'true'
   // Read again at commit time. A storage event can arrive after a write.
   const isLiveImportEnabled = useCallback(
-    () => supported && storage.getItem(preference) === token,
-    [storage, supported, token]
+    () => supported && (syncing ?? storage.getItem(preference) === token),
+    [storage, supported, token, syncing]
   )
   const [optIn, setOptIn] = useState(() =>
     supported ? storage.getItem(preference) : null
   )
-  const enabled = supported && optIn === token
+  const enabled = supported && (syncing ?? optIn === token)
   // The setting is shared with the newer tab, so leave it as it is.
   const outdated = useOutdated()
   const connected = enabled && !outdated
@@ -345,7 +359,7 @@ export function LiveImportProvider({
 
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {
-      if (!supported || isOutdated()) return
+      if (followsGameSync || !supported || isOutdated()) return
       if (next) storage.setItem(preference, token)
       else storage.removeItem(preference)
       setOptIn(next ? token : null)
@@ -376,15 +390,30 @@ export function LiveImportProvider({
     }
     const managed = !!transport
     if (connected)
-      return { ...state, managed, enabled, setEnabled: toggle, confirm }
+      return {
+        ...state,
+        managed,
+        enabled,
+        followsGameSync,
+        setEnabled: toggle,
+        confirm,
+      }
     let status: LiveImportState['status'] = 'off'
     if (!supported) status = 'unsupported'
     else if (outdated) status = 'outdatedTab'
-    return { status, managed, enabled, setEnabled: toggle, confirm }
+    return {
+      status,
+      managed,
+      enabled,
+      followsGameSync,
+      setEnabled: toggle,
+      confirm,
+    }
   }, [
     transport,
     storage,
     token,
+    followsGameSync,
     enabled,
     connected,
     outdated,

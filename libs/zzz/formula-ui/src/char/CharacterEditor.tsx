@@ -2,6 +2,7 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   CharacterContext,
   useCharacter,
+  useFollowsGameSync,
   useInventoryLocked,
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
@@ -27,6 +28,7 @@ export function CharacterEditorContent({
   const { t } = useTranslation(['page_characters', 'ui'])
   const character = useCharacter(characterKey)
   const locked = useInventoryLocked()
+  const followsGameSync = useFollowsGameSync()
   if (!character) return null
   return (
     <div className="flex flex-col gap-8 px-4 pb-6 md:px-6">
@@ -34,7 +36,11 @@ export function CharacterEditorContent({
         <AgentIcons characterKey={characterKey} />
         {locked && (
           <p className="flex-[1_1_16rem] text-muted-foreground text-sm">
-            {t('ui:liveImport.lockedInventory')}
+            {t(
+              followsGameSync
+                ? 'ui:liveImport.gameSyncLocked'
+                : 'ui:liveImport.lockedInventory'
+            )}
           </p>
         )}
         <DeleteCharacterButton characterKey={characterKey} disabled={locked} />

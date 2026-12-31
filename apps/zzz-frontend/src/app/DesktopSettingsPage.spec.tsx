@@ -61,7 +61,8 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
   vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
-  await screen.findByText('Start sync')
+  const sync = await screen.findByRole('switch', { name: 'Game sync' })
+  expect(sync.getAttribute('aria-checked')).toBe('false')
   await act(async () => {
     window.dispatchEvent(
       new CustomEvent('game-sync-changed', { detail: 'start' })
@@ -72,8 +73,10 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
       name: 'Export JSON on stop',
     }).disabled
   ).toBe(true)
-  fireEvent.click(screen.getByText('Stop sync'))
+  expect(sync.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(sync)
   await screen.findByText('Export saved')
+  expect(sync.getAttribute('aria-checked')).toBe('false')
   expect(invoke.mock.calls).toEqual([
     ['game_sync', { action: 'read' }],
     ['game_sync', { action: 'read' }],

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
 import { serveBuild } from './server.mjs'
 
-type Build = 'release' | 'game-sync' | 'synthetic'
+type Build = 'release' | 'synthetic'
 
 class Desktop {
   private readonly exe: string
@@ -22,7 +22,7 @@ class Desktop {
     const binary = resolve(
       import.meta.dirname,
       '../../zzz-desktop/target',
-      build === 'release' ? build : `${build}/release`,
+      build === 'release' ? build : 'synthetic/release',
       'zenless-companion.exe'
     )
     await copyFile(binary, this.exe)

@@ -83,11 +83,33 @@ fn runtime_error() {
     }
 }
 
+/// The window shows web content and decodes network traffic. Neither may run
+/// as an administrator.
+#[cfg(feature = "game-sync")]
+fn administrator_error() {
+    // Both strings are static, NUL-terminated UTF-16. No owner window exists yet.
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            w!(
+                "Open Zenless Companion without administrator rights. Game sync asks for them when you turn it on."
+            ),
+            w!("Zenless Companion"),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
 fn main() -> ExitCode {
     // First, so that the elevated copy never reaches a window or WebView2.
     #[cfg(feature = "game-sync")]
     if let Some(code) = game_sync::capture::run_if_requested() {
         return code;
+    }
+    #[cfg(feature = "game-sync")]
+    if game_sync::capture::started_as_administrator() {
+        administrator_error();
+        return ExitCode::SUCCESS;
     }
     if tauri::webview_version().is_err() {
         runtime_error();

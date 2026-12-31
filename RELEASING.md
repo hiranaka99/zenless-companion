@@ -1,6 +1,6 @@
 # Releasing
 
-[Release Companion](.github/workflows/deploy-site.yml) publishes a GitHub release with a Windows x64 preview and deploys https://hiranaka99.github.io/zenless-companion/ from the same commit. Start it on the release tag with a **draft** release. Publishing by hand bypasses the checks and leaves Pages unchanged.
+[Release Companion](.github/workflows/deploy-site.yml) publishes a GitHub release with the Windows x64 app and its checksum and deploys https://hiranaka99.github.io/zenless-companion/ from the same commit. Start it on the release tag with a **draft** release. Publishing by hand bypasses the checks and leaves Pages unchanged.
 
 ## Versions and tags
 
@@ -24,9 +24,23 @@ Write them for players. The home page of the site shows the notes of the running
 
 Wait for [CI](.github/workflows/ci.yml) on the release commit. Pull requests to `master` and pushes to `master` build and test the site and the packaged Windows app. [Windows checks](apps/zzz-desktop/README.md#verify-the-packaged-build) include comparisons with Chromium. Run the interactive tests on an unlocked Windows desktop when changing native dialogs, foreground behaviour or screen capture.
 
+## Game sync
+
+The Windows app includes [Game sync](apps/zzz-desktop/game-sync.md), which reads game traffic as an administrator.
+
+- **Capture changes:** if `apps/zzz-game-sync` or `apps/zzz-desktop/src/sync` changed since the last release, repeat the affected [security checks](apps/zzz-game-sync/SECURITY.md) with the new build.
+- **Pinned ZZZ-Fetcher commit:** it must be on Fetcher's `main`. This prints `behind` or `identical` if it is:
+
+  ```sh
+  rev=$(grep -m1 -oE '[0-9a-f]{40}' apps/zzz-game-sync/Cargo.toml)
+  gh api "repos/hiranaka99/ZZZ-Fetcher/compare/main...$rev" --jq .status
+  ```
+
+- **Game updates:** if one breaks decoding, fix and release Fetcher first. Then [move the pin](apps/zzz-game-sync/README.md#fetchers-code) and release Companion, even if the site hasn't changed.
+
 ## Publish both platforms
 
-Push the version commit and its `vX.Y.Z` tag first. Create a draft with player-facing notes. Mention that the unsigned Windows 11 x64 preview requires WebView2 and does not bundle Game sync. For example, with the notes in a local file, run from the repository root:
+Push the version commit and its `vX.Y.Z` tag first. Create a draft with player-facing notes. Link the [Windows guide](docs/user-guide.md#companion-for-windows) and mention that the app is unsigned, needs Windows 11 x64 and includes Game sync, which is off by default and carries an account risk. For example, with the notes in a local file, run from the repository root:
 
 ```sh
 tag="v$(node -p "require('./apps/zzz-frontend/package.json').version")"
@@ -34,11 +48,24 @@ gh release create "$tag" --verify-tag --draft --title "$tag" --notes-file releas
 gh workflow run deploy-site.yml --ref "$tag"
 ```
 
-The workflow checks the version, tests the production site and runs the same Windows job as CI. Both builds use the tag's commit SHA. If either fails, the release stays a draft and Pages stays unchanged. After both pass, it attaches the tested executable, publishes the draft and deploys the tested site.
+The workflow checks the version, tests the production site and runs the same Windows job as CI. Both builds use the tag's commit SHA. If either fails, the release stays a draft and Pages stays unchanged. After both pass, it attaches the tested executable and its SHA-256 checksum, publishes the draft and deploys the tested site.
 
-Check the run with `gh run list --workflow deploy-site.yml`. Verify the Windows download on the release and the version in the live site's footer. Pages can take a few minutes to update.
+Check the run with `gh run list --workflow deploy-site.yml`. Download the Windows app from the release, compare it with its `.sha256` file and open it. Check the version in the live site's footer. Pages can take a few minutes to update.
 
 If Pages fails after publication, the download remains available. Rerun failed jobs or dispatch again on the same tag. The workflow checks the published asset's name and commit label and leaves it intact. Never move a release tag. For older web-only releases, use the workflow at their tag with its original `-f tag="$tag"` input.
+
+## Withdraw a Windows download
+
+The site doesn't use these files, so removing them leaves it untouched.
+
+```sh
+tag=v1.2.3
+gh release delete-asset "$tag" "Zenless-Companion-$tag-windows-x64.exe" --yes
+gh release delete-asset "$tag" "Zenless-Companion-$tag-windows-x64.exe.sha256" --yes
+gh release edit "$tag" --notes-file release-notes.md
+```
+
+Say in the notes that the download was withdrawn, why, and what players who have it should do. The site's home page shows these notes. Then fix it in a new version. Don't run the release workflow on this tag again: it stops because the download is missing.
 
 ## One-time repository setup
 

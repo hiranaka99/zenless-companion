@@ -328,6 +328,7 @@ test('the Pre-sync backup stays separate from a replacement and its Saved copy',
   const download = await desktopDownloads(page)
   await confirm(await paste(page, 1, fetcher))
   const original = await download(1, 'original')
+  await page.getByRole('radio', { name: 'Standalone Fetcher' }).click()
   const live = page.getByLabel('Live Import', { exact: true })
   await live.click()
   await button(page, 'Back up, link and mirror').click()

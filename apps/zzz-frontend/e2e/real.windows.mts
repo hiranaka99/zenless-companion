@@ -4,9 +4,6 @@ import { test } from './desktop.mjs'
 import { settings } from './desktop-database.mjs'
 import { menu, notice, pickDestination } from './native-menu.mjs'
 
-test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
-test.use({ build: 'game-sync' })
-
 // Never accept the notice here. That would ask Windows for administrator
 // rights and read this PC's traffic.
 test('real Game sync starts off and respects Cancel', async ({

@@ -29,6 +29,6 @@ Comparable tools, such as [reliquary-archiver](https://github.com/IceDynamix/rel
 
 - Players confirm a Windows prompt from an unknown publisher at each start. Capturing through Npcap would avoid it for those who have it installed. That can follow.
 - Any program running as the player can replace the executable, as with other portable apps. See the [security notes](../../apps/zzz-game-sync/SECURITY.md).
-- There is no single-player enrollment. Game sync reads only the traffic of the Windows session it was started in.
+- There is no single-player enrollment. Game sync reads only the traffic of the game in the Windows session it was started in.
 - After a game update that breaks decoding, ZZZ-Fetcher is fixed first. Then the pin moves here and Companion for Windows needs a release, even if the site doesn't.
 - Pull history can come from Companion too. With the services, the player's access key would have been open to other programs in the same Windows session. Now it never leaves the app, except to ask HoYoverse for the pulls. It stays off until the player turns it on.

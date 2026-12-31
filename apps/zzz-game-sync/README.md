@@ -1,6 +1,6 @@
 # Game sync
 
-The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-desktop/game-sync.md) and turns it into inventory. It needs [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md). ZZZ-Fetcher does not use it. It is [not signed off for players](SECURITY.md) yet.
+The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-desktop/game-sync.md) and turns it into inventory. It needs [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md). ZZZ-Fetcher does not use it. The [security notes](SECURITY.md) cover its design and accepted limits.
 
 | Part | Runs as | Does |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Decoding, game data, pull history, the export format and the PktMon binding come
 1. Update and release Fetcher.
 2. Set every `rev` value here to that commit on Fetcher's `main`.
 3. In this folder and in `apps/zzz-desktop`, run `cargo update -p fetcher-core -p fetcher-export -p fetcher-history -p live-import-contract -p pktmon`.
-4. Raise the version in `Cargo.toml`, run the checks and release Companion.
+4. Raise the version in `Cargo.toml`, run the checks and [release Companion](../../RELEASING.md#game-sync).
 
 ## Check it
 
@@ -52,4 +52,4 @@ cargo clippy --all-targets --all-features --locked
 cargo test --locked
 ```
 
-The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs) and run it in a disposable Windows 11 VM as `replay.exe <gateway address>`. It plays a made-up login over the network adapter and asks for administrator rights twice.
+The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs) and rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. Its first lines explain the two addresses it needs. It plays a made-up login over the network adapter and asks for administrator rights twice. Under any other name it must get no snapshot, because only the game's own traffic counts.

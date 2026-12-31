@@ -83,8 +83,11 @@ export function notice(
     }
     ${dialogCommand}
     $dialog = $notice.Current.NativeWindowHandle
-    $button = [Native.Dialog]::GetDlgItem($dialog, ${accept ? 1 : 2})
-    if (!$button.ToInt64()) { throw 'Missing dialog button' }
+    # Windows shows the dialog before it has created the buttons.
+    while (![Native.Dialog]::GetDlgItem($dialog, ${accept ? 1 : 2}).ToInt64()) {
+      if ([DateTime]::UtcNow -gt $deadline) { throw 'Missing dialog button' }
+      Start-Sleep -Milliseconds 20
+    }
     if (![Native.Dialog]::Choose($dialog, ${accept ? 1 : 2})) { throw 'Notice still open' }
   `
   )

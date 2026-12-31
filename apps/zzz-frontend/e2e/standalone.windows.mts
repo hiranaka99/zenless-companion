@@ -11,7 +11,7 @@ import {
 } from './desktop-database.mjs'
 import { menu, notice, start } from './native-menu.mjs'
 
-test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.skip(process.env['ZZZ_SYNTHETIC'] !== '1', 'Needs the synthetic build')
 test.use({ build: 'synthetic' })
 
 const packaged = 'https://tauri.localhost'

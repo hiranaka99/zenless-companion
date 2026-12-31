@@ -23,7 +23,7 @@ import {
 } from './desktop-database.mjs'
 import { start as begin, menu, pickDestination } from './native-menu.mjs'
 
-test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.skip(process.env['ZZZ_SYNTHETIC'] !== '1', 'Needs the synthetic build')
 test.use({ build: 'synthetic' })
 
 function destination(app: ChildProcess, file = '') {

@@ -20,8 +20,8 @@ socket2 = { version = "0.6", optional = true }
 tempfile = { version = "3", optional = true }
 
 [features]
-# Reads ZZZ's network traffic. Off in releases until it is signed off, see
-# game-sync.md.
+default = ["game-sync"]
+# Reads ZZZ's network traffic, see game-sync.md.
 game-sync = [
     "dep:futures-channel",
     "dep:game-sync",

@@ -55,24 +55,28 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: windows-x64
-      - name: Attach the tested executable before publishing the draft
+      - name: Attach the tested executable and its checksum before publishing the draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           asset="Zenless-Companion-$TAG-windows-x64.exe"
+          label="Windows 11 x64 ($GITHUB_SHA)"
           mv zenless-companion.exe "$asset"
+          sha256sum "$asset" | tee "$asset.sha256"
           # Refuse to publish if the tag moved while the builds ran.
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
           release=$(gh release view "$TAG" --json isDraft,assets)
           if jq -e '.isDraft' <<< "$release"; then
-            gh release upload "$TAG" "$asset#Windows 11 x64 preview ($GITHUB_SHA)" --clobber
+            gh release upload "$TAG" "$asset#$label" "$asset.sha256" --clobber
             gh release edit "$TAG" --draft=false
           else
             # A Pages retry must never overwrite a published download.
-            jq -e --arg name "$asset" --arg label "Windows 11 x64 preview ($GITHUB_SHA)" \
-              'any(.assets[]; .name == $name and .label == $label and .state == "uploaded")' <<< "$release"
+            jq -e --arg name "$asset" --arg label "$label" '
+              .assets | map(select(.state == "uploaded")) |
+              any(.name == $name and .label == $label) and any(.name == $name + ".sha256")
+            ' <<< "$release"
           fi
 
   deploy:

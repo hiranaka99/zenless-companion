@@ -12,10 +12,10 @@ import {
   settings,
   slot,
 } from './desktop-database.mjs'
-import { menu, start } from './native-menu.mjs'
+import { menu, notice, start } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 
-test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.skip(process.env['ZZZ_SYNTHETIC'] !== '1', 'Needs the synthetic build')
 test.use({ build: 'synthetic' })
 
 test('Start needs native consent once per profile', async ({ desktop }) => {
@@ -94,6 +94,11 @@ test('pulls join the linked slot only after opting in', async ({ desktop }) => {
   const pulls = page.getByRole('switch', { name: 'Save pull history' })
   await expect(pulls).not.toBeChecked()
   await pulls.click()
+  notice(app, 'Save pull history?', false)
+  await expect(pulls).toBeEnabled()
+  await expect(pulls).not.toBeChecked()
+  await pulls.click()
+  notice(app, 'Save pull history?', true)
   await expect(pulls).toBeChecked()
   start(app)
   await expect(page.getByText(/Open Search History in ZZZ to/)).toBeVisible()

@@ -6,6 +6,11 @@ fn main() {
     // imports before main, so the runtime DLL policy alone is too late.
     if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
         println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+        // TaskDialogIndirect requires version 6 of the Windows common controls.
+        println!("cargo:rustc-link-arg-bin=companion-installer=/MANIFEST:EMBED");
+        let manifest = concat!(env!("CARGO_MANIFEST_DIR"), "/installer.manifest");
+        println!("cargo:rerun-if-changed={manifest}");
+        println!("cargo:rustc-link-arg-bin=companion-installer=/MANIFESTINPUT:{manifest}");
     }
     println!("cargo:rustc-check-cfg=cfg(payload)");
     let mut complete = true;

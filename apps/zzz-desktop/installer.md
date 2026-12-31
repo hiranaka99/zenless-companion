@@ -24,9 +24,9 @@ The [Windows search test](../zzz-game-sync/setup/tests/dll_search.rs) checks the
 
 ## Exercise both installation paths
 
-Open the installer normally as the player. **Cancel** exits. **No** installs the app under `%LOCALAPPDATA%\Programs\Zenless Companion` and adds a Start menu shortcut. **Yes** also requests administrator approval for Game sync. Declining elevation keeps the app. Run the same installer again to add Game sync. For an existing installation, use the maintenance choices below.
+Open the installer normally as the player. Choose **Install Companion only** to install the app under `%LOCALAPPDATA%\Programs\Zenless Companion` and add a Start menu shortcut. **Install Companion with Game sync** also requests administrator approval. Declining elevation keeps the app. Run the same installer again to add Game sync. **Cancel** exits.
 
-Only the fixed machine action runs elevated. It resolves the console player again and asks the administrator to confirm the displayed account. It stages the verified service setup under Program Files. The original process offers to launch Companion as the player. Installation and launch leave sync idle.
+Only Game sync installation and removal run elevated. Both stage the verified service setup under Program Files. Installation resolves the console player again and asks the administrator to confirm the displayed account. The original process offers to launch Companion as the player. Installation and launch leave sync idle.
 
 Use **Settings → Game sync** or the tray to start a test Run. Confirm the native notice. Live Import starts automatically so you can review the synthetic inventory. Stop from Settings or the tray. File upload and Search work without the service. Missing WebView2 requires installing or repairing the runtime before reopening Companion.
 
@@ -35,13 +35,15 @@ Use **Settings → Game sync** or the tray to start a test Run. Confirm the nati
 Use a verified installer on the player's account. Keep the previous signed kit and its independently recorded digest until the new pair passes verification.
 
 1. Finish any Run, close Companion and wait for both services to stop. Game sync may take a minute to exit after Stop. Updating or removing a running service is refused. Administrative revocation still ends a Run immediately.
-2. Open the installer again. At the maintenance prompt, choose **Yes** to update or repair, then **Yes** to include the matching Game sync service. Confirm the player shown to the administrator. Choosing **No** at the second prompt updates only the app. It leaves any existing machine service in place.
+2. Open the installer again. Choose **Update or repair Companion and Game sync** and confirm the player shown to the administrator. **Update or repair Companion** updates only the app and leaves any existing services in place.
 3. Reopen Companion as the player. The client checks the control version, exact service version and required capabilities before sending Start. If these differ, use file import, Search or standalone Fetcher until you can repair Game sync.
 4. If setup is interrupted, restart Windows if necessary and rerun the verified installer with Game sync. The app is replaced in a single rename. Service setup checks for an unfinished replacement and tries to restore the previous trusted pair if startup fails. On a repair warning, keep managed sync off and rerun setup. From the matching verified kit, an administrator can run `.\fetcher-service-setup.exe verify` to check the services, firewall rules and enrollment.
 
-**Remove only the app.** Close Companion. Open the installer, choose **No** at the maintenance prompt and confirm removal. Keep the matching installer. This version supports `--uninstall` for its own exact app bytes even after the pilot certificate expires. Upgrade older pilots while their certificates are valid. This removes the player's executable and its own shortcut. Databases, Saved builds, Pre-sync backups, exported files, standalone Fetcher and machine services stay in place. Reinstall under the same Windows account to use the retained profile.
+**Remove only the app.** Close Companion. Open the installer, choose **Remove Companion for my account** and confirm removal. Keep the matching installer. This version supports `--uninstall` for its own exact app bytes even after the pilot certificate expires. Upgrade older pilots while their certificates are valid. This removes the player's executable and its own shortcut. Databases, Saved builds, Pre-sync backups, exported files, standalone Fetcher and machine services stay in place. Reinstall under the same Windows account to use the retained profile.
 
-**Remove Game sync for the machine.** Check with the enrolled player first. Close Companion and wait for both services to stop. From a verified pilot kit in an administrator-controlled folder, an administrator can run `.\fetcher-service-setup.exe remove`. This removes both services and their firewall rules for everyone. Desktop installations and their data stay in place. The service currently supports one enrolled SID per machine. Updating as another player cannot transfer enrollment. See [service maintenance](../zzz-game-sync/README.md#install-it-with-companion).
+**Remove Game sync for this PC.** Check with the enrolled player first. Close Companion and wait for both services to stop. Open the current verified `companion-installer.exe` normally, even if Companion has already been uninstalled. Choose **Remove Game sync for this PC**. An administrator must approve elevation and confirm removal for everyone. This removes both services, their firewall rules and enrollment. Desktop installations, player data and standalone Fetcher stay in place.
+
+The combined installer carries its own service setup. If the original signing certificate has expired, use a newer trusted installer. There is no need to restore trust in the old signer or reinstall the app. See [service maintenance](../zzz-game-sync/README.md#install-it-with-companion).
 
 ## December 2026 installation verification
 
@@ -104,3 +106,20 @@ Windows kernel process and image-load events recorded the following counts of di
 Player removal cleared the app and shortcut and left both services installed. Administrator removal then cleared both services, their firewall rules and the service directory. The VM, disk and raw traces were deleted.
 
 This clean-guest trace covers the paths exercised on one Windows build. The separate search test uses a data mapping. The signed installers were never launched beside substitute DLLs. Independent review of the fix remains open.
+
+## Combined installer removal trial (M3)
+
+Two private 0.5.0 builds used distinct self-signed certificates on an offline Windows 11 Home x64 guest (build 26300). A standard player ran the combined installer from an administrator-controlled folder. A separate administrator approved machine changes. Both kits passed guest signature and digest verification. The host rejected both untrusted signers and all modified test files.
+
+| Pilot | Manifest SHA-256 |
+| --- | --- |
+| Initial | `B5992CD659F35319FEB61E46B5143857618ECD1F55F7EB3693063A14621ECB7C` |
+| Replacement | `527651D769F2046BFDED9575E6EFCB6C83793687E9F5CE8F1DCC45D94A5BDEBC` |
+
+1. The initial install passed service verification. The standard player's probe confirmed service permissions, directory protection and synthetic-only negotiation.
+2. **Remove Companion for my account** removed the executable and Start menu shortcut. Both services and firewall rules remained.
+3. The guest stopped trusting the original certificate. Windows accepted the replacement installer and rejected the original. The replacement ran alone in a separate folder after both loose service setup executables were deleted.
+4. **Remove Game sync for this PC** remained available. Declining the administrator confirmation left both services and rules intact. Confirming on retry removed both services, their directory and firewall rules without reinstalling Companion.
+5. After reinstalling both components with the replacement, removing just Game sync preserved the app's signed file hash and shortcut. Both service registry entries and firewall rules were absent.
+
+Three test files in the app folder and the player's local data survived both removals. The trial simulated certificate renewal by withdrawing trust from the first signer. It did not wait for natural expiry or use real player data.

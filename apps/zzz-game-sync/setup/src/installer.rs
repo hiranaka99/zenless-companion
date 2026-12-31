@@ -1,6 +1,6 @@
 #![windows_subsystem = "windows"]
-//! The normal process owns the per-user files and Launch. Its only elevated
-//! operation is a second, fixed entry point in this same signed executable.
+//! The player process owns per-user files and Launch. Only fixed Game sync
+//! actions run elevated in this same signed executable.
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
     // Applies to the player, elevated and uninstall paths. Do not initialize
@@ -47,6 +47,10 @@ mod installer {
                 CREATE_NO_WINDOW, GetExitCodeProcess, INFINITE, WaitForSingleObject,
             },
             UI::{
+                Controls::{
+                    TASKDIALOG_BUTTON, TASKDIALOGCONFIG, TDCBF_CANCEL_BUTTON,
+                    TDF_ALLOW_DIALOG_CANCELLATION, TDF_USE_COMMAND_LINKS, TaskDialogIndirect,
+                },
                 Shell::{
                     FOLDERID_LocalAppData, FOLDERID_Programs, IsUserAnAdmin, SEE_MASK_NOASYNC,
                     SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW,
@@ -57,7 +61,6 @@ mod installer {
         core::w,
     };
 
-    const MACHINE: &str = "--install-game-sync";
     const TITLE: &str = "Zenless Companion Setup";
     struct Package {
         app: &'static [u8],
@@ -104,14 +107,52 @@ mod installer {
     enum Mode {
         Player,
         Uninstall,
-        Machine,
+        Machine(Machine),
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    enum Machine {
+        Install,
+        Remove,
+    }
+
+    impl Machine {
+        fn argument(self) -> &'static str {
+            match self {
+                Self::Install => "--install-game-sync",
+                Self::Remove => "--remove-game-sync",
+            }
+        }
+
+        fn prepare(self, command: &mut Command) -> io::Result<String> {
+            match self {
+                Self::Install => {
+                    // Resolve the console account again under the approving administrator.
+                    let player = account::signed_in()?;
+                    command.arg("install").arg(player.sid);
+                    Ok(format!(
+                        "Install or repair Game sync for {} on this PC? Another player's enrollment will be left alone. No sync starts during setup.",
+                        player.name
+                    ))
+                }
+                Self::Remove => {
+                    command.arg("remove");
+                    Ok("Remove Game sync for everyone on this PC?\n\nThis removes both Windows services, their firewall rules and the enrolled account's access. Companion, player data and standalone Fetcher will stay.".into())
+                }
+            }
+        }
     }
 
     fn mode(args: &[std::ffi::OsString], admin: bool) -> io::Result<Mode> {
         match args {
             [] if !admin => Ok(Mode::Player),
             [arg] if !admin && arg == "--uninstall" => Ok(Mode::Uninstall),
-            [arg] if admin && arg == MACHINE => Ok(Mode::Machine),
+            [arg] if admin && arg == Machine::Install.argument() => {
+                Ok(Mode::Machine(Machine::Install))
+            }
+            [arg] if admin && arg == Machine::Remove.argument() => {
+                Ok(Mode::Machine(Machine::Remove))
+            }
             _ => Err(io::Error::other(
                 "Open the installer normally from the player's account. Only Game sync needs administrator approval.",
             )),
@@ -269,7 +310,7 @@ mod installer {
 
     fn remove_app(installation: &Installation, package: &Package) -> io::Result<()> {
         if message(
-            "Remove Zenless Companion for your account?\n\nYour data, Game sync and standalone Fetcher will stay on this PC. To remove Game sync for everyone, an administrator can run the verified fetcher-service-setup.exe remove command.",
+            "Remove Zenless Companion for your account?\n\nYour data, Game sync and standalone Fetcher will stay. To remove Game sync separately, reopen the installer and choose Remove Game sync for this PC.",
             MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
         ) == IDYES
         {
@@ -282,24 +323,20 @@ mod installer {
         Ok(())
     }
 
-    fn machine(package: &Package) -> io::Result<()> {
-        // Resolve the interactive account again under the approving administrator.
-        // No SID, executable path, or setup arguments come from the caller.
-        let player = account::signed_in()?;
-        let prompt = format!(
-            "Install or repair Game sync for {} on this PC? Another player's enrollment will be left alone. No sync starts during setup.",
-            player.name
-        );
-        if message(&prompt, MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES {
-            return Err(io::Error::other("Game sync setup was cancelled."));
-        }
+    fn machine(package: &Package, action: Machine) -> io::Result<()> {
         // Never launch an elevated payload from the player's temp directory.
         let protected = tempfile::tempdir_in(program_files()?)?;
         let setup = protected.path().join("GameSyncSetup.exe");
+        let mut command = Command::new(&setup);
+        let prompt = action.prepare(&mut command)?;
+        if message(&prompt, MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION) != IDYES {
+            if action == Machine::Remove {
+                return Ok(());
+            }
+            return Err(io::Error::other("Game sync setup was cancelled."));
+        }
         verified_copy(package.service, &setup)?;
-        let result = Command::new(&setup)
-            .arg("install")
-            .arg(player.sid)
+        let result = command
             .current_dir(protected.path())
             .creation_flags(CREATE_NO_WINDOW)
             .output()?;
@@ -309,16 +346,22 @@ mod installer {
                 String::from_utf8_lossy(&result.stderr).trim()
             )));
         }
+        if action == Machine::Remove {
+            message(
+                "Game sync was removed from this PC.",
+                MB_OK | MB_ICONINFORMATION,
+            );
+        }
         Ok(())
     }
 
-    fn request_sync(package: &Package) -> io::Result<()> {
+    fn request_sync(package: &Package, action: Machine) -> io::Result<()> {
         // Verify the exact embedded payload and publisher before asking for UAC.
         // Only the protected second copy is ever run.
         let scratch = tempfile::tempdir()?;
         verified_copy(package.service, &scratch.path().join("GameSyncSetup.exe"))?;
         let exe = wide(env::current_exe()?);
-        let params = wide(MACHINE);
+        let params = wide(action.argument());
         let cwd = wide(program_files()?);
         let mut call = SHELLEXECUTEINFOW {
             cbSize: size_of::<SHELLEXECUTEINFOW>().try_into().unwrap(),
@@ -334,7 +377,14 @@ mod installer {
         // process handle on successful launch. Wait for it and close it once.
         let success = unsafe {
             if ShellExecuteExW(&mut call) == 0 || call.hProcess.is_null() {
-                return Err(io::Error::last_os_error());
+                let error = io::Error::last_os_error();
+                if action == Machine::Remove
+                    && error.raw_os_error()
+                        == Some(windows_sys::Win32::Foundation::ERROR_CANCELLED.cast_signed())
+                {
+                    return Ok(());
+                }
+                return Err(error);
             }
             let mut code = 1;
             let ok = WaitForSingleObject(call.hProcess, INFINITE) == WAIT_OBJECT_0
@@ -346,31 +396,83 @@ mod installer {
         if success {
             Ok(())
         } else {
-            Err(io::Error::other("Game sync was not installed."))
+            Err(io::Error::other(match action {
+                Machine::Install => "Game sync was not installed.",
+                Machine::Remove => {
+                    "Game sync removal did not finish. Close Companion and retry with administrator approval."
+                }
+            }))
         }
+    }
+
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[repr(i32)]
+    enum Choice {
+        AppOnly = 100,
+        WithSync,
+        RemoveApp,
+        RemoveSync,
+    }
+
+    fn choices(installed: bool) -> &'static [Choice] {
+        use Choice::*;
+        if installed {
+            &[AppOnly, WithSync, RemoveApp, RemoveSync]
+        } else {
+            &[AppOnly, WithSync, RemoveSync]
+        }
+    }
+
+    fn choose(installed: bool) -> io::Result<Option<Choice>> {
+        let actions = choices(installed);
+        let buttons = actions.iter().map(|&choice| TASKDIALOG_BUTTON {
+            nButtonID: choice as i32,
+            pszButtonText: match choice {
+                Choice::AppOnly if installed => w!("Update or repair Companion\nLeave Game sync unchanged."),
+                Choice::AppOnly => w!("Install Companion only\nImport files and use Search without Game sync."),
+                Choice::WithSync if installed => w!("Update or repair Companion and Game sync\nRequires administrator approval."),
+                Choice::WithSync => w!("Install Companion with Game sync\nRequires administrator approval."),
+                Choice::RemoveApp => w!("Remove Companion for my account\nKeep my data and Game sync."),
+                Choice::RemoveSync => w!("Remove Game sync for this PC\nRequires administrator approval. Keeps Companion and all player data."),
+            },
+        }).collect::<Vec<_>>();
+        let title = wide(TITLE);
+        let dialog = TASKDIALOGCONFIG {
+            cbSize: size_of::<TASKDIALOGCONFIG>().try_into().unwrap(),
+            dwFlags: TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION,
+            dwCommonButtons: TDCBF_CANCEL_BUTTON,
+            pszWindowTitle: title.as_ptr(),
+            pszMainInstruction: w!("What would you like to do?"),
+            pszContent: w!("This private Game sync pilot uses test inventory only."),
+            cButtons: buttons.len().try_into().unwrap(),
+            pButtons: buttons.as_ptr(),
+            nDefaultButton: Choice::AppOnly as i32,
+            ..Default::default()
+        };
+        let mut selected = IDCANCEL;
+        // SAFETY: the button array and all strings live through the synchronous
+        // call. No callbacks, radio buttons or verification box are used.
+        let result = unsafe { TaskDialogIndirect(&dialog, &mut selected, null_mut(), null_mut()) };
+        if result < 0 {
+            return Err(io::Error::other("Windows could not open Companion Setup."));
+        }
+        Ok(actions
+            .iter()
+            .copied()
+            .find(|&action| action as i32 == selected))
     }
 
     fn player(package: &Package) -> io::Result<()> {
         let installation = Installation::current()?;
         let app = &installation.app;
         let updating = app.try_exists()?;
-        if updating {
-            match message(
-                "Zenless Companion is installed for your account.\n\nChoose Yes to update or repair it, or No to uninstall it. Your data will be kept.",
-                MB_YESNOCANCEL | MB_ICONQUESTION,
-            ) {
-                IDYES => (),
-                IDNO => return remove_app(&installation, package),
-                _ => return Ok(()),
-            }
-        }
-        let choice = message(
-            "Install Zenless Companion for your account with optional Game sync?\n\nYes: include Game sync (requires administrator approval).\nNo: install Companion only. You can still import files and run Search.\n\nThis private pilot uses test inventory only.",
-            MB_YESNOCANCEL | MB_DEFBUTTON2 | MB_ICONQUESTION,
-        );
-        if !matches!(choice, IDYES | IDNO) {
-            return Ok(());
-        }
+        let include_sync = match choose(updating)? {
+            None => return Ok(()),
+            Some(Choice::RemoveApp) => return remove_app(&installation, package),
+            Some(Choice::RemoveSync) => return request_sync(package, Machine::Remove),
+            Some(Choice::AppOnly) => false,
+            Some(Choice::WithSync) => true,
+        };
         let folder = app.parent().unwrap();
         fs::create_dir_all(folder)?;
         let temp = tempfile::tempdir_in(folder)?;
@@ -380,9 +482,9 @@ mod installer {
             .then(|| installation.prepare_update(package.app))
             .transpose()
             .map_err(repair)?;
-        let status = if choice == IDNO {
+        let status = if !include_sync {
             "Companion is installed. Rerun setup with Game sync to install or repair the matching services."
-        } else if request_sync(package).is_err() {
+        } else if request_sync(package, Machine::Install).is_err() {
             if updating {
                 return Err(repair(io::Error::other(
                     "Game sync setup was declined or blocked. Your previous app was kept.",
@@ -430,7 +532,7 @@ mod installer {
         let result = match role {
             Mode::Player => player(&package),
             Mode::Uninstall => Installation::current().and_then(|i| remove_app(&i, &package)),
-            Mode::Machine => machine(&package),
+            Mode::Machine(action) => machine(&package, action),
         };
         // SAFETY: matching successful CoInitializeEx above.
         unsafe { CoUninitialize() };
@@ -516,13 +618,43 @@ mod installer {
         }
 
         #[test]
-        fn only_fixed_machine_action_can_run_elevated() {
+        fn only_fixed_machine_actions_can_run_elevated() {
             assert_eq!(mode(&[], false).unwrap(), Mode::Player);
-            assert_eq!(mode(&[MACHINE.into()], true).unwrap(), Mode::Machine);
+            for (argument, action) in [
+                ("--install-game-sync", Machine::Install),
+                ("--remove-game-sync", Machine::Remove),
+            ] {
+                assert_eq!(action.argument(), argument);
+                assert_eq!(
+                    mode(&[argument.into()], true).unwrap(),
+                    Mode::Machine(action)
+                );
+                assert!(mode(&[argument.into()], false).is_err());
+                for extra in ["other.exe", "S-1-5-18", "--uninstall", "install"] {
+                    assert!(mode(&[argument.into(), extra.into()], true).is_err());
+                }
+            }
             assert!(mode(&[], true).is_err());
-            assert!(mode(&[MACHINE.into()], false).is_err());
-            assert!(mode(&[MACHINE.into(), "other.exe".into()], true).is_err());
             assert!(mode(&["install".into()], true).is_err());
+        }
+
+        #[test]
+        fn machine_removal_is_available_even_after_app_uninstall() {
+            for installed in [false, true] {
+                let choices = choices(installed);
+                assert!(choices.contains(&Choice::RemoveSync));
+                assert_eq!(choices.contains(&Choice::RemoveApp), installed);
+                assert_eq!(choices.first(), Some(&Choice::AppOnly));
+                assert!(choices.iter().all(|choice| *choice as i32 != IDCANCEL));
+            }
+        }
+
+        #[test]
+        fn removal_uses_only_the_embedded_setup_remove_command() {
+            let mut command = Command::new("GameSyncSetup.exe");
+            let prompt = Machine::Remove.prepare(&mut command).unwrap();
+            assert!(prompt.contains("everyone"));
+            assert!(command.get_args().eq([std::ffi::OsStr::new("remove")]));
         }
         #[test]
         fn both_hashes_and_exact_service_version_are_required() {

@@ -36,7 +36,7 @@ windows = { version = "0.48", optional = true, features = [
 ] }
 
 [features]
-installer = ["dep:sha2", "dep:windows"]
+installer = ["dep:sha2", "dep:windows", "windows-sys/Win32_UI_Controls"]
 
 [[bin]]
 name = "companion-installer"

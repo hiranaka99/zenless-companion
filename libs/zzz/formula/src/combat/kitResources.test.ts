@@ -1,10 +1,17 @@
+import '../data/testCalculator'
 import { existsSync, readFileSync } from 'node:fs'
 import {
   allCharacterKeys,
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
+import {
+  generateSquadRotation,
+  loadFormulaSheets,
+  zzzCalculatorWithEntries,
+} from '..'
+import { squadEntries } from '../data/char/testSquad'
 import type { AgentActions } from './agentActions'
-import { squadRotation } from './agentActions'
+import { isResourceKey, squadRotation } from './agentActions'
 import { kitResources } from './kitResources'
 
 const recordingOf = (key: CharacterKey): AgentActions | undefined => {
@@ -15,20 +22,24 @@ const recordingOf = (key: CharacterKey): AgentActions | undefined => {
 it.each(allCharacterKeys)('names only recorded actions of %s', (key) => {
   const names = Object.keys(recordingOf(key)?.actions ?? {})
   for (const mindscape of [0, 6]) {
-    const { resources, costs, gains, openings } = kitResources(
+    const { resources, costs, gains, needs, during, openings } = kitResources(
       { key, mindscape },
       [{ key }, { key: 'Anby' }, { key: 'Nicole' }]
     )
     const used = [
       ...Object.keys(costs),
       ...Object.keys(gains),
+      ...Object.keys(needs),
+      ...Object.entries(during).flatMap(([name, { after }]) => [name, after]),
       ...openings.flatMap(({ actions }) => actions),
     ]
     expect(names).toEqual(expect.arrayContaining(used))
-    const own = new Set(resources.map((r) => r.key).concat('decibels'))
-    for (const amounts of Object.values({ ...costs, ...gains }))
+    const own = new Set(resources.map((r) => r.key))
+    for (const amounts of [costs, gains, needs].flatMap((by) =>
+      Object.values(by)
+    ))
       for (const resource of Object.keys(amounts))
-        expect(own.has(resource)).toBe(true)
+        expect(own.has(resource) || isResourceKey(resource)).toBe(true)
   }
 })
 
@@ -75,4 +86,45 @@ it('turns kit rules into costs and gains of the rotation', () => {
     key: 'techniquePoints',
     amount: 13.34,
   })
+})
+
+/** What a short generated fight uses, by the end of the names */
+const usesOf = async (key: CharacterKey) => {
+  await loadFormulaSheets([key], [], [], [])
+  const { visits, unknownCosts } = generateSquadRotation(
+    zzzCalculatorWithEntries(squadEntries([{ key }])),
+    { squad: [{ key, actions: recordingOf(key) }], durationMs: 60000, tries: 8 }
+  )
+  const used = visits.flatMap(({ actions, atMs }) =>
+    actions.map((name) => ({ name, atMs }))
+  )
+  return {
+    unknownCosts,
+    count: (end: RegExp) => used.filter(({ name }) => end.test(name)).length,
+    first: (end: RegExp) => used.findIndex(({ name }) => end.test(name)),
+  }
+}
+
+it('ends the Burst Mode of Anton with his Energy', async () => {
+  const { unknownCosts, first, count } = await usesOf('Anton')
+  expect(unknownCosts).toEqual([])
+  const burst = /BurstMode/
+  if (count(burst))
+    expect(first(burst)).toBeGreaterThan(first(/SmashTheHorizonBro$/))
+  // He starts with 40 Energy and gets about 100 more.
+  expect(count(burst)).toBeLessThanOrEqual(14)
+})
+
+it('charges the strong attacks of Aria and Ellen', async () => {
+  const aria = await usesOf('Aria')
+  expect(aria.count(/^Aria\.EXSpecial/)).toBeGreaterThan(0)
+  if (aria.count(/EnhancedChargeAttack$/))
+    expect(aria.first(/EnhancedChargeAttack$/)).toBeGreaterThan(
+      aria.first(/Ultimate100Energy$/)
+    )
+  const ellen = await usesOf('Ellen')
+  expect(ellen.count(/GlacialBladeWave2ndHit$/)).toBeLessThanOrEqual(
+    ellen.count(/GlacialBladeWave1stHit$/)
+  )
+  expect(ellen.count(/^Ellen\.EXSpecial/)).toBeGreaterThan(0)
 })

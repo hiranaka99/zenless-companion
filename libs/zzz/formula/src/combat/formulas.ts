@@ -396,7 +396,10 @@ export function squadReplayer(
       },
       reactions: members.flatMap((actor) =>
         (kitReactions[actor] ?? [])
-          .filter(({ mindscape = 0 }) => mindscapes.get(actor)! >= mindscape)
+          .filter(({ mindscape = 0, untilMindscape = 7 }) => {
+            const has = mindscapes.get(actor)!
+            return has >= mindscape && has < untilMindscape
+          })
           .map((reaction) => ({ actor, reaction }))
       ),
     }

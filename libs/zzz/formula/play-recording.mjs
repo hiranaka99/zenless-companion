@@ -1,11 +1,11 @@
 // Play a recorded fight from its button presses, with learned actions. Shared
 // by the scripts that test them. See docs/rotations.md.
-import { ms, readCasts, readSwitches } from './combat-log.mjs'
+import { ms, placesOf, readCasts, readSwitches } from './combat-log.mjs'
 import { actionKind } from './src/combat/agentActions'
 import { damageRef } from './src/combat/damageRef'
 import { enemyEvents } from './src/combat/enemy'
 import { kitFollowUps } from './src/combat/kitRules'
-import { happens } from './src/combat/rotation'
+import { countUses, happens } from './src/combat/rotation'
 import { timeEffects } from './src/combat/timeEffects'
 
 /**
@@ -93,9 +93,10 @@ export function readPresses({
         },
       }))
     })
-  const uses = new Map()
+  const usesOf = countUses()
+  const places = placesOf(casts)
   for (const [origin, cast] of casts.entries()) {
-    const { key, action: name, at, lasts, byPlayer } = cast
+    const { key, action: name, at, lasts, next, byPlayer } = cast
     const action = learned?.[key]?.actions[name]
     if (learned && !action) {
       // The background covers what members mostly do by themselves.
@@ -121,13 +122,14 @@ export function readPresses({
       items.push(...recorded(key, cast.hits, at, origin))
       continue
     }
-    const use = uses.get(action) ?? 0
-    uses.set(action, use + 1)
+    const use = usesOf(`${key} ${cast.action}`, places.get(cast))
     const length = lasts === undefined ? undefined : ms(lasts)
     for (const hit of action.hits) {
       const after = hit.atMs.ms ?? hit.atMs
       if (hit.whileActing && after > (length ?? end)) continue
-      if (!happens(hit.chance, use)) continue
+      if (hit.untilNext && next !== undefined) {
+        if (after > ms(next)) continue
+      } else if (!happens(hit.chance, ...use)) continue
       items.push({ origin, event: hitOf(key, hit, atMs + after) })
     }
   }
@@ -157,7 +159,8 @@ export function readPresses({
     /** Recorded ones, in seconds. The fight can end during the last one */
     stuns: stuns.map(({ from, to }) => ({
       from,
-      to: to > from ? to : end / 1000,
+      // An attack that ends the Stun still hits a Stunned enemy.
+      to: to > from ? to + 0.005 : end / 1000,
     })),
     /** Presses of actions that nothing was learned about */
     unknown: [...unknown],
@@ -236,7 +239,7 @@ export function playAgainst(play, enemy, stuns) {
       ),
     ]
     const settled = JSON.stringify(next) === JSON.stringify(caused)
-    if (settled || pass === 12) return { result, caused, settled, pass }
+    if (settled || pass === 20) return { result, caused, settled, pass }
     caused = next
   }
 }

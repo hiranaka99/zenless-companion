@@ -54,7 +54,7 @@ const rotation: Rotation = {
 - `timing` is `measured`, which needs a `source`, or `assumed`. Results name the assumed actions.
 - `durationMs` is the member's earliest next input. `swapMs` is the earliest swap, if they can leave sooner. Their hits still land. A member who returns early finishes first.
 - `events` on the rotation use its own clock, for Stun windows and Anomaly triggers. At equal times they come before the hits of an action.
-- `enemy` works out Stuns, Anomalies and Disorders from the hits, so leave them out of `events`. `recordedEnemy` is the boss of the recorded fights. The result lists them in `caused`, and `settled` is false if they still changed after 12 passes.
+- `enemy` works out Stuns, Anomalies and Disorders from the hits, so leave them out of `events`. `recordedEnemy` is the boss of the recorded fights. The result lists them in `caused`, and `settled` is false if they still changed after 20 passes.
 - A step with `forMs` cuts its action short or holds it longer. With `costs`, it pays something else than the action usually costs. Events marked `whileActing` are lost if the action ends before them.
 - Events with a `chance` only happen in that part of the action's uses, spread evenly.
 - `background` repeats events at a steady rate, with or without Stun, for units that act by themselves.

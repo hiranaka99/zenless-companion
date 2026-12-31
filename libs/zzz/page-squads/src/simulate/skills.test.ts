@@ -39,8 +39,7 @@ it('knows the kind of every recorded move', () => {
       return skillGroup(move) ? [] : [move.id]
     })
   )
-  // Not in the skill texts of the game
-  expect(unknown).toEqual(['Remielle.PhaseFlowCounterTimeSlow'])
+  expect(unknown).toEqual([])
 })
 
 it('sorts moves whose names do not say what they are', () => {

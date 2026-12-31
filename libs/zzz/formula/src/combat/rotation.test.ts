@@ -1,6 +1,10 @@
 import {
+  type Chance,
   compileRotation,
+  countUses,
+  goesOnWith,
   happens,
+  placeInRow,
   type Rotation,
   type RotationAction,
 } from './rotation'
@@ -170,4 +174,54 @@ it('spreads hits that only a part of the uses has evenly', () => {
     '2200 hit',
     '2900 hit',
   ])
+})
+
+it('tells the uses in a row apart', () => {
+  expect(
+    [false, true].flatMap((before) =>
+      [false, true].map((after) => placeInRow(before, after))
+    )
+  ).toEqual([0, 1, 3, 2])
+  const aria = 'Kafka.EXSpecialAttackNocturneHuntAria'
+  const recitative = 'Kafka.EXSpecialAttackNocturneHuntRecitative'
+  expect(goesOnWith(aria, aria)).toBe(true)
+  expect(goesOnWith(aria, recitative)).toBe(true)
+  expect(goesOnWith(aria, 'Kafka.BasicAttackTorture')).toBe(false)
+  expect(goesOnWith(aria)).toBe(false)
+  // Every place counts its own uses, next to all of them.
+  const usesOf = countUses()
+  expect([0, 3, 0].map((place) => usesOf('slash', place))).toEqual([
+    [0, 0, 0],
+    [1, 3, 0],
+    [2, 0, 1],
+  ])
+  const onlyLast: Chance = [1, 0, 0, 1]
+  expect([0, 1, 2, 3].filter((place) => happens(onlyLast, 5, place))).toEqual([
+    0, 3,
+  ])
+})
+
+it('ends a row with the last use, a swap or a long pause', () => {
+  // Only the finisher of a row hits.
+  const chance: Chance = [1, 0, 0, 1]
+  const finisher = { ...slash, events: [{ ...hitAt(200), chance }] }
+  const hits = (steps: Rotation['steps'], loops = 1) =>
+    line({
+      active: 'Anby',
+      actions: { slash: finisher, cast },
+      steps,
+      loops,
+    }).filter((event) => event.endsWith('hit'))
+  const use = { action: 'slash' }
+  expect(hits([use, use, use])).toEqual(['2200 hit'])
+  expect(hits([use, { waitMs: 1000 }, use])).toEqual(['2200 hit'])
+  expect(hits([use, { waitMs: 1001 }, use])).toEqual(['200 hit', '2201 hit'])
+  // Several waits add up.
+  const wait = { waitMs: 600 }
+  expect(hits([use, wait, wait, use])).toEqual(['200 hit', '2400 hit'])
+  expect(
+    hits([use, { swap: 'Zhao' }, { action: 'cast' }, { swap: 'Anby' }, use])
+  ).toEqual(['200 hit', '1200 hit'])
+  // The next loop goes on with it.
+  expect(hits([use], 3)).toEqual(['2200 hit'])
 })

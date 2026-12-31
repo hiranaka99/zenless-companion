@@ -114,7 +114,7 @@ Under **Buffs and debuffs**, each effect has a row on the same time axis as the 
 
 **Damage** is what the squad would lose in the same rotation without the effect. An effect that added no damage shows what else it raised: Daze, Anomaly Buildup or Energy. Stuns and Anomalies keep their times, so an effect that raises Daze or Anomaly Buildup is worth more than its number. Don’t add these numbers up: effects multiply each other, so each one also counts part of what the others give. If an effect has several rows, such as one for each Agent who has it, each row shows the damage of the whole effect. The list leaves out effects that are always on or stay as set in Optimize, and those that changed no damage, Daze, Anomaly Buildup or Energy in this fight.
 
-Read the total as a rough estimate. In [89 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 6% too low. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
+Read the total as a rough estimate. In [471 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 6% too low. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
 
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.
 

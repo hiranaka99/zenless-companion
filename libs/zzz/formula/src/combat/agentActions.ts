@@ -10,6 +10,7 @@ import { kitResources, techniquePerAdrenaline } from './kitResources'
 import type { CombatResource } from './replay'
 import type {
   BackgroundEvent,
+  Chance,
   Rotation,
   RotationAction,
   RotationStep,
@@ -18,14 +19,22 @@ import type {
 
 const resourceKeys = ['energy', 'adrenaline', 'sharpness', 'decibels'] as const
 type ResourceKey = (typeof resourceKeys)[number]
+/** Not a resource of a single kit */
+export const isResourceKey = (key: string) =>
+  (resourceKeys as readonly string[]).includes(key)
 
 /** One hit of a recorded action, with what it gives its Agent */
 export type RecordedHit = {
   atMs: Timing
   /** Doesn't land if the action ends first */
   whileActing?: true
+  /**
+   * Doesn't land if the Agent's next action comes first, even after a switch.
+   * Only a replay of recorded presses knows that, others go by `chance`.
+   */
+  untilNext?: true
   /** The part of the uses that have it, if not all */
-  chance?: number
+  chance?: Chance
 } & RecordedDamage
 
 type RecordedDamage = {
@@ -188,6 +197,7 @@ export function squadRotation({
   if (!first) throw new Error('Expected at least one member')
   const unsteady: string[] = []
   const unknownCosts: string[] = []
+  const kits = new Map(squad.map((m) => [m.key, kitResources(m, squad)]))
   const used = [
     ...new Set(
       steps.flatMap((step) => ('action' in step ? [step.action] : []))
@@ -202,11 +212,12 @@ export function squadRotation({
       throw new Error(`No recording of this action: ${id}`)
     const action = known[name]
     if (action.steady < steadyFrom) unsteady.push(id)
-    if (action.unknownCosts) unknownCosts.push(id)
+    const { costs, needs } = kits.get(key)!
+    if (action.unknownCosts && !costs[name] && !needs[name])
+      unknownCosts.push(id)
     return [{ id, key, name, action, runs: member!.actions!.runs }]
   })
 
-  const kits = new Map(squad.map((m) => [m.key, kitResources(m, squad)]))
   const streams = squad.flatMap(({ key, actions }) =>
     background
       ? (actions?.background ?? []).map((stream) => ({ key, stream }))

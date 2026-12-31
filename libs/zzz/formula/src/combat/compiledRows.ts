@@ -33,6 +33,14 @@ type RowReads = {
 const disorderDaze = 2.9
 export const isDisorder = ({ name }: FormulaRef) =>
   name.startsWith('disorderDmgInst_')
+/**
+ * Kafka's Lightning Surges and Polarity Disorders have it too, with her own
+ * Impact: 1,003 of 1,003 outside Stuns in 30 recorded fights.
+ */
+const dealsDisorderDaze = (formula: FormulaRef) =>
+  isDisorder(formula) ||
+  (formula.sheet === 'Kafka' &&
+    /_(lightningSurge|polarityDisorder)_dmg$/.test(formula.name))
 
 /**
  * `AnomalyStrength` of an Agent. A hit adds the bonuses that only it has, such
@@ -98,7 +106,7 @@ export function rowReader(calc: Calculator, owner: CharacterKey) {
       )
     }
     const damage = read(formula.dim)
-    const inst = isDisorder(formula) && read('dazeBuildup', 'dazeInst')
+    const inst = dealsDisorderDaze(formula) && read('dazeBuildup', 'dazeInst')
     // Damage from outside the skill tables has rows of its own for these.
     const extra = (dim: string, end: string) =>
       read(dim) ?? read(dim, formula.name.replace(/_dmg$/, end))

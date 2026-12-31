@@ -29,7 +29,11 @@ const agents = new Map(
 const mindscapes = [1, 2, 4, 6]
 /** Mindscape 6 without a file, by what only it gives a hit */
 const sixth = {
-  PanYinhu: 'Attack_TieShanKao_TeamBuff_Modifier (Pan Yinhu) 720',
+  Grace: (h) => h.stronger,
+  PanYinhu: (h) =>
+    h.attacker_stat_sources?.includes(
+      'Attack_TieShanKao_TeamBuff_Modifier (Pan Yinhu) 720'
+    ),
 }
 
 /** The initial stats of the log: its column, and what makes it a fraction */
@@ -60,7 +64,10 @@ export function skillLevels(hits, rowsOf) {
     if (!row || !h.hit_split || !h.scaling_value) continue
     const term = row.terms.find((t) => t.skillId === String(h.skill_id))
     const recorded =
-      (h.base_damage - (h.added_damage ?? 0)) / h.scaling_value / h.hit_split
+      (h.base_damage - (h.added_damage ?? 0)) /
+      h.scaling_value /
+      h.hit_split /
+      (h.stronger?.power ?? 1)
     const fits = Array.from({ length: 16 }, (_, i) => i + 1).filter(
       (level) => Math.abs(mult(term, level) / recorded - 1) < 1e-3
     )
@@ -298,7 +305,10 @@ export function readSetup(file) {
     else if (!wengines[weapon]) problems.push(`unknown W-Engine: ${weapon}`)
     const sets = Object.fromEntries([
       ...ids(/^Suit_Ability_502(\d{5}) \(default/).map((id) => [discs[id], 2]),
-      ...ids(/^Suit_Ability_504(\d{5}) \(default/).map((id) => [discs[id], 4]),
+      // Some logs only list what a set gives the squad.
+      ...ids(
+        /^Suit_Ability_504(\d{5}) (?:\(default|BuffModifier_Provider)/
+      ).map((id) => [discs[id], 4]),
     ])
     if ('undefined' in sets || !Object.values(sets).includes(4))
       problems.push(`Drive Discs of ${key}`)
@@ -313,10 +323,7 @@ export function readSetup(file) {
       0,
       ...effects,
       highest > 14 ? 5 : highest > 12 ? 3 : 0,
-      sixth[key] &&
-        hits.some((h) => h.attacker_stat_sources?.includes(sixth[key]))
-        ? 6
-        : 0
+      sixth[key] && hits.some(sixth[key]) ? 6 : 0
     )
     const own = hits.filter((h) => h.attacker === name)
     const phase = wengines[weapon] && phaseOf(weapon, name, hits)

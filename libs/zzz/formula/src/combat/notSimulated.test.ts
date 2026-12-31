@@ -15,14 +15,18 @@ it('lists parts of a Mindscape only for builds that have it', () => {
 it('names missing recordings and damage types', () => {
   expect(
     notSimulated([
-      { key: 'Kafka' },
+      { key: 'Yidhari' },
       { key: 'NangongYu', actions },
       { key: 'Velina', actions },
     ])
   ).toEqual([
     {
-      key: 'Kafka',
-      what: ['No recordings of this Agent', 'Polarity Disorder damage'],
+      key: 'Yidhari',
+      what: [
+        'No recordings of this Agent',
+        'Decibels from lost HP',
+        'Ether Veil: Wellspring',
+      ],
     },
   ])
 })

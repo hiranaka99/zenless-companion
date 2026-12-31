@@ -82,7 +82,7 @@ it.each(agents)('starts reactions of %s with attacks that exist', (key) => {
     ])
   )
   for (const { row, by } of kitReactions[key]!) {
-    if (row === 'chain') continue
+    if (typeof row === 'string') continue
     for (const member of by === 'squad' ? [] : (by ?? [key]))
       if (member !== key)
         for (const name of Object.keys(formulaCatalog[member]!))
@@ -110,8 +110,9 @@ it.each(agents)('deals the damage of the reactions of %s', (key) => {
 })
 
 it('deals only the part of the Disorder that the time leaves', () => {
-  const [reaction] = kitReactions.NangongYu!
-  if (!('deal' in reaction)) throw new Error('No Polarity Disorder')
+  const reaction = kitReactions.NangongYu!.find((r) => 'deal' in r)
+  if (!reaction || !('deal' in reaction))
+    throw new Error('No Polarity Disorder')
   const [early, late] = [0, 5000].map((elapsedMs) =>
     damageOf(reaction.deal({ ...burn, elapsedMs })[0], 'NangongYu', 'Lucy')
   )

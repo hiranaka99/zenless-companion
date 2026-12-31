@@ -55,6 +55,26 @@ it('lists every recorded Agent, and has nothing for the others', async () => {
   expect(await loadAgentActions('Caesar')).toBeUndefined()
 })
 
+// The search would press them for free, on top of what they deal anyway.
+it.each([
+  ['Yuzuha', 'BasicAttackSugarburstSparkles', 1],
+  ['JuFufu', 'ChainAttackSuppressingTigerCauldron', 1],
+  ['Norma', 'SpecialAttackTargetPractice', 0.1],
+] as const)(
+  "%s's %s only attacks without the player",
+  async (key, name, share) => {
+    const { actions, background, visits } = (await loadAgentActions(key))!
+    expect(actions[name]?.hits ?? []).toEqual([])
+    if (!actions[name])
+      expect(visits.flatMap((v) => v.actions)).not.toContain(name)
+    const streams = background.filter((b) => b.formula === `${name}_0`)
+    expect(streams.some((b) => b.stunned)).toBe(true)
+    expect(streams.some((b) => !b.stunned)).toBe(true)
+    for (const stream of streams)
+      expect(stream.share).toBeLessThanOrEqual(share)
+  }
+)
+
 it('reads the kind of an action from its name', () => {
   expect(actionKind('EXSpecialAttackHomeRun')).toBe('exSpecial')
   expect(actionKind('SpecialAttackSolidHit')).toBe('special')

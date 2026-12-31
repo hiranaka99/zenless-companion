@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { DamageType } from '../data/util'
 import type { Enemy } from './enemy'
+import { sameRow } from './kitRules'
 import type { CombatEvent, CombatResource, CombatTrial } from './replay'
 
 /** Milliseconds, with the range that the evidence allows when it isn't exact */
@@ -12,6 +13,13 @@ type Untimed<E> = E extends CombatEvent ? Omit<E, 'atMs'> : never
 export type ScheduledEvent = Untimed<
   Exclude<CombatEvent, { type: 'swap' | 'action' }>
 > & { atMs: Timing }
+
+/**
+ * The part of the uses that have something. If it depends on whether the same
+ * action, or one of its row, comes right before and after, there is one for uses
+ * alone, and for the first, any in between and the last of several in a row.
+ */
+export type Chance = number | readonly [number, number, number, number]
 
 /** Something that repeats without a button press, such as the hits of a turret */
 export type BackgroundEvent = {
@@ -37,7 +45,7 @@ export type RotationAction = {
    * With `whileActing`, they need the action to last that long. With `chance`,
    * only this part of the uses has them.
    */
-  events: readonly (ScheduledEvent & { whileActing?: true; chance?: number })[]
+  events: readonly (ScheduledEvent & { whileActing?: true; chance?: Chance })[]
 } & (
   | { timing: 'measured'; source: string }
   | { timing: 'assumed'; source?: string }
@@ -109,13 +117,41 @@ function check(valid: boolean, message: string): asserts valid {
 
 const validMs = (ms: number) => Number.isSafeInteger(ms) && ms >= 0
 
+/** Longest pause between two uses in a row */
+export const rowGapMs = 1000
+
+/** Whether two uses in a row go on with each other */
+export const goesOnWith = (id: string, next?: string) =>
+  id === next ||
+  (!!next && sameRow.some((ids) => ids.includes(id) && ids.includes(next)))
+
+/** Which one of a `Chance` counts */
+export const placeInRow = (before: boolean, after: boolean) =>
+  before ? (after ? 2 : 3) : after ? 1 : 0
+
 /**
  * Whether something that a part of the uses has happens in one of them. It is
  * spread evenly, and the first use has what most of them have.
  * @param use Counts from 0
+ * @param inPlace The same, but only counts uses with this `place`
  */
-export const happens = (chance = 1, use = 0) =>
-  Math.floor((use + 1) * chance + 0.5) > Math.floor(use * chance + 0.5)
+export function happens(chance: Chance = 1, use = 0, place = 0, inPlace = use) {
+  const [part, count] =
+    typeof chance === 'number' ? [chance, use] : [chance[place], inPlace]
+  return Math.floor((count + 1) * part + 0.5) > Math.floor(count * part + 0.5)
+}
+
+/** Counts the uses of every action, for `happens` */
+export function countUses() {
+  const uses = new Map<string, number>()
+  const count = (id: string) => {
+    const before = uses.get(id) ?? 0
+    uses.set(id, before + 1)
+    return before
+  }
+  return (id: string, place: number) =>
+    [count(id), place, count(`${id} ${place}`)] as const
+}
 
 /** Turn actions and steps into the explicit history that the replay takes. */
 export function compileRotation(
@@ -147,11 +183,12 @@ export function compileRotation(
     path: string,
     origin?: number,
     lengthMs = Number.POSITIVE_INFINITY,
-    use = 0
+    use: ReturnType<ReturnType<typeof countUses>> = [0, 0, 0]
   ) {
     for (const [i, { whileActing, chance, ...event }] of events.entries()) {
       const after = resolve(event.atMs, `${path}.events.${i}.atMs`)
-      if ((whileActing && after >= lengthMs) || !happens(chance, use)) continue
+      if ((whileActing && after >= lengthMs) || !happens(chance, ...use))
+        continue
       const atMs = from + after
       scheduled.push({ event: { ...event, atMs } as CombatEvent, origin })
     }
@@ -161,7 +198,22 @@ export function compileRotation(
 
   const played: PlayedStep[] = []
   const busyUntil = new Map<CharacterKey, number>()
-  const uses = new Map<string, number>()
+  const usesOf = countUses()
+  /** Whether the action of a step goes on with the next one */
+  function isRepeated(loop: number, index: number) {
+    const { action } = steps[index] as { action: string }
+    let paused = 0
+    for (let at = index + 1; at < steps.length * (loops - loop); at++) {
+      const i = at % steps.length
+      const next = steps[i]
+      if ('action' in next) return goesOnWith(action, next.action)
+      if ('swap' in next) return false
+      paused += resolve(next.waitMs, `steps.${i}.waitMs`)
+      if (paused > rowGapMs) return false
+    }
+    return false
+  }
+  let repeats = false
   /** Earliest swap, and earliest other input */
   let canSwap = 0
   let canAct = 0
@@ -208,8 +260,9 @@ export function compileRotation(
         event: { type: 'action', actor, key, kind, costs, cooldownMs, atMs },
         origin,
       })
-      const use = uses.get(key) ?? 0
-      uses.set(key, use + 1)
+      const repeated = repeats
+      repeats = isRepeated(loop, index)
+      const use = usesOf(key, placeInRow(repeated, repeats))
       schedule(action.events, atMs, path, origin, durationMs, use)
       canAct = atMs + durationMs
       canSwap = Math.min(canAct, atMs + swapMs)

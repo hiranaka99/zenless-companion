@@ -1,4 +1,11 @@
 {
+  "demo": {
+    "title": "Demo account",
+    "temporary": "Changes won’t be saved.",
+    "exit": "Exit demo",
+    "settings": "Exit the demo to manage your own account.",
+    "openSettings": "Exit and open Settings"
+  },
   "tabs": {
     "home": "Home",
     "discs": "Discs",

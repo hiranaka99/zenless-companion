@@ -5,6 +5,8 @@ import type {
   ZzzDatabase,
 } from '@zenless-companion/zzz/db'
 
+import { demoMode } from '@zenless-companion/zzz/util'
+
 export type Draft = Pick<NamedSquad, 'name' | 'agents' | 'bangboo'>
 type Recovery =
   | { draft: Draft; original?: ICachedNamedSquad }
@@ -15,6 +17,7 @@ function key(database: ZzzDatabase) {
   return `companion.squadRecovery.${database.dbIndex}`
 }
 export function keepRecovery(database: ZzzDatabase, recovery?: Recovery) {
+  if (demoMode) return false
   try {
     if (recovery)
       sessionStorage.setItem(key(database), JSON.stringify(recovery))
@@ -26,6 +29,7 @@ export function keepRecovery(database: ZzzDatabase, recovery?: Recovery) {
 }
 
 export function readRecovery(database: ZzzDatabase): Recovery | undefined {
+  if (demoMode) return
   try {
     const raw = sessionStorage.getItem(key(database))
     if (!raw) return

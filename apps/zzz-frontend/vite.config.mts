@@ -242,6 +242,8 @@ export default defineConfig(({ mode }) => ({
       },
     },
     sourcemap: mode !== 'desktop',
+    // Both hosts ship the whole output directory, including any stale chunks.
+    emptyOutDir: true,
     outDir:
       mode === 'desktop'
         ? '../../dist/apps/zzz-desktop'

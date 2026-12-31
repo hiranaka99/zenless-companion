@@ -10,6 +10,8 @@ Zenless Companion is a free, ad-free build optimizer and planner for [Zenless Zo
 
 ## Get started
 
+To explore before adding any Agents, [open Home](https://hiranaka99.github.io/zenless-companion/) and choose **Try demo account**. You can run a search with sample gear. Demo changes are temporary and stay separate from your inventory.
+
 On **Home**, choose **Import your account** to load a Zenless Companion backup or a JSON export from [ZZZ-Fetcher for Windows](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory). You can also choose **Add Agents manually** and enter gear as you go. To add a Drive Disc, [paste a screenshot](docs/user-guide.md#scan-a-disc) into the disc editor and check the stats before saving.
 
 Your inventory, plans, and saved builds stay in this browser. Use **Settings → Download** before clearing site data or switching browsers. Restore the backup with **Settings → Upload**.

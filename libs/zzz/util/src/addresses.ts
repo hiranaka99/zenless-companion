@@ -24,3 +24,9 @@ export function discView(params: URLSearchParams) {
   const view = params.get('view')
   return view === 'farming' || view === 'review' ? view : 'discs'
 }
+
+// Outside the hash router so every page, reload and copied link stays in the
+// same kind of account. Entering or leaving starts a separate document.
+export const demoMode =
+  typeof location !== 'undefined' &&
+  new URLSearchParams(location.search).has('demo')

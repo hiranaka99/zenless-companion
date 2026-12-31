@@ -13,7 +13,7 @@ Use a **Companion download** for plans, squads, Saved builds and their links to 
 
 Uploading into a populated slot merges data. **Delete gear that is not in the file** can remove gear and leave empty positions in Saved builds. Download the destination first. See [upload options](../../docs/user-guide.md#settings) for details.
 
-Account links, Live Import preferences and MCP pairing credentials stay in their original profile. Review the verified account and destination again before linking on desktop. MCP pairing is available only in a local browser on `localhost` or `127.0.0.1`. Never transfer a browser profile or pairing link.
+Account links, Live Import preferences and MCP pairing credentials stay in their original profile. Review the verified account and destination again before linking on desktop. Never transfer a browser profile or pairing link.
 
 ## Recover a slot
 

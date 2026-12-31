@@ -1,6 +1,10 @@
-import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
+import {
+  characterPortraits,
+  portraitSpread,
+} from '@zenless-companion/zzz/assets/characters'
 import { milestoneMaxLevel } from '@zenless-companion/zzz/consts'
 import { useCharacterContext } from '@zenless-companion/zzz/db-ui'
+import { AgentArt } from '@zenless-companion/zzz/kit/agent-figure'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { PencilIcon } from 'lucide-react'
 import { type CSSProperties, useState } from 'react'
@@ -29,13 +33,13 @@ export function AgentHead({ onEdit }: { onEdit: () => void }) {
   const name = t(`charNames_gen:${key}`)
   return (
     <div className="relative isolate flex min-h-40 shrink-0 flex-col justify-end lg:min-h-47">
-      <img
+      <AgentArt
         src={characterPortraits[key]}
-        alt=""
+        spread={portraitSpread[key]}
         loading="eager"
         fetchPriority="high"
-        decoding="async"
-        className="pointer-events-none absolute top-0 right-0 -z-10 h-full w-[64%] object-cover object-[50%_3%] brightness-[.88] saturate-90 [mask-composite:intersect] [mask-image:linear-gradient(#000_70%,transparent),linear-gradient(90deg,transparent,#000_30%)]"
+        imageClassName="object-cover object-[50%_3%] brightness-[.88] saturate-90"
+        className="pointer-events-none top-0 right-0 -z-10 h-full w-[64%] [mask-composite:intersect] [mask-image:linear-gradient(#000_70%,transparent),linear-gradient(90deg,transparent,#000_30%)]"
       />
       <h1
         style={nameStyle(name)}

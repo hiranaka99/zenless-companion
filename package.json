@@ -6,7 +6,8 @@
   "scripts": {
     "preinstall": "node tools/scripts/check-node.mjs",
     "frontend": "nx serve zzz-frontend",
-    "desktop:build": "ZZZ_WASM=1 nx run zzz-solver:build-wasm && ZZZ_WASM=1 vite build apps/zzz-frontend --mode desktop && cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked",
+    "desktop:build": "ZZZ_WASM=1 nx run zzz-solver:build-wasm && yarn desktop:bundle",
+    "desktop:bundle": "ZZZ_WASM=1 vite build apps/zzz-frontend --mode desktop && cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked",
     "desktop:game-sync": "cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked --features game-sync --target-dir apps/zzz-desktop/target/game-sync",
     "desktop:synthetic": "cargo build --manifest-path apps/zzz-desktop/Cargo.toml --release --locked --features synthetic --target-dir apps/zzz-desktop/target/synthetic",
     "desktop:test": "ZZZ_WASM=1 nx run zzz-frontend:build:production && playwright test -c apps/zzz-frontend/e2e/windows.config.mts",

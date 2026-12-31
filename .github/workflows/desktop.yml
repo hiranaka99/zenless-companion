@@ -10,6 +10,13 @@ jobs:
   desktop:
     runs-on: windows-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # The app allows one instance per Windows session, so its tests can only
+        # run side by side on separate machines. A release runs them all against
+        # the one executable it publishes.
+        shard: ${{ fromJSON(github.ref_type == 'tag' && '["1/1"]' || '["1/2", "2/2"]') }}
     env:
       NX_DAEMON: false
       CARGO_INCREMENTAL: 0
@@ -36,10 +43,42 @@ jobs:
       - name: Use the same release link as Pages
         if: github.ref_type == 'tag'
         run: echo "NX_URL_GITHUB_GO_CURRENT_VERSION=https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:GITHUB_REF_NAME" >> $env:GITHUB_ENV
-      - run: yarn desktop:build
+      # A release builds everything from source. Other runs reuse the Search WASM
+      # until something it is built from changes: the inputs of `build-wasm` in
+      # libs/zzz/solver/project.json. CI checks on Linux that it is reproducible.
+      - name: Cache Search WASM
+        id: search-wasm
+        if: github.ref_type != 'tag'
+        uses: actions/cache@v5
+        with:
+          path: libs/zzz/solver/wasm/target/wasm32-unknown-unknown/release/zzz_search.wasm
+          key: search-wasm-${{ runner.os }}-${{ hashFiles('libs/zzz/solver/wasm/src/**', 'libs/zzz/solver/wasm/Cargo.toml', 'libs/zzz/solver/wasm/Cargo.lock', 'libs/zzz/solver/wasm/rust-toolchain.toml', 'libs/zzz/solver/wasm/.cargo/config.toml', 'tools/scripts/build-zzz-wasm.mjs') }}
+      - name: Build Search WASM
+        if: steps.search-wasm.outputs.cache-hit != 'true'
+        run: yarn nx run zzz-solver:build-wasm
+        env:
+          ZZZ_WASM: '1'
+      - name: Get Rust version
+        id: rust
+        shell: bash
+        run: echo "version=$(rustc --version)" >> "$GITHUB_OUTPUT"
+      # Tauri compresses each file it embeds, one at a time, unless its build
+      # folder already holds the result for the same content. rust-cache drops that
+      # folder, whose name depends on the Rust version and the dependencies.
+      - name: Cache encoded and compressed game art
+        if: github.ref_type != 'tag'
+        uses: actions/cache@v5
+        with:
+          path: |
+            tmp/game-images
+            apps/zzz-desktop/target/release/build/zenless-companion*/**/tauri-codegen-assets
+          key: desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-${{ hashFiles('apps/zzz-frontend/gameImages.mts', 'yarn.lock', 'libs/zzz/assets/src/**/*.png', 'libs/zzz/page-home/src/teamIcons/**', 'libs/zzz/ui/src/Disc/DiscEditor/**/*.png') }}
+          restore-keys: |
+            desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-
+      - run: yarn desktop:bundle
       - run: yarn playwright install --only-shell chromium
       - name: Build the browser baseline
-        run: yarn nx run zzz-frontend:build:production
+        run: yarn nx run zzz-frontend:build:production --excludeTaskDependencies
         env:
           ZZZ_WASM: '1'
       # Elevated WebView2 ignores the fixture's debugging, DNS and scale flags.
@@ -52,11 +91,11 @@ jobs:
           $userSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
           icacls "$env:GITHUB_WORKSPACE" /grant "*${userSid}:(OI)(CI)M"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gsudo --integrity Medium node node_modules/@playwright/test/cli.js test -c apps/zzz-frontend/e2e/windows.config.mts
+          gsudo --integrity Medium node node_modules/@playwright/test/cli.js test -c apps/zzz-frontend/e2e/windows.config.mts --shard=${{ matrix.shard }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: windows-test-results
+          name: windows-test-results-${{ strategy.job-index }}
           path: dist/e2e-windows
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v7

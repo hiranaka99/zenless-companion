@@ -97,7 +97,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).toMatch(/^[\d.]+K damage in 1:00, or [\d.]+K per second$/)
   screen.getByText(/^Not very accurate yet: .* within 25%/)
   screen.getByRole('heading', { name: 'Rotation' })
-  screen.getByText('The Bangboo’s own attacks')
+  screen.getByText('The Bangboo’s own attacks and Anomaly Buildup')
   fireEvent.click(button(/^Soldier 11/))
   const hits = within(
     await screen.findByRole('region', { name: /^Soldier 11/ })

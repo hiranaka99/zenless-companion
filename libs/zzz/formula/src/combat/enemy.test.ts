@@ -16,6 +16,7 @@ const enemy: Enemy = {
   chainAttacks: 3,
   attackEveryMs: 20000,
 }
+/** Hits with buildup are heavy, so that a full bar doesn't have to wait. */
 const hit = (
   atMs: number,
   owner: CharacterKey,
@@ -26,6 +27,7 @@ const hit = (
     atMs,
     owner,
     formula: { sheet: owner, name: 'row', dim: 'standardDmg' },
+    ...(result.buildup && { heavy: true as const }),
   },
   hit: { damage: 1, ...result },
 })
@@ -52,12 +54,7 @@ const builds = (attribute: string, buildup: number) => ({
 })
 const seen = (events: ReturnType<typeof enemyEvents>) =>
   events.map((e) =>
-    [
-      e.atMs,
-      e.type,
-      e.type === 'hit' ? `${e.owner} ${e.formula.name}` : '',
-      e.type === 'hit' ? (e.share ?? 1).toFixed(2) : '',
-    ]
+    [e.atMs, e.type, e.type === 'hit' ? `${e.owner} ${e.formula.name}` : '']
       .filter(Boolean)
       .join(' ')
   )
@@ -84,7 +81,7 @@ it('adds the Daze of a Disorder, which can Stun', () => {
   ])
 })
 
-it('shares an Anomaly by buildup and raises the next threshold', () => {
+it('gives an Anomaly to its main builder and raises the next threshold', () => {
   const ledger = [
     hit(0, 'Piper', builds('physical', 100)),
     hit(1000, 'Jane', builds('physical', 300)),
@@ -94,10 +91,70 @@ it('shares an Anomaly by buildup and raises the next threshold', () => {
   ]
   expect(seen(enemyEvents(ledger, enemy))).toEqual([
     '1001 anomaly',
-    '1001 hit Jane anomalyDmgInst 0.75',
-    '1001 hit Piper anomalyDmgInst 0.25',
+    '1001 hit Jane anomalyDmgInst',
     '3001 anomaly',
-    '3001 hit Jane anomalyDmgInst 1.00',
+    '3001 hit Jane anomalyDmgInst',
+  ])
+})
+
+it('keeps the strength of the buildup, mixed by amount', () => {
+  const built = (atMs: number, amount: number, strength: number[]) =>
+    hit(atMs, atMs ? 'Jane' : 'Piper', {
+      ...builds('physical', amount),
+      strength,
+    })
+  const [assault] = enemyEvents(
+    [built(0, 100, [1000, 2]), built(1000, 300, [3000, 4])],
+    enemy
+  ).filter((e) => e.type === 'hit')
+  expect(assault).toMatchObject({
+    owner: 'Jane',
+    built: { by: 'Jane', strength: [2500, 3.5] },
+  })
+})
+
+it('waits for a heavy attack of the attribute once the bar is full', () => {
+  const anomalies = (...ledger: ReturnType<typeof hit>[]) =>
+    enemyEvents(ledger, enemy).flatMap((e) =>
+      e.type === 'anomaly' ? [e.atMs] : []
+    )
+  const light = (atMs: number, buildup: number, name = 'row') => {
+    const { event, hit: result } = hit(atMs, 'Lucy', builds('fire', buildup))
+    const formula = { ...event.formula, name }
+    return { event: { ...event, formula, heavy: undefined }, hit: result }
+  }
+  const other = hit(100, 'Piper', builds('physical', 1))
+  const next = hit(500, 'Lucy', builds('fire', 1))
+  expect(anomalies(light(0, 300), other, next)).toEqual([501])
+  // What comes in between doesn't count for the next one.
+  expect(
+    anomalies(
+      light(0, 300),
+      light(100, 599),
+      next,
+      hit(600, 'Lucy', builds('fire', 599))
+    )
+  ).toEqual([501])
+  expect(anomalies(light(0, 300), light(999, 1), light(1000, 1))).toEqual([
+    1001,
+  ])
+  // Burnice's Afterburn
+  expect(anomalies(light(0, 300, 'core_afterburn_dmg'))).toEqual([1])
+})
+
+it('fills a bar of its own for the Agents who have one', () => {
+  const ledger = [
+    hit(0, 'Yixuan', builds('ether', 200)),
+    hit(1000, 'Vivian', builds('ether', 200)),
+    hit(2000, 'Yixuan', builds('ether', 100)),
+    hit(3000, 'Vivian', builds('ether', 100)),
+  ]
+  expect(
+    seen(enemyEvents(ledger, enemy)).filter((e) => !/anomalyDmg/.test(e))
+  ).toEqual([
+    '2001 anomaly',
+    '3001 hit Yixuan disorderDmgInst_ether',
+    '3001 anomaly',
   ])
 })
 
@@ -127,8 +184,8 @@ it('burns until a Disorder, which its owner deals', () => {
     enemy
   )
   expect(seen(events).filter((e) => e.includes('Lucy'))).toEqual([
-    ...[501, 1001, 1501, 2001].map((t) => `${t} hit Lucy anomalyDmgInst 1.00`),
-    '2201 hit Lucy disorderDmgInst_fire 1.00',
+    ...[1, 501, 1001, 1501, 2001].map((t) => `${t} hit Lucy anomalyDmgInst`),
+    '2201 hit Lucy disorderDmgInst_fire',
   ])
   // It counts for the member who built the new Anomaly up.
   expect(events.filter((e) => e.type === 'hit' && e.creditTo)).toMatchObject([
@@ -140,7 +197,7 @@ it('burns until a Disorder, which its owner deals', () => {
   })
 })
 
-it('ticks Shock once a second at most, and only for heavy attacks', () => {
+it('ticks Shock at once, then once a second at most for heavy attacks', () => {
   const ledger = [
     hit(0, 'Grace', builds('electric', 300)),
     ...[500, 1200, 4000, 11000].map((t) => heavy(t, 'Lucy', 'row')),
@@ -148,8 +205,9 @@ it('ticks Shock once a second at most, and only for heavy attacks', () => {
   ].sort((a, b) => a.event.atMs - b.event.atMs)
   expect(seen(enemyEvents(ledger, enemy))).toEqual([
     '1 anomaly',
-    '501 hit Grace anomalyDmgInst 1.00',
-    '4001 hit Grace anomalyDmgInst 1.00',
+    '1 hit Grace anomalyDmgInst',
+    '1201 hit Grace anomalyDmgInst',
+    '4001 hit Grace anomalyDmgInst',
   ])
 })
 
@@ -160,8 +218,8 @@ it('ticks Corruption for any attack', () => {
   ]
   expect(seen(enemyEvents(ledger, enemy))).toEqual([
     '1 anomaly',
-    '501 hit Vivian anomalyDmgInst 1.00',
-    '1501 hit Vivian anomalyDmgInst 1.00',
+    '501 hit Vivian anomalyDmgInst',
+    '1501 hit Vivian anomalyDmgInst',
   ])
 })
 
@@ -261,9 +319,8 @@ it('triggers Abloom with the finishing hit while there is an Anomaly', () => {
   const ablooms = reacting(ledger, 'Promeia')
   expect(ablooms).toMatchObject([
     { atMs: 2001, owner: 'Burnice', creditTo: 'Promeia' },
-    { atMs: 2001, owner: 'Lucy', creditTo: 'Promeia' },
   ])
-  expect(ablooms[1].share).toBeCloseTo(1 / 3)
+  expect(ablooms).toHaveLength(1)
   expect(reacting([...ledger.slice(0, 3), light], 'Promeia')).toEqual([])
 })
 
@@ -284,6 +341,21 @@ it('counts whole uses of attacks that are recorded as steady hits', () => {
   ])
 })
 
+it('reacts to the Anomaly that the same hit inflicts', () => {
+  const { event, hit: result } = hit(0, 'NangongYu', builds('ether', 300))
+  const name = 'EXSpecialAttackTheUnbearableWeightOfLove_0'
+  const formula = { ...event.formula, name }
+  const ledger = [
+    hit(0, 'Lucy', { daze: 100 }),
+    { event: { ...event, atMs: 100, formula }, hit: result },
+  ]
+  expect(reacting(ledger, 'NangongYu')[0]).toMatchObject({
+    atMs: 101,
+    formula: { name: 'polarityDisorder_dmg' },
+    elapsedMs: 0,
+  })
+})
+
 it("turns Physical into a Disorder with Alice's Polarity Assault", () => {
   const ledger = [
     hit(0, 'Alice', builds('physical', 400)),
@@ -295,10 +367,10 @@ it("turns Physical into a Disorder with Alice's Polarity Assault", () => {
   ]
   expect(seen(enemyEvents(ledger, enemy, undefined, squad('Alice')))).toEqual([
     '1 anomaly',
-    '1 hit Alice anomalyDmgInst 1.00',
-    '3101 hit Alice disorderDmgInst_physical 1.00',
+    '1 hit Alice anomalyDmgInst',
+    '3101 hit Alice disorderDmgInst_physical',
     '3101 anomaly',
-    '3101 hit Alice anomalyDmgInst 1.00',
+    '3101 hit Alice anomalyDmgInst',
   ])
 })
 
@@ -396,6 +468,5 @@ it('lets Sparkles build up an Anomaly that others deal', () => {
   ])
   const burns = events.filter((e) => e.type === 'hit')
   expect(burns).toHaveLength(20)
-  for (const burn of burns)
-    expect(burn).toMatchObject({ owner: 'Lucy', share: 1 })
+  for (const burn of burns) expect(burn).toMatchObject({ owner: 'Lucy' })
 })

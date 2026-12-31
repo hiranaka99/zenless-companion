@@ -9,6 +9,7 @@ import type {
   EffectTime,
   EffectTrigger,
   FollowUp,
+  HitKind,
   KitState,
   TriggeredRule,
 } from './effectRules'
@@ -20,6 +21,7 @@ export type OwnedRule = {
   sheet: Sheet
   condition: string
   mindscape: number
+  potential?: number
   rule: EffectRule
 }
 
@@ -47,7 +49,11 @@ const anomalyTypes: ReadonlySet<unknown> = new Set<DamageType>([
 
 function hitTags({ owner, formula }: CombatEvent & { type: 'hit' }) {
   const tag = lookupFormulaRef(formula)?.tag
-  const types = [tag?.damageType1, tag?.damageType2]
+  const types: (HitKind | null | undefined)[] = [
+    tag?.damageType1,
+    tag?.damageType2,
+    ...(tag?.skillType1 === 'assistSkill' ? [tag.skillType1] : []),
+  ]
   return {
     types,
     anomaly:
@@ -76,7 +82,6 @@ function history({ active: first, events, durationMs }: CombatTrial) {
       active = event.to
       since = atMs
     } else if (event.type === 'stun') {
-      // Another one before the end replaces it.
       const last = stuns.at(-1)
       const to = atMs + event.durationMs
       // Another one before the end replaces it.
@@ -165,9 +170,7 @@ function stacksFrom(
     if ('cast' in trigger)
       given =
         !!event.automatic &&
-        tags
-          .get(event)!
-          .types.some((type) => type && trigger.cast.includes(type))
+        trigger.cast.some((type) => tags.get(event)!.types.includes(type))
     else if ('row' in trigger)
       given =
         // Other members have rows of the same effect under their own name.
@@ -181,7 +184,7 @@ function stacksFrom(
       given =
         (hit === 'any'
           ? !tag.anomaly
-          : tag.types.some((type) => type && hit.includes(type))) &&
+          : hit.some((type) => tag.types.includes(type))) &&
         (!wanted || tag.attribute === wanted) &&
         (!heavy || !!event.heavy)
     }
@@ -558,7 +561,7 @@ function answer(
   followUps: Partial<Record<CharacterKey, readonly FollowUp[]>>
 ) {
   const { past, levelsFor } = look(trial, origins, rules)
-  const members = new Map(rules.map((r) => [r.actor, r.mindscape]))
+  const members = new Map(rules.map((r) => [r.actor, r]))
   const placed: { event: CombatEvent; origin?: number }[] = trial.events.map(
     (event, i) => ({ event, origin: origins[i] })
   )
@@ -575,9 +578,11 @@ function answer(
       origin,
     })
   }
-  for (const [actor, mindscape] of members)
+  for (const [actor, { mindscape, potential = 0 }] of members)
     for (const followUp of followUps[actor] ?? []) {
-      const { row, everyMs } = followUp
+      const { row, faster } = followUp
+      const { everyMs } =
+        faster && potential >= faster.potential ? faster : followUp
       if ('while' in followUp) {
         const during = followUp.while
         const owned = rules.find(

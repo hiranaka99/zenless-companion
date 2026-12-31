@@ -25,6 +25,7 @@ import {
 } from '..'
 import { listedTargetValue } from '../data/char/listedTargetValue'
 import { squadEntries } from '../data/char/testSquad'
+import { ownBuff } from '../data/util'
 import { damageRef } from './damageRef'
 import { squadReplayer } from './formulas'
 
@@ -359,4 +360,75 @@ it("deals the Sparkles' damage in the attribute of the Flavor Match", () => {
   expect(fire / plain).toBeCloseTo(0.9, 6)
   expect(electric).toBeCloseTo(plain, 6)
   expect(after).toBeCloseTo(plain, 6)
+})
+
+describe('Anomaly damage', () => {
+  const disorder = {
+    type: 'hit',
+    atMs: 0,
+    owner: 'Lucy',
+    formula: damageRef('Lucy', 'disorderDmgInst_fire'),
+    elapsedMs: 0,
+  } as const
+  const deal = (
+    members: Parameters<typeof squadEntries>[0],
+    ...events: CombatEvent[]
+  ) =>
+    squadReplayer(squadEntries(members), zzzCalculatorWithEntries)
+      .replay({ active: 'Lucy', durationMs: 1000, events })
+      .ledger.map(({ hit }) => hit!)
+  const buffed = (key: CharacterKey) => ({
+    key,
+    stats: ownBuff.combat.buff_.addWithDmgType('disorder', 0.5),
+  })
+  const piper = { ...disorder, creditTo: 'Piper' } as const
+
+  it('takes Disorder bonuses from the Agent who causes it', () => {
+    const [alone] = deal([{ key: 'Lucy' }, { key: 'Piper' }], disorder)
+    const [caused] = deal([{ key: 'Lucy' }, buffed('Piper')], piper)
+    const [built] = deal([buffed('Lucy'), { key: 'Piper' }], piper)
+    expect(caused.damage / alone.damage).toBeCloseTo(1.5, 6)
+    expect(built.damage / alone.damage).toBeCloseTo(1, 6)
+  })
+
+  it('uses the strength of its buildup, not that of the moment', () => {
+    const members = [{ key: 'Lucy' as const }]
+    const attack = {
+      type: 'hit',
+      atMs: 0,
+      owner: 'Lucy',
+      formula: damageRef('Lucy', 'EXSpecialAttackHomeRun_0'),
+    } as const
+    const [{ strength }, plain] = deal(members, attack, disorder)
+    const [now, half] = [1, 0.5].map((part) => {
+      const [atk, ...rest] = strength!
+      return deal(members, {
+        ...disorder,
+        built: { by: 'Lucy', strength: [atk * part, ...rest] },
+      })[0]
+    })
+    expect(now.damage).toBeCloseTo(plain.damage, 4)
+    expect(half.damage).toBeCloseTo(plain.damage / 2, 4)
+  })
+
+  it("adds a hit's own bonuses to the strength of its buildup", () => {
+    const strengths = [0, 0.5].map((bonus) => {
+      const stats = ownBuff.combat.dmg_.addWithDmgType('exSpecial', bonus)
+      const row = (name: string) =>
+        ({
+          type: 'hit',
+          atMs: 0,
+          owner: 'Lucy',
+          formula: damageRef('Lucy', name),
+        }) as const
+      return deal(
+        [{ key: 'Lucy', stats }],
+        row('EXSpecialAttackHomeRun_0'),
+        row('BasicAttackLadysBat_0')
+      ).map(({ strength }) => strength![2])
+    })
+    const [[ex, basic], [exAfter, basicAfter]] = strengths
+    expect(exAfter).toBeGreaterThan(ex)
+    expect(basicAfter).toBeCloseTo(basic, 6)
+  })
 })

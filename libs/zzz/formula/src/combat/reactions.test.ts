@@ -29,7 +29,7 @@ const full = (key: CharacterKey) =>
   ({ key, mindscape: 6, potential: 6 }) as const
 const burn: Suffered = {
   gauge: 'fire',
-  by: [{ owner: 'Lucy', share: 1 }],
+  by: { owner: 'Lucy' },
   elapsedMs: 2000,
 }
 
@@ -88,14 +88,14 @@ it.each(agents)('starts reactions of %s with attacks that exist', (key) => {
 it.each(agents)('deals the damage of the reactions of %s', (key) => {
   const suffered: Suffered =
     key === 'Velina'
-      ? { gauge: 'wind', by: [{ owner: key, share: 1 }], elapsedMs: 0 }
+      ? { gauge: 'wind', by: { owner: key }, elapsedMs: 0 }
       : burn
   for (const reaction of kitReactions[key]!) {
     if ('assault' in reaction || 'sweetScareMs' in reaction) continue
     const dealt =
       'deal' in reaction
         ? reaction.deal(suffered)
-        : [luminize(reaction.luminize, burn.by[0])]
+        : [luminize(reaction.luminize, burn.by)]
     expect(dealt).toHaveLength(1)
     // Vivian's Attribute and Specialty unlock Velina's Additional Ability.
     const others: CharacterKey[] = key === 'Velina' ? ['Vivian'] : ['Lucy']
@@ -123,7 +123,7 @@ it('raises the Vortex that spends Windbite', () => {
   const [usual, spent] = [false, true].map((spendsWindbite) => {
     const [dealt] = vortex(
       { ...burn, elapsedMs: 0 },
-      [{ owner: 'Velina', share: 1 }],
+      { owner: 'Velina' },
       { withVelina: true, spendsWindbite }
     )
     expect(dealt.creditTo).toBe('Velina')

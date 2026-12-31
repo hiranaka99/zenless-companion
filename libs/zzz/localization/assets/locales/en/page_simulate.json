@@ -72,7 +72,7 @@
     "part": "{{agent}}: {{what}}",
     "unavailable": "{{agent}} doesn’t have these recorded moves at their current level, or without a setting in Optimize: {{moves}}",
     "fixed": "Some effects of {{names}} have no timing yet. They stay as set in {{agent}}’s squad in Optimize for the whole fight.",
-    "bangboo": "The Bangboo’s own attacks",
+    "bangboo": "The Bangboo’s own attacks and Anomaly Buildup",
     "always": "Movement, and hits that the squad takes"
   },
   "kinds": {

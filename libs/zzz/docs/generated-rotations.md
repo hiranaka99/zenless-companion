@@ -73,7 +73,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 - 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts 16.75 seconds on the fight's clock, the median of 424. That includes the slowed time of Chain Attacks and Ultimates.
 - An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by about 2%, up to nine times. The first two Windswept need only 1,875 and 3,375. The numbers come from a table in the game data and match the recorded fights.
 - Windswept lasts 30 seconds, Miyabi's Frost 20 and the others 10, plus what the squad's kits add.
-- Members share an Anomaly's damage by their buildup. Disorder, Vortex, Abloom, Polarity Disorder and Remielle's Luminize follow from the Anomalies. [What Anomalies do](enemy-reactions.md) has the rules and compares them with recordings.
+- An Anomaly counts for the member who did most of its buildup. Disorder, Vortex, Abloom, Polarity Disorder and Remielle's Luminize follow from the Anomalies. [What Anomalies do](enemy-reactions.md) has the rules and compares them with recordings.
 
 ## How good it is
 
@@ -83,10 +83,10 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 | Squad                                 | Presses | Generated      |
 | ------------------------------------- | ------: | -------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   51.2M | 49.7M to 54.3M |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   17.0M | 21.2M to 22.5M |
-| [Armorer][c]: Sunbringer, Norma, Rina |   81.1M | 88.9M to 89.8M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   66.9M | 66.7M to 74.6M |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   51.2M | 52.8M to 52.9M |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   18.5M | 21.4M to 22.5M |
+| [Armorer][c]: Sunbringer, Norma, Rina |   81.4M | 86.7M to 91.9M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.4M | 70.6M to 73.7M |
 
 **Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
 
@@ -94,14 +94,14 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 | Squad   | Direct damage |      From Anomalies | Stuns, recorded and simulated                 |
 | ------- | ------------: | ------------------: | --------------------------------------------- |
-| Attack  |         −4.0% |              −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
-| Anomaly |         −7.9% |              −12.0% | 53, 119 s and 63, 139 s                       |
-| Armorer |         +1.5% | +48.4%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
-| Rupture |        −20.6% | −15.7%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 147 s |
+| Attack  |         −4.2% |               −5.4% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
+| Anomaly |         −8.7% |               −9.8% | 53, 119 s and 63, 139 s                       |
+| Armorer |         +1.5% | +134%, very little  | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
+| Rupture |        −20.1% | −10.0%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 149 s |
 
 In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.3%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 95% of cases, and nearly all larger ones were. Smaller gaps were right in 76%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 96% of cases, and all larger ones were. Smaller gaps were right in 76%.
 
 ## What is missing
 

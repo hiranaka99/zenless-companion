@@ -24,6 +24,12 @@ export type CombatEffect = {
   durationMs: number
 }
 
+/**
+ * The part of an Agent's stats that an Anomaly keeps from its buildup: ATK and
+ * the multipliers for Proficiency, DMG Bonus and DEF
+ */
+export type AnomalyStrength = readonly number[]
+
 /** One setting of a member's kit, or of the Anomaly on the enemy */
 export type CombatSetting = Pick<
   CombatEffect,
@@ -53,6 +59,11 @@ export type CombatHit = {
   automatic?: true
   /** A heavy attack, for effects that react to those */
   heavy?: true
+  /**
+   * For damage of an Anomaly: who built it up, and the strength that it has kept
+   * since then
+   */
+  built?: { by: CharacterKey; strength: AnomalyStrength }
   /** For Disorder: how long the Anomaly that it settles had lasted */
   elapsedMs?: number
   /**
@@ -115,6 +126,8 @@ export type HitResult = {
   daze?: number
   buildup?: number
   attribute?: string
+  /** Of the owner, if the hit builds an Anomaly up */
+  strength?: AnomalyStrength
 }
 
 export type CombatModel = {

@@ -63,13 +63,13 @@ The files are in [actions](../formula/src/combat/actions) and are loaded per Age
 
 ## When buffs apply
 
-[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 80 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
+[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 81 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
 
 ```ts
 BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
 ```
 
-To add one, restate the effect text of the game. For gear, [effectRules.test.ts](../formula/src/combat/effectRules.test.ts) compares the times with that text. Leave a condition out if a rotation can't tell when it applies, for example because it needs an enemy attack, a critical hit or luck. It then keeps the player's setting from Optimize.
+To add one, restate the effect text of the game. For gear, [effectRules.test.ts](../formula/src/combat/effectRules.test.ts) compares the times with that text. Leave a condition out if a rotation can't tell when it applies, for example because it needs an enemy attack or a critical hit. An effect that starts by chance can count a part of a stack per hit, as for Roaring Ride. It then keeps the player's setting from Optimize.
 
 **What kits cause.** Some gear reacts to an Ether Veil, lost HP, a Shield or attacks from behind. `kitStates` says when each kit does that, and a rule refers to it with `starts` or `while`. Enemies and positions can cause all of these except an Ether Veil. So the rule only counts for wearers whose kit does it, and others keep their setting.
 
@@ -99,7 +99,7 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 | [Armorer][c] | +8.1% | Sunbringer +2.8%, Norma +47.7%, Rina −6.6%  |
 | [Rupture][r] | −4.3% | Yixuan −4.4%, Dialyn +1.4%, Ju Fufu −8.5%   |
 | [Attack][a]  | −1.7% | Soldier 11 +0.6%, Norma −13.3%, Lucy +13.9% |
-| [Anomaly][b] | −6.6% | Phoenix −2.8%, Piper −11.6%, Lucy −2.8%     |
+| [Anomaly][b] | −6.5% | Phoenix −2.8%, Piper −11.5%, Lucy −2.8%     |
 
 Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 78. The largest known causes are hits that depend on more than the action:
 

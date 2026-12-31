@@ -1,5 +1,6 @@
 import type {
   AnyNode,
+  NumNode,
   ReRead,
   TagMapEntries,
 } from '@zenless-companion/pando/engine'
@@ -21,12 +22,20 @@ import {
 import { conditionalEntries, isSheet, own, type Sheet } from '../data/util'
 import { isDamageRef, lookupFormulaRef } from '../formulaRef'
 import type { FormulaRef } from '../persistence'
-import { type RowInputs, rowCompiler, rowReader } from './compiledRows'
+import {
+  anomalyStrength,
+  disorderBonus,
+  isDisorder,
+  type RowInputs,
+  rowCompiler,
+  rowReader,
+} from './compiledRows'
 import { discRules, enemyRules, wengineRules } from './effectRules'
 import type { SquadAnomalies } from './enemy'
 import { kitRules, ruleFor } from './kitRules'
 import { type Dealt, isSparkles, kitReactions } from './reactions'
 import {
+  type AnomalyStrength,
   type CombatEffect,
   type CombatHit,
   type CombatResult,
@@ -136,12 +145,15 @@ function hitReader(calc: Calculator, owner: CharacterKey) {
       throw new Error(
         `Damage formula unavailable for ${owner}: ${formula.name}`
       )
-    const { damage, attribute, daze, buildup } = row
+    const { damage, attribute, daze, buildup, strength } = row
     return {
       damage: view.compute(damage).val,
       attribute,
       daze: daze && view.compute(daze).val,
       buildup: buildup && view.compute(buildup).val,
+      ...(strength && {
+        strength: strength.map((stat) => view.compute(stat).val),
+      }),
     }
   }
 }
@@ -149,6 +161,8 @@ function hitReader(calc: Calculator, owner: CharacterKey) {
 type StateReader = {
   hit: (owner: CharacterKey, formula: FormulaRef) => HitResult
   enerRegen: (owner: CharacterKey) => number
+  disorderBonus: (owner: CharacterKey, attribute: string | undefined) => number
+  strength: (owner: CharacterKey) => AnomalyStrength
 }
 type OwnerReaders = {
   calc: Calculator
@@ -204,7 +218,20 @@ export function squadReplayer(
       return { calc, read }
     }
     const hits = new Map<CharacterKey, Map<FormulaRef, HitResult>>()
-    const regen = new Map<CharacterKey, number>()
+    const stats = new Map<string, number[]>()
+    function statsOf(owner: CharacterKey, id: string, nodes: () => NumNode[]) {
+      const key = `${owner}:${id}`
+      const known = stats.get(key)
+      if (known) return known
+      const view = readers(owner).calc.withTag({
+        src: owner,
+        dst: owner,
+        preset: 'preset0',
+      })
+      const values = nodes().map((node) => view.compute(node).val)
+      stats.set(key, values)
+      return values
+    }
     return {
       hit(owner, formula) {
         const known = hits.get(owner) ?? new Map<FormulaRef, HitResult>()
@@ -213,15 +240,14 @@ export function squadReplayer(
         known.set(formula, result)
         return result
       },
-      enerRegen(owner) {
-        const rate =
-          regen.get(owner) ??
-          readers(owner)
-            .calc.withTag({ src: owner, dst: owner, preset: 'preset0' })
-            .compute(own.final.enerRegen).val
-        regen.set(owner, rate)
-        return rate
-      },
+      enerRegen: (owner) =>
+        statsOf(owner, 'enerRegen', () => [own.final.enerRegen])[0],
+      disorderBonus: (owner, attribute) =>
+        statsOf(owner, `disorder_${attribute}`, () => [
+          disorderBonus(attribute),
+        ])[0],
+      strength: (owner) =>
+        statsOf(owner, 'strength', () => anomalyStrength(owner)),
     }
   }
 
@@ -360,6 +386,7 @@ export function squadReplayer(
       const wears = (sheet: Sheet, count: number) =>
         view.compute(own.common.count.sheet(sheet)).val >= count
       const mindscape = view.compute(own.char.mindscape).val
+      const potential = view.compute(own.char.potential).val
       return [
         { sheet: actor, rules: kitRules[actor] },
         ...allWengineKeys
@@ -374,6 +401,7 @@ export function squadReplayer(
           sheet,
           condition,
           mindscape,
+          potential,
           rule: ruleFor(actor, rules?.[condition]),
         }))
       )
@@ -550,7 +578,8 @@ export function squadReplayer(
     const result = replayCombat(members, trial, {
       validateEffect,
       evaluate: (hit, state) => {
-        const { owner, formula, elapsedMs, settings } = hit
+        const { owner, formula, elapsedMs, settings, built } = hit
+        const { creditTo = owner } = hit
         const isPlain = elapsedMs === undefined && !settings?.length
         let inputs = inputsOf(state)
         if (!isPlain) {
@@ -563,10 +592,30 @@ export function squadReplayer(
         const [flavor] = isSparkles(formula)
           ? state.effects.flatMap(flavorOf)
           : []
-        return (
-          compilerFor(hit, flavor)?.hit(owner, formula, inputs) ??
-          (isPlain ? reader(state) : readerOf(state, hit)).hit(owner, formula)
-        )
+        const compiler = compilerFor(hit, flavor)
+        const read = () => (isPlain ? reader(state) : readerOf(state, hit))
+        const result =
+          compiler?.hit(owner, formula, inputs) ?? read().hit(owner, formula)
+        const strengthOf = (key: CharacterKey) =>
+          compiler?.strength(key, inputs) ?? read().strength(key)
+        let { damage } = result
+        if (built) {
+          const now = strengthOf(built.by)
+          built.strength.forEach((value, i) => {
+            damage *= value / now[i]
+          })
+        }
+        if (creditTo === owner || !isDisorder(formula))
+          return { ...result, damage }
+        // The Anomaly brings the stats of whoever built it up. Bonuses to
+        // Disorder DMG are those of the Agent who causes the Disorder.
+        const bonus = (key: CharacterKey) =>
+          compiler?.disorderBonus(key, result.attribute, inputs) ??
+          read().disorderBonus(key, result.attribute)
+        return {
+          ...result,
+          damage: (damage * bonus(creditTo)) / bonus(owner),
+        }
       },
       enerRegen: (owner, state) =>
         plainCompiler?.enerRegen(owner, inputsOf(state)) ??

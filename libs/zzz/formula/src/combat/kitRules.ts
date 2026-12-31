@@ -1071,15 +1071,17 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
         everyMs: 950,
       },
     ],
-    // The text limits Afterburn to one every 1.5s. Five recorded fights had 98 to
-    // 118 of them, and at most 120 were possible. Without her Heat, this doesn't
-    // notice when it runs out.
+    // The text limits Afterburn to one every 1.5s, or 1.35s from Potential Lv. 2
+    // on. Five recorded fights had 98 to 118 of them. Without her Heat, this
+    // doesn't notice when it runs out.
+    // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1171.json
     Burnice: [
       {
         row: 'core_afterburn_dmg',
         on: { hit: 'any', by: 'others' },
         since: { hit: 'any' },
         everyMs: 1500,
+        faster: { potential: 2, everyMs: 1350 },
       },
     ],
     // The text has no times. In two recorded fights, every explosion came 0.81s

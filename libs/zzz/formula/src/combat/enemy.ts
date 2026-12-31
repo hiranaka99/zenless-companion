@@ -38,6 +38,7 @@ export type Enemy = {
    * the enemy is Stunned whenever the played events say so.
    */
   daze: number
+  /** How long a Stun lasts that no kit makes longer */
   stunMs: number
   /**
    * Buildup that each Anomaly of an attribute needs, as in game, from the first
@@ -67,14 +68,15 @@ const needed = (row: readonly number[]) => row.map((value) => value * 1.25)
 /**
  * Newborn Dead End Butcher in Deadly Assault, the enemy of all recorded fights.
  * In 135 of them, 17,583 Daze came before every Stun and buildup had these
- * steps. The Stun is the median of 424, on a clock that runs on while Chain
- * Attacks and Ultimates slow time down. Without them it lasts 12.2s.
+ * steps. All 1,715 Stuns of 478 fights had 12s that stand still for a second at
+ * their start and at each of three chances for a Chain Attack. Some of these
+ * overlap, so most lasted about 16.1s without the kits that make them longer.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/MonsterElementAbnormalTemplateTb.json#L583-L757
  * https://assets.analytics.moe/runs/run_1793285730303_yqd51zn
  */
 export const recordedEnemy: Enemy = {
   daze: 17582.7,
-  stunMs: 16750,
+  stunMs: 16100,
   buildup: {
     physical: needed(physicalBuildup),
     wind: needed(windBuildup),
@@ -138,27 +140,30 @@ const hitTicks: Partial<
  */
 const inflicts =
   /^(core_afterburn_dmg|EXSpecialAttackIntenseHeatTossingMethod|UltimateGloriousInferno|QuickAssistFrostwingGuard|DodgeCounterWingbladeReverb|BasicAttackEnthusiasticDrillsBurstMode|AssistFollowUpHammerBell|BasicAttackHighPressureSpike_2)/
-/** Heavy attacks that hardly ever do: 3 of 391 in the same fights */
-const inflictsNothing =
-  /^(DashAttack(JackInTheBox|DoAsIPlease)|BasicAttack(CunningCombo|DoAsIPlease|HarmonizingShot)|ChainAttackSuppressingTigerCauldron)/
 /**
- * Heavy attacks that hardly ever do once their Agent has left the field: 18 of
- * 412, but 88 of 110 while the Agent is active. Most are bullets, explosions and
- * summons that the Agent leaves behind. Other attacks that go on after a switch
- * still do.
+ * Heavy attacks that inflict an Anomaly although their Agent has left the field.
+ * With a full bar, 1,156 of 1,558 did in 480 recorded fights, but only 10 of
+ * 1,573 others. Those of Wind Agents do too.
  */
-const inflictsOnField =
-  /^(BasicAttack(CelestialLight|OrbitalCombo|FinalVerdict|IcyBlade|HatTrick|StarshineWaltz|FallingPetalsDownfallSecondForm)|SpecialAttack(TargetPractice|SymphonyOfTheReaperStorm|ShatterfrostSurge|BeatTheBlockhead|TouchOfDeath|SonicPressurePointStrike|BindingSunder)|EXSpecialAttack(ExplosiveExperiment|EnNahBarrage|HeatCharge|FieryEruption|CavityAlert|VioletRequiem|SymphonyOfTheReaperDaybreak|FrostflowTundra|DimwitDisappearingTrick|SeismicChorus|TigerSevenFormsAltMountainDescending|EarthShaker|HighTractionWheels|SkirtAlert)|Ultimate(SoaringBirdsSong|DanceWithFire)|QuickAssistCrushingMist|AssistFollowUpLoneShadowBreakingFang|GuardBoars)/
+const inflictsOffField =
+  /^(BasicAttack(Featherbloom|FlutteringFrockSuspension|AdorableExplosiveImpact|PurifyingFlame|MoonHunter|MixedFlameBlend)|EXSpecialAttackTheUnbearableWeightOfLove|DodgeCounterEtiquetteManual|SweepingCyclone)/
+
+/** Kafka's attacks whose last hit inflicts nothing on an enemy with Shock */
+const sparesShock =
+  /^(EXSpecialAttackNocturneHuntRecitative|BasicAttackDiscordantEcho)/
 
 /**
  * After a Disorder, no Anomaly follows within this time, however full its bar is.
- * In 135 recorded fights, 266 of 276 heavy attacks on a full bar did nothing
+ * In 480 recorded fights, 95% of 988 heavy attacks on a full bar did nothing
  * then. Windswept doesn't wait, and Vortex doesn't make others wait.
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/MonsterElementAbnormalTemplateTb.json#L589
  */
 const afterDisorderMs = 3000
-/** An Ultimate stops the clock of the fight for about this long, but not that. */
-const ultimateMs = 1250
+/**
+ * These don't wait: 92 of 96 hits of Ultimates and 21 of 27 of
+ * Nangong Yu's Chain Attack
+ */
+const waitsForNothing = /^(Ultimate|ChainAttackCometGravity)/
 
 /**
  * Disorder counts the time left in whole seconds, or half seconds if its
@@ -214,6 +219,13 @@ export const decibelsForTeammates = 0.5
 /** For the member who causes it. An Anomaly gives this much only on a boss. */
 const decibels = { anomaly: 170, disorder: 85, stun: 20 }
 
+/** A Stun has this much time, without what stops it */
+const stunTimeMs = 12000
+/** The last chance for a Chain Attack, which comes after nearly all Totalizes */
+const lastChanceMs = 1000
+/** What Hugo leaves for each second that is left of the Stun he ends */
+const dazeLeft = { perSecond: 0.05, most: 0.25 }
+
 /**
  * How much more Daze an enemy with Assault takes, until another Anomaly replaces
  * it. The size is from the recorded fights, the game's file only has its name.
@@ -221,8 +233,31 @@ const decibels = { anomaly: 170, disorder: 85, stun: 20 }
  */
 const assaultDaze = 0.075
 
-/** Velina gains Windbite at most this often. */
-const windbiteEveryMs = 3000
+/**
+ * How often Velina can gain Windbite from a Vortex, from Windswept with
+ * Mindscape 2 and by spending it with Mindscape 6
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json
+ */
+const windbiteEveryMs = { vortex: 3000, windswept: 5000, spent: 6000 }
+
+/**
+ * The hits of the cyclone that follows Velina's Vortex, after how long and with
+ * which part of their row. All 1,163 recorded ones are like this.
+ */
+const cyclones = {
+  condensed: [0, 60, 180, 280, 370, 470, 560].map((ms, i) => ({
+    row: 'CondensedCyclone_0',
+    afterMs: 20 + ms,
+    share: i === 6 ? 0.4 : 0.1,
+  })),
+  sweeping: Array.from({ length: 10 }, (_, i) => i).flatMap((i) =>
+    ['SweepingCyclone_0', 'SweepingCyclone_1'].map((row) => ({
+      row,
+      afterMs: 1100 + 500 * i,
+      share: 1,
+    }))
+  ),
+}
 
 /** Damage of an Anomaly, or of a reaction with one. No attack lands with it */
 export const isAnomalyHit = ({ dim }: FormulaRef) =>
@@ -252,18 +287,32 @@ export function trackEnemy(
   let daze = 0
   let stunnedUntil = 0
   let stuns = 0
+  /** A Stun that the hits caused, and what a kit has added to it */
+  let ownStun:
+    | { event: { durationMs: number }; from: number; moreMs: number }
+    | undefined
   const bars = new Map<Bar, Buildup>()
-  /** When the latest Disorder and the latest Ultimate were */
+  /** When the latest Disorder was */
   let disorder = Number.NEGATIVE_INFINITY
-  let ultimate = Number.NEGATIVE_INFINITY
-  const waits = (gauge: Gauge, atMs: number) =>
+  const waits = (gauge: Gauge, atMs: number, name: string) =>
     gauge !== 'wind' &&
-    atMs < disorder + afterDisorderMs - (ultimate > disorder ? ultimateMs : 0)
+    atMs < disorder + afterDisorderMs &&
+    !waitsForNothing.test(name)
   /** Windswept stays while others come and go. */
   let windswept: Active | undefined
   let active: (Active & { ready: number }) | undefined
-  let windbite = { points: 0, ready: 0 }
-  const withVelina = mindscapes.has('Velina')
+  const windbite = {
+    points: 0,
+    ready: { vortex: 0, windswept: 0, spent: 0 },
+  }
+  /** @returns whether Velina could gain a point */
+  function gainWindbite(from: keyof typeof windbiteEveryMs, atMs: number) {
+    if (atMs < windbite.ready[from]) return false
+    windbite.points = Math.min(2, windbite.points + 1)
+    windbite.ready[from] = atMs + windbiteEveryMs[from]
+    return true
+  }
+  const velina = mindscapes.get('Velina')
   const attacksOf = bangboo && bangbooHits(bangboo, [...mindscapes.keys()])
   const sunbringer = mindscapes.get('Sunbringer')
   const embermark =
@@ -289,6 +338,9 @@ export function trackEnemy(
     ready: 0,
     stun: 0,
     left: 0,
+    since: Number.NEGATIVE_INFINITY,
+    last: Number.NEGATIVE_INFINITY,
+    marked: false,
   }))
 
   const place = (
@@ -321,6 +373,19 @@ export function trackEnemy(
             ...more,
           },
         ]
+  const cyclone = (
+    kind: keyof typeof cyclones,
+    atMs: number
+  ): ScheduledEvent[] =>
+    cyclones[kind].map(({ row, afterMs, share }) => ({
+      type: 'hit',
+      atMs: atMs + afterMs,
+      owner: 'Velina',
+      formula: damageRef('Velina', row),
+      share,
+      heavy: true,
+      automatic: true,
+    }))
   const reward = (
     owner: CharacterKey,
     amount: number,
@@ -422,13 +487,13 @@ export function trackEnemy(
     if (isVortex) {
       const windBy = (inWind ?? anomaly).by
       const spendsWindbite = windbite.points >= 2
-      if (windBy?.owner === 'Velina') {
-        if (spendsWindbite) windbite = { ...windbite, points: 0 }
-        else if (atMs >= windbite.ready)
-          windbite = {
-            points: windbite.points + 1,
-            ready: atMs + windbiteEveryMs,
-          }
+      if (velina !== undefined && windBy?.owner === 'Velina') {
+        if (spendsWindbite) {
+          windbite.points = 0
+          if (velina >= 6) gainWindbite('spent', atMs)
+          events.push(...cyclone('sweeping', at))
+        } else if (gainWindbite('vortex', atMs))
+          events.push(...cyclone('condensed', at))
       }
       const elapsedMs =
         gauge === 'wind' ? elapsed(at - other.from, other.gauge) : 0
@@ -436,7 +501,7 @@ export function trackEnemy(
         events.push(
           ...place(
             vortex({ gauge: other.gauge, by: other.by, elapsedMs }, windBy, {
-              withVelina,
+              withVelina: velina !== undefined,
               spendsWindbite,
             }),
             at
@@ -468,6 +533,8 @@ export function trackEnemy(
       ...reward(owner, decibels.anomaly, at)
     )
     if (gauge === 'wind') {
+      if (velina !== undefined && velina >= 2 && builder === 'Velina')
+        gainWindbite('windswept', atMs)
       windswept = anomaly
       active = undefined
     } else
@@ -533,10 +600,16 @@ export function trackEnemy(
     onField: CharacterKey
   ) {
     const starts = heavy
-      ? !inflictsNothing.test(name) &&
-        (owner === onField || !inflictsOnField.test(name))
+      ? owner === onField || gauge === 'wind' || inflictsOffField.test(name)
       : inflicts.test(name)
-    if (!starts || fullAt === undefined || waits(gauge, atMs)) return undefined
+    if (!starts || fullAt === undefined || waits(gauge, atMs, name))
+      return undefined
+    if (
+      active?.gauge === 'electric' &&
+      atMs < active.to &&
+      sparesShock.test(name)
+    )
+      return undefined
     bars.set(bar, { built: new Map(), amount: 0, count: count + 1 })
     return built
   }
@@ -552,11 +625,26 @@ export function trackEnemy(
     daze += amount * (hasAssault ? 1 + assaultDaze : 1)
     if (daze < maxDaze) return []
     const at = atMs + 1
-    return [
-      { type: 'stun', atMs: at, durationMs: stunMs },
+    const event = { type: 'stun' as const, atMs: at, durationMs: stunMs }
+    const events = [
+      event,
       ...(owner ? reward(owner, decibels.stun, at) : []),
       ...stun(at, stunMs),
     ]
+    ownStun = { event, from: at, moreMs: 0 }
+    for (const state of states) {
+      const { reaction, marked } = state
+      if (marked && 'stunMs' in reaction) prolongStun(reaction.stunMs)
+      state.marked = false
+    }
+    return events
+  }
+  /** Only the longest of these counts. The event of the Stun changes with it */
+  function prolongStun(ms: number) {
+    if (!ownStun || ms <= ownStun.moreMs) return
+    ownStun.event.durationMs += ms - ownStun.moreMs
+    stunnedUntil += ms - ownStun.moreMs
+    ownStun.moreMs = ms
   }
   /** @returns What the Stun causes */
   function stun(atMs: number, durationMs: number): ScheduledEvent[] {
@@ -582,7 +670,9 @@ export function trackEnemy(
    * next attack of a member then inflicts the Anomaly.
    */
   function assist(atMs: number, onField: CharacterKey) {
-    return (attacksOf?.(atMs, onField) ?? []).flatMap((attack) => {
+    const anomaly = [active, windswept].find((a) => a && atMs < a.to)
+    const attacks = attacksOf?.(atMs, onField, anomaly?.gauge) ?? []
+    return attacks.flatMap((attack) => {
       const { attribute, buildup, daze } = attack
       fill(attribute, attribute, atMs, buildup)
       return addDaze(daze, undefined, atMs)
@@ -599,18 +689,21 @@ export function trackEnemy(
       const { by = [actor] } = reaction
       if (
         !(by === 'squad' || by.includes(owner)) ||
-        !(row === 'chain'
-          ? formula.name.startsWith('ChainAttack')
+        !(row === 'any' || row === 'chain'
+          ? row === 'any' || formula.name.startsWith('ChainAttack')
           : row.includes(formula.name) ||
             row.includes(skillOfRow(formula.name)))
       )
         return []
+      // One use of a skill hits again within this time.
+      if (atMs - state.last > 3000) state.since = atMs
+      state.last = atMs
       if (uses) {
         state.used += share
         // Shares are rounded.
         if (state.used < uses * 0.98) return []
         state.used = Math.max(0, state.used - uses)
-      } else if (!heavy) return []
+      } else if (!heavy && row !== 'any') return []
       if (atMs < state.ready) return []
       if (perStun) {
         if (atMs >= stunnedUntil) return []
@@ -645,6 +738,51 @@ export function trackEnemy(
         modifyVibrato(reaction.vibratoModified, atMs)
         return []
       }
+      if ('extends' in reaction) {
+        if (active?.gauge === reaction.extends && atMs < active.to) {
+          const more = Math.min(reaction.ms, at + reaction.capMs - active.to)
+          // A Disorder counts the time that is left.
+          active.from += Math.max(0, more)
+          active.to += Math.max(0, more)
+        }
+        return []
+      }
+      const isStunned = atMs < stunnedUntil
+      if ('stunMs' in reaction) {
+        if (reaction.inWind && !(windswept && atMs < windswept.to)) return []
+        if (reaction.before) state.marked ||= !isStunned
+        else if (isStunned) prolongStun(reaction.stunMs)
+        return []
+      }
+      if ('totalize' in reaction) {
+        // The attack that Stuns the enemy comes too early.
+        if (!isStunned || (ownStun && at <= ownStun.from)) return []
+        const left = Math.min(
+          stunTimeMs,
+          Math.max(0, stunnedUntil - atMs - lastChanceMs)
+        )
+        if (reaction.endsStun && ownStun) {
+          ownStun.event.durationMs = at - ownStun.from
+          stunnedUntil = at
+          ownStun = undefined
+          if (reaction.totalize)
+            daze =
+              maxDaze *
+              Math.min(dazeLeft.most, (left / 1000) * dazeLeft.perSecond)
+        }
+        return reaction.totalize
+          ? [
+              {
+                type: 'effect',
+                atMs: state.since - 1,
+                actor,
+                condition: reaction.totalize,
+                value: Math.round(left / 1000),
+                durationMs: at - state.since + 1,
+              },
+            ]
+          : []
+      }
       const now = suffered(atMs)
       const events = now ? place(reaction.deal(now), at, actor) : []
       if (!events.length) return []
@@ -671,7 +809,6 @@ export function trackEnemy(
       if (isAnomalyHit(formula))
         return [...events, ...addDaze(hit.daze ?? 0, creditTo, atMs)]
       const at = atMs + 1
-      if (formula.name.startsWith('Ultimate')) ultimate = atMs
       events.push(...(embermark?.hit(event, hit.damage) ?? []))
       if (vibrato !== undefined && atMs >= stunnedUntil) {
         events.push(...clearVibrato(atMs))
@@ -705,7 +842,13 @@ export function trackEnemy(
         skillOfRow(formula.name) !== 'BasicAttackHardCandyShot'
       )
         sweetScare.match = { gauge, bar: barOf(owner, gauge), from: at }
-      if (hit.buildup && gauge) {
+      // Of 5,900 recorded hits in another attribute than their Agent's, none
+      // built anything up, except for tinted cyclones with Mindscape 2.
+      const tinted = isTintedCyclone(formula)
+      const buildsUp =
+        sparkles ||
+        (tinted ? (mindscapes.get(owner) ?? 0) >= 2 : gauge === gaugeOf(owner))
+      if (hit.buildup && gauge && buildsUp) {
         const bar = sparkles
           ? (inSweetScare && match?.bar) || gauge
           : barOf(owner, gauge)
@@ -714,7 +857,7 @@ export function trackEnemy(
           gauge,
           atMs,
           hit.buildup * buildupUnit,
-          sparkles || isTintedCyclone(formula) ? undefined : owner,
+          sparkles || tinted ? undefined : owner,
           hit.strength
         )
         const built = burst(bar, gauge, state, event, onField)

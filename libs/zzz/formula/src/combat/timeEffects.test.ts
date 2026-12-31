@@ -2,6 +2,7 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { bangbooAttacks } from './bangboo'
 import { damageRef } from './damageRef'
 import type { EffectRule, FollowUp } from './effectRules'
+import { kitFollowUps } from './kitRules'
 import type { CombatEvent } from './replay'
 import { type OwnedRule, timeEffects } from './timeEffects'
 
@@ -386,6 +387,59 @@ describe('follow-up attacks', () => {
     expect(answersOf(faster, events, 2)).toHaveLength(5)
   })
 
+  it('come more often from a Mindscape on', () => {
+    const from = (mindscape: number) =>
+      answersOf({ ...followUp, faster: { mindscape, everyMs: 1000 } }, events)
+    // Lucy has Mindscape 6 here.
+    expect(from(6)).toHaveLength(5)
+    expect(from(7)).toHaveLength(3)
+  })
+
+  it('consist of several hits, some only during an effect', () => {
+    const hits = [
+      { afterMs: 100, share: 0.4 },
+      { afterMs: 300, share: 0.6, heavy: true },
+      { afterMs: 300, row: 'EXSpecialAttackHomeRun_0', with: 'cheerOn' },
+    ] as const
+    const all = (list: CombatEvent[]) =>
+      timeEffects(
+        { active: 'Soldier11', durationMs: 10000, events: list },
+        list.map((_, i) => i),
+        [start],
+        { Lucy: [{ ...followUp, hits }] }
+      ).trial.events.flatMap((e) =>
+        e.type === 'hit' && e.automatic ? [e] : []
+      )
+    const alone = all([events[0]])
+    expect(alone).toMatchObject([
+      { atMs: 100, share: 0.4 },
+      { atMs: 300, share: 0.6, heavy: true },
+    ])
+    expect(alone).toHaveLength(2)
+    expect(all([at(0, lucyEx), at(10, basic)]).at(-1)).toMatchObject({
+      atMs: 300,
+      formula: { name: 'EXSpecialAttackHomeRun_0' },
+    })
+  })
+
+  it('wait while there are no points', () => {
+    const points = {
+      initial: 1,
+      max: 2,
+      gains: [{ on: { cast: ['exSpecial'] }, points: 3 }],
+    } as const
+    const spending = { ...followUp, everyMs: 0, points }
+    expect(answersOf(spending, events)).toHaveLength(1)
+    // It gains no more than it can hold.
+    expect(
+      answersOf(spending, [
+        ...events.slice(0, 2),
+        at(1500, cast('exSpecial', 'Lucy')),
+        ...events.slice(2),
+      ])
+    ).toEqual(['0 Lucy m6_dmg', '2000 Lucy m6_dmg', '3000 Lucy m6_dmg'])
+  })
+
   it('belong to the trigger, or repeat during an effect', () => {
     expect(
       answersOf(
@@ -685,4 +739,194 @@ it('tells the uses of members who attack by themselves by their rows', () => {
   } as const
   const none = { origins: events.map(() => undefined) }
   expect(windows(rule, events, none)).toEqual(['0-200 1', '200-5200 2'])
+})
+
+it('can need a heavy hit of a row', () => {
+  const rule: EffectRule = {
+    on: [{ row: ['BasicAttackFireSuppression'], heavy: true }],
+    ms: 1000,
+  }
+  const sheet = { sheet: 'Soldier11' } as const
+  expect(windows(rule, [at(0, basic)], sheet)).toEqual([])
+  expect(windows(rule, [at(0, { ...basic, heavy: true })], sheet)).toHaveLength(
+    1
+  )
+})
+
+describe('attacks that a kit starts by itself', () => {
+  /** What the kit of one member adds, as `time row` */
+  const added = (
+    actor: CharacterKey,
+    mindscape: number,
+    events: CombatEvent[],
+    active = actor
+  ) =>
+    timeEffects(
+      { active, durationMs: 20000, events },
+      events.map((_, i) => i),
+      [
+        {
+          actor,
+          sheet: actor,
+          condition: 'test',
+          mindscape,
+          rule: { on: [{ stun: true }], ms: 1 },
+        },
+      ],
+      { [actor]: kitFollowUps[actor] }
+    ).trial.events.flatMap((e) =>
+      e.type === 'hit' && e.automatic ? [`${e.atMs} ${e.formula.name}`] : []
+    )
+
+  it("come after a teammate's Perfect Assist for Yixuan", () => {
+    const assist = (actor: CharacterKey) => [
+      at(1000, cast('defensiveAssist', actor)),
+    ]
+    expect(added('Yixuan', 0, assist('Lucy'))).toEqual(['2130 ability_dmg'])
+    expect(added('Yixuan', 0, assist('Yixuan'))).toEqual([])
+  })
+
+  it('answer heavy hits every 6s from her Mindscape 1 on', () => {
+    const heavyHits = [1100, 3000, 7300].map((ms) =>
+      at(ms, { ...lucyEx, heavy: true })
+    )
+    expect(added('Yixuan', 1, [at(500, lucyEx), ...heavyHits])).toEqual([
+      '1100 m1_dmg',
+      '7300 m1_dmg',
+    ])
+    expect(added('Yixuan', 0, heavyHits)).toEqual([])
+  })
+
+  it('come with the shots of Trigger', () => {
+    const casts = [
+      at(8000, cast('exSpecial', 'Trigger')),
+      at(12000, cast('ult', 'Trigger')),
+    ]
+    expect(added('Trigger', 4, casts)).toEqual([
+      '10800 m4_disconnect_dmg',
+      '12980 m4_disconnect_dmg',
+    ])
+    expect(added('Trigger', 3, casts)).toEqual([])
+    const shots = [720, 783, 854, 1255].map((ms) =>
+      at(ms, row('BasicAttackSilencedShot_0', 'Trigger'))
+    )
+    expect(added('Trigger', 6, shots)).toEqual([
+      '720 m6_armor_break_rounds_dmg',
+      '1255 m6_armor_break_rounds_dmg',
+    ])
+  })
+
+  it('follow the attacks of Evelyn after a Chain Attack, up to 16 times', () => {
+    const attack = row('BasicAttackRazorWire_0', 'Evelyn')
+    const attacks = Array.from({ length: 40 }, (_, i) => at(500 * i, attack))
+    const chain = at(1200, cast('chain', 'Evelyn'))
+    const all = [...attacks, chain].sort((a, b) => a.atMs - b.atMs)
+    const found = added('Evelyn', 6, all)
+    expect(found).toHaveLength(16)
+    expect(found[0]).toBe('1500 m6_follow_up_dmg_')
+    expect(added('Evelyn', 6, attacks)).toEqual([])
+    expect(added('Evelyn', 5, all)).toEqual([])
+  })
+
+  it('lose what is left after a time', () => {
+    const points = {
+      initial: 0,
+      max: 5,
+      gains: [{ on: { cast: ['exSpecial'] as const }, points: 5 }],
+      ms: 2000,
+    }
+    const { trial } = timeEffects(
+      {
+        active: 'Soldier11',
+        durationMs: 9000,
+        events: [
+          at(0, cast('exSpecial', 'Lucy')),
+          ...[1000, 1900, 2000].map((ms) => at(ms, basic)),
+        ],
+      },
+      [0, 1, 2, 3],
+      [
+        {
+          actor: 'Lucy',
+          sheet: 'Lucy',
+          condition: 'cheerOn',
+          mindscape: 6,
+          rule: { on: [{ stun: true }], ms: 1 },
+        },
+      ],
+      {
+        Lucy: [
+          {
+            row: 'm6_dmg',
+            on: [{ hit: 'any', by: 'others' }],
+            everyMs: 0,
+            points,
+          },
+        ],
+      }
+    )
+    expect(
+      trial.events.filter((e) => e.type === 'hit' && e.automatic)
+    ).toHaveLength(2)
+  })
+
+  it('come with every sixth White Thunder of Soldier 0 - Anby', () => {
+    const flashes = Array.from({ length: 12 }, (_, i) =>
+      at(1000 * i, row('SpecialAttackAzureFlash_0', 'Soldier0Anby'))
+    )
+    expect(added('Soldier0Anby', 6, flashes)).toEqual([
+      '5000 m6_additional_dmg',
+      '11000 m6_additional_dmg',
+    ])
+    const bolts = [0, 5000].map((ms) =>
+      at(ms, row('EXSpecialAttackSunderingBolt_0', 'Soldier0Anby'))
+    )
+    expect(
+      added('Soldier0Anby', 6, bolts).filter((line) => /m6/.test(line))
+    ).toEqual(['5546 m6_additional_dmg'])
+    expect(added('Soldier0Anby', 1, bolts)).toHaveLength(8)
+  })
+
+  it('answer heavy attacks of Lighter every 8s, or his Finishing Move', () => {
+    const heavyHit = (ms: number, name: string) =>
+      at(ms, { ...row(name, 'Lighter'), heavy: true })
+    const basics = [0, 4000, 8000].map((ms) =>
+      heavyHit(ms, 'BasicAttackLFormThunderingFist_0')
+    )
+    expect(added('Lighter', 6, basics)).toHaveLength(2)
+    expect(
+      added('Lighter', 6, [
+        ...basics,
+        heavyHit(9000, 'BasicAttackLFormThunderingFist_15'),
+      ])
+    ).toHaveLength(3)
+  })
+
+  it('come with the spray of Burnice, and more on a Burning enemy', () => {
+    const spray = (i: number, ms: number) =>
+      at(
+        ms,
+        row(
+          `EXSpecialAttackIntenseHeatStirringMethodDoubleShot_${i}`,
+          'Burnice'
+        )
+      )
+    const uses = [0, 300, 600, 1100].map((ms) => spray(0, ms))
+    const blasts = [spray(1, 1200), spray(1, 9000)]
+    const burn = at(1150, anomaly('fire', 15000))
+    expect(added('Burnice', 6, uses)).toHaveLength(3)
+    expect(added('Burnice', 5, uses)).toEqual([])
+    const burns = (events: CombatEvent[]) =>
+      added('Burnice', 6, events).filter((line) => /m6_burn/.test(line))
+    expect(burns([...uses, burn, ...blasts])).toEqual(['1200 m6_burn_dmg'])
+    expect(burns([...uses, ...blasts])).toEqual([])
+  })
+
+  it('throw Hard Candy while Yuzuha has points', () => {
+    const teammate = Array.from({ length: 20 }, (_, i) => at(1000 * i, basic))
+    const candies = added('Yuzuha', 2, teammate, 'Soldier11')
+    // One every 6s with Mindscape 2, five hits each. She starts with 3 points.
+    expect(candies).toHaveLength(15)
+    expect(candies.at(-1)).toBe('13730 BasicAttackHardCandyShot_0')
+  })
 })

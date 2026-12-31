@@ -1,13 +1,14 @@
 // Turn recorded fights into definitions of what each action does. Shared by the
 // scripts that write them and test them. See docs/agent-actions.md.
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename } from 'node:path'
 import {
   distinctShares,
   groupBy,
+  logFiles,
   median,
   ms,
   mult,
+  placesOf,
   quantile,
   readCasts,
   readHabits,
@@ -110,10 +111,18 @@ function isInPlace(casts) {
 }
 
 /**
+ * Skills that the game starts by itself, as their texts say. Logs still name some
+ * presses after them, because they often hit first.
+ */
+const startedByGame =
+  /^(BasicAttackSugarburstSparkles|ChainAttackSuppressingTigerCauldron)/
+
+/**
  * Actions that members mostly perform without the player, such as attacks that
  * answer those of a teammate
  */
 function automatic(casts) {
+  if (startedByGame.test(casts[0].action)) return true
   const known = casts.filter((c) => c.byPlayer !== undefined)
   return (
     known.length >= 3 &&
@@ -137,7 +146,8 @@ function placesUnit(name, fights) {
     const casts = f.casts.filter((c) => c.action === name)
     const rows = new Set(casts.flatMap((c) => c.hits.map((h) => h.row)))
     const dealt = [...f.others, ...f.casts.flatMap((c) => c.hits)]
-    return rows.size
+    // Fewer uses can look like this by chance.
+    return rows.size && casts.length >= 10
       ? [
           {
             uses: casts.length,
@@ -148,9 +158,7 @@ function placesUnit(name, fights) {
       : []
   })
   return (
-    // Fewer uses can look like this by chance.
     used.length >= 8 &&
-    used.every((f) => f.uses >= 10) &&
     spread(used.map((f) => f.power / f.seconds)) <
       spread(used.map((f) => f.power / f.uses)) / 2
   )
@@ -174,7 +182,11 @@ const scale = (hit, by) => ({
 
 /** The hits of an action that lasts as long as a recorded one */
 const within = (hits, cast) =>
-  hits.filter((h) => !h.whileActing || mid(h.atMs) <= ms(cast.lasts) + SLACK)
+  hits.flatMap(({ chance = 1, ...h }) =>
+    !h.whileActing || mid(h.atMs) <= ms(cast.lasts) + SLACK
+      ? [{ ...h, chance: Array.isArray(chance) ? chance[cast.place] : chance }]
+      : []
+  )
 
 /**
  * Hits by how often they happen leave out rare ones and those of long uses. Let
@@ -197,6 +209,9 @@ function keepAverage(hits, casts) {
   return hits.map((h) => (by[h.formula] ? scale(h, by[h.formula]) : h))
 }
 
+/** Fewer uses don't tell how often a hit happens */
+const LEAST_USES = 5
+
 function learnAction(all) {
   const [{ key, name }] = all
   const list = all.filter((c) => c.lasts !== undefined)
@@ -218,22 +233,50 @@ function learnAction(all) {
     const part = (casts_) =>
       casts_.length && casts_.filter((c) => casts.has(c)).length / casts_.length
     // Projectiles and creations hit even if the action ends before. So does
-    // everything in an action that no recording cuts short.
+    // everything in an action that no recording cuts short, and what comes after
+    // the usual end, unless only the long uses have it.
     const free =
       short.length === 0 ||
       part(short) >= part(long) / 2 ||
-      mid(durationMs) <= mid(atMs)
-    return { found, atMs, free, part: part(free || !long.length ? list : long) }
+      (mid(durationMs) <= mid(atMs) &&
+        !(long.length >= LEAST_USES && part(short) < 0.1 && part(long) > 0.5))
+    const able = free || !long.length ? list : long
+    const inPlace = [0, 1, 2, 3].map((place) => {
+      const uses = able.filter((c) => c.place === place)
+      return uses.length >= LEAST_USES ? part(uses) : part(able)
+    })
+    // Some attacks go on, even after a switch, until the Agent's next one.
+    const after = groupBy(
+      list.filter((c) => c.next !== undefined),
+      (c) => ms(c.next) + SLACK >= mid(atMs)
+    )
+    const [on, over] = [true, false].map((x) => after.get(x) ?? [])
+    const untilNext =
+      over.length >= LEAST_USES &&
+      on.length >= LEAST_USES &&
+      part(over) < 0.1 &&
+      part(on) > 0.8
+    return { found, atMs, free, part: part(able), inPlace, untilNext }
   })
-  /** Hits that most uses have. With `average`, all of them with their chance */
-  const hitsOf = (average) => {
+  /**
+   * Hits that most uses have. With `average`, all of them with their chance, or
+   * with one for every place in a row.
+   */
+  const hitsOf = (average, places) => {
+    const chanceOf = ({ part, inPlace }) => {
+      if (!places) return round(part)
+      const parts = inPlace.map((p) => (p > 0.9 ? 1 : p < 0.1 ? 0 : round(p)))
+      return parts.every((p) => p === parts[0]) ? parts[0] : parts
+    }
     const hits = groups
-      .filter(({ part }) => part >= (average ? 0.1 : 0.5))
-      .map(({ found, atMs, free, part }) => {
-        const chance = round(part)
+      .filter(({ part, inPlace }) =>
+        places ? Math.max(...inPlace) >= 0.1 : part >= (average ? 0.1 : 0.5)
+      )
+      .map(({ found, atMs, free, untilNext, ...parts }) => {
+        const chance = chanceOf(parts)
         return {
           atMs,
-          ...(average && chance < 1 && { chance }),
+          ...(average && chance !== 1 && { chance }),
           formula: found[0].row,
           ...sharesOf(found, median),
           ...(mostlyHeavy(found) && { heavy: true }),
@@ -243,6 +286,7 @@ function learnAction(all) {
             sharpness: median(found.map((h) => h.sharpness)),
           }),
           ...(!free && { whileActing: true }),
+          ...(chance !== 1 && untilNext && { untilNext }),
         }
       })
     return (
@@ -260,8 +304,17 @@ function learnAction(all) {
       const power = powerOf(key, { hits }, c)
       return Math.abs(total(c.hits) - power) <= 0.05 * power
     }).length / list.length
-  const usual = hitsOf(false)
-  const steady = round(steadyWith(usual))
+  let hits = hitsOf(false)
+  let steady = round(steadyWith(hits))
+  if (steady < 0.8) {
+    hits = hitsOf(true)
+    const inPlaces = hitsOf(true, true)
+    const better = round(steadyWith(inPlaces))
+    if (better > Math.max(steady, steadyWith(hits)) + 0.1) {
+      hits = inPlaces
+      steady = better
+    }
+  }
   const swaps = list.flatMap((c) =>
     c.swap === undefined || c.swap - c.at >= c.lasts ? [] : [c.swap - c.at]
   )
@@ -271,7 +324,7 @@ function learnAction(all) {
     ...(swaps.length > 1 && { swapMs: timing(swaps) }),
     ...costsOf(key, all),
     ...(isInPlace(all) && { inPlace: true }),
-    hits: steady < 0.8 ? hitsOf(true) : usual,
+    hits,
     casts: list.length,
     steady,
     runs: [...new Set(list.map((c) => c.run))],
@@ -307,7 +360,11 @@ function learnBackground(key, fights, auto) {
       ...fight.others,
       ...fight.casts.filter((c) => auto.has(c.action)).flatMap((c) => c.hits),
     ]
-    for (const [id, found] of groupBy(hits, (h) => `${h.row} ${h.stunned}`)) {
+    // Heavy hits set off Anomalies and more, so they need their own stream.
+    for (const [id, found] of groupBy(
+      hits,
+      (h) => `${h.row} ${h.stunned} ${!!h.heavy}`
+    )) {
       const row = rows.get(id) ?? { hits: [], byFight: new Map() }
       row.hits.push(...found)
       row.byFight.set(
@@ -433,10 +490,11 @@ function mostPerMinute(fights, name) {
 export function learn(key, fights) {
   const auto = new Set()
   const actions = {}
-  for (const [name, casts] of groupBy(
-    fights.flatMap((f) => f.casts),
-    (c) => c.action
-  )) {
+  const placed = fights.flatMap((f) => {
+    const places = placesOf(f.casts)
+    return f.casts.map((c) => ({ ...c, place: places.get(c) }))
+  })
+  for (const [name, casts] of groupBy(placed, (c) => c.action)) {
     if (automatic(casts)) {
       auto.add(name)
       continue
@@ -465,7 +523,8 @@ export function testActions(key, { actions, background }, fight) {
     total(fight.others) + fight.casts.reduce((sum, c) => sum + total(c.hits), 0)
   let predicted = 0
   const offsets = []
-  for (const cast of fight.casts) {
+  const places = placesOf(fight.casts)
+  for (const cast of fight.casts.map((c) => ({ ...c, place: places.get(c) }))) {
     const action = actions[cast.action]
     if (!action) continue
     predicted += powerOf(
@@ -524,11 +583,17 @@ function visitsOf(casts) {
  * What every Agent did in the logs of a directory, by Agent and fight
  * @param habits What the fights tell about each Agent, from `readHabits`
  */
-export function readFights(logs, without, habits = readHabits(logs)) {
+export const readFights = (logs, without, habits = readHabits(logs)) =>
+  fightsByAgent(
+    logFiles(logs)
+      .filter((file) => basename(file) !== `${without}.json`)
+      .map((file) => readCasts(file, habits))
+  )
+
+/** @param fights What `readCasts` tells about each */
+export function fightsByAgent(fights) {
   const fightsOf = {}
-  for (const f of readdirSync(logs).sort()) {
-    if (!f.endsWith('.json') || f === `${without}.json`) continue
-    const { casts, others, stuns, seconds } = readCasts(join(logs, f), habits)
+  for (const { casts, others, stuns, seconds } of fights) {
     const visits = groupBy(visitsOf(casts), ([first]) => first.key)
     for (const [key, own] of groupBy(casts, (c) => c.key)) {
       if (!total(own.flatMap((c) => c.hits))) continue

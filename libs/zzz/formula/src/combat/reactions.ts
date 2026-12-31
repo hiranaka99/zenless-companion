@@ -58,8 +58,11 @@ type Deal = (suffered: Suffered) => readonly Dealt[]
 
 /** What an attack does to an enemy that suffers from an Anomaly */
 export type Reaction = {
-  /** The attacks that cause it. Only heavy ones count */
-  row: readonly string[] | 'chain'
+  /**
+   * The attacks that cause it. Only heavy ones count, except with `any`, which
+   * also stands for what no attack of the squad causes.
+   */
+  row: readonly string[] | 'chain' | 'any'
   /** Whose attacks, if not only those of the Agent */
   by?: readonly CharacterKey[] | 'squad'
   /**
@@ -73,6 +76,8 @@ export type Reaction = {
   /** Only while the enemy is Stunned, and at most this often in each Stun */
   perStun?: number
   mindscape?: number
+  /** Not from this Mindscape Cinema on */
+  untilMindscape?: number
 } & (
   | {
       deal: Deal
@@ -87,6 +92,23 @@ export type Reaction = {
   | { sweetScareMs: number }
   /** Stacks of Vibrato: Modified */
   | { vibratoModified: number }
+  /** Adds time to this Anomaly, up to `capMs` */
+  | { extends: Gauge; ms: number; capMs: number }
+  /**
+   * Makes a Stun longer. Several of these don't add up. With `before`, attacks on
+   * an enemy that isn't Stunned count, for the next Stun.
+   */
+  | {
+      stunMs: number
+      before?: true | undefined
+      /** Only while the enemy is Windswept */
+      inWind?: true
+    }
+  /**
+   * Attacks on a Stunned enemy that depend on the time left, or end the Stun.
+   * `totalize` is the condition that takes the seconds left.
+   */
+  | { totalize: string | undefined; endsStun?: true }
 )
 
 const gameId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
@@ -136,7 +158,8 @@ const enemyAnomaly = (gauge: Gauge, builder: CharacterKey) => {
   const name = builder === 'Sunbringer' ? 'genesisFlare' : gauge
   return (enemyAnomalies as readonly string[]).indexOf(name) + 1
 }
-const polarityDisorder =
+/** A part of the Disorder that the enemy's Anomaly would cause */
+const enemyDisorder =
   (actor: CharacterKey, row: string): Deal =>
   ({ gauge, by, elapsedMs }) => [
     {
@@ -287,7 +310,77 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
         deal: abloom('Grace', 'grenadeAbloomDmg', 'abloom'),
       },
     ],
+    // In 30 recorded fights, all but a few of the final hits did.
+    Kafka: [
+      {
+        row: ['BasicAttackTorture_3'],
+        deal: enemyDisorder('Kafka', 'basic_lightningSurge_dmg'),
+      },
+      {
+        row: ['EXSpecialAttackNocturneHuntRecitative'],
+        deal: enemyDisorder('Kafka', 'exSpecial_lightningSurge_dmg'),
+      },
+      {
+        row: ['BasicAttackDiscordantEcho'],
+        deal: enemyDisorder('Kafka', 'basic_polarityDisorder_dmg'),
+      },
+      // 13s with her Additional Ability, which nearly every squad has
+      {
+        row: ['BasicAttackDiscordantEcho'],
+        extends: 'electric',
+        ms: 3000,
+        capMs: 13000,
+      },
+      {
+        row: ['UltimateRequiemForYesterday'],
+        deal: enemyDisorder('Kafka', 'ult_polarityDisorder_dmg'),
+      },
+      // When the enemy attacks, at most every 10s. Half of the 214 recorded
+      // ones came within 20s of the last.
+      {
+        row: 'any',
+        by: 'squad',
+        everyMs: 20000,
+        deal: enemyDisorder('Kafka', 'core_lightningSurge_dmg'),
+      },
+      {
+        row: 'chain',
+        by: 'squad',
+        perStun: 1,
+        mindscape: 4,
+        deal: enemyDisorder('Kafka', 'm4_lightningSurge_dmg'),
+      },
+    ],
+    // One use of the Finishing Move. His Ultimate keeps the Stun from Mindscape
+    // 2 on.
+    Hugo: [
+      {
+        row: ['EXSpecialAttackSoulHunterPunishment'],
+        uses: 1,
+        totalize: 'stun_left',
+        endsStun: true,
+      },
+      {
+        row: ['UltimateBlaspheme'],
+        uses: 1,
+        untilMindscape: 2,
+        totalize: 'stun_left',
+        endsStun: true,
+      },
+      {
+        row: ['UltimateBlaspheme'],
+        uses: 1,
+        mindscape: 2,
+        totalize: 'stun_left',
+      },
+    ],
+    Dialyn: [{ row: ['EXSpecialAttackPaper'], stunMs: 2000, before: true }],
     NangongYu: [
+      {
+        row: ['BasicAttackAdorableExplosiveImpact', 'UltimateMeteorShower'],
+        stunMs: 3000,
+        before: true,
+      },
       // Two stacks of Dance Prowess for each Stun, which Aria can use as well
       {
         row: [
@@ -299,14 +392,14 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
         by: ['NangongYu', 'Aria'],
         everyMs: 1000,
         perStun: 2,
-        deal: polarityDisorder('NangongYu', 'polarityDisorder_dmg'),
+        deal: enemyDisorder('NangongYu', 'polarityDisorder_dmg'),
       },
       {
         row: 'chain',
         by: 'squad',
         perStun: 1,
         mindscape: 2,
-        deal: polarityDisorder('NangongYu', 'polarityDisorder_dmg'),
+        deal: enemyDisorder('NangongYu', 'polarityDisorder_dmg'),
       },
       {
         row: [
@@ -317,6 +410,39 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
         vibratoModified: 1,
       },
       { row: ['UltimateMeteorShower'], mindscape: 6, vibratoModified: 2 },
+    ],
+    // Nearly every hit in the squad, so the next Stun is always longer
+    Norma: [{ row: 'any', stunMs: 2000, before: true }],
+    Roxy: [{ row: 'any', by: 'squad', stunMs: 2000, before: true }],
+    Banyue: [{ row: ['BasicAttackCrushingPeaks'], stunMs: 2000 }],
+    Yixuan: [{ row: ['UltimateQingmingSkyshade'], mindscape: 2, stunMs: 3000 }],
+    Lighter: ([true, undefined] as const).map((before) => ({
+      row: [14, 15].map((i) => `BasicAttackLFormThunderingFist_${i}`),
+      stunMs: 3000,
+      before,
+    })),
+    Pyrois: [
+      {
+        row: ['UltimateUnboundSwordstorm'],
+        mindscape: 6,
+        stunMs: 3000,
+        inWind: true,
+      },
+      { row: ['UltimateEternalImprisonment'], uses: 0.1, stunMs: 3000 },
+      {
+        row: ['UltimateEternalImprisonment'],
+        uses: 1,
+        totalize: undefined,
+        endsStun: true,
+      },
+    ],
+    Sunbringer: [
+      {
+        row: ['UltimateThisWishShallReshapeTheWorld'],
+        // None of its hits is heavy.
+        uses: 0.1,
+        stunMs: 1000,
+      },
     ],
     Phoenix: [
       {
@@ -380,6 +506,7 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
       },
     ],
     Remielle: [
+      { row: ['AssistFlowerFeatherDance'], uses: 0.1, stunMs: 3000 },
       // She also does this one by herself, off-field.
       {
         row: ['AssistFlowerFeatherDance'],
@@ -409,10 +536,11 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
         sweetScareMs: 40000,
       },
     ],
-    // The cyclones trigger it when they end. A Sweeping Cyclone hits ten times.
+    // The cyclones trigger it when they end. A Sweeping Cyclone hits ten times,
+    // next to the hits that its Chromatic Tint adds.
     Velina: [
       { row: ['CondensedCyclone'], uses: 1, deal: windAbloom('condensed') },
-      { row: ['SweepingCyclone'], uses: 10, deal: windAbloom('sweeping') },
+      { row: ['SweepingCyclone_0'], uses: 10, deal: windAbloom('sweeping') },
       { row: ['UltimateHeedTheTempest'], deal: windAbloom('ultimate') },
     ],
     // Every hit of one Featherbloom together

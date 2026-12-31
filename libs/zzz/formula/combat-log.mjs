@@ -6,6 +6,7 @@ import { nameToKey } from '@zenless-companion/common/util'
 import { getHitRows } from '@zenless-companion/zzz/dm'
 import remielle from '@zenless-companion/zzz/stats/char/Remielle'
 import { kitFollowUps } from './src/combat/kitRules'
+import { goesOnWith, placeInRow, rowGapMs } from './src/combat/rotation'
 import { formulaCatalog } from './src/meta/formulaCatalog'
 
 const source = 'libs/zzz/dm/HakushinData/character'
@@ -30,6 +31,17 @@ const sameSkill = {
   1181016: 1181005, // Grace's Special Attack with Zap
   1181017: 1181006, // Grace's EX Special Attack with Zap
   1361021: 1361008, // Trigger's Harmonizing Shot after a Chain Attack
+  1181013: 1181005, // Grace's Special Attack from Mindscape 6
+  1181014: 1181006, // Grace's EX Special Attack from Mindscape 6
+  1321022: 1321003, // Evelyn's third Razor Wire instead of an explosion
+}
+/**
+ * Grace's Mindscape 6 throws one grenade more, each with twice the DMG. The
+ * sheet multiplies the row by both, so a grenade is a smaller part of it.
+ */
+const strongerSkill = {
+  1181013: { power: 2, part: 1 / 2 },
+  1181014: { power: 2, part: 2 / 3 },
 }
 
 /**
@@ -48,27 +60,68 @@ const addedRows = {
 
 export const ms = (seconds) => Math.round(seconds * 1000)
 
+/** The logs in a directory */
+export const logFiles = (logs) =>
+  readdirSync(logs)
+    .filter((f) => f.endsWith('.json'))
+    .sort()
+    .map((f) => join(logs, f))
+
 export function readLog(file) {
   const log = JSON.parse(readFileSync(file, 'utf8'))
   assert.equal(log.format, 'combat-log/2')
-  /** The rows of a column table as objects, with their indexed values resolved */
+  /**
+   * The rows of a column table as objects, with their indexed values resolved.
+   * Hits have 132 columns, so theirs are getters. Spreading one copies nothing.
+   */
   function table(name) {
     // An empty table can be a plain list.
     const { columns = [], values = {}, rows = [] } = log[name] ?? {}
-    return rows.map((row) =>
-      Object.fromEntries(
-        columns.map((column, i) => {
-          const value =
-            Array.isArray(values[column]) && row[i] !== null
-              ? values[column][row[i]]
-              : row[i]
-          return [
-            column,
-            column === 'skill_id' ? (sameSkill[value] ?? value) : value,
-          ]
-        })
+    const rawOf = {}
+    const readers = columns.map((column, i) => {
+      const list = Array.isArray(values[column]) ? values[column] : undefined
+      const read = (row) => (list && row[i] !== null ? list[row[i]] : row[i])
+      rawOf[column] = read
+      return [
+        column,
+        column === 'skill_id'
+          ? (row) => sameSkill[read(row)] ?? read(row)
+          : read,
+      ]
+    })
+    if (name !== 'hits')
+      return rows.map((row) =>
+        Object.fromEntries(readers.map(([column, read]) => [column, read(row)]))
       )
-    )
+    const skillId = rawOf.skill_id
+    /** Some logs only have the raw name of skills that were new. */
+    const abilityOf = (row) => {
+      const ability = rawOf.ability?.(row)
+      const id = skillId?.(row)
+      return ability && ability === rawOf.client_name?.(row) && skillOwner(id)
+        ? (skillRows(skillOwner(id))[id]?.[0].ability?.Name ?? ability)
+        : ability
+    }
+    class Hit {
+      #row
+      constructor(row) {
+        this.#row = row
+      }
+      static {
+        for (const [column, read] of [...readers, ['ability', abilityOf]])
+          Object.defineProperty(Hit.prototype, column, {
+            configurable: true,
+            get() {
+              return read(this.#row)
+            },
+          })
+      }
+      /** How it differs from the skill whose ID it gets, if it does */
+      get stronger() {
+        return strongerSkill[skillId?.(this.#row)]
+      }
+    }
+    return rows.map((row) => new Hit(row))
   }
   return { log, table }
 }
@@ -187,14 +240,15 @@ export const readSwitches = (table) =>
 function hitOf(rows, h, at) {
   const [row] = rows[h.skill_id]
   const term = row.terms.find((t) => t.skillId === String(h.skill_id))
+  const { part = 1, power = 1 } = h.stronger ?? {}
   return {
     skillId: h.skill_id,
     row: row.name,
-    share: hitShare(row, h.skill_id, h.hit_split, 12),
+    share: part * hitShare(row, h.skill_id, h.hit_split, 12),
     ...otherShares(row, h.skill_id, h.hit_split, 12),
     split: h.hit_split,
     // The part of ATK, HP or DEF that the hit deals at Lv. 12
-    power: h.hit_split * mult(term, 12),
+    power: power * h.hit_split * mult(term, 12),
     sharpness: Number(h.sharpness_gained) || 0,
     stunned:
       h.during_stun === 'Yes' || h.during_stun === 1 || h.during_stun === true,
@@ -276,21 +330,129 @@ const misnamed = {
     listed: /Queen's Attendants \(/,
     ability: "Ultimate: The Queen's Attendants",
   },
-  Velina_ExSp: {
-    listed: /Condensed Cyclone/,
-    ability: 'EX Special Attack: Wind Shear - Purifying Rise',
-  },
 }
 /** Vivian only uses it by herself, so it is never a press */
 const neverPressed = /^Basic Attack: Featherbloom$/
 
+const stateOf = (cast) =>
+  /^skill start \((.+)\)$/.exec(cast.activated_by)?.[1] ?? ''
+
 function rename(cast) {
-  const [, state] = /^skill start \((.+)\)$/.exec(cast.activated_by) ?? []
-  const found = misnamed[state]
+  const found = misnamed[stateOf(cast)]
   return found?.listed.test(cast.ability)
     ? { ...cast, ability: found.ability }
     : cast
 }
+
+/** What a state performs, by the end of its name */
+const performs = [
+  [/_Normal$/, /^Basic Attack/],
+  [/_Sp$/, /^Special Attack/],
+  [/_ExSp/, /^EX Special Attack/],
+  [/_BeHitAid$/, /^Quick Assist/],
+  [/_AssaultAid$/, /^Assist Follow-Up/],
+  [/_QTE$/, /^Chain Attack/],
+  [/_ExQTE$/, /^Ultimate/],
+]
+/** These go on by themselves, so they often hit first after another press. */
+const automaticName = new RegExp(
+  [
+    'unconfirmed',
+    'no damage',
+    'per second$',
+    'Featherbloom$',
+    'Suppressing Tiger Cauldron$',
+    'Sugarburst Sparkles',
+    'Tanuki Helper',
+    'Target Practice$',
+    'Chord - Tone Cluster$',
+  ].join('|'),
+  'i'
+)
+
+/**
+ * Logs name a press after its first hit, which can come from something else that
+ * happens at the time. If the press never lands that attack, and it can't be what
+ * its state performs, name it after the attack that it does land.
+ */
+function byOwnHits(casts, hits) {
+  const hitsOf = groupBy(hits, (h) => h.attacker)
+  const last = new Map()
+  const next = new Map()
+  for (const cast of casts.toReversed()) {
+    next.set(cast, last.get(cast.member)?.time_s ?? Number.POSITIVE_INFINITY)
+    last.set(cast.member, cast)
+  }
+  return casts.map((cast) => {
+    const state = stateOf(cast)
+    if (!state) return cast
+    const isAutomatic = !cast.ability || automaticName.test(cast.ability)
+    const kind = performs.find(([name]) => name.test(state))?.[1]
+    if (!isAutomatic && (!kind || kind.test(cast.ability))) return cast
+    const until = Math.min(cast.time_s + LANDS, next.get(cast))
+    const own = (hitsOf.get(cast.member) ?? []).filter(
+      (h) =>
+        h.time_s >= cast.time_s &&
+        h.time_s < until &&
+        skillOwner(h.skill_id) &&
+        h.ability
+    )
+    if (!isAutomatic && own.some((h) => h.ability === cast.ability)) return cast
+    const hit = own.find(
+      (h) =>
+        !automaticName.test(h.ability) &&
+        !isCyclone(h.ability) &&
+        (kind?.test(h.ability) ?? true)
+    )
+    return hit
+      ? { ...cast, ability: hit.ability, skill_id: hit.skill_id }
+      : cast
+  })
+}
+
+/**
+ * Kits start these by themselves, so they belong to no action. What only a
+ * Mindscape adds can be a usual attack too, such as Soldier 0 - Anby's Azure Flash.
+ */
+const isFromKit = (key, row) =>
+  kitFollowUps[key]?.some(
+    (f) => f.row === row && !f.on?.every((trigger) => trigger.mindscape)
+  ) || isCyclone(row)
+const isCyclone = (name) => /^(Sweeping|Condensed) ?Cyclone/.test(name)
+
+/** What the states of Velina's attacks perform */
+const velinaStates = {
+  Velina_ExSp: /^EX Special Attack/,
+  Velina_Sp: /^Special Attack/,
+  Velina_Normal: /^Basic Attack/,
+}
+/**
+ * Logs name a press after its first hit. With Velina, that is often one of a
+ * cyclone, although nobody can press these. The next hit of an attack tells it.
+ */
+const withoutCyclones = (casts, hits) =>
+  casts.flatMap((cast) => {
+    if (!isCyclone(cast.ability)) return [cast]
+    const state = stateOf(cast)
+    const until = Math.min(
+      cast.time_s + LANDS,
+      (casts.find(
+        (c) => c.member === cast.member && c.time_s > cast.time_s + FRAME
+      )?.time_s ?? Number.POSITIVE_INFINITY) + 0.3
+    )
+    const hit = hits.find(
+      (h) =>
+        h.attacker === cast.member &&
+        h.time_s >= cast.time_s &&
+        h.time_s < until &&
+        skillOwner(h.skill_id) &&
+        !isCyclone(h.ability) &&
+        (velinaStates[state]?.test(h.ability) ?? true)
+    )
+    return hit
+      ? [{ ...cast, ability: hit.ability, skill_id: hit.skill_id }]
+      : []
+  })
 
 /**
  * Remielle's Assist goes over into Fleeting Grace. Then the logs list both as one
@@ -394,8 +556,9 @@ const hitsWithin = (hits, at, lasts = 1) =>
  * @param starts How the actions start in this fight
  * @param elsewhere How they start in others
  * @param isActive Whether the member is on the field at a time
+ * @param isShown Whether the log shows that a skill without a press starts then
  */
-function missingCasts(casts, hits, starts, elsewhere, isActive) {
+function missingCasts(casts, hits, starts, elsewhere, isActive, isShown) {
   const hitsOf = groupBy(hits, (h) => nameToKey(h.ability))
   /** Hits during another attack can be a part of it. */
   const isBusy = (at) =>
@@ -422,11 +585,15 @@ function missingCasts(casts, hits, starts, elsewhere, isActive) {
     const { after, lasts, name, skillId } = start
     for (const h of own) {
       const at = h.time_s - after
+      // Some logs list the start with the first hit.
+      const shown = isShown(at) || isShown(h.time_s)
       if (
         h.client_name === start.hit &&
         at >= 0 &&
-        (isActive(h.time_s) || continues(at)) &&
-        !isBusy(at) &&
+        (isActive(h.time_s) ||
+          continues(at) ||
+          (shown && isActive(at + 0.1))) &&
+        (shown || !isBusy(at)) &&
         !known.some((c) => follows(c, h)) &&
         // Fewer hits can belong to the end of another action.
         hitsWithin(own, at, lasts).length >= 0.9 * start.hits
@@ -454,13 +621,27 @@ function missingCasts(casts, hits, starts, elsewhere, isActive) {
  * - `starts` how actions start, by action
  * - `delays` after how many seconds an action follows another one without the
  *   player, by both actions
+ * - `uses` how many hits of each name its usual uses have, by action
+ * - `follows` after how many seconds hits that belong to no listed action follow
+ *   one, by the name of the hit and the action
  */
-export function readHabits(logs) {
+export const readHabits = (logs) =>
+  habitsOf(logFiles(logs).map((file) => readCasts(file)))
+
+/** @param fights What `readCasts` tells about each */
+export function habitsOf(fights) {
   const startsOf = {}
   const delaysOf = {}
-  for (const f of readdirSync(logs)) {
-    if (!f.endsWith('.json')) continue
-    const { casts, starts } = readCasts(join(logs, f))
+  const usesOf = {}
+  const followsOf = {}
+  for (const { casts, starts, uses, follows } of fights) {
+    for (const [key, hits] of Object.entries(follows))
+      for (const [hit, actions] of Object.entries(hits))
+        for (const [action, list] of Object.entries(actions))
+          (((followsOf[key] ??= {})[hit] ??= {})[action] ??= []).push(...list)
+    for (const [key, actions] of Object.entries(uses))
+      for (const [action, list] of Object.entries(actions))
+        ((usesOf[key] ??= {})[action] ??= []).push(...list)
     for (const [key, actions] of Object.entries(starts))
       for (const [action, list] of Object.entries(actions))
         ((startsOf[key] ??= {})[action] ??= []).push(list)
@@ -480,7 +661,7 @@ export function readHabits(logs) {
   const each = (actions, usual) =>
     Object.fromEntries(
       Object.entries(actions ?? {}).flatMap(([action, list]) => {
-        const found = usual(list)
+        const found = usual(list, action)
         return found === undefined ? [] : [[action, found]]
       })
     )
@@ -502,12 +683,167 @@ export function readHabits(logs) {
             ? usual
             : undefined
         }),
+        uses: each(usesOf[key], (list) =>
+          [...groupBy(list, (use) => JSON.stringify([...use].sort())).values()]
+            .filter((same) => same.length >= Math.max(3, 0.1 * list.length))
+            .map(([use]) => use)
+        ),
+        follows: each(followsOf[key], (actions) =>
+          each(actions, (list, action) => {
+            const usual = median(list)
+            const near = list.filter((d) => Math.abs(d - usual) <= 0.1)
+            const uses = usesOf[key]?.[action]?.length
+            return list.length >= 8 &&
+              near.length >= 0.8 * list.length &&
+              near.length >= 0.15 * uses
+              ? usual
+              : undefined
+          })
+        ),
       },
     ])
   )
 }
 
+/** Seconds. A longer break between the hits of an attack starts another one */
+const BREAK = 2
+/** Seconds. Hits of one attack that share a name follow each other sooner */
+const REPEAT = 0.3
+/** Seconds from the last hit of an attack to the next input, at most */
+const RECOVERY = 0.3
+
+/**
+ * Presses of a member whose logs have none, such as Kafka. The hits carry the
+ * skill, and numbers like `Attack Rush #03` show where an attack starts again.
+ * @param hits Of the member
+ * @param triggers When the member switched in or paid for something
+ */
+function castsFromHits(hits, rows, triggers) {
+  // Rows that a sheet adds belong to no listed ability.
+  const listed = hits.filter((h) => rows[h.skill_id][0].ability)
+  const found = [
+    ...groupBy(listed, (h) => h.client_name.replace(/ #.*/, '')).values(),
+  ].flatMap((own) => {
+    /** Names that every use of the attack has once */
+    const single = new Set(
+      [...groupBy(own, (h) => h.client_name)].flatMap(([name, list]) =>
+        list.every((h, i) => !i || h.time_s - list[i - 1].time_s > REPEAT)
+          ? [name]
+          : []
+      )
+    )
+    const attacks = []
+    let seen = new Set()
+    for (const h of own) {
+      const last = attacks.at(-1)
+      const isNew = !last || h.time_s - last.at(-1).time_s > BREAK
+      if (isNew) {
+        attacks.push([h])
+        seen = new Set()
+      } else if (seen.has(h.client_name)) {
+        // It starts again after the longest break since the last single hit.
+        const from = last.findLastIndex((x) => single.has(x.client_name))
+        const rest = [...last.slice(from), h]
+        const breaks = rest.slice(1).map((x, i) => x.time_s - rest[i].time_s)
+        const at = from + 1 + breaks.indexOf(Math.max(...breaks))
+        attacks.push([...last.splice(at), h])
+        seen = new Set()
+      } else last.push(h)
+      if (single.has(h.client_name)) seen.add(h.client_name)
+    }
+    return attacks
+  })
+  const casts = found
+    .map((own) => {
+      const { skill_id, time_s } = own[0]
+      const { ability, terms } = rows[skill_id][0]
+      const { Name } = ability.Param.find((p) => p.Param?.[skill_id]) ?? {}
+      const [part] = /^\d\w\w-Hit/.exec(Name) ?? []
+      return {
+        first: time_s,
+        last: own.at(-1).time_s,
+        landed: own,
+        member: own[0].attacker,
+        skill_id: Number(terms[0].skillId),
+        ability: [ability.Name, part].filter(Boolean).join(' '),
+      }
+    })
+    .sort((a, b) => a.first - b.first)
+  for (const [i, cast] of casts.entries())
+    cast.trigger = triggers.findLast(
+      (time) => time <= cast.first && !(time <= casts[i - 1]?.first)
+    )
+  for (const same of groupBy(casts, (c) => c.ability).values()) {
+    const leads = same.flatMap(({ first, trigger }) =>
+      first - trigger < 1 ? [first - trigger] : []
+    )
+    const lead = leads.length >= 3 ? median(leads) : 0.1
+    for (const c of same) c.time_s = c.first - lead
+  }
+  casts.sort((a, b) => a.time_s - b.time_s)
+  return casts.map(({ first: _, trigger: __, last, ...cast }, i) => ({
+    ...cast,
+    end_s: Math.min(last + RECOVERY, casts[i + 1]?.time_s ?? 1e9),
+  }))
+}
+
 const followId = (last, cast) => `${last.action} ${cast.action}`
+
+/** Which place every cast has in a row of the same action. See `Chance` */
+export function placesOf(casts) {
+  const places = new Map()
+  for (const own of groupBy(casts, (c) => c.key).values()) {
+    const goesInto = (a, b) =>
+      a &&
+      b &&
+      goesOnWith(`${a.key}.${a.action}`, `${b.key}.${b.action}`) &&
+      a.lasts !== undefined &&
+      ms(b.at - a.at - a.lasts) <= rowGapMs
+    for (const [i, cast] of own.entries())
+      places.set(
+        cast,
+        placeInRow(goesInto(own[i - 1], cast), goesInto(cast, own[i + 1]))
+      )
+  }
+  return places
+}
+
+/** Longest pause between two parts of an action, in seconds */
+const PART_GAP = 1.2
+
+/** How many hits of each name an action has */
+const countsOf = (hits) =>
+  [...groupBy(hits, (h) => h.client_name)].map(([name, found]) => [
+    name,
+    found.length,
+  ])
+
+/**
+ * Some actions are listed in parts. A part goes on where the one before it
+ * stopped, while a repeated action starts again.
+ * @param pause Between the two, in seconds
+ * @param uses The usual hits of this action, from `readHabits`
+ */
+function goesOn(first, second, pause, uses) {
+  if (!first.length || !second.length || pause > PART_GAP) return false
+  const isHeavy = (h) => h.heavy
+  const after = new Map(countsOf(second))
+  const both = countsOf([...first, ...second])
+  // The first part stops before the hit that ends the action.
+  const isOpen =
+    !first.some(isHeavy) || !first.every((h) => after.has(h.client_name))
+  if (
+    isOpen &&
+    uses.some((use) => {
+      const most = new Map(use)
+      return both.every(([name, count]) => count <= (most.get(name) ?? 0))
+    })
+  )
+    return true
+  if (first.some((h) => after.has(h.client_name))) return false
+  // Others alternate between two attacks. Most actions end with a heavy hit.
+  return pause <= 0.1 || (!first.some(isHeavy) && second.some(isHeavy))
+}
 
 /**
  * Every action that a fight's members performed, with the hits it caused
@@ -528,32 +864,69 @@ export function readCasts(file, elsewhere = {}) {
     if (skillOwner(skill_id)) names.set(attacker, skillOwner(skill_id))
   const switches = readSwitches(table)
   const resources = table('resourceEvents')
+  const skillStarts = table('skillStarts')
   const switched = switches.length > 2
   const activeAt = (time) =>
     switches.findLast((s) => s.time_s <= time && names.has(s.member))?.member
   const onTarget = all.filter((h) => h.target === target)
-  const listed = withParries(
-    withRemiellesAssist(
-      table('casts')
-        .filter((c) => c.time_s >= 0 && c.ability)
-        .map(rename)
-        .filter(
-          (c) => !/unconfirmed/.test(c.ability) && !neverPressed.test(c.ability)
-        ),
-      onTarget
-    ),
-    onTarget,
-    switches
+  const named = byOwnHits(
+    table('casts')
+      .filter((c) => c.time_s >= 0)
+      .map(rename),
+    onTarget
+  ).filter(
+    (c) =>
+      c.ability &&
+      !/unconfirmed/.test(c.ability) &&
+      !neverPressed.test(c.ability)
   )
+  // Some logs list no presses. Their parries alone aren't a fight.
+  const listed = named.length
+    ? withParries(
+        withRemiellesAssist(withoutCyclones(named, onTarget), onTarget),
+        onTarget,
+        switches
+      )
+    : []
   const casts = []
   const assigned = {}
   /** Hits without an action, by Agent */
   const others = {}
   const starts = {}
+  const uses = {}
+  const follows = {}
   for (const [name, key] of names) {
     const rows = skillRows(key)
-    const mine = listed
-      .filter((c) => c.member === name && skillOwner(c.skill_id) === key)
+    const own = all.filter(
+      (h) =>
+        h.attacker === name &&
+        h.target === target &&
+        rows[h.skill_id] &&
+        // The simulation starts these by itself.
+        !isFromKit(key, rows[h.skill_id][0].name)
+    )
+    const pressed = listed.filter(
+      (c) => c.member === name && skillOwner(c.skill_id) === key
+    )
+    const mine = (
+      pressed.length || !switched || !listed.length
+        ? pressed
+        : castsFromHits(
+            own,
+            rows,
+            [
+              ...switches.filter((s) => s.member === name),
+              ...resources.filter(
+                (r) =>
+                  r.member === name &&
+                  /^(Energy|Decibels)$/.test(r.resource) &&
+                  r.change <= -5
+              ),
+            ]
+              .map((x) => x.time_s)
+              .sort((a, b) => a - b)
+          )
+    )
       .sort((a, b) => a.time_s - b.time_s)
       // The log can list the end of an action as another one of the same name.
       .reduce((merged, c) => {
@@ -582,17 +955,11 @@ export function readCasts(file, elsewhere = {}) {
             : c.end_s - c.time_s,
         /** Unknown in logs without switches */
         byPlayer: switched ? activeAt(c.time_s + 0.1) === name : undefined,
-        hits: [],
+        hits: [...(c.landed ?? [])],
+        /** From its hits, so it is complete */
+        ...(c.landed && { rebuilt: true }),
       }))
     if (!mine.length) continue
-    const own = all.filter(
-      (h) =>
-        h.attacker === name &&
-        h.target === target &&
-        rows[h.skill_id] &&
-        // The simulation starts these by itself.
-        !kitFollowUps[key]?.some((f) => f.row === rows[h.skill_id][0].name)
-    )
     if (switched) {
       starts[key] = startsOf(mine, own)
       const missing = missingCasts(
@@ -600,7 +967,14 @@ export function readCasts(file, elsewhere = {}) {
         own,
         starts,
         elsewhere,
-        (time) => activeAt(time) === name
+        (time) => activeAt(time) === name,
+        (time) =>
+          skillStarts.some(
+            (s) =>
+              s.member === name &&
+              Math.abs(s.time_s - time) <= 0.1 &&
+              !mine.some((c) => Math.abs(c.at - s.time_s) <= 0.1)
+          )
       )
       // The log can list the end of an action that it misses.
       const isEnd = (c) =>
@@ -684,7 +1058,8 @@ export function readCasts(file, elsewhere = {}) {
     const latest = (list, time) =>
       list.findLast((c) => c.at <= time + FRAME && c.at > time - REACH)
     const loose = []
-    for (const h of own) {
+    const given = new Set(mine.flatMap((c) => c.hits))
+    for (const h of own.filter((h) => !given.has(h))) {
       const cast = latest(byAction.get(nameToKey(h.ability)) ?? [], h.time_s)
       if (cast) cast.hits.push(h)
       else loose.push(h)
@@ -707,6 +1082,16 @@ export function readCasts(file, elsewhere = {}) {
       }
       if (best) for (const h of group) latest(best.list, h.time_s).hits.push(h)
     }
+    follows[key] = Object.fromEntries(
+      [...groupBy(loose, (h) => h.client_name)].map(([hit, group]) => {
+        const after = {}
+        for (const [cast, [first]] of groupBy(group, (h) =>
+          latest(mine, h.time_s)
+        ))
+          if (cast) (after[cast.action] ??= []).push(first.time_s - cast.at)
+        return [hit, after]
+      })
+    )
     // Others follow several actions and are never listed themselves, such as
     // Promeia's Merciless Judgment.
     const known = new Set(mine.flatMap((c) => c.hits))
@@ -732,22 +1117,39 @@ export function readCasts(file, elsewhere = {}) {
         for (const c of steady) c.hits.push(...byCast.get(c))
       }
     }
+    // One fight can be too short to tell. Take what the others show.
+    const linked = new Set(mine.flatMap((c) => c.hits))
+    for (const [hit, group] of groupBy(
+      loose.filter(
+        (h) => !linked.has(h) && !/^Assist Follow-Up/.test(h.ability)
+      ),
+      (h) => h.client_name
+    ))
+      for (const [cast, hits] of groupBy(group, (h) =>
+        latest(mine, h.time_s)
+      )) {
+        const usual = elsewhere[key]?.follows[hit]?.[cast?.action]
+        if (Math.abs(hits[0].time_s - cast?.at - usual) <= 0.15)
+          cast.hits.push(...hits)
+      }
     const placed = new Set(mine.flatMap((c) => c.hits))
     others[key] = own
       .filter((h) => !placed.has(h))
       .map((h) => hitOf(rows, h, h.time_s))
-    // Some actions are listed in parts. A part has other hits than the one
-    // before it, while a repeated action has the same.
-    const namesOf = (c) => new Set(c.hits.map((h) => h.client_name))
+    for (const c of mine)
+      ((uses[key] ??= {})[c.action] ??= []).push(countsOf(c.hits))
     const whole = mine.reduce((merged, c) => {
       const last = merged.at(-1)
       if (
         last?.action === c.action &&
+        !c.rebuilt &&
         last.lasts !== undefined &&
-        Math.abs(c.at - last.at - last.lasts) <= 0.1 &&
-        last.hits.length &&
-        c.hits.length &&
-        namesOf(last).isDisjointFrom(namesOf(c))
+        goesOn(
+          last.hits,
+          c.hits,
+          Math.abs(c.at - last.at - last.lasts),
+          elsewhere[key]?.uses[c.action] ?? []
+        )
       ) {
         last.lasts =
           c.lasts === undefined ? undefined : c.at + c.lasts - last.at
@@ -757,7 +1159,8 @@ export function readCasts(file, elsewhere = {}) {
       } else merged.push(c)
       return merged
     }, [])
-    for (const cast of whole) {
+    for (const [i, cast] of whole.entries()) {
+      if (whole[i + 1]) cast.next = whole[i + 1].at - cast.at
       const seen = new Map()
       cast.hits = cast.hits
         .sort((a, b) => a.time_s - b.time_s)
@@ -794,6 +1197,8 @@ export function readCasts(file, elsewhere = {}) {
     others,
     stuns,
     starts,
+    uses,
+    follows,
     seconds: log.durationSeconds,
   }
 }

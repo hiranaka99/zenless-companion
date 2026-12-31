@@ -22,7 +22,7 @@ import {
   walkPlan,
 } from './planWalker'
 import { type CombatRecord, type HitResult, sharesOf } from './replay'
-import type { Rotation } from './rotation'
+import type { Rotation, ScheduledEvent } from './rotation'
 
 export type GenerateOptions = {
   squad: readonly {
@@ -64,6 +64,13 @@ function randomizer(seed: number) {
     return state / 2 ** 32
   }
 }
+
+const stunsOf = (caused: readonly ScheduledEvent[]) =>
+  caused.flatMap((e) => {
+    if (e.type !== 'stun') return []
+    const from = typeof e.atMs === 'number' ? e.atMs : e.atMs.ms
+    return [{ from, to: from + e.durationMs }]
+  })
 
 type LedgerPart = readonly Pick<CombatRecord, 'event' | 'hit' | 'stunned'>[]
 
@@ -162,6 +169,42 @@ function hitTable(): HitTable & {
   }
 }
 
+/**
+ * Players used some EX Special Attacks after all kinds of attacks, but never at
+ * the start of a visit. They need no certain attack before them, so also add
+ * what players did from there on.
+ */
+function withOpeners(visits: AgentActions['visits']) {
+  const before = new Map<string, Set<string | undefined>>()
+  for (const { actions } of visits)
+    for (const [i, name] of actions.entries()) {
+      if (actionKind(name) !== 'exSpecial') continue
+      const kinds = before.get(name) ?? new Set()
+      before.set(name, kinds)
+      kinds.add(i ? actionKind(actions[i - 1]) : 'none')
+    }
+  const openers = [...before].flatMap(([name, kinds]) =>
+    kinds.size >= 3 && !kinds.has('none') ? [name] : []
+  )
+  return [
+    ...visits,
+    ...openers.flatMap((name) =>
+      visits.flatMap(({ actions, afterMs, uses }) => {
+        const at = actions.indexOf(name)
+        if (at < 0) return []
+        const rest = afterMs?.slice(at)
+        return [
+          {
+            actions: actions.slice(at),
+            ...(rest?.length && { afterMs: rest }),
+            uses,
+          },
+        ]
+      })
+    ),
+  ]
+}
+
 /** Most visits in a list */
 const longestList = 14
 /** Estimates for every replay */
@@ -223,7 +266,7 @@ export function* searchRotation(
   })
   const known = squad.map(({ key, actions }) => ({
     key,
-    visits: (actions?.visits ?? []).map(
+    visits: withOpeners(actions?.visits ?? []).map(
       ({
         actions: names,
         afterMs = [],
@@ -282,6 +325,7 @@ export function* searchRotation(
   )
   if (rest.failure) throw new Error(rest.failure.reason)
   hits.learn(rest.ledger, true)
+  const kits = squad.map((m) => ({ key: m.key, kit: kitResources(m, squad) }))
   const rules: WalkRules = {
     base,
     enemy,
@@ -303,7 +347,23 @@ export function* searchRotation(
       )
     ),
     openings: Object.fromEntries(
-      squad.map((m) => [m.key, kitResources(m, squad).openings])
+      kits.map(({ key, kit }) => [key, kit.openings])
+    ),
+    needs: Object.fromEntries(
+      kits.flatMap(({ key, kit }) =>
+        Object.entries(kit.needs).map(([name, needs]) => [
+          `${key}.${name}`,
+          needs,
+        ])
+      )
+    ),
+    during: Object.fromEntries(
+      kits.flatMap(({ key, kit }) =>
+        Object.entries(kit.during).map(([name, state]) => [
+          `${key}.${name}`,
+          { ...state, after: `${key}.${state.after}` },
+        ])
+      )
     ),
     regen: Object.fromEntries(
       rest.balances.map(({ owner, generated }) => [owner, generated])
@@ -527,16 +587,23 @@ export function* searchRotation(
     let reserve = rules.reserve ?? 0.02
     for (let pass = 0; pass < 8; pass++) {
       const next = play(steps)
-      if (next.result.failure) reserve += 0.05
+      const { failure } = next.result
+      if (failure) reserve += 0.05
       else if (!exact || next.result.damage > exact.result.damage) exact = next
-      const stuns = (next.result.caused ?? []).flatMap((e) =>
-        e.type === 'stun'
-          ? [{ from: e.atMs as number, to: (e.atMs as number) + e.durationMs }]
-          : []
-      )
+      const stuns = [
+        ...stunsOf(next.result.caused ?? []),
+        // A failed replay stops early, so go on with the ones that it expected.
+        ...(failure
+          ? stunsOf(steps.caused).filter((s) => s.from > failure.event.atMs)
+          : []),
+      ]
       hits.learn(next.result.ledger)
       const again = walkPlan(plan, { ...rules, reserve, stuns })
-      if (JSON.stringify(again.steps) === JSON.stringify(steps.steps)) break
+      if (
+        !failure &&
+        JSON.stringify(again.steps) === JSON.stringify(steps.steps)
+      )
+        break
       steps = again
     }
     return exact

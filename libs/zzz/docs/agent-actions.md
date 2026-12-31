@@ -1,6 +1,6 @@
 # Recorded Agent actions
 
-An action definition says what happens after a button press: when each hit lands, which formula row it belongs to, what it costs and when the next input works. With these definitions a [rotation](rotations.md) is a list of actions, and nobody has to enter hits by hand. They exist for 57 of 65 Agents.
+An action definition says what happens after a button press: when each hit lands, which formula row it belongs to, what it costs and when the next input works. With these definitions a [rotation](rotations.md) is a list of actions, and nobody has to enter hits by hand. They exist for 58 of 65 Agents.
 
 They don't choose the actions. Write the order yourself, or let Companion [generate a rotation](generated-rotations.md).
 
@@ -36,20 +36,23 @@ const result = replaySquadRotation(calculator, rotation)
 
 The files are in [actions](../formula/src/combat/actions) and are loaded per Agent. [agentActions.ts](../formula/src/combat/agentActions.ts) has the types.
 
-| Field           | Meaning                                                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `durationMs`    | Time to the Agent's next input. Median, with the range that holds the middle 80%.                                                                                    |
-| `swapMs`        | Earliest swap, if the Agent can leave sooner.                                                                                                                        |
-| `hits`          | Time, formula row and `share` of that row, with the Energy, Decibels, Adrenaline and Sharpness it gives. `dazeShare` and `buildupShare` if they differ from `share`. |
-| `chance`        | On a hit: the part of the uses that has it. A simulation spreads these uses evenly, so half of them have the whole hit.                                              |
-| `whileActing`   | The hit is lost if the action ends first. Set only if a recording shows that. Other hits land anyway.                                                                |
-| `steady`        | Part of the uses that dealt what the definition says. Below 0.8 the uses vary, so hits have a `chance`.                                                              |
-| `casts`, `runs` | How many uses it was learned from, and in which fights.                                                                                                              |
-| `costs`         | What the action costs. `unknownCosts` marks amounts that vary. Ultimates that players didn't pay Decibels for have none here.                                        |
-| `inPlace`       | A Chain Attack that needs no switch, such as Evelyn's.                                                                                                               |
-| `perMinute`     | Most uses in any minute of a recorded fight.                                                                                                                         |
-| `visits`        | On the Agent: what players did between switching in and out, with the time between the inputs. The usual ones come first.                                            |
-| `background`    | On the Agent: hits that don't follow button presses, such as those of Norma's turrets, as an average stream with and without Stun.                                   |
+| Field           | Meaning                                                                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `durationMs`    | Time to the Agent's next input. Median, with the range that holds the middle 80%.                                                                                                                            |
+| `swapMs`        | Earliest swap, if the Agent can leave sooner.                                                                                                                                                                |
+| `hits`          | Time, formula row and `share` of that row, with the Energy, Decibels, Adrenaline and Sharpness it gives. `dazeShare` and `buildupShare` if they differ from `share`.                                         |
+| `chance`        | On a hit: the part of the uses that has it. A simulation spreads these uses evenly, so half of them have the whole hit. Four numbers are for uses alone, and the first, middle and last of several in a row. |
+| `whileActing`   | The hit is lost if the action ends first. Set only if a recording shows that. Other hits land anyway.                                                                                                        |
+| `untilNext`     | On a hit with a `chance`: it lands until the Agent's next action, even after a switch, such as Roxy's Whirlwind. Only a replay of recorded presses knows that time.                                          |
+| `steady`        | Part of the uses that dealt what the definition says. Below 0.8 the uses vary, so hits have a `chance`.                                                                                                      |
+| `casts`, `runs` | How many uses it was learned from, and in which fights.                                                                                                                                                      |
+| `costs`         | What the action costs. `unknownCosts` marks amounts that vary. Ultimates that players didn't pay Decibels for have none here.                                                                                |
+| `inPlace`       | A Chain Attack that needs no switch, such as Evelyn's.                                                                                                                                                       |
+| `perMinute`     | Most uses in any minute of a recorded fight.                                                                                                                                                                 |
+| `visits`        | On the Agent: what players did between switching in and out, with the time between the inputs. The usual ones come first.                                                                                    |
+| `background`    | On the Agent: hits that don't follow button presses, such as those of Norma's turrets, as an average stream with and without Stun. Heavy hits have a stream of their own.                                    |
+
+**Uses in a row** are those of one action with at most a second between them, without a switch. Some attacks end with a finisher only if no other one follows. Kafka's Aria and Recitative continue each other in the same way (`sameRow` in [kitRules.ts](../formula/src/combat/kitRules.ts)).
 
 **Gains** are the game's `SpRecovery`, `FeverRecovery` and `RpRecovery` divided by 10,000. That matched the resource bars in the recordings. Sharpness isn't in the game data, so its values are the recorded ones.
 
@@ -60,11 +63,11 @@ The files are in [actions](../formula/src/combat/actions) and are loaded per Age
 
 **Starting values** are the recorded ones: 1,000 Decibels, 40 Energy, 120 Adrenaline and 60 Sharpness.
 
-**Kits** add their own resources, extra Decibels and free Ultimates. [kitResources.ts](../formula/src/combat/kitResources.ts) restates the skill texts for them, such as Dialyn's Positive Reviews, Norma's Preheated Chamber and Yixuan's Technique Points.
+**Kits** add their own resources, extra Decibels and free Ultimates. [kitResources.ts](../formula/src/combat/kitResources.ts) restates the skill texts for them, such as Dialyn's Positive Reviews, Norma's Preheated Chamber and Yixuan's Technique Points. It also has the Energy of attacks that drain it in small steps, which the logs don't list as a cost.
 
 ## When buffs apply
 
-[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 81 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
+[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 81 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn, Yuzuha's Hard Candy Shot and Sunna's Cat's Gaze. They aren't part of the recorded actions. A rule names a cause, not an Agent or a teammate, so it works in any squad:
 
 ```ts
 BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
@@ -80,31 +83,31 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 
 ## How good they are
 
-**Hits of an action.** For each Agent with two or more fights, the actions were learned without one fight and then used to predict the hits of that fight. That made 367 tests from 135 fights.
+**Hits of an action.** The fights of each Agent were split into up to ten groups. Actions learned from the others predicted the hits of each group. That made 1,835 tests from 659 fights.
 
 | Result                           |       |
 | -------------------------------- | ----: |
-| Median error in total hit power  |  2.4% |
-| Tests within 10%                 | 89.6% |
-| Tests within 20%                 | 96.2% |
-| Hits within two frames at 60 fps | 75.6% |
-| Hits within 0.1 seconds          | 84.0% |
+| Median error in total hit power  |  2.1% |
+| Tests within 10%                 | 86.2% |
+| Tests within 20%                 | 96.1% |
+| Hits within two frames at 60 fps | 79.3% |
+| Hits within 0.1 seconds          | 87.5% |
 
 - Hit times leave out the background streams, which have no exact times.
-- **Weak**, by median error: Billy (36%, two fights), Roxy (18%), Astra Yao (11%), Velina and Vivian (9%).
-- **Untested**, with one fight: Anton, Orphie & Magus and Soukaku.
-- **Missing**: Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan. Kafka is in five fights, but their logs don't list her actions.
+- **Weak**, by median error: Billy (36%) and Lucy (28%) with two fights each, Astra Yao (15%), Koleda (12%), Roxy (10%) and Norma (10%).
+- **Untested**, with one fight: Anton and Soukaku.
+- **Missing**: Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan.
 
 **Whole fights.** Here the engine got only the button presses, Anomalies and Stuns of a fight. The hits came from actions learned in other fights and the buffs from the rules. The error compares it with a replay of the recorded hits, both at average crits.
 
-| Fight        | Squad | Members                                    |
-| ------------ | ----: | ------------------------------------------ |
-| [Armorer][c] | +8.3% | Sunbringer +3.2%, Norma +45.2%, Rina +0.9% |
-| [Rupture][r] | −8.4% | Yixuan −8.3%, Dialyn −4.5%, Ju Fufu −13.4% |
-| [Attack][a]  | −1.1% | Soldier 11 +2.2%, Norma −12.4%, Lucy +2.5% |
-| [Anomaly][b] | −6.0% | Phoenix +1.2%, Piper −8.9%, Lucy −8.8%     |
+| Fight        |  Squad | Members                                     |
+| ------------ | -----: | ------------------------------------------- |
+| [Armorer][c] |  +7.6% | Sunbringer +2.6%, Norma +44.2%, Rina −3.9%  |
+| [Rupture][r] | −11.5% | Yixuan −11.0%, Dialyn −6.6%, Ju Fufu −21.3% |
+| [Attack][a]  |  +0.6% | Soldier 11 −2.2%, Norma −1.0%, Lucy +36.0%  |
+| [Anomaly][b] |  −5.0% | Phoenix −0.3%, Piper +0.5%, Lucy −17.5%     |
 
-Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 89. The largest known causes are hits that depend on more than the action:
+Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 471. The largest known causes are hits that depend on more than the action:
 
 - **Norma's turrets** fire at an average rate. Her Target Practice button only places them, so it has no hits of its own. In 27 fights they landed about 0.43 rows per second, with 0.36 in the Armorer fight and 0.47 in the Attack fight. The Armorer fight is her worst test.
 - **Versions of an action.** A held or repeated attack can hit more often than the average use.
@@ -115,8 +118,12 @@ So the definitions suit the question of what a gear change does within the same 
 
 [combat-log.mjs](../formula/combat-log.mjs) turns a log into presses with their hits. The logs don't list every press, and list some twice or under another name. It corrects these:
 
-- **Missed presses.** Hits that begin like an action, without a press, are one. An action's usual first hit and length come from all logs. This needs a log that lists switches, and it doesn't touch hits that a member deals off the field without the player.
+- **Missed presses.** Hits that begin like an action, without a press, are one. An action's usual first hit and length come from all logs. This needs a log that lists switches, and it doesn't touch hits that a member deals off the field without the player. During another action, the log's `skillStarts` must confirm it.
 - **Attacks that go on by themselves.** Many follow another one after a fixed time, even after a switch. Vivian's Suspension lands 2.27 seconds after her Assist Follow-Up, for example. If at least five cases agree, they belong to the first press.
+- **Presses in two parts.** Some logs split one use. If the second part goes on where the first stopped, they are one.
+- **Wrong names.** Some logs name a press after its first hit, often one that goes on by itself, such as Ju Fufu's Suppressing Tiger Cauldron. A press that never lands its own attack gets the name of the one it does land. Raw client names of new skills are replaced by those of the game data.
+- **Attacks that nobody presses.** Yuzuha's Sugarburst Sparkles and Ju Fufu's Suppressing Tiger Cauldron start by themselves, as their texts say, and Norma's turrets fire all the time. The logs still name presses after them. Their hits only count as `background`. As actions, a search would use them for free. A test checks these three. After learning from new logs, look for others with `automaticName`.
+- **Loose hits** that follow an action after the same time in nearly all fights belong to it.
 - **Parries** that show only as a switch, and those that never landed. Of Nangong Yu's, 36 didn't.
 - **Remielle's Assist**, which goes over into Fleeting Grace and is listed as that.
 

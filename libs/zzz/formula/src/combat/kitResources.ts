@@ -26,12 +26,23 @@ export type KitOpening = {
   gives: 'ult' | 'chain'
 }
 
+export type KitState = {
+  after: string
+  ms: number
+  /** It also ends when one of its actions leaves less than this */
+  least?: Readonly<Record<string, number>>
+}
+
 export type KitResources = {
   resources: Omit<CombatResource, 'owner'>[]
   /** By action */
   costs: Readonly<Record<string, Readonly<Record<string, number>>>>
   /** By action */
   gains: Readonly<Record<string, Readonly<Record<string, number>>>>
+  /** What an action takes to start without spending it, by action */
+  needs: Readonly<Record<string, Readonly<Record<string, number>>>>
+  /** Actions that only exist for a while after another one, by action */
+  during: Readonly<Record<string, KitState>>
   openings: readonly KitOpening[]
   /** On top of what every member has */
   decibels: { initial: number; cap: number }
@@ -61,7 +72,64 @@ const startsWith =
 
 const kits: Kits = {
   Alice: startsWith(2, 1000),
-  Aria: startsWith(6, 1200),
+  // Each hit of Burst Mode drains Energy, until none is left. The amounts are
+  // `SpConsume` in the same files, and recorded ones agree.
+  Anton: () => {
+    const after = 'EXSpecialAttackSmashTheHorizonBro'
+    const costs = {
+      BasicAttackEnthusiasticDrillsBurstMode1stHit: { energy: 9.6666 },
+      BasicAttackEnthusiasticDrillsBurstMode2ndHit: { energy: 18.6 },
+      BasicAttackEnthusiasticDrillsBurstMode3rdHit: { energy: 18.3366 },
+      DodgeCounterOverloadDrillBurstMode: { energy: 23.0033 },
+      QuickAssistProtectiveDrillBurstMode: { energy: 23.0033 },
+    }
+    const least = { energy: 9.6666 }
+    const burst = { after, ms: Number.POSITIVE_INFINITY, least }
+    return {
+      needs: { [after]: { energy: 40 } },
+      costs,
+      during: Object.fromEntries(
+        Object.keys(costs).map((name) => [name, burst])
+      ),
+    }
+  },
+  Aria: (mindscape, squad) => {
+    const charged = { fandomPower: 2 }
+    // A stack of All-Out Cheering charges as much as 2 Fandom Power.
+    const cheering = 3 * 2
+    const veil = has(squad, 'Aria', ['stun', 'support', 'anomaly']) ? 4 : 0
+    return {
+      ...startsWith(6, 1200)(mindscape),
+      // The texts name no limit.
+      resources: [{ key: 'fandomPower', initial: 0, cap: 100 }],
+      gains: {
+        BasicAttackSweetMelody4thHit: { fandomPower: 1 },
+        EXSpecialAttackFallIntoDelusion: { fandomPower: 3 },
+        ChainAttackDreamCollab: { fandomPower: 4 },
+        Ultimate100Energy: { fandomPower: cheering + veil },
+      },
+      costs: {
+        BasicAttackPerfectPitchChargeLevelThreeAttack: charged,
+        BasicAttackPerfectPitchEnhancedChargeAttack: charged,
+      },
+      // Moment of Delusion
+      during: {
+        BasicAttackPerfectPitchEnhancedChargeAttack: {
+          after: 'Ultimate100Energy',
+          ms: mindscape >= 6 ? Number.POSITIVE_INFINITY : 15000,
+        },
+      },
+    }
+  },
+  // The texts have costs per second. These are averages of recorded fights.
+  Burnice: () => ({
+    costs: {
+      EXSpecialAttackIntenseHeatStirringMethodContinuousSpray: { energy: 2.8 },
+      EXSpecialAttackIntenseHeatStirringMethodDoubleShotContinuousSpray: {
+        energy: 10.6,
+      },
+    },
+  }),
   AstraYao: startsWith(1, 1000),
   Dialyn: (mindscape) => {
     const more = mindscape >= 1 ? 1.16 : 1
@@ -96,6 +164,54 @@ const kits: Kits = {
       ],
     }
   },
+  Ellen: (mindscape) => {
+    const [swift, charged] = mindscape >= 1 ? [3, 6] : [1, 3]
+    const oneCharge = { flashFreeze: 1 }
+    // These follow the attack before them.
+    const wave = 'BasicAttackGlacialBladeWave'
+    const trimming = 'BasicAttackFlashFreezeTrimming'
+    const blades = {
+      BasicAttackIcyBladeToSmallMediumLargeEnemies: 'icyBlade',
+      BasicAttackIcyBladeToMediumLargeEnemies: 'icyBladeToMediumLarge',
+    }
+    const blade = Object.fromEntries(
+      Object.values(blades).map((key) => [key, 1])
+    )
+    // With Mindscape 4, every Frozen or Stunned enemy fills up the charges.
+    const costs: Kit['costs'] =
+      mindscape >= 4
+        ? {}
+        : {
+            [`${wave}1stHit`]: { flashFreeze: 2 },
+            [`${trimming}1stHit`]: oneCharge,
+            [`${trimming}2ndHit`]: oneCharge,
+            [`${trimming}3rdHit`]: oneCharge,
+            DashAttackColdSnap: oneCharge,
+          }
+    return {
+      resources: [
+        { key: 'flashFreeze', initial: 0, cap: 6 },
+        { key: 'secondWave', initial: 0, cap: 1 },
+        ...Object.values(blades).map((key) => ({ key, initial: 0, cap: 1 })),
+      ],
+      gains: {
+        DashAttackArcticAmbushSwiftScissors: { flashFreeze: swift },
+        DashAttackArcticAmbushChargedScissors: { flashFreeze: charged },
+        EXSpecialAttackTailSwipe: oneCharge,
+        EXSpecialAttackSharknami: { ...oneCharge, ...blade },
+        [`${wave}1stHit`]: { secondWave: 1 },
+        [`${trimming}3rdHit`]: blade,
+        AssistFollowUpSharkCruiser: blade,
+      },
+      costs: {
+        ...costs,
+        [`${wave}2ndHit`]: { secondWave: 1 },
+        ...Object.fromEntries(
+          Object.entries(blades).map(([name, key]) => [name, { [key]: 1 }])
+        ),
+      },
+    }
+  },
   Evelyn: startsWith(1, 1500),
   Harumasa: (mindscape) =>
     mindscape >= 4
@@ -108,6 +224,12 @@ const kits: Kits = {
           ),
         }
       : {},
+  // Also an average of recorded fights
+  Nicole: () => ({
+    costs: {
+      EXSpecialAttackStuffedSugarcoatedBulletChargedAttack: { energy: 5.2 },
+    },
+  }),
   // The Top Hat Companion collects Preheated Chamber while Norma is away.
   Norma: () => ({
     resources: [
@@ -209,6 +331,8 @@ export function kitResources(
     resources: kit.resources ?? [],
     costs: kit.costs ?? {},
     gains: kit.gains ?? {},
+    needs: kit.needs ?? {},
+    during: kit.during ?? {},
     openings: kit.openings ?? [],
     decibels: {
       initial: kit.decibels?.initial ?? 0,

@@ -10,6 +10,7 @@ import type {
   EffectTime,
   EffectTrigger,
   FollowUp,
+  FollowUpHit,
   Gauge,
   HitKind,
   KitState,
@@ -254,13 +255,16 @@ function stacksFrom(
       given = trigger.cast.some(
         (type) =>
           type === also ||
-          (event.automatic && tags.get(event)!.types.includes(type))
+          (event.automatic &&
+            !event.notCast &&
+            tags.get(event)!.types.includes(type))
       )
     } else if ('row' in trigger)
       given =
         // Other members have rows of the same effect under their own name.
         (!!by || event.formula.sheet === actor) &&
-        isRow(trigger.row, event.formula.name)
+        isRow(trigger.row, event.formula.name) &&
+        (!trigger.heavy || !!event.heavy)
     else if ('hit' in trigger) {
       const { hit, attribute, heavy } = trigger
       const tag = tags.get(event)!
@@ -776,7 +780,11 @@ function answer(
     row: string,
     atMs: number,
     origin?: number,
-    heavy?: true
+    {
+      heavy,
+      share,
+      notCast,
+    }: Pick<FollowUpHit, 'heavy' | 'share'> & { notCast?: true } = {}
   ) {
     if (atMs >= trial.durationMs) return
     const formula = damageRef(owner, row)
@@ -787,16 +795,31 @@ function answer(
         formula,
         automatic: true,
         atMs,
+        ...(share !== undefined && { share }),
         ...(heavy && { heavy }),
+        ...(notCast && { notCast }),
       },
       origin,
     })
   }
+  const lasts = (actor: CharacterKey, condition: string, atMs: number) =>
+    rules.some(
+      (r) =>
+        r.actor === actor &&
+        r.sheet === actor &&
+        r.condition === condition &&
+        levelsFor(r).some((level) => covers(level, atMs))
+    )
   for (const [actor, { mindscape, potential = 0 }] of members)
     for (const followUp of followUps[actor] ?? []) {
       const { row, faster } = followUp
       const { everyMs } =
-        faster && potential >= faster.potential ? faster : followUp
+        faster &&
+        ('potential' in faster
+          ? potential >= faster.potential
+          : mindscape >= faster.mindscape)
+          ? faster
+          : followUp
       if ('while' in followUp) {
         const during = followUp.while
         const owned = rules.find(
@@ -816,8 +839,11 @@ function answer(
       }
       const { on, since, atOnceFrom, afterMs = 0 } = followUp
       const { stunEveryMs = everyMs } = followUp
-      const { dealtByTrigger, except, oncePerAction, heavy } = followUp
-      const { nth = 1, burst = { times: 1, gapMs: 0 } } = followUp
+      const { dealtByTrigger, except, oncePerAction, heavy, notCast } = followUp
+      const { nth = 1, burst = { times: 1, gapMs: 0 }, points } = followUp
+      const { hits = [{ afterMs, heavy }] } = followUp
+      let left = points?.initial ?? Number.POSITIVE_INFINITY
+      let lostAt = Number.POSITIVE_INFINITY
       let count = 0
       const startsUse = countUses()
       const answered = new Set<number>()
@@ -829,7 +855,14 @@ function answer(
       for (const [index, event] of trial.events.entries()) {
         const { atMs } = event
         started ||= since!.some((trigger) => isFrom(trigger, event, index))
-        if (!started || atMs < ready) continue
+        if (atMs >= lostAt) left = 0
+        if (points && event.type === 'action')
+          for (const gain of points.gains)
+            if (isFrom(gain.on, event, index)) {
+              left = Math.min(points.max, left + gain.points)
+              if (points.ms) lostAt = atMs + points.ms
+            }
+        if (!started || atMs < ready || left < 1) continue
         if (!on.some((trigger) => isFrom(trigger, event, index))) continue
         if (event.type === 'hit') {
           if (except && isRow(except, event.formula.name)) continue
@@ -845,10 +878,16 @@ function answer(
         ready = atMs + (stunned ? stunEveryMs : everyMs)
         const owner =
           dealtByTrigger && event.type === 'hit' ? event.owner : actor
-        for (let i = 0; i < burst.times; i++) {
-          const at = atMs + afterMs + i * burst.gapMs
-          place(owner, row, at, origins[index], heavy)
-        }
+        left--
+        for (let i = 0; i < burst.times; i++)
+          for (const hit of hits) {
+            const at = atMs + hit.afterMs + i * burst.gapMs
+            if (!hit.with || lasts(actor, hit.with, at))
+              place(owner, hit.row ?? row, at, origins[index], {
+                ...hit,
+                notCast,
+              })
+          }
       }
     }
   if (placed.length === trial.events.length) return { trial, origins }

@@ -76,6 +76,8 @@ export type CombatHit = {
    * that counts as using a skill of this kind.
    */
   automatic?: true
+  /** It is part of another attack, so it doesn't count as using a skill. */
+  notCast?: true
   /** A heavy attack, for effects that react to those */
   heavy?: true
   /**

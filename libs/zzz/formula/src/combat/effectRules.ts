@@ -41,9 +41,9 @@ export type EffectTrigger =
       }
     /**
      * Damage of these formula rows of the owner. A name without its number means
-     * all hits of the skill.
+     * all hits of the skill. `heavy` is the same as above.
      */
-    | { row: readonly string[] }
+    | { row: readonly string[]; heavy?: true }
     | { anomaly: AttributeKey | 'any' }
     | { stun: true }
     /** Hits of the Bangboo */
@@ -167,14 +167,26 @@ export type EffectRule =
 /** A rule for an effect that events start */
 export type TriggeredRule = Extract<EffectRule, { on: unknown }>
 
+/** One hit of an attack that starts by itself */
+export type FollowUpHit = {
+  afterMs: number
+  /** Another row than that of the follow-up */
+  row?: string
+  /** The part of its row that it deals. Defaults to 1 */
+  share?: number
+  heavy?: true
+  /** Only while this effect of the owner lasts */
+  with?: string
+}
+
 /** An attack that starts by itself */
 export type FollowUp = {
   /** Formula row of the owner */
   row: string
   /** Shortest time between two of them */
   everyMs: number
-  /** Replaces `everyMs` from this Potential level on */
-  faster?: { potential: number; everyMs: number }
+  /** Replaces `everyMs` from this Potential level or Mindscape on */
+  faster?: ({ potential: number } | { mindscape: number }) & { everyMs: number }
 } & (
   | {
       /** The attacks or Anomalies that it answers */
@@ -188,6 +200,19 @@ export type FollowUp = {
       /** Several in a row, this far apart */
       burst?: { times: number; gapMs: number }
       heavy?: true
+      /** What one consists of, if it's more than one hit of its row */
+      hits?: readonly FollowUpHit[]
+      /** Each one spends a point, and it waits while there is none */
+      points?: {
+        initial: number
+        max: number
+        /** An action gives its points once */
+        gains: readonly { on: EffectTrigger; points: number }[]
+        /** They are lost this long after the latest gain */
+        ms?: number
+      }
+      /** Counts for its kind of damage, but not as using a skill of that kind */
+      notCast?: true
       afterMs?: number
       /** Replaces `everyMs` during a Stun */
       stunEveryMs?: number

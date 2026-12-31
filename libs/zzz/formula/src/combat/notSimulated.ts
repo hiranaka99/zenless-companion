@@ -9,15 +9,14 @@ const ofMindscape = (what: string, mindscape: number): Gap => ({
 
 /**
  * Larger parts of kits that a generated rotation leaves out, so these Agents
- * come out too low. That of Kafka was at least 2% of the Agent's damage in
- * the recorded fights. No fight shows the size of the others.
+ * come out too low. No recorded fight shows how large they are.
  */
 const gaps: Partial<Record<CharacterKey, readonly Gap[]>> = {
-  Kafka: ['Polarity Disorder damage'],
   Remielle: [ofMindscape('the special Voidflares', 1)],
   Vivian: [ofMindscape('the special Abloom', 6)],
   Yanagi: [ofMindscape('the extra thrusts', 2)],
   Yidhari: ['Decibels from lost HP', 'Ether Veil: Wellspring'],
+  Yixuan: [ofMindscape('Endless Talisman Suppression - Break', 2)],
 }
 
 export type NotSimulated = { key: CharacterKey; what: readonly string[] }

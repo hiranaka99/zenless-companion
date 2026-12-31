@@ -24,14 +24,17 @@ export type KitState =
   | 'backAttacks'
   | 'refringe'
 
+/** `assistSkill` is any Assist Attack, also one such as Burnice's Afterburn */
+export type HitKind = DamageType | 'assistSkill'
+
 /** What starts an effect. Members are the ones who wear or own it. */
 export type EffectTrigger =
   /** Actions of this kind, and attacks that a member launches by themselves */
   (
     | { cast: readonly DamageType[] }
-    /** Damage of these types. `any` leaves out Attribute Anomalies */
+    /** Damage of these kinds. `any` leaves out Attribute Anomalies */
     | {
-        hit: readonly DamageType[] | 'any'
+        hit: readonly HitKind[] | 'any'
         attribute?: AttributeKey | 'own'
         /** Only heavy attacks. Recorded actions know which hits are */
         heavy?: true
@@ -152,6 +155,8 @@ export type FollowUp = {
   row: string
   /** Shortest time between two of them */
   everyMs: number
+  /** Replaces `everyMs` from this Potential level on */
+  faster?: { potential: number; everyMs: number }
 } & (
   | {
       /** The attacks that it answers */
@@ -178,12 +183,6 @@ export const chainUlt: readonly DamageType[] = ['chain', 'ult']
 export const anySpecial: readonly DamageType[] = ['special', 'exSpecial']
 /** Assists that answer an attack */
 const parries: readonly DamageType[] = ['defensiveAssist', 'evasiveAssist']
-const assists: readonly DamageType[] = [
-  ...parries,
-  'quickAssist',
-  'counterAssist',
-  'assistFollowUp',
-]
 export const cast = (
   types: readonly DamageType[],
   ms: number
@@ -197,7 +196,7 @@ const offField: EffectRule = { while: 'offField' }
  * When the conditions of Drive Disc sets apply. Each rule restates the effect
  * text of the game. effectRules.test.ts checks its numbers against the text.
  * Conditions that are missing here can't be derived from a rotation, for example
- * because they depend on enemy attacks or luck.
+ * because they depend on enemy attacks.
  */
 export const discRules: Partial<Record<DiscSetKey, Rules>> = {
   AstralVoice: {
@@ -303,6 +302,12 @@ export const discRules: Partial<Record<DiscSetKey, Rules>> = {
   },
 }
 
+const roaringRide: EffectRule = {
+  on: [{ hit: ex, stacks: 1 / 3 }],
+  ms: 5000,
+  everyMs: 300,
+}
+
 /** The same for W-Engines */
 export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   AngelInTheShell: {
@@ -381,7 +386,7 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   },
   DemaraBatteryMarkII: {
     dodgeCounterOrAssistHit: {
-      on: [{ hit: ['dodgeCounter', ...assists] }],
+      on: [{ hit: ['dodgeCounter', 'assistSkill'] }],
       ms: 8000,
     },
   },
@@ -407,7 +412,7 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   },
   FlamemakerShaker: {
     exSpecialAssistHits: {
-      on: [{ hit: ['exSpecial', ...assists] }],
+      on: [{ hit: ['exSpecial', 'assistSkill'] }],
       ms: 6000,
       max: 10,
       everyMs: 300,
@@ -625,6 +630,13 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       timers: 'separate',
       oncePerAction: true,
     },
+  },
+  // Each hit starts one of three effects at random. On average, that is every
+  // third hit for each.
+  RoaringRide: {
+    atk_: roaringRide,
+    anomProf: roaringRide,
+    anomBuildup_: roaringRide,
   },
   // While off-field, the time doesn't run.
   SerpentineSeeker: {

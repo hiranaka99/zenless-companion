@@ -304,11 +304,15 @@ describe('follow-up attacks', () => {
     mindscape: 6,
     rule: { on: [{ hit: ['exSpecial'] }], ms: 2500 } as EffectRule,
   }
-  const answersOf = (followUp: FollowUp, events: CombatEvent[]) =>
+  const answersOf = (
+    followUp: FollowUp,
+    events: CombatEvent[],
+    potential?: number
+  ) =>
     timeEffects(
       { active: 'Soldier11', durationMs: 10000, events },
       events.map((_, i) => i),
-      [start],
+      [{ ...start, potential }],
       { Lucy: [followUp] }
     ).trial.events.flatMap((e) =>
       e.type === 'hit' && e.automatic
@@ -342,6 +346,16 @@ describe('follow-up attacks', () => {
         ...events.slice(3),
       ])
     ).toEqual(['2500 Lucy m6_dmg'])
+  })
+
+  it('come more often from a Potential level on', () => {
+    const faster = {
+      ...followUp,
+      faster: { potential: 2, everyMs: 1000 },
+    }
+    expect(answersOf(faster, events)).toHaveLength(3)
+    expect(answersOf(faster, events, 1)).toHaveLength(3)
+    expect(answersOf(faster, events, 2)).toHaveLength(5)
   })
 
   it('belong to the trigger, or repeat during an effect', () => {

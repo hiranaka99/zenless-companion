@@ -58,8 +58,10 @@ type Deal = (suffered: Suffered) => readonly Dealt[]
 
 /** What an attack does to an enemy that suffers from an Anomaly */
 export type Reaction = {
-  /** The attacks of the Agent that cause it. Only heavy ones count */
-  row: readonly string[]
+  /** The attacks that cause it. Only heavy ones count */
+  row: readonly string[] | 'chain'
+  /** Whose attacks, if not only those of the Agent */
+  by?: readonly CharacterKey[] | 'squad'
   /**
    * How much of the rows adds up to one reaction, where 1 is one use of a skill.
    * For attacks that go on by themselves, whose last hit nothing marks. It also
@@ -83,6 +85,8 @@ export type Reaction = {
   | { luminize: string; spends?: true }
   /** Inflicts Sweet Scare for this long */
   | { sweetScareMs: number }
+  /** Stacks of Vibrato: Modified */
+  | { vibratoModified: number }
 )
 
 const gameId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
@@ -173,6 +177,10 @@ const yanagiDisorder =
 export const isSparkles = ({ sheet, name }: FormulaRef) =>
   sheet === 'Yuzuha' && name.startsWith('BasicAttackSugarburstSparkles')
 
+/** These hit in the attribute that their cyclone's Chromatic Tint gives them. */
+export const isTintedCyclone = ({ sheet, name }: FormulaRef) =>
+  sheet === 'Velina' && name === 'SweepingCyclone_1'
+
 /** How many Voidflares Remielle can store */
 export const maxVoidflares = 3
 /** One Voidflare. The rows would otherwise deal the damage of a full store. */
@@ -191,16 +199,21 @@ export const luminize = (row: string, by: Builder): Dealt => ({
   ],
 })
 
+/** Aria's heavy attacks */
+const perfectPitch = ['BasicAttackPerfectPitch_2', 'BasicAttackPerfectPitch_4']
+
 export const maxVibrato = 4
-/** Nangong Yu's Abloom when Vibrato is cleared */
-export const vibrato = (stacks: number): Deal => {
-  const deal = abloom('NangongYu', 'vibratoAbloomDmg', 'vibratoStacks')
+/** Nangong Yu's Abloom when her stacks are cleared */
+export const vibrato = (
+  stacks: number,
+  kind: 'vibrato' | 'vibratoModified' = 'vibrato'
+): Deal => {
+  const condition = `${kind}Stacks`
+  const deal = abloom('NangongYu', `${kind}AbloomDmg`, condition)
   return (suffered) =>
     deal(suffered).map((dealt) => ({
       ...dealt,
-      settings: [
-        { actor: 'NangongYu', condition: 'vibratoStacks', value: stacks },
-      ],
+      settings: [{ actor: 'NangongYu', condition, value: stacks }],
     }))
 }
 
@@ -258,7 +271,7 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
     ],
     Aria: [
       {
-        row: ['BasicAttackPerfectPitch_2', 'BasicAttackPerfectPitch_4'],
+        row: perfectPitch,
         deal: ownAbloom('Aria', 'perfectPitchAbloomDmg', 'abloomContributor'),
       },
     ],
@@ -274,18 +287,36 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
         deal: abloom('Grace', 'grenadeAbloomDmg', 'abloom'),
       },
     ],
-    // Two stacks of Dance Prowess for each Stun
     NangongYu: [
+      // Two stacks of Dance Prowess for each Stun, which Aria can use as well
       {
         row: [
           'EXSpecialAttackTheUnbearableWeightOfLove',
           'BasicAttackAdorableExplosiveImpact',
           'QuickAssistEmergencySave',
+          ...perfectPitch,
         ],
+        by: ['NangongYu', 'Aria'],
         everyMs: 1000,
         perStun: 2,
         deal: polarityDisorder('NangongYu', 'polarityDisorder_dmg'),
       },
+      {
+        row: 'chain',
+        by: 'squad',
+        perStun: 1,
+        mindscape: 2,
+        deal: polarityDisorder('NangongYu', 'polarityDisorder_dmg'),
+      },
+      {
+        row: [
+          'EXSpecialAttackTheUnbearableWeightOfLove',
+          'BasicAttackAdorableExplosiveImpact',
+        ],
+        mindscape: 6,
+        vibratoModified: 1,
+      },
+      { row: ['UltimateMeteorShower'], mindscape: 6, vibratoModified: 2 },
     ],
     Phoenix: [
       {

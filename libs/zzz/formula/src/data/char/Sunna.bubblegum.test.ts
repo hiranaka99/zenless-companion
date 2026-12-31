@@ -25,13 +25,13 @@ describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
     ])
   const plain = build()
 
-  // Skill Lv. 11: 208% + 10 × 19%. Sunna has 5% CRIT Rate and 50% CRIT DMG, and
-  // a Lv. 60 attacker keeps 794 / (794 + 953) of the DMG.
+  // Skill Lv. 11: 208% + 10 × 19%. A Lv. 60 attacker keeps 794 / (794 + 953)
+  // of the DMG.
   // HakushinData c89ce79, character/1491.json:503-504
   it('deals 398% of initial ATK at Lv. 11', () => {
     expect(plain.initial(key, 'atk')).toBeCloseTo(2908, 6)
     expect(plain.formula(key, naughtyCat)).toBeCloseTo(
-      2908 * 3.98 * (1 + 0.05 * 0.5) * (794 / (794 + 953)),
+      2908 * 3.98 * (794 / (794 + 953)),
       6
     )
   })
@@ -66,13 +66,15 @@ describe('Sunna — Basic Attack: Naughty Cat Spotted', () => {
     ).toBeCloseTo(ratio, 6)
   })
 
-  it('still takes DMG Bonus and CRIT DMG', () => {
+  // None of its 2,031 hits in 16 combat logs was critical or had a bonus of hers.
+  it('takes neither her DMG Bonus nor her CRIT', () => {
     const buffed = build({}, [
       ownBuff.combat.common_dmg_.add(0.2),
       ownBuff.combat.crit_dmg_.add(1),
     ])
-    expect(
-      buffed.formula(key, naughtyCat) / plain.formula(key, naughtyCat)
-    ).toBeCloseTo((1.2 * (1 + 0.05 * 1.5)) / (1 + 0.05 * 0.5), 6)
+    expect(buffed.formula(key, naughtyCat)).toBeCloseTo(
+      plain.formula(key, naughtyCat),
+      6
+    )
   })
 })

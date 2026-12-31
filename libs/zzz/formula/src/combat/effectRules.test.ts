@@ -44,7 +44,11 @@ it.each([...list(discRules), ...list(wengineRules), ...list(kitRules)])(
   (sheet, condition, rule) => {
     const setting = getConditional(sheet, condition)
     expect(setting).toBeDefined()
-    if ('while' in rule) return expect(setting!.type).toBe('bool')
+    // A list says which Anomaly it is, and the replay fills that in.
+    if ('while' in rule)
+      return expect(setting!.type).toBe(
+        condition === 'chromaticTint' ? 'list' : 'bool'
+      )
     // Those of `fullMs` belong to another setting.
     const max = rule.fullMs ? 1 : (rule.max ?? 1)
     expect(max).toBe(setting!.type === 'num' ? setting!.max : 1)
@@ -72,7 +76,7 @@ it.each(gear)('states the times of %s %s', (_, __, rule, text) => {
     if (rule.growEveryMs) expect(effect).toMatch(seconds(rule.growEveryMs))
     if (rule.oncePerAction)
       expect(effect).toMatch(
-        /once (per|during each)|uses an EX Special Attack and deals/i
+        /once (per|during each)|uses an EX Special Attack and deals|deals Physical DMG with an EX/i
       )
     if (rule.timers === 'separate')
       expect(effect).toMatch(/calculated separately/)
@@ -112,12 +116,24 @@ it.each(kits)('starts %s %s with existing rows', (key, _, rule) => {
  * kitRules.ts explains them.
  */
 const derived = new Set([
+  'Aria fandomPower',
   'Cissia venom',
+  'Corin charge',
+  'Grace exSpecialHit',
+  'Harumasa electro_blitz',
   'Jane passion',
   'JuFufu tigers_roar_hit',
+  'Koleda charge',
+  'Manato consumingHp_consecutiveStrikes',
   'Manato moltenEdge',
+  'Miyabi fallen_frost',
   'NangongYu preciseCharging',
+  'PanYinhu depleted_qi',
   'Rina minions_onField',
+  'Robin accentBeat',
+  'Robin guardianAria',
+  'Soldier11 charge_consumed',
+  'StarlightBilly turbocharged',
   'Yidhari etherVeil',
   'Yuzuha sweet_scare',
 ])
@@ -157,8 +173,10 @@ it.each(Object.entries(kitFollowUps))(
       const owner =
         'on' in followUp && followUp.dealtByTrigger ? 'Soldier11' : key
       expect(() => damageRef(owner, followUp.row)).not.toThrow()
-      const needs = 'on' in followUp ? followUp.on.with : followUp.while
-      if (typeof needs === 'string') expect(kitRules[key]).toHaveProperty(needs)
+      const needs =
+        'on' in followUp ? followUp.on.map((t) => t.with) : [followUp.while]
+      for (const need of needs)
+        if (typeof need === 'string') expect(kitRules[key]).toHaveProperty(need)
     }
   }
 )

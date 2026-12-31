@@ -21,7 +21,7 @@ import {
   type WalkRules,
   walkPlan,
 } from './planWalker'
-import type { CombatRecord, HitResult } from './replay'
+import { type CombatRecord, type HitResult, sharesOf } from './replay'
 import type { Rotation } from './rotation'
 
 export type GenerateOptions = {
@@ -73,6 +73,8 @@ function hitTable(): HitTable & {
 } {
   type Sum = {
     share: number
+    dazeShare: number
+    buildupShare: number
     damage: number
     daze: number
     buildup: number
@@ -111,18 +113,23 @@ function hitTable(): HitTable & {
       const all = new Map<string, { real: number; plain: number }>()
       for (const { event, hit, stunned } of ledger) {
         if (event.type !== 'hit' || !hit) continue
-        const { owner, formula, share = 1 } = event
+        const { owner, formula } = event
+        const { share, dazeShare, buildupShare } = sharesOf(event)
         const sum = sums.get(formula) ?? { owner }
         sums.set(formula, sum)
         const name = state(stunned)
         const part = (sum[name] ??= {
           share: 0,
+          dazeShare: 0,
+          buildupShare: 0,
           damage: 0,
           daze: 0,
           buildup: 0,
           attribute: hit.attribute,
         })
         part.share += share
+        part.dazeShare += dazeShare
+        part.buildupShare += buildupShare
         part.damage += hit.damage
         part.daze += hit.daze ?? 0
         part.buildup += hit.buildup ?? 0
@@ -134,8 +141,8 @@ function hitTable(): HitTable & {
           const { owner } = sum
           const result = {
             damage: part.damage / part.share,
-            daze: part.daze / part.share,
-            buildup: part.buildup / part.share,
+            daze: part.dazeShare ? part.daze / part.dazeShare : 0,
+            buildup: part.buildupShare ? part.buildup / part.buildupShare : 0,
             attribute: part.attribute,
           }
           const id = idOf(owner, formula)

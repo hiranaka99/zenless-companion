@@ -99,15 +99,15 @@ export function rowReader(calc: Calculator, owner: CharacterKey) {
     }
     const damage = read(formula.dim)
     const inst = isDisorder(formula) && read('dazeBuildup', 'dazeInst')
-    // Burnice's Afterburn has its own row for the buildup.
-    const buildup =
-      read('anomBuildup') ??
-      read('anomBuildup', formula.name.replace(/_dmg$/, '_anomBuildup'))
+    // Damage from outside the skill tables has rows of its own for these.
+    const extra = (dim: string, end: string) =>
+      read(dim) ?? read(dim, formula.name.replace(/_dmg$/, end))
+    const buildup = extra('anomBuildup', '_anomBuildup')
     return (
       damage && {
         damage,
         attribute: damage.tag.attribute ?? undefined,
-        daze: inst ? prod(disorderDaze, inst) : read('dazeBuildup'),
+        daze: inst ? prod(disorderDaze, inst) : extra('dazeBuildup', '_daze'),
         buildup,
         ...(buildup && { strength: anomalyStrength(owner, damage.tag) }),
       }

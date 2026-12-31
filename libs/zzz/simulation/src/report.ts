@@ -75,8 +75,8 @@ export function move(id: string, recorded: Recorded): Move {
   const hits =
     recorded.get(id.slice(0, at) as CharacterKey)?.actions[name]?.hits ?? []
   const shares = new Map<string, number>()
-  for (const { formula, share } of hits)
-    shares.set(formula, (shares.get(formula) ?? 0) + share)
+  for (const { formula, share, chance = 1 } of hits)
+    shares.set(formula, (shares.get(formula) ?? 0) + share * chance)
   const rows = [...shares].sort((a, b) => b[1] - a[1]).map(([row]) => row)
   // Hits of another move can overlap with this one.
   const own = rows.find((row) => name.startsWith(row.replace(/_\d+$/, '')))

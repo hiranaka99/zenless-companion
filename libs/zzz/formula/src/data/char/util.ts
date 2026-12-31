@@ -516,18 +516,15 @@ export const summonHitOverride = defineHitOverride(
   (
     hit,
     dmgTag: DmgTag & Required<Pick<DmgTag, 'attribute'>>,
-    critMult: NumNode,
+    /** Leave out `critMult` if it inherits no CRIT Rate, so it never crits */
+    {
+      atk = own.final.atk,
+      critMult = percent(1),
+    }: { atk?: NumNode; critMult?: NumNode },
     ...extra: TagMapNodeEntries
   ) => {
     return standardDmgHit(hit, dmgTag, (name, hitTag, { dmgMulti }) =>
-      customSummonDmg(
-        name,
-        hitTag,
-        prod(own.final.atk, dmgMulti),
-        critMult,
-        {},
-        ...extra
-      )
+      customSummonDmg(name, hitTag, prod(atk, dmgMulti), critMult, {}, ...extra)
     )
   }
 )

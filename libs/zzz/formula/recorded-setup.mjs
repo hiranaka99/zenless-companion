@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { nameToKey } from '@zenless-companion/common/util'
+import { allBangbooKeys } from '@zenless-companion/zzz/consts'
 import {
   groupBy,
   mult,
@@ -26,6 +27,10 @@ const agents = new Map(
 )
 /** The Mindscape of each file with an effect. The others add skill levels. */
 const mindscapes = [1, 2, 4, 6]
+/** Mindscape 6 without a file, by what only it gives a hit */
+const sixth = {
+  PanYinhu: 'Attack_TieShanKao_TeamBuff_Modifier (Pan Yinhu) 720',
+}
 
 /** The initial stats of the log: its column, and what makes it a fraction */
 const statOf = {
@@ -276,7 +281,12 @@ export function readSetup(file) {
     // The multipliers of a test version can differ from the released ones.
     problems.push(error.message)
   }
-  const members = Object.entries(keyOf).map(([name, key]) => {
+  // The log lists the starting stats in the order of the squad. Dialyn's extra
+  // DMG depends on who is before her.
+  const place = (name) =>
+    log.startingStats.findIndex(({ member }) => member === name)
+  const inOrder = Object.entries(keyOf).sort(([a], [b]) => place(a) - place(b))
+  const members = inOrder.map(([name, key]) => {
     const attached = spans
       .filter((s) => s.holder === name && s.buff?.endsWith(` (${name})`))
       .map((s) => s.buff)
@@ -302,7 +312,11 @@ export function readSetup(file) {
     const mindscape = Math.max(
       0,
       ...effects,
-      highest > 14 ? 5 : highest > 12 ? 3 : 0
+      highest > 14 ? 5 : highest > 12 ? 3 : 0,
+      sixth[key] &&
+        hits.some((h) => h.attacker_stat_sources?.includes(sixth[key]))
+        ? 6
+        : 0
     )
     const own = hits.filter((h) => h.attacker === name)
     const phase = wengines[weapon] && phaseOf(weapon, name, hits)
@@ -330,14 +344,17 @@ export function readSetup(file) {
       ...(lasting.length && { dmg_: lasting[0] }),
     }
   })
+  const bangboo = recordedBangboo(hits)
   return {
     problems,
     assumed,
     keyOf,
-    bangboo: recordedBangboo(hits),
+    bangboo,
     squad: {
       enemy: { def: 952.8, stun: 1.5 },
       members,
+      // Companion only has the effects of these.
+      ...(allBangbooKeys.includes(bangboo) && { bangboo }),
       held: members.flatMap(({ key, wengine }) =>
         (highHp[wengine.key] ?? []).map((name) => [wengine.key, key, name, 1])
       ),

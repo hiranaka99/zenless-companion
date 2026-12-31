@@ -362,6 +362,85 @@ it("deals the Sparkles' damage in the attribute of the Flavor Match", () => {
   expect(after).toBeCloseTo(plain, 6)
 })
 
+it("copies the Chromatic Tint of Velina's cyclone, which does nothing without", () => {
+  const entries = squadEntries([
+    { key: 'Velina', mindscape: 2 },
+    { key: 'Lucy' },
+  ])
+  const formula = damageRef('Velina', 'SweepingCyclone_1')
+  const at = (atMs: number) =>
+    ({ type: 'hit', atMs, owner: 'Velina', formula }) as const
+  const tint = (atMs: number, value: number) =>
+    ({
+      type: 'effect',
+      atMs,
+      actor: 'Velina',
+      condition: 'chromaticTint',
+      value,
+      durationMs: 500,
+    }) as const
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Lucy',
+    durationMs: 5000,
+    events: [at(0), tint(1000, 1), at(1100), tint(2000, 3), at(2100)],
+  })
+  const hits = ledger.flatMap(({ hit }) => (hit ? [hit] : []))
+  expect(hits.map((hit) => hit.attribute)).toEqual([
+    undefined,
+    'fire',
+    'electric',
+  ])
+  expect(hits[0].damage).toBe(0)
+  expect(hits[1].damage).toBeGreaterThan(0)
+  // This enemy resists 10% of Fire and nothing else.
+  expect(hits[1].damage / hits[2].damage).toBeCloseTo(0.9, 6)
+})
+
+it("reads the Daze and buildup of Lucy's Mindscape 6 from rows of their own", () => {
+  const entries = squadEntries([{ key: 'Lucy', mindscape: 6 }, { key: 'Jane' }])
+  const formula = damageRef('Lucy', 'm6_dmg')
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Jane',
+    durationMs: 1000,
+    events: [{ type: 'hit', atMs: 0, owner: 'Lucy', formula }],
+  })
+  expect(ledger[0].hit!.daze).toBeGreaterThan(0)
+  expect(ledger[0].hit!.buildup).toBeGreaterThan(0)
+})
+
+it('gives an effect that only one member has to nobody else', () => {
+  const entries = squadEntries([{ key: 'Jane' }, { key: 'Lucy' }])
+  const { replay } = squadReplayer(entries, zzzCalculatorWithEntries)
+  const damage = (effect?: { onlyFor?: CharacterKey }) =>
+    replay({
+      active: 'Jane',
+      durationMs: 1000,
+      events: [
+        ...(effect
+          ? [
+              {
+                type: 'effect',
+                atMs: 0,
+                actor: 'Lucy',
+                condition: 'cheerOn',
+                value: 1,
+                durationMs: 500,
+                ...effect,
+              } as const,
+            ]
+          : []),
+        basic('Jane', 100),
+        basic('Lucy', 100),
+      ],
+    }).ledger.flatMap(({ hit }) => (hit ? [hit.damage] : []))
+  const [jane, lucy] = damage()
+  const [bothJane, bothLucy] = damage({})
+  expect(bothJane).toBeGreaterThan(jane)
+  expect(bothLucy).toBeGreaterThan(lucy)
+  expect(damage({ onlyFor: 'Jane' })).toEqual([bothJane, lucy])
+  expect(damage({ onlyFor: 'Lucy' })).toEqual([jane, bothLucy])
+})
+
 describe('Anomaly damage', () => {
   const disorder = {
     type: 'hit',

@@ -1,4 +1,6 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { bangbooAttacks } from './bangboo'
+import { damageRef } from './damageRef'
 import type { EffectRule, FollowUp } from './effectRules'
 import type { CombatEvent } from './replay'
 import { type OwnedRule, timeEffects } from './timeEffects'
@@ -307,11 +309,12 @@ describe('follow-up attacks', () => {
   const answersOf = (
     followUp: FollowUp,
     events: CombatEvent[],
-    potential?: number
+    potential?: number,
+    origins = events.map((_, i) => i)
   ) =>
     timeEffects(
       { active: 'Soldier11', durationMs: 10000, events },
-      events.map((_, i) => i),
+      origins,
       [{ ...start, potential }],
       { Lucy: [followUp] }
     ).trial.events.flatMap((e) =>
@@ -322,8 +325,8 @@ describe('follow-up attacks', () => {
   const followUp = {
     row: 'm6_dmg',
     everyMs: 2000,
-    on: { hit: 'any', by: 'squad' },
-  } as const
+    on: [{ hit: 'any', by: 'squad' }],
+  } satisfies FollowUp
   const events = [0, 1000, 2000, 3000, 4000].map((ms) => at(ms, basic))
 
   it('answer attacks, faster in a Stun and only after their start', () => {
@@ -340,12 +343,37 @@ describe('follow-up attacks', () => {
       ])
     ).toHaveLength(4)
     expect(
-      answersOf({ ...followUp, since: { hit: ['exSpecial'] } }, [
+      answersOf({ ...followUp, since: [{ hit: ['exSpecial'] }] }, [
         ...events.slice(0, 3),
         at(2500, lucyEx),
         ...events.slice(3),
       ])
     ).toEqual(['2500 Lucy m6_dmg'])
+  })
+
+  it('start at once from a Mindscape on', () => {
+    const since = [{ hit: ['ult'] }, { hit: ['exSpecial'] }] as const
+    expect(answersOf({ ...followUp, since }, events)).toEqual([])
+    // Lucy has Mindscape 6 here.
+    expect(answersOf({ ...followUp, since, atOnceFrom: 6 }, events)).toEqual(
+      answersOf(followUp, events)
+    )
+  })
+
+  it('answer only some attacks, with several hits', () => {
+    const always = { ...followUp, everyMs: 0 }
+    const times = (extra: Partial<FollowUp>, origins?: number[]) =>
+      answersOf({ ...always, ...extra } as FollowUp, events, 0, origins).map(
+        (line) => Number.parseInt(line)
+      )
+    expect(times({ nth: 2 })).toEqual([1000, 3000])
+    expect(times({ except: ['BasicAttackFireSuppression'] })).toEqual([])
+    expect(times({ oncePerAction: true }, [0, 0, 1, 1, 2])).toEqual([
+      0, 2000, 4000,
+    ])
+    expect(times({ nth: 3, burst: { times: 3, gapMs: 200 } })).toEqual([
+      2000, 2200, 2400,
+    ])
   })
 
   it('come more often from a Potential level on', () => {
@@ -406,7 +434,11 @@ it('contaminates a Windswept enemy with the first other attribute', () => {
   const events = [
     at(0, basic),
     at(1000, anomaly('wind', 10000)),
+    // Neither from off the field nor by itself
+    at(1200, ice),
+    at(1500, { ...basic, automatic: true }),
     at(2000, basic),
+    at(3000, { type: 'swap', to: 'Ellen' }),
     at(3000, ice),
     // Another Windswept starts anew.
     at(8000, anomaly('wind', 10000)),
@@ -424,6 +456,7 @@ it('starts effects only with the right Contamination', () => {
   const events = [
     at(0, anomaly('wind', 10000)),
     at(1000, ex),
+    at(2000, { type: 'swap', to: 'Ellen' }),
     at(2000, ice),
     at(3000, ex),
     at(12000, ex),
@@ -515,4 +548,141 @@ it('starts and holds effects by what the kit does', () => {
   )
   // Soldier 11 has none.
   expect(windows({ while: 'etherVeil' }, [at(1000, basic)])).toEqual([])
+})
+
+it('ends Contamination on a Cleanse, and lets Vortex change it', () => {
+  const vortex = {
+    ...row('vortexDmgInst_ice', 'Velina'),
+    formula: damageRef('Velina', 'vortexDmgInst_ice'),
+    automatic: true,
+  }
+  const cleanse = row('SpecialAttackForgiveMeForNotSeeingYouOff_0', 'Roxy')
+  const events = [
+    at(0, anomaly('wind', 10000)),
+    at(1000, basic),
+    at(2000, vortex),
+    at(4000, cleanse),
+    at(5000, basic),
+  ]
+  expect(windows(contaminated, events)).toEqual([
+    '1000-2000 1',
+    '2000-4000 2',
+    '5000-10000 1',
+  ])
+})
+
+it('ends an effect after a number of uses', () => {
+  const rule = {
+    on: [{ hit: ['exSpecial'] }],
+    ms: 'fight',
+    end: { on: [{ hit: ['basic'] }], uses: 2 },
+  } as const
+  const events = [
+    at(0, ex),
+    at(1000, basic),
+    at(1100, basic),
+    at(2000, basic),
+    at(3000, ex),
+    at(4000, basic),
+  ]
+  // The first two belong to one attack.
+  expect(windows(rule, events, { origins: [0, 1, 1, 2, 3, 4] })).toEqual([
+    '0-2000 1',
+    '3000-20000 1',
+  ])
+})
+
+it('starts with a full gauge, and fills it again', () => {
+  const rule = {
+    on: [{ hit: ['exSpecial'] }],
+    ms: 500,
+    gauge: { full: 100, gains: [{ on: { hit: ['basic'] }, points: 50 }] },
+  } as const
+  const events = [
+    at(0, ex),
+    at(1000, basic),
+    at(2000, ex),
+    at(3000, basic),
+    at(4000, ex),
+  ]
+  expect(windows(rule, events)).toEqual(['0-500 1', '4000-4500 1'])
+})
+
+it('gives an effect only to the members who triggered it', () => {
+  const { trial } = timeEffects(
+    {
+      active: 'Soldier11',
+      durationMs: 9000,
+      events: [at(0, basic), at(1000, lucyEx)],
+    },
+    [0, 1],
+    [
+      {
+        actor: 'Soldier11',
+        sheet: 'TheBrimstone',
+        condition: 'test',
+        mindscape: 0,
+        rule: { on: [{ hit: 'any', by: 'squad' }], ms: 5000, personal: true },
+      },
+    ]
+  )
+  expect(
+    trial.events.flatMap((e) => (e.type === 'effect' ? [e.onlyFor] : []))
+  ).toEqual(['Soldier11'])
+})
+
+it('counts the Bangboo and what an Agent summoned as attackers of their own', () => {
+  const by = { on: [{ hit: 'any', by: 'squad' }], ms: 20000 } as const
+  const boar = row('GuardBoarsSpinningSwing_0', 'Lucy')
+  const events = [at(0, lucyEx), at(100, boar), at(200, boar)]
+  expect(windows({ ...by, max: 9, timers: 'member' }, events)).toEqual([
+    '0-100 1',
+    '100-20000 2',
+  ])
+  const rule: EffectRule = { on: [{ bangboo: true }], ms: 1000 }
+  const { firstMs } = bangbooAttacks.UltraJake
+  const { trial } = timeEffects(
+    { active: 'Soldier11', durationMs: firstMs + 500, events: [at(0, basic)] },
+    [0],
+    [
+      {
+        actor: 'Soldier11',
+        sheet: 'TheBrimstone',
+        condition: 'test',
+        mindscape: 0,
+        rule,
+      },
+    ],
+    {},
+    'UltraJake'
+  )
+  expect(trial.events.find((e) => e.type === 'effect')?.atMs).toBe(firstMs)
+  expect(windows(rule, events)).toEqual([])
+})
+
+it('counts another skill later in the same action, and a Tremolo', () => {
+  const rule = { on: [{ cast: ['exSpecial'] }], ms: 500 } as const
+  const started = at(0, cast('basic'))
+  const hits = [at(1000, basic), at(2000, ex), at(3000, ex)]
+  expect(windows(rule, [started, ...hits], { origins: [0, 0, 0, 0] })).toEqual([
+    '2000-2500 1',
+  ])
+  const tremolo = [at(0, row('Chord_1', 'AstraYao'))]
+  expect(windows(rule, tremolo, { actor: 'AstraYao' })).toEqual(['0-500 1'])
+})
+
+it('tells the uses of members who attack by themselves by their rows', () => {
+  const first = row('BasicAttackFireSuppression_0')
+  const second = row('BasicAttackFireSuppression_1')
+  const events = [first, second, first, second].map((hit, i) =>
+    at(i * 100, hit)
+  )
+  const rule = {
+    on: [{ hit: 'any' }],
+    ms: 5000,
+    max: 9,
+    oncePerAction: true,
+  } as const
+  const none = { origins: events.map(() => undefined) }
+  expect(windows(rule, events, none)).toEqual(['0-200 1', '200-5200 2'])
 })

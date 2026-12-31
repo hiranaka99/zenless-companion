@@ -46,6 +46,8 @@ export type EffectTrigger =
     | { row: readonly string[] }
     | { anomaly: AttributeKey | 'any' }
     | { stun: true }
+    /** Hits of the Bangboo */
+    | { bangboo: true }
     /** Energy that one action costs. With `each`, every full amount counts */
     | { energy: number; each?: true }
     | { opening: true }
@@ -89,6 +91,13 @@ export type EffectTrigger =
  */
 export type EffectTime = number | 'stun' | 'anomaly' | 'fight'
 
+/** Points of a kit that its owner starts the fight with a full amount of */
+export type Gauge = {
+  full: number
+  /** An action gives its points once, or whatever happens again after `everyMs` */
+  gains: readonly { on: EffectTrigger; points: number; everyMs?: number }[]
+}
+
 export type EffectRule =
   | {
       on: readonly EffectTrigger[]
@@ -103,6 +112,7 @@ export type EffectRule =
        * `shared`: a trigger restarts the time of all stacks. This is the default.
        * `separate`: every stack has its own time.
        * `member`: like `separate`, with one stack for each member who triggers it.
+       *   What they summon and the Bangboo count as others.
        * `trigger`: the same, with one stack for each of `on`.
        * `decay`: stacks run out one at a time.
        */
@@ -112,6 +122,8 @@ export type EffectRule =
        * the time of the stacks.
        */
       fullMs?: number
+      /** Members only have it for `ms` after a trigger of their own */
+      personal?: true
       /** Which choice of a list it switches on. Defaults to the first */
       level?: number
       everyMs?: number
@@ -125,10 +137,16 @@ export type EffectRule =
       extend?: { ms: number; belowMs: number } | { capMs: number }
       /** Adds time to a running effect, up to `times` before it starts again */
       prolong?: { on: EffectTrigger; ms: number; times?: number }
-      /** Ends the effect, after another `lingerMs` */
-      end?: { on: readonly EffectTrigger[]; lingerMs?: number }
+      /** Ends the effect after `uses` of these, 1 by default, and `lingerMs` */
+      end?: {
+        on: readonly EffectTrigger[]
+        lingerMs?: number
+        uses?: number
+      }
       /** Not stacks per trigger, but one for each of these times that it lasts */
       growEveryMs?: number
+      /** Only starts with this full, and uses all of it up */
+      gauge?: Gauge
     }
   | {
       /** `etherVeil` means one of any member */
@@ -159,13 +177,24 @@ export type FollowUp = {
   faster?: { potential: number; everyMs: number }
 } & (
   | {
-      /** The attacks that it answers */
-      on: EffectTrigger
+      /** The attacks or Anomalies that it answers */
+      on: readonly EffectTrigger[]
+      /** Rows that it doesn't answer. A name without its number means all */
+      except?: readonly string[]
+      /** Only once for each action, whoever performs it */
+      oncePerAction?: true
+      /** Only every nth of them */
+      nth?: number
+      /** Several in a row, this far apart */
+      burst?: { times: number; gapMs: number }
+      heavy?: true
       afterMs?: number
       /** Replaces `everyMs` during a Stun */
       stunEveryMs?: number
-      /** Not before this happened for the first time */
-      since?: EffectTrigger
+      /** Not before one of these happened for the first time */
+      since?: readonly EffectTrigger[]
+      /** Doesn't need that from this Mindscape on */
+      atOnceFrom?: number
       /** The member who triggers it deals the damage, with their own row */
       dealtByTrigger?: true
     }
@@ -204,6 +233,7 @@ export const discRules: Partial<Record<DiscSetKey, Rules>> = {
       on: [{ cast: ['quickAssist'], by: 'squad' }],
       ms: 15000,
       max: 3,
+      personal: true,
     },
   },
   BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
@@ -497,7 +527,7 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   },
   KaboomTheCannon: {
     allyHitsEnemy: {
-      on: [{ hit: 'any', by: 'squad' }],
+      on: [{ hit: 'any', by: 'squad' }, { bangboo: true }],
       ms: 8000,
       max: 4,
       timers: 'member',
@@ -661,7 +691,12 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   },
   SharpenedStinger: {
     predatoryInstinct: {
-      on: [{ opening: true, stacks: 3 }, { cast: ['dash'] }],
+      on: [
+        { opening: true, stacks: 3 },
+        // They follow a Perfect Dodge.
+        { cast: ['dodgeCounter'], stacks: 3 },
+        { cast: ['dash'] },
+      ],
       ms: 10000,
       max: 3,
       everyMs: 500,
@@ -753,11 +788,13 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       on: [{ hit: ex, attribute: 'physical' }],
       ms: 10000,
       max: 3,
+      oncePerAction: true,
     },
     stacksReached: {
       on: [{ hit: ex, attribute: 'physical' }],
       ms: 10000,
       max: 3,
+      oncePerAction: true,
       fullMs: 40000,
     },
   },

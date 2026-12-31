@@ -27,7 +27,7 @@ it.each([0, 1])(
     expect(damage(stunned, 180, 0) / base).toBeCloseTo(1.8 / 1.5, 6)
     expect(damage(stunned, 150, 1) / base).toBeCloseTo(1, 6)
     expect(damage(stunned, 180, 1) / base).toBeCloseTo(1.8 / 1.5, 6)
-    expect(damage(stunned, 0, 1) / base).toBeCloseTo(stunned ? 1.8 / 1.5 : 1, 6)
+    expect(damage(stunned, 0, 1) / base).toBeCloseTo(1.8 / 1.5, 6)
     expect(damage(stunned, 180, 0, 0, 1) / base).toBeCloseTo(
       stunned ? 1 : 1 / 1.5,
       6

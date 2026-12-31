@@ -50,6 +50,8 @@ it('shows the explosion in the Mindscape 6 section', () => {
   const m6 = generated.mindscapes[6].name
   expect(sheetRows(m6)).toEqual([
     expect.stringMatching(/^Guard Boar Explosion DMG[\d,.]+$/),
+    expect.stringMatching(/^Guard Boar Explosion Daze[\d.]+$/),
+    expect.stringMatching(/^Guard Boar Explosion Anomaly Buildup[\d.]+$/),
   ])
 })
 

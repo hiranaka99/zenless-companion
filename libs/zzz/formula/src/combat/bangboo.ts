@@ -178,18 +178,33 @@ export const attackingBangboos = Object.keys(
   bangbooAttacks
 ) as AttackingBangboo[]
 
+const timeOf = (
+  { firstMs, everyMs, afterMs = [0] }: BangbooAttack,
+  count: number
+) =>
+  firstMs +
+  Math.floor(count / afterMs.length) * everyMs +
+  afterMs[count % afterMs.length]
+
+/** When the Bangboo hits in a fight of this length */
+export function bangbooTimes(key: AttackingBangboo, durationMs: number) {
+  const times: number[] = []
+  for (;;) {
+    const atMs = timeOf(bangbooAttacks[key], times.length)
+    if (atMs >= durationMs) return times
+    times.push(atMs)
+  }
+}
+
 /** Gives the hits since the last call, up to a time that never goes back. */
 export function bangbooHits(
   key: AttackingBangboo,
   squad: readonly CharacterKey[]
 ) {
   const bangboo: BangbooAttack = bangbooAttacks[key]
-  const { firstMs, everyMs, afterMs = [0], hits } = bangboo
+  const { hits } = bangboo
   let count = 0
-  const next = () =>
-    firstMs +
-    Math.floor(count / afterMs.length) * everyMs +
-    afterMs[count % afterMs.length]
+  const next = () => timeOf(bangboo, count)
   return (atMs: number, active: CharacterKey) => {
     const due: BangbooHit[] = []
     for (; next() <= atMs; count++) due.push(...hits(squad, active))

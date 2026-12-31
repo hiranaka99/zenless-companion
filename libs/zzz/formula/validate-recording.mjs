@@ -10,7 +10,14 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { hitShare, ms, readLog, skillRows } from './combat-log.mjs'
+import {
+  distinctShares,
+  hitShare,
+  ms,
+  otherShares,
+  readLog,
+  skillRows,
+} from './combat-log.mjs'
 import { playAgainst, pressPlayer, readPresses } from './play-recording.mjs'
 import {
   addDiscStats,
@@ -159,13 +166,11 @@ const schedule = hits.flatMap((h) => {
   if (!custom && !rows) return skip('no formula')
   const name = custom ?? rows[0].name
   let share = h.hit_split || 1
+  let others = {}
   if (!custom) {
-    share = hitShare(
-      rows[0],
-      h.skill_id,
-      h.hit_split,
-      level(owner, rows[0].skill)
-    )
+    const part = [rows[0], h.skill_id, h.hit_split, level(owner, rows[0].skill)]
+    share = hitShare(...part)
+    others = distinctShares(share, otherShares(...part))
   }
   const dim = Object.keys(formulaCatalog[owner][name].dims).find((d) =>
     /Dmg$/.test(d)
@@ -179,6 +184,7 @@ const schedule = hits.flatMap((h) => {
         atMs: ms(h.time_s),
         owner,
         share,
+        ...others,
         formula: { sheet: owner, name, dim },
       },
     },

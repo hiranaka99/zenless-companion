@@ -142,7 +142,8 @@ function playRotation(
       trial,
       compiled.origins,
       timed,
-      kitFollowUps
+      kitFollowUps,
+      rotation.enemy?.bangboo
     )
     trial = withEffects.trial
     compiled = { ...compiled, origins }

@@ -5,6 +5,7 @@ import type {
   TagMapEntries,
 } from '@zenless-companion/pando/engine'
 import {
+  type AttributeKey,
   allDiscSetKeys,
   allWengineKeys,
   type CharacterKey,
@@ -15,6 +16,7 @@ import {
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import type { Calculator } from '../calculator'
 import { getConditional, sheetConditionals } from '../conditionalUtil'
+import { contaminatedAttributes } from '../data/common/anomaly'
 import {
   squadAnomalyDuration,
   squadWindsweptDuration,
@@ -34,7 +36,12 @@ import { discRules, enemyRules, wengineRules } from './effectRules'
 import { isEmbermarkInput } from './embermark'
 import type { SquadAnomalies } from './enemy'
 import { kitRules, ruleFor } from './kitRules'
-import { type Dealt, isSparkles, kitReactions } from './reactions'
+import {
+  type Dealt,
+  isSparkles,
+  isTintedCyclone,
+  kitReactions,
+} from './reactions'
 import {
   type AnomalyStrength,
   type CombatEffect,
@@ -112,13 +119,25 @@ const isChoice = ({
 }: Pick<CombatSetting, 'sheet' | 'condition'>) =>
   (sheet === 'anomaly' &&
     (condition === 'enemyAnomaly' || condition === 'enemyAnomalyBuilder')) ||
-  isFlavorMatch({ sheet, condition })
-/** An effect on the enemy that decides the attribute of the Sparkles */
-const isFlavorMatch = ({
-  sheet,
-  condition,
-}: Pick<CombatSetting, 'sheet' | 'condition'>) =>
-  sheet === 'Yuzuha' && condition === 'flavorMatch'
+  copiers.some((c) => c.sheet === sheet && c.condition === condition)
+/** Rows that copy an attribute, and the effect that decides which one */
+const copiers: readonly {
+  isRow: (formula: FormulaRef) => boolean
+  sheet: Sheet
+  condition: string
+  /** By value of the effect, from 1 on. Without it, the row does nothing. */
+  attributes?: readonly AttributeKey[]
+}[] = [
+  { isRow: isSparkles, sheet: 'Yuzuha', condition: 'flavorMatch' },
+  {
+    isRow: isTintedCyclone,
+    sheet: 'Velina',
+    condition: 'chromaticTint',
+    attributes: contaminatedAttributes,
+  },
+]
+const copierOf = (formula: FormulaRef) =>
+  copiers.find(({ isRow }) => isRow(formula))
 
 /** The settings that hits bring along, by condition */
 function settingsOf({ events }: CombatTrial) {
@@ -275,6 +294,13 @@ export function squadReplayer(
   const hasTimed = rowsOf(() => [
     ...entries,
     ...kitStatesOn().map(settingEntries),
+    ...members.flatMap((actor) =>
+      copiers.flatMap(({ sheet, condition, attributes }) =>
+        attributes && sheet === actor
+          ? [settingEntries({ actor, condition, value: 1 })]
+          : []
+      )
+    ),
   ])
   const hasUntimed = rowsOf(() => {
     const timed = new Set(
@@ -296,7 +322,7 @@ export function squadReplayer(
    * Onslaught, for example, only exists in Passion.
    */
   const needs = (owner: CharacterKey, formula: FormulaRef): CombatSetting[] =>
-    hasUntimed(owner, formula)
+    hasUntimed(owner, formula) || copierOf(formula)?.attributes
       ? []
       : kitStatesOn().filter(({ actor }) => actor === owner)
 
@@ -467,10 +493,10 @@ export function squadReplayer(
     )
     function compilerFor(
       { settings = [] }: Pick<CombatHit, 'settings'>,
-      flavor?: CombatSetting
+      choice?: CombatSetting
     ) {
       if (targeted) return undefined
-      const chosen = [...settings.filter(isChoice), ...(flavor ? [flavor] : [])]
+      const chosen = [...settings.filter(isChoice), ...(choice ? [choice] : [])]
       const key = [scope, ...chosen.map(settingKey)].join()
       const known = compilers.get(key)
       if (known) return known
@@ -490,20 +516,27 @@ export function squadReplayer(
       compilers.set(key, compiler)
       return compiler
     }
-    const flavorOf = (effect: CombatSetting) =>
-      isFlavorMatch({ ...effect, sheet: effect.sheet ?? effect.actor })
-        ? [
-            {
-              actor: effect.actor,
-              condition: effect.condition,
-              value: effect.value,
-            },
-          ]
+    /** What decides the attribute of a row, if the effect does */
+    const choiceFrom = (
+      copier: ReturnType<typeof copierOf>,
+      { actor, sheet = actor, condition, value }: CombatSetting
+    ): CombatSetting[] =>
+      copier?.sheet === sheet && copier.condition === condition
+        ? [{ actor, condition, value }]
         : []
-    const flavors = new Map(
-      trial.events.flatMap((e) =>
-        e.type === 'effect' ? flavorOf(e).map((f) => [f.value, f]) : []
-      )
+    const choices = new Map(
+      copiers.map((copier) => [
+        copier,
+        [
+          ...new Map(
+            trial.events.flatMap((e) =>
+              e.type === 'effect'
+                ? choiceFrom(copier, e).map((c) => [c.value, c])
+                : []
+            )
+          ).values(),
+        ],
+      ])
     )
     const toPrepare = new Map<ReturnType<typeof compilerFor>, CombatHit[]>()
     for (const event of trial.events) {
@@ -515,9 +548,12 @@ export function squadReplayer(
         !isDamageRef(event.formula)
       )
         continue
-      const choices = isSparkles(event.formula) ? flavors.values() : []
-      for (const flavor of [undefined, ...choices]) {
-        const compiler = compilerFor(event, flavor)
+      const copier = copierOf(event.formula)
+      for (const choice of [
+        undefined,
+        ...((copier && choices.get(copier)) ?? []),
+      ]) {
+        const compiler = compilerFor(event, choice)
         const hits = toPrepare.get(compiler)
         if (hits) hits.push(event)
         else toPrepare.set(compiler, [event])
@@ -525,6 +561,21 @@ export function squadReplayer(
     }
     for (const [compiler, hits] of toPrepare) compiler?.prepare(hits)
     const plainCompiler = compilerFor({})
+    const personal = new WeakMap<CombatState, Map<CharacterKey, CombatState>>()
+    /** The state without the effects that only other members have */
+    function stateFor(state: CombatState, member: CharacterKey) {
+      if (!state.effects.some((e) => e.onlyFor)) return state
+      const states = personal.get(state) ?? new Map<CharacterKey, CombatState>()
+      personal.set(state, states)
+      const known = states.get(member) ?? {
+        ...state,
+        effects: state.effects.filter(
+          ({ onlyFor = member }) => onlyFor === member
+        ),
+      }
+      states.set(member, known)
+      return known
+    }
     const inputs = new WeakMap<CombatState, RowInputs>()
     const inputIds = new WeakMap<CombatEffect, string>()
     function inputsOf(state: CombatState) {
@@ -586,23 +637,33 @@ export function squadReplayer(
         if (stored !== undefined) return { damage: stored }
         const { creditTo = owner } = hit
         const isPlain = elapsedMs === undefined && !settings?.length
-        let inputs = inputsOf(state)
-        if (!isPlain) {
-          inputs = { ...inputs }
+        const inputsFor = (member: CharacterKey) => {
+          const known = inputsOf(stateFor(state, member))
+          if (isPlain) return known
+          const inputs = { ...known }
           if (elapsedMs !== undefined)
             inputs[elapsedInput(owner)] = elapsedMs / 1000
           for (const setting of settings ?? [])
             inputs[conditionId(setting)] = setting.value
+          return inputs
         }
-        const [flavor] = isSparkles(formula)
-          ? state.effects.flatMap(flavorOf)
+        const copier = copierOf(formula)
+        const [choice] = copier
+          ? state.effects.flatMap((effect) => choiceFrom(copier, effect))
           : []
-        const compiler = compilerFor(hit, flavor)
-        const read = () => (isPlain ? reader(state) : readerOf(state, hit))
-        const result =
-          compiler?.hit(owner, formula, inputs) ?? read().hit(owner, formula)
+        if (copier?.attributes && !choice) return { damage: 0 }
+        const compiler = compilerFor(hit, choice)
+        const readFor = (member: CharacterKey) => {
+          const own = stateFor(state, member)
+          return isPlain ? reader(own) : readerOf(own, hit)
+        }
+        const read =
+          compiler?.hit(owner, formula, inputsFor(owner)) ??
+          readFor(owner).hit(owner, formula)
+        const copied = choice && copier?.attributes?.[choice.value - 1]
+        const result = copied ? { ...read, attribute: copied } : read
         const strengthOf = (key: CharacterKey) =>
-          compiler?.strength(key, inputs) ?? read().strength(key)
+          compiler?.strength(key, inputsFor(key)) ?? readFor(key).strength(key)
         let { damage } = result
         if (built) {
           const now = strengthOf(built.by)
@@ -615,16 +676,20 @@ export function squadReplayer(
         // The Anomaly brings the stats of whoever built it up. Bonuses to
         // Disorder DMG are those of the Agent who causes the Disorder.
         const bonus = (key: CharacterKey) =>
-          compiler?.disorderBonus(key, result.attribute, inputs) ??
-          read().disorderBonus(key, result.attribute)
+          compiler?.disorderBonus(key, result.attribute, inputsFor(key)) ??
+          readFor(key).disorderBonus(key, result.attribute)
         return {
           ...result,
           damage: (damage * bonus(creditTo)) / bonus(owner),
         }
       },
-      enerRegen: (owner, state) =>
-        plainCompiler?.enerRegen(owner, inputsOf(state)) ??
-        reader(state).enerRegen(owner),
+      enerRegen: (owner, state) => {
+        const own = stateFor(state, owner)
+        return (
+          plainCompiler?.enerRegen(owner, inputsOf(own)) ??
+          reader(own).enerRegen(owner)
+        )
+      },
     })
     return { ...result, held }
   }

@@ -26,11 +26,9 @@ import { squadEtherVeilOn } from '../squadEtherVeil'
 import { focused, focusedGazeBonus } from '../sunnaCatsGaze'
 import {
   atSkillLevel,
-  dmgDazeAndAnomOverride,
-  enemyStunned,
   entriesForChar,
-  getBaseTag,
   registerAllDmgDazeAndAnom,
+  summonHitOverride,
 } from '../util'
 
 const key: CharacterKey = 'Sunna'
@@ -73,12 +71,10 @@ const counterpoint = cmpGE(
     team.common.count.withFaction(data_gen.faction)
   ),
   2,
-  // Current ordinary Stun only (#331). An explicit Verdict snapshot
-  // supplies the full multiplier independently in common/dmg.ts.
-  // https://github.com/hiranaka99/zzz-optimizer/issues/59#issuecomment-7875687662
-  daydreamersCounterpoint.ifOn(
-    cmpGE(enemyStunned(key), 1, percent(dm.ability.stun_))
-  )
+  // It counts for Veil Vulnerability without a Stun too: with it, 335 recorded
+  // hits on an enemy that wasn't Stunned had 210% inside the Verdict, not 180%.
+  // https://assets.analytics.moe/runs/run_1796128096227_twcqjxi/combat-log.json
+  daydreamersCounterpoint.ifOn(percent(dm.ability.stun_))
 )
 
 const sheet = register(
@@ -89,20 +85,22 @@ const sheet = register(
     key,
     dm,
     // Bubblegum deals this hit and inherits Sunna's initial ATK, so combat ATK
-    // buffs on the squad's Agents don't reach it. Her Special and EX Special
+    // buffs on the squad's Agents don't reach it. It has no CRIT Rate or DMG Bonus
+    // either: none of its 2,031 hits in 16 combat logs of the 3.3.4 to 3.5.3
+    // betas was critical, and none had a bonus of hers. Her Special and EX Special
     // hits stay on final ATK: Bubblegum's part of them is sent back to Sunna and
     // plays as her own attack events.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1491.json#L278
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_SummonCat_Normal.json#L5-L12
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_Cat_AttackCostManager.json#L5-L261
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Summer_AttackManager.json#L5-L172
-    dmgDazeAndAnomOverride(
+    summonHitOverride(
       dm,
       'basic',
       'BasicAttackNaughtyCatSpotted',
       0,
-      { ...getBaseTag(data_gen), damageType1: 'basic' },
-      own.initial.atk
+      { attribute: data_gen.attribute, damageType1: 'basic' },
+      { atk: own.initial.atk }
     )
   ),
   // Heals the whole squad. The formula's shape is from the dump, whose numbers

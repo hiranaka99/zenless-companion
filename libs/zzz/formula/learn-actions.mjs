@@ -3,12 +3,14 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
+  distinctShares,
   groupBy,
   median,
   ms,
   mult,
   quantile,
   readCasts,
+  readHabits,
   skillRows,
 } from './combat-log.mjs'
 
@@ -36,6 +38,19 @@ function gains(key, { skillId, split, sharpness }) {
       ['sharpness', sharpness],
     ].flatMap(([name, value]) => (value > 0 ? [[name, round(value)]] : []))
   )
+}
+
+/** The part of its row that a hit deals, by `average` of the recorded ones */
+function sharesOf(hits, average) {
+  const of = (name) => round(average(hits.map((h) => h[name] ?? 0)))
+  const share = of('share')
+  return {
+    share,
+    ...distinctShares(share, {
+      dazeShare: of('dazeShare'),
+      buildupShare: of('buildupShare'),
+    }),
+  }
 }
 
 const mostlyHeavy = (hits) =>
@@ -141,6 +156,47 @@ function placesUnit(name, fights) {
   )
 }
 
+const parts = [
+  'share',
+  'dazeShare',
+  'buildupShare',
+  'energy',
+  'decibels',
+  'adrenaline',
+  'sharpness',
+]
+const scale = (hit, by) => ({
+  ...hit,
+  ...Object.fromEntries(
+    parts.flatMap((k) => (hit[k] ? [[k, round(hit[k] * by)]] : []))
+  ),
+})
+
+/** The hits of an action that lasts as long as a recorded one */
+const within = (hits, cast) =>
+  hits.filter((h) => !h.whileActing || mid(h.atMs) <= ms(cast.lasts) + SLACK)
+
+/**
+ * Hits by how often they happen leave out rare ones and those of long uses. Let
+ * every row deal as much as it did on average.
+ */
+function keepAverage(hits, casts) {
+  const sum = (list, row) =>
+    list.reduce(
+      (all, h) =>
+        all + ((h.formula ?? h.row) === row && h.share * (h.chance ?? 1)),
+      0
+    )
+  const by = Object.fromEntries(
+    [...new Set(hits.map((h) => h.formula))].map((row) => [
+      row,
+      casts.reduce((all, c) => all + sum(c.hits, row), 0) /
+        casts.reduce((all, c) => all + sum(within(hits, c), row), 0),
+    ])
+  )
+  return hits.map((h) => (by[h.formula] ? scale(h, by[h.formula]) : h))
+}
+
 function learnAction(all) {
   const [{ key, name }] = all
   const list = all.filter((c) => c.lasts !== undefined)
@@ -169,38 +225,36 @@ function learnAction(all) {
       mid(durationMs) <= mid(atMs)
     return { found, atMs, free, part: part(free || !long.length ? list : long) }
   })
-  /** Hits that most uses have. With `average`, all of them by how often */
-  const hitsOf = (average) =>
-    groups
+  /** Hits that most uses have. With `average`, all of them with their chance */
+  const hitsOf = (average) => {
+    const hits = groups
       .filter(({ part }) => part >= (average ? 0.1 : 0.5))
       .map(({ found, atMs, free, part }) => {
-        const weight = average ? part : 1
+        const chance = round(part)
         return {
           atMs,
+          ...(average && chance < 1 && { chance }),
           formula: found[0].row,
-          share: round(median(found.map((h) => h.share)) * weight),
+          ...sharesOf(found, median),
           ...(mostlyHeavy(found) && { heavy: true }),
           ...gains(key, {
             ...found[0],
-            split: median(found.map((h) => h.split)) * weight,
-            sharpness: median(found.map((h) => h.sharpness)) * weight,
+            split: median(found.map((h) => h.split)),
+            sharpness: median(found.map((h) => h.sharpness)),
           }),
           ...(!free && { whileActing: true }),
         }
       })
-      // One recorded hit can stand for more than the whole row.
-      .flatMap((hit) => {
-        const parts = Math.ceil(hit.share)
-        return Array.from({ length: parts }, () => ({
-          ...hit,
-          ...Object.fromEntries(
-            ['share', 'energy', 'decibels', 'adrenaline', 'sharpness'].flatMap(
-              (k) => (hit[k] ? [[k, round(hit[k] / parts)]] : [])
-            )
-          ),
-        }))
-      })
-      .sort((a, b) => mid(a.atMs) - mid(b.atMs))
+    return (
+      (average ? keepAverage(hits, list) : hits)
+        // One hit can stand for more than the whole row.
+        .flatMap((hit) => {
+          const times = Math.ceil(hit.share)
+          return Array.from({ length: times }, () => scale(hit, 1 / times))
+        })
+        .sort((a, b) => mid(a.atMs) - mid(b.atMs))
+    )
+  }
   const steadyWith = (hits) =>
     list.filter((c) => {
       const power = powerOf(key, { hits }, c)
@@ -234,9 +288,10 @@ export const rowPower = (key, name) => {
 
 /** What an action deals if it lasts as long as a recorded one */
 const powerOf = (key, { hits }, cast) =>
-  hits
-    .filter((h) => !h.whileActing || mid(h.atMs) <= ms(cast.lasts) + SLACK)
-    .reduce((sum, h) => sum + h.share * rowPower(key, h.formula), 0)
+  within(hits, cast).reduce(
+    (sum, h) => sum + h.share * (h.chance ?? 1) * rowPower(key, h.formula),
+    0
+  )
 
 const stunnedSeconds = ({ stuns }) =>
   stuns.reduce((sum, { from, to }) => sum + to - from, 0)
@@ -269,7 +324,7 @@ function learnBackground(key, fights, auto) {
   )
   return [...rows.values()].flatMap(({ hits, byFight }) => {
     // Too rare to matter
-    if (total(hits) < 0.005 * all) return []
+    if (total(hits) < 0.001 * all) return []
     const [{ row, stunned }] = hits
     const seconds = (f) =>
       stunned ? stunnedSeconds(f) : f.seconds - stunnedSeconds(f)
@@ -288,7 +343,10 @@ function learnBackground(key, fights, auto) {
         formula: row,
         stunned,
         everyMs: ms(time / hits.length),
-        share: round(share / hits.length),
+        ...sharesOf(
+          hits,
+          (values) => values.reduce((sum, v) => sum + v, 0) / values.length
+        ),
         ...(mostlyHeavy(hits) && { heavy: true }),
         ...Object.fromEntries(
           Object.entries(gained).map(([name, value]) => [
@@ -462,12 +520,15 @@ function visitsOf(casts) {
   return visits
 }
 
-/** What every Agent did in the logs of a directory, by Agent and fight */
-export function readFights(logs, without) {
+/**
+ * What every Agent did in the logs of a directory, by Agent and fight
+ * @param habits What the fights tell about each Agent, from `readHabits`
+ */
+export function readFights(logs, without, habits = readHabits(logs)) {
   const fightsOf = {}
   for (const f of readdirSync(logs).sort()) {
     if (!f.endsWith('.json') || f === `${without}.json`) continue
-    const { casts, others, stuns, seconds } = readCasts(join(logs, f))
+    const { casts, others, stuns, seconds } = readCasts(join(logs, f), habits)
     const visits = groupBy(visitsOf(casts), ([first]) => first.key)
     for (const [key, own] of groupBy(casts, (c) => c.key)) {
       if (!total(own.flatMap((c) => c.hits))) continue

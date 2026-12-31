@@ -1,5 +1,6 @@
 import {
   cmpGE,
+  type NumNode,
   prod,
   subscript,
   sum,
@@ -15,6 +16,7 @@ import {
   enemyDebuff,
   hitDmgMult,
   hitDmgPart,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -48,6 +50,26 @@ const extended_slash_dmg_ = percent(
 )
 const core_common_dmg_ = ownBuff.combat.common_dmg_.add(extended_slash_dmg_)
 
+/**
+ * The part of these rows that is the extended slash. HakushinData only has their
+ * totals, so it comes from which hits had the Core Passive in three recorded
+ * fights. Their DMG Multipliers add up to the totals.
+ */
+const slashShares = {
+  BasicAttackWipeout_4: 5 / 6,
+  DashAttackOopsyDaisy_0: 0.9,
+  ChainAttackSorry_0: 0.275,
+  UltimateVeryVerySorry_0: 0.525,
+  AssistFollowUpQuickSweep_0: 0.44,
+}
+const coreOn = (row: keyof typeof slashShares) =>
+  namedEntries(
+    'core_common_dmg_',
+    ownBuff.combat.common_dmg_.add(
+      prod(extended_slash_dmg_, percent(slashShares[row]))
+    )
+  )
+
 // The game adds this ATK to the Base DMG of the chainsaw detonations
 // (`Actor_AddedAttackDelta`), so it takes each hit's attribute, damage type and
 // bonuses:
@@ -69,48 +91,41 @@ const m6_detonation_addlMult_ = ownBuff.combat.addlMult_.add(m6_charge_mult)
  * the game gives it to the slashes only, so none of it may reach the Charge DMG
  * that `m6_detonation_addlMult_` adds to the same row:
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/CorinAbility/Corin_UniqueSkill.json#L24-L80
- * @param slash Index of the slash in `row.parts`. Leave it out to cover the
- * row's whole DMG Multiplier.
+ * @param share What part of the row's DMG Multiplier the slash is
  */
 const coreWithDetonation = (
   row: SkillParam,
   skill: 'dodge' | 'assist',
-  slash?: number
+  share: number | NumNode
 ) => {
   const rowMult = sum(
     percent(row.DamagePercentage),
     prod(sum(char[skill], -1), percent(row.DamagePercentageGrowth))
   )
   return ownBuff.combat.common_dmg_.add(
-    prod(
-      extended_slash_dmg_,
-      slash === undefined ? 1 : partShare(row, slash, 'dmg', skill),
-      sumfrac(rowMult, m6_charge_mult)
-    )
+    prod(extended_slash_dmg_, share, sumfrac(rowMult, m6_charge_mult))
   )
 }
 
-// These rows add up two skills. The Core Passive only covers the "continuous
-// extended slash". Not confirmed: the game data does not say which skill that
-// is. The second one (1061016 and 1061020) is taken for it (#466).
+// These rows add up two skills. In the same fights, the first one was the
+// extended slash (#466).
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json
+const dodgeCounter = dm.dodge.DodgeCounterNope[0]
 const core_dodgeCounter_common_dmg_ = coreWithDetonation(
-  dm.dodge.DodgeCounterNope[0],
+  dodgeCounter,
   'dodge',
-  1
+  partShare(dodgeCounter, 0, 'dmg', 'dodge')
 )
+const quickAssist = dm.assist.QuickAssistEmergencyMeasures[0]
 const core_quickAssist_common_dmg_ = coreWithDetonation(
-  dm.assist.QuickAssistEmergencyMeasures[0],
+  quickAssist,
   'assist',
-  1
+  partShare(quickAssist, 0, 'dmg', 'assist')
 )
-// HakushinData has a single skill for the slashes and the detonation here, so
-// the detonation's share is unknown. The Core Passive is applied to the whole
-// DMG Multiplier, which overstates it by that share.
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L1441-L1463
 const core_assistFollowUp_common_dmg_ = coreWithDetonation(
   dm.assist.AssistFollowUpQuickSweep[0],
-  'assist'
+  'assist',
+  percent(slashShares.AssistFollowUpQuickSweep_0)
 )
 
 const sheet = register(
@@ -120,16 +135,23 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    ...[2, 4].map((hit) =>
-      dmgDazeAndAnomOverride(
-        dm,
-        'basic',
-        'BasicAttackWipeout',
-        hit,
-        { damageType1: 'basic' },
-        'atk',
-        core_common_dmg_
-      )
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackWipeout',
+      2,
+      { damageType1: 'basic' },
+      'atk',
+      core_common_dmg_
+    ),
+    dmgDazeAndAnomOverride(
+      dm,
+      'basic',
+      'BasicAttackWipeout',
+      4,
+      { damageType1: 'basic' },
+      'atk',
+      ...coreOn('BasicAttackWipeout_4')
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -138,7 +160,7 @@ const sheet = register(
       0,
       { damageType1: 'dash' },
       'atk',
-      core_common_dmg_
+      ...coreOn('DashAttackOopsyDaisy_0')
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -193,7 +215,7 @@ const sheet = register(
       0,
       { damageType1: 'chain' },
       'atk',
-      core_common_dmg_
+      ...coreOn('ChainAttackSorry_0')
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -202,7 +224,7 @@ const sheet = register(
       0,
       { damageType1: 'ult' },
       'atk',
-      core_common_dmg_
+      ...coreOn('UltimateVeryVerySorry_0')
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -229,11 +251,9 @@ const sheet = register(
   listHitBonus('core_common_dmg_', core_common_dmg_),
   listHitBonus('core_dodgeCounter_common_dmg_', core_dodgeCounter_common_dmg_),
   listHitBonus('core_quickAssist_common_dmg_', core_quickAssist_common_dmg_),
-  // Below Mindscape 6 this equals `core_common_dmg_`
   listHitBonus(
     'core_assistFollowUp_common_dmg_',
-    core_assistFollowUp_common_dmg_,
-    6
+    core_assistFollowUp_common_dmg_
   ),
   registerBuff(
     'ability_common_dmg_',

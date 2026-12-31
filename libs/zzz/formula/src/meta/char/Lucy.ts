@@ -159,4 +159,30 @@ export const formulas = {
       damageType1: 'elemental',
     },
   },
+  m6_daze: {
+    sheet: 'Lucy',
+    name: 'm6_daze',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'dazeBuildup',
+      sheet: 'Lucy',
+      attribute: 'fire',
+      damageType1: 'elemental',
+      name: 'm6_daze',
+    },
+  },
+  m6_anomBuildup: {
+    sheet: 'Lucy',
+    name: 'm6_anomBuildup',
+    tag: {
+      et: 'own',
+      qt: 'formula',
+      q: 'anomBuildup',
+      sheet: 'Lucy',
+      attribute: 'fire',
+      damageType1: 'elemental',
+      name: 'm6_anomBuildup',
+    },
+  },
 } as const

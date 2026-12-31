@@ -1,6 +1,7 @@
 use super::pulls::Progress;
-use super::{Controls, IDLE, STOPPED, Source, activate, confirm_pulls, dialog};
+use super::{Controls, IDLE, STOPPED, Source, activate, confirm_pulls, consent, dialog, lifecycle};
 use serde::{Deserialize, Serialize};
+use std::sync::Mutex;
 use tauri::{Manager, WebviewWindow};
 use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK};
 
@@ -12,6 +13,10 @@ pub(super) enum Action {
     Read,
     Start,
     Stop,
+    StartOnLaunch,
+    StartManually,
+    CloseWithGame,
+    StayOpen,
     Standalone,
     Managed,
     ChooseExport,
@@ -29,6 +34,9 @@ pub(super) struct Panel {
     status: Option<String>,
     can_start: bool,
     can_stop: bool,
+    start_on_launch: bool,
+    close_with_game: bool,
+    preference_error: Option<&'static str>,
     can_switch: bool,
     can_export: bool,
     exporting: bool,
@@ -55,11 +63,26 @@ fn summary(result: &str) -> Option<String> {
 
 fn apply(window: &WebviewWindow, action: Action) -> tauri::Result<Panel> {
     let controls = window.state::<Controls>();
+    let preferences = window.state::<Mutex<lifecycle::Preferences>>();
     let export = &controls.export;
     let item = match action {
         Action::Read => None,
         Action::Start => Some(&controls.start),
         Action::Stop => Some(&controls.stop),
+        Action::StartOnLaunch | Action::StartManually => {
+            let on = matches!(action, Action::StartOnLaunch);
+            if !on || consent(window, true) {
+                preferences.lock().unwrap().set_start(on);
+            }
+            None
+        }
+        Action::CloseWithGame | Action::StayOpen => {
+            preferences
+                .lock()
+                .unwrap()
+                .set_close(window, matches!(action, Action::CloseWithGame));
+            None
+        }
         Action::Standalone => Some(&controls.standalone),
         Action::Managed => Some(&controls.managed),
         Action::ChooseExport => Some(&export.choose),
@@ -94,16 +117,16 @@ fn apply(window: &WebviewWindow, action: Action) -> tauri::Result<Panel> {
     if let Some(item) = item {
         activate(&controls, window, item.id());
     }
-    let standalone = window
-        .state::<std::sync::Mutex<Source>>()
-        .lock()
-        .unwrap()
-        .standalone;
+    let standalone = window.state::<Mutex<Source>>().lock().unwrap().standalone;
+    let preferences = preferences.lock().unwrap();
     Ok(Panel {
         standalone,
         status: Some(controls.status.text()?).filter(|text| text != IDLE && text != STOPPED),
         can_start: controls.start.is_enabled()?,
         can_stop: controls.stop.is_enabled()?,
+        start_on_launch: preferences.start_on_launch,
+        close_with_game: preferences.close_with_game(),
+        preference_error: preferences.error,
         can_switch: controls.standalone.is_enabled()? || controls.managed.is_enabled()?,
         can_export: export.choose.is_enabled()?,
         exporting: export.destination_path().is_some(),

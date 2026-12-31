@@ -18,6 +18,7 @@ mod tests;
 /// How far reading the Pull history of the current login has got.
 pub use fetcher_history::Status as PullStatus;
 pub use live_import_contract as inventory;
+pub use processes::game_running;
 
 use real::RealRuns;
 use std::io;

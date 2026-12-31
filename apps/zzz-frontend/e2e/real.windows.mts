@@ -18,6 +18,9 @@ test('empty Home offers the import source available on each platform', async ({
     'https://github.com/hiranaka99/ZZZ-Fetcher'
   )
   await expect(site.getByRole('link', sync)).toHaveCount(0)
+  await settings(site)
+  await expect(site.getByLabel('Live Import', { exact: true })).toBeVisible()
+  await expect(site.getByRole('switch', { name: /Companion/ })).toHaveCount(0)
   await app.getByRole('link', sync).click()
   const toggle = app.getByRole('switch', sync)
   await expect(toggle).toBeInViewport()
@@ -41,7 +44,21 @@ test('real Game sync starts off and respects Cancel', async ({
   await expect(start).not.toBeChecked()
   await expect(start).toBeEnabled()
   expect(menu(app)).toBe('')
+  const launch = page.getByRole('switch', {
+    name: 'Start syncing when Companion opens',
+  })
+  const close = page.getByRole('switch', {
+    name: 'Close Companion when ZZZ closes',
+  })
+  await expect(launch).not.toBeChecked()
+  await expect(close).not.toBeChecked()
   await page.screenshot({ path: testInfo.outputPath('settings.png') })
+  await launch.click()
+  expect(
+    notice(app, 'Start Game sync whenever Companion opens?', false)
+  ).toMatch(/network traffic.*account at risk.*administrator rights/is)
+  await expect(launch).toBeEnabled()
+  await expect(launch).not.toBeChecked()
   await start.click()
   expect(notice(app, 'Start Game sync?', false)).toMatch(
     /network traffic.*account at risk.*private account data/is
@@ -53,6 +70,8 @@ test('real Game sync starts off and respects Cancel', async ({
   await expect(live).not.toBeChecked()
   await expect(live).toBeVisible()
   await expect(start).toHaveCount(0)
+  await expect(launch).toHaveCount(0)
+  await expect(close).toBeEnabled()
   await page.getByRole('radio', { name: 'Companion' }).click()
   await expect(start).toBeEnabled()
   await expect(live).toHaveCount(0)

@@ -1,3 +1,7 @@
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { copyFile, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { test, windows } from './desktop.mjs'
 import {
@@ -12,11 +16,67 @@ import {
   settings,
   slot,
 } from './desktop-database.mjs'
-import { menu, notice, start } from './native-menu.mjs'
+import { menu, notice, pickDestination, start } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC'] !== '1', 'Needs the synthetic build')
 test.use({ build: 'synthetic' })
+
+test('launch preferences survive restart and game exit stops and exports', async ({
+  desktop,
+}) => {
+  const first = await desktop.open()
+  await settings(first.page)
+  const launch = (page: Page) =>
+    page.getByRole('switch', { name: 'Start syncing when Companion opens' })
+  const close = (page: Page) =>
+    page.getByRole('switch', { name: 'Close Companion when ZZZ closes' })
+  const sync = (page: Page) => page.getByRole('switch', { name: 'Game sync' })
+  await close(first.page).click()
+  await expect(close(first.page)).toBeChecked()
+  await launch(first.page).click()
+  notice(first.app, 'Start Game sync whenever Companion opens?', true)
+  await expect(launch(first.page)).toBeChecked()
+  await expect(sync(first.page)).not.toBeChecked()
+  const file = join(desktop.dir, 'on-exit.json')
+  await first.page.getByRole('switch', { name: 'Export JSON on stop' }).click()
+  pickDestination(first.app, 'Choose a private inventory export', file)
+  await expect(
+    first.page.getByRole('switch', { name: 'Export JSON on stop' })
+  ).toBeChecked()
+  await desktop.close()
+
+  // Only the synthetic build watches this executable. Never start the game.
+  const exe = join(desktop.dir, 'CompanionTestGame.exe')
+  await copyFile(process.execPath, exe)
+  const game = spawn(exe, ['-e', 'process.stdin.resume()'], {
+    windowsHide: true,
+  })
+  try {
+    await once(game, 'spawn')
+    const { app, page } = await desktop.open()
+    await settings(page)
+    await expect(button(page, 'Review inventory')).toBeVisible()
+    await expect(sync(page)).toBeChecked()
+    await expect(close(page)).toBeChecked()
+    await expect(launch(page)).toBeChecked()
+    await launch(page).click()
+    await expect(launch(page)).not.toBeChecked()
+    await expect(sync(page)).toBeChecked()
+    game.stdin.end()
+    await expect.poll(() => app.exitCode, { timeout: 10000 }).toBe(0)
+    expect(JSON.parse(await readFile(file, 'utf8')).format).toBe('ZOD')
+  } finally {
+    if (game.exitCode === null) game.kill()
+  }
+  await desktop.close()
+  const last = await desktop.open()
+  await settings(last.page)
+  await expect(sync(last.page)).not.toBeChecked()
+  await expect(close(last.page)).toBeChecked()
+  await close(last.page).click()
+  await expect(close(last.page)).not.toBeChecked()
+})
 
 test('Start needs native consent once per profile', async ({ desktop }) => {
   const { app } = await desktop.open()

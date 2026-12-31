@@ -4,6 +4,10 @@ type Action =
   | 'read'
   | 'start'
   | 'stop'
+  | 'startOnLaunch'
+  | 'startManually'
+  | 'closeWithGame'
+  | 'stayOpen'
   | 'managed'
   | 'standalone'
   | 'chooseExport'
@@ -17,6 +21,9 @@ type Panel = {
   status: string | null
   canStart: boolean
   canStop: boolean
+  startOnLaunch: boolean
+  closeWithGame: boolean
+  preferenceError: string | null
   canSwitch: boolean
   canExport: boolean
   exporting: boolean

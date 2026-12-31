@@ -129,3 +129,12 @@ it('keeps a pending save and its details separate from previous results', async 
     action: 'exportDetails',
   })
 })
+
+it('tells players to start a real run before logging in', async () => {
+  const invoke = vi.fn().mockResolvedValue(idle)
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  await screen.findByText('Turn on before logging in to ZZZ.')
+  expect(screen.queryByText(/test inventory/i)).toBeNull()
+})

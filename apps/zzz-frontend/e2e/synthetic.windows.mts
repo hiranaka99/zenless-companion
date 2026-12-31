@@ -16,7 +16,7 @@ import { choose, menu } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
-test.use({ synthetic: true })
+test.use({ build: 'companion-fake' })
 
 test('Game sync requires a native region choice before Start', async ({
   desktop,

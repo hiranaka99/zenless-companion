@@ -93,7 +93,20 @@ fn dialog(window: &WebviewWindow, title: &str, message: &str, flags: u32) -> boo
     unsafe { MessageBoxW(owner.0, wide(message).as_ptr(), wide(title).as_ptr(), flags) == IDOK }
 }
 
-#[cfg(feature = "installed")]
+#[cfg(feature = "real")]
+fn consent(window: &WebviewWindow) -> bool {
+    confirm(
+        window,
+        "Start Game sync?",
+        concat!(
+            "Game sync reads ZZZ’s network traffic on this PC. This may put your game account at risk and can expose private account data. This is a private test build.\n\n",
+            "Stop any standalone Fetcher run first. Live Import starts automatically and can change linked databases. If export is on, stopping saves the last complete inventory, even before a gap. Older pulls may carry over.\n\n",
+            "Choose OK to start. Wait for Running before logging in to ZZZ. Stop Game sync and check the export result before closing Companion, which waits only one second."
+        ),
+    )
+}
+
+#[cfg(all(feature = "installed", not(feature = "real")))]
 fn consent(window: &WebviewWindow) -> bool {
     confirm(
         window,
@@ -142,6 +155,7 @@ struct Controls {
     region: MenuItem<Wry>,
     start: MenuItem<Wry>,
     stop: MenuItem<Wry>,
+    #[cfg(not(feature = "real"))]
     advance: MenuItem<Wry>,
     status: MenuItem<Wry>,
     export: export::Controls,
@@ -204,6 +218,7 @@ impl Controls {
     fn stop_run(&self, window: &WebviewWindow, owner: &Owner) {
         Self::set_syncing(window, false);
         let _ = self.standalone.set_enabled(false);
+        #[cfg(not(feature = "real"))]
         let _ = self.advance.set_enabled(false);
         let _ = self.stop.set_enabled(false);
         self.show_status(
@@ -233,10 +248,13 @@ impl Controls {
         }
         Self::set_syncing(window, state == State::Running);
         let label = match state {
+            #[cfg(feature = "real")]
+            State::Starting => "Starting capture — wait before logging in",
+            State::Running if cfg!(feature = "real") => "Running — capture active",
             State::Running => "Running — synthetic service",
             State::Stopped(ref outcome) => {
-                self.export.complete(outcome.as_deref());
-                "Stopped — service disconnected"
+                self.export.complete(outcome.export.as_deref());
+                outcome.label
             }
             State::Failed(reason) => {
                 self.export.complete(None);
@@ -245,6 +263,7 @@ impl Controls {
         };
         self.show_status(window, label);
         let _ = self.stop.set_enabled(active);
+        #[cfg(not(feature = "real"))]
         let _ = self.advance.set_enabled(state == State::Running);
         #[cfg(not(feature = "installed"))]
         let _ = self.region.set_enabled(!active);
@@ -303,12 +322,15 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         },
         false,
     )?;
+    #[cfg(not(feature = "real"))]
     let advance = item("&Next synthetic update", false)?;
     let status = item("Service not connected", false)?;
     #[cfg(not(feature = "installed"))]
     let link = item("Check Live Import in Settings for database links", false)?;
     let export = export::Controls::new(app)?;
-    #[cfg(feature = "installed")]
+    #[cfg(feature = "real")]
+    let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[&source, &status, &start, &stop];
+    #[cfg(all(feature = "installed", not(feature = "real")))]
     let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[&source, &status, &start, &advance, &stop];
     #[cfg(not(feature = "installed"))]
     let items: &[&dyn tauri::menu::IsMenuItem<_>] = &[
@@ -344,6 +366,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         #[cfg(not(feature = "installed"))]
         region,
         start,
+        #[cfg(not(feature = "real"))]
         advance,
         stop,
         status,
@@ -378,6 +401,7 @@ fn activate(controls: &Controls, window: &WebviewWindow, id: &MenuId) {
         controls.choose(window);
         return;
     }
+    #[cfg(not(feature = "real"))]
     if selected(&controls.advance) {
         if let Some(run) = owner.lock().unwrap().as_ref() {
             run.advance();

@@ -1681,6 +1681,56 @@ it('keeps review, live updates and gap recovery under one desktop Game sync head
   expect(invoke.mock.calls).toEqual([['game_sync', { action: 'read' }]])
 })
 
+it('explains why a real capture paused and resumes with a verified inventory', async () => {
+  vi.stubGlobal('origin', 'https://tauri.localhost')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  const invoke = vi.fn().mockResolvedValue({
+    status: 'Running — capture active',
+    canStop: true,
+    canStart: false,
+    canSwitch: true,
+    canExport: false,
+    standalone: false,
+    exporting: false,
+    result: null,
+  })
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  const origin = 'https://managed.invalid'
+  const stream = new Fetcher('managed')
+  const transport = { origin, realCapture: true, open: () => stream }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <DatabaseProvider>
+        <LiveImportProvider
+          source={{ kind: 'managed', session: '1', transport, syncing: true }}
+        >
+          <DesktopSettingsPage />
+        </LiveImportProvider>
+      </DatabaseProvider>
+    </I18nextProvider>
+  )
+  const toggle = await screen.findByRole('switch', { name: 'Game sync' })
+  const section = within(toggle.closest('section')!)
+  const gap = { ...(stale as object), latestSeq: undefined }
+  act(() =>
+    stream.emit(
+      login[0],
+      { ...initial.steps[1].message, activeOrigin: origin },
+      gap
+    )
+  )
+  expect(section.getByText(/missed data.*Log in to ZZZ again/)).toBeTruthy()
+  const message = "This version of ZZZ-Fetcher doesn't know an item yet"
+  act(() => stream.emit({ ...gap, reason: 'decode_error', message }))
+  expect(section.getByText(/doesn’t recognize some of your items/)).toBeTruthy()
+  expect(section.getByText(message)).toBeTruthy()
+  expect(screen.queryByText(/synthetic|test inventory/)).toBeNull()
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  act(() => stream.emit(...login.slice(-2)))
+  expect(section.getByText('Review inventory')).toBeTruthy()
+  expect(section.queryByText(message)).toBeNull()
+})
+
 it('warns on the gear page when a desktop capture gap blocks an equipment swap', () => {
   vi.stubGlobal('origin', 'https://tauri.localhost')
   const origin = 'https://managed.invalid'

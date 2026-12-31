@@ -44,6 +44,11 @@ export type LiveImportState = {
     | 'unverifiable'
     | 'outdatedTab'
   activeOrigin?: string
+  /** Why a real managed capture went out of date, in Fetcher's words. */
+  captureIssue?: Pick<
+    Extract<CaptureStatus, { state: 'out_of_date' }>,
+    'reason' | 'message'
+  >
   snapshot?: LiveSnapshot
   /** Sequence that supplied each row of a folded snapshot. */
   receivedAt?: ReadonlyMap<string, number>
@@ -60,6 +65,8 @@ export type LiveImportConnection = {
 
 export type LiveImportTransport = {
   origin: string
+  /** The stream follows the game, not the scripted synthetic Run. */
+  realCapture?: boolean
   open(): LiveImportConnection
 }
 
@@ -83,6 +90,8 @@ export function connectLiveImport(
   const latestAccount = () => accountData
   let blocked: 'outOfDate' | 'unverifiable' | undefined
   const managed = typeof source !== 'string'
+  const realCapture = managed && source.realCapture
+  let captureIssue: LiveImportState['captureIssue']
   const origin = managed ? source.origin : source
   let current: LiveImportConnection | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -94,6 +103,7 @@ export function connectLiveImport(
     session = id
     accountId = undefined
     blocked = undefined
+    captureIssue = undefined
     minimumSeq = 0
     staleThrough = 0
     accountData = undefined
@@ -244,13 +254,20 @@ export function connectLiveImport(
       // Standalone Fetcher can send this before the gear. Managed replies
       // are only valid for a current, verified inventory.
       if (message.type === 'account_data') return receiveAccountData(message)
-      if (blocked && (managed || blocked === 'unverifiable')) return
+      // Only the scripted Run needs a new login after every gap. An
+      // unverifiable identity always does.
+      if (blocked === 'unverifiable' || (blocked && managed && !realCapture))
+        return
       if (message.type === 'status') return updateStatus(message)
       receiveInventory(message)
     }
 
     function updateStatus(message: CaptureStatus) {
       if (message.state === 'out_of_date') {
+        if (realCapture) {
+          captureIssue = { reason: message.reason, message: message.message }
+          accountData = undefined
+        }
         blocked =
           message.account?.status === 'unverifiable'
             ? 'unverifiable'
@@ -282,6 +299,8 @@ export function connectLiveImport(
         ready = false
       }
       if (!active) return
+      if (blocked === 'outOfDate' && captureIssue)
+        return publish({ status: blocked, captureIssue })
       publish({
         status:
           blocked ??
@@ -310,7 +329,7 @@ export function connectLiveImport(
 
     function receiveInventory(message: LiveSnapshot | LiveDelta) {
       if (!active || !ready || message.seq < minimumSeq) return
-      // Standalone v1 may rebuild in this login. Keep the warning until
+      // Fetcher can rebuild in this login. Keep the warning until
       // the active lease supplies exactly the newer snapshot it announced.
       if (
         blocked &&
@@ -325,6 +344,7 @@ export function connectLiveImport(
         resyncing = false
         snapshot = trackInventory(message)
         blocked = undefined
+        captureIssue = undefined
         publish({ status: 'reviewRequired', snapshot: message })
       } else if (resyncing) return
       else if (snapshot && message.baseSeq === snapshot.seq) {

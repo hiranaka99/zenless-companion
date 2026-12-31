@@ -5,6 +5,8 @@ import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
 import { serveBuild } from './server.mjs'
 
+type Build = 'zenless-companion' | 'companion-fake' | 'companion-real'
+
 class Desktop {
   private readonly exe: string
   private readonly profile: string
@@ -16,11 +18,11 @@ class Desktop {
     this.profile = join(dir, 'profile')
   }
 
-  async install(synthetic: boolean) {
+  async install(build: Build) {
     const binary = resolve(
       import.meta.dirname,
       '../../zzz-desktop/target/release',
-      synthetic ? 'companion-fake.exe' : 'zenless-companion.exe'
+      `${build}.exe`
     )
     await copyFile(binary, this.exe)
   }
@@ -137,7 +139,7 @@ export function windows(app: ChildProcess, command: string) {
 
 export const test = base.extend<{
   desktop: Desktop
-  synthetic: boolean
+  build: Build
   comparison: { url: string; origin: string }
 }>({
   // Only the browser baseline goes through this server. Each comparison
@@ -155,11 +157,11 @@ export const test = base.extend<{
       await server.close()
     }
   },
-  synthetic: false,
-  desktop: async ({ synthetic }, use) => {
+  build: 'zenless-companion',
+  desktop: async ({ build }, use) => {
     const desktop = new Desktop(await mkdtemp(join(tmpdir(), 'companion-')))
     try {
-      await desktop.install(synthetic)
+      await desktop.install(build)
       await use(desktop)
     } finally {
       await desktop.dispose()

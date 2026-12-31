@@ -1,6 +1,8 @@
 fn main() {
     // Only the private pilot manifest declares this feature.
-    println!("cargo:rustc-check-cfg=cfg(feature, values(\"synthetic\", \"installed\"))");
+    println!(
+        "cargo:rustc-check-cfg=cfg(feature, values(\"synthetic\", \"fake\", \"installed\", \"real\"))"
+    );
     // Cargo must re-embed changed assets even with no Rust source edits.
     println!("cargo:rerun-if-changed=../../dist/apps/zzz-desktop");
     println!("cargo:rerun-if-changed=../zzz-frontend/package.json");

@@ -60,23 +60,63 @@ export function choose(app: ChildProcess, accept: boolean) {
   return notice(app, 'Game sync privacy and account risk', accept)
 }
 
-export function notice(app: ChildProcess, title: string, accept: boolean) {
+export function notice(
+  app: ChildProcess,
+  title: string,
+  accept: boolean | 'close'
+) {
   return windows(
     app,
     `
     $deadline = [DateTime]::UtcNow.AddSeconds(6)
     do {
       $notice = $element.FindAll([Windows.Automation.TreeScope]::Children, $match) |
-        Where-Object { $_.Current.Name -eq '${title}' } | Select-Object -First 1
+        Where-Object { $_.Current.Name -eq '${title}' -and $_.Current.ClassName -eq '#32770' } | Select-Object -First 1
     } until ($notice -or [DateTime]::UtcNow -gt $deadline)
     if (!$notice) { throw 'Missing native notice' }
     $children = $notice.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition)
     $children | ForEach-Object { $_.Current.Name }
+    if ('${accept}' -eq 'close') {
+      $notice.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+      exit
+    }
     ${dialogCommand}
     $dialog = $notice.Current.NativeWindowHandle
     $button = [Native.Dialog]::GetDlgItem($dialog, ${accept ? 1 : 2})
     if (!$button.ToInt64()) { throw 'Missing dialog button' }
     if (![Native.Dialog]::Choose($dialog, ${accept ? 1 : 2})) { throw 'Notice still open' }
+  `
+  )
+}
+
+export function pickDestination(app: ChildProcess, title: string, file = '') {
+  windows(
+    app,
+    `
+    $ErrorActionPreference = 'Stop'
+    $deadline = [DateTime]::UtcNow.AddSeconds(6)
+    $scope = [Windows.Automation.TreeScope]::Descendants
+    $id = [Windows.Automation.AutomationElement]::AutomationIdProperty
+    function Find-Control($controlId) {
+      $picker.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, $controlId)))
+    }
+    do {
+      $picker = $element.FindAll([Windows.Automation.TreeScope]::Children, $match) |
+        Where-Object { $_.Current.Name -eq '${title}' } | Select-Object -First 1
+      if ($picker) { $button = Find-Control '${file ? 1 : 2}' }
+    } until ($button -or [DateTime]::UtcNow -gt $deadline)
+    if (!$button) { throw 'Missing Save dialog' }
+    Add-Type -Namespace Native -Name Picker -MemberDefinition '
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, string text);
+    '
+    if ('${file.replaceAll("'", "''")}') {
+      $field = Find-Control 'FileNameControlHost'
+      $name = $field.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, '1001')))
+      if ($name.Current.ClassName -ne 'Edit') { throw 'Missing filename field' }
+      if (![Native.Picker]::SendMessage($name.Current.NativeWindowHandle, 12, 0, '${file.replaceAll("'", "''")}').ToInt64()) { throw 'Could not set file name' }
+    }
+    ${dialogCommand}
+    if (![Native.Dialog]::Choose($picker.Current.NativeWindowHandle, ${file ? 1 : 2})) { throw 'Picker still open' }
   `
   )
 }

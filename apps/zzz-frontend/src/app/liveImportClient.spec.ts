@@ -72,6 +72,34 @@ it('requires the selected transport’s exact lease even in the packaged window'
   ])
 })
 
+it.each(['https://managed.invalid', managedOrigin])(
+  'checks the lease label of a real capture before accepting gear from %s',
+  (activeOrigin) => {
+    const origin = 'https://managed.invalid'
+    const states: LiveImportState[] = []
+    const received: ReceivedAccountData[] = []
+    const stop = connectLiveImport(
+      { ...managed, origin, realCapture: true },
+      (state) => states.push(state),
+      undefined,
+      (data) => received.push(data)
+    )
+    const socket = Fetcher.sockets.at(-1)!
+    socket.emit(
+      { ...initial.steps[0].message, serverVersion: '0.5.0+account-data' },
+      { ...initial.steps[1].message, activeOrigin },
+      ...login.slice(2),
+      { ...account.steps[4].message, runId: initial.steps[0].message.runId }
+    )
+    expect(states.at(-1)?.status).toBe(
+      activeOrigin === origin ? 'reviewRequired' : 'invalidMessage'
+    )
+    expect(received).toHaveLength(activeOrigin === origin ? 1 : 0)
+    expect(socket.sent).toEqual([])
+    stop()
+  }
+)
+
 function connect(origin = 'http://localhost:4200') {
   let state: LiveImportState
   const index = Fetcher.sockets.length
@@ -285,7 +313,82 @@ it('recovers standalone inventory only on a newer ready and matching full snapsh
   expect(state()).toEqual({ status: 'reviewRequired', snapshot: recovered })
 })
 
-it('requires a new login for managed gaps and unverifiable captures', () => {
+function realCaptureGap() {
+  const origin = 'https://managed.invalid'
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport(
+    { ...managed, origin, realCapture: true },
+    (state) => states.push(state)
+  )
+  const stream = Fetcher.sockets[0]
+  stream.emit(
+    { ...initial.steps[0].message, serverVersion: '0.5.0+account-data' },
+    { ...initial.steps[1].message, activeOrigin: origin },
+    { ...stale, reason: 'incomplete_initial_inventory', latestSeq: undefined }
+  )
+  expect(states.at(-1)?.status).toBe('outOfDate')
+  return { stream, states, stop }
+}
+
+it('recovers real Game sync after a gap before the first inventory', () => {
+  const { stream, states, stop } = realCaptureGap()
+  stream.emit(...login.slice(-2))
+  expect(states.at(-1)?.status).toBe('reviewRequired')
+  stop()
+})
+
+it('recovers real Game sync on a new login and ignores the earlier login', () => {
+  const { stream, states, stop } = realCaptureGap()
+  stream.emit(...changed, ...login.slice(-2))
+  expect(states.at(-1)?.snapshot?.captureSession).toBe(2)
+  stop()
+})
+
+it('keeps real Game sync paused without a matching complete inventory', () => {
+  const { stream, states, stop } = realCaptureGap()
+  stream.emit(login.at(-1), login.at(-2), missed, fresh)
+  expect(states.at(-1)?.status).toBe('outOfDate')
+  expect(states.at(-1)?.snapshot).toBeUndefined()
+  stream.emit(stale, ...login.slice(-2))
+  expect(states.at(-1)?.status).toBe('outOfDate')
+  stream.emit(
+    { ...initial.steps.at(-2)!.message, latestSeq: 4 },
+    { ...fresh, seq: 4 }
+  )
+  expect(states.at(-1)?.snapshot?.seq).toBe(4)
+  expect(states.at(-1)?.captureIssue).toBeUndefined()
+  stop()
+})
+
+it('does not recover real Game sync with inventory from a different account', () => {
+  const { stream, states, stop } = realCaptureGap()
+  stream.emit(login.at(-2), {
+    ...initial.steps.at(-1)!.message,
+    account: change.steps[0].message.account,
+  })
+  expect(states.at(-1)?.status).toBe('invalidMessage')
+  stop()
+})
+
+it('requires a new login after an unverifiable real capture', () => {
+  const { stream, states, stop } = realCaptureGap()
+  stream.emit(
+    {
+      ...initial.steps.at(-3)!.message,
+      state: 'unverifiable_account',
+      account: {
+        status: 'unverifiable',
+        reason: 'missing_account_uid',
+        message: 'Missing UID',
+      },
+    },
+    ...login.slice(-2)
+  )
+  expect(states.at(-1)?.status).toBe('unverifiable')
+  stop()
+})
+
+it('requires a new login for synthetic gaps and unverifiable captures', () => {
   const ready = { ...initial.steps.at(-2)!.message, latestSeq: 4 }
   const snapshot = { ...fresh, seq: 4 }
   const states: LiveImportState[] = []

@@ -6,13 +6,13 @@ The [ordinary build](README.md) needs no Fetcher checkout. It and the website ke
 
 ## Build the fake
 
-Use the [Windows build prerequisites](README.md#build-and-launch) and run `yarn desktop:build` from the root to prepare the production assets. The [staging script](prepare-synthetic.ps1) pins the [local client](../zzz-game-sync/service) to 0.5.0 and starts with the ordinary host lockfile. Cargo may need the registry to resolve additional dependencies on preparation. Keep the resulting lockfile with the private build. Prepare again when the host manifest, build script, Tauri config or pilot variant changes.
+Use the [Windows build prerequisites](README.md#build-and-launch) and run `yarn desktop:build` from the root to prepare the production assets. The [staging script](prepare-synthetic.ps1) pins the [local client](../zzz-game-sync/service) to 0.5.0 and uses the tracked [lockfile](game-sync.lock) shared by every variant. Prepare again when the host manifest, build script, Tauri config or pilot variant changes.
 
 ```powershell
 .\apps\zzz-desktop\prepare-synthetic.ps1
 $pilot = 'apps/.zzz-desktop-pilot/Cargo.toml'
 $target = 'apps/zzz-desktop/target'
-cargo build --manifest-path $pilot --target-dir $target --release --bin companion-fake
+cargo build --manifest-path $pilot --target-dir $target --locked --release --bin companion-fake
 cargo test --manifest-path $pilot --target-dir $target --locked --release --bin companion-fake synthetic::
 yarn vite build apps/zzz-frontend --mode production
 $env:ZZZ_SYNTHETIC_FAKE = '1'

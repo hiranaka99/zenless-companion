@@ -1,14 +1,19 @@
-//! The synthetic helper only responds to Windows service controls.
+//! Without `real-capture` the helper only responds to Windows service controls.
 #[cfg(windows)]
 mod service;
 
 #[cfg(windows)]
 fn main() -> windows_service::Result<()> {
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-synthetic")) {
-        if cfg!(feature = "real-capture") {
+    let mode = match std::env::args_os().nth(1) {
+        Some(arg) if arg == "--check-synthetic" => Some("synthetic"),
+        Some(arg) if arg == "--check-real" => Some("real"),
+        _ => None,
+    };
+    if let Some(mode) = mode {
+        if cfg!(feature = "real-capture") != (mode == "real") {
             std::process::exit(1);
         }
-        println!("fetcher-capture synthetic");
+        println!("fetcher-capture {mode}");
         return Ok(());
     }
     service::dispatch()

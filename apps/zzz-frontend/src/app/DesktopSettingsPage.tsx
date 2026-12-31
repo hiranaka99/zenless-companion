@@ -33,7 +33,7 @@ type Panel = {
   result: string | null
 }
 type DesktopWindow = typeof window & {
-  __COMPANION_GAME_SYNC__?: string
+  __COMPANION_GAME_SYNC__?: 'real' | 'installed' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke(command: 'game_sync', args: { action: Action }): Promise<Panel>
   }
@@ -52,7 +52,8 @@ function exportMessage(result: string) {
 export default function DesktopSettingsPage() {
   const host = window as DesktopWindow
   const { followsGameSync } = useLiveImport()
-  if (host.__COMPANION_GAME_SYNC__ !== 'installed') return <PageSettings />
+  const mode = host.__COMPANION_GAME_SYNC__
+  if (mode !== 'installed' && mode !== 'real') return <PageSettings />
   return (
     <PageSettings>
       <GameSync host={host} />
@@ -150,7 +151,11 @@ function GameSync({ host }: { host: DesktopWindow }) {
         <LiveImportContent />
       ) : (
         <p role="status">
-          {idle ? 'This pilot syncs test inventory only.' : panel.status}
+          {!idle
+            ? panel.status
+            : host.__COMPANION_GAME_SYNC__ === 'real'
+              ? 'Turn on before logging in to ZZZ.'
+              : 'This pilot syncs test inventory only.'}
         </p>
       )}
       <div className="flex flex-col gap-1">

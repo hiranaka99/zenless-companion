@@ -1,10 +1,17 @@
 #[cfg(windows)]
 fn main() -> windows_service::Result<()> {
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-synthetic")) {
-        if !fetcher_service::check_synthetic() {
+    // Packaging checks which variant it got. Neither opens a pipe or SCM.
+    let mode = match std::env::args_os().nth(1) {
+        Some(arg) if arg == "--check-synthetic" => Some("synthetic"),
+        Some(arg) if arg == "--check-real" => Some("real"),
+        _ => None,
+    };
+    if let Some(mode) = mode {
+        let real = cfg!(feature = "real-capture");
+        if real != (mode == "real") || !real && !fetcher_service::check_synthetic() {
             std::process::exit(1);
         }
-        println!("fetcher-service synthetic");
+        println!("fetcher-service {mode}");
         return Ok(());
     }
     fetcher_service::dispatch()

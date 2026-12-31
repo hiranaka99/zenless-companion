@@ -6,8 +6,8 @@ does not use them. See [ADR 0003](../../docs/adr/0003-own-the-game-sync-service.
 The desktop app and Game sync both require [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md).
 
 Only the [private pilot](#private-signing) is signed. Game sync is
-[not signed off for players](SECURITY.md) yet. The setup and pilot scripts
-build both services without `real-capture`. They only replay synthetic inventory
+[not signed off for players](SECURITY.md) yet. By default, the setup and pilot scripts
+build both services without `real-capture`. Those only replay synthetic inventory
 and hold no code that reads or decodes game traffic. The service never
 opens a network endpoint or writes player files. The Rust client can save
 inventory locally. Never elevate artifacts from an untrusted pull request.
@@ -250,8 +250,16 @@ signed copies and verifies that setup contains those exact files.
 Require `"syntheticOnly": true` in the digest-verified manifest for this trial.
 Older 0.5.0 pilots could capture. Version alone cannot identify a synthetic kit.
 
+`build-pilot.ps1 -Real` builds a kit that captures game traffic, for
+supervised pilots of the [real client](../zzz-desktop/real.md) only. It builds
+both services with `real-capture` in a separate folder, and packaging refuses a
+service of the other variant. Its manifest says `"syntheticOnly": false`.
+`test-pilot.ps1` and `verify-pilot.ps1` refuse it unless you pass `-Real`.
+
 Use a reviewed checkout on Windows with the x64 Windows SDK Signing Tools.
-Run `yarn game-sync:pilot` locally. Keep the printed manifest SHA-256 separately
+Commit everything first: the build stops if the checkout has changes, or if
+it changes while building. The manifest records the Companion commit, the
+Fetcher commit and the Rust and Node versions. Run `yarn game-sync:pilot` locally. Keep the printed manifest SHA-256 separately
 from the files in `target\pilot\<id>`. Each build generates a new 30-day,
 non-exportable code-signing key in the current user's personal store. It signs
 copies of both services, checks that setup embeds those copies and the public

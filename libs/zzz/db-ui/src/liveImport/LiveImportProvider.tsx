@@ -66,7 +66,7 @@ export function reviewError(result: string) {
 }
 export type ReviewError = ReturnType<typeof reviewError>
 type LiveImportContextValue = ImportState & {
-  managed: boolean
+  managed: false | 'real' | 'synthetic'
   enabled: boolean
   followsGameSync: boolean
   setEnabled: (enabled: boolean) => void
@@ -131,6 +131,7 @@ export function LiveImportProvider({
   const syncing = source.kind === 'managed' ? source.syncing : undefined
   const followsGameSync = syncing !== undefined || source.kind === 'pending'
   const transport = source.kind === 'managed' ? source.transport : undefined
+  const managed = !!transport && (transport.realCapture ? 'real' : 'synthetic')
   const { database, databases, setBackgroundSync } = useDatabaseContext()
   const storage = source.kind === 'hosted' ? localStorage : sessionStorage
   const token = 'session' in source ? source.session : 'true'
@@ -388,7 +389,6 @@ export function LiveImportProvider({
       setState({ status: 'live', liveAccountId: snapshot.account.id })
       return 'applied'
     }
-    const managed = !!transport
     if (connected)
       return {
         ...state,
@@ -410,7 +410,7 @@ export function LiveImportProvider({
       confirm,
     }
   }, [
-    transport,
+    managed,
     storage,
     token,
     followsGameSync,

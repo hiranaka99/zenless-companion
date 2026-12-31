@@ -67,6 +67,11 @@ export type CombatHit = {
   /** For Disorder: how long the Anomaly that it settles had lasted */
   elapsedMs?: number
   /**
+   * Damage that earlier hits have stored, like Embermark. It replaces the result
+   * of the formula, which only names it
+   */
+  stored?: number
+  /**
    * What applies to this hit alone, such as who built the Anomaly up. These
    * settings are off for every other hit.
    */

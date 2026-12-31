@@ -9,8 +9,8 @@ const ofMindscape = (what: string, mindscape: number): Gap => ({
 
 /**
  * Larger parts of kits that a generated rotation leaves out, so these Agents
- * come out too low. Those of Harumasa, Dialyn, Nekomata, Norma, Sunbringer and
- * Kafka were at least 2% of the Agent's damage in 135 recorded fights. No fight
+ * come out too low. Those of Harumasa, Dialyn, Nekomata, Norma and Kafka
+ * were at least 2% of the Agent's damage in 135 recorded fights. No fight
  * shows the size of the others.
  */
 const gaps: Partial<Record<CharacterKey, readonly Gap[]>> = {
@@ -24,7 +24,6 @@ const gaps: Partial<Record<CharacterKey, readonly Gap[]>> = {
   Nekomata: ['the claw attacks of the Core Passive'],
   Norma: [ofMindscape('the missiles', 6)],
   Remielle: [ofMindscape('the special Voidflares', 1)],
-  Sunbringer: ['Emberburst damage'],
   Vivian: [ofMindscape('the special Abloom', 6)],
   Yanagi: [ofMindscape('the extra thrusts', 2)],
   Yidhari: ['Decibels from lost HP', 'Ether Veil: Wellspring'],

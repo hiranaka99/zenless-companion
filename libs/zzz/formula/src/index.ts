@@ -18,6 +18,7 @@ import { availableActions } from './combat/availableActions'
 import { compareRotation, replayRotation } from './combat/compare'
 import { rowOfBuild } from './combat/damageRef'
 import { discRules, enemyRules, wengineRules } from './combat/effectRules'
+import { isEmbermarkInput } from './combat/embermark'
 import { squadReplayer } from './combat/formulas'
 import {
   type GenerateOptions,
@@ -183,6 +184,7 @@ export function isTimedCondition(
 ): boolean {
   if (sheet === 'anomaly')
     return enemyRules.some((rule) => rule.condition === condition)
+  if (isEmbermarkInput(sheet, condition)) return true
   const rules =
     (isWengineKey(sheet) && wengineRules[sheet]) ||
     (isDiscSetKey(sheet) && discRules[sheet]) ||

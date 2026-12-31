@@ -3,6 +3,7 @@ import { flavors } from '../data/char/yuzuhaFlavorMatch'
 import type { FormulaRef } from '../persistence'
 import { type AttackingBangboo, bangbooHits } from './bangboo'
 import { damageRef, skillOfRow } from './damageRef'
+import { trackEmbermark } from './embermark'
 import {
   type Bar,
   type Builder,
@@ -229,6 +230,9 @@ export function trackEnemy(
   let windbite = { points: 0, ready: 0 }
   const withVelina = mindscapes.has('Velina')
   const attacksOf = bangboo && bangbooHits(bangboo, [...mindscapes.keys()])
+  const sunbringer = mindscapes.get('Sunbringer')
+  const embermark =
+    sunbringer === undefined ? undefined : trackEmbermark(sunbringer)
   /** Who built the Anomalies behind the latest Voidflares up */
   let voidflares: Builder[] = []
   /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
@@ -601,6 +605,7 @@ export function trackEnemy(
       if (isAnomalyHit(formula))
         return [...events, ...addDaze(hit.daze ?? 0, creditTo, atMs)]
       const at = atMs + 1
+      events.push(...(embermark?.hit(event, hit.damage) ?? []))
       if (vibrato !== undefined && atMs >= stunnedUntil) {
         events.push(...clearVibrato(atMs))
         vibrato = undefined
@@ -659,6 +664,7 @@ export function trackEnemy(
     /** What still happens after the last hit */
     end: () => [
       ...settle(Number.POSITIVE_INFINITY),
+      ...(embermark?.release(Number.POSITIVE_INFINITY) ?? []),
       ...endMatch(Number.POSITIVE_INFINITY),
     ],
   }

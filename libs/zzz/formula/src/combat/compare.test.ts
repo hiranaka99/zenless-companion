@@ -413,6 +413,43 @@ it('compares Sharp DMG of an Armorer squad with their Sharpness', () => {
   ).toEqual({ index: 0, loop: 2, atMs: 2000 })
 })
 
+it('repeats a part of the damage as Emberburst, with the gear of each build', () => {
+  const name = 'UltimateThisWishShallReshapeTheWorld_0'
+  const rotation: Rotation = {
+    active: 'Sunbringer',
+    durationMs: 10000,
+    timeEffects: true,
+    enemy: {
+      daze: 1e9,
+      stunMs: 5000,
+      buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
+      chainAttacks: 1,
+      attackEveryMs: 20000,
+    },
+    actions: {},
+    steps: [],
+    events: [hit('Sunbringer', name, 1000, 'sharpDmg')],
+  }
+  const members = (def: number) =>
+    squad(['Sunbringer', ownBuff.initial.def.add(def)], ['Norma'], ['Rina'])
+  const bursts = [0, 500].map((def) => {
+    const result = replaySquadRotation(members(def), rotation)
+    expect(result).toMatchObject({ settled: true })
+    expect(result.untimed?.map((c) => c.condition)).not.toContain(
+      'maimInstances'
+    )
+    const [ultimate, emberburst] = result.ledger.filter((r) => r.hit)
+    expect(emberburst.event).toMatchObject({
+      atMs: 3030,
+      formula: { name: 'core_emberburst' },
+    })
+    expect(emberburst.hit!.damage).toBeCloseTo(0.6 * ultimate.hit!.damage)
+    expect(result.damage).toBeCloseTo(1.6 * ultimate.hit!.damage)
+    return emberburst.hit!.damage
+  })
+  expect(bursts[1]).toBeGreaterThan(bursts[0])
+})
+
 it('times gear of the squad and lists the settings it leaves alone', () => {
   const engine = wengine('KaboomTheCannon', 5)
   const calc = squad(['Soldier11'], ['Lucy', ...engine])

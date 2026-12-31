@@ -37,7 +37,7 @@ function averageDamage(h) {
   // Sharp hits can crit twice, which the log calls Laceration.
   const sharp = h.laceration_multiplier > 1
   const factor = sharp ? h.laceration_multiplier : h.crit_multiplier
-  if (!factor || h.skill_id === 'anomaly') return h.damage
+  if (!factor || isAnomaly(h)) return h.damage
   const crits = h.crit === 'Laceration' ? 2 : h.crit === 'Yes' || sharp ? 1 : 0
   const average =
     (1 + clamp(rate) * (factor - 1)) *
@@ -45,13 +45,15 @@ function averageDamage(h) {
   return (h.damage / factor ** crits) * average
 }
 
-const isAnomaly = (h) => h.skill_id === 'anomaly'
+/** Sunbringer deals a part of the damage of earlier hits again. */
+const isEmberburst = (h) => h.ability?.startsWith('Attack VoidBlood')
+/** Damage that other hits cause */
+const isAnomaly = (h) => h.skill_id === 'anomaly' || isEmberburst(h)
 /**
- * Attacks without a formula row, by what the log calls them. They are Emberburst,
- * the Mindscape 6 of Harumasa, Dialyn and Norma, and Nekomata's claws.
+ * Attacks without a formula row, by what the log calls them. They are the
+ * Mindscape 6 of Harumasa, Dialyn and Norma, and Nekomata's claws.
  */
 const missingAttacks = {
-  Sunbringer: 'Attack VoidBlood',
   Harumasa: 'Attack Talent06',
   Dialyn: 'Core Passive: Five-Star Service Hotline',
   Norma: 'Attack Talent 04',

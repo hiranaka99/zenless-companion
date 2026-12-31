@@ -197,7 +197,7 @@ export function walkPlan(
     const effects = tracker.hit(
       { ...event, atMs },
       {
-        damage: 0,
+        damage: row.damage * share,
         daze: (row.daze ?? 0) * share,
         buildup: (row.buildup ?? 0) * share,
         attribute: row.attribute,
@@ -419,7 +419,7 @@ export function walkPlan(
     if (at >= durationMs) continue
     const stunned = windows.some((w) => w.from <= at && at < w.to)
     const row = hits.get(event.owner, event.formula, stunned)
-    damage += (row?.damage ?? 0) * (event.share ?? 1)
+    damage += event.stored ?? (row?.damage ?? 0) * (event.share ?? 1)
   }
   return { active: first, steps, visits, caused, damage }
 }

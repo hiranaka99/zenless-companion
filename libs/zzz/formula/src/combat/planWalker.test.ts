@@ -196,3 +196,28 @@ it('keeps the clock of the exact replay', () => {
   )
   for (const { atMs } of walk.visits) expect(starts).toContain(atMs)
 })
+
+it('adds the Embermark that an Ultimate leaves', () => {
+  const wish = damageRef('Sunbringer', 'UltimateThisWishShallReshapeTheWorld_0')
+  const ult: RotationAction = {
+    ...action('Norma', 'ult'),
+    actor: 'Sunbringer',
+    events: [{ type: 'hit', atMs: 100, owner: 'Sunbringer', formula: wish }],
+  }
+  const plan = {
+    normal: [{ key: 'Sunbringer' as const, actions: ['ult'], afterMs: [] }],
+    stunned: [],
+  }
+  const damage = (anomalies?: WalkRules['anomalies']) => {
+    const once = rules(0, { perMinute: { ult: 1 }, anomalies })
+    once.base.actions = { ult }
+    return walkPlan(plan, once).damage
+  }
+  const squad = {
+    mindscapes: new Map([['Sunbringer' as const, 0]]),
+    lasts: () => 10000,
+    deals: () => true,
+    reactions: [],
+  }
+  expect(damage(squad) / damage()).toBeCloseTo(1.6)
+})

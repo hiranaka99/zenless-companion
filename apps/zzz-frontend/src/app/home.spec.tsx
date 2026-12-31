@@ -176,6 +176,11 @@ it('offers import and the demo without Agents', () => {
   ).toBeTruthy()
   expect(
     screen
+      .getByRole('link', { name: 'All-in-one Companion app for Windows' })
+      .getAttribute('href')
+  ).toContain('/docs/user-guide.md#companion-for-windows')
+  expect(
+    screen
       .getByRole('link', { name: 'Import your account' })
       .getAttribute('href')
   ).toBe('/settings')
@@ -188,6 +193,15 @@ it('offers import and the demo without Agents', () => {
     screen.getByRole('link', { name: 'Try demo account' }).getAttribute('href')
   ).toBe('?demo')
   expect(screen.queryByRole('radio')).toBeNull()
+})
+
+it('does not offer the Windows app inside it', () => {
+  stubPage()
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', true)
+  render(home())
+  expect(
+    screen.queryByRole('link', { name: 'All-in-one Companion app for Windows' })
+  ).toBeNull()
 })
 
 it('links to Game sync even before it is turned on in Companion', () => {

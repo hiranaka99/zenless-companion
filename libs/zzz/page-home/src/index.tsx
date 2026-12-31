@@ -27,7 +27,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import charNames_gen from '../../dm-localization/assets/locales/en/charNames_gen.json'
 import page_home from '../../localization/assets/locales/en/page_home.json'
-import { About, ExternalLink, fetcherUrl } from './About'
+import { About, ExternalLink, fetcherUrl, windowsAppUrl } from './About'
 import { Facts, factHeading, strong } from './AccountFacts'
 import {
   builtAgents,
@@ -302,6 +302,14 @@ function Intro() {
                 {t('intro.manual')}
               </Link>
             </p>
+            {/* The Windows app doesn't need to offer itself. */}
+            {!('__COMPANION_GAME_SYNC__' in window) && (
+              <p className="flex lg:mt-2">
+                <ExternalLink href={windowsAppUrl}>
+                  {t('intro.windowsApp')}
+                </ExternalLink>
+              </p>
+            )}
           </section>
         }
       >

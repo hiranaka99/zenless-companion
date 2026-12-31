@@ -1,30 +1,44 @@
+#[cfg(feature = "real-capture")]
 use fetcher_capture::frame::{Loss, PacketKind};
+use fetcher_capture::names;
+#[cfg(feature = "real-capture")]
 use fetcher_capture::server::{End, Peer, Server, Source};
-use fetcher_capture::{names, windows_version};
+#[cfg(feature = "real-capture")]
+use fetcher_capture::windows_version;
+#[cfg(feature = "real-capture")]
 use pktmon::{
     Capture, PacketPayload,
     filter::{OptionPair, PktMonFilter, TransportProtocol},
 };
 use std::ffi::OsString;
 use std::io;
-use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::mpsc;
+#[cfg(feature = "real-capture")]
+use std::sync::mpsc::RecvTimeoutError;
 use std::time::Duration;
 use windows_service::{
     define_windows_service,
     service::{
-        PowerEventParam, ServiceAccess, ServiceControl, ServiceControlAccept, ServiceExitCode,
-        ServiceState, ServiceStatus, ServiceType,
+        PowerEventParam, ServiceControl, ServiceControlAccept, ServiceExitCode, ServiceState,
+        ServiceStatus, ServiceType,
     },
     service_control_handler::{self, ServiceControlHandlerResult},
     service_dispatcher,
+};
+#[cfg(feature = "real-capture")]
+use windows_service::{
+    service::ServiceAccess,
     service_manager::{ServiceManager, ServiceManagerAccess},
 };
 
 /// The game server's UDP port.
+#[cfg(feature = "real-capture")]
 const GAME_PORT: u16 = 20501;
 
+#[cfg(feature = "real-capture")]
 struct PktMon(Capture);
 
+#[cfg(feature = "real-capture")]
 impl PktMon {
     fn open() -> io::Result<Self> {
         if !windows_version::supported() {
@@ -42,6 +56,7 @@ impl PktMon {
     }
 }
 
+#[cfg(feature = "real-capture")]
 impl Source for PktMon {
     fn poll(&mut self, timeout: Duration) -> io::Result<Option<(PacketKind, Vec<u8>)>> {
         let packet = match self.0.next_packet_timeout(timeout) {
@@ -77,6 +92,7 @@ fn io_error(error: windows_service::Error) -> io::Error {
 }
 
 /// The reader must be the running control service itself.
+#[cfg(feature = "real-capture")]
 fn authorize(peer: Peer) -> io::Result<()> {
     let status = ServiceManager::local_computer(None::<&str>, ServiceManagerAccess::CONNECT)
         .and_then(|manager| {
@@ -144,18 +160,24 @@ fn run(arguments: Vec<OsString>) {
         }) {
             return Err(io::Error::other("Unexpected Game sync service name"));
         }
+        #[cfg(feature = "real-capture")]
         let server = Server::bind(names::CAPTURE_PIPE, names::CONTROL_SERVICE_SID)?;
         handle
             .set_service_status(status.clone())
             .map_err(io_error)?;
-        server.serve(&stop, Duration::from_secs(10), authorize, PktMon::open)
+        let idle = Duration::from_secs(10);
+        #[cfg(feature = "real-capture")]
+        if let End::Unavailable = server.serve(&stop, idle, authorize, PktMon::open)? {
+            return Ok(ServiceExitCode::ServiceSpecific(2));
+        }
+        // Keep the installer's paired-service health check and rollback path.
+        // The synthetic helper has no pipe and never opens a packet source.
+        #[cfg(not(feature = "real-capture"))]
+        let _ = stop.recv_timeout(idle);
+        Ok(ServiceExitCode::NO_ERROR)
     })();
     status.current_state = ServiceState::Stopped;
     status.controls_accepted = ServiceControlAccept::empty();
-    status.exit_code = match result {
-        Ok(End::Unavailable) => ServiceExitCode::ServiceSpecific(2),
-        Ok(_) => ServiceExitCode::NO_ERROR,
-        Err(_) => ServiceExitCode::ServiceSpecific(1),
-    };
+    status.exit_code = result.unwrap_or(ServiceExitCode::ServiceSpecific(1));
     let _ = handle.set_service_status(status);
 }

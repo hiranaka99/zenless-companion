@@ -12,12 +12,13 @@ workspace = true
 [features]
 # The pipe server. No capture code: it relays whatever source it is given.
 server = []
-# The helper executable. Off until real Runs have security sign-off.
-real-capture = ["server", "dep:pktmon", "dep:windows-service"]
+# The synthetic kit exercises SCM start and stop without a pipe or packet source.
+service = ["dep:windows-service"]
+real-capture = ["service", "server", "dep:pktmon"]
 
 [[bin]]
 name = "fetcher-capture"
-required-features = ["real-capture"]
+required-features = ["service"]
 
 [target.'cfg(windows)'.dependencies]
 pktmon = { workspace = true, optional = true }

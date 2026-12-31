@@ -68,7 +68,7 @@ try {
     $files['signer.cer'] = (Get-FileHash -LiteralPath $public -Algorithm SHA256).Hash
     Sign-PilotCopy 'fetcher-service.exe'
     Sign-PilotCopy 'fetcher-capture.exe'
-    node build-setup.mjs --pack $dir
+    node build-setup.mjs --pack $dir $files['fetcher-service.exe'] $files['fetcher-capture.exe']
     if ($LASTEXITCODE) { throw 'Setup build failed.' }
     Sign-PilotCopy 'fetcher-service-setup.exe'
     if ($Desktop) {
@@ -90,6 +90,7 @@ try {
 $manifest = Join-Path $dir 'manifest.json'
 [ordered]@{
     purpose = 'private-pilot'
+    syntheticOnly = $true
     version = $service.version
     desktop = [bool]$Desktop
     captureVersion = $capture.version

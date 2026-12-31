@@ -10,6 +10,22 @@ tracks what is missing.
 The service was built in ZZZ-Fetcher and moved here at 0.5.0. Commits named
 below are from its history there, which is partly unpublished.
 
+## Synthetic package boundary (M1)
+
+Earlier private kits restricted the desktop to fixtures but shipped services
+that another enrolled client could ask to capture. New setup and pilot builds
+omit `real-capture` from both binaries. The control service keeps its process
+and memory limits. The LocalSystem helper retains the paired installer health
+check but has neither a pipe server nor PktMon. The installer still verifies
+both service roles and rolls back the pair together.
+
+The [build check](build-setup.mjs) tests the release binaries before packaging
+and repeats the check on signed copies. An isolated Windows pipe test sends
+`START_REAL` after negotiation and requires a disconnect followed by Idle.
+These checks apply to the bundled pair only. Older installations, recovered
+versions and the private R3 services can still capture. Verify the installed
+files against the new package before treating a machine as synthetic only.
+
 ## Boundaries and remaining exposure
 
 - Trust Windows, SCM, administrators, SYSTEM and the protected installation.

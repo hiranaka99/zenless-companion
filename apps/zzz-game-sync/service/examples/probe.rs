@@ -31,6 +31,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some("account") => account(Client::connect()?)?,
         Some("finish") => finish(Client::connect()?)?,
         Some("real") => real(Client::connect()?)?,
+        Some("synthetic-only") => {
+            let client = Client::connect()?;
+            if client.offers_real_runs() {
+                return Err("The installed service offers real capture".into());
+            }
+            println!("PASS: installed service advertises synthetic Runs only");
+        }
         Some("exercise") => {
             let mut client = Client::connect()?;
             assert_eq!(client.status()?, RunStatus::Idle);

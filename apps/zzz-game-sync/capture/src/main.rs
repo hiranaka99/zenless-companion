@@ -1,10 +1,16 @@
-//! The capture helper: LocalSystem, because PktMon's device admits only
-//! SYSTEM and administrators. It takes no arguments, settings or requests.
+//! The synthetic helper only responds to Windows service controls.
 #[cfg(windows)]
 mod service;
 
 #[cfg(windows)]
 fn main() -> windows_service::Result<()> {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-synthetic")) {
+        if cfg!(feature = "real-capture") {
+            std::process::exit(1);
+        }
+        println!("fetcher-capture synthetic");
+        return Ok(());
+    }
     service::dispatch()
 }
 

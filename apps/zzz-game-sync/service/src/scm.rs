@@ -144,7 +144,6 @@ fn run(arguments: Vec<OsString>) {
         }
         let path = std::env::current_exe()?.with_file_name("player.sid");
         let sid = std::fs::read_to_string(path)?;
-        #[cfg(feature = "real-capture")]
         super::limits::apply()?;
         #[cfg_attr(not(feature = "real-capture"), expect(unused_mut))]
         let mut server = Server::bind(names::CONTROL_PIPE, &sid)?;

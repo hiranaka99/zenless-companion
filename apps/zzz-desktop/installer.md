@@ -1,6 +1,8 @@
 # Private Windows 11 x64 installer
 
-This test package installs Companion for the current player. The desktop starts only synthetic Runs. The bundled 0.5.0 services are the same private testing build used for [service verification](../zzz-game-sync/README.md#private-signing). They include real capture support that a separate authorized client can request. Keep the entire kit off player machines pending [security review](../zzz-game-sync/SECURITY.md). Use a clean, disposable offline VM with WebView2, a standard player at the console and a separate administrator. Keep the installer and certificate private.
+This test package installs Companion for the current player. New [private builds](../zzz-game-sync/README.md#private-signing) only replay synthetic inventory. The bundled control service refuses real Runs even if another local client requests one. The helper opens no capture pipe.
+
+Earlier 0.5.0 kits included capture support. Require `"syntheticOnly": true` in the verified manifest before testing. Updating only the desktop or rolling back to older services can leave a capture-capable pair installed. Keep the entire kit off player machines pending [security review](../zzz-game-sync/SECURITY.md). Use a clean, disposable offline VM with WebView2, a standard player at the console and a separate administrator. Keep the installer and certificate private.
 
 See the [joint pilot report](joint-pilot.md) for the signed builds, test results and release decision.
 

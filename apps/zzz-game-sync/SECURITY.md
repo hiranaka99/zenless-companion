@@ -7,12 +7,11 @@
 [#151](https://github.com/hiranaka99/zenless-companion/issues/151) tracks these.
 
 - [ ] The owner accepts the review and the limits below. An automated reviewer read this folder and `apps/zzz-desktop/src/sync` twice and advised shipping after fixes, which are made. The last ones, such as the [game filter](src/ownership.rs), have not been reviewed again.
-- [ ] A run with the real game on a build that has the game and server filters: login, linking, equipment change, pull history, and an export that **Upload** accepts.
 - [ ] Sleep during a run, and a run next to standalone Fetcher.
 
 Done on 31 December 2026:
 
-- [x] A supervised run with the real game, before these filters were added: login, linking, equipment change, pull history, stop, restart and close, on a Windows 11 PC that approves administrators without asking.
+- [x] A run with the real game with the game and server filters: inventory, pull history, an equipment change, and an export that **Upload** accepted. Reported by the owner, on a Windows 11 PC that approves administrators without asking. An earlier run without the filters also covered stop, restart and close.
 - [x] In Windows Sandbox (Windows 11 build 26100), with Smart App Control off for the prompt checks:
   - The prompt declined, accepted, and approved from a standard account with another administrator's password. Only the capture copy ran as that administrator.
   - A downloaded copy opened past SmartScreen and started Game sync.

@@ -88,6 +88,45 @@ it('turns kit rules into costs and gains of the rotation', () => {
   })
 })
 
+it('charges a kit for what teammates spend', () => {
+  const squad = (['Seed', 'Soldier11', 'Nicole'] as const).map((key) => ({
+    key,
+    actions: recordingOf(key),
+  }))
+  const teammate = 'Soldier11.EXSpecialAttackFerventFire'
+  const support = 'Nicole.EXSpecialAttackStuffedSugarcoatedBulletEnergyField'
+  const { rotation } = squadRotation({
+    squad,
+    steps: [{ action: teammate }, { action: support }],
+  })
+  const charge = (id: string) =>
+    rotation.actions[id].events.flatMap((e) =>
+      e.type === 'gain' && e.key === 'steelCharge' ? [[e.owner, e.amount]] : []
+    )
+  expect(rotation.actions[teammate].costs).toEqual({ energy: 80 })
+  expect(charge(teammate)).toEqual([['Seed', 40]])
+  // Nicole is no Attack Agent.
+  expect(charge(support)).toEqual([])
+})
+
+it('opens strong attacks only after what leads to them', () => {
+  const kit = (key: CharacterKey, mindscape = 0) =>
+    kitResources({ key, mindscape }, [{ key, mindscape }])
+  const crush = (mindscape: number) =>
+    kit('Yidhari', mindscape).gains.SpecialAttackSurgingColdCrushingPursuit
+  expect([crush(0), crush(1)]).toEqual([
+    { glacialCrush: 1 },
+    { glacialCrush: 2 },
+  ])
+  const shadowhunt = (mindscape: number) =>
+    kit('Severian', mindscape).gains.BasicAttackAzureWindShadowHunt
+  expect([shadowhunt(0), shadowhunt(1), shadowhunt(6)]).toEqual([
+    undefined,
+    { windborne: 1 },
+    { windborne: 1, flow: 25 },
+  ])
+})
+
 /** What a short generated fight uses, by the end of the names */
 const usesOf = async (key: CharacterKey) => {
   await loadFormulaSheets([key], [], [], [])
@@ -127,4 +166,22 @@ it('charges the strong attacks of Aria and Ellen', async () => {
     ellen.count(/GlacialBladeWave1stHit$/)
   )
   expect(ellen.count(/^Ellen\.EXSpecial/)).toBeGreaterThan(0)
+})
+
+it('ends a slash of Corin with one explosion', async () => {
+  const { count } = await usesOf('Corin')
+  const slashes = count(/SkirtAlert(SpinningSlash|ExtendedSlashMaximum)$/)
+  expect(slashes).toBeGreaterThan(0)
+  expect(count(/SkirtAlertExplosion$/)).toBeLessThanOrEqual(slashes)
+})
+
+it('surges with Yidhari only a few times', async () => {
+  const { count } = await usesOf('Yidhari')
+  const surges = count(/SurgingColdCrushingPursuit$/)
+  expect(count(/EXSpecialAttackGlacialCrush$/)).toBeLessThanOrEqual(surges)
+  expect(surges).toBeLessThanOrEqual(
+    count(/(Ultimate|ChainAttack)[A-Za-z]+$/) +
+      count(/FrostsCrushingWeight$/) +
+      count(/ChargedSmash$/) / 10
+  )
 })

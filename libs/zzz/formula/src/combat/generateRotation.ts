@@ -339,6 +339,13 @@ export function* searchRotation(
         ])
       )
     ),
+    leads: Object.fromEntries(
+      squad.flatMap(({ key, actions }) =>
+        Object.entries(actions?.actions ?? {}).flatMap(([name, { leadMs }]) =>
+          leadMs ? [[`${key}.${name}`, leadMs]] : []
+        )
+      )
+    ),
     inPlace: new Set(
       squad.flatMap(({ key, actions }) =>
         Object.entries(actions?.actions ?? {}).flatMap(([name, { inPlace }]) =>

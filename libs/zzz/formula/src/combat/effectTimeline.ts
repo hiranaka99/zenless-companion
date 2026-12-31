@@ -2,7 +2,7 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { getConditional } from '../conditionalUtil'
 import type { Sheet } from '../data/util'
 import type { RotationResult } from './compare'
-import { decibelOwners, enemyEvents } from './enemy'
+import { countedResources, enemyEvents } from './enemy'
 import {
   conditionId,
   type OwnedCondition,
@@ -174,9 +174,9 @@ export function effectTimeline(
   const base = play(events)
   const totals = totalsOf(base)
 
-  const withDecibels = decibelOwners(resources)
+  const counted = countedResources(resources)
   const keptFrom = (ledger: readonly CombatRecord[]) =>
-    keptHits(enemy ? enemyEvents(ledger, enemy, withDecibels, anomalies()) : [])
+    keptHits(enemy ? enemyEvents(ledger, enemy, counted, anomalies()) : [])
   const kept = keptFrom(base.ledger)
   const keys = Array.from(
     keptHits(events),

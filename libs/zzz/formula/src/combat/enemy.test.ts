@@ -7,6 +7,7 @@ import {
   type SquadAnomalies,
   trackEnemy,
 } from './enemy'
+import type { KitReward } from './kitResources'
 import { kitReactions } from './reactions'
 import type { CombatEvent, HitResult } from './replay'
 
@@ -91,7 +92,9 @@ it('adds the Daze of a Disorder, which can Stun', () => {
   } as const
   const event = { ...disorder.event, formula, creditTo: 'Piper' } as const
   const ledger = [hit(0, 'Lucy', { daze: 60 }), { ...disorder, event }]
-  expect(enemyEvents(ledger, enemy, new Set(['Lucy', 'Piper']))).toMatchObject([
+  expect(
+    enemyEvents(ledger, enemy, new Set(['Lucy:decibels', 'Piper:decibels']))
+  ).toMatchObject([
     { type: 'stun', atMs: 1001 },
     { type: 'gain', owner: 'Piper', amount: 20 },
   ])
@@ -226,10 +229,10 @@ it('adds what the Bangboo does by itself', () => {
     hit(atMs, 'Lucy', { ...builds('fire', buildup), daze })
   const ledger = [fire(0, 40, 71), fire(14000, 0.1), fire(15000, 0.1)]
   const types = (against: Enemy) =>
-    enemyEvents(ledger, against, new Set(['Lucy'])).map((e) => e.type)
+    enemyEvents(ledger, against, new Set(['Lucy:decibels'])).map((e) => e.type)
   expect(types({ ...withJake, bangboo: undefined })).toEqual([])
   // Nobody gains Decibels for this Stun. The Anomaly is Lucy's.
-  const events = enemyEvents(ledger, withJake, new Set(['Lucy']))
+  const events = enemyEvents(ledger, withJake, new Set(['Lucy:decibels']))
   expect(events.filter((e) => e.type === 'stun')).toMatchObject([
     { atMs: 15001 },
   ])
@@ -321,7 +324,7 @@ it('ticks Corruption for any attack', () => {
 })
 
 it('gives Decibels to whoever causes something, and half to the others', () => {
-  const tracker = trackEnemy(enemy, new Set<CharacterKey>(['Lucy']))
+  const tracker = trackEnemy(enemy, new Set(['Lucy:decibels']))
   const { event, hit: result } = hit(0, 'Lucy', {
     daze: 100,
     ...builds('fire', 300),
@@ -332,6 +335,44 @@ it('gives Decibels to whoever causes something, and half to the others', () => {
     { owner: 'Lucy', key: 'decibels', amount: 20, teammates: 0.5 },
     { owner: 'Lucy', key: 'decibels', amount: 170, teammates: 0.5 },
   ])
+})
+
+it('rewards kits for Anomalies and Disorder', () => {
+  const kitRewards: KitReward[] = [
+    { for: ['disorder'], resource: 'any', amount: 30 },
+    { for: ['physical'], resource: 'own', amount: 10, own: true },
+    { for: ['anomaly'], resource: 'slow', amount: 6, everyMs: 12000 },
+    { for: ['anomaly'], resource: 'untracked', amount: 1 },
+  ]
+  const rewards = kitRewards.map((reward) => ({
+    owner: 'Alice' as const,
+    reward,
+  }))
+  const gains = (by: CharacterKey) => {
+    const tracker = trackEnemy(
+      enemy,
+      new Set(['Alice:any', 'Alice:own', 'Alice:slow']),
+      { ...squad('Alice', 'Jane', 'Lucy'), rewards }
+    )
+    return [
+      hit(0, 'Lucy', builds('fire', 300)),
+      hit(4000, by, builds('physical', 400)),
+    ].map(({ event, hit: result }) =>
+      tracker
+        .hit(event, result)
+        .flatMap((e) => (e.type === 'gain' ? [[e.key, e.amount]] : []))
+    )
+  }
+  const slow = ['slow', 6]
+  expect(gains('Alice')).toEqual([
+    [slow],
+    expect.arrayContaining([
+      ['any', 30],
+      ['own', 10],
+    ]),
+  ])
+  expect(gains('Alice')[1]).toHaveLength(2)
+  expect(gains('Jane')).toEqual([[slow], [['any', 30]]])
 })
 
 it('keeps Windswept while Vortex takes the other Anomaly away', () => {

@@ -2,8 +2,8 @@ import { expect, type Page } from '@playwright/test'
 import { seed } from './seed.mjs'
 
 /**
- * Every Agent fills most of the height for their art, including Pyrois and
- * Remielle, whose art is wider than it is tall.
+ * Every Agent stands about as tall as a 3:4 portrait in the same place, including
+ * Pyrois and Remielle, whose art is wider than it is tall.
  */
 export async function agentArtWorkflow(page: Page) {
   await page.evaluate(
@@ -53,17 +53,20 @@ export async function agentArtWorkflow(page: Page) {
         .poll(
           () =>
             image.evaluate((image: HTMLImageElement) => {
-              const { naturalWidth, naturalHeight } = image
-              const { width, height } = image.getBoundingClientRect()
-              // How much of the height `object-contain` leaves for the art
-              return Math.min(
-                1,
-                (width * naturalHeight) / naturalWidth / height
+              const place = image.parentElement!.getBoundingClientRect()
+              // `object-contain` limits the art by its width or its height.
+              const drawn = (width: number, ratio: number) =>
+                Math.min(place.height, width / ratio)
+              return (
+                drawn(
+                  image.getBoundingClientRect().width,
+                  image.naturalWidth / image.naturalHeight
+                ) / drawn(place.width, 3 / 4)
               )
             }),
-          { message: `The art on ${path} should fill most of its height` }
+          { message: `The art on ${path} should be as tall as a portrait` }
         )
-        .toBeGreaterThan(0.7)
+        .toBeGreaterThan(0.72)
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth

@@ -38,6 +38,8 @@ export default function DesktopSettingsPage() {
 function GameSync() {
   const { managed, followsGameSync, enabled } = useLiveImport()
   const syncId = useId()
+  const launchId = useId()
+  const closeId = useId()
   const exportId = useId()
   const pullsId = useId()
   const { panel, busy, failed, request } = useGameSyncPanel()
@@ -123,6 +125,39 @@ function GameSync() {
           </ToggleGroup>
         </div>
       </div>
+      {(!panel.standalone || panel.startOnLaunch) && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={launchId}>Start syncing when Companion opens</label>
+            <Switch
+              id={launchId}
+              aria-describedby={`${launchId}-hint`}
+              disabled={busy}
+              checked={panel.startOnLaunch}
+              onCheckedChange={(on) =>
+                request(on ? 'startOnLaunch' : 'startManually')
+              }
+            />
+          </div>
+          <p id={`${launchId}-hint`} className="text-sm text-muted-foreground">
+            {panel.standalone
+              ? 'Companion will use built-in Game sync next time it opens.'
+              : gameSyncBuild() === 'real'
+                ? 'Windows may ask for administrator approval each time.'
+                : 'Changes take effect next time Companion opens.'}
+          </p>
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={closeId}>Close Companion when ZZZ closes</label>
+        <Switch
+          id={closeId}
+          disabled={busy}
+          checked={panel.closeWithGame}
+          onCheckedChange={(on) => request(on ? 'closeWithGame' : 'stayOpen')}
+        />
+      </div>
+      {panel.preferenceError && <p role="alert">{panel.preferenceError}</p>}
       {!panel.standalone && (
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">

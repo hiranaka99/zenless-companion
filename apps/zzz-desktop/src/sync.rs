@@ -1,5 +1,6 @@
 mod download;
 mod export;
+mod lifecycle;
 mod panel;
 mod pulls;
 mod session;
@@ -96,22 +97,27 @@ fn dialog(window: &WebviewWindow, title: &str, message: &str, flags: u32) -> boo
 
 const NOTICE: &str = "notice.accepted";
 
-/// Explains the risks once. If the answer cannot be saved, asks again.
-fn consent(window: &WebviewWindow) -> bool {
-    if export::load(NOTICE) == Some(true) {
+/// Automatic starts need an explicit native opt-in even after a manual start.
+fn consent(window: &WebviewWindow, on_launch: bool) -> bool {
+    if !on_launch && export::load(NOTICE) == Some(true) {
         return true;
     }
+    let title = if on_launch {
+        "Start Game sync whenever Companion opens?"
+    } else {
+        "Start Game sync?"
+    };
     let accepted = confirm(
         window,
-        "Start Game sync?",
+        title,
         if cfg!(feature = "synthetic") {
-            "This test build uses made-up inventory only. It never reads game traffic. Live Import starts automatically and can change a linked database. Use a disposable profile.\n\nStop standalone Fetcher first. Choose OK to start."
+            "This test build uses made-up inventory only. It never reads game traffic. Live Import starts automatically and can change a linked database. Use a disposable profile.\n\nStop standalone Fetcher first."
         } else {
             concat!(
                 "Game sync reads ZZZ’s network traffic on this PC. This may put your game account at risk and can expose private account data.\n\n",
                 "It keeps linked databases up to date with the game. You choose the slot before anything is linked.\n\n",
                 "Game sync needs administrator rights each time you turn it on, so Windows may ask you to approve an unknown publisher. The rights are only used to read the traffic. Only continue if you downloaded this file from Companion’s GitHub releases. If someone else has to enter their password for this, read the user guide first.\n\n",
-                "Stop any standalone Fetcher run first. This notice only appears once."
+                "Stop any standalone Fetcher run first."
             )
         },
     );
@@ -331,7 +337,13 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         }
     });
     let window = window.clone();
+    let preferences = lifecycle::Preferences::new(&window);
+    let start_on_launch = preferences.start_on_launch;
+    app.manage(Mutex::new(preferences));
     app.manage(controls.clone());
+    if start_on_launch {
+        activate(&controls, &window, controls.start.id());
+    }
     app.on_menu_event(move |_, event| {
         activate(&controls, &window, event.id());
         panel::changed(&window);
@@ -368,7 +380,7 @@ fn activate(controls: &Controls, window: &WebviewWindow, id: &MenuId) {
             .destination(window, selected(&controls.export.disable));
     } else if selected(&controls.start) {
         // The tray stays usable behind the notice. Never start twice.
-        if !consent(window) || !controls.start.is_enabled().unwrap_or(false) {
+        if !consent(window, false) || !controls.start.is_enabled().unwrap_or(false) {
             return;
         }
         if !standalone_endpoint_free() {

@@ -211,6 +211,8 @@ Turn the switch off to stop. Closing Companion stops it too. Minimizing doesn’
 
 **If someone else has to enter an administrator password for you**, ask them to put the file in a folder that only administrators can change, such as one under `C:\Program Files`. Otherwise another program on your account could swap the file and get administrator rights with that password.
 
+- **Start syncing when Companion opens** starts built-in Game sync each time you open the Windows app. Windows may still ask for administrator approval. Stopping sync or declining the prompt leaves this setting on for next time.
+- **Close Companion when ZZZ closes** works even with Game sync off. You can open Companion first. It waits until it sees ZZZ running in your Windows session, then closes when you exit the game.
 - **Save pull history** is off by default. Turn it on before Game sync, then open **Signal Search → Search History** in the game. Companion asks HoYoverse for your pulls with the game’s temporary access key. The key stays in memory and goes only to HoYoverse.
 - **Export JSON on stop** saves the last complete inventory to a file that **Upload** can import. It has no plans, squads or saved builds. Use **Download** to back those up.
 

@@ -30,6 +30,9 @@ const idle = {
   status: null as string | null,
   canStart: true,
   canStop: false,
+  startOnLaunch: false,
+  closeWithGame: false,
+  preferenceError: null,
   standalone: false,
   canSwitch: true,
   canExport: true,
@@ -46,6 +49,47 @@ it('omits controls in the ordinary desktop build without a controller', () => {
   expect(screen.queryByText('Game sync')).toBeNull()
   expect(screen.getByText('Live Import')).toBeTruthy()
   expect(invoke).not.toHaveBeenCalled()
+})
+
+it('keeps launch and close independent of the current run and follows saved choices', async () => {
+  const running = { ...idle, canStart: false, canStop: true }
+  const launch = { ...running, startOnLaunch: true }
+  const invoke = vi
+    .fn()
+    .mockResolvedValueOnce(running)
+    .mockResolvedValueOnce(launch)
+    .mockResolvedValueOnce({ ...launch, preferenceError: 'Couldn’t save' })
+    .mockResolvedValueOnce({ ...launch, closeWithGame: true })
+    .mockResolvedValueOnce({ ...running, closeWithGame: true })
+    .mockResolvedValueOnce(running)
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  const start = await screen.findByRole('switch', {
+    name: 'Start syncing when Companion opens',
+  })
+  const close = screen.getByRole('switch', {
+    name: 'Close Companion when ZZZ closes',
+  })
+  await act(async () => void fireEvent.click(start))
+  expect(start.getAttribute('aria-checked')).toBe('true')
+  await act(async () => void fireEvent.click(close))
+  expect(screen.getByRole('alert').textContent).toBe('Couldn’t save')
+  expect(close.getAttribute('aria-checked')).toBe('false')
+  await act(async () => void fireEvent.click(close))
+  await act(async () => void fireEvent.click(start))
+  expect(start.getAttribute('aria-checked')).toBe('false')
+  expect(close.getAttribute('aria-checked')).toBe('true')
+  await act(async () => void fireEvent.click(close))
+  expect(close.getAttribute('aria-checked')).toBe('false')
+  expect(invoke.mock.calls.map(([, args]) => args.action)).toEqual([
+    'read',
+    'startOnLaunch',
+    'closeWithGame',
+    'closeWithGame',
+    'startManually',
+    'stayOpen',
+  ])
 })
 
 it('follows tray changes and only asks to stop after the player clicks Stop', async () => {

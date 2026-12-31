@@ -326,3 +326,49 @@ it('gives the last attack of a row what only that one has', () => {
   expect(once).toBeGreaterThan(0)
   expect(damage(['basic', 'basic', 'basic'])).toBe(once)
 })
+
+it('plays an action to its end if the next one is not possible', () => {
+  // The recorded parry came at the same time as the Ultimate.
+  const cut = visit('Lucy', ['ult', 'defensiveAssist'], [0])
+  const plan = { normal: [cut, visit('Norma', ['ult'])], stunned: [] }
+  const full = rules(0, {}, 3000)
+  const late = { ...actions['Lucy.ult'].events[0], atMs: 600 }
+  full.base.actions = {
+    ...actions,
+    'Lucy.ult': action('Lucy', 'ult', {
+      costs: { decibels: 3000 },
+      events: [
+        ...actions['Lucy.ult'].events,
+        { ...late, whileActing: true },
+      ] as RotationAction['events'],
+    }),
+  }
+  const walk = walkPlan(plan, full)
+  expect(played(walk, 'ult').map((v) => [v.key, v.atMs])).toEqual([
+    ['Lucy', 0],
+    ['Norma', 1000],
+  ])
+  // The estimate has every hit, and the replay has the same times.
+  expect(walk.damage).toBe(30)
+  const { trial } = compileRotation({ ...full.base, ...walk, events: [] })
+  expect(
+    trial.events.flatMap((e) => (e.type === 'action' ? [e.atMs] : []))
+  ).toEqual([0, 1000])
+  expect(trial.events.filter((e) => e.type === 'hit')).toHaveLength(3)
+})
+
+it('keeps an early switch and a longer wait if the next action is not possible', () => {
+  const swapAt = (afterMs: number, swapMs?: number) => {
+    const full = rules(0, {}, 3000)
+    const ult = action('Lucy', 'ult', {
+      costs: { decibels: 3000 },
+      ...(swapMs !== undefined && { swapMs }),
+    })
+    full.base.actions = { ...actions, 'Lucy.ult': ult }
+    const cut = visit('Lucy', ['ult', 'defensiveAssist'], [afterMs])
+    const plan = { normal: [cut, visit('Norma', ['ult'])], stunned: [] }
+    return played(walkPlan(plan, full), 'ult')[1].atMs
+  }
+  expect(swapAt(0, 400)).toBe(400)
+  expect(swapAt(1500)).toBe(1500)
+})

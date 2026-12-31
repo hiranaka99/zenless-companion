@@ -305,10 +305,28 @@ export function walkPlan(
     if (known && known !== windows.at(-1)) windows.push(known)
   }
   const usesOf = countUses()
+  let lastUse: ReturnType<typeof usesOf>
   function schedule(id: string, from: number, lengthMs: number, inRow: number) {
     const use = usesOf(id, inRow)
+    lastUse = use
     for (const { after, whileActing, chance, event } of eventsOf(base, id))
       if ((!whileActing || after < lengthMs) && happens(chance, ...use))
+        place(from + after, event)
+  }
+  /** Add the hits that the last use of an action only has if it lasts longer */
+  function scheduleRest(
+    id: string,
+    from: number,
+    shortMs: number,
+    lengthMs: number
+  ) {
+    for (const { after, whileActing, chance, event } of eventsOf(base, id))
+      if (
+        whileActing &&
+        after >= shortMs &&
+        after < lengthMs &&
+        happens(chance, ...lastUse)
+      )
         place(from + after, event)
   }
 
@@ -392,6 +410,34 @@ export function walkPlan(
     canSwap = canAct
   }
 
+  /** When the member can act again, and when another one can switch in */
+  function occupy(id: string, from: number, lengthMs: number) {
+    const { actor, swapMs } = actions[id]
+    canAct = from + lengthMs
+    canSwap = Math.min(
+      canAct,
+      from + (swapMs === undefined ? lengthMs : mid(swapMs))
+    )
+    busyUntil.set(actor, canAct)
+  }
+
+  /**
+   * Only the next action cuts one short. If that one isn't played after all, the
+   * last action takes its usual time.
+   */
+  function finishLast() {
+    const step = steps.at(-1)
+    if (!step || !('action' in step) || step.forMs === undefined) return
+    const { action: id, forMs, ...rest } = step
+    const shortMs = mid(forMs)
+    const lengthMs = mid(actions[id].durationMs)
+    if (shortMs >= lengthMs) return
+    const from = canAct - shortMs
+    steps[steps.length - 1] = { action: id, ...rest }
+    scheduleRest(id, from, shortMs, lengthMs)
+    occupy(id, from, lengthMs)
+  }
+
   function visit({ key, actions: names, afterMs }: PlannedVisit) {
     const stunnedBefore = isStunned(now)
     const done: string[] = []
@@ -448,13 +494,9 @@ export function walkPlan(
         length,
         placeInRow(goesOnWith(id, names[i - 1]), goesOnWith(id, names[i + 1]))
       )
-      canAct = at + length
-      canSwap = Math.min(
-        canAct,
-        at + (action.swapMs === undefined ? length : mid(action.swapMs))
-      )
-      busyUntil.set(key, canAct)
+      occupy(id, at, length)
     }
+    if (done.length && done.length < names.length) finishLast()
     if (done.length)
       visits.push({ key, actions: done, atMs: start, stunned: stunnedBefore })
     return done.length > 0

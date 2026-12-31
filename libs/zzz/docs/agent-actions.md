@@ -89,10 +89,10 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 | Result                           |       |
 | -------------------------------- | ----: |
 | Median error in total hit power  |  2.1% |
-| Tests within 10%                 | 86.2% |
-| Tests within 20%                 | 96.1% |
-| Hits within two frames at 60 fps | 79.3% |
-| Hits within 0.1 seconds          | 87.5% |
+| Tests within 10%                 | 85.9% |
+| Tests within 20%                 | 96.0% |
+| Hits within two frames at 60 fps | 79.1% |
+| Hits within 0.1 seconds          | 87.4% |
 
 - Hit times leave out the background streams, which have no exact times.
 - **Weak**, by median error: Billy (36%) and Lucy (28%) with two fights each, Astra Yao (15%), Koleda (12%), Roxy (10%) and Norma (10%).
@@ -125,7 +125,9 @@ So the definitions suit the question of what a gear change does within the same 
 - **Wrong names.** Some logs name a press after its first hit, often one that goes on by itself, such as Ju Fufu's Suppressing Tiger Cauldron. A press that never lands its own attack gets the name of the one it does land. Raw client names of new skills are replaced by those of the game data.
 - **Attacks that nobody presses.** Yuzuha's Sugarburst Sparkles and Ju Fufu's Suppressing Tiger Cauldron start by themselves, as their texts say, and Norma's turrets fire all the time. The logs still name presses after them. Their hits only count as `background`. As actions, a search would use them for free. A test checks these three. After learning from new logs, look for others with `automaticName`.
 - **Loose hits** that follow an action after the same time in nearly all fights belong to it.
-- **Parries** that show only as a switch, and those that never landed. Of Nangong Yu's, 36 didn't.
+- **Parries** that show only as a switch, and those that never landed. Of Nangong Yu's, 36 didn't. A parry is how a member comes in, so it is before their next press, even if the log lists that one right before the parry lands.
+- **Ultimates that end at once.** Where a log only knows an Ultimate from its Decibels, it can end it after a few milliseconds, as for most of Lucia's. These last until the next input.
+- **Ju Fufu's Tiger Charge** after the Ultimate, which some logs list as another Ultimate.
 - **Remielle's Assist**, which goes over into Fleeting Grace and is listed as that.
 
 ## Updating them

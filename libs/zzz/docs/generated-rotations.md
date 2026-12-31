@@ -56,7 +56,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 ## How it works
 
 1. **Plan.** A plan has two lists of visits, one to repeat outside of a Stun and one for each Stun. A visit is what a player did between switching to an Agent and switching away. A plan can also save actions for a Stun.
-2. **Walk.** [planWalker.ts](../formula/src/combat/planWalker.ts) turns the plan into steps and leaves out what isn't possible at the time. It estimates damage, Daze, buildup and resources with averages from earlier replays.
+2. **Walk.** [planWalker.ts](../formula/src/combat/planWalker.ts) turns the plan into steps and leaves out what isn't possible at the time. An action takes its usual time if the one that cut it short in the recording is left out. It estimates damage, Daze, buildup and resources with averages from earlier replays.
 3. **Improve.** [generateRotation.ts](../formula/src/combat/generateRotation.ts) changes the plan step by step. It estimates about 60 changes and replays one. Some replays test other changes, because the estimate doesn't know what a buff is worth. Four short searches come first, and only the best one goes on.
 4. **Settle.** The four best rotations are repeated until the Stuns in the plan and in the replay agree. If a replay can't pay for a step, the plan is repeated with more of every resource in reserve. The strongest one is the result.
 

@@ -11,31 +11,25 @@ on:
     branches:
       - master
 
+# A newer push to a pull request replaces its run. Each commit on master gets its
+# own run, which neither waits for the previous one nor replaces it.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
     uses: ./.github/workflows/desktop.yml
 
+  # Short checks share a runner, since setting one up takes longer than most of
+  # them. Each still runs when an earlier one fails.
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup-workspace
-      - name: Lint and check formatting
-        run: |
-          mapfile -t projects < <(find apps libs plugin tools -name project.json -exec dirname {} \; | sort)
-          yarn biome lint --diagnostic-level=warn "${projects[@]}"
-          yarn biome format "${projects[@]}"
-
-  typecheck:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v6
+        with:
+          submodules: true
       - uses: ./.github/actions/setup-workspace
       - uses: actions/cache@v5
         with:
@@ -43,12 +37,24 @@ jobs:
           key: tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}-${{ github.sha }}
           restore-keys: |
             tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}-
+      - name: Lint and check formatting
+        run: |
+          mapfile -t projects < <(find apps libs plugin tools -name project.json -exec dirname {} \; | sort)
+          yarn biome lint --diagnostic-level=warn "${projects[@]}"
+          yarn biome format "${projects[@]}"
       - name: Check types
+        if: ${{ !cancelled() }}
         run: |
           yarn run nx run-many --target=typecheck
       - name: Check that no TypeScript file is left out
         if: ${{ !cancelled() }}
         run: node tools/scripts/check-typecheck-coverage.mjs
+      # Last, since it rewrites files the checks above read.
+      - name: Check Gen File
+        if: ${{ !cancelled() }}
+        run: |
+          yarn run nx run-many -t gen-file
+          test -z "$(git status --porcelain | tee /dev/stderr)"
 
   build:
     runs-on: ubuntu-latest
@@ -129,9 +135,6 @@ jobs:
     env:
       CARGO_INCREMENTAL: 0
       CARGO_PROFILE_DEV_DEBUG: 0
-    strategy:
-      matrix:
-        feature: [game-sync, synthetic]
     steps:
       - uses: actions/checkout@v6
       - run: rustup toolchain install
@@ -144,29 +147,15 @@ jobs:
           New-Item -ItemType Directory -Path ../../dist/apps/zzz-desktop | Out-Null
           Set-Content ../../dist/apps/zzz-desktop/index.html '<!doctype html>'
       - run: cargo fmt --manifest-path ../zzz-desktop/Cargo.toml --check
-      - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features ${{ matrix.feature }} -- -D warnings
+      - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features game-sync -- -D warnings
+      - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features synthetic -- -D warnings
       - name: Test the made-up runs
-        if: matrix.feature == 'synthetic'
         run: cargo test --manifest-path ../zzz-desktop/Cargo.toml --locked --features synthetic
       - name: Check that the elevated copy loads libraries from System32 only
-        if: matrix.feature == 'game-sync'
         run: |
           cargo build --manifest-path ../zzz-desktop/Cargo.toml --locked --features game-sync
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ../zzz-desktop/check-loads.ps1 ../zzz-desktop/target/debug/zenless-companion.exe
-
-  gen-file:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: true
-      - uses: ./.github/actions/setup-workspace
-      - name: Check Gen File
-        run: |
-          yarn run nx run-many -t gen-file
-          test -z "$(git status --porcelain | tee /dev/stderr)"
 
   test-formula-ui:
     runs-on: ubuntu-latest

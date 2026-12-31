@@ -15,7 +15,7 @@ function skillOf(agent: string, recorded: string) {
 }
 
 /** What the game calls the moves of these Agents */
-export function useMoveNames(agents: readonly string[]) {
+export function useMoveNames(agents: readonly string[], includeHit = false) {
   const { t } = useTranslation('page_simulate')
   const { t: game } = useTranslation(agents.map((key) => `char_${key}_gen`))
   return ({ id, row, kind }: Move): string => {
@@ -27,6 +27,19 @@ export function useMoveNames(agents: readonly string[]) {
         skills.map((type) => `char_${agent}_gen:${type}.${skill}.name`),
         { defaultValue: '' }
       )
+    if (name && includeHit) {
+      // The move may be unavailable for just one hit of an otherwise usable skill.
+      const index = row?.match(/_(\d+)$/)?.[1]
+      const hit =
+        index &&
+        game(
+          skills.map(
+            (type) => `char_${agent}_gen:${type}.${skill}.params.${index}`
+          ),
+          { defaultValue: '' }
+        ).trim()
+      if (hit && hit !== name) return t('gaps.hit', { name, hit })
+    }
     if (name) return name
     if (kind) return t(`kinds.${kind}`)
     return recorded.replace(/([a-z\d])([A-Z])/g, '$1 $2')

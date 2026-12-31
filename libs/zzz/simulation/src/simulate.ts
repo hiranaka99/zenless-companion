@@ -3,10 +3,12 @@ import {
   attackingBangboos,
   loadAgentActions,
   type Rotation,
+  type RotationResult,
   recordedEnemy,
   replaySquadRotation,
   type SearchProgress,
   searchSquadRotation,
+  squadDazeLevels,
   squadEffectTimeline,
 } from '@zenless-companion/zzz/formula'
 import {
@@ -63,6 +65,10 @@ export async function* simulate(
     loadCalculatorSheets(inputs),
   ])
   const calc = agentCalculator(inputs)
+  const timelineOf = (rotation: Rotation, result: RotationResult) => ({
+    effects: squadEffectTimeline(calc, rotation, result),
+    daze: squadDazeLevels(calc, rotation, result),
+  })
   const saved = inputs.squad.bangboo?.key
   const bangboo = saved
     ? attackingBangboos.find((key) => key === saved)
@@ -80,7 +86,7 @@ export async function* simulate(
             rotation,
             result,
             recorded,
-            squadEffectTimeline(calc, rotation, result),
+            timelineOf(rotation, result),
             { notSimulated: [], unavailable: [] }
           ),
         }
@@ -114,7 +120,7 @@ export async function* simulate(
       rotation,
       result,
       recorded,
-      squadEffectTimeline(calc, rotation, result),
+      timelineOf(rotation, result),
       {
         notSimulated,
         unavailable: unavailable.map((id) => move(id, recorded)),

@@ -70,8 +70,7 @@
   },
   "rotation": {
     "title": "Rotation",
-    "chart": "Damage over time, and who is on the field",
-    "part": "Part of the fight",
+    "chart": "Damage and Daze over time, and who is on the field",
     "between": "{{from}} to {{to}}",
     "stun": "Stun, {{from}} to {{to}}",
     "stunBand": "Stun",
@@ -82,12 +81,28 @@
     "scale_other": "Damage per {{count}} seconds",
     "peak": "Peak {{damage}} · {{time}}",
     "slice": "{{time}} · {{damage}} damage",
+    "daze": "{{share}} Daze",
+    "dazeAtEnd": "Daze at the end",
     "values": "Damage by time",
     "time": "Time"
   },
+  "zoom": {
+    "part": "Part of the fight",
+    "whole": "Whole fight",
+    "from": "Start of the visible part",
+    "to": "End of the visible part",
+    "in": "Zoom in",
+    "out": "Zoom out"
+  },
   "effects": {
     "title": "Buffs and debuffs",
-    "hint": "Effects that are always on, or that changed nothing in this fight, aren’t listed.",
+    "hint": "Damage is what the squad would lose without an effect, with the same Stuns and Anomalies. Effects boost each other, so it doesn’t add up to the total. Those that are always on or changed nothing aren’t listed.",
+    "whole": "The numbers are for the whole fight.",
+    "damage": "Damage",
+    "raises": "Raises",
+    "daze": "Daze",
+    "buildup": "Buildup",
+    "energy": "Energy",
     "uptime": "Uptime",
     "inStun": "In Stun",
     "enemy": "Enemy",
@@ -96,7 +111,37 @@
     "on": "On",
     "off": "Off",
     "stacks": "{{count}} of {{max}} stacks",
-    "periods": "On from {{periods}}"
+    "periods": "On from {{periods}}",
+    "filterOn": "Show effects of",
+    "filterFrom": "Show effects from",
+    "from": {
+      "agents": "Agent skills",
+      "wengines": "W-Engines",
+      "discs": "Drive Discs"
+    },
+    "none": "The filters hide all effects.",
+    "showAll": "Show all"
+  },
+  "markers": {
+    "skills": "Skills",
+    "filter": "Show skills",
+    "groups": {
+      "ult": "Ultimate",
+      "chain": "Chain",
+      "exSpecial": "EX Special",
+      "special": "Special",
+      "assist": "Assist",
+      "dodge": "Dodge",
+      "basic": "Basic"
+    },
+    "disorder": "Disorder",
+    "polarityDisorder": "Polarity Disorder",
+    "vortex": "Vortex",
+    "assault": "Assault",
+    "shatter": "Shatter",
+    "frostburnBreak": "Frostburn - Break",
+    "attributeDamage": "{{damage}} {{attribute}} DMG",
+    "count": "×{{count}}"
   },
   "gaps": {
     "title": "What’s missing",

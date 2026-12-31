@@ -24,6 +24,7 @@ import { rowOfBuild } from './combat/damageRef'
 import { discRules, enemyRules, wengineRules } from './combat/effectRules'
 import { effectTimeline } from './combat/effectTimeline'
 import { isEmbermarkInput } from './combat/embermark'
+import { dazeLevels } from './combat/enemy'
 import { squadReplayer } from './combat/formulas'
 import {
   type GenerateOptions,
@@ -109,9 +110,11 @@ export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
 export { flavorMatchAttribute } from './data/char/yuzuhaFlavorMatch'
 export {
+  anomalyDmgAttribute,
   anomalySources,
   type ConsumedAnomaly,
   defaultEnemyAnomaly,
+  enemyAnomalies,
   squadEnemyAnomaly,
   squadWindswept,
 } from './data/common/anomaly'
@@ -231,6 +234,15 @@ export function squadEffectTimeline(
   result: RotationResult
 ) {
   return effectTimeline(replayer(calc), rotation, result)
+}
+
+/** How close the enemy was to a Stun. See `dazeLevels` */
+export function squadDazeLevels(
+  calc: Calculator,
+  { enemy }: Rotation,
+  { ledger }: RotationResult
+) {
+  return enemy ? dazeLevels(ledger, enemy, replayer(calc).anomalies()) : []
 }
 
 /**

@@ -1,7 +1,7 @@
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import wengineIcons from '@zenless-companion/zzz/assets/wengine-icons'
 import {
-  type AttributeKey,
+  type CharacterKey,
   isDiscSetKey,
   isWengineKey,
 } from '@zenless-companion/zzz/consts'
@@ -12,30 +12,26 @@ import {
   type CalculatorInputs,
   loadCalculatorSheets,
 } from '@zenless-companion/zzz/formula-ui/calculator'
-import type { SimulationReport } from '@zenless-companion/zzz/simulation'
+import { Button } from '@zenless-companion/zzz/kit/button'
+import type {
+  Marker,
+  SimulationReport,
+} from '@zenless-companion/zzz/simulation'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { cn } from 'cn'
 import { type ReactNode, use } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from '../AgentPortrait'
 import { useNames } from '../useNames'
-import { columns, plotColumn, timeScale } from './chartLayout'
-import { clock, useFormats } from './format'
-import { joined, uptime } from './uptime'
+import { PeriodRow, ReactionRow } from './ChartRow'
+import { columns } from './chartLayout'
+import { FilterBar } from './FilterBar'
+import { effectLayers, type Filters, type Layer, sourceOf } from './filters'
+import { useFormats } from './format'
+import { anomalyRows, reactionRows } from './markers'
+import type { View } from './view'
 
 type Effect = SimulationReport['effects'][number]
-type Periods = readonly { atMs: number; endMs: number; value?: number }[]
-
-/** The Anomalies on the enemy, with all periods of one attribute together */
-export function anomalyRows({
-  anomalies,
-}: Pick<SimulationReport, 'anomalies'>) {
-  const attributes = [...new Set(anomalies.map((a) => a.attribute))]
-  return attributes.map((attribute) => ({
-    attribute,
-    periods: anomalies.filter((a) => a.attribute === attribute),
-  }))
-}
 
 // A few labels depend on the build, such as on its Mindscape.
 const calculators = new Map<string, Promise<Calculator | undefined>>()
@@ -58,17 +54,60 @@ function calculatorOf(inputs: string) {
 export function Effects({
   report,
   inputs,
+  view,
+  filters,
+  markerText,
 }: {
   report: SimulationReport
+  view: View
   inputs: string
+  filters: Filters
+  markerText: (marker: Marker) => string
 }) {
   const { t } = useTranslation(['page_simulate', 'sheet'])
   const names = useNames()
-  const { agents, effects, stuns, durationMs } = report
+  const { agents, effects, stuns } = report
   const calc = use(calculatorOf(inputs))
-  const anomalies = anomalyRows(report)
+  const { on, from } = effectLayers(report)
+  const isShown = (layer: Layer) => !filters.hidden.includes(layer)
+  const anomalies = isShown('enemy') ? anomalyRows(report) : []
+  const reactions = isShown('enemy') ? reactionRows(report) : []
+  const shown = effects.flatMap((effect, i) =>
+    isShown(effect.actor) && isShown(sourceOf(effect)) ? [{ effect, i }] : []
+  )
   return (
     <>
+      <div
+        data-no-time
+        className="flex flex-wrap gap-x-6 gap-y-2 bg-background pt-1 pb-3"
+      >
+        <FilterBar
+          label={t('effects.filterOn')}
+          filters={filters}
+          choices={on.map((layer) =>
+            layer === 'enemy'
+              ? { layer, name: t('effects.enemy') }
+              : {
+                  layer,
+                  icon: (
+                    <AgentPortrait
+                      agent={layer as CharacterKey}
+                      className="size-6"
+                    />
+                  ),
+                  name: names.agent(layer as CharacterKey),
+                }
+          )}
+        />
+        <FilterBar
+          label={t('effects.filterFrom')}
+          filters={filters}
+          choices={from.map((layer) => ({
+            layer,
+            name: t(`effects.from.${layer}`),
+          }))}
+        />
+      </div>
       <div
         aria-hidden
         className={cn(
@@ -76,13 +115,14 @@ export function Effects({
           'bg-background pb-1 text-right text-muted-foreground'
         )}
       >
-        <span className="col-start-3">{t('effects.uptime')}</span>
+        <span className="col-start-3">{t('effects.damage')}</span>
+        <span>{t('effects.uptime')}</span>
         {!!stuns.length && <span>{t('effects.inStun')}</span>}
       </div>
-      {!!anomalies.length && (
+      {!!(anomalies.length || reactions.length) && (
         <Group title={t('effects.enemy')}>
           {anomalies.map(({ attribute, periods }) => (
-            <Row
+            <PeriodRow
               key={attribute}
               id={`anomaly:${attribute}`}
               color={attribute}
@@ -90,16 +130,22 @@ export function Effects({
                 attribute: t(`sheet:attributes.${attribute}`),
               })}
               periods={periods}
-              durationMs={durationMs}
-              stuns={stuns}
+              fight={report}
+              view={view}
+            />
+          ))}
+          {reactions.map((row) => (
+            <ReactionRow
+              key={row.kind}
+              {...row}
+              markerText={markerText}
+              view={view}
             />
           ))}
         </Group>
       )}
       {agents.map(({ key }) => {
-        const own = effects.flatMap((effect, i) =>
-          effect.actor === key ? [{ effect, i }] : []
-        )
+        const own = shown.filter(({ effect }) => effect.actor === key)
         return (
           !!own.length && (
             <Group
@@ -108,22 +154,41 @@ export function Effects({
               icon={<AgentPortrait agent={key} className="size-6" />}
             >
               {own.map(({ effect, i }) => (
-                <Row
+                <PeriodRow
                   key={i}
                   id={`effect:${i}`}
                   color={getCharacterMeta(key).attribute}
                   icon={<SourceIcon sheet={effect.sheet} />}
                   name={<EffectName effect={effect} calc={calc} />}
+                  damage={<Added effect={effect} />}
                   periods={effect.periods}
                   max={effect.max}
-                  durationMs={durationMs}
-                  stuns={stuns}
+                  fight={report}
+                  view={view}
                 />
               ))}
             </Group>
           )
         )
       })}
+      {!(anomalies.length || reactions.length || shown.length) && (
+        <div className="flex flex-wrap items-center gap-x-3 border-t bg-background py-3 text-sm">
+          {t('effects.none')}
+          <Button
+            variant="ghost"
+            className="h-11 text-primary md:h-9"
+            onClick={() =>
+              filters.onChange(
+                filters.hidden.filter(
+                  (layer) => ![...on, ...from].includes(layer)
+                )
+              )
+            }
+          >
+            {t('effects.showAll')}
+          </Button>
+        </div>
+      )}
     </>
   )
 }
@@ -139,12 +204,37 @@ function Group({
 }) {
   return (
     <div className="border-t pt-2 pb-3">
-      <h4 className="relative flex bg-background pb-1 @2xl:bg-transparent items-center gap-2 font-medium text-heading text-sm">
+      <h4 className="relative flex bg-background pb-1 @3xl:bg-transparent items-center gap-2 font-medium text-heading text-sm">
         {icon}
         {title}
       </h4>
       <ul className="space-y-1">{children}</ul>
     </div>
+  )
+}
+
+/** The damage that an effect added, or else what it raised */
+function Added({ effect: { damage, raises } }: { effect: Effect }) {
+  const { t } = useTranslation('page_simulate')
+  const formats = useFormats()
+  if (Math.abs(damage) >= 0.5)
+    return (
+      <>
+        <span className="sr-only">{t('effects.damage')} </span>
+        {formats.damageChange(damage)}
+      </>
+    )
+  return (
+    !!raises.length && (
+      <span className="block text-[.8125rem] text-muted-foreground leading-tight">
+        <span className="sr-only">{t('effects.raises')} </span>
+        {raises.map((what) => (
+          <span key={what} className="block">
+            {t(`effects.${what}`)}{' '}
+          </span>
+        ))}
+      </span>
+    )
   )
 }
 
@@ -205,85 +295,5 @@ function EffectName({
         </span>
       )}
     </>
-  )
-}
-
-function Row({
-  id,
-  color,
-  icon,
-  name,
-  periods,
-  max = 1,
-  durationMs,
-  stuns,
-}: {
-  id: string
-  color: AttributeKey
-  icon?: ReactNode
-  name: ReactNode
-  periods: Periods
-  max?: number
-  durationMs: number
-  stuns: SimulationReport['stuns']
-}) {
-  const { t } = useTranslation('page_simulate')
-  const formats = useFormats()
-  const names = useNames()
-  const { at } = timeScale(durationMs)
-  const share = (within: Periods) => formats.share(uptime(periods, within))
-  return (
-    <li
-      data-row={id}
-      className={cn(columns, 'items-center gap-y-1 text-sm leading-snug')}
-    >
-      {/* Keeps the Stuns out from behind the text while that is above the plot. */}
-      <span
-        aria-hidden
-        className="col-span-full row-start-1 self-stretch bg-background @2xl:hidden"
-      />
-      <div className="col-span-2 col-start-1 row-start-1 flex min-w-0 items-center gap-2 @2xl:col-span-1">
-        {icon}
-        <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-      </div>
-      <span className="col-start-3 row-start-1 text-right text-heading">
-        <span className="sr-only">{t('effects.uptime')} </span>
-        {share([{ atMs: 0, endMs: durationMs }])}
-      </span>
-      {!!stuns.length && (
-        <span className="col-start-4 row-start-1 text-right text-muted-foreground">
-          <span className="sr-only">{t('effects.inStun')} </span>
-          {share(stuns)}
-        </span>
-      )}
-      <span className="sr-only">
-        {t('effects.periods', {
-          periods: names.list(
-            joined(periods).map(({ atMs, endMs }) =>
-              t('rotation.between', { from: clock(atMs), to: clock(endMs) })
-            )
-          ),
-        })}
-      </span>
-      <div
-        aria-hidden
-        className={cn(
-          plotColumn,
-          'relative row-start-2 h-4 border-b @2xl:row-start-1'
-        )}
-      >
-        {periods.map(({ atMs, endMs, value = 1 }) => (
-          <div
-            key={atMs}
-            className="absolute bottom-0 min-w-px"
-            style={{
-              ...at({ atMs, endMs }),
-              height: `${(100 * Math.min(value, max)) / max}%`,
-              background: `var(--${color})`,
-            }}
-          />
-        ))}
-      </div>
-    </li>
   )
 }

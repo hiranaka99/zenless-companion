@@ -1,13 +1,19 @@
+import '../data/testCalculator'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { loadFormulaSheets, zzzCalculatorWithEntries } from '..'
+import { squadEntries } from '../data/char/testSquad'
 import type { Sheet } from '../data/util'
+import { replayRotation } from './compare'
+import { damageRef } from './damageRef'
 import { effectTimeline } from './effectTimeline'
-import type { OwnedCondition } from './formulas'
+import { type OwnedCondition, squadReplayer } from './formulas'
 import {
   type CombatEvent,
   type CombatHit,
   type CombatState,
   replayCombat,
 } from './replay'
+import type { Rotation, ScheduledEvent } from './rotation'
 
 const members: CharacterKey[] = ['Soldier11', 'Yuzuha']
 const rule = { on: [{ hit: 'any' }], ms: 5000, max: 3 } as const
@@ -111,6 +117,8 @@ it('joins renewals, and cuts stacks where the next ones replace them', () => {
         { atMs: 2000, endMs: 7000, value: 2 },
         { atMs: 9000, endMs: 10000, value: 3 },
       ],
+      damage: 2,
+      raises: [],
     },
   ])
 })
@@ -141,10 +149,41 @@ it('leaves out what changed nothing', () => {
     },
     0
   )
-  expect(found.map((e) => e.condition)).toEqual([
-    'charge_consumed',
-    'hitting_burning_enemy',
+  expect(
+    found.map(({ condition, damage, raises }) => [condition, damage, raises])
+  ).toEqual([
+    ['charge_consumed', 0, ['energy']],
+    ['hitting_burning_enemy', 100, []],
   ])
+})
+
+it('only loses the attacks that need the effect', () => {
+  const needed = condition('charge_consumed')
+  const onslaught = (atMs: number) => {
+    const event = hit(atMs)
+    if (event.type !== 'hit') throw new Error('Expected a hit')
+    const formula = { ...event.formula, name: 'BasicAttackFireSuppression_1' }
+    return { ...event, formula }
+  }
+  const [found] = timeline(
+    [needed],
+    [
+      effect(needed, 0, 5000),
+      hit(1000),
+      onslaught(2000),
+      hit(3000),
+      onslaught(4000),
+      hit(6000),
+    ],
+    (state, { formula }) => {
+      const isOn = levelOf(state, needed.condition)
+      if (formula.name === 'BasicAttackFireSuppression_0')
+        return isOn ? 110 : 100
+      if (!isOn) throw new Error('Unavailable')
+      return 1000
+    }
+  )
+  expect(found.damage).toBe(2 * 1000 + 2 * 10)
 })
 
 it('has a row for each member and choice', () => {
@@ -172,4 +211,74 @@ it('has a row for each member and choice', () => {
     [1, 1, '0-3000 1'],
     [2, 1, '3000-6000 1'],
   ])
+})
+
+it('counts what Anomalies and Embermark keep from attacks with the buff', async () => {
+  const keys = ['Jane', 'Sunbringer', 'Yuzuha'] as const
+  await loadFormulaSheets([...keys], [])
+  const replayer = squadReplayer(
+    squadEntries(keys.map((key) => ({ key }))),
+    zzzCalculatorWithEntries
+  )
+  const wish: ScheduledEvent = {
+    type: 'effect',
+    atMs: 0,
+    actor: 'Yuzuha',
+    condition: 'tanuki_wish',
+    value: 1,
+    durationMs: 1500,
+  }
+  const attack = (atMs: number, owner: CharacterKey, row: string) => ({
+    type: 'hit' as const,
+    atMs,
+    owner,
+    formula: damageRef(owner, row),
+  })
+  const dance = 'BasicAttackDancingBlades_0'
+  const rotation: Rotation = {
+    active: 'Jane',
+    durationMs: 10000,
+    enemy: {
+      daze: 1e9,
+      stunMs: 5000,
+      buildup: { physical: [1, 1e9], wind: [1e9], other: [1e9] },
+      chainAttacks: 1,
+      attackEveryMs: 20000,
+    },
+    actions: {},
+    steps: [],
+    events: [
+      wish,
+      attack(500, 'Sunbringer', 'UltimateThisWishShallReshapeTheWorld_0'),
+      attack(1000, 'Jane', dance),
+      // The bar is full, so this only inflicts the Assault.
+      { ...attack(4000, 'Jane', dance), heavy: true },
+    ],
+  }
+  const result = replayRotation(replayer, rotation)
+  const plain = replayRotation(replayer, {
+    ...rotation,
+    events: rotation.events!.filter((e) => e !== wish),
+  })
+  // Both come after the buff has ended.
+  const gained = (name: string) => {
+    const [a, b] = [result, plain].map(
+      ({ ledger }) =>
+        ledger.find(
+          ({ event }) => event.type === 'hit' && event.formula.name === name
+        )!
+    )
+    expect(a.event.atMs).toBeGreaterThan(1500)
+    return a.hit!.damage - b.hit!.damage
+  }
+  expect(gained('anomalyDmgInst')).toBeGreaterThan(0)
+  expect(gained('core_emberburst')).toBeGreaterThan(0)
+
+  const [found, ...others] = effectTimeline(replayer, rotation, result)
+  expect(others).toEqual([])
+  expect(found).toMatchObject({
+    condition: 'tanuki_wish',
+    raises: ['buildup'],
+  })
+  expect(found.damage).toBeCloseTo(result.damage - plain.damage, 4)
 })

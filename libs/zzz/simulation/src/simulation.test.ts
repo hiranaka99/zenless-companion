@@ -141,6 +141,23 @@ it('reports who did what, and where the damage comes from', async () => {
       expect(atMs).toBeGreaterThanOrEqual(periods[i - 1]?.endMs ?? 0)
       expect(endMs).toBeLessThanOrEqual(60000)
     }
+  // The Daze is full right before each Stun.
+  expect(report.stuns.length).toBeGreaterThan(0)
+  expect(
+    report.daze.flatMap(({ value }, i) =>
+      value === 0 ? [report.daze[i].atMs] : []
+    )
+  ).toEqual(report.stuns.map((stun) => stun.atMs))
+  for (const { value } of report.daze) expect(value).toBeLessThanOrEqual(1)
+  const { markers } = report
+  for (const [i, { atMs, damage }] of markers.entries()) {
+    expect(atMs).toBeGreaterThanOrEqual(markers[i - 1]?.atMs ?? 0)
+    expect(atMs).toBeLessThan(60000)
+    // Some skills only support.
+    expect(damage).toBeGreaterThanOrEqual(0)
+  }
+  // Everyone here deals Fire, so nothing but ticks of Burn.
+  expect(markers.every((m) => m.type === 'skill')).toBe(true)
   expect(JSON.stringify(report).length).toBeLessThan(500_000)
 
   // The same rotation is worth the same with the same gear, and more with more.
@@ -159,6 +176,49 @@ it('reports who did what, and where the damage comes from', async () => {
   const easier = await replay()
   expect(easier?.type === 'report' && easier.report.damage).toBeGreaterThan(
     damage
+  )
+}, 60000)
+
+it('marks the damage of every reaction', async () => {
+  const squad: CharacterKey[] = ['Miyabi', 'Yanagi', 'NangongYu']
+  const database = setup()
+  for (const key of squad) {
+    database.chars.getOrCreate(key)
+    database.chars.set(key, { level: 60, promotion: 5, core: 6 })
+  }
+  const { markers, rows, visits } = await reportOf(
+    ready(database, { agents: squad }),
+    1
+  )
+  const ults = markers.filter(
+    (m) => m.type === 'skill' && m.move.kind === 'ult'
+  )
+  expect(ults.length).toBeGreaterThan(0)
+  expect(ults).toHaveLength(
+    visits.flatMap((v) => v.moves).filter((m) => m.kind === 'ult').length
+  )
+  for (const { damage } of ults) expect(damage).toBeGreaterThan(0)
+  const marked = (...kinds: string[]) =>
+    sum(
+      markers
+        .filter((m) => m.type === 'reaction' && kinds.includes(m.kind))
+        .map((m) => m.damage)
+    )
+  const dealt = (name: RegExp, owner?: CharacterKey) =>
+    sum(
+      rows
+        .filter(
+          (r) => name.test(r.formula.name) && r.owner === (owner ?? r.owner)
+        )
+        .map((r) => r.damage)
+    )
+  expect(marked('shatter')).toBeGreaterThan(0)
+  expect(marked('shatter')).toBeCloseTo(dealt(/^anomalyDmgInst$/, 'Miyabi'), 0)
+  expect(marked('frostburnBreak')).toBeCloseTo(dealt(/frostburnBreak/), 0)
+  expect(marked('polarityDisorder')).toBeGreaterThan(0)
+  expect(marked('disorder', 'polarityDisorder')).toBeCloseTo(
+    dealt(/^(disorderDmgInst_|polarityDisorder_dmg$)/),
+    0
   )
 }, 60000)
 

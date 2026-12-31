@@ -7,6 +7,7 @@ import { ArrowUpIcon, ChevronDownIcon, TriangleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNames } from '../useNames'
 import { AgentDamage } from './AgentDamage'
+import type { Filters } from './filters'
 import { clock, useFormats } from './format'
 import { Timeline } from './Timeline'
 import { useMoveNames } from './useMoveNames'
@@ -23,8 +24,10 @@ export function SimulationResult({
     stoppedEarly,
   },
   previous,
+  filters,
   onTop,
 }: {
+  filters: Filters
   onTop: () => void
   outcome: Outcome
   previous: boolean
@@ -81,6 +84,7 @@ export function SimulationResult({
           key={`${report.durationMs}:${report.damage}`}
           report={report}
           inputs={inputs}
+          filters={filters}
         />
       </section>
       <Button variant="ghost" className="h-11 text-primary" onClick={onTop}>

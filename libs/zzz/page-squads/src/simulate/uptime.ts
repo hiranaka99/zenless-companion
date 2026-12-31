@@ -31,3 +31,9 @@ export function joined(periods: readonly Period[]): Period[] {
   }
   return result
 }
+
+/** The value of the latest step at a time. Before the first one, it is 0 */
+export const valueAt = (
+  steps: readonly { atMs: number; value: number }[],
+  ms: number
+) => steps.filter(({ atMs }) => atMs <= ms).at(-1)?.value ?? 0

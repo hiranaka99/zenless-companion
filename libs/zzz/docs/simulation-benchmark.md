@@ -21,10 +21,10 @@ This tests the simulation, not the search for a rotation. Conditions without a r
 
 |                                            | Fights | Median error | Middle 80%      | Within 25% |
 | ------------------------------------------ | -----: | -----------: | --------------- | ---------: |
-| All                                        |     89 |       −10.8% | −27.8% to −1.2% |        82% |
-| With the recorded Stuns                    |     89 |        −7.6% | −22.2% to +2.0% |        91% |
-| Conditions without a rule at their highest |     89 |        −8.8% | −27.6% to −0.3% |        82% |
-| Squads without missing damage              |     80 |       −10.2% | −25.3% to −0.2% |        88% |
+| All                                        |     89 |        −9.9% | −25.4% to −1.2% |        88% |
+| With the recorded Stuns                    |     89 |        −7.3% | −18.6% to +2.4% |        97% |
+| Conditions without a rule at their highest |     89 |        −8.4% | −26.0% to −0.3% |        88% |
+| Squads without missing damage              |     86 |        −9.9% | −25.2% to −0.8% |        88% |
 
 **Ranking squads.** How often the squad with more simulated damage per second also dealt more in the recording, by how far apart the simulation puts them:
 
@@ -32,7 +32,7 @@ This tests the simulation, not the search for a rotation. Conditions without a r
 | --------------------- | ----------: | ------------: | ---------: | ------: |
 | Neither misses damage |         78% |           97% |       100% |    100% |
 
-Only nine squads still miss damage, too few for a row of their own.
+Only three squads still miss damage, too few for a row of their own.
 
 The fights have different players and builds, so this isn't a ranking of Agents.
 
@@ -40,21 +40,21 @@ The fights have different players and builds, so this isn't a ranking of Agents.
 
 | Bangboo              | Median error | Within 10% | As many Stuns as in the game |
 | -------------------- | -----------: | ---------: | ---------------------------: |
-| The one of the fight |       −10.8% |        46% |                          83% |
-| Always Ultra Jake    |       −12.5% |        40% |                          81% |
-| None                 |       −12.6% |        38% |                          74% |
+| The one of the fight |        −9.9% |        51% |                          83% |
+| Always Ultra Jake    |       −11.7% |        45% |                          81% |
+| None                 |       −11.1% |        43% |                          74% |
 
 **Some rules were checked against the same fights.** Causes and durations come from the game's text. Where it leaves a time open, such as how long Jane's Passion lasts, the rule uses what these recordings show. Expect somewhat larger errors for other squads.
 
 **Where the error comes from**, as columns of the table for each Agent:
 
-| Column      | What it isolates                                                    | Finding                                                                                           |
-| ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `actions`   | Learned hits instead of the recorded ones                           | Within 5% for 41 of 52 Agents. Not the problem.                                                   |
-| `effects`   | The recorded hits and Stuns, with buffs timed by rules              | Within 10% for 43 Agents. Dialyn is 21% and Pyrois 16% too low.                                   |
-| `missing`   | What [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists | 26% of Sunbringer's damage and 19% of Harumasa's. Little for anyone else.                         |
-| `Anomalies` | Damage of [everything that Anomalies cause](enemy-reactions.md)     | Within 15% for 12 of 16 Agents. Nangong Yu is 23% too low, Promeia 18%, Grace 16% and Miyabi 15%. |
-| `Stuns`     | Simulated Stuns instead of the recorded ones                        | Within 10% for 49 Agents. Sigrid (−31%) and Nekomata (−13%) lose the most, in one fight each.     |
+| Column      | What it isolates                                                                | Finding                                                                                           |
+| ----------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `actions`   | Learned hits instead of the recorded ones                                       | Within 5% for 41 of 52 Agents. Not the problem.                                                   |
+| `effects`   | The recorded hits and Stuns, with buffs timed by rules                          | Within 10% for 43 Agents. Dialyn is 21% and Pyrois 16% too low.                                   |
+| `missing`   | What [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists             | 19% of Harumasa's damage, in one fight. Little for anyone else.                                   |
+| `Anomalies` | Damage of [everything that Anomalies cause](enemy-reactions.md), and Emberburst | Within 15% for 13 of 17 Agents. Nangong Yu is 23% too low, Promeia 18%, Grace 16% and Miyabi 15%. |
+| `Stuns`     | Simulated Stuns instead of the recorded ones                                    | Within 10% for 49 Agents. Sigrid (−31%) and Nekomata (−13%) lose the most, in one fight each.     |
 
 83% of the fights have as many Stuns as in the game. The others mostly have one fewer, because the recorded presses are played at fixed times and can't make use of a Stun that comes a little later. That makes this test stricter than the Squads page, where the search plans around the simulated Stuns.
 

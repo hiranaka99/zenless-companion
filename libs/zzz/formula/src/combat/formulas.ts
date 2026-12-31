@@ -31,6 +31,7 @@ import {
   rowReader,
 } from './compiledRows'
 import { discRules, enemyRules, wengineRules } from './effectRules'
+import { isEmbermarkInput } from './embermark'
 import type { SquadAnomalies } from './enemy'
 import { kitRules, ruleFor } from './kitRules'
 import { type Dealt, isSparkles, kitReactions } from './reactions'
@@ -396,14 +397,16 @@ export function squadReplayer(
           .filter((key) => wears(key, 4))
           .map((sheet) => ({ sheet, rules: discRules[sheet] })),
       ].flatMap(({ sheet, rules }) =>
-        sheetConditionals(sheet).map((condition) => ({
-          actor,
-          sheet,
-          condition,
-          mindscape,
-          potential,
-          rule: ruleFor(actor, rules?.[condition]),
-        }))
+        sheetConditionals(sheet)
+          .filter((condition) => !isEmbermarkInput(sheet, condition))
+          .map((condition) => ({
+            actor,
+            sheet,
+            condition,
+            mindscape,
+            potential,
+            rule: ruleFor(actor, rules?.[condition]),
+          }))
       )
     })
     // These settings belong to the enemy, so one member is enough for each.
@@ -506,6 +509,7 @@ export function squadReplayer(
     for (const event of trial.events) {
       if (
         event.type !== 'hit' ||
+        event.stored !== undefined ||
         !members.includes(event.owner) ||
         !lookupFormulaRef(event.formula) ||
         !isDamageRef(event.formula)
@@ -578,7 +582,8 @@ export function squadReplayer(
     const result = replayCombat(members, trial, {
       validateEffect,
       evaluate: (hit, state) => {
-        const { owner, formula, elapsedMs, settings, built } = hit
+        const { owner, formula, elapsedMs, settings, built, stored } = hit
+        if (stored !== undefined) return { damage: stored }
         const { creditTo = owner } = hit
         const isPlain = elapsedMs === undefined && !settings?.length
         let inputs = inputsOf(state)

@@ -101,7 +101,7 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 | [Attack][a]  | −1.7% | Soldier 11 +0.6%, Norma −13.3%, Lucy +13.9% |
 | [Anomaly][b] | −6.5% | Phoenix −2.8%, Piper −11.5%, Lucy −2.8%     |
 
-Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 78. The largest known causes are hits that depend on more than the action:
+Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 89. The largest known causes are hits that depend on more than the action:
 
 - **Norma's turrets** fire at an average rate. Her Target Practice button only places them, so it has no hits of its own. In 27 fights they landed about 0.43 rows per second, with 0.36 in the Armorer fight and 0.47 in the Attack fight. The Armorer fight is her worst test.
 - **Versions of an action.** A held or repeated attack can hit more often than the average use.

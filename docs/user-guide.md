@@ -104,7 +104,7 @@ You can visit another page in Companion while the search runs. Return to the sam
 
 Open **What’s missing** beside the total to check which recorded variants were left out. Other hits of the same skill can still contribute damage. An Agent’s percentage is their share of squad damage. Expand the Agent to see each hit’s share of that Agent’s damage. Under **Rotation**, select a time range to highlight it and see the sequence of moves. **Damage by time** gives the values behind the bars.
 
-Read the total as a rough estimate. In [89 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 11% too low. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
+Read the total as a rough estimate. In [89 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 10% too low. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
 
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.
 

@@ -28,6 +28,14 @@ A Bangboo gave 2% to 10% of a squad's buildup in the recorded fights, and up to 
 - **Its Stuns** give nobody Decibels.
 - **Its damage** isn't simulated. It was about 1% of the squad's.
 
+## Embermark
+
+Sunbringer's Core skills and any member's Maim leave Embermark on the enemy, a part of the damage that they dealt. An Emberburst deals all of it at once. [embermark.ts](../formula/src/combat/embermark.ts) adds it up from the simulated hits, so the counts in Optimize play no part here.
+
+- **Damage.** This gives the exact damage of all 32 Emberbursts in the five logs from game version 3.4.4 on. Older versions differ by up to 20%. Without it, Sunbringer was 34% too low in six fights. Now it is 10%.
+- **Times.** Torch of Eternal Day bursts with its last hit. The second Ultimate bursts 2.03 seconds after its damage, within 0.06 seconds in all 30 recorded uses.
+- **Mindscapes.** All of these fights are at Mindscape 0. Mindscapes 2, 4 and 6 follow the game's text and files. When the second Emberburst of Mindscape 6 comes is a guess: one Torch of Eternal Day after the first.
+
 ## Compared with recordings
 
 89 fights, played from their button presses with the recorded Stuns. "Count" is how often damage was dealt.

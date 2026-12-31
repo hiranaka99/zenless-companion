@@ -524,9 +524,13 @@ function playPresses() {
       .filter((r) => isAnomalyHit(r.formula))
       .reduce((sum, r) => sum + r.damage, 0)
   const total = members.reduce((sum, key) => sum + direct(predicted, key), 0)
-  // With Abloom and the like
+  // With Abloom and the like, and Emberburst
   const recordedAbnormal = hits
-    .filter((h) => h.time_s >= 0 && h.skill_id === 'anomaly')
+    .filter(
+      (h) =>
+        h.time_s >= 0 &&
+        (h.skill_id === 'anomaly' || h.ability.startsWith('Attack VoidBlood'))
+    )
     .reduce((sum, h) => sum + h.damage, 0)
   console.table({
     direct: {

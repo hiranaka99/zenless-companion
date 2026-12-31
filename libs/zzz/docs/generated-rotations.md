@@ -78,16 +78,16 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Usually too low.** In 89 recorded fights with 52 Agents, the squad's damage had a median of 11% below the game's, or 8% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Usually too low.** In 89 recorded fights with 52 Agents, the squad's damage had a median of 10% below the game's, or 7% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
-| Squad                                 | Presses | Generated      |
-| ------------------------------------- | ------: | -------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   52.0M | 52.8M to 53.4M |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   18.2M | 22.1M to 24.9M |
-| [Armorer][c]: Sunbringer, Norma, Rina |   80.6M | 87.8M to 93.4M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.3M | 69.0M to 75.5M |
+| Squad                                 | Presses | Generated        |
+| ------------------------------------- | ------: | ---------------- |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   52.0M | 52.8M to 53.4M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   18.2M | 22.1M to 24.9M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |   97.5M | 109.5M to 114.5M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.3M | 69.0M to 75.5M   |
 
 **Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
 
@@ -97,7 +97,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 | ------- | ------------: | -----------------: | --------------------------------------------- |
 | Attack  |         −2.9% |              +2.5% | 30, 70, 112, 157 s and 31, 71, 114, 159 s     |
 | Anomaly |         −6.4% |             −12.8% | 53, 119 s and 56, 131 s                       |
-| Armorer |         +0.5% | +141%, very little | 33, 74, 120, 163 s and 28, 66, 112, 155 s     |
+| Armorer |         +0.5% |             −14.2% | 33, 74, 120, 163 s and 28, 66, 112, 155 s     |
 | Rupture |        −20.3% | −1.3%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 147 s |
 
 In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.3%.
@@ -106,7 +106,7 @@ In the Rupture fight, one Stun fewer explains most of the gap. With the recorded
 
 ## What is missing
 
-- **Damage:** Sunbringer's Emberburst, about a quarter of the damage in recorded fights, Harumasa's Mindscape 6 explosion and a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
+- **Damage:** Harumasa's Mindscape 6 explosion and a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
 - **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, and Kafka's five don't list her actions. So they only add their passive buffs. Robin and Astra Yao have few.
 - **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.

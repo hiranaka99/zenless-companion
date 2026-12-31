@@ -30,17 +30,8 @@ import { GearMatches } from './GearMatches'
 
 const FETCHER_REPO_URL = 'https://github.com/hiranaka99/ZZZ-Fetcher'
 
-const managedMessages = {
-  disconnected: 'managedDisconnected',
-  waitingForLogin: 'managedWaiting',
-  waitingForInventory: 'managedWaiting',
-  outOfDate: 'managedOutOfDate',
-  unverifiable: 'managedUnverifiable',
-} as const
-
-// The installed pilot exposes test updates through its tray icon. The
-// development build still has a separate Game sync menu and Live Import switch.
-const installedMessages = {
+// Test builds only. Their updates come from the tray menu, not the game.
+const syntheticMessages = {
   connecting: 'syncConnecting',
   disconnected: 'syncDisconnected',
   waitingForLogin: 'syncWaiting',
@@ -52,7 +43,7 @@ const installedMessages = {
 } as const
 
 const realMessages = {
-  ...installedMessages,
+  ...syntheticMessages,
   waitingForLogin: 'waitingForLogin',
   waitingForInventory: 'captureWaiting',
   outOfDate: 'captureLoss',
@@ -131,7 +122,7 @@ export function LiveImportContent() {
   const { database } = useDatabaseContext()
   const { name } = useDataEntryBase(database.dbMeta)
   const reason = problem ?? status
-  const syncMessages = managed === 'real' ? realMessages : installedMessages
+  const syncMessages = managed === 'real' ? realMessages : syntheticMessages
   function message() {
     if (captureIssue)
       // Fetcher reports items it doesn't know under two of these reasons.
@@ -140,13 +131,9 @@ export function LiveImportContent() {
       )
         ? t('liveImport.captureUpdate')
         : t(`liveImport.${captureMessages[captureIssue.reason]}`)
-    if (managed && followsGameSync && reason in syncMessages)
+    if (managed && reason in syncMessages)
       return t(
         `liveImport.${syncMessages[reason as keyof typeof syncMessages]}`
-      )
-    if (managed && status in managedMessages)
-      return t(
-        `liveImport.${managedMessages[status as keyof typeof managedMessages]}`
       )
     if (linkedSlot) return t('liveImport.switchSlot', { slot: linkedSlot })
     if (status === 'standby' && activeOrigin)

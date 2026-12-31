@@ -11,3 +11,27 @@ tauri-build = "2"
 tauri = { version = "2", features = ["custom-protocol"] }
 tauri-plugin-single-instance = "2"
 windows-sys = { version = "0.61", features = ["Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+futures-channel = { version = "0.3", optional = true }
+game-sync = { path = "../zzz-game-sync", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+socket2 = { version = "0.6", optional = true }
+tempfile = { version = "3", optional = true }
+
+[features]
+# Reads ZZZ's network traffic. Off in releases until it is signed off, see
+# game-sync.md.
+game-sync = [
+    "dep:futures-channel",
+    "dep:game-sync",
+    "dep:serde",
+    "dep:serde_json",
+    "dep:socket2",
+    "dep:tempfile",
+    "tauri/tray-icon",
+    "windows-sys/Win32_Storage_FileSystem",
+    "windows-sys/Win32_UI_Controls_Dialogs",
+]
+# The same app with made-up inventory. For tests.
+synthetic = ["game-sync", "game-sync/synthetic"]

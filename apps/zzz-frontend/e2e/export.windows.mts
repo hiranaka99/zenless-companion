@@ -21,23 +21,23 @@ import {
   slot,
   upload,
 } from './desktop-database.mjs'
-import { choose, menu, notice, pickDestination } from './native-menu.mjs'
+import { start as begin, menu, pickDestination } from './native-menu.mjs'
 
-test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
-test.use({ build: 'companion-fake' })
+test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.use({ build: 'synthetic' })
 
 function destination(app: ChildProcess, file = '') {
   expect(menu(app, '&Export')).toContain('True &Export')
-  pickDestination(app, 'Choose a private synthetic export', file)
+  pickDestination(app, 'Choose a private inventory export', file)
 }
 
-async function start(app: ChildProcess) {
-  choose(app, true)
-  menu(app, '&Start')
+async function start(app: ChildProcess, first = true) {
+  if (first) begin(app)
+  else menu(app, '&Start')
   await expect.poll(() => menu(app), { timeout: 5000 }).toContain('True S&top')
 }
 
-test('Stop saves verified gear and Account data without requesting history by default', async ({
+test('Stop saves verified gear and Account data without Pull history', async ({
   desktop,
 }) => {
   const { app } = await desktop.open()
@@ -67,29 +67,6 @@ test('Stop saves verified gear and Account data without requesting history by de
   expect(menu(reopened.app)).toContain('Export off')
 })
 
-test('history needs separate consent, persists per profile and can be turned off', async ({
-  desktop,
-}) => {
-  const { app } = await desktop.open()
-  expect(menu(app)).toContain('Request new Pull &history off')
-  expect(choose(app, false)).toMatch(/risk.*local.*external.*standalone/is)
-  menu(app, 'Request new Pull &history')
-  expect(notice(app, 'Request new Pull history?', false)).toMatch(
-    /synthetic.*no network.*older pulls.*off/is
-  )
-  expect(menu(app)).toContain('Request new Pull &history off')
-  menu(app, 'Request new Pull &history')
-  notice(app, 'Request new Pull history?', true)
-  await expect
-    .poll(() => menu(app), { timeout: 5000 })
-    .toContain('Request new Pull &history on')
-  await desktop.close()
-  const reopened = await desktop.open()
-  expect(menu(reopened.app)).toContain('Request new Pull &history on')
-  menu(reopened.app, 'Request new Pull &history')
-  expect(menu(reopened.app)).toContain('Request new Pull &history off')
-})
-
 test('closing protects older pulls and Upload keeps the Pre-sync backup intact', async ({
   desktop,
 }) => {
@@ -99,13 +76,12 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
   await expect
     .poll(() => menu(app), { timeout: 5000 })
     .toContain('inventory.json')
-  menu(app, 'Request new Pull &history')
-  notice(app, 'Request new Pull history?', true)
-  // The overlap and older pull are from Fetcher 0.3.0's synthetic account probe.
+  // The Agent's date matches the test account, so its pulls carry over.
   const previous = JSON.stringify({
     ...fetcher,
     accountData: {
       version: 1,
+      agents: [{ id: 1021, obtainedAt: 1721000000 }],
       pullHistory: {
         channels: [{ type: 2, readAt: 1765000100 }],
         pulls: [
@@ -122,13 +98,11 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
     },
   })
   await writeFile(file, previous)
-  await start(app)
   await settings(first)
   const before = await desktopDownloads(first)
   await confirm(await paste(first, 1, fetcher))
   const original = await before(1, 'original')
-  const live = first.getByLabel('Live Import', { exact: true })
-  await live.click()
+  await start(app)
   await button(first, 'Back up, link and mirror').click()
   await expect(slot(first, 1)).toContainText('1 Bangboo')
   const backup = 'Download pre-sync backup'
@@ -136,8 +110,6 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
   expect((await before(1, 'linked')).accountData).not.toHaveProperty(
     'pullHistory'
   )
-  await live.click()
-  await expect(live).not.toBeChecked()
   await desktop.close()
   expect(
     await readFile(join(desktop.dir, 'inventory-previous.json'), 'utf8')
@@ -160,7 +132,7 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
   expect(restored.accountData.interKnotLevel).toBe(60)
   expect(
     restored.accountData.pullHistory.pulls.map(({ id }: { id: string }) => id)
-  ).toEqual(['1765000000000000042', '1764000000000000007', '5'])
+  ).toEqual(['1765000000000000042', '5'])
   expect(await download(1, 'after', backup)).toEqual(original)
 })
 
@@ -195,7 +167,7 @@ test('lost destination and interrupted exit cannot repeat an earlier success', a
   await rename(folder, moved)
   const file = join(moved, 'inventory.json')
   const previous = await readFile(file)
-  await start(app)
+  await start(app, false)
   menu(app, 'S&top')
   await expect
     .poll(() => menu(app), { timeout: 5000 })
@@ -204,14 +176,14 @@ test('lost destination and interrupted exit cannot repeat an earlier success', a
   // A junction can redirect a previously safe choice without requiring
   // developer privileges. It must not be used for staging or replacement.
   await symlink(moved, folder, 'junction')
-  await start(app)
+  await start(app, false)
   menu(app, 'S&top')
   await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Stopped')
   expect(menu(app)).toContain('Export failed')
   expect(await readFile(file)).toEqual(previous)
   await unlink(folder)
   await rename(moved, folder)
-  await start(app)
+  await start(app, false)
   const exit = once(app, 'exit')
   app.kill()
   await exit

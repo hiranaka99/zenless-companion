@@ -24,7 +24,8 @@ type Action =
   | 'exportDetails'
 type Panel = {
   standalone: boolean
-  status: string
+  /** Null while there is nothing to explain. */
+  status: string | null
   canStart: boolean
   canStop: boolean
   canSwitch: boolean
@@ -33,7 +34,7 @@ type Panel = {
   result: string | null
 }
 type DesktopWindow = typeof window & {
-  __COMPANION_GAME_SYNC__?: 'real' | 'installed' | 'synthetic'
+  __COMPANION_GAME_SYNC__?: 'real' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke(command: 'game_sync', args: { action: Action }): Promise<Panel>
   }
@@ -52,8 +53,7 @@ function exportMessage(result: string) {
 export default function DesktopSettingsPage() {
   const host = window as DesktopWindow
   const { followsGameSync } = useLiveImport()
-  const mode = host.__COMPANION_GAME_SYNC__
-  if (mode !== 'installed' && mode !== 'real') return <PageSettings />
+  if (!host.__COMPANION_GAME_SYNC__) return <PageSettings />
   return (
     <PageSettings>
       <GameSync host={host} />
@@ -117,9 +117,6 @@ function GameSync({ host }: { host: DesktopWindow }) {
         )}
       </SettingsSection>
     )
-  const idle =
-    panel.status === 'Service not connected' ||
-    panel.status === 'Stopped — service disconnected'
   const showInventory = managed && followsGameSync && enabled && panel.canStop
   return (
     <SettingsSection
@@ -151,11 +148,10 @@ function GameSync({ host }: { host: DesktopWindow }) {
         <LiveImportContent />
       ) : (
         <p role="status">
-          {!idle
-            ? panel.status
-            : host.__COMPANION_GAME_SYNC__ === 'real'
+          {panel.status ??
+            (host.__COMPANION_GAME_SYNC__ === 'real'
               ? 'Turn on before logging in to ZZZ.'
-              : 'This pilot syncs test inventory only.'}
+              : 'This build syncs test inventory only.')}
         </p>
       )}
       <div className="flex flex-col gap-1">

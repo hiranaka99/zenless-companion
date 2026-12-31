@@ -94,7 +94,7 @@ jobs:
       - name: Verify the lazy production asset and unchanged landing page
         run: node tools/scripts/measure-startup.mjs --check --compare-wasm
 
-  game-sync-service:
+  game-sync:
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -112,34 +112,13 @@ jobs:
         with:
           workspaces: apps/zzz-game-sync
           save-if: ${{ github.ref == 'refs/heads/master' }}
-      - name: Check formatting and lints
-        run: |
-          cargo fmt --all --check
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
       # Includes real Runs, with made-up traffic.
-      - run: cargo test --workspace --locked --features fetcher-setup/installer
-      - name: Verify the packaged Game sync services are synthetic only
-        run: node build-setup.mjs
-      - name: Test the Inno Setup wizard with an isolated fixture
-        run: |
-          $setup = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
-          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
-          if ((Get-FileHash $setup).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
-            throw 'Unexpected Inno Setup download.'
-          }
-          $install = Start-Process -FilePath $setup -ArgumentList '/CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
-          if ($install.ExitCode) { exit $install.ExitCode }
-          ./test-wizard.ps1
-      - name: Check DLL search policy on both Windows installers
-        run: |
-          cargo --config "build.rustflags=['-C','target-feature=+crt-static']" build --locked --release -p fetcher-setup --bins --features installer
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./check-installer-loads.ps1 -Path target/release/fetcher-service-setup.exe
-          ./check-installer-loads.ps1 -Path target/release/companion-installer.exe
+      - run: cargo test --locked
 
-  # The private desktop variants share one source. Nothing here is packaged,
-  # and no test opens an installed service or captures traffic.
+  # Releases build without these features. No test here asks for administrator
+  # rights or captures traffic.
   game-sync-desktop:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -150,10 +129,9 @@ jobs:
     env:
       CARGO_INCREMENTAL: 0
       CARGO_PROFILE_DEV_DEBUG: 0
-      CARGO_TARGET_DIR: ${{ github.workspace }}/apps/zzz-desktop/target
     strategy:
       matrix:
-        variant: [fake, installed, real]
+        feature: [game-sync, synthetic]
     steps:
       - uses: actions/checkout@v6
       - run: rustup toolchain install
@@ -161,16 +139,21 @@ jobs:
         with:
           workspaces: apps/zzz-desktop
           save-if: ${{ github.ref == 'refs/heads/master' }}
-      - name: Stage the variant with placeholder assets
+      - name: Use placeholder assets
         run: |
           New-Item -ItemType Directory -Path ../../dist/apps/zzz-desktop | Out-Null
           Set-Content ../../dist/apps/zzz-desktop/index.html '<!doctype html>'
-          ../zzz-desktop/prepare-synthetic.ps1 -Installed:('${{ matrix.variant }}' -eq 'installed') -Real:('${{ matrix.variant }}' -eq 'real')
-          $stage = if ('${{ matrix.variant }}' -eq 'real') { 'real' } else { 'pilot' }
-          "MANIFEST=../.zzz-desktop-$stage/Cargo.toml" >> $env:GITHUB_ENV
-      - run: cargo fmt --manifest-path $env:MANIFEST --check
-      - run: cargo clippy --manifest-path $env:MANIFEST --locked --all-targets -- -D warnings
-      - run: cargo test --manifest-path $env:MANIFEST --locked
+      - run: cargo fmt --manifest-path ../zzz-desktop/Cargo.toml --check
+      - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features ${{ matrix.feature }} -- -D warnings
+      - name: Test the made-up runs
+        if: matrix.feature == 'synthetic'
+        run: cargo test --manifest-path ../zzz-desktop/Cargo.toml --locked --features synthetic
+      - name: Check that the elevated copy loads libraries from System32 only
+        if: matrix.feature == 'game-sync'
+        run: |
+          cargo build --manifest-path ../zzz-desktop/Cargo.toml --locked --features game-sync
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ../zzz-desktop/check-loads.ps1 ../zzz-desktop/target/debug/zenless-companion.exe
 
   gen-file:
     runs-on: ubuntu-latest

@@ -1,0 +1,22 @@
+{
+  "app": {
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main",
+          "windows": ["main"],
+          "permissions": [
+            "allow-inventory-source",
+            "allow-subscribe-inventory",
+            "allow-next-inventory",
+            "allow-unsubscribe-inventory",
+            "allow-game-sync"
+          ]
+        }
+      ],
+      "csp": {
+        "connect-src": "'self' https://api.github.com ws://127.0.0.1:23314 https://ipc.localhost"
+      }
+    }
+  }
+}

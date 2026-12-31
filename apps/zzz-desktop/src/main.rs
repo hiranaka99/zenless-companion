@@ -1,8 +1,9 @@
 #![windows_subsystem = "windows"]
 
-#[cfg(feature = "synthetic")]
-mod synthetic;
+#[cfg(feature = "game-sync")]
+mod sync;
 
+use std::process::ExitCode;
 use std::ptr::null;
 use tauri::{AppHandle, Manager, Url, WebviewWindowBuilder, webview::NewWindowResponse};
 use windows_sys::{
@@ -82,13 +83,19 @@ fn runtime_error() {
     }
 }
 
-fn main() {
+fn main() -> ExitCode {
+    // First, so that the elevated copy never reaches a window or WebView2.
+    #[cfg(feature = "game-sync")]
+    if let Some(code) = game_sync::capture::run_if_requested() {
+        return code;
+    }
     if tauri::webview_version().is_err() {
-        return runtime_error();
+        runtime_error();
+        return ExitCode::FAILURE;
     }
     let builder = tauri::Builder::default();
-    #[cfg(feature = "synthetic")]
-    let builder = synthetic::bind(builder);
+    #[cfg(feature = "game-sync")]
+    let builder = sync::bind(builder);
     builder
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(window) = app.get_webview_window("main") {
@@ -109,17 +116,15 @@ fn main() {
                     offer_external_link(&handle, &url);
                     NewWindowResponse::Deny
                 });
-            #[cfg(feature = "synthetic")]
-            let window = window.initialization_script(if cfg!(feature = "real") {
-                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'real'})"
-            } else if cfg!(feature = "installed") {
-                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'installed'})"
-            } else {
+            #[cfg(feature = "game-sync")]
+            let window = window.initialization_script(if cfg!(feature = "synthetic") {
                 "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'synthetic'})"
+            } else {
+                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'real'})"
             });
             if let Ok(_window) = window.build() {
-                #[cfg(feature = "synthetic")]
-                synthetic::install(app, &_window)?;
+                #[cfg(feature = "game-sync")]
+                sync::install(app, &_window)?;
             } else {
                 runtime_error();
                 app.handle().exit(1);
@@ -128,4 +133,5 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("Could not start Zenless Companion");
+    ExitCode::SUCCESS
 }

@@ -9,10 +9,10 @@ import {
   settings,
   slot,
 } from './desktop-database.mjs'
-import { choose, menu, notice } from './native-menu.mjs'
+import { menu, notice, start } from './native-menu.mjs'
 
-test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
-test.use({ build: 'companion-fake' })
+test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.use({ build: 'synthetic' })
 
 const packaged = 'https://tauri.localhost'
 
@@ -55,10 +55,8 @@ test('choosing standalone leaves connection off and a refused origin has recover
   expect(menu(app, 'Use standalone')).toContain('True Use standalone')
   const items = menu(app)
   expect(items).toContain('Source: standalone Fetcher')
-  expect(items).toContain('False Choose &America')
   expect(items).toContain('False &Start')
   expect(items).toContain('False &Export')
-  expect(items).toContain('False Request new Pull &history')
   expect(items).toContain('False S&top')
   await expect(live).not.toBeChecked()
   expect(fetcher.attempts).toEqual([])
@@ -68,10 +66,8 @@ test('choosing standalone leaves connection off and a refused origin has recover
   ).toBeVisible()
   expect(fetcher.attempts[0]).toEqual(['/ws', packaged])
   menu(app, 'Use &managed')
-  await expect(live).not.toBeChecked()
-  expect(menu(app)).toContain('True Choose &America')
-  choose(app, true)
-  menu(app, '&Start')
+  await expect(live).toHaveCount(0)
+  start(app)
   const conflict = menu(app)
   expect(conflict).toMatch(/23314.*busy.*standalone/i)
   expect(conflict).toContain('False S&top')
@@ -84,18 +80,16 @@ test('switching during a managed review requires confirmation and a fresh standa
 }) => {
   const { app, page } = await desktop.open(1, { loopback: true })
   const live = await liveSwitch(page)
-  choose(app, true)
-  menu(app, '&Start')
-  await live.click()
+  start(app)
   await button(page, 'Review inventory').click()
   const confirm = button(page, 'Link and import')
   await expect(confirm).toBeVisible()
-  // The fake is already running. A standalone server appearing later must
+  // The run is already going. A standalone server appearing later must
   // never receive a connection until both the source and switch are chosen.
   await using fetcher = await listen(packaged)
   const prompt = 'Switch to standalone Fetcher?'
   expect(menu(app, 'Use standalone')).toContain('True Use standalone')
-  expect(notice(app, prompt, false)).toMatch(/stop.*managed/i)
+  expect(notice(app, prompt, false)).toMatch(/stop Game sync/i)
   await expect(confirm).toBeVisible()
   expect(menu(app, 'Use standalone')).toContain('Running')
   notice(app, prompt, true)
@@ -245,7 +239,7 @@ test('switching back to managed releases only the desktop lease to the waiting b
   menu(app, 'Use &managed')
   await released
   await expect(confirm).toBeHidden()
-  await expect(live).not.toBeChecked()
+  await expect(live).toHaveCount(0)
   send(
     standby,
     { ...steps[12].message, activeOrigin: origin },

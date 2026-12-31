@@ -27,7 +27,7 @@ function openSettings() {
 }
 
 const idle = {
-  status: 'Service not connected',
+  status: null as string | null,
   canStart: true,
   canStop: false,
   standalone: false,
@@ -55,10 +55,10 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
       canStart: false,
       canStop: true,
       canExport: false,
-      status: 'Running — synthetic service',
+      status: 'Running — test inventory',
     })
     .mockResolvedValueOnce({ ...idle, result: 'Export saved' })
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
   const sync = await screen.findByRole('switch', { name: 'Game sync' })
@@ -94,7 +94,7 @@ it('retains the last export warning and hides it in standalone mode', async () =
       standalone: true,
       result,
     })
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
   await screen.findByText(
@@ -116,10 +116,10 @@ it('keeps a pending save and its details separate from previous results', async 
     canStop: true,
     canExport: false,
     exporting: true,
-    status: 'Running — synthetic service',
+    status: 'Running — test inventory',
     result: 'Export pending',
   })
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
   await screen.findByText('Export pending')
@@ -128,6 +128,16 @@ it('keeps a pending save and its details separate from previous results', async 
   expect(invoke).toHaveBeenLastCalledWith('game_sync', {
     action: 'exportDetails',
   })
+})
+
+it('says why a run ended until the player starts another', async () => {
+  const status = 'Permission declined — turn Game sync back on to try again'
+  const invoke = vi.fn().mockResolvedValue({ ...idle, status })
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  await screen.findByText(status)
+  expect(screen.queryByText(/before logging in/)).toBeNull()
 })
 
 it('tells players to start a real run before logging in', async () => {

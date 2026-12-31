@@ -10,12 +10,11 @@ afterEach(() => {
 // capture and the real build must refuse test inventory.
 it.each([
   ['real', 'https://managed.invalid', true],
-  ['installed', 'https://synthetic.invalid', false],
   ['synthetic', 'https://synthetic.invalid', false],
 ])('binds the %s build to %s', async (mode, origin, realCapture) => {
   vi.stubGlobal('__COMPANION_GAME_SYNC__', mode)
   vi.stubGlobal('__TAURI_INTERNALS__', {
-    invoke: vi.fn().mockResolvedValue([false, 3, null]),
+    invoke: vi.fn().mockResolvedValue([false, 3, false]),
   })
   const { useInventorySource } = await import('./managedInventory.js')
   const { result } = renderHook(() => useInventorySource())

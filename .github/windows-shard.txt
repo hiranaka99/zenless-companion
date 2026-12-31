@@ -1,0 +1,4 @@
+database.windows.mts
+download.windows.mts
+scanner.windows.mts
+squads.windows.mts

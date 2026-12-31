@@ -2,6 +2,13 @@ name: Windows desktop
 
 on:
   workflow_call:
+    inputs:
+      executable:
+        type: string
+        required: true
+      site:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -13,22 +20,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The app allows one instance per Windows session, so its tests can only
-        # run side by side on separate machines. A release runs them all against
-        # the one executable it publishes.
-        shard: ${{ fromJSON(github.ref_type == 'tag' && '["1/1"]' || '["1/2", "2/2"]') }}
-    env:
-      NX_DAEMON: false
-      CARGO_INCREMENTAL: 0
+        # One instance per Windows session. Both machines test the same files.
+        shard: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@v6
         with:
           ref: ${{ github.sha }}
       - uses: ./.github/actions/setup-workspace
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: apps/zzz-desktop
-          save-if: ${{ github.ref == 'refs/heads/master' }}
       - name: Ensure WebView2 is installed
         shell: pwsh
         run: |
@@ -40,58 +38,22 @@ jobs:
             Start-Process $installer -ArgumentList '/silent','/install' -Wait
             if (!(Test-Path $runtime)) { throw 'WebView2 installation failed' }
           }
-      - name: Use the same release link as Pages
-        if: github.ref_type == 'tag'
-        run: echo "NX_URL_GITHUB_GO_CURRENT_VERSION=https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:GITHUB_REF_NAME" >> $env:GITHUB_ENV
-      # A release builds everything from source. Other runs reuse the Search WASM
-      # until something it is built from changes: the inputs of `build-wasm` in
-      # libs/zzz/solver/project.json. CI checks on Linux that it is reproducible.
-      - name: Cache Search WASM
-        id: search-wasm
-        if: github.ref_type != 'tag'
-        uses: actions/cache@v5
-        with:
-          path: libs/zzz/solver/wasm/target/wasm32-unknown-unknown/release/zzz_search.wasm
-          key: search-wasm-${{ runner.os }}-${{ hashFiles('libs/zzz/solver/wasm/src/**', 'libs/zzz/solver/wasm/Cargo.toml', 'libs/zzz/solver/wasm/Cargo.lock', 'libs/zzz/solver/wasm/rust-toolchain.toml', 'libs/zzz/solver/wasm/.cargo/config.toml', 'tools/scripts/build-zzz-wasm.mjs') }}
-      - name: Build Search WASM
-        if: steps.search-wasm.outputs.cache-hit != 'true'
-        run: yarn nx run zzz-solver:build-wasm
-        env:
-          ZZZ_WASM: '1'
-      - name: Get Rust version
-        id: rust
-        shell: bash
-        run: echo "version=$(rustc --version)" >> "$GITHUB_OUTPUT"
-      # Tauri compresses each file it embeds, one at a time, unless its build
-      # folder already holds the result for the same content. rust-cache drops that
-      # folder, whose name depends on the Rust version and the dependencies.
-      - name: Cache encoded and compressed game art
-        if: github.ref_type != 'tag'
-        uses: actions/cache@v5
-        with:
-          path: |
-            tmp/game-images
-            apps/zzz-desktop/target/release/build/zenless-companion*/**/tauri-codegen-assets
-          key: desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-${{ hashFiles('apps/zzz-frontend/gameImages.mts', 'yarn.lock', 'libs/zzz/assets/src/**/*.png', 'libs/zzz/page-home/src/teamIcons/**', 'libs/zzz/ui/src/Disc/DiscEditor/**/*.png') }}
-          restore-keys: |
-            desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-
-      - run: yarn desktop:bundle
-      - name: Check that the elevated copy loads libraries from System32 only
-        shell: pwsh
-        run: apps/zzz-desktop/check-loads.ps1 apps/zzz-desktop/target/release/zenless-companion.exe
-      # Before the steps below install anything that could replace the file. It is
-      # only published if they pass.
-      - uses: actions/upload-artifact@v7
-        if: github.ref_type == 'tag'
-        with:
-          name: windows-x64
-          path: apps/zzz-desktop/target/release/zenless-companion.exe
-          if-no-files-found: error
       - run: yarn playwright install --only-shell chromium
-      - name: Build the browser baseline
-        run: yarn nx run zzz-frontend:build:production --excludeTaskDependencies
-        env:
-          ZZZ_WASM: '1'
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.site }}
+          digest-mismatch: error
+          path: ${{ runner.temp }}/site
+      - name: Use the tested production site as the Chromium baseline
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/apps/zzz-frontend | Out-Null
+          tar -xf "$env:RUNNER_TEMP/site/artifact.tar" -C dist/apps/zzz-frontend
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ inputs.executable }}
+          digest-mismatch: error
+          path: apps/zzz-desktop/target/release
       # Elevated WebView2 ignores the fixture's debugging, DNS and scale flags.
       # https://github.com/tauri-apps/wry/issues/1782
       - name: Compare packaged WebView2 with production Chromium as a standard user
@@ -102,7 +64,9 @@ jobs:
           $userSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
           icacls "$env:GITHUB_WORKSPACE" /grant "*${userSid}:(OI)(CI)M"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          gsudo --integrity Medium node node_modules/@playwright/test/cli.js test -c apps/zzz-frontend/e2e/windows.config.mts --shard=${{ matrix.shard }}
+          # Split by measured runtime. The inverse includes every newly added file.
+          $filter = if ('${{ matrix.shard }}' -eq '1/2') { '--test-list' } else { '--test-list-invert' }
+          gsudo --integrity Medium node node_modules/@playwright/test/cli.js test -c apps/zzz-frontend/e2e/windows.config.mts $filter .github/windows-shard.txt
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

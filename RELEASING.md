@@ -48,7 +48,9 @@ gh release create "$tag" --verify-tag --draft --title "$tag" --notes-file releas
 gh workflow run deploy-site.yml --ref "$tag"
 ```
 
-The workflow checks the version, tests the production site and runs the same Windows job as CI. Both builds use the tag's commit SHA. If either fails, the release stays a draft and Pages stays unchanged. After both pass, it attaches the tested executable and its SHA-256 checksum, publishes the draft and deploys the tested site.
+When the version changes on `master`, CI builds the site and Windows app from source with the new release link. Both Windows runners compare the same executable with the same site. CI keeps these builds for 14 days.
+
+Release Companion checks the tag against the app version and takes both artifacts from the successful `master` push run for that exact commit. It verifies their digests, attaches the executable and its SHA-256 checksum, publishes the draft and deploys the tested site. If the artifacts are missing or expired, rerun **all jobs** of that commit's original CI run. Once it passes, dispatch Release Companion again on the same tag.
 
 Check the run with `gh run list --workflow deploy-site.yml`. Download the Windows app from the release, compare it with its `.sha256` file and open it. Check the version in the live site's footer. Pages can take a few minutes to update.
 

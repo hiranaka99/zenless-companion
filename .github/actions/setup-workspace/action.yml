@@ -14,7 +14,9 @@ runs:
         path: |
           node_modules
           .yarn/install-state.gz
-        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'yarn.lock', '.yarnrc.yml', 'package.json', 'apps/*/package.json', 'libs/*/*/package.json', 'plugin/*/package.json') }}
+        # The frontend manifest contains only the app name and display version.
+        # Yarn installs from the root manifest and lockfile.
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'yarn.lock', '.yarnrc.yml', 'package.json', 'apps/*/package.json', 'libs/*/*/package.json', 'plugin/*/package.json', '!apps/zzz-frontend/package.json') }}
     - name: Yarn Install
       if: steps.node-modules.outputs.cache-hit != 'true'
       shell: bash

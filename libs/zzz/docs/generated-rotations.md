@@ -62,7 +62,9 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## What counts as possible
 
-- **Resources.** Energy, Decibels, Adrenaline, Sharpness and the [resources of kits](../formula/src/combat/kitResources.ts) have to cover every cost. Some strong attacks use up charges, such as Aria's Fandom Power and Ellen's Flash Freeze, so they need the attacks that give those.
+- **Resources.** Energy, Decibels, Adrenaline, Sharpness and the [resources of kits](../formula/src/combat/kitResources.ts) have to cover every cost. Some strong attacks use up charges, such as Aria's Fandom Power and Ellen's Flash Freeze, so they need the attacks that give those. Where the skill text leaves an amount open or it depends on dodges, it is the average of recorded fights. Some kits also gain from what the squad does: Seed from the Energy that she and her Attack teammate spend, and Alice, Harumasa and Promeia from Anomalies and what follows them.
+- **Order.** Some attacks need another one first. Yidhari's Glacial Crush follows Surging Cold, and Corin's explosion ends one of her slashes.
+- **Charging.** If a visit starts with a charged attack, the Agent needs the time that players took for it after switching in. For Yidhari's charged smash, that is 1.3 seconds.
 - **States.** Aria's enhanced charged attack only exists for 15 seconds after her Ultimate. Anton's Burst Mode starts with his EX Special Attack at 40 Energy, and each of its hits drains Energy until none is left.
 - **Chain Attacks.** Three members can enter with one in each Stun. In 403 recorded Stuns, only one had more. Norma's Hat Trick opens one at any time, and Dialyn turns one into a free Ultimate, as their skill texts say.
 - **Parries and counters** need an attack of the enemy. There is one every 21 seconds, as often as players answered one on average, and none during a Stun. An Assist Follow-Up needs a parry.
@@ -87,12 +89,14 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 | Squad                                 | Presses | Generated        |
 | ------------------------------------- | ------: | ---------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   54.7M | 59.4M to 63.8M   |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.4M | 25.1M to 28.2M   |
-| [Armorer][c]: Sunbringer, Norma, Rina |   99.4M | 117.5M to 119.0M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   60.3M | 75.4M to 77.0M   |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   54.7M | 59.0M to 61.5M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.4M | 22.9M to 27.2M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |   99.4M | 115.8M to 120.0M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   60.3M | 61.3M to 77.6M   |
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For 31 other squads with 90 seconds and 40 tries, it had a median of 1.12 times the player's damage in the simulation. The most were 1.5 to 1.9 times, for squads with Yidhari, Harumasa, Promeia, Cissia, Corin or Severian. Their kits probably still lack a cost or a condition, so read those results with more care.
+**One search can miss a lot.** In the Rupture fight, the weakest seed found a fifth less damage than the strongest. More `tries` or a second seed help.
+
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For 31 other squads with 90 seconds and 40 tries, it had a median of 1.05 times the player's damage in the simulation. The most was 1.58 times, for Corin with Roxy and Sunna. That player used one Ultimate of Corin in this time, and other recorded players about four. The rest were between 0.85 and 1.33 times.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
@@ -111,7 +115,7 @@ In the Rupture fight, one Stun fewer explains most of the gap. With the recorded
 
 - **Damage:** a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
 - **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, so they only add their passive buffs. Anton and Soukaku have one fight, and Billy and Lucy two.
-- **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, and Decibels from Contamination or an Ether Veil.
+- **Kits:** HP, so Yidhari gets the average Decibels of recorded fights for what she loses, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.
 
 [a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json

@@ -1,5 +1,5 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { decibelOwners, enemyEvents } from './enemy'
+import { countedResources, enemyEvents } from './enemy'
 import {
   conditionId,
   type OwnedCondition,
@@ -94,7 +94,7 @@ export function replayRotation(
   const { enemy, events = [] } = rotation
   if (!enemy) return playRotation(replayer, rotation, choose)
   let caused = guess
-  const withDecibels = decibelOwners(rotation.resources)
+  const counted = countedResources(rotation.resources)
   for (let pass = 1; ; pass++) {
     const result = playRotation(
       replayer,
@@ -104,7 +104,7 @@ export function replayRotation(
     const next = enemyEvents(
       result.ledger,
       enemy,
-      withDecibels,
+      counted,
       replayer.anomalies()
     )
     const settled = JSON.stringify(next) === JSON.stringify(caused)

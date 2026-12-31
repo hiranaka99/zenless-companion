@@ -6,7 +6,7 @@ import type { DamageType } from '../data/util'
 import recordedAgents from './actions/recordedAgents_gen.json'
 import { damageRef } from './damageRef'
 import { decibelsForTeammates } from './enemy'
-import { kitResources, techniquePerAdrenaline } from './kitResources'
+import { kitResources } from './kitResources'
 import type { CombatResource } from './replay'
 import type {
   BackgroundEvent,
@@ -66,6 +66,11 @@ export type RecordedAction = {
   costs?: Partial<Record<ResourceKey, number>>
   /** The cost varies. `costs` has the usual one, if there is any */
   unknownCosts?: true
+  /**
+   * Time from switching in, or from the last action, if a visit starts with it.
+   * For example to charge it. Without one, it starts at once.
+   */
+  leadMs?: number
   /** A Chain Attack that needs no switch */
   inPlace?: true
   hits: RecordedHit[]
@@ -244,9 +249,13 @@ export function squadRotation({
               ...resourceKeys
                 .filter((resource) => uses(key, resource))
                 .map((resource) => {
-                  const { initial, cap, perSecond } = starts[resource]
+                  const { initial, cap, ...start } = starts[resource]
                   const more =
-                    resource === 'decibels' ? decibels : { initial: 0, cap: 0 }
+                    resource === 'decibels'
+                      ? decibels
+                      : { initial: 0, cap: 0, perSecond: 0 }
+                  const perSecond =
+                    start.perSecond ?? (more.perSecond || undefined)
                   return {
                     owner: key,
                     key: resource,
@@ -310,12 +319,23 @@ export function squadRotation({
         )
         const own: [string, number][] = [
           ...Object.entries(kit.gains[name] ?? {}),
-          [
-            'techniquePoints',
-            techniquePerAdrenaline * (costs['adrenaline'] ?? 0),
-          ],
           ['decibels', kind === 'ult' ? kit.forUltimate : 0],
         ]
+        const spending = [...kits].flatMap(([owner, { spending }]) =>
+          spending.flatMap(({ by, spent, resource, each }) =>
+            by.includes(key) && costs[spent] && isTracked(owner, resource)
+              ? [
+                  {
+                    type: 'gain' as const,
+                    owner,
+                    key: resource,
+                    amount: costs[spent] * each,
+                    atMs: 0,
+                  },
+                ]
+              : []
+          )
+        )
         return [
           id,
           {
@@ -341,6 +361,7 @@ export function squadRotation({
                     ]
                   : []
               ),
+              ...spending,
               ...action.hits.flatMap(({ atMs, whileActing, chance, ...hit }) =>
                 damage(key, hit).map((event) => ({
                   ...event,

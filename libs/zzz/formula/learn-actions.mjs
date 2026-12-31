@@ -211,6 +211,18 @@ function keepAverage(hits, casts) {
 
 /** Fewer uses don't tell how often a hit happens */
 const LEAST_USES = 5
+/** Milliseconds. Shorter leads are how long a switch takes */
+const LEAST_LEAD = 250
+
+/**
+ * What an action needs before it when nothing comes first, for example to charge
+ * it. Most start at once, and some players hesitate, so it takes a quick one.
+ */
+function leadOf(casts) {
+  const leads = casts.flatMap((c) => c.lead ?? []).sort((a, b) => a - b)
+  const usual = leads.length >= LEAST_USES ? ms(quantile(leads, 0.25)) : 0
+  return usual >= LEAST_LEAD ? { leadMs: usual } : {}
+}
 
 function learnAction(all) {
   const [{ key, name }] = all
@@ -324,6 +336,7 @@ function learnAction(all) {
     ...(swaps.length > 1 && { swapMs: timing(swaps) }),
     ...costsOf(key, all),
     ...(isInPlace(all) && { inPlace: true }),
+    ...leadOf(all),
     hits,
     casts: list.length,
     steady,

@@ -94,6 +94,23 @@ it('uses Chain Attacks only in a Stun, and no more than the enemy allows', () =>
   expect(played(walkPlan(plan, rules(0)), 'chain')).toEqual([])
 })
 
+it('waits for what the first attack of a visit has to charge', () => {
+  const plan = {
+    normal: [visit('Soldier11', ['basic', 'basic']), visit('Norma', ['basic'])],
+    stunned: [],
+  }
+  const firstVisits = (leads?: WalkRules['leads']) =>
+    walkPlan(plan, rules(0, { leads })).visits.slice(1, 4)
+  const plain = firstVisits()
+  const charged = firstVisits({ 'Norma.basic': 700 })
+  // Norma's own visit starts as before, and everything after it moves.
+  expect(charged[0].key).toBe('Norma')
+  expect(charged[1].atMs - plain[1].atMs).toBe(700)
+  // Only the first attack of a visit waits.
+  const [, next] = firstVisits({ 'Soldier11.basic': 700 }).slice(1)
+  expect(next.atMs - plain[2].atMs).toBe(700 * 2)
+})
+
 it('answers an attack only when there is one, and follows up only then', () => {
   const plan = {
     normal: [

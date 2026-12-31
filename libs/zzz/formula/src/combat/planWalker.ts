@@ -3,7 +3,7 @@ import type { DamageType } from '../data/util'
 import type { FormulaRef } from '../persistence'
 import { isResourceKey } from './agentActions'
 import {
-  decibelOwners,
+  countedResources,
   type Enemy,
   isAnomalyHit,
   type SquadAnomalies,
@@ -59,6 +59,8 @@ export type WalkRules = {
   enemy: Enemy
   /** Most uses of an action in any minute, if nothing that it costs limits it */
   perMinute: Readonly<Record<string, number>>
+  /** Time before an action that starts a visit, in milliseconds */
+  leads?: Readonly<Record<string, number>>
   /** Chain Attacks that need no switch */
   inPlace?: ReadonlySet<string>
   openings?: Partial<Record<CharacterKey, readonly KitOpening[]>>
@@ -149,6 +151,7 @@ export function walkPlan(
     base,
     enemy,
     perMinute,
+    leads = {},
     inPlace,
     openings = {},
     needs = {},
@@ -189,7 +192,7 @@ export function walkPlan(
   }))
   /** What still has to happen, soonest last */
   const pending: Upcoming[] = []
-  const tracker = trackEnemy(enemy, decibelOwners(resources), anomalies)
+  const tracker = trackEnemy(enemy, countedResources(resources), anomalies)
   const caused: ScheduledEvent[] = []
   let now = 0
   let damage = 0
@@ -395,7 +398,9 @@ export function walkPlan(
     let start = 0
     for (const [i, id] of names.entries()) {
       const swaps = !i && key !== active
-      const at = swaps ? Math.max(canSwap, busyUntil.get(key) ?? 0) : canAct
+      const lead = i ? 0 : (leads[id] ?? 0)
+      const at =
+        lead + (swaps ? Math.max(canSwap, busyUntil.get(key) ?? 0) : canAct)
       if (at >= durationMs) break
       // Members who are still busy would move the clock ahead. Only do that for
       // something that they can already afford.
@@ -414,6 +419,7 @@ export function walkPlan(
         steps.push({ swap: key })
         active = key
       }
+      if (lead) steps.push({ waitMs: lead })
       const action = actions[id]
       if (!i) start = at
       const isLast = i === names.length - 1

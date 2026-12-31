@@ -4,6 +4,7 @@ import type { FormulaRef } from '../persistence'
 import { type AttackingBangboo, bangbooHits } from './bangboo'
 import { damageRef, skillOfRow } from './damageRef'
 import { trackEmbermark } from './embermark'
+import type { KitReward } from './kitResources'
 import {
   type Bar,
   type Builder,
@@ -96,6 +97,8 @@ export type SquadAnomalies = {
   /** Whether the member's build has this damage */
   deals: (dealt: Dealt) => boolean
   reactions: readonly { actor: CharacterKey; reaction: Reaction }[]
+  /** What Anomalies and Abloom give the members' kits */
+  rewards?: readonly { owner: CharacterKey; reward: KitReward }[]
 }
 
 const usualMs = (gauge: Gauge) =>
@@ -277,12 +280,18 @@ type Active = {
  * Follow the hits of a fight and report the Stuns and Anomalies that they cause,
  * the damage of those, and what they give. They start a millisecond after the
  * hit, so it doesn't profit from its own Stun.
- * @param withDecibels The members whose Decibels count
+ * @param counted The resources that count, from `countedResources`
  */
 export function trackEnemy(
   { daze: maxDaze, stunMs, buildup, bangboo }: Enemy,
-  withDecibels: ReadonlySet<CharacterKey> = new Set(),
-  { mindscapes, lasts, deals, reactions }: SquadAnomalies = noSquad
+  counted: ReadonlySet<string> = new Set(),
+  {
+    mindscapes,
+    lasts,
+    deals,
+    reactions,
+    rewards = [],
+  }: SquadAnomalies = noSquad
 ) {
   let daze = 0
   let stunnedUntil = 0
@@ -391,7 +400,7 @@ export function trackEnemy(
     amount: number,
     atMs: number
   ): ScheduledEvent[] =>
-    withDecibels.has(owner)
+    counted.has(`${owner}:decibels`)
       ? [
           {
             type: 'gain',
@@ -403,6 +412,31 @@ export function trackEnemy(
           },
         ]
       : []
+  const kits = rewards
+    .filter(({ owner, reward }) => counted.has(`${owner}:${reward.resource}`))
+    .map((kit) => ({ ...kit, ready: 0 }))
+  /** @param by Who caused it, for kits that only count their own */
+  function rewardKits(
+    cause: KitReward['for'][number],
+    by: CharacterKey,
+    atMs: number
+  ): ScheduledEvent[] {
+    return kits.flatMap((kit) => {
+      const { resource, amount, everyMs = 0, own, for: causes } = kit.reward
+      if (!causes.includes(cause) || (own && by !== kit.owner)) return []
+      if (atMs < kit.ready) return []
+      kit.ready = atMs + everyMs
+      return [
+        {
+          type: 'gain',
+          atMs,
+          owner: kit.owner,
+          key: resource,
+          amount,
+        } as const,
+      ]
+    })
+  }
   /** Burn up to `until`. Later ticks need to know whether it was replaced. */
   function settle(until: number) {
     const events: ScheduledEvent[] = []
@@ -507,7 +541,11 @@ export function trackEnemy(
             at
           )
         )
-      events.push(...reward(owner, decibels.disorder, at), ...addVibrato(atMs))
+      events.push(
+        ...reward(owner, decibels.disorder, at),
+        ...rewardKits('vortex', builder, at),
+        ...addVibrato(atMs)
+      )
     } else if (old && (polarity || old.bar !== bar)) {
       disorder = atMs
       events.push(
@@ -518,6 +556,7 @@ export function trackEnemy(
           creditTo: builder,
         }),
         ...reward(owner, decibels.disorder, at),
+        ...rewardKits('disorder', builder, at),
         ...addVibrato(atMs)
       )
     }
@@ -530,7 +569,9 @@ export function trackEnemy(
         durationMs:
           isVortex && gauge !== 'wind' ? 1 : anomaly.to - anomaly.from,
       },
-      ...reward(owner, decibels.anomaly, at)
+      ...reward(owner, decibels.anomaly, at),
+      ...rewardKits('anomaly', builder, at),
+      ...rewardKits(gauge, builder, at)
     )
     if (gauge === 'wind') {
       if (velina !== undefined && velina >= 2 && builder === 'Velina')
@@ -791,6 +832,7 @@ export function trackEnemy(
       return [
         ...events,
         ...(reaction.decibels ? reward(actor, reaction.decibels, at) : []),
+        ...(events.some(isAbloom) ? rewardKits('abloom', actor, at) : []),
         ...addVibrato(atMs),
       ]
     })
@@ -882,15 +924,24 @@ export function trackEnemy(
   }
 }
 
+/**
+ * Velina's Wind Abloom doesn't count. In five recorded fights with her, Promeia
+ * only gained Corrosive Chill for her own.
+ */
+const isAbloom = (event: ScheduledEvent) =>
+  event.type === 'hit' &&
+  event.formula.name.endsWith('AbloomDmg') &&
+  event.formula.name !== 'windAbloomDmg'
+
 /** Everything that the hits of a replay cause */
 export function enemyEvents(
   ledger: readonly (Pick<CombatRecord, 'event' | 'hit'> &
     Partial<Pick<CombatRecord, 'active'>>)[],
   enemy: Enemy,
-  withDecibels?: ReadonlySet<CharacterKey>,
+  counted?: ReadonlySet<string>,
   squad?: SquadAnomalies
 ): ScheduledEvent[] {
-  const tracker = trackEnemy(enemy, withDecibels, squad)
+  const tracker = trackEnemy(enemy, counted, squad)
   const events = ledger.flatMap(({ event, hit, active }) => {
     if (event.type === 'stun' && enemy.daze === Number.POSITIVE_INFINITY)
       return tracker.stun(event.atMs, event.durationMs)
@@ -925,8 +976,6 @@ export function dazeLevels(
   return levels
 }
 
-/** The members of a rotation whose Decibels count */
-export const decibelOwners = (resources: readonly CombatResource[] = []) =>
-  new Set(
-    resources.flatMap(({ owner, key }) => (key === 'decibels' ? [owner] : []))
-  )
+/** The resources of a rotation that events can add to */
+export const countedResources = (resources: readonly CombatResource[] = []) =>
+  new Set(resources.map(({ owner, key }) => `${owner}:${key}`))

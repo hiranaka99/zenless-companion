@@ -35,6 +35,7 @@ import {
 import { discRules, enemyRules, wengineRules } from './effectRules'
 import { isEmbermarkInput } from './embermark'
 import type { SquadAnomalies } from './enemy'
+import { kitResources } from './kitResources'
 import { kitRules, ruleFor } from './kitRules'
 import {
   type Dealt,
@@ -358,6 +359,10 @@ export function squadReplayer(
     const mindscapes = new Map(
       members.map((key) => [key, view(key).compute(own.char.mindscape).val])
     )
+    const squad = members.map((key) => ({
+      key,
+      mindscape: mindscapes.get(key)!,
+    }))
     const lasts = new Map<string, number>()
     const deals = new Map<string, boolean>()
     onEnemy = {
@@ -401,6 +406,12 @@ export function squadReplayer(
             return has >= mindscape && has < untilMindscape
           })
           .map((reaction) => ({ actor, reaction }))
+      ),
+      rewards: squad.flatMap((member) =>
+        kitResources(member, squad).rewards.map((reward) => ({
+          owner: member.key,
+          reward,
+        }))
       ),
     }
     return onEnemy

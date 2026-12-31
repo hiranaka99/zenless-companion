@@ -257,6 +257,8 @@ function hitOf(rows, h, at) {
   }
 }
 
+/** A switch and the action that comes with it can be this far apart */
+const SAME = 0.08
 /** Seconds from a switch to its parry, and on to the next input. Medians */
 const PARRY = 0.18
 const AFTER_PARRY = 0.64
@@ -1013,6 +1015,14 @@ export function readCasts(file, elsewhere = {}) {
             (s) => s.member === name && Math.abs(s.time_s - cast.at) < 0.35
           )
         : undefined
+      // Seconds since the player switched here, for the first action after that
+      const entered = switches.findLast((s) => s.time_s <= cast.at + SAME)
+      if (
+        switched &&
+        entered?.member === name &&
+        !(mine[i - 1]?.at > entered.time_s - SAME)
+      )
+        cast.lead = Math.max(0, cast.at - entered.time_s)
       // The game can take them a moment before the action is listed.
       cast.paidDecibels = resources.some(
         (r) =>

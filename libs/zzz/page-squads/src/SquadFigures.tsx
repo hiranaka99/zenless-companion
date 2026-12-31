@@ -5,10 +5,12 @@ import { maxNamedSquadAgents } from '@zenless-companion/zzz/db'
 import { useCharacter } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { cn } from 'cn'
 import { CircleAlertIcon, PlusIcon } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { AgentPortrait } from './AgentPortrait'
 import { gearGaps } from './squads'
 import { useNames } from './useNames'
 
@@ -30,12 +32,16 @@ function squadLight(agents: readonly CharacterKey[]): CSSProperties {
 /** A squad standing on the page. Their art may overlap the place next to them. */
 export function SquadFigures({
   squad: { agents },
+  compact = false,
+  onMissing,
   lazy,
   onAdd,
   addLabel,
 }: {
   squad: ICachedNamedSquad
   lazy: boolean
+  compact?: boolean
+  onMissing?: (agent: CharacterKey) => void
   /** Leave it out where the squad can't change */
   onAdd?: () => void
   addLabel?: string
@@ -43,35 +49,51 @@ export function SquadFigures({
   const { t } = useTranslation('page_squads')
   return (
     <div className="relative isolate -mx-4 max-w-4xl overflow-x-clip px-4 [--art:14rem] md:mx-0 md:overflow-visible md:px-0 md:[--art:26rem]">
-      <div
-        aria-hidden
-        className="absolute inset-x-4 top-0 -z-10 h-(--art) md:inset-x-0"
-        style={squadLight(agents)}
-      >
-        <div className="absolute inset-0 grid grid-cols-3">
-          {agents.map((key) => (
-            <div key={key} className="relative min-w-0">
-              <img
-                src={characterPortraits[key]}
-                alt=""
-                loading={lazy ? 'lazy' : 'eager'}
-                decoding="async"
-                className="absolute bottom-0 left-1/2 h-full w-[150%] max-w-none -translate-x-1/2 object-contain object-bottom brightness-90 saturate-[.92] md:w-[115%]"
-              />
-            </div>
-          ))}
+      {!compact && (
+        <div
+          aria-hidden
+          className="absolute inset-x-4 top-0 -z-10 h-(--art) md:inset-x-0"
+          style={squadLight(agents)}
+        >
+          <div className="absolute inset-0 grid grid-cols-3">
+            {agents.map((key) => (
+              <div key={key} className="relative min-w-0">
+                <img
+                  src={characterPortraits[key]}
+                  alt=""
+                  loading={lazy ? 'lazy' : 'eager'}
+                  decoding="async"
+                  className="absolute bottom-0 left-1/2 h-full w-[150%] max-w-none -translate-x-1/2 object-contain object-bottom brightness-90 saturate-[.92] md:w-[115%]"
+                />
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
       <ul className="grid grid-cols-3">
         {places.map((i) => {
           const agent = agents[i]
-          if (agent) return <SquadAgent key={agent} agent={agent} />
+          if (agent)
+            return (
+              <SquadAgent
+                key={agent}
+                agent={agent}
+                compact={compact}
+                onMissing={onMissing}
+              />
+            )
           if (i > agents.length || !onAdd) return null
           return (
-            <li key="add" className="flex flex-col items-center pt-(--art)">
+            <li
+              key="add"
+              className={cn(
+                'flex flex-col items-center',
+                compact ? 'justify-center' : 'pt-(--art)'
+              )}
+            >
               <Button
                 variant="ghost"
-                className="mt-3 h-11 max-w-full px-2 text-primary md:h-9"
+                className="mt-3 h-auto min-h-11 max-w-full whitespace-normal px-2 text-primary md:min-h-9"
                 aria-label={addLabel}
                 onClick={onAdd}
               >
@@ -86,19 +108,49 @@ export function SquadFigures({
   )
 }
 
-function SquadAgent({ agent }: { agent: CharacterKey }) {
+function SquadAgent({
+  agent,
+  compact,
+  onMissing,
+}: {
+  agent: CharacterKey
+  compact: boolean
+  onMissing?: (agent: CharacterKey) => void
+}) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
   const character = useCharacter(agent)
   const gaps = gearGaps(character)
+  const label = cn(
+    'max-w-full rounded-sm text-heading leading-none outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-[3px] focus-visible:after:ring-ring',
+    compact
+      ? 'mt-2 text-sm font-medium'
+      : 'mt-3 font-display text-2xl md:text-3xl'
+  )
   return (
-    <li className="relative flex min-w-0 flex-col items-center px-1 pt-(--art) text-center">
-      <Link
-        to={`/characters/${agent}`}
-        className="mt-3 max-w-full rounded-sm font-display text-2xl text-heading leading-none outline-none after:absolute after:inset-0 after:rounded-md hover:underline focus-visible:after:ring-[3px] focus-visible:after:ring-ring md:text-3xl"
-      >
-        {names.agent(agent)}
-      </Link>
+    <li
+      className={cn(
+        'relative flex min-w-0 flex-col items-center px-1 text-center',
+        !compact && 'pt-(--art)'
+      )}
+    >
+      {compact && <AgentPortrait agent={agent} className="size-14" />}
+      {character ? (
+        <Link to={`/characters/${agent}`} className={label}>
+          {names.agent(agent)}
+        </Link>
+      ) : onMissing ? (
+        <button
+          type="button"
+          className={label}
+          aria-label={t('squad.addNamed', { name: names.agent(agent) })}
+          onClick={() => onMissing(agent)}
+        >
+          {names.agent(agent)}
+        </button>
+      ) : (
+        <span className={label}>{names.agent(agent)}</span>
+      )}
       {character && (
         <p className="mt-1 text-muted-foreground text-sm">
           {t(character.level < maxLevel ? 'squad.level' : 'squad.mindscape', {

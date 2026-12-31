@@ -3,6 +3,8 @@ import {
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
+import { Translate } from '@zenless-companion/zzz/i18n/translate'
+import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import {
   abilityGate,
   changesBetween,
@@ -14,7 +16,7 @@ import {
   teammateOptions,
 } from '@zenless-companion/zzz/synergy'
 import { ChevronDown, ExternalLink, Plus, Waypoints } from 'lucide-react'
-import { useMemo } from 'react'
+import { Suspense, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import synergy from '../../localization/assets/locales/en/synergy.json'
 
@@ -100,7 +102,7 @@ function Suggestions({
   if (!options.length) return null
   return (
     <div className="border-border border-t p-3">
-      <p className="mb-1.5 text-muted-foreground text-xs">{t('try')}</p>
+      <p className="mb-1.5 text-muted-foreground text-[.8125rem]">{t('try')}</p>
       <div className="grid gap-1.5 sm:grid-cols-3">
         {options.map(({ agent, enabled, activates }) => {
           const benefit = enabled.length
@@ -121,7 +123,7 @@ function Suggestions({
                 <Plus size={14} aria-hidden />
                 {name(agent)}
               </span>
-              <span className="text-muted-foreground text-xs">
+              <span className="text-muted-foreground text-[.8125rem]">
                 {benefit}
                 {!owned.includes(agent) && ` · ${t('unowned')}`}
               </span>
@@ -246,16 +248,9 @@ export function SquadSynergy({
               <div className="grid gap-2 sm:grid-cols-3">
                 {gates.map((g) => (
                   <div key={g.agent}>
-                    <a
-                      className="font-medium text-heading hover:underline"
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={t('abilitySource', { name: name(g.agent) })}
-                      href={`./assets/locales/en/char_${g.agent}_gen.json`}
-                    >
-                      {name(g.agent)}{' '}
-                      <ExternalLink size={11} className="inline" aria-hidden />
-                    </a>{' '}
+                    <span className="font-medium text-heading">
+                      {name(g.agent)}
+                    </span>{' '}
                     ·{' '}
                     <span
                       className={g.eligible ? 'text-positive' : 'text-primary'}
@@ -268,9 +263,10 @@ export function SquadSynergy({
                             : 'blocked'
                       )}
                     </span>
-                    <p className="text-muted-foreground text-xs">
-                      {g.requirement.replace(/:$/, '')}
-                    </p>
+                    <AbilityPassage
+                      agent={g.agent}
+                      requirement={g.requirement}
+                    />
                   </div>
                 ))}
               </div>
@@ -305,7 +301,7 @@ export function SquadSynergy({
                   )}
                 </div>
                 <p className="my-1">{t(`effects.${m.id}.text`)}</p>
-                <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
+                <div className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-[.8125rem]">
                   {m.sources.map((agent, i) => (
                     <a
                       key={agent}
@@ -332,7 +328,7 @@ export function SquadSynergy({
                 </div>
               </div>
             ))}
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-[.8125rem]">
               {!effects.length && t('partial')}{' '}
               {t('coverage', { version: mechanicsVersion })}
             </p>
@@ -347,6 +343,72 @@ export function SquadSynergy({
           onAdd={onAdd}
         />
       )}
+    </div>
+  )
+}
+
+function AbilityPassage({
+  agent,
+  requirement,
+}: {
+  agent: CharacterKey
+  requirement: string
+}) {
+  const { t, name } = useSynergy()
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mt-1">
+      {!open && (
+        <p className="text-muted-foreground text-[.8125rem]">
+          {requirement.replace(/:$/, '')}
+        </p>
+      )}
+      <button
+        type="button"
+        className="min-h-11 rounded-sm text-primary underline-offset-4 hover:underline md:min-h-6"
+        aria-expanded={open}
+        aria-label={t('abilitySource', { name: name(agent) })}
+        onClick={() => setOpen(!open)}
+      >
+        {t('skillText')}
+      </button>
+      {open && (
+        <Suspense fallback={<Skeleton className="h-16" />}>
+          <AbilityText agent={agent} requirement={requirement} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
+
+function AbilityText({
+  agent,
+  requirement,
+}: {
+  agent: CharacterKey
+  requirement: string
+}) {
+  const ns = `char_${agent}_gen`
+  const { t } = useTranslation([ns, 'synergy'])
+  const data = t('ability', { returnObjects: true })
+  return (
+    <div className="space-y-2 py-2">
+      <p className="font-medium text-heading">
+        <Translate ns={ns} key18="ability.name" />
+      </p>
+      {/* The gate can include a separate base or enhanced requirement. */}
+      {requirement !== t('ability.desc.0') && (
+        <p className="text-muted-foreground">{requirement}</p>
+      )}
+      <Translate ns={ns} key18="ability.desc" />
+      <details>
+        <summary className="cursor-pointer py-3 text-primary md:py-1">
+          {t('synergy:rawData')}
+        </summary>
+        <pre className="whitespace-pre-wrap break-words text-[.8125rem]">
+          {JSON.stringify(data, null, 2)}
+        </pre>
+      </details>
     </div>
   )
 }

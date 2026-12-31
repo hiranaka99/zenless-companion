@@ -92,7 +92,11 @@ For unfinished discs, the search can test maximum level when filters allow it. I
 
 ## Squads and Endgame
 
-Save a named squad with its Agents and optional Bangboo. Sending a squad to Optimize replaces the selected Agent’s squad and keeps their target and enemy. The Bangboo picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.
+Save a lineup with an optional name and Bangboo, or save a name now and add Agents later. **Compact view** puts more squads on screen for comparison. Open **Squad synergy** and choose **Skill text** to read an Agent’s Additional Ability. After deleting several squads, **Undo all deletions** restores them together while you’re still on this page.
+
+**Use in Optimize** replaces the selected Agent’s teammates and keeps their target and enemy. **No Bangboo** keeps the Bangboo already in Optimize. The picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.
+
+If a save fails, **Reload and restore** reopens the draft in this tab when browser storage is available. If the original squad changed or disappeared, saving the restored draft creates a new squad.
 
 **Simulate** is experimental and not very accurate yet. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
 

@@ -95,11 +95,13 @@ it('brings a deleted squad back to its place, without rooms filled since', () =>
   const deleted = db.namedSquads.remove(b)!
   expect(names(db)).toEqual(['A', 'C'])
   db.namedSquads.assign(room('1'), a)
-  db.namedSquads.restore(deleted)
+  expect(db.namedSquads.restore(deleted)).toBe(b)
   expect(names(reload(db))).toEqual(['A', 'B', 'C'])
   expect(db.namedSquads.get(b)?.rooms).toEqual([room('2')])
   // Its ID can belong to another squad by then.
-  db.namedSquads.restore(deleted)
+  const copy = db.namedSquads.restore(deleted)!
+  expect(copy).not.toBe(b)
+  expect(db.namedSquads.get(copy)?.name).toBe('B')
   expect(names(db)).toEqual(['A', 'B', 'B', 'C'])
 })
 

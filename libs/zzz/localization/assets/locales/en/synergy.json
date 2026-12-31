@@ -8,6 +8,8 @@
   "missing": "No known teammate trigger",
   "available": "Available",
   "source": "Game data",
+  "skillText": "Skill text",
+  "rawData": "Game data (JSON)",
   "abilitySource": "Read {{name}}’s skill text",
   "coverage": "Selected interactions verified for ZZZ {{version}}. Eligibility does not guarantee activation or uptime.",
   "partial": "No additional interactions verified for this lineup.",

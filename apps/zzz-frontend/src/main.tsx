@@ -3,10 +3,12 @@ import '@fontsource-variable/libre-franklin'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './app/App'
-import { takeInvitation } from './app/mcp/useCompanionBridge'
 import { prefetchRoute } from './app/pages'
 
-takeInvitation()
+// Discard private links from experimental builds before the router sees them.
+if (/^#\/mcp-(pair|preview)\//.test(location.hash))
+  history.replaceState(history.state, '', '#/settings')
+
 prefetchRoute(location.hash.slice(1))
 const root = createRoot(document.getElementById('root') as HTMLElement)
 root.render(

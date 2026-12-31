@@ -3,6 +3,7 @@ import type {
   LiveImportSource,
   LiveImportTransport,
 } from '@zenless-companion/zzz/db-ui'
+import { demoMode } from '@zenless-companion/zzz/util'
 import { useSyncExternalStore } from 'react'
 
 // Only the desktop main window has these read-only commands. No endpoint,
@@ -98,7 +99,7 @@ async function refresh() {
     // Reloading retries the read without choosing another source.
   }
 }
-if ('__COMPANION_GAME_SYNC__' in window) {
+if (!demoMode && '__COMPANION_GAME_SYNC__' in window) {
   window.addEventListener('inventory-source-changed', refresh)
   void refresh()
 }

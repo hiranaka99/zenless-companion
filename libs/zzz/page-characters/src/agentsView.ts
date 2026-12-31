@@ -1,4 +1,5 @@
 import { useMediaQueryUp } from '@zenless-companion/common/react-util'
+import { readPreference, savePreference } from '@zenless-companion/zzz/util'
 import { useState } from 'react'
 
 const views = ['grid', 'table'] as const
@@ -9,7 +10,7 @@ const storageKey = 'zzzAgentsView'
 
 function storedView(): AgentsView {
   try {
-    const stored = localStorage.getItem(storageKey)
+    const stored = readPreference(storageKey)
     return views.find((view) => view === stored) ?? 'grid'
   } catch {
     return 'grid'
@@ -24,7 +25,7 @@ export function useAgentsView() {
     (next: AgentsView) => {
       setView(next)
       try {
-        localStorage.setItem(storageKey, next)
+        savePreference(storageKey, next)
       } catch {
         // The choice then lasts until the page closes.
       }

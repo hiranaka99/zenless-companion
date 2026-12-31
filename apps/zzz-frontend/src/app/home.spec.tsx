@@ -168,7 +168,7 @@ function threeAgents() {
   return database
 }
 
-it('introduces the import without Agents', () => {
+it('offers import and the demo without Agents', () => {
   stubPage()
   render(home())
   expect(
@@ -189,6 +189,9 @@ it('introduces the import without Agents', () => {
       .getAllByRole('link', { name: /^ZZZ-Fetcher/ })
       .map((link) => link.getAttribute('href'))
   ).toEqual(Array(2).fill('https://github.com/hiranaka99/ZZZ-Fetcher'))
+  expect(
+    screen.getByRole('link', { name: 'Try demo account' }).getAttribute('href')
+  ).toBe('?demo')
   expect(screen.queryByRole('radio')).toBeNull()
 })
 

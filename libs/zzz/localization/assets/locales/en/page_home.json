@@ -103,6 +103,7 @@
   "intro": {
     "title": "See what your <b>Agents</b> need",
     "import": "Import your account",
+    "demo": "Try demo account",
     "gameSync": "Game sync",
     "fetcher": "ZZZ-Fetcher for Windows",
     "windowsApp": "All-in-one Companion app for Windows",

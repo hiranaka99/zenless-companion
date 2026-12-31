@@ -8,6 +8,7 @@ import {
 } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
+import { demoMode } from '@zenless-companion/zzz/util'
 import { DownloadIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ReloadButton } from './ReloadButton'
@@ -40,14 +41,20 @@ export function ErrorMessage({ error }: { error?: unknown }) {
       <p>{t(text)}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <ReloadButton />
-        <Button
-          variant="outline"
-          className="max-md:min-h-11"
-          onClick={download}
-        >
-          <DownloadIcon aria-hidden />
-          {t('error.download')}
-        </Button>
+        {demoMode ? (
+          <Button asChild variant="outline">
+            <a href="./">{t('header:demo.exit')}</a>
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            className="max-md:min-h-11"
+            onClick={download}
+          >
+            <DownloadIcon aria-hidden />
+            {t('error.download')}
+          </Button>
+        )}
       </div>
     </Notice>
   )

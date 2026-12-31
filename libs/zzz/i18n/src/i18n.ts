@@ -1,4 +1,5 @@
 import { isOutdated } from '@zenless-companion/zzz/db/outdated'
+import { demoMode } from '@zenless-companion/zzz/util'
 import i18n from 'i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
 import Backend, { type HttpBackendOptions } from 'i18next-http-backend'
@@ -43,7 +44,7 @@ i18n
     returnNull: false,
     detection: {
       // An outdated tab must leave the newer version's preference alone.
-      caches: isOutdated() ? [] : ['localStorage'],
+      caches: demoMode || isOutdated() ? [] : ['localStorage'],
     },
     backend: {
       // Only generated English descriptions are fetched on demand.

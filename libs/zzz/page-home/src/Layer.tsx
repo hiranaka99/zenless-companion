@@ -1,4 +1,7 @@
-import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
+import {
+  characterPortraits,
+  portraitSpread,
+} from '@zenless-companion/zzz/assets/characters'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   AgentFigure,
@@ -36,11 +39,12 @@ export function Layer({
       <div className="absolute inset-x-4 inset-y-0 lg:right-8 lg:left-[42%]">
         <AgentFigure
           src={characterPortraits[agent]}
+          spread={portraitSpread[agent]}
           fetchPriority="high"
           name={t(agent)}
           attribute={attribute}
           // Leaves room for the caption on the right. The name stays in place.
-          className="lg:[&>img]:w-[calc(100%-12rem)]"
+          className="lg:[&>[data-slot=agent-art]]:w-[calc(100%-12rem)]"
         />
       </div>
     </div>

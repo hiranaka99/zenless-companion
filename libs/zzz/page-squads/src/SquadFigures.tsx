@@ -1,8 +1,12 @@
-import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
+import {
+  characterPortraits,
+  portraitSpread,
+} from '@zenless-companion/zzz/assets/characters'
 import { type CharacterKey, maxLevel } from '@zenless-companion/zzz/consts'
 import type { ICachedNamedSquad } from '@zenless-companion/zzz/db'
 import { maxNamedSquadAgents } from '@zenless-companion/zzz/db'
 import { useCharacter } from '@zenless-companion/zzz/db-ui'
+import { AgentArt } from '@zenless-companion/zzz/kit/agent-figure'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { cn } from 'cn'
@@ -58,12 +62,11 @@ export function SquadFigures({
           <div className="absolute inset-0 grid grid-cols-3">
             {agents.map((key) => (
               <div key={key} className="relative min-w-0">
-                <img
+                <AgentArt
                   src={characterPortraits[key]}
-                  alt=""
+                  spread={portraitSpread[key]}
                   loading={lazy ? 'lazy' : 'eager'}
-                  decoding="async"
-                  className="absolute bottom-0 left-1/2 h-full w-[150%] max-w-none -translate-x-1/2 object-contain object-bottom brightness-90 saturate-[.92] md:w-[115%]"
+                  className="bottom-0 left-1/2 h-full w-[150%] -translate-x-1/2 md:w-[115%]"
                 />
               </div>
             ))}

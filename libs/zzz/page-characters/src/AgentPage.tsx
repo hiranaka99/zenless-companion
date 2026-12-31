@@ -1,5 +1,8 @@
 import { publishHeight } from '@zenless-companion/common/ui'
-import { characterPortraits } from '@zenless-companion/zzz/assets/characters'
+import {
+  characterPortraits,
+  portraitSpread,
+} from '@zenless-companion/zzz/assets/characters'
 import {
   rarityDefIcon,
   specialtyDefIcon,
@@ -94,6 +97,7 @@ export function AgentPage({
             <AgentFigure
               key={`figure-${characterKey}`}
               src={characterPortraits[characterKey]}
+              spread={portraitSpread[characterKey]}
               name={name}
               attribute={attribute}
               className={figureHeight}

@@ -97,6 +97,13 @@ that expects synthetic data refuses real inventory. Pull history is not
 available: it needs the player's temporary access key, which must not cross
 this boundary. Use standalone Fetcher for it.
 
+PktMon can deliver the game's acknowledgement before the incoming update.
+The service passes both directions directly to Fetcher's decoder. It
+processes in-order updates immediately and gives late packets 500 ms to
+fill a gap, subject to the decoder's buffer limit. Stop resolves acknowledged
+gaps before selecting the backup. A missing inventory update still makes
+the inventory stale.
+
 A real Run runs beside standalone Fetcher and neither stops the other. It
 needs Windows 11. Windows 10 lacks the capture interface that can share, so
 the status there is `Unavailable` and setup refuses to install.

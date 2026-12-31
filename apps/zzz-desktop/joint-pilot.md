@@ -52,6 +52,55 @@ Launch includes debugging attachment and excludes OS boot. After 14.5 seconds at
 
 Desktop Search took 22 ms longer at the median. The slowest desktop launch took 3,082 ms. The ranges overlap and dynamic memory makes the working sets especially variable. These pilot observations need more trials on physical hardware.
 
-## Real-game checks still open
+## Private real-game follow-up
 
-A separate signed candidate supporting real Runs needs a consenting tester at the physical console. Repeat under a standard account and an administrator account, both unelevated. Verify login, initial gear, one change in play, Stop, reimport of the verified save and exit. Check simultaneous standalone Fetcher operation in both stop orders. New Pull history requires separate consent in standalone Fetcher. Check lock, sleep, switch and shutdown individually against the [cancellation limits](../zzz-game-sync/SECURITY.md#cancellation-and-recovery). Require no cross-user data and no automatic restart. Record independent security sign-off before a go decision.
+On 30 December 2026 the tester reported that a level change appeared immediately in the private R2 client, but a W-Engine swap stayed stale even after another login. A synthetic replay reproduced the same incoming KCP gap when an acknowledged update arrived 250 ms late. The updated service allows up to 500 ms for reordered delivery. The replay passed after the change, and a genuinely missing update still marked the inventory stale.
+
+The service-only update retained Game sync 0.5.0 and helper 0.2.0. Its manifest SHA-256 was `FEB14FFB9C1E62B84AE365F6208893531497D6FF8B2615D67C351184E12E6338`. The private R3 client SHA-256 was `049898D044FA65E7D17A3B4C0124B83DCB3CD107F8CE08B2FBB7983D24655D59`. The owner approved temporary per-user trust for setup and rollback on the physical PC. Both pilot certificates were absent from the trust stores after setup.
+
+With R3 and the updated services, the tester switched a W-Engine and switched it back in one real Run. Companion reflected both changes. The tester then equipped and unequipped a Drive Disc. Both changes appeared immediately. With the game still running, the tester turned Game sync off and confirmed that Settings showed it had stopped and the inventory remained intact. The capture helper was no longer running when checked. The control service then stopped on its own after idling. The original cause remains unconfirmed, and the signed desktop candidate above still starts synthetic Runs only.
+
+On a second Run on the same PC, the tester confirmed that the agent’s gear matched the game after login and Settings reported **Export saved** on Stop. With Game sync off, the tester reimported the saved JSON into a separate slot and confirmed that the agent’s level, W-Engine and Drive Disc equipment matched the game. The control service was stopped and the capture helper was absent when checked after reimport. After closing and reopening R3, the tester confirmed that both database slots were still present and Game sync stayed off. A new desktop process was running, the control service was stopped and the capture helper was absent.
+
+During a Windows lock and unlock trial with R3, Game sync stayed off after unlock. The desktop process remained open, the control service was stopped and neither service process was running when checked. The tester confirmed that the separate test slot had been cleared manually. The trial established the post-unlock state only. The time from lock to controller invalidation was not measured.
+
+On 31 December 2026 both Game sync processes were running before a separate sleep trial. Windows recorded suspend and resume (Kernel-Power events 42 and 107). After wake, the same R3 process remained open, the control service was stopped and neither service process was running. The tester confirmed that Game sync remained off. This verifies the state after wake. The time to invalidate the controller and stop the services was not measured.
+
+After both lock and sleep, Settings showed the generic connection refusal message even though the Run had already started. After lock, with export disabled, the previous saved result remained visible. The interruption message should explain how to restart Game sync and the export result should identify the last export.
+
+The tester closed R3 during an active Run and left the game open. At the first check the desktop and capture helper had exited. The control service was still running and stopped on its own about 39 seconds after observation began. The same game process remained open throughout. This verifies cleanup after closing the window. The interval from closing the window to the first check was not measured.
+
+## Standalone Fetcher alongside R3
+
+The private standalone build used the same source tree as [ZZZ-Fetcher 0bec838](https://github.com/hiranaka99/ZZZ-Fetcher/commit/0bec838f32545fc6b905f81af26e942a8cce57fd) (2.0.1 with the PktMon fix). Its executable SHA-256 was `18206D8DA52820F4E02A04D4E58CF1C961B3EBFB5B225A1B5C88403A97DFBFCD`. Standalone Fetcher used a separate profile, output directory and loopback port with automatic capture, diagnostic recording and Pull history off. R3 used managed Game sync. Standalone Fetcher can supplement PktMon with Npcap, so this trial checks coexistence only.
+
+The tester stopped standalone capture first and reported that Companion immediately reflected a subsequent Drive Disc change. The standalone listener had closed and the private output directory contained a nonempty export. The normal Fetcher preferences were unchanged.
+
+On the next login, **before either app was stopped**, R3 reported stale inventory and paused updates. The tester confirmed that Fetcher details showed “Incoming KCP capture gap on active connection” despite the 500 ms service change. Both capture processes were running. Standalone Fetcher reached Live Import ready and continued processing messages with all inventory sections, zero recovered gaps and zero decode failures at the time checked. Its Npcap supplement was active alongside PktMon. R3 used PktMon alone. The discrepancy does not identify where the packet was missed or whether Npcap supplied a missing copy.
+
+The tester then stopped Game sync in Companion. Standalone Fetcher immediately logged the next Drive Disc change and continued receiving messages after the managed helper exited. The managed control service subsequently idled out. Both stop orders preserved the other app's capture, but only the first trial established a current inventory in both apps.
+
+A synthetic replay of the installed service's queue behavior reproduced the incoming gap with 129 early acknowledgements and a 250 ms delay in one equipment change. The queue could release the first acknowledgement early, leaving only the older decoder's 150 ms wait. The same replay passed after removing that queue and using the decoder from Fetcher 2.0.2. The replay establishes a possible cause only. No timing or packet counts were measured for the missing update in the game.
+
+The replacement service kit uses [Fetcher 2.0.2](https://github.com/hiranaka99/ZZZ-Fetcher/commit/5a66b1b3026d99e0c59eeea11597d8d1772b1d8d) with the same private 0.5.0 control protocol and 0.2.0 helper. Manifest SHA-256 `855EE5B5C17ED9EE327E18F8F16908ED631932C66CD665C5A70DAC75B8862666`. The owner approved temporary per-user trust for setup and rollback. Setup verified the service pair, firewall rules and enrollment. Both installed files matched the kit, both services were stopped and on demand, and both temporary trust entries were removed. The private R3 client and standalone test build were unchanged.
+
+On the first simultaneous login after installing the replacement service kit, the tester confirmed that both R3 and standalone Fetcher received the inventory. Both captures were active when checked. Standalone Fetcher reported all inventory sections, zero recovered gaps and zero decode failures. This single login does not establish whether the intermittent gap is resolved.
+
+**Stopping Companion first passed with the replacement kit.** The tester turned off managed Game sync and reported an immediate Drive Disc update in standalone Fetcher. The managed capture helper had exited when checked. The standalone listener remained active and its log showed both equip and unequip events followed by continued traffic with zero recovered gaps and zero decode failures.
+
+**Stopping standalone Fetcher first also passed with the replacement kit.** On a second login, standalone Fetcher reached Live Import ready and ended capture with all inventory sections, zero recovered gaps and zero decode failures. Its listener closed while the managed helper and control service remained running. The tester confirmed that Companion immediately reflected the next Drive Disc change. Both stop orders passed on this PC. Two successful logins cannot rule out intermittent capture gaps.
+
+## Real-game pilot scope and remaining evidence
+
+**Open check — standard-account gameplay.** Verify that an enrolled standard Windows user can complete the real-game sync journey without elevation. The synthetic standard-user trials and gameplay under an unelevated administrator account cover different conditions.
+
+On 31 December 2026 the owner excluded two real-game checks from this pilot. No further trials are planned for these cases.
+
+| Excluded check | What remains unverified with the game running |
+| --- | --- |
+| Windows shutdown during active sync | Capture ends cleanly and stays off after boot. |
+| Switching Windows users | Capture ends and the next user cannot access the previous user's inventory. |
+
+These exclusions leave gaps against [#151](https://github.com/hiranaka99/zenless-companion/issues/151). Earlier synthetic tests provide separate evidence. The scope decision does not waive release requirements.
+
+R3 used a private client and separately updated services. The signed desktop candidate still needs evidence for the full real-game journey from login through a gear change, Stop, reimport and exit. Lock and sleep trials established the final state only. The [cancellation limits](../zzz-game-sync/SECURITY.md#cancellation-and-recovery) remain unmeasured in those trials. New Pull history requires separate consent in standalone Fetcher. Independent security sign-off remains open.

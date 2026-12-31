@@ -2,6 +2,7 @@ use super::export::{Export, Preferences};
 use fetcher_service::{Client, History, RunStatus, inventory::ServerMessage};
 use futures_channel::oneshot;
 use std::{
+    cell::Cell,
     io,
     sync::{
         Arc,
@@ -14,9 +15,63 @@ use std::{
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum State {
+    #[cfg(feature = "real")]
+    Starting,
     Running,
-    Stopped(Option<String>),
+    Stopped(Stopped),
     Failed(&'static str),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct Stopped {
+    pub label: &'static str,
+    pub export: Option<String>,
+}
+
+impl Stopped {
+    const fn new(label: &'static str) -> Self {
+        Self {
+            label,
+            export: None,
+        }
+    }
+}
+
+const STOPPED: Stopped = Stopped::new("Stopped — service disconnected");
+
+#[cfg(feature = "real")]
+fn begin(client: &mut Client) -> io::Result<RunStatus> {
+    if !client.offers_real_runs() {
+        return Err(io::ErrorKind::Unsupported.into());
+    }
+    client.start_real()
+}
+
+#[cfg(not(feature = "real"))]
+fn begin(client: &mut Client) -> io::Result<RunStatus> {
+    client.start()
+}
+
+// Failed captures still own a Run. End it through the normal Stop/Finish
+// path so an interrupted capture can yield the last complete inventory.
+fn phase(status: RunStatus) -> io::Result<State> {
+    Ok(match status {
+        RunStatus::Running => State::Running,
+        RunStatus::Idle => return Err(io::ErrorKind::NotConnected.into()),
+        #[cfg(feature = "real")]
+        RunStatus::Starting => State::Starting,
+        #[cfg(feature = "real")]
+        RunStatus::Unavailable => {
+            State::Stopped(Stopped::new("Capture unavailable — use standalone Fetcher"))
+        }
+        #[cfg(feature = "real")]
+        RunStatus::Interrupted => State::Stopped(Stopped::new(
+            "Capture interrupted — turn Game sync back on, then log in again",
+        )),
+        // A synthetic Run has no capture to wait for or lose.
+        #[cfg(not(feature = "real"))]
+        _ => return Err(io::ErrorKind::InvalidData.into()),
+    })
 }
 
 fn recovery(error: io::Error, started: bool) -> State {
@@ -30,12 +85,19 @@ fn recovery(error: io::Error, started: bool) -> State {
                 "Game sync is missing — rerun the Companion installer"
             }
             (Some(ERROR_SERVICE_DISABLED), _) => "Service disabled — ask an admin to enable it",
+            // The service itself reports a capture that is still closing.
+            (None, ResourceBusy) if cfg!(feature = "real") => {
+                "Service busy — wait for the last capture to close, then retry"
+            }
             (Some(ERROR_PIPE_BUSY), _) | (_, ResourceBusy) => {
                 "Service busy — close the other controller first"
             }
             (_, PermissionDenied) => "Access denied — check enrollment with an admin",
             (_, Unsupported | InvalidData) => {
                 "Incompatible service — rerun the Companion installer"
+            }
+            _ if started && cfg!(feature = "real") => {
+                "Connection lost. Turn Game sync back on, then log in to ZZZ again."
             }
             _ if started => "Connection lost. Turn Game sync back on in Settings to resume.",
             _ => {
@@ -55,6 +117,7 @@ enum Request {
     Subscribe(u32),
     Next(u32, oneshot::Sender<String>),
     Unsubscribe(u32),
+    #[cfg(not(feature = "real"))]
     Advance,
     Stop,
 }
@@ -72,16 +135,16 @@ impl Run {
         thread::spawn(move || {
             let export = prefs.prepare();
             let saving = export.is_some();
-            let mut started = false;
-            let result = control(connect, requests, &cancelled, export, || {
-                started = true;
-                report(State::Running);
+            let started = Cell::new(false);
+            let result = control(connect, requests, &cancelled, export, |state| {
+                started.set(true);
+                report(state);
             });
             if saving {
-                super::export::record(result.as_ref().ok().and_then(|value| value.as_deref()));
+                super::export::record(result.as_ref().ok().and_then(|s| s.export.as_deref()));
             }
             let _ = done.send(());
-            report(result.map_or_else(|error| recovery(error, started), State::Stopped));
+            report(result.map_or_else(|error| recovery(error, started.get()), State::Stopped));
         });
         Self {
             requests: send,
@@ -112,6 +175,7 @@ impl Run {
         let _ = self.requests.try_send(Request::Unsubscribe(id));
     }
 
+    #[cfg(not(feature = "real"))]
     pub fn advance(&self) {
         let _ = self.requests.try_send(Request::Advance);
     }
@@ -137,7 +201,8 @@ impl Run {
 struct Subscription {
     id: u32,
     reader: Option<oneshot::Sender<String>>,
-    refresh_account: bool,
+    refresh_account: Option<Instant>,
+    last_account: Option<String>,
 }
 
 impl Subscription {
@@ -148,7 +213,11 @@ impl Subscription {
         // The pinned client checks the hello capability locally and matches
         // replies to its verified snapshot's Run, Capture session and account.
         // No Pull history. An absent section must stay unknown.
-        let account = if std::mem::take(&mut self.refresh_account) {
+        let account = if self.refresh_account.is_some_and(|at| Instant::now() >= at) {
+            // Real account sections can arrive after the initial gear, with
+            // no subsequent gear delta to trigger another request.
+            self.refresh_account =
+                cfg!(feature = "real").then(|| Instant::now() + Duration::from_secs(3));
             match client.request_account_data(History::default()) {
                 Ok(data) => data.map(ServerMessage::AccountData),
                 Err(error) if error.kind() == io::ErrorKind::Unsupported => None,
@@ -164,15 +233,23 @@ impl Subscription {
                 None => return Ok(()),
             },
         };
-        self.refresh_account = matches!(
-            message,
-            ServerMessage::Snapshot(_) | ServerMessage::Delta(_)
-        );
-        let _ = self
-            .reader
-            .take()
-            .unwrap()
-            .send(serde_json::to_string(&message)?);
+        let frame = serde_json::to_string(&message)?;
+        match message {
+            ServerMessage::Snapshot(_) | ServerMessage::Delta(_) => {
+                self.refresh_account = Some(Instant::now());
+            }
+            ServerMessage::AccountData(_) => {
+                if self.last_account.as_ref() == Some(&frame) {
+                    return Ok(());
+                }
+                self.last_account = Some(frame.clone());
+            }
+            _ => {
+                self.refresh_account = None;
+                self.last_account = None;
+            }
+        }
+        let _ = self.reader.take().unwrap().send(frame);
         Ok(())
     }
 }
@@ -182,32 +259,46 @@ fn control(
     requests: mpsc::Receiver<Request>,
     stopping: &AtomicBool,
     export: Option<Export>,
-    on_started: impl FnOnce(),
-) -> io::Result<Option<String>> {
+    report: impl Fn(State),
+) -> io::Result<Stopped> {
     let mut client = connect()?;
     if client.status()? != RunStatus::Idle {
         return Err(io::ErrorKind::ResourceBusy.into());
     }
     if stopping.load(Ordering::Acquire) {
-        return Ok(None);
+        return Ok(STOPPED);
     }
-    if client.start()? != RunStatus::Running {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    on_started();
+    let mut status = begin(&mut client)?;
     // At most one outstanding read. Backpressure stays in Fetcher's bounded
     // queue. Dropping the waiter on Stop, replacement or I/O error tells the
     // consumer to withdraw the current review immediately.
     let mut subscription: Option<Subscription> = None;
-    let heartbeat = Duration::from_secs(4);
+    let mut announced = None;
     let mut checked = Instant::now();
-    while !stopping.load(Ordering::Acquire) {
+    let mut outcome = loop {
+        if stopping.load(Ordering::Acquire) {
+            break STOPPED;
+        }
+        if announced != Some(status) {
+            match phase(status)? {
+                State::Stopped(outcome) => break outcome,
+                state => report(state),
+            }
+            announced = Some(status);
+        }
+        let heartbeat = if status != RunStatus::Running {
+            Duration::from_millis(250)
+        } else if cfg!(feature = "real") {
+            Duration::from_secs(1)
+        } else {
+            Duration::from_secs(4)
+        };
         let mut wait = heartbeat.saturating_sub(checked.elapsed());
         if subscription.as_ref().is_some_and(|s| s.reader.is_some()) {
             wait = wait.min(Duration::from_millis(250));
         }
         match requests.recv_timeout(wait) {
-            Ok(Request::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Ok(Request::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break STOPPED,
             Ok(Request::Subscribe(id)) => {
                 if subscription.take().is_some() {
                     // A reload can lose the old document's final unsubscribe.
@@ -217,7 +308,8 @@ fn control(
                 subscription = Some(Subscription {
                     id,
                     reader: None,
-                    refresh_account: false,
+                    refresh_account: None,
+                    last_account: None,
                 });
             }
             Ok(Request::Unsubscribe(id)) if subscription.as_ref().is_some_and(|s| s.id == id) => {
@@ -232,27 +324,33 @@ fn control(
                     s.reader = Some(send);
                 }
             }
+            #[cfg(not(feature = "real"))]
             Ok(Request::Advance) => client.advance_synthetic()?,
             Ok(_) | Err(mpsc::RecvTimeoutError::Timeout) => {}
         }
         if checked.elapsed() >= heartbeat {
-            if client.status()? != RunStatus::Running {
-                return Err(io::ErrorKind::NotConnected.into());
-            }
+            status = client.status()?;
             checked = Instant::now();
+            if announced != Some(status) {
+                continue;
+            }
         }
-        if let Some(s) = &mut subscription {
+        if status == RunStatus::Running
+            && let Some(s) = &mut subscription
+        {
             s.poll(&mut client)?;
         }
-    }
+    };
     drop(subscription);
-    if let Some(export) = export {
-        return export.finish(client).map(Some);
-    }
-    if client.stop()? != RunStatus::Idle {
-        return Err(io::ErrorKind::InvalidData.into());
-    }
-    Ok(None)
+    outcome.export = if let Some(export) = export {
+        Some(export.finish(client)?)
+    } else {
+        if client.stop()? != RunStatus::Idle {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        None
+    };
+    Ok(outcome)
 }
 
 #[cfg(test)]
@@ -303,6 +401,7 @@ mod tests {
             };
             assert!(reason.contains("Turn Game sync back on"), "{reason}");
             assert!(!reason.contains("only user"));
+            assert_eq!(reason.contains("log in"), cfg!(feature = "real"));
         }
     }
 
@@ -324,11 +423,12 @@ mod tests {
         resume.send(()).unwrap();
         assert_eq!(
             states.recv_timeout(Duration::from_secs(1)).unwrap(),
-            State::Stopped(None)
+            State::Stopped(super::STOPPED)
         );
     }
 
     #[test]
+    #[cfg(not(feature = "real"))]
     fn fake_run_starts_and_repeated_stop_returns_to_idle() {
         let (send, states) = mpsc::channel();
         let run = Run::start(Client::fake, Default::default(), move |state| {
@@ -338,6 +438,64 @@ mod tests {
         assert_eq!(next(), State::Running);
         run.stop();
         run.stop();
-        assert_eq!(next(), State::Stopped(None));
+        assert_eq!(next(), State::Stopped(super::STOPPED));
+    }
+
+    #[cfg(feature = "real")]
+    #[test]
+    fn a_synthetic_service_never_starts_as_a_real_run() {
+        let mut client = Client::fake().unwrap();
+        assert_eq!(
+            super::begin(&mut client).unwrap_err().kind(),
+            std::io::ErrorKind::Unsupported
+        );
+        assert_eq!(client.status().unwrap(), super::RunStatus::Idle);
+    }
+
+    #[cfg(feature = "real")]
+    #[test]
+    fn account_refresh_does_not_repeat_data_or_request_pull_history() {
+        use super::{Instant, Subscription, oneshot};
+        // Exercise the common subscription without opening an installed pipe.
+        let mut client = Client::fake().unwrap();
+        client.start().unwrap();
+        client.subscribe().unwrap();
+        let mut stream = Subscription {
+            id: 1,
+            reader: None,
+            refresh_account: None,
+            last_account: None,
+        };
+        for expected in ["hello", "lease", "status", "snapshot", "account_data"] {
+            let (send, mut recv) = oneshot::channel();
+            stream.reader = Some(send);
+            stream.poll(&mut client).unwrap();
+            let frame = recv.try_recv().unwrap().unwrap();
+            let message: serde_json::Value = serde_json::from_str(&frame).unwrap();
+            assert_eq!(message["type"], expected);
+            assert!(!frame.contains("pullHistory"));
+        }
+        assert!(stream.refresh_account.is_some());
+        stream.refresh_account = Some(Instant::now());
+        let (send, mut recv) = oneshot::channel();
+        stream.reader = Some(send);
+        stream.poll(&mut client).unwrap();
+        assert_eq!(recv.try_recv(), Ok(None));
+        assert!(stream.refresh_account.unwrap() > Instant::now());
+    }
+
+    #[cfg(feature = "real")]
+    #[test]
+    fn capture_phases_distinguish_startup_failure_and_interruption() {
+        use super::{RunStatus::*, phase};
+        assert_eq!(phase(Starting).unwrap(), State::Starting);
+        assert_eq!(phase(Running).unwrap(), State::Running);
+        assert!(
+            matches!(phase(Unavailable), Ok(State::Stopped(s)) if s.label.contains("standalone"))
+        );
+        assert!(
+            matches!(phase(Interrupted), Ok(State::Stopped(s)) if s.label.contains("interrupted"))
+        );
+        assert!(phase(Idle).is_err());
     }
 }

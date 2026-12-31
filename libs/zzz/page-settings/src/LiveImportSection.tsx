@@ -51,6 +51,21 @@ const installedMessages = {
   invalidMessage: 'syncInvalid',
 } as const
 
+const realMessages = {
+  ...installedMessages,
+  waitingForLogin: 'waitingForLogin',
+  waitingForInventory: 'captureWaiting',
+  outOfDate: 'captureLoss',
+  unverifiable: 'captureUnverifiable',
+} as const
+
+const captureMessages = {
+  packet_loss: 'captureLoss',
+  incomplete_initial_inventory: 'captureIncomplete',
+  decode_error: 'captureInvalid',
+  capture_interrupted: 'captureInterrupted',
+} as const
+
 export function LiveImportSection() {
   const switchId = useId()
   const { t } = useTranslation('page_settings')
@@ -105,6 +120,7 @@ export function LiveImportContent() {
     followsGameSync,
     status,
     activeOrigin,
+    captureIssue,
     snapshot,
     linkedSlot,
     liveAccountId,
@@ -115,10 +131,18 @@ export function LiveImportContent() {
   const { database } = useDatabaseContext()
   const { name } = useDataEntryBase(database.dbMeta)
   const reason = problem ?? status
+  const syncMessages = managed === 'real' ? realMessages : installedMessages
   function message() {
-    if (managed && followsGameSync && reason in installedMessages)
+    if (captureIssue)
+      // Fetcher reports items it doesn't know under two of these reasons.
+      return captureIssue.message.startsWith(
+        "This version of ZZZ-Fetcher doesn't know "
+      )
+        ? t('liveImport.captureUpdate')
+        : t(`liveImport.${captureMessages[captureIssue.reason]}`)
+    if (managed && followsGameSync && reason in syncMessages)
       return t(
-        `liveImport.${installedMessages[reason as keyof typeof installedMessages]}`
+        `liveImport.${syncMessages[reason as keyof typeof syncMessages]}`
       )
     if (managed && status in managedMessages)
       return t(
@@ -156,6 +180,14 @@ export function LiveImportContent() {
         )}
         {message()}
       </p>
+      {captureIssue && (
+        <details className="wrap-anywhere text-sm">
+          <summary className="cursor-pointer">
+            {t('liveImport.captureDetails')}
+          </summary>
+          <p>{captureIssue.message.slice(0, 500)}</p>
+        </details>
+      )}
       {/* While live, the row of the slot below names the account. */}
       {accountId && status !== 'live' && (
         <p className="wrap-anywhere font-semibold">

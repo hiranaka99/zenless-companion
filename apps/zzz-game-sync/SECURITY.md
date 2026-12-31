@@ -29,6 +29,18 @@ These checks apply to the bundled pair only. Older installations, recovered
 versions and the private R3 services can still capture. Verify the installed
 files against the new package before treating a machine as synthetic only.
 
+## Real client and traceable builds (H3 and M2)
+
+The client used in the private R3 trials was never committed. Its behaviour is
+now part of the tracked desktop as the [`real` variant](../zzz-desktop/real.md),
+off by default and tested in CI. It is not the R3 binary. The recovery
+messages, Settings and installer changed since, so the R3 trials don't count as
+evidence for it. Repeat the real-game journey with a signed kit from one commit.
+
+Kits come from a clean checkout, and their manifest names the Companion and
+Fetcher commits and the toolchain. This records the source but doesn't prove
+it: nobody has rebuilt a kit independently and compared it.
+
 ## Boundaries and remaining exposure
 
 - Trust Windows, SCM, administrators, SYSTEM and the protected installation.

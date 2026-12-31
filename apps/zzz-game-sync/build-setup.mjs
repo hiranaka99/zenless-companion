@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build and exercise the synthetic services before putting them in setup.
+ * Build the services and check their variant before putting them in setup.
+ * Synthetic unless --real is given. Real capture is for private kits only.
  */
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -8,11 +9,16 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const root = import.meta.dirname
+const args = process.argv.slice(2)
+const real = args.includes('--real')
+if (real && process.env.CI) throw new Error('Real capture is never built in CI')
+const variant = real ? 'real' : 'synthetic'
 // Apart from ordinary builds, which use other features and the DLL runtime.
-const target = join(root, 'target', 'setup')
+// Each variant has its own, so one can never be packed as the other.
+const target = join(root, 'target', real ? 'setup-real' : 'setup')
 const release = join(target, 'release')
 
-function build(name, args, env = {}) {
+function build(name, options, env = {}) {
   const { error, status } = spawnSync(
     'cargo',
     [
@@ -27,7 +33,7 @@ function build(name, args, env = {}) {
       target,
       '-p',
       name,
-      ...args,
+      ...options,
     ],
     { cwd: root, env: { ...process.env, ...env }, stdio: 'inherit' }
   )
@@ -46,22 +52,26 @@ function checkService(name, expectedHash) {
       throw new Error(`Unexpected signed payload: ${path}`)
     }
   }
-  const result = spawnSync(path, ['--check-synthetic'], {
+  const result = spawnSync(path, [`--check-${variant}`], {
     timeout: 10000,
     encoding: 'utf8',
   })
   if (result.error) throw result.error
-  if (result.status !== 0 || result.stdout.trim() !== name + ' synthetic') {
-    throw new Error(`Synthetic check failed: ${path}`)
+  if (result.status !== 0 || result.stdout.trim() !== `${name} ${variant}`) {
+    throw new Error(`Not a ${variant} build: ${path}`)
   }
-  console.log(`Synthetic check passed: ${path}`)
+  console.log(`Checked ${variant} build: ${path}`)
   return bytes
 }
 
-const [mode, directory, serviceHash, captureHash] = process.argv.slice(2)
+const [mode, directory, serviceHash, captureHash] = args.filter(
+  (arg) => arg !== '--real'
+)
 if (mode !== '--pack') {
-  build('fetcher-capture', ['--no-default-features', '--features', 'service'])
-  build('fetcher-service', ['--no-default-features'])
+  const capture = ['--features', real ? 'real-capture' : 'service']
+  build('fetcher-capture', ['--no-default-features', ...capture])
+  const service = real ? ['--features', 'real-capture'] : []
+  build('fetcher-service', ['--no-default-features', ...service])
 }
 const from = mode === '--pack' ? directory : release
 const payload = [

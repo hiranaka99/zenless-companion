@@ -1,26 +1,31 @@
-# Both synthetic modes use the same local client as the signed machine package.
+# Every mode uses the same local client as the signed machine package. -Real
+# captures game traffic and stays private until its security sign-off.
 # Retain -Fetcher for callers of the legacy staging script.
-param([string]$Fetcher, [switch]$Installed)
+param([string]$Fetcher, [switch]$Installed, [switch]$Real)
 $ErrorActionPreference = 'Stop'
-$pilot = Join-Path $PSScriptRoot '../.zzz-desktop-pilot'
+if ($Installed -and $Real) { throw 'Choose either -Installed or -Real.' }
+$mode = if ($Real) { 'real' } elseif ($Installed) { 'installed' } else { 'fake' }
+$stage = if ($Real) { '.zzz-desktop-real' } else { '.zzz-desktop-pilot' }
+$pilot = Join-Path $PSScriptRoot "../$stage"
 New-Item -ItemType Directory -Force -Path $pilot | Out-Null
 
 # Share the real host, dependencies and assets. A sibling
 # manifest keeps all the relative paths in Tauri's configuration intact.
-Copy-Item "$PSScriptRoot/build.rs", "$PSScriptRoot/Cargo.lock" -Destination $pilot
+Copy-Item "$PSScriptRoot/build.rs" -Destination $pilot
+# The extra dependencies have their own tracked lockfile. Build with --locked.
+Copy-Item "$PSScriptRoot/game-sync.lock" -Destination "$pilot/Cargo.lock"
 $config = Get-Content "$PSScriptRoot/tauri.conf.json" -Raw | ConvertFrom-Json
 $config.app.security.capabilities[0].permissions = @(
     'allow-inventory-source',
     'allow-subscribe-inventory', 'allow-next-inventory', 'allow-unsubscribe-inventory'
 )
-if ($Installed) {
+if ($mode -ne 'fake') {
     $config.app.security.capabilities[0].permissions += 'allow-game-sync'
 }
 # Keep the ordinary host's exact loopback endpoint for standalone Fetcher.
 $config.app.security.csp.'connect-src' += ' https://ipc.localhost'
 $config | ConvertTo-Json -Depth 20 | Set-Content "$pilot/tauri.conf.json" -Encoding ascii
 $manifest = Get-Content "$PSScriptRoot/Cargo.toml" -Raw
-$mode = if ($Installed) { 'installed' } else { 'fake' }
 @"
 $manifest
 futures-channel = "0.3"
@@ -36,7 +41,9 @@ version = "=0.5.0"
 [features]
 default = ["$mode"]
 synthetic = ["tauri/tray-icon", "windows-sys/Win32_UI_Controls_Dialogs", "windows-sys/Win32_Storage_FileSystem"]
-$mode = ["synthetic"]
+fake = ["synthetic"]
+installed = ["synthetic"]
+real = ["installed"]
 
 [[bin]]
 name = "companion-$mode"

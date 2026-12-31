@@ -22,6 +22,10 @@ fn directory() -> io::Result<PathBuf> {
         .filter(|root| root.is_absolute())
         .ok_or(io::ErrorKind::NotFound)?;
     let profile = root.join("io.github.hiranaka99.zenless-companion");
+    // Keep test preferences and results apart from the player's own.
+    if cfg!(feature = "real") {
+        return Ok(profile.join("game-sync"));
+    }
     let mode = if cfg!(feature = "installed") {
         "installed"
     } else {

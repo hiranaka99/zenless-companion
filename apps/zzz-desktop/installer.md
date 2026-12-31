@@ -1,6 +1,6 @@
 # Private Windows 11 x64 installer
 
-This test package installs Companion for the current player. New [private builds](../zzz-game-sync/README.md#private-signing) only replay synthetic inventory. The bundled control service refuses real Runs even if another local client requests one. The helper opens no capture pipe.
+This test package installs Companion for the current player. By default, [private builds](../zzz-game-sync/README.md#private-signing) only replay synthetic inventory. This page covers those. See the [real-capture client](real.md) for the other kind. The bundled control service refuses real Runs even if another local client requests one. The helper opens no capture pipe.
 
 Earlier 0.5.0 kits included capture support. Require `"syntheticOnly": true` in the verified manifest before testing. Updating only the desktop or rolling back to older services can leave a capture-capable pair installed. Keep the entire kit off player machines pending [security review](../zzz-game-sync/SECURITY.md). Use a clean, disposable offline VM with WebView2, a standard player at the console and a separate administrator. Keep the installer and certificate private.
 
@@ -10,7 +10,7 @@ See the [joint pilot report](joint-pilot.md) for the signed builds, test results
 
 The signed Rust launcher verifies and opens a per-user [Inno Setup wizard](../zzz-game-sync/setup/companion.iss). Inno owns the desktop files, Start menu shortcut, Windows Installed apps entry and uninstaller. Only the original launcher handles elevation. The desktop and Game sync have separate removal paths.
 
-1. From a reviewed checkout, install the [desktop prerequisites](README.md#build-and-launch) and Windows SDK Signing Tools. Install [Inno Setup 6](https://jrsoftware.org/isdl.php) version 6.5 or later in its default location. Run `yarn install --immutable` and `yarn desktop:pilot` at the repository root.
+1. From a reviewed checkout, install the [desktop prerequisites](README.md#build-and-launch) and Windows SDK Signing Tools. Install [Inno Setup 6](https://jrsoftware.org/isdl.php) version 6.5 or later in its default location. Run `yarn install --immutable`, commit any changes and run `yarn desktop:pilot` at the repository root.
 2. Keep the printed manifest SHA-256 separately. The [build](../zzz-game-sync/build-pilot.ps1) writes a private kit under `apps/zzz-game-sync/target/pilot`. It signs both services, their setup, the desktop and the combined launcher with one temporary key. The [wizard build](../zzz-game-sync/build-wizard.ps1) uses Inno's SignTool to sign the wizard and its uninstaller with that key. It removes the private key after signing.
 3. Follow [private signing](../zzz-game-sync/README.md#private-signing) for host rejection tests, transfer to an administrator-controlled directory, digest checks, guest-only certificate trust and guest verification. Never install pilot trust on a player or build PC. Verify the kit before opening the installer.
 

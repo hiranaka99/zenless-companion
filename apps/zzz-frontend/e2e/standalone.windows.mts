@@ -12,7 +12,7 @@ import {
 import { choose, menu, notice } from './native-menu.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
-test.use({ synthetic: true })
+test.use({ build: 'companion-fake' })
 
 const packaged = 'https://tauri.localhost'
 

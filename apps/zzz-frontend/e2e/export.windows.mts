@@ -10,7 +10,7 @@ import {
 } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
-import { test, windows } from './desktop.mjs'
+import { test } from './desktop.mjs'
 import {
   button,
   confirm,
@@ -21,42 +21,14 @@ import {
   slot,
   upload,
 } from './desktop-database.mjs'
-import { choose, dialogCommand, menu, notice } from './native-menu.mjs'
+import { choose, menu, notice, pickDestination } from './native-menu.mjs'
 
 test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
-test.use({ synthetic: true })
+test.use({ build: 'companion-fake' })
 
 function destination(app: ChildProcess, file = '') {
   expect(menu(app, '&Export')).toContain('True &Export')
-  windows(
-    app,
-    `
-    $ErrorActionPreference = 'Stop'
-    $deadline = [DateTime]::UtcNow.AddSeconds(6)
-    $scope = [Windows.Automation.TreeScope]::Descendants
-    $id = [Windows.Automation.AutomationElement]::AutomationIdProperty
-    function Find-Control($controlId) {
-      $picker.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, $controlId)))
-    }
-    do {
-      $picker = $element.FindAll([Windows.Automation.TreeScope]::Children, $match) |
-        Where-Object { $_.Current.Name -eq 'Choose a private synthetic export' } | Select-Object -First 1
-      if ($picker) { $button = Find-Control '${file ? 1 : 2}' }
-    } until ($button -or [DateTime]::UtcNow -gt $deadline)
-    if (!$button) { throw 'Missing Save dialog' }
-    Add-Type -Namespace Native -Name Picker -MemberDefinition '
-      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, string text);
-    '
-    if ('${file.replaceAll("'", "''")}') {
-      $field = Find-Control 'FileNameControlHost'
-      $name = $field.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, '1001')))
-      if ($name.Current.ClassName -ne 'Edit') { throw 'Missing filename field' }
-      if (![Native.Picker]::SendMessage($name.Current.NativeWindowHandle, 12, 0, '${file.replaceAll("'", "''")}').ToInt64()) { throw 'Could not set file name' }
-    }
-    ${dialogCommand}
-    if (![Native.Dialog]::Choose($picker.Current.NativeWindowHandle, ${file ? 1 : 2})) { throw 'Picker still open' }
-  `
-  )
+  pickDestination(app, 'Choose a private synthetic export', file)
 }
 
 async function start(app: ChildProcess) {

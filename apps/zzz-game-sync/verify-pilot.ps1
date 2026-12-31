@@ -2,7 +2,9 @@
 # directory. The expected digest must come from the trusted build output.
 param(
     [Parameter(Mandatory)][string]$Directory,
-    [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$ManifestSha256
+    [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{64}$')][string]$ManifestSha256,
+    # Required for a kit that captures game traffic, and refused for others.
+    [switch]$Real
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -13,6 +15,9 @@ if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $ManifestSha256
 }
 $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
 if ($manifest.purpose -ne 'private-pilot') { throw 'Expected a private pilot.' }
+if ($manifest.syntheticOnly -eq [bool]$Real) {
+    throw "Wrong Game sync variant. syntheticOnly is $($manifest.syntheticOnly)."
+}
 $programs = 'fetcher-service.exe', 'fetcher-capture.exe', 'fetcher-service-setup.exe'
 if ($manifest.PSObject.Properties['desktop'] -and $manifest.desktop) {
     $programs += 'companion-installed.exe', 'companion-installer.exe'
@@ -37,3 +42,6 @@ foreach ($name in $programs) {
     }
 }
 Write-Output "Verified private Game sync $($manifest.version) and both services."
+if ($manifest.PSObject.Properties['companionCommit']) {
+    Write-Output "Built from Companion $($manifest.companionCommit)."
+}

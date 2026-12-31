@@ -2,6 +2,7 @@
 
 # compiled output
 /apps/.zzz-desktop-pilot/
+/apps/.zzz-desktop-real/
 dist
 tmp
 /out-tsc

@@ -138,6 +138,40 @@ jobs:
           ./check-installer-loads.ps1 -Path target/release/fetcher-service-setup.exe
           ./check-installer-loads.ps1 -Path target/release/companion-installer.exe
 
+  # The private desktop variants share one source. Nothing here is packaged,
+  # and no test opens an installed service or captures traffic.
+  game-sync-desktop:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        # Uses the toolchain pinned here.
+        working-directory: apps/zzz-game-sync
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_TARGET_DIR: ${{ github.workspace }}/apps/zzz-desktop/target
+    strategy:
+      matrix:
+        variant: [fake, installed, real]
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/zzz-desktop
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Stage the variant with placeholder assets
+        run: |
+          New-Item -ItemType Directory -Path ../../dist/apps/zzz-desktop | Out-Null
+          Set-Content ../../dist/apps/zzz-desktop/index.html '<!doctype html>'
+          ../zzz-desktop/prepare-synthetic.ps1 -Installed:('${{ matrix.variant }}' -eq 'installed') -Real:('${{ matrix.variant }}' -eq 'real')
+          $stage = if ('${{ matrix.variant }}' -eq 'real') { 'real' } else { 'pilot' }
+          "MANIFEST=../.zzz-desktop-$stage/Cargo.toml" >> $env:GITHUB_ENV
+      - run: cargo fmt --manifest-path $env:MANIFEST --check
+      - run: cargo clippy --manifest-path $env:MANIFEST --locked --all-targets -- -D warnings
+      - run: cargo test --manifest-path $env:MANIFEST --locked
+
   gen-file:
     runs-on: ubuntu-latest
     timeout-minutes: 15

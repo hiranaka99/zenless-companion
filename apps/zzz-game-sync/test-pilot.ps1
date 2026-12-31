@@ -1,13 +1,14 @@
 # Negative checks on the untrusted build host. Never elevate or run a modified file.
 param(
     [Parameter(Mandatory)][string]$Directory,
-    [Parameter(Mandatory)][string]$ManifestSha256
+    [Parameter(Mandatory)][string]$ManifestSha256,
+    [switch]$Real
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $verify = Join-Path $PSScriptRoot 'verify-pilot.ps1'
-function Assert-Refused([string]$folder, [string]$digest, [string]$reason) {
-    try { & $verify -Directory $folder -ManifestSha256 $digest }
+function Assert-Refused([string]$folder, [string]$digest, [string]$reason, [bool]$variant = $Real) {
+    try { & $verify -Directory $folder -ManifestSha256 $digest -Real:$variant }
     catch {
         if ($_.Exception.Message -notlike "$reason*") { throw }
         return
@@ -17,6 +18,7 @@ function Assert-Refused([string]$folder, [string]$digest, [string]$reason) {
 
 Assert-Refused $Directory $ManifestSha256 'Untrusted Game sync signature'
 Assert-Refused $Directory ('0' * 64) 'Wrong Game sync manifest'
+Assert-Refused $Directory $ManifestSha256 'Wrong Game sync variant' (!$Real)
 $temp = Join-Path ([IO.Path]::GetTempPath()) "pilot-$([guid]::NewGuid())"
 $names = 'signer.cer','fetcher-service.exe','fetcher-capture.exe','fetcher-service-setup.exe'
 $manifest = Get-Content -LiteralPath (Join-Path $Directory 'manifest.json') -Raw | ConvertFrom-Json
@@ -43,4 +45,4 @@ try {
     }
     [IO.Directory]::Delete($temp)
 }
-Write-Output 'Refused untrusted publisher, wrong manifest and all modified files.'
+Write-Output 'Refused untrusted publisher, wrong manifest, wrong variant and all modified files.'

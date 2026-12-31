@@ -110,7 +110,9 @@ fn main() {
                     NewWindowResponse::Deny
                 });
             #[cfg(feature = "synthetic")]
-            let window = window.initialization_script(if cfg!(feature = "installed") {
+            let window = window.initialization_script(if cfg!(feature = "real") {
+                "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'real'})"
+            } else if cfg!(feature = "installed") {
                 "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'installed'})"
             } else {
                 "Object.defineProperty(window, '__COMPANION_GAME_SYNC__', {value: 'synthetic'})"

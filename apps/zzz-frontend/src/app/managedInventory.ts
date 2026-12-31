@@ -8,13 +8,19 @@ import { useSyncExternalStore } from 'react'
 // Only the private main window has these read-only commands. No endpoint,
 // Run controls or Fetcher request body crosses this boundary.
 type InventoryWindow = typeof window & {
+  __COMPANION_GAME_SYNC__?: 'real' | 'installed' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke<T>(command: string, args?: { id: number }): Promise<T>
   }
 }
 
+// The service labels real and synthetic inventory differently. Accept only the
+// one this build was made for.
+const realCapture =
+  (window as InventoryWindow).__COMPANION_GAME_SYNC__ === 'real'
 const managedInventory: LiveImportTransport = {
-  origin: 'https://synthetic.invalid',
+  realCapture,
+  origin: realCapture ? 'https://managed.invalid' : 'https://synthetic.invalid',
   open() {
     const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
     let closed = false

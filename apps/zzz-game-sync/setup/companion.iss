@@ -100,7 +100,11 @@ procedure InitializeWizard;
 begin
   Actions := CreateInputOptionPage(wpWelcome, 'Zenless Companion',
     'Choose what to install or manage.',
+#ifdef RealCapture
+    'Game sync requires administrator approval. In this private test build, it reads ZZZ network traffic while turned on.',
+#else
     'Game sync requires administrator approval. This private pilot uses test inventory only.',
+#endif
     True, False);
   if FileExists(ExpandConstant('{#AppDir}\{#AppExe}')) then
   begin

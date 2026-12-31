@@ -9,8 +9,14 @@ import {
   trackEnemy,
 } from './enemy'
 import type { KitOpening } from './kitResources'
-import type { HitResult } from './replay'
-import type { Rotation, RotationStep, ScheduledEvent, Timing } from './rotation'
+import { type HitResult, sharesOf } from './replay'
+import {
+  happens,
+  type Rotation,
+  type RotationStep,
+  type ScheduledEvent,
+  type Timing,
+} from './rotation'
 
 /** Something to do with one Agent before the next switch */
 export type PlannedVisit = {
@@ -100,7 +106,12 @@ const waitMs = 250
 
 /** Something that happens at a time */
 type Upcoming = { atMs: number; event: ScheduledEvent }
-type Prepared = { after: number; whileActing?: true; event: ScheduledEvent }[]
+type Prepared = {
+  after: number
+  whileActing?: true
+  chance?: number
+  event: ScheduledEvent
+}[]
 
 /** The events of every action with plain times, since walks repeat them a lot */
 const prepared = new WeakMap<WalkRules['base'], Map<string, Prepared>>()
@@ -109,9 +120,10 @@ function eventsOf(base: WalkRules['base'], id: string) {
   prepared.set(base, known)
   const events =
     known.get(id) ??
-    base.actions[id].events.map(({ whileActing, ...event }) => ({
+    base.actions[id].events.map(({ whileActing, chance, ...event }) => ({
       after: mid(event.atMs),
       whileActing,
+      chance,
       event,
     }))
   known.set(id, events)
@@ -189,7 +201,7 @@ export function walkPlan(
       return
     }
     if (event.type !== 'hit') return
-    const { share = 1 } = event
+    const { share, dazeShare, buildupShare } = sharesOf(event)
     const row = hits.get(event.owner, event.formula, isStunned(atMs))
     if (!row) return
     // Damage that the hits cause is added up at the end.
@@ -198,8 +210,8 @@ export function walkPlan(
       { ...event, atMs },
       {
         damage: row.damage * share,
-        daze: (row.daze ?? 0) * share,
-        buildup: (row.buildup ?? 0) * share,
+        daze: (row.daze ?? 0) * dazeShare,
+        buildup: (row.buildup ?? 0) * buildupShare,
         attribute: row.attribute,
       },
       active
@@ -253,9 +265,13 @@ export function walkPlan(
     if (known && known.from !== stun.from) stun = { ...known, chains: 0 }
     if (known && known !== windows.at(-1)) windows.push(known)
   }
+  const uses = new Map<string, number>()
   function schedule(id: string, from: number, lengthMs: number) {
-    for (const { after, whileActing, event } of eventsOf(base, id))
-      if (!whileActing || after < lengthMs) place(from + after, event)
+    const use = uses.get(id) ?? 0
+    uses.set(id, use + 1)
+    for (const { after, whileActing, chance, event } of eventsOf(base, id))
+      if ((!whileActing || after < lengthMs) && happens(chance, use))
+        place(from + after, event)
   }
 
   // The same clock as in compileRotation

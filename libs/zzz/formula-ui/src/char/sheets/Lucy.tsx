@@ -57,7 +57,11 @@ const sheet = createBaseSheet(key, dm, {
   m6: [
     {
       type: 'fields',
-      fields: [agentField(formula.m6_dmg)],
+      fields: [
+        agentField(formula.m6_dmg),
+        agentField(formula.m6_daze),
+        agentField(formula.m6_anomBuildup),
+      ],
     },
   ],
 })

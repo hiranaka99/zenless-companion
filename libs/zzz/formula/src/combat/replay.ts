@@ -22,6 +22,8 @@ export type CombatEffect = {
   condition: string
   value: number
   durationMs: number
+  /** The only member who has it, if not everyone whom the condition affects */
+  onlyFor?: CharacterKey
 }
 
 /**
@@ -35,6 +37,17 @@ export type CombatSetting = Pick<
   CombatEffect,
   'actor' | 'sheet' | 'condition' | 'value'
 >
+
+/** The parts of the row's damage, Daze and Anomaly Buildup that a hit deals */
+export const sharesOf = ({
+  share = 1,
+  dazeShare = share,
+  buildupShare = share,
+}: Pick<CombatHit, 'share' | 'dazeShare' | 'buildupShare'>) => ({
+  share,
+  dazeShare,
+  buildupShare,
+})
 
 export type CombatHit = {
   type: 'hit'
@@ -52,6 +65,12 @@ export type CombatHit = {
    * several impacts, which may fall on both sides of a buff's end.
    */
   share?: number
+  /**
+   * The parts of the row's Daze and Anomaly Buildup, if they differ from
+   * `share`. They do in rows that add several skills up.
+   */
+  dazeShare?: number
+  buildupShare?: number
   /**
    * The owner attacks by themselves, for example with a turret. For effects,
    * that counts as using a skill of this kind.
@@ -290,6 +309,8 @@ export function replayCombat(
   const snapshot = () => Array.from(balances.values(), (b) => ({ ...b }))
   const cooldowns = new Map<string, number>()
   const effects = new Map<string, CombatState['effects'][number]>()
+  const nameOf = ({ actor, sheet = actor, condition }: CombatEffect) =>
+    id(actor, `${sheet}:${condition}`)
   const ledger: CombatRecord[] = []
   const breakdown = new Map<string, Contribution>()
   const uptime = new Map<string, CombatResult['uptime'][number]>()
@@ -341,10 +362,12 @@ export function replayCombat(
     }
     agent(active).fieldMs += elapsed
     if (now < stunnedUntil) stunnedMs += elapsed
-    for (const [name, effect] of effects) {
+    // Several members can have an effect of their own at once.
+    for (const name of new Set(Array.from(effects.values(), nameOf)))
       uptime.get(name)!.activeMs += elapsed
+    for (const [key, effect] of effects) {
       if (effect.endsAtMs > at) continue
-      effects.delete(name)
+      effects.delete(key)
       known = undefined
     }
     now = at
@@ -413,8 +436,11 @@ export function replayCombat(
         member(event.actor)
         model.validateEffect(event)
         const { actor, sheet = actor, condition } = event
-        const name = id(actor, `${sheet}:${condition}`)
-        effects.set(name, { ...event, endsAtMs: until(event.durationMs) })
+        const name = nameOf(event)
+        effects.set(`${name}:${event.onlyFor ?? ''}`, {
+          ...event,
+          endsAtMs: until(event.durationMs),
+        })
         known = undefined
         if (!uptime.has(name))
           uptime.set(name, {
@@ -429,18 +455,18 @@ export function replayCombat(
         member(event.owner)
         if (event.trigger !== undefined) member(event.trigger)
         if (event.creditTo !== undefined) member(event.creditTo)
-        const { share = 1 } = event
+        const { share, dazeShare, buildupShare } = sharesOf(event)
         check(share > 0 && share <= 1, 'Invalid share of a hit')
         const row = model.evaluate(event, state())
         const hit: HitResult =
-          share === 1
+          share === 1 && dazeShare === 1 && buildupShare === 1
             ? row
             : {
                 ...row,
                 damage: row.damage * share,
-                ...(row.daze !== undefined && { daze: row.daze * share }),
+                ...(row.daze !== undefined && { daze: row.daze * dazeShare }),
                 ...(row.buildup !== undefined && {
-                  buildup: row.buildup * share,
+                  buildup: row.buildup * buildupShare,
                 }),
               }
         for (const value of [hit.damage, hit.daze ?? 0, hit.buildup ?? 0])

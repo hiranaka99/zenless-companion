@@ -135,11 +135,53 @@ it('waits for a heavy attack of the attribute once the bar is full', () => {
       hit(600, 'Lucy', builds('fire', 599))
     )
   ).toEqual([501])
-  expect(anomalies(light(0, 300), light(999, 1), light(1000, 1))).toEqual([
-    1001,
-  ])
+  // It waits however long that takes.
+  const later = hit(60000, 'Lucy', builds('fire', 1))
+  expect(anomalies(light(0, 300), light(1000, 1), later)).toEqual([60001])
   // Burnice's Afterburn
   expect(anomalies(light(0, 300, 'core_afterburn_dmg'))).toEqual([1])
+})
+
+it('lets some heavy attacks inflict nothing, or only on the field', () => {
+  const anomalies = (name: string, active: CharacterKey) => {
+    const { event, hit: result } = hit(0, 'Pyrois', builds('fire', 300))
+    const formula = { ...event.formula, name }
+    return enemyEvents(
+      [{ event: { ...event, formula }, hit: result, active }],
+      enemy
+    ).filter((e) => e.type === 'anomaly').length
+  }
+  expect(anomalies('BasicAttackCelestialLight_3', 'Pyrois')).toBe(1)
+  expect(anomalies('BasicAttackCelestialLight_3', 'Lucy')).toBe(0)
+  expect(anomalies('EXSpecialAttackSunsHalo_0', 'Lucy')).toBe(1)
+  expect(anomalies('BasicAttackHarmonizingShot_0', 'Pyrois')).toBe(0)
+})
+
+it('inflicts nothing for 3s after a Disorder, except Windswept', () => {
+  const ledger = [
+    hit(0, 'Lucy', builds('fire', 300)),
+    hit(1000, 'Piper', builds('physical', 400)),
+    hit(2000, 'Grace', builds('electric', 300)),
+    hit(3000, 'Velina', builds('wind', 150)),
+    hit(3900, 'Grace', builds('electric', 1)),
+    hit(4100, 'Grace', builds('electric', 1)),
+  ]
+  expect(
+    enemyEvents(ledger, enemy).flatMap((e) =>
+      e.type === 'anomaly' ? [`${e.atMs} ${e.attribute}`] : []
+    )
+  ).toEqual(['1 fire', '1001 physical', '3001 wind', '4101 electric'])
+})
+
+it('deals 7.5% more Daze during an Assault', () => {
+  const ledger = [
+    hit(0, 'Piper', builds('physical', 400)),
+    hit(1000, 'Lucy', { daze: 94 }),
+  ]
+  const stuns = (all: typeof ledger) =>
+    enemyEvents(all, enemy).filter((e) => e.type === 'stun').length
+  expect(stuns(ledger)).toBe(1)
+  expect(stuns(ledger.slice(1))).toBe(0)
 })
 
 it('adds what the Bangboo does by itself', () => {
@@ -399,24 +441,29 @@ it("turns Physical into a Disorder with Alice's Polarity Assault", () => {
   ])
 })
 
-it('stores three Voidflares and spends them with some attacks only', () => {
-  const ledger = [
-    ...[0, 1, 2, 3].map((i) =>
-      hit(1000 * i, i % 2 ? 'Piper' : 'Lucy', {
-        ...(i % 2 ? builds('physical', 800) : builds('fire', 600)),
-      })
-    ),
-    heavy(5000, 'Remielle', 'UltimateDazzlingCurtainCall_0'),
-    heavy(6000, 'Remielle', 'BasicAttackRainbowsEnd_0'),
-    heavy(7000, 'Remielle', 'BasicAttackRainbowsEnd_0'),
-  ]
-  const flares = reacting(ledger, 'Remielle').filter((e) =>
-    e.formula.name.includes('luminize')
-  )
+it('stores up to three Voidflares and spends them with some attacks only', () => {
+  const flaresAfter = (anomalies: number) =>
+    reacting(
+      [
+        // Four seconds apart, since no Anomaly follows a Disorder at once
+        ...Array.from({ length: anomalies }, (_, i) =>
+          hit(4000 * i, i % 2 ? 'Piper' : 'Lucy', {
+            ...(i % 2 ? builds('physical', 800) : builds('fire', 600)),
+          })
+        ),
+        heavy(20000, 'Remielle', 'UltimateDazzlingCurtainCall_0'),
+        heavy(21000, 'Remielle', 'BasicAttackRainbowsEnd_0'),
+        heavy(22000, 'Remielle', 'BasicAttackRainbowsEnd_0'),
+      ],
+      'Remielle'
+    ).filter((e) => e.formula.name.includes('luminize'))
+  const flares = flaresAfter(4)
   expect(flares.map((e) => e.atMs)).toEqual([
-    5001, 5001, 5001, 6001, 6001, 6001,
+    20001, 20001, 20001, 21001, 21001, 21001,
   ])
   expect(flares[0].owner).toBe('Remielle')
+  // It doesn't wait for three.
+  expect(flaresAfter(1).map((e) => e.atMs)).toEqual([20001, 21001])
 })
 
 it('clears Vibrato at four stacks or after the Stun', () => {
@@ -436,6 +483,26 @@ it('clears Vibrato at four stacks or after the Stun', () => {
     '3001 polarityDisorder_dmg 1511',
     '6001 vibratoAbloomDmg 3',
   ])
+})
+
+it('collects Vibrato: Modified before a Stun from Mindscape 6 on', () => {
+  const ledger = [
+    hit(0, 'Lucy', builds('fire', 300)),
+    heavy(1000, 'NangongYu', 'UltimateMeteorShower_0'),
+    hit(2000, 'Lucy', { daze: 100 }),
+  ]
+  const abloom = (mindscape: number) =>
+    enemyEvents(ledger, enemy, undefined, {
+      ...squad('NangongYu'),
+      mindscapes: new Map([['NangongYu', mindscape]]),
+      reactions: kitReactions
+        .NangongYu!.filter((r) => (r.mindscape ?? 0) <= mindscape)
+        .map((reaction) => ({ actor: 'NangongYu', reaction })),
+    }).flatMap((e) =>
+      e.type === 'hit' && /vibrato/i.test(e.formula.name) ? [e.atMs] : []
+    )
+  expect(abloom(5)).toEqual([])
+  expect(abloom(6)).toEqual([2001])
 })
 
 const bomb = (atMs: number) =>

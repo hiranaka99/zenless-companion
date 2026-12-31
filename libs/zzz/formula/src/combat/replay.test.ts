@@ -204,6 +204,60 @@ it('scales every part of a partial hit and rejects an impossible share', () => {
     })
 })
 
+it('scales Daze and buildup by shares of their own', () => {
+  const { ledger } = replayCombat(
+    [active],
+    {
+      durationMs: 100,
+      active,
+      events: [
+        { ...hit, atMs: 0, share: 0.5, dazeShare: 0.25 },
+        { ...hit, atMs: 50, buildupShare: 0.5 },
+      ],
+    },
+    { ...model, evaluate: () => ({ damage: 10, daze: 4, buildup: 2 }) }
+  )
+  expect(ledger.map((entry) => entry.hit)).toEqual([
+    { damage: 5, daze: 1, buildup: 1 },
+    { damage: 10, daze: 4, buildup: 1 },
+  ])
+})
+
+it('keeps an effect that several members have for each of them', () => {
+  const seen: (string | undefined)[][] = []
+  const effect = (atMs: number, onlyFor: 'Anby' | 'Zhao') =>
+    ({
+      type: 'effect',
+      atMs,
+      actor: active,
+      condition: 'test',
+      value: 1,
+      durationMs: 1000,
+      onlyFor,
+    }) as const
+  replayCombat(
+    [active, 'Zhao'],
+    {
+      durationMs: 2000,
+      active,
+      events: [
+        effect(0, 'Anby'),
+        effect(500, 'Zhao'),
+        { ...hit, atMs: 600 },
+        { ...hit, atMs: 1200 },
+      ],
+    },
+    {
+      ...model,
+      evaluate: (_, state) => {
+        seen.push(state.effects.map((e) => e.onlyFor))
+        return { damage: 7 }
+      },
+    }
+  )
+  expect(seen).toEqual([['Anby', 'Zhao'], ['Zhao']])
+})
+
 it('recovers with the Energy Regen of each state, even between events', () => {
   const resources = [
     { ...energy, initial: 0, cap: 100, perSecond: 'enerRegen' as const },

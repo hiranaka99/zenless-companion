@@ -11,9 +11,9 @@ const key = 'Corin' as const
 
 /**
  * The hits with a chainsaw detonation. `mult` is the DMG Multiplier at skill
- * level 15 and `slash` the part of it that the Core Passive covers. Which skill
- * of the Dodge Counter and Quick Assist is the slash is unverified (#466). The
- * Assist Follow-Up's split is unknown, so the Core Passive covers all of it.
+ * level 15 and `slash` the part of it that the Core Passive covers. In three
+ * recorded fights, the slash is the first skill of the Dodge Counter and Quick
+ * Assist, and 44% of the Assist Follow-Up.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L625-L667
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L801-L823
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1061.json#L963-L985
@@ -43,13 +43,13 @@ const detonations = [
     hit: 'QuickAssistEmergencyMeasures_0:standardDmg',
     type: 'quickAssist',
     mult: 4.894,
-    slash: 1.897,
+    slash: 2.997,
   },
   {
     hit: 'AssistFollowUpQuickSweep_0:standardDmg',
     type: 'assistFollowUp',
     mult: 12.447,
-    slash: 12.447,
+    slash: 0.44 * 12.447,
   },
 ] as const
 

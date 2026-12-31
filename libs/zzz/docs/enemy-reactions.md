@@ -5,10 +5,13 @@ A [simulation](generated-rotations.md) works out Anomalies from the buildup of e
 ## Rules
 
 - **One Anomaly at a time**, and Windswept next to it. A new one causes a Disorder with the last one, or a Vortex if one of the two is Windswept. A Vortex takes the other Anomaly away and leaves Windswept.
-- **Waiting for a heavy attack.** A full bar only becomes an Anomaly with the next heavy attack of its attribute, and nothing builds up until then. This gave the time of 76% of 1,123 recorded Anomalies, and the hit that filled the bar that of 41%. Burnice's Afterburn doesn't have to wait. Not every heavy attack is known, so the simulation waits a second at most, which covers nine in ten.
+- **Waiting for a heavy attack.** A full bar only becomes an Anomaly with the next heavy attack of its attribute, however long that takes. Until then, nothing more of that attribute builds up. This gave the time of 76% of 1,123 recorded Anomalies, and the hit that filled the bar that of 41%. Burnice's Afterburn doesn't have to wait.
+- **Attacks left behind.** Many bullets, explosions and summons cause an Anomaly only while their Agent is on the field: 88 of 110 did then, and 18 of 412 after a switch. A few heavy attacks never do. `enemy.ts` lists both kinds.
+- **After a Disorder**, no other Anomaly follows for 3 seconds. 266 of 276 heavy attacks on a full bar did nothing then. Windswept doesn't wait, and a Vortex or a Polarity Disorder doesn't make others wait.
 - **Bars of their own.** Miyabi, Yixuan, Ye Shunguang and Sunbringer don't share their buildup with others of their attribute, and their Anomaly causes a Disorder with the plain one.
 - **Damage over time.** Burn deals damage at once and then every 0.5 seconds. Shock also deals it at once, and then for heavy attacks, at most once a second. Corruption needs any hit, about every 0.9 seconds. The game files don't give these times, so they are what the recordings show.
-- **Assault, Shatter and Windswept** deal their damage at once.
+- **Assault, Shatter and Windswept** deal their damage at once. During Assault, the enemy also takes 7.5% more Daze.
+- **Vortex contaminates** the enemy with its own attribute, even if another one did before.
 - **Strength.** An Anomaly keeps the ATK, Anomaly Proficiency, DMG Bonus and DEF multiplier of the hits that built it up, averaged by buildup. A bonus of the hit itself counts too, such as Miyabi's 60% for Shimotsuki. What happens later doesn't change it, so a buff that ends in between still counts and a new one doesn't. That held for about 99.5% of 6,000 ticks and for 466 of 467 Disorders. Vortex, Abloom, Polarity Disorder and Luminize use the same strength. Only the Stun and bonuses to Anomaly DMG are those of the moment.
 - **Who deals it.** Whoever did most of the buildup, with the strength of everyone who took part. That was so for 311 of 380 recorded Anomalies with two or more builders. Damage counts for that Agent, except where another one triggers it: Disorder counts for whoever built most of the new Anomaly, Vortex for whoever built most of Windswept, and Abloom for the Agent who triggers it.
 - **Bonuses to Disorder DMG** are those of the Agent who causes the Disorder, not of the one whose Anomaly it ends.
@@ -42,34 +45,34 @@ Sunbringer's Core skills and any member's Maim leave Embermark on the enemy, a p
 
 | Damage                         | Recorded count | Simulated | Recorded damage | Simulated |
 | ------------------------------ | -------------: | --------: | --------------: | --------: |
-| Disorder                       |            680 |       623 |          494.8M |    437.9M |
-| Remielle's Luminize            |            457 |       441 |          424.0M |    407.4M |
-| Vivian's Abloom                |            706 |       697 |          305.2M |    326.4M |
-| Vortex                         |            195 |       183 |          303.7M |    265.5M |
-| Aria's Abloom                  |            218 |       218 |          272.4M |    256.8M |
-| Assault                        |            827 |     359\* |          196.4M |    182.7M |
-| Promeia's Abloom               |            173 |       173 |          165.2M |    152.3M |
-| Corruption                     |          1,843 |     1,808 |           89.1M |     83.0M |
-| Windswept                      |            109 |       109 |           76.6M |     77.2M |
-| Shock                          |            841 |       918 |           62.4M |     67.6M |
-| Nangong Yu's Abloom            |             31 |        25 |           55.6M |     39.7M |
-| Yanagi's Polarity Disorder     |             82 |        80 |           50.7M |     46.5M |
-| Burn                           |          2,835 |     2,817 |           47.0M |     46.4M |
-| Shatter                        |            162 |       166 |           44.3M |     43.9M |
-| Velina's Abloom                |            226 |       219 |           44.1M |     43.0M |
-| Nangong Yu's Polarity Disorder |             55 |        46 |           34.4M |     19.1M |
-| Phoenix's Abloom               |             49 |        46 |           26.2M |     24.1M |
-| Grace's Abloom                 |             65 |        65 |           18.2M |     18.9M |
-| Burnice's Abloom               |             12 |        12 |            2.4M |      2.3M |
+| Disorder                       |            680 |       557 |          494.8M |    393.2M |
+| Remielle's Luminize            |            457 |       428 |          424.0M |    397.4M |
+| Vivian's Abloom                |            706 |       718 |          305.2M |    349.2M |
+| Vortex                         |            195 |       184 |          303.7M |    287.0M |
+| Aria's Abloom                  |            218 |       207 |          272.4M |    247.3M |
+| Assault                        |            827 |     344\* |          196.4M |    175.2M |
+| Promeia's Abloom               |            173 |       166 |          165.2M |    149.6M |
+| Corruption                     |          1,843 |     1,797 |           89.1M |     85.6M |
+| Windswept                      |            109 |       109 |           76.6M |     78.1M |
+| Shock                          |            841 |       823 |           62.4M |     62.5M |
+| Nangong Yu's Abloom            |             31 |        32 |           55.6M |     62.2M |
+| Yanagi's Polarity Disorder     |             82 |        77 |           50.7M |     47.7M |
+| Burn                           |          2,835 |     2,797 |           47.0M |     47.6M |
+| Shatter                        |            162 |       157 |           44.3M |     42.0M |
+| Velina's Abloom                |            226 |       299 |           44.1M |     59.6M |
+| Nangong Yu's Polarity Disorder |             55 |        57 |           34.4M |     33.4M |
+| Phoenix's Abloom               |             49 |        48 |           26.2M |     25.3M |
+| Grace's Abloom                 |             65 |        59 |           18.2M |     16.9M |
+| Burnice's Abloom               |             12 |        11 |            2.4M |      2.3M |
 
 \* The log splits one Assault into several hits.
 
-The median error of a squad's Anomaly damage is 4.4% in the 38 squads with more than 3M, and 6.0% without the Bangboo.
+The median error of a squad's Anomaly damage is 7% in the 38 squads with more than 3M. With the recorded hits instead of learned ones it is 3.5%. So the rules fit, and most of the rest comes from Anomalies that shift by some seconds and [miss a Disorder](simulation-benchmark.md#results).
 
 ## What is still off
 
-- **Bangboo** attack at usual times, not when they did in the fight. In 27 squads with much Anomaly damage, their recorded hits brought its median error from 5.8% to 4.0%. Agent Gulliver's extra buildup in some squads is missing.
-- **Nangong Yu's Polarity Disorder and Abloom** are too low. They depend on what the enemy suffers from during a short part of the Stun, and on the time left.
-- **Grace** deals too much Shock in one of her two fights: 96 hits instead of 67.
+- **Bangboo** attack at usual times, not when they did in the fight. Agent Gulliver's extra buildup in some squads is missing.
+- **Disorders** are 18% too few. The squads with Vivian lack the most, partly because of [beta values](simulation-benchmark.md#results).
+- **Velina's Abloom** happens too often, 299 times instead of 226.
 - **Lumiflux Buildup** isn't simulated. Every Anomaly gives Remielle a Voidflare instead.
 - **Extra effects of some Mindscapes** are missing. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.

@@ -34,9 +34,10 @@ export type RotationAction = {
   cooldownMs?: number
   /**
    * Times count from the start of the action. They still happen after a swap.
-   * With `whileActing`, they need the action to last that long.
+   * With `whileActing`, they need the action to last that long. With `chance`,
+   * only this part of the uses has them.
    */
-  events: readonly (ScheduledEvent & { whileActing?: true })[]
+  events: readonly (ScheduledEvent & { whileActing?: true; chance?: number })[]
 } & (
   | { timing: 'measured'; source: string }
   | { timing: 'assumed'; source?: string }
@@ -108,6 +109,14 @@ function check(valid: boolean, message: string): asserts valid {
 
 const validMs = (ms: number) => Number.isSafeInteger(ms) && ms >= 0
 
+/**
+ * Whether something that a part of the uses has happens in one of them. It is
+ * spread evenly, and the first use has what most of them have.
+ * @param use Counts from 0
+ */
+export const happens = (chance = 1, use = 0) =>
+  Math.floor((use + 1) * chance + 0.5) > Math.floor(use * chance + 0.5)
+
 /** Turn actions and steps into the explicit history that the replay takes. */
 export function compileRotation(
   rotation: Rotation,
@@ -137,11 +146,12 @@ export function compileRotation(
     from: number,
     path: string,
     origin?: number,
-    lengthMs = Number.POSITIVE_INFINITY
+    lengthMs = Number.POSITIVE_INFINITY,
+    use = 0
   ) {
-    for (const [i, { whileActing, ...event }] of events.entries()) {
+    for (const [i, { whileActing, chance, ...event }] of events.entries()) {
       const after = resolve(event.atMs, `${path}.events.${i}.atMs`)
-      if (whileActing && after >= lengthMs) continue
+      if ((whileActing && after >= lengthMs) || !happens(chance, use)) continue
       const atMs = from + after
       scheduled.push({ event: { ...event, atMs } as CombatEvent, origin })
     }
@@ -151,6 +161,7 @@ export function compileRotation(
 
   const played: PlayedStep[] = []
   const busyUntil = new Map<CharacterKey, number>()
+  const uses = new Map<string, number>()
   /** Earliest swap, and earliest other input */
   let canSwap = 0
   let canAct = 0
@@ -197,7 +208,9 @@ export function compileRotation(
         event: { type: 'action', actor, key, kind, costs, cooldownMs, atMs },
         origin,
       })
-      schedule(action.events, atMs, path, origin, durationMs)
+      const use = uses.get(key) ?? 0
+      uses.set(key, use + 1)
+      schedule(action.events, atMs, path, origin, durationMs, use)
       canAct = atMs + durationMs
       canSwap = Math.min(canAct, atMs + swapMs)
       busyUntil.set(actor, canAct)

@@ -56,6 +56,7 @@ const rotation: Rotation = {
 - `events` on the rotation use its own clock, for Stun windows and Anomaly triggers. At equal times they come before the hits of an action.
 - `enemy` works out Stuns, Anomalies and Disorders from the hits, so leave them out of `events`. `recordedEnemy` is the boss of the recorded fights. The result lists them in `caused`, and `settled` is false if they still changed after 12 passes.
 - A step with `forMs` cuts its action short or holds it longer. With `costs`, it pays something else than the action usually costs. Events marked `whileActing` are lost if the action ends before them.
+- Events with a `chance` only happen in that part of the action's uses, spread evenly.
 - `background` repeats events at a steady rate, with or without Stun, for units that act by themselves.
 - `kind` is the damage type of the action. The rules use it to tell which attacks start a buff.
 - Nothing else is dropped silently. Events at or after the end are listed in `cutOff`. An impossible spend or a missing formula stops the replay and names the step.

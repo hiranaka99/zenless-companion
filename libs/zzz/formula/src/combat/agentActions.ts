@@ -24,12 +24,17 @@ export type RecordedHit = {
   atMs: Timing
   /** Doesn't land if the action ends first */
   whileActing?: true
+  /** The part of the uses that have it, if not all */
+  chance?: number
 } & RecordedDamage
 
 type RecordedDamage = {
   /** Formula row of the Agent */
   formula: string
   share: number
+  /** The parts of the row's Daze and Anomaly Buildup, if not the same */
+  dazeShare?: number
+  buildupShare?: number
   heavy?: true
 } & Partial<Record<ResourceKey, number>>
 
@@ -265,13 +270,15 @@ export function squadRotation({
       : []
   const damage = (
     key: CharacterKey,
-    { formula, share, heavy, ...rest }: RecordedDamage
+    { formula, share, dazeShare, buildupShare, heavy, ...rest }: RecordedDamage
   ): BackgroundEvent['event'][] => [
     {
       type: 'hit',
       owner: key,
       formula: damageRef(key, formula),
       share,
+      ...(dazeShare !== undefined && { dazeShare }),
+      ...(buildupShare !== undefined && { buildupShare }),
       ...(heavy && { heavy }),
     },
     ...resourceKeys.flatMap((resource) => {
@@ -323,11 +330,12 @@ export function squadRotation({
                     ]
                   : []
               ),
-              ...action.hits.flatMap(({ atMs, whileActing, ...hit }) =>
+              ...action.hits.flatMap(({ atMs, whileActing, chance, ...hit }) =>
                 damage(key, hit).map((event) => ({
                   ...event,
                   atMs,
                   ...(whileActing && { whileActing }),
+                  ...(chance !== undefined && { chance }),
                 }))
               ),
             ],

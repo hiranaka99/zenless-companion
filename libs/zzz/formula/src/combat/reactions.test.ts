@@ -81,8 +81,14 @@ it.each(agents)('starts reactions of %s with attacks that exist', (key) => {
       skillOfRow(name),
     ])
   )
-  for (const { row } of kitReactions[key]!)
+  for (const { row, by } of kitReactions[key]!) {
+    if (row === 'chain') continue
+    for (const member of by === 'squad' ? [] : (by ?? [key]))
+      if (member !== key)
+        for (const name of Object.keys(formulaCatalog[member]!))
+          skills.add(name)
     for (const name of row) expect(skills).toContain(name)
+  }
 })
 
 it.each(agents)('deals the damage of the reactions of %s', (key) => {
@@ -91,7 +97,7 @@ it.each(agents)('deals the damage of the reactions of %s', (key) => {
       ? { gauge: 'wind', by: { owner: key }, elapsedMs: 0 }
       : burn
   for (const reaction of kitReactions[key]!) {
-    if ('assault' in reaction || 'sweetScareMs' in reaction) continue
+    if (!('deal' in reaction || 'luminize' in reaction)) continue
     const dealt =
       'deal' in reaction
         ? reaction.deal(suffered)

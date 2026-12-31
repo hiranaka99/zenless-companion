@@ -78,35 +78,37 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Usually too low.** In 89 recorded fights with 52 Agents, the squad's damage had a median of 10% below the game's, or 7% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Usually too low.** In 89 recorded fights with 52 Agents, the squad's damage had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
 | Squad                                 | Presses | Generated        |
 | ------------------------------------- | ------: | ---------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   52.0M | 52.8M to 53.4M   |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   18.2M | 22.1M to 24.9M   |
-| [Armorer][c]: Sunbringer, Norma, Rina |   97.5M | 109.5M to 114.5M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.3M | 69.0M to 75.5M   |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   52.8M | 58.0M to 62.1M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.3M | 19.6M to 24.5M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |   96.9M | 113.6M to 116.3M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   63.9M | 59.4M to 72.7M   |
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
+**Three seeds aren't always enough.** One of the Rupture searches ended below the player's rotation.
+
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
 | Squad   | Direct damage |     From Anomalies | Stuns, recorded and simulated                 |
 | ------- | ------------: | -----------------: | --------------------------------------------- |
-| Attack  |         −2.9% |              +2.5% | 30, 70, 112, 157 s and 31, 71, 114, 159 s     |
-| Anomaly |         −6.4% |             −12.8% | 53, 119 s and 56, 131 s                       |
-| Armorer |         +0.5% |             −14.2% | 33, 74, 120, 163 s and 28, 66, 112, 155 s     |
-| Rupture |        −20.3% | −1.3%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 147 s |
+| Attack  |         −1.4% |              +3.5% | 30, 70, 112, 157 s and 32, 70, 113, 158 s     |
+| Anomaly |         −6.0% |              −4.9% | 53, 119 s and 54, 117 s                       |
+| Armorer |         +0.2% |             −16.2% | 33, 74, 120, 163 s and 28, 67, 112, 154 s     |
+| Rupture |        −24.3% | −4.9%, very little | 24, 61, 96, 131, 165 s and 24, 64, 104, 150 s |
 
-In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.3%.
+In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −8.4%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 97% of cases, and all larger ones were. Smaller gaps were right in 78%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 99% of cases, and all larger ones were. Smaller gaps were right in 81%.
 
 ## What is missing
 
-- **Damage:** Harumasa's Mindscape 6 explosion and a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
+- **Damage:** a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
 - **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, and Kafka's five don't list her actions. So they only add their passive buffs. Robin and Astra Yao have few.
 - **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.

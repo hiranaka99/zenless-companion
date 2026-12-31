@@ -221,3 +221,25 @@ it('adds the Embermark that an Ultimate leaves', () => {
   }
   expect(damage(squad) / damage()).toBeCloseTo(1.6)
 })
+
+it('counts hits that only a part of the uses has', () => {
+  const plan = {
+    normal: [visit('Soldier11', ['basic'])],
+    stunned: [visit('Lucy', ['chain'])],
+  }
+  const firstChain = (chance: number) => {
+    const partly = action('Soldier11', 'basic')
+    const base = rules(40).base
+    const events = partly.events.map((event) => ({ ...event, chance }))
+    const walk = walkPlan(plan, {
+      ...rules(40),
+      base: {
+        ...base,
+        actions: { ...actions, 'Soldier11.basic': { ...partly, events } },
+      },
+    })
+    return played(walk, 'chain')[0].atMs
+  }
+  // Three hits Stun: those of uses 1 to 3, or of 1, 3 and 5.
+  expect(firstChain(0.5) - firstChain(1)).toBe(2000)
+})

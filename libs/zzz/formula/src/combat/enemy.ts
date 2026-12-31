@@ -13,6 +13,7 @@ import {
   type Gauge,
   gaugeOf,
   isSparkles,
+  isTintedCyclone,
   luminize,
   maxVibrato,
   maxVoidflares,
@@ -131,12 +132,33 @@ const hitTicks: Partial<
 
 /**
  * Once the bar is full, the Anomaly waits for the next heavy attack of its
- * attribute. That gave the time of 76% of 1,123 recorded ones, and the hit that
- * filled the bar that of 41%. Burnice's Afterburn doesn't wait. The heavy attack
- * came within this time in nine of ten cases. Not every one is known, so it's
- * also the limit.
+ * attribute. In 135 recorded fights, the first one that came gave 92% of 1,450
+ * Anomalies, sometimes a minute later. These attacks also inflict Anomalies,
+ * although they don't count as heavy.
  */
-const longestWaitMs = 1000
+const inflicts =
+  /^(core_afterburn_dmg|EXSpecialAttackIntenseHeatTossingMethod|UltimateGloriousInferno|QuickAssistFrostwingGuard|DodgeCounterWingbladeReverb|BasicAttackEnthusiasticDrillsBurstMode|AssistFollowUpHammerBell|BasicAttackHighPressureSpike_2)/
+/** Heavy attacks that hardly ever do: 3 of 391 in the same fights */
+const inflictsNothing =
+  /^(DashAttack(JackInTheBox|DoAsIPlease)|BasicAttack(CunningCombo|DoAsIPlease|HarmonizingShot)|ChainAttackSuppressingTigerCauldron)/
+/**
+ * Heavy attacks that hardly ever do once their Agent has left the field: 18 of
+ * 412, but 88 of 110 while the Agent is active. Most are bullets, explosions and
+ * summons that the Agent leaves behind. Other attacks that go on after a switch
+ * still do.
+ */
+const inflictsOnField =
+  /^(BasicAttack(CelestialLight|OrbitalCombo|FinalVerdict|IcyBlade|HatTrick|StarshineWaltz|FallingPetalsDownfallSecondForm)|SpecialAttack(TargetPractice|SymphonyOfTheReaperStorm|ShatterfrostSurge|BeatTheBlockhead|TouchOfDeath|SonicPressurePointStrike|BindingSunder)|EXSpecialAttack(ExplosiveExperiment|EnNahBarrage|HeatCharge|FieryEruption|CavityAlert|VioletRequiem|SymphonyOfTheReaperDaybreak|FrostflowTundra|DimwitDisappearingTrick|SeismicChorus|TigerSevenFormsAltMountainDescending|EarthShaker|HighTractionWheels|SkirtAlert)|Ultimate(SoaringBirdsSong|DanceWithFire)|QuickAssistCrushingMist|AssistFollowUpLoneShadowBreakingFang|GuardBoars)/
+
+/**
+ * After a Disorder, no Anomaly follows within this time, however full its bar is.
+ * In 135 recorded fights, 266 of 276 heavy attacks on a full bar did nothing
+ * then. Windswept doesn't wait, and Vortex doesn't make others wait.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/MonsterElementAbnormalTemplateTb.json#L589
+ */
+const afterDisorderMs = 3000
+/** An Ultimate stops the clock of the fight for about this long, but not that. */
+const ultimateMs = 1250
 
 /**
  * Disorder counts the time left in whole seconds, or half seconds if its
@@ -192,6 +214,13 @@ export const decibelsForTeammates = 0.5
 /** For the member who causes it. An Anomaly gives this much only on a boss. */
 const decibels = { anomaly: 170, disorder: 85, stun: 20 }
 
+/**
+ * How much more Daze an enemy with Assault takes, until another Anomaly replaces
+ * it. The size is from the recorded fights, the game's file only has its name.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/Player_IcePhysics_Resist.json#L138-L172
+ */
+const assaultDaze = 0.075
+
 /** Velina gains Windbite at most this often. */
 const windbiteEveryMs = 3000
 
@@ -224,6 +253,12 @@ export function trackEnemy(
   let stunnedUntil = 0
   let stuns = 0
   const bars = new Map<Bar, Buildup>()
+  /** When the latest Disorder and the latest Ultimate were */
+  let disorder = Number.NEGATIVE_INFINITY
+  let ultimate = Number.NEGATIVE_INFINITY
+  const waits = (gauge: Gauge, atMs: number) =>
+    gauge !== 'wind' &&
+    atMs < disorder + afterDisorderMs - (ultimate > disorder ? ultimateMs : 0)
   /** Windswept stays while others come and go. */
   let windswept: Active | undefined
   let active: (Active & { ready: number }) | undefined
@@ -237,6 +272,9 @@ export function trackEnemy(
   let voidflares: Builder[] = []
   /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
   let vibrato: number | undefined
+  /** Those of her Mindscape 6, until the enemy is Stunned */
+  let vibratoModified = 0
+  const modifies = (mindscapes.get('NangongYu') ?? 0) >= 6
   /** Yuzuha's Sweet Scare, and the Flavor Match since the first hit in it */
   let sweetScare: {
     to: number
@@ -324,8 +362,13 @@ export function trackEnemy(
     vibrato = undefined
     return events
   }
+  function modifyVibrato(stacks: number, atMs: number) {
+    if (modifies && atMs >= stunnedUntil)
+      vibratoModified = Math.min(maxVibrato, vibratoModified + stacks)
+  }
   /** An Anomaly, Disorder or Abloom happened. */
   function addVibrato(atMs: number): ScheduledEvent[] {
+    modifyVibrato(1, atMs)
     if (vibrato === undefined || atMs >= stunnedUntil) return []
     vibrato = Math.min(maxVibrato, vibrato + 1)
     return vibrato === maxVibrato ? clearVibrato(atMs) : []
@@ -400,7 +443,8 @@ export function trackEnemy(
           )
         )
       events.push(...reward(owner, decibels.disorder, at), ...addVibrato(atMs))
-    } else if (old && (polarity || old.bar !== bar))
+    } else if (old && (polarity || old.bar !== bar)) {
+      disorder = atMs
       events.push(
         ...deal(old, `disorderDmgInst_${old.gauge}`, at, {
           elapsedMs: elapsed(atMs - old.from, old.gauge),
@@ -411,6 +455,7 @@ export function trackEnemy(
         ...reward(owner, decibels.disorder, at),
         ...addVibrato(atMs)
       )
+    }
     events.push(
       {
         type: 'anomaly',
@@ -482,16 +527,16 @@ export function trackEnemy(
   /** What built the Anomaly up that this attack inflicts, if it does */
   function burst(
     bar: Bar,
+    gauge: Gauge,
     { built, count, fullAt }: Buildup,
-    { atMs, heavy, formula }: HitEvent
+    { atMs, owner, heavy, formula: { name } }: HitEvent,
+    onField: CharacterKey
   ) {
-    if (
-      fullAt === undefined ||
-      (!heavy &&
-        formula.name !== 'core_afterburn_dmg' &&
-        atMs < fullAt + longestWaitMs)
-    )
-      return undefined
+    const starts = heavy
+      ? !inflictsNothing.test(name) &&
+        (owner === onField || !inflictsOnField.test(name))
+      : inflicts.test(name)
+    if (!starts || fullAt === undefined || waits(gauge, atMs)) return undefined
     bars.set(bar, { built: new Map(), amount: 0, count: count + 1 })
     return built
   }
@@ -503,20 +548,33 @@ export function trackEnemy(
     atMs: number
   ): ScheduledEvent[] {
     if (atMs < stunnedUntil) return []
-    daze += amount
+    const hasAssault = active?.gauge === 'physical' && atMs < active.to
+    daze += amount * (hasAssault ? 1 + assaultDaze : 1)
     if (daze < maxDaze) return []
     const at = atMs + 1
-    stun(at, stunMs)
     return [
       { type: 'stun', atMs: at, durationMs: stunMs },
       ...(owner ? reward(owner, decibels.stun, at) : []),
+      ...stun(at, stunMs),
     ]
   }
-  function stun(atMs: number, durationMs: number) {
+  /** @returns What the Stun causes */
+  function stun(atMs: number, durationMs: number): ScheduledEvent[] {
     stunnedUntil = atMs + durationMs
     stuns++
     daze = 0
-    if (mindscapes.has('NangongYu')) vibrato = 0
+    if (!mindscapes.has('NangongYu')) return []
+    vibrato = 0
+    const now = vibratoModified ? suffered(atMs) : undefined
+    const events = now
+      ? place(
+          vibratoAbloom(vibratoModified, 'vibratoModified')(now),
+          atMs,
+          'NangongYu'
+        )
+      : []
+    vibratoModified = 0
+    return [...events, ...(events.length ? addVibrato(atMs) : [])]
   }
 
   /**
@@ -538,9 +596,13 @@ export function trackEnemy(
     return states.flatMap((state) => {
       const { actor, reaction } = state
       const { row, uses, everyMs = 0, perStun } = reaction
+      const { by = [actor] } = reaction
       if (
-        owner !== actor ||
-        !(row.includes(formula.name) || row.includes(skillOfRow(formula.name)))
+        !(by === 'squad' || by.includes(owner)) ||
+        !(row === 'chain'
+          ? formula.name.startsWith('ChainAttack')
+          : row.includes(formula.name) ||
+            row.includes(skillOfRow(formula.name)))
       )
         return []
       if (uses) {
@@ -579,6 +641,10 @@ export function trackEnemy(
         if (reaction.spends) voidflares = []
         return place(dealt, at, actor)
       }
+      if ('vibratoModified' in reaction) {
+        modifyVibrato(reaction.vibratoModified, atMs)
+        return []
+      }
       const now = suffered(atMs)
       const events = now ? place(reaction.deal(now), at, actor) : []
       if (!events.length) return []
@@ -605,6 +671,7 @@ export function trackEnemy(
       if (isAnomalyHit(formula))
         return [...events, ...addDaze(hit.daze ?? 0, creditTo, atMs)]
       const at = atMs + 1
+      if (formula.name.startsWith('Ultimate')) ultimate = atMs
       events.push(...(embermark?.hit(event, hit.damage) ?? []))
       if (vibrato !== undefined && atMs >= stunnedUntil) {
         events.push(...clearVibrato(atMs))
@@ -647,10 +714,10 @@ export function trackEnemy(
           gauge,
           atMs,
           hit.buildup * buildupUnit,
-          sparkles ? undefined : owner,
+          sparkles || isTintedCyclone(formula) ? undefined : owner,
           hit.strength
         )
-        const built = burst(bar, state, event)
+        const built = burst(bar, gauge, state, event, onField)
         if (built) events.push(...inflict(bar, gauge, built, owner, atMs))
       }
       // A hit inflicts its own Anomaly before a kit reacts to it. The Polarity
@@ -681,7 +748,7 @@ export function enemyEvents(
   const tracker = trackEnemy(enemy, withDecibels, squad)
   const events = ledger.flatMap(({ event, hit, active }) => {
     if (event.type === 'stun' && enemy.daze === Number.POSITIVE_INFINITY)
-      tracker.stun(event.atMs, event.durationMs)
+      return tracker.stun(event.atMs, event.durationMs)
     return event.type === 'hit' && hit ? tracker.hit(event, hit, active) : []
   })
   return [...events, ...tracker.end()]

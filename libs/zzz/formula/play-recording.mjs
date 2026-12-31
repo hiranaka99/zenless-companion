@@ -5,6 +5,7 @@ import { actionKind } from './src/combat/agentActions'
 import { damageRef } from './src/combat/damageRef'
 import { enemyEvents } from './src/combat/enemy'
 import { kitFollowUps } from './src/combat/kitRules'
+import { happens } from './src/combat/rotation'
 import { timeEffects } from './src/combat/timeEffects'
 
 /**
@@ -16,6 +17,7 @@ import { timeEffects } from './src/combat/timeEffects'
  * switches, so there these tell who is active. Defaults to the learned ones
  * @param rowOf The row that the build of a member has for one. For recorded hits
  * @param end When the replay ends
+ * @param habits What other fights tell, from `readHabits`
  */
 export function readPresses({
   file,
@@ -26,9 +28,10 @@ export function readPresses({
   played = learned,
   rowOf,
   end,
+  habits,
 }) {
   const members = Object.values(keyOf)
-  const { casts, others, stuns } = readCasts(file)
+  const { casts, others, stuns } = readCasts(file, habits)
   const listed = readSwitches(table)
     .filter((s) => keyOf[s.member])
     .map((s) => ({ atMs: ms(s.time_s), to: keyOf[s.member] }))
@@ -52,11 +55,17 @@ export function readPresses({
       ?.event.to ?? active
   const swapItems = items.length
   const unknown = new Set()
-  const hitOf = (owner, { formula, share, heavy }, atMs) => ({
+  const hitOf = (
+    owner,
+    { formula, share, dazeShare = share, buildupShare = share, heavy },
+    atMs
+  ) => ({
     type: 'hit',
     atMs,
     owner,
     share,
+    dazeShare,
+    buildupShare,
     heavy,
     formula: damageRef(owner, formula),
   })
@@ -66,7 +75,13 @@ export function readPresses({
       if (!formula) return []
       // One recorded hit can be worth several of its row.
       const parts = Math.max(1, Math.ceil(h.share))
-      const hit = { ...h, formula, share: h.share / parts }
+      const hit = {
+        ...h,
+        formula,
+        share: h.share / parts,
+        dazeShare: (h.dazeShare ?? h.share) / parts,
+        buildupShare: (h.buildupShare ?? h.share) / parts,
+      }
       return Array.from({ length: parts }, () => ({
         origin,
         event: {
@@ -78,6 +93,7 @@ export function readPresses({
         },
       }))
     })
+  const uses = new Map()
   for (const [origin, cast] of casts.entries()) {
     const { key, action: name, at, lasts, byPlayer } = cast
     const action = learned?.[key]?.actions[name]
@@ -105,10 +121,13 @@ export function readPresses({
       items.push(...recorded(key, cast.hits, at, origin))
       continue
     }
+    const use = uses.get(action) ?? 0
+    uses.set(action, use + 1)
     const length = lasts === undefined ? undefined : ms(lasts)
     for (const hit of action.hits) {
       const after = hit.atMs.ms ?? hit.atMs
       if (hit.whileActing && after > (length ?? end)) continue
+      if (!happens(hit.chance, use)) continue
       items.push({ origin, event: hitOf(key, hit, atMs + after) })
     }
   }
@@ -148,10 +167,11 @@ export function readPresses({
 
 /**
  * Plays the presses with a rule for every effect that has one.
+ * @param bangboo Whose hits start effects too
  * @param others Effects at known times
  * @returns a function of the Stuns and of whatever else happened to the enemy
  */
-export function pressPlayer({ replayer, presses, end, others = [] }) {
+export function pressPlayer({ replayer, presses, end, bangboo, others = [] }) {
   const { active, items, streams } = presses
   const rules = replayer.conditions().filter((c) => c.rule)
   return (windows, caused) => {
@@ -162,7 +182,8 @@ export function pressPlayer({ replayer, presses, end, others = [] }) {
       { active, durationMs: end, events: inTime.map((i) => i.event) },
       inTime.map((i) => i.origin),
       rules,
-      kitFollowUps
+      kitFollowUps,
+      bangboo
     )
     const result = replayer.replay(
       {

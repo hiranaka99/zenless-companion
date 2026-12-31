@@ -18,12 +18,13 @@ describe('Yuzuha — Basic Attack: Tanuki Helper', () => {
   const damage = (hit: Hit, setup: Setup = {}) =>
     squad([{ key, ...setup }]).formula(key, hit)
 
-  // At level 11, 110% + 10% per level above 1, next to 37.7% + 3.5%
+  // At level 11, 110% + 10% per level above 1, next to 37.7% + 3.5%. The claws
+  // can crit, with 5% CRIT Rate and 50% CRIT DMG.
   it.each([coordinated, autoAttack] as const)(
     '%s has a 2.1 DMG Multiplier',
     (hit) => {
       expect(damage(hit)).toBeGreaterThan(0)
-      expect(damage(hit) / damage(claws)).toBeCloseTo(2.1 / 0.727, 6)
+      expect(damage(hit) / damage(claws)).toBeCloseTo(2.1 / (0.727 * 1.025), 6)
     }
   )
 
@@ -32,6 +33,19 @@ describe('Yuzuha — Basic Attack: Tanuki Helper', () => {
     (hit) => {
       const gain = (hit: Hit) =>
         damage(hit, { stats: [ownBuff.combat.atk.add(1000)] }) / damage(hit)
+      expect(gain(claws)).toBeGreaterThan(1.5)
+      expect(gain(hit)).toBeCloseTo(1, 6)
+    }
+  )
+
+  it.each([coordinated, autoAttack] as const)(
+    '%s has no CRIT Rate and DMG Bonus',
+    (hit) => {
+      const stats = [
+        ownBuff.combat.crit_.add(0.5),
+        ownBuff.combat.common_dmg_.add(0.5),
+      ]
+      const gain = (hit: Hit) => damage(hit, { stats }) / damage(hit)
       expect(gain(claws)).toBeGreaterThan(1.5)
       expect(gain(hit)).toBeCloseTo(1, 6)
     }

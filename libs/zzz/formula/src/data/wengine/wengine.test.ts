@@ -179,13 +179,18 @@ describe('W-Engine sheets', () => {
     expect(val(own.final.common_dmg_)).toBeCloseTo(2 * 0.16)
   })
 
-  it('FlamemakerShaker', () => {
+  it.each([
+    { offField: 0, exSpecialAssistHits: 4, stacks: 4, anomProf: 0 },
+    { offField: 1, exSpecialAssistHits: 4, stacks: 8, anomProf: 100 },
+    { offField: 1, exSpecialAssistHits: 10, stacks: 10, anomProf: 100 },
+  ])('FlamemakerShaker gives $stacks stacks', (expected) => {
+    const { offField, exSpecialAssistHits, stacks, anomProf } = expected
     const val = wearing('FlamemakerShaker', {
-      gearConds: { offField: 1, exSpecialAssistHits: 10 },
+      gearConds: { offField, exSpecialAssistHits },
     })
-    expect(val(own.combat.enerRegen)).toBeCloseTo(1.2)
-    expect(val(own.final.common_dmg_)).toBeCloseTo(10 * 0.07 * 2)
-    expect(val(own.combat.anomProf)).toBeCloseTo(100)
+    expect(val(own.combat.enerRegen)).toBeCloseTo(offField * 1.2)
+    expect(val(own.final.common_dmg_)).toBeCloseTo(stacks * 0.07)
+    expect(val(own.combat.anomProf)).toBeCloseTo(anomProf)
   })
 
   it('FusionCompiler', () => {

@@ -10,7 +10,14 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
-import { median, ms, quantile, readLog, skillRows } from './combat-log.mjs'
+import {
+  median,
+  ms,
+  quantile,
+  readHabits,
+  readLog,
+  skillRows,
+} from './combat-log.mjs'
 import { learn, readFights } from './learn-actions.mjs'
 import { playAgainst, pressPlayer, readPresses } from './play-recording.mjs'
 import { completeSetup, readSetup } from './recorded-setup.mjs'
@@ -32,7 +39,10 @@ const byMember = (keys, get) =>
 
 /** Damage that a hit deals on average, whether it was critical or not */
 function averageDamage(h) {
-  const rate = (h.crit_rate_pct ?? 0) / 100
+  // The log keeps the CRIT Rate of the Agent when the hit is sure to crit.
+  const rate = h.other_modifiers?.includes('DefinitelyCritical=1')
+    ? 1
+    : (h.crit_rate_pct ?? 0) / 100
   const clamp = (value) => Math.min(1, Math.max(0, value))
   // Sharp hits can crit twice, which the log calls Laceration.
   const sharp = h.laceration_multiplier > 1
@@ -76,7 +86,7 @@ function highest({ actor, sheet, condition }) {
   ]
 }
 
-async function playFight({ file, run, learned }) {
+async function playFight({ file, run, learned, habits }) {
   const setup = readSetup(file)
   if (setup.problems.length) return { run, problems: setup.problems }
   const { keyOf, squad, assumed, bangboo } = setup
@@ -86,7 +96,7 @@ async function playFight({ file, run, learned }) {
   await loadFormulaSheets(
     keys,
     members.map((m) => m.wengine.key),
-    [],
+    squad.bangboo ? [squad.bangboo] : [],
     [...new Set(members.flatMap((m) => Object.keys(m.sets)))]
   )
   const problems = completeSetup(setup)
@@ -107,7 +117,7 @@ async function playFight({ file, run, learned }) {
   const replayer = replayerOf(squad)
   const untimed = replayer.conditions().filter((c) => !c.rule)
   const rowOf = (key, row) => rowOfBuild(key, row, replayer.available)
-  const fight = { file, log, table, keyOf, end, rowOf }
+  const fight = { file, log, table, keyOf, end, rowOf, habits }
   const presses = readPresses({
     ...fight,
     learned: byMember(
@@ -135,7 +145,7 @@ async function playFight({ file, run, learned }) {
           .map(averageDamage)
       )
     )
-  const play = pressPlayer({ replayer, presses, end })
+  const play = pressPlayer({ replayer, presses, end, bangboo })
   const alone = playAgainst(play, enemy)
   const withStuns = playAgainst(play, enemy, presses.stuns)
 
@@ -143,7 +153,7 @@ async function playFight({ file, run, learned }) {
   const recordedPresses = readPresses({ ...fight, played: learned })
   const withHits = (replayer) =>
     playAgainst(
-      pressPlayer({ replayer, presses: recordedPresses, end }),
+      pressPlayer({ replayer, presses: recordedPresses, end, bangboo }),
       enemy,
       presses.stuns
     )
@@ -183,7 +193,7 @@ async function playFight({ file, run, learned }) {
     simulated: damageOf(alone),
     withStuns: damageOf(withStuns),
     held: damageOf(
-      playAgainst(pressPlayer({ replayer: held, presses, end }), enemy)
+      playAgainst(pressPlayer({ replayer: held, presses, end, bangboo }), enemy)
     ),
     /** Neither Anomalies nor missing damage, to tell where errors come from */
     direct: {
@@ -438,7 +448,8 @@ async function main() {
     },
   })
   assert(logs, 'Pass the directory with the logs')
-  const fightsOf = readFights(logs)
+  const habits = readHabits(logs)
+  const fightsOf = readFights(logs, undefined, habits)
   const runs = readdirSync(logs)
     .filter((f) => f.endsWith('.json') && f.includes(only))
     .map((f) => f.slice(0, -'.json'.length))
@@ -446,6 +457,7 @@ async function main() {
   const taskOf = (run) => ({
     run,
     file: join(logs, `${run}.json`),
+    habits,
     learned: Object.fromEntries(
       Object.entries(fightsOf).flatMap(([key, fights]) => {
         const others = fights.filter((f) => f.run !== run)

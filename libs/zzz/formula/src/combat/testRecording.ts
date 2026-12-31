@@ -1,11 +1,14 @@
-import type {
-  AttributeKey,
-  CharacterKey,
-  DiscSetKey,
-  PhaseKey,
-  WengineKey,
+import {
+  type AttributeKey,
+  type BangbooKey,
+  bangbooMaxLevels,
+  type CharacterKey,
+  type DiscSetKey,
+  type PhaseKey,
+  type WengineKey,
 } from '@zenless-companion/zzz/consts'
 import {
+  bangbooTagMapNodeEntries,
   type CombatEvent,
   charTagMapNodeEntries,
   conditionalEntries,
@@ -42,6 +45,7 @@ export type RecordedSquad = {
     /** From a Bangboo that Companion doesn't have */
     indep_dmg_?: number
   }[]
+  bangboo?: BangbooKey
   held?: readonly (readonly [Sheet, CharacterKey, string, number])[]
 }
 
@@ -61,11 +65,16 @@ export const recordedSquad = (squad: RecordedSquad, critMode: CritMode) =>
   zzzCalculatorWithEntries(recordedEntries(squad, critMode))
 
 export function recordedEntries(
-  { enemy: target, members, held = [] }: RecordedSquad,
+  { enemy: target, members, bangboo, held = [] }: RecordedSquad,
   critMode: CritMode
 ) {
+  const keys = members.map(({ key }) => key)
   return [
-    ...teamData(members.map(({ key }) => key)),
+    ...teamData(keys),
+    ...bangbooTagMapNodeEntries(
+      bangboo && { key: bangboo, ...bangbooMaxLevels },
+      keys
+    ),
     ...members.flatMap(
       ({
         key,

@@ -36,10 +36,11 @@ it.each([
   }
 )
 
-// #331 requires no extra damage outside Stun, even when the hit reads
-// the Stun DMG Multiplier through Veil Vulnerability.
+// A hit that reads the Stun DMG Multiplier through Veil Vulnerability has it
+// without a Stun too, as 335 recorded hits with 210% show. Others don't.
+// https://assets.analytics.moe/runs/run_1796128096227_twcqjxi/combat-log.json
 it.each([
-  [0, 1],
+  [0, 1.8 / 1.5],
   [1, 1.8 / 1.5],
 ])(
   'Counterpoint on a Veil Vulnerability hit with Stunned set to %i',

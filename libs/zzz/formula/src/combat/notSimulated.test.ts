@@ -3,12 +3,12 @@ import { notSimulated } from './notSimulated'
 const actions = { visits: [{}] }
 
 it('lists parts of a Mindscape only for builds that have it', () => {
-  const norma = (mindscape?: number) =>
-    notSimulated([{ key: 'Norma', mindscape, actions }])
-  expect(norma()).toEqual([])
-  expect(norma(5)).toEqual([])
-  expect(norma(6)).toEqual([
-    { key: 'Norma', what: ['the missiles of Mindscape 6'] },
+  const vivian = (mindscape?: number) =>
+    notSimulated([{ key: 'Vivian', mindscape, actions }])
+  expect(vivian()).toEqual([])
+  expect(vivian(5)).toEqual([])
+  expect(vivian(6)).toEqual([
+    { key: 'Vivian', what: ['the special Abloom of Mindscape 6'] },
   ])
 })
 

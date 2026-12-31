@@ -5,7 +5,10 @@ import {
   type CharacterKey,
 } from '@zenless-companion/zzz/consts'
 import { ZzzDatabase } from '@zenless-companion/zzz/db'
-import { DatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  DatabaseContext,
+  LiveImportProvider,
+} from '@zenless-companion/zzz/db-ui'
 import PageHome from '@zenless-companion/zzz/page-home'
 import PagePlan from '@zenless-companion/zzz/page-plan'
 import { createInstance } from 'i18next'
@@ -182,6 +185,36 @@ it('introduces the import without Agents', () => {
       .map((link) => link.getAttribute('href'))
   ).toEqual(Array(2).fill('https://github.com/hiranaka99/ZZZ-Fetcher'))
   expect(screen.queryByRole('radio')).toBeNull()
+})
+
+it('links to Game sync even before it is turned on in Companion', () => {
+  stubPage()
+  render(
+    home(
+      undefined,
+      <LiveImportProvider
+        source={{
+          kind: 'managed',
+          session: '1',
+          transport: { origin: 'https://managed.invalid', open: vi.fn() },
+          syncing: false,
+        }}
+      >
+        <PageHome />
+      </LiveImportProvider>
+    )
+  )
+  expect(
+    screen.getByRole('link', { name: 'Game sync' }).getAttribute('href')
+  ).toBe('/settings')
+  expect(
+    screen.queryByRole('link', { name: 'ZZZ-Fetcher for Windows' })
+  ).toBeNull()
+  expect(
+    screen
+      .getByRole('link', { name: 'Add Agents manually' })
+      .getAttribute('href')
+  ).toBe('/characters')
 })
 
 it('opens Ko-fi separately without sending the referring page', () => {

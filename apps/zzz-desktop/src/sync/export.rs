@@ -8,7 +8,7 @@ use std::{
 };
 use tauri::{App, WebviewWindow, Wry, menu::MenuItem};
 use tempfile::NamedTempFile;
-use windows_sys::core::w;
+use windows_sys::core::{PCWSTR, w};
 
 #[derive(Clone, Default, Deserialize, Serialize)]
 pub struct Preferences {
@@ -142,25 +142,32 @@ impl Controls {
         prefs.destination = if disable {
             None
         } else {
-            let Some(path) = pick(window) else { return };
+            let title = w!("Choose a private inventory export");
+            let filter = w!("Fetcher export (*.json)\0*.json\0");
+            let Some(path) = pick(window, title, filter, "") else {
+                return;
+            };
             Some(path)
         };
         self.update(prefs);
     }
 }
 
-fn pick(window: &WebviewWindow) -> Option<PathBuf> {
+/// Asks where to save a JSON file. `title` and `filter` come from `w!`.
+/// `name` must be a valid file name or empty.
+pub fn pick(window: &WebviewWindow, title: PCWSTR, filter: PCWSTR, name: &str) -> Option<PathBuf> {
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows_sys::Win32::UI::Controls::Dialogs::*;
     let owner = window.hwnd().ok()?;
     let _ = window.unminimize();
     let _ = window.set_focus();
-    let mut buffer = vec![0u16; 32768];
+    let mut buffer: Vec<u16> = name.encode_utf16().collect();
+    buffer.resize(32768, 0);
     let mut dialog = OPENFILENAMEW {
         lStructSize: size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner.0,
-        lpstrTitle: w!("Choose a private inventory export"),
-        lpstrFilter: w!("Fetcher export (*.json)\0*.json\0"),
+        lpstrTitle: title,
+        lpstrFilter: filter,
         lpstrDefExt: w!("json"),
         lpstrFile: buffer.as_mut_ptr(),
         nMaxFile: buffer.len() as u32,

@@ -1,5 +1,4 @@
-import { readFile, rename } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { test } from './desktop.mjs'
 import { discs } from './seed.mjs'
@@ -26,29 +25,32 @@ export async function settings(page: Page) {
   await expect(slot(page, 1)).toBeVisible()
 }
 
-// CDP attaches to an existing WebView2 context. Keep downloads inside this
-// test's output directory, including across relaunches, away from Downloads.
+// Answer for the Save dialog, which has its own test in download.windows.mts.
+// Keep the files inside this test's output directory, across relaunches too.
 export async function desktopDownloads(page: Page) {
-  const session = await page.context().browser()!.newBrowserCDPSession()
-  const downloadPath = test.info().outputDir
-  await session.send('Browser.setDownloadBehavior', {
-    behavior: 'allowAndName',
-    downloadPath,
-    eventsEnabled: true,
-  })
   return async (number: number, label: string, action = 'Download') => {
-    const complete = new Promise<string>((resolve, reject) => {
-      const progress = ({ guid, state }: { guid: string; state: string }) => {
-        if (state === 'inProgress') return
-        session.off('Browser.downloadProgress', progress)
-        if (state === 'completed') resolve(guid)
-        else reject(new Error(`Download ${state}`))
-      }
-      session.on('Browser.downloadProgress', progress)
-    })
+    let json = ''
+    await page.route(
+      'https://ipc.localhost/save_json',
+      async (route) => {
+        json = route.request().postDataJSON().json
+        await route.fulfill({
+          json: true,
+          headers: {
+            'access-control-allow-origin': 'https://tauri.localhost',
+            'access-control-expose-headers': 'Tauri-Response',
+            'tauri-response': 'ok',
+          },
+        })
+      },
+      { times: 1 }
+    )
     await button(slot(page, number), action).click()
+    const notice = page.getByRole('alert').filter({ hasText: 'File saved.' })
+    await button(notice, 'Close').click()
+    await expect(notice).toHaveCount(0)
     const file = test.info().outputPath(`${label}.json`)
-    await rename(join(downloadPath, await complete), file)
+    await writeFile(file, json)
     return normalized(file)
   }
 }

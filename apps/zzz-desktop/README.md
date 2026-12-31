@@ -26,7 +26,7 @@ For repeated scans, choose **Capture screen → Window**, select the game window
 
 ## Links and pairing
 
-Only the packaged page can navigate inside the main window. Its [capability](tauri.conf.json) grants no native commands. The [host](src/main.rs) denies embedded popups. For HTTPS links to GitHub, Ko-fi, Hakushin, Enka and Labz55 it shows the destination first. Confirm to open it in your default browser. Declining leaves the page in place. Other hosts, credentials, nonstandard ports and other protocols are blocked.
+Only the packaged page can navigate inside the main window. It can only call the commands that [Game sync](game-sync.conf.json) allows. None takes a path: **Download** opens a native Save dialog. The content security policy lists every site the page may contact. A new one must be added to `connect-src` in both configurations, and to `img-src` for pictures. The [host](src/main.rs) denies embedded popups. For HTTPS links to GitHub, Ko-fi, Hakushin, Enka and Labz55 it shows the destination first. Confirm to open it in your default browser. Declining leaves the page in place. Other hosts, credentials, nonstandard ports and other protocols are blocked.
 
 MCP pairing and paired comparisons require a browser running Companion on `localhost` or `127.0.0.1`. The desktop origin is excluded by the [pairing check](../zzz-frontend/src/app/mcp/useCompanionBridge.ts) and its connection policy. Opening a pairing fragment in the app cannot pair a desktop database.
 

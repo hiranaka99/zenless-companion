@@ -175,7 +175,7 @@ To import history, enable **Save pull history** in ZZZ-Fetcher, or under **Setti
 
 ## Settings
 
-Each database slot holds a separate account. Changes may not be saved when the browser’s storage is almost full. Check the active slot before importing. **Download** saves a JSON backup. To restore or merge data, upload a file or paste its JSON and review the preview.
+Each database slot holds a separate account. Changes may not be saved when the browser’s storage is almost full. Check the active slot before importing. **Download** saves a JSON backup. The Windows app asks where to save it. To restore or merge data, upload a file or paste its JSON and review the preview.
 
 - **Match with your gear** merges matching copies and upgrades. Turning it off can add duplicates.
 - **Delete gear that is not in the file** can remove missing items from each gear category represented by valid entries. Check the removal counts and affected squads, settings, results and notes before confirming.
@@ -183,7 +183,7 @@ Each database slot holds a separate account. Changes may not be saved when the b
 
 ## Companion for Windows
 
-The Windows app has the same pages as the website, works offline and can read your inventory from the game itself. It needs **Windows 11 on an x64 PC**. On Windows 10, use the website with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher).
+The Windows app has the same pages as the website and can read your inventory from the game itself. It works offline, except for the enemies and recommended teams of the current Endgame. It needs **Windows 11 on an x64 PC**. On Windows 10, use the website with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher).
 
 ### Download and open it
 

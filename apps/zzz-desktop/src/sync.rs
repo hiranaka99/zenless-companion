@@ -1,3 +1,4 @@
+mod download;
 mod export;
 mod panel;
 mod pulls;
@@ -43,7 +44,8 @@ pub fn bind(builder: Builder<Wry>) -> Builder<Wry> {
             subscribe_inventory,
             next_inventory,
             unsubscribe_inventory,
-            panel::game_sync
+            panel::game_sync,
+            download::save_json
         ])
 }
 

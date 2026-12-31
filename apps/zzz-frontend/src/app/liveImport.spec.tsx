@@ -50,6 +50,8 @@ import discNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/e
 import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locales/en/wengineNames_gen.json'
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
+import DesktopSettingsPage from './DesktopSettingsPage'
+import { InventoryNotice } from './InventoryNotice'
 import {
   Fetcher,
   login,
@@ -1592,4 +1594,137 @@ describe('account data', () => {
     receive(partial)
     expect(pulls()).toBe(2)
   })
+})
+
+it('follows a desktop run without a second opt-in and drops its review on Stop', () => {
+  vi.stubGlobal('origin', 'https://tauri.localhost')
+  const origin = 'https://managed.invalid'
+  const stream = new Fetcher('managed')
+  const transport = { origin, open: vi.fn(() => stream) }
+  const view = (syncing: boolean) => (
+    <I18nextProvider i18n={i18n}>
+      <DatabaseProvider>
+        <LiveImportProvider
+          source={{ kind: 'managed', session: '1', transport, syncing }}
+        >
+          <PageSettings />
+        </LiveImportProvider>
+      </DatabaseProvider>
+    </I18nextProvider>
+  )
+  const page = render(view(false))
+  expect(screen.queryByRole('switch', { name: 'Live Import' })).toBeNull()
+  expect(transport.open).not.toHaveBeenCalled()
+  page.rerender(view(true))
+  expect(transport.open).toHaveBeenCalledTimes(1)
+  expect(screen.queryByRole('switch', { name: 'Live Import' })).toBeNull()
+  act(() =>
+    stream.emit(
+      login[0],
+      { ...initial.steps[1].message, activeOrigin: origin },
+      ...login.slice(2)
+    )
+  )
+  expect(screen.getByText('Review inventory')).toBeTruthy()
+  expect(activeDatabase().liveImport.accountId).toBeFalsy()
+  page.rerender(view(false))
+  expect(stream.closed).toBeDefined()
+  expect(screen.queryByText('Review inventory')).toBeNull()
+  expect(sessionStorage.getItem('zzzLiveImportEnabled')).toBeNull()
+})
+
+it('keeps review, live updates and gap recovery under one desktop Game sync heading', async () => {
+  vi.stubGlobal('origin', 'https://tauri.localhost')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  const invoke = vi.fn().mockResolvedValue({
+    status: 'Running — synthetic service',
+    canStop: true,
+    canStart: false,
+    canSwitch: true,
+    canExport: false,
+    standalone: false,
+    exporting: false,
+    result: null,
+  })
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  const origin = 'https://managed.invalid'
+  const stream = new Fetcher('managed')
+  const transport = { origin, open: () => stream }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <DatabaseProvider>
+        <LiveImportProvider
+          source={{ kind: 'managed', session: '1', transport, syncing: true }}
+        >
+          <DesktopSettingsPage />
+        </LiveImportProvider>
+      </DatabaseProvider>
+    </I18nextProvider>
+  )
+  const toggle = await screen.findByRole('switch', { name: 'Game sync' })
+  const section = within(toggle.closest('section')!)
+  expect(screen.queryByText('Live Import')).toBeNull()
+  act(() =>
+    stream.emit(
+      login[0],
+      { ...initial.steps[1].message, activeOrigin: origin },
+      ...login.slice(2)
+    )
+  )
+  fireEvent.click(section.getByText('Review inventory'))
+  click('Link and import')
+  expect(section.getByText(/Live\. Syncing to slot 1/)).toBeTruthy()
+  expect(screen.queryByText('Running — synthetic service')).toBeNull()
+  act(() => stream.emit(stale))
+  expect(section.getByText(/Out of date.*Next synthetic update/)).toBeTruthy()
+  expect(section.queryByText(/Live\. Syncing/)).toBeNull()
+  expect(invoke.mock.calls).toEqual([['game_sync', { action: 'read' }]])
+})
+
+it('warns on the gear page when a desktop capture gap blocks an equipment swap', () => {
+  vi.stubGlobal('origin', 'https://tauri.localhost')
+  const origin = 'https://managed.invalid'
+  const stream = new Fetcher('managed')
+  const transport = { origin, open: () => stream }
+  render(
+    <I18nextProvider i18n={i18n}>
+      <DatabaseProvider>
+        <LiveImportProvider
+          source={{ kind: 'managed', session: '1', transport, syncing: true }}
+        >
+          <PageSettings />
+          <InventoryNotice />
+        </LiveImportProvider>
+      </DatabaseProvider>
+    </I18nextProvider>
+  )
+  act(() =>
+    stream.emit(
+      login[0],
+      { ...initial.steps[1].message, activeOrigin: origin },
+      ...login.slice(2)
+    )
+  )
+  click('Review inventory')
+  click('Link and import')
+  const db = activeDatabase()
+  const locations = () => db.wengines.values.map((w) => w.location)
+  const before = locations()
+  act(() => stream.emit(stale, ...serverMessages(swap)))
+  expect(locations()).toEqual(before)
+  expect(
+    screen
+      .getByText(/Showing the last verified inventory/)
+      .closest('[role=alert]')
+  ).toBeTruthy()
+  act(() => stream.emit({ ...initial.steps.at(-2)!.message, latestSeq: 4 }))
+  expect(screen.getByText(/Showing the last verified inventory/)).toBeTruthy()
+  act(() =>
+    stream.emit(
+      { ...initial.steps.at(-2)!.message, captureSession: 2, latestSeq: 1 },
+      { ...inventory, captureSession: 2 }
+    )
+  )
+  expect(screen.queryByText(/Showing the last verified inventory/)).toBeNull()
+  expect(screen.getByRole('note').textContent).toContain('Game sync')
 })

@@ -17,6 +17,10 @@ mod scm;
 
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
+    if let Err(error) = system::restrict_dll_search() {
+        eprintln!("Cannot restrict setup DLL loading: {error}");
+        return std::process::ExitCode::FAILURE;
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let result = match args.as_slice() {

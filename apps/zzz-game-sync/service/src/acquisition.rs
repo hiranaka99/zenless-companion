@@ -50,7 +50,10 @@ impl Acquisition {
     /// `Unsupported` means the helper is missing or disabled, or Windows
     /// refused the capture. Any error means capture is unavailable.
     pub(crate) fn open(stop: &AtomicBool) -> io::Result<Self> {
-        let service = names::CAPTURE_SERVICE;
+        Self::open_service(names::CAPTURE_SERVICE, stop)
+    }
+
+    fn open_service(service: &str, stop: &AtomicBool) -> io::Result<Self> {
         let deadline = Instant::now() + OPEN_TIMEOUT;
         let mut attempts = 0;
         // A helper that is still exiting refuses the connection for a moment.
@@ -291,7 +294,11 @@ mod tests {
     #[test]
     fn a_missing_helper_is_reported_at_once_as_unsupported() {
         let started = Instant::now();
-        let error = Acquisition::open(&AtomicBool::new(false)).err().unwrap();
+        // Never try to start an installed capture helper from a unit test.
+        let missing = format!("AcquisitionTest-Missing-{}", process::id());
+        let error = Acquisition::open_service(&missing, &AtomicBool::new(false))
+            .err()
+            .unwrap();
         assert_eq!(error.kind(), io::ErrorKind::Unsupported);
         assert!(started.elapsed() < Duration::from_secs(2));
     }

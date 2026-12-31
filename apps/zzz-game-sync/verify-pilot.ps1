@@ -16,6 +16,9 @@ if ($manifest.purpose -ne 'private-pilot') { throw 'Expected a private pilot.' }
 $programs = 'fetcher-service.exe', 'fetcher-capture.exe', 'fetcher-service-setup.exe'
 if ($manifest.PSObject.Properties['desktop'] -and $manifest.desktop) {
     $programs += 'companion-installed.exe', 'companion-installer.exe'
+    if ($manifest.PSObject.Properties['innoSetup'] -and $manifest.innoSetup) {
+        $programs += 'companion-wizard.exe'
+    }
 }
 foreach ($name in @('signer.cer') + $programs) {
     $file = Join-Path $Directory $name

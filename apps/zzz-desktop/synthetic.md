@@ -26,7 +26,9 @@ The packaged test copies only `companion-fake.exe` into a temporary directory an
 
 The pilot starts in managed mode with Live Import off. In the fake build select **Game sync → Use standalone Fetcher** (**F**). In the installed pilot select **Standalone Fetcher** in Settings. If a managed Run is active, confirm Stop or cancel to keep the Run and its review. Companion waits for the managed service to report Idle before changing sources. Standalone Fetcher remains under its own controls.
 
-Enable **Settings → Live Import** separately after choosing a source. Reloading keeps that choice for this window. Switching sources withdraws any pending review and turns Live Import off. **Use managed Game sync** (**M**) disconnects the standalone socket without stopping Fetcher.
+For standalone Fetcher and the fake build, enable **Settings → Live Import** after choosing a source. In the installed pilot, the **Game sync** switch also controls Live Import. Check the inventory status and review the account and slot under that switch. Use the Companion tray icon for **Next synthetic update**. If the connection drops during a Run, turn Game sync back on to start a new Run. **Last export** describes the previous export attempt and can remain visible when export is off.
+
+Reloading keeps the source choice for this window. Switching sources withdraws any pending review and turns Live Import off. **Use managed Game sync** (**M**) disconnects the standalone socket without stopping Fetcher.
 
 The [v1 origin policy](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v2.0.0/docs/live-import-contract.md#1-endpoint-transport-and-origins) requires explicit authorization with `--allow-origin https://tauri.localhost`. Other apps can use the same origin. Allow it only if you trust the apps running locally. The connection uses `ws://127.0.0.1:23314/ws`. If another tab holds the lease, turn off Live Import there to hand over.
 
@@ -36,7 +38,7 @@ After **Out of date**, standalone Fetcher can recover in the same login. Wait fo
 
 The [packaged tests](../zzz-frontend/e2e/standalone.windows.mts) need port 23314 free. They use a loopback stand-in with explicit origin checks and the shared v1 examples. The tests cover refusal, approval, browser handover, switching and cancellation. Downloads retain omitted sections across 1.5, 1.8, 1.9 and 2.0 handshakes. Only 1.9 and 2.0 fixtures advertising [Account data](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v1.9.0/docs/live-import-contract.md#7-account-data) receive the request. These are protocol checks without game capture.
 
-## Review a synthetic inventory
+## Review a synthetic inventory in the fake build
 
 1. In a disposable profile, start a Run from **Game sync** and turn on **Settings → Live Import**. Check the verified account and slot. The native **Running** label describes the service only.
 2. Choose **Review inventory** to match duplicate pieces manually. For automatic matching, turn off **Mirror game gear** to keep local extras. Leaving it on removes unmatched gear after a successful Pre-sync backup. Download the backup from the linked slot.
@@ -51,8 +53,8 @@ The [pinned client](../zzz-game-sync/service) checks the Account data capability
 Use the [private installer](installer.md) to build the signed desktop and matching services together. The following checks apply to the installed variant in a disposable guest.
 
 1. Before setup, check file import and Search. Choosing Start should explain the missing service. Repeat with disabled service, unenrolled user, busy controller and mismatched versions in separate trials. Expect recovery guidance and no takeover. A refused pipe can also mean the console is shared. Sign out other users and retry.
-2. Use **Settings → Game sync → Start sync** or **Start Game sync** in the notification area. Cancel the native notice to verify that the Run stays idle. Try again and confirm.
-3. Only Start calls `Client::connect()`. Verify **Running**, no UAC and no second Start. Enable Live Import in Settings and review the verified account and destination slot. Reload while reviewing. The same Run should supply a fresh review. Turn Live Import off and minimize. Wait longer than ten seconds, then use **T** in the tray menu to stop. Require **Stopped** and a disabled Stop. Repeat from Settings. Interrupt the service during a review and require the review to disappear and fresh consent before restarting.
+2. Turn on **Settings → Game sync** or **Start Game sync** in the notification area. Cancel the native notice to verify that the Run stays idle. Try again and confirm.
+3. Only Start calls `Client::connect()`. Verify **Running**, no UAC and no second Start. Verify that Live Import starts automatically without a separate switch. Review the verified account and destination slot. Reload while reviewing. The same Run should supply a fresh review. Minimize the window. Wait longer than ten seconds, then use **T** in the tray menu to stop. Require **Stopped**, a disabled tray Stop and no pending inventory review. Repeat from Settings. Interrupt the service during a review and require the review to disappear and fresh consent before restarting.
 4. Close the last window during a Run. Verify prompt exit and a fresh Idle controller with the local Game sync probe. Close the probe and allow the service to idle out before checking for process exit. Repeat after reconnecting and starting again.
 
 The [worker](src/synthetic/session.rs) sends status every four seconds during a Run. On close the host requests Stop and waits up to one second for the client to drop. Process exit releases a blocked pipe. The service discards a disconnected Run and expires a silent controller after ten seconds. An enrolled player has no SCM stop permission. The service process exits on its own after **60 seconds idle**. Other probes reset this timer. Record only OS and build versions, timings and anonymous outcomes.

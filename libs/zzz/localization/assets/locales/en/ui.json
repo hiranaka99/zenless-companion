@@ -42,6 +42,9 @@
     "undo": "Undo"
   },
   "liveImport": {
+    "gameSyncLocked": "Turn off Game sync in Settings to edit equipment or upload a file. You can still plan and save builds.",
+    "gameSyncStale": "Game sync is out of date. Showing the last verified inventory. Check Settings for details.",
+    "gameSyncWaiting": "Game sync hasn’t verified this inventory yet. Check Settings before relying on this gear.",
     "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
   },
   "unknownGear": {

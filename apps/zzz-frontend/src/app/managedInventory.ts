@@ -74,14 +74,19 @@ async function refresh() {
   publish({ kind: 'pending' })
   const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
   try {
-    const [standalone, generation] =
-      await ipc.invoke<[boolean, number]>('inventory_source')
+    const [standalone, generation, syncing] =
+      await ipc.invoke<[boolean, number, boolean | null]>('inventory_source')
     if (revision !== request) return
     const session = String(generation)
     publish(
       standalone
         ? { kind: 'standalone', session }
-        : { kind: 'managed', session, transport: managedInventory }
+        : {
+            kind: 'managed',
+            session,
+            transport: managedInventory,
+            syncing: syncing ?? undefined,
+          }
     )
   } catch {
     // Reloading retries the read without choosing another source.

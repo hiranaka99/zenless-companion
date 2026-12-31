@@ -6,9 +6,9 @@ does not use them. See [ADR 0003](../../docs/adr/0003-own-the-game-sync-service.
 The desktop app and Game sync both require [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md).
 
 Only the [private pilot](#private-signing) is signed. Game sync is
-[not signed off for players](SECURITY.md) yet. Default
-builds only replay synthetic inventory and hold no code that reads or decodes
-game traffic. Real Runs need the `real-capture` feature. The service never
+[not signed off for players](SECURITY.md) yet. The setup and pilot scripts
+build both services without `real-capture`. They only replay synthetic inventory
+and hold no code that reads or decodes game traffic. The service never
 opens a network endpoint or writes player files. The Rust client can save
 inventory locally. Never elevate artifacts from an untrusted pull request.
 
@@ -96,6 +96,13 @@ synthetic Runs. The lease label is `https://managed.invalid`, so a client
 that expects synthetic data refuses real inventory. Pull history is not
 available: it needs the player's temporary access key, which must not cross
 this boundary. Use standalone Fetcher for it.
+
+PktMon can deliver the game's acknowledgement before the incoming update.
+The service passes both directions directly to Fetcher's decoder. It
+processes in-order updates immediately and gives late packets 500 ms to
+fill a gap, subject to the decoder's buffer limit. Stop resolves acknowledged
+gaps before selecting the backup. A missing inventory update still makes
+the inventory stale.
 
 A real Run runs beside standalone Fetcher and neither stops the other. It
 needs Windows 11. Windows 10 lacks the capture interface that can share, so
@@ -235,6 +242,14 @@ and removal](../zzz-desktop/installer.md#update-repair-and-removal).
 
 ### Private signing
 
+Run `node build-setup.mjs --services` to check the release binaries without
+installing them. The control service negotiates synthetic inventory only,
+rejects a raw `START_REAL` and exercises synthetic Start and Stop. The helper
+refuses the check if built with capture. Signing repeats these checks on the
+signed copies and verifies that setup contains those exact files.
+Require `"syntheticOnly": true` in the digest-verified manifest for this trial.
+Older 0.5.0 pilots could capture. Version alone cannot identify a synthetic kit.
+
 Use a reviewed checkout on Windows with the x64 Windows SDK Signing Tools.
 Run `yarn game-sync:pilot` locally. Keep the printed manifest SHA-256 separately
 from the files in `target\pilot\<id>`. Each build generates a new 30-day,
@@ -300,7 +315,12 @@ the same unverified download. Keep all pilot binaries private.
 
 ## Capture helper
 
-PktMon admits only SYSTEM and administrators, so packets come from a separate
+The synthetic helper only responds to Windows service controls and exits
+on Stop or after ten seconds. Setup still checks both services during
+installation and recovery. No capture pipe or PktMon session opens.
+
+In separate `real-capture` builds, PktMon admits only SYSTEM and
+administrators, so packets come from a separate
 service ([crate](capture)). It runs as LocalSystem with only
 `SeChangeNotifyPrivilege`, reads UDP port 20501 and sends unparsed packets one
 way to the running control service. It takes no requests, arguments or
@@ -384,10 +404,8 @@ needs no Rust toolchain. Do not run setup from a player-writable location.
    Run `.\probe.exe account` as Player. Expect two PASS lines covering
    default-off history, explicit synthetic consent, matching older pulls,
    an account switch, interrupted history and both protected files.
-   Alone at the console, run `.\probe.exe real`, log in to the game and upgrade
-   or equip something. Expect PASS lines for capturing, a verified snapshot, a
-   verified update and one backup on Stop. It prints counts and timings only
-   and saves nothing.
+   Run `.\probe.exe synthetic-only` to confirm that the installed service
+   advertises only synthetic Runs. This check never asks to start capture.
    Any nonzero exit code or unexpected elevation fails the check.
 
 4. **Update.** Verify a second signed pilot. With the installed control

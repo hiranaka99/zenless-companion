@@ -131,7 +131,7 @@ impl Setup {
             &self.capture_image,
             Identity::LocalSystem,
         )?;
-        capture.describe("Reads Zenless Zone Zero network packets while Game sync runs.")?;
+        capture.describe("Supports Game sync in Zenless Companion. Only capture-enabled builds read game traffic.")?;
         capture.grant(Some(names::CONTROL_SERVICE_SID))?;
         let control = self.registered(
             self.control()?,
@@ -139,7 +139,7 @@ impl Setup {
             &self.control_image,
             Identity::LocalService,
         )?;
-        control.describe("Turns game packets into your inventory while Game sync runs.")?;
+        control.describe("Provides inventory updates to Zenless Companion during Game sync.")?;
         control.grant(None)?;
         self.firewall().block(&self.folder.live.join(CONTROL_EXE))?;
         capture.set_start(Start::OnDemand)?;

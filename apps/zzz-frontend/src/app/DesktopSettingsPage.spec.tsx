@@ -61,7 +61,8 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
   vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
-  await screen.findByText('Start sync')
+  const sync = await screen.findByRole('switch', { name: 'Game sync' })
+  expect(sync.getAttribute('aria-checked')).toBe('false')
   await act(async () => {
     window.dispatchEvent(
       new CustomEvent('game-sync-changed', { detail: 'start' })
@@ -72,11 +73,59 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
       name: 'Export JSON on stop',
     }).disabled
   ).toBe(true)
-  fireEvent.click(screen.getByText('Stop sync'))
-  await screen.findByText('Export saved')
+  expect(sync.getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(sync)
+  await screen.findByText('Last export saved')
+  expect(sync.getAttribute('aria-checked')).toBe('false')
   expect(invoke.mock.calls).toEqual([
     ['game_sync', { action: 'read' }],
     ['game_sync', { action: 'read' }],
     ['game_sync', { action: 'stop' }],
   ])
+})
+
+it('retains the last export warning and hides it in standalone mode', async () => {
+  const result = 'Export saved — last complete inventory before a gap'
+  const invoke = vi
+    .fn()
+    .mockResolvedValueOnce({ ...idle, result })
+    .mockResolvedValueOnce({
+      ...idle,
+      standalone: true,
+      result,
+    })
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  await screen.findByText(
+    'Last export saved — last complete inventory before a gap'
+  )
+  expect(screen.getByText(/test inventory only/i)).toBeTruthy()
+  fireEvent.click(screen.getByText('Standalone Fetcher'))
+  await screen.findByText(/Start Live Import in Fetcher/)
+  expect(screen.queryByText(/before a gap/)).toBeNull()
+  expect(screen.queryByRole('switch', { name: 'Game sync' })).toBeNull()
+  expect(screen.getByRole('switch', { name: 'Live Import' })).toBeTruthy()
+  expect(invoke).toHaveBeenLastCalledWith('game_sync', { action: 'standalone' })
+})
+
+it('keeps a pending save and its details separate from previous results', async () => {
+  const invoke = vi.fn().mockResolvedValue({
+    ...idle,
+    canStart: false,
+    canStop: true,
+    canExport: false,
+    exporting: true,
+    status: 'Running — synthetic service',
+    result: 'Export pending',
+  })
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  await screen.findByText('Export pending')
+  expect(screen.queryByText(/Last export/)).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Export details' }))
+  expect(invoke).toHaveBeenLastCalledWith('game_sync', {
+    action: 'exportDetails',
+  })
 })

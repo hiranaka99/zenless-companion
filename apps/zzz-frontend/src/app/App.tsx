@@ -25,6 +25,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
 import Header from './Header'
+import { InventoryNotice } from './InventoryNotice'
 import { useInventorySource } from './inventorySource'
 import { useCompanionBridge } from './mcp/useCompanionBridge'
 import { OutdatedMessage } from './OutdatedMessage'
@@ -129,15 +130,6 @@ function PageScrollTop() {
   if (isPhone && pageOf(pathname) === '/optimize') return null
   return agentInAddress(pathname.match(/^\/characters\/(.+)/)?.[1]) ? null : (
     <ScrollTop />
-  )
-}
-
-function InventoryNotice() {
-  const { t } = useTranslation('ui')
-  return (
-    <Notice role="note" className="mb-6">
-      {t('liveImport.lockedInventory')}
-    </Notice>
   )
 }
 

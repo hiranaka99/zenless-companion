@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Builds the program that installs the Game sync service: both service
- * executables with real capture, then the setup program that carries them.
+ * Build and exercise the synthetic services before putting them in setup.
  */
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -35,15 +35,40 @@ function build(name, args, env = {}) {
   if (status !== 0) process.exit(status ?? 1)
 }
 
-// The pilot signs copies, never Cargo's cached binaries. Only the packaging
-// step runs with the signed payload paths and the public certificate.
-const [mode, directory] = process.argv.slice(2)
-if (mode !== '--pack') {
-  build('fetcher-capture', ['--features', 'real-capture'])
-  build('fetcher-service', ['--features', 'real-capture'])
+// Only execute our own builds. For signed copies require the hashes recorded
+// by the signing step, then check that setup embeds those same bytes.
+function checkService(name, expectedHash) {
+  const path = join(from, name + '.exe')
+  const bytes = readFileSync(path)
+  if (mode === '--pack') {
+    const hash = createHash('sha256').update(bytes).digest('hex')
+    if (hash !== expectedHash?.toLowerCase()) {
+      throw new Error(`Unexpected signed payload: ${path}`)
+    }
+  }
+  const result = spawnSync(path, ['--check-synthetic'], {
+    timeout: 10000,
+    encoding: 'utf8',
+  })
+  if (result.error) throw result.error
+  if (result.status !== 0 || result.stdout.trim() !== name + ' synthetic') {
+    throw new Error(`Synthetic check failed: ${path}`)
+  }
+  console.log(`Synthetic check passed: ${path}`)
+  return bytes
 }
+
+const [mode, directory, serviceHash, captureHash] = process.argv.slice(2)
+if (mode !== '--pack') {
+  build('fetcher-capture', ['--no-default-features', '--features', 'service'])
+  build('fetcher-service', ['--no-default-features'])
+}
+const from = mode === '--pack' ? directory : release
+const payload = [
+  checkService('fetcher-service', serviceHash),
+  checkService('fetcher-capture', captureHash),
+]
 if (mode !== '--services') {
-  const from = mode === '--pack' ? directory : release
   build('fetcher-setup', [], {
     FETCHER_SERVICE_EXE: join(from, 'fetcher-service.exe'),
     FETCHER_CAPTURE_EXE: join(from, 'fetcher-capture.exe'),
@@ -52,15 +77,12 @@ if (mode !== '--services') {
   const setup = join(release, 'fetcher-service-setup.exe')
   if (mode === '--pack') {
     // Don't sign a stale Cargo output if the inputs or build cache changed.
-    const bytes = readFileSync(setup)
-    for (const name of [
-      'fetcher-service.exe',
-      'fetcher-capture.exe',
-      'signer.cer',
-    ]) {
-      if (!bytes.includes(readFileSync(join(from, name)))) {
-        throw new Error(`Setup did not embed ${name}`)
-      }
+    payload.push(readFileSync(join(from, 'signer.cer')))
+  }
+  const bytes = readFileSync(setup)
+  for (const file of payload) {
+    if (!bytes.includes(file)) {
+      throw new Error('Setup did not embed the checked payload')
     }
   }
   console.log(`Built unsigned ${setup}`)

@@ -218,7 +218,12 @@ impl Shared {
             }
         }
         drop(feed); // closes the capture before anything else
+        // Resolve acknowledged gaps before selecting the backup, even on Stop.
+        pipeline.finish_pending();
         let mut state = self.state();
+        for event in pipeline.drain_live_events() {
+            state.apply(event);
+        }
         state.result = Some(state.finish(&pipeline));
     }
 }

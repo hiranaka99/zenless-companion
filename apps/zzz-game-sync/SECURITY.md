@@ -1,7 +1,10 @@
 # Game sync service security review
 
-**Decision: keep real Runs disabled for players.** The private pilot uses a
-self-signed certificate trusted only in a disposable guest.
+**Keep real Runs disabled for players.** The signed synthetic pilot used
+self-signed certificates in a disposable guest. The separate
+[private R3 trials](../zzz-desktop/joint-pilot.md#private-real-game-follow-up)
+used temporary, owner-approved per-user trust on one physical PC for service
+setup and rollback. The temporary trust entries were removed.
 Default builds hold no capture or decoding code. Real Runs need both
 executables built with `real-capture`. They must not reach players before an
 independent Windows review and a signed pilot. [#151](https://github.com/hiranaka99/zenless-companion/issues/151)
@@ -9,6 +12,22 @@ tracks what is missing.
 
 The service was built in ZZZ-Fetcher and moved here at 0.5.0. Commits named
 below are from its history there, which is partly unpublished.
+
+## Synthetic package boundary (M1)
+
+Earlier private kits restricted the desktop to fixtures but shipped services
+that another enrolled client could ask to capture. New setup and pilot builds
+omit `real-capture` from both binaries. The control service keeps its process
+and memory limits. The LocalSystem helper retains the paired installer health
+check but has neither a pipe server nor PktMon. The installer still verifies
+both service roles and rolls back the pair together.
+
+The [build check](build-setup.mjs) tests the release binaries before packaging
+and repeats the check on signed copies. An isolated Windows pipe test sends
+`START_REAL` after negotiation and requires a disconnect followed by Idle.
+These checks apply to the bundled pair only. Older installations, recovered
+versions and the private R3 services can still capture. Verify the installed
+files against the new package before treating a machine as synthetic only.
 
 ## Boundaries and remaining exposure
 
@@ -147,6 +166,8 @@ stay disabled until the independent sign-off below.
   same `fetcher-core` library as standalone Fetcher. A private job limits it
   to 512 MiB and one process. Windows Firewall blocks its network access in
   both directions. Only status and validated messages leave it.
+  After the port check, the service passes packets directly to the shared
+  decoder for reassembly. The service writes no packet data to disk.
 - **Source isolation:** a packet counts only if its local UDP port is held by
   the controller's Windows session and by no other session. The check runs
   against the Windows port table and fails closed. This comes on top of the
@@ -198,6 +219,8 @@ a Windows 10 installation. The Windows 10 boundary has a version unit test.
 
 ## Installed verification matrix
 
+This matrix describes the release checks. The [real-game pilot scope](../zzz-desktop/joint-pilot.md#real-game-pilot-scope-and-remaining-evidence)
+records which checks were excluded from the owner's trials.
 Use the [trusted disposable kit](README.md) on Windows 11 x64.
 Never run elevated probes or use production accounts. Start with a clean
 snapshot and separate local admin credentials for setup. Run each mode
@@ -376,15 +399,28 @@ for a since dropped installed Fetcher, under other names.
 The build with Companion's names, on top of `f45700b`, repeated all of these.
 A revoked player was denied, a group SID was refused, and removal left nothing.
 The guest has no physical console, so the release service itself could not
-capture there. It has not run with the game under these names either.
+capture there. These setup trials used no game traffic.
 
 The [Companion pilot](../zzz-desktop/installed-pilot.md)
 records the packaged synthetic review: all 12 checks passed on Windows 11 Pro
 (26300.9457) with the 0.3.0 client and service from `17e1537`. That Companion
 does not start real Runs.
 
-Not yet tested: the game under a standard account, a fatal error of the Windows packet stream
-(the helper is written to end the Run, but no trial could trigger one), standalone Fetcher beside a real Run (the
-independent capture above used the same PktMon interface in a test program), refusal by the console rules during a real Run,
-and lock, user switch, sleep and shutdown during a real Run.
-Keep real Runs disabled until these and the independent sign-off are recorded.
+## Private R3 evidence and review gaps
+
+The [joint pilot report](../zzz-desktop/joint-pilot.md#private-real-game-follow-up)
+records Game sync off after unlock and after wake. Neither trial measured
+the cancellation deadlines. After an earlier capture gap, the replacement
+service passed two simultaneous logins with standalone Fetcher and both
+stop orders on one PC. Intermittent gaps remain possible.
+
+Gameplay under an enrolled standard Windows account remains open for testing.
+The owner excluded only shutdown during active sync and switching Windows
+users from the real-game pilot. Both remain unverified with the game.
+A fatal Windows packet stream error and refusal by
+the console rules during a real Run also lack direct evidence.
+
+Review the signed synthetic desktop, private R3 client and replacement
+services separately. The signed desktop cannot start a real Run. Independent
+sign-off and the release decision under [#151](https://github.com/hiranaka99/zenless-companion/issues/151)
+remain open.

@@ -119,6 +119,24 @@ jobs:
           cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       # Includes real Runs, with made-up traffic.
       - run: cargo test --workspace --locked --features fetcher-setup/installer
+      - name: Verify the packaged Game sync services are synthetic only
+        run: node build-setup.mjs
+      - name: Test the Inno Setup wizard with an isolated fixture
+        run: |
+          $setup = Join-Path $env:RUNNER_TEMP 'innosetup-6.7.4.exe'
+          Invoke-WebRequest 'https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe' -OutFile $setup
+          if ((Get-FileHash $setup).Hash -ne 'a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c') {
+            throw 'Unexpected Inno Setup download.'
+          }
+          $install = Start-Process -FilePath $setup -ArgumentList '/CURRENTUSER /VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -WindowStyle Hidden -Wait -PassThru
+          if ($install.ExitCode) { exit $install.ExitCode }
+          ./test-wizard.ps1
+      - name: Check DLL search policy on both Windows installers
+        run: |
+          cargo --config "build.rustflags=['-C','target-feature=+crt-static']" build --locked --release -p fetcher-setup --bins --features installer
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./check-installer-loads.ps1 -Path target/release/fetcher-service-setup.exe
+          ./check-installer-loads.ps1 -Path target/release/companion-installer.exe
 
   gen-file:
     runs-on: ubuntu-latest

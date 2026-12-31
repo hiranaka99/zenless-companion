@@ -24,6 +24,7 @@ type Owner = Arc<Mutex<Option<Run>>>;
 struct Source {
     standalone: bool,
     generation: u32,
+    syncing: bool,
     switch_after_stop: bool,
 }
 
@@ -44,9 +45,13 @@ pub fn bind(builder: Builder<Wry>) -> Builder<Wry> {
 }
 
 #[tauri::command]
-fn inventory_source(source: tauri::State<'_, Mutex<Source>>) -> (bool, u32) {
+fn inventory_source(source: tauri::State<'_, Mutex<Source>>) -> (bool, u32, Option<bool>) {
     let source = source.lock().unwrap();
-    (source.standalone, source.generation)
+    (
+        source.standalone,
+        source.generation,
+        cfg!(feature = "installed").then_some(source.syncing),
+    )
 }
 
 #[tauri::command]
@@ -93,7 +98,7 @@ fn consent(window: &WebviewWindow) -> bool {
     confirm(
         window,
         "Start Game sync?",
-        "This private pilot uses synthetic inventory only. It never reads game traffic. Live Import can change a linked database. Use a disposable profile.\n\nStop standalone Fetcher first. Choose OK to start the test run.",
+        "This private pilot uses synthetic inventory only. It never reads game traffic. Live Import starts automatically and can change a linked database. Use a disposable profile.\n\nStop standalone Fetcher first. Choose OK to start the test run.",
     )
 }
 
@@ -181,7 +186,23 @@ impl Controls {
         let _ = window.eval("window.dispatchEvent(new Event('inventory-source-changed'))");
     }
 
+    // Only the native Run can opt in to managed imports. Refresh the whole
+    // app, including a reloaded document or a Run started from the tray.
+    fn set_syncing(window: &WebviewWindow, syncing: bool) {
+        if !cfg!(feature = "installed") {
+            return;
+        }
+        let source = window.state::<Mutex<Source>>();
+        let mut source = source.lock().unwrap();
+        if source.syncing != syncing {
+            source.syncing = syncing;
+            drop(source);
+            let _ = window.eval("window.dispatchEvent(new Event('inventory-source-changed'))");
+        }
+    }
+
     fn stop_run(&self, window: &WebviewWindow, owner: &Owner) {
+        Self::set_syncing(window, false);
         let _ = self.standalone.set_enabled(false);
         let _ = self.advance.set_enabled(false);
         let _ = self.stop.set_enabled(false);
@@ -210,6 +231,7 @@ impl Controls {
         {
             return;
         }
+        Self::set_syncing(window, state == State::Running);
         let label = match state {
             State::Running => "Running — synthetic service",
             State::Stopped(ref outcome) => {

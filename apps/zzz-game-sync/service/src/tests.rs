@@ -467,6 +467,16 @@ fn assert_disconnected(mut pipe: std::fs::File, name: &str) {
 }
 
 #[test]
+fn synthetic_service_disconnects_a_raw_real_start_and_stays_idle() {
+    with_service("synthetic-only", &current_sid(), |name| {
+        // Bypass Client's capability check as another local program could.
+        let mut pipe = handshake(name);
+        send(&mut pipe, "START_REAL");
+        assert_disconnected(pipe, name);
+    });
+}
+
+#[test]
 fn private_control_examples_match_the_host() {
     with_service("examples", &current_sid(), |name| {
         let mut pipe = handshake(name);

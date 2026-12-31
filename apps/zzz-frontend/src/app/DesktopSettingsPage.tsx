@@ -1,12 +1,16 @@
+import { useLiveImport } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Switch } from '@zenless-companion/zzz/kit/switch'
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@zenless-companion/zzz/kit/toggle-group'
-import PageSettings from '@zenless-companion/zzz/page-settings'
+import PageSettings, {
+  LiveImportContent,
+  LiveImportSection,
+} from '@zenless-companion/zzz/page-settings'
 import { SettingsSection } from '@zenless-companion/zzz/ui/settings'
-import { FileJsonIcon, PlayIcon, SquareIcon } from 'lucide-react'
+import { FileJsonIcon } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 type Action =
@@ -35,16 +39,31 @@ type DesktopWindow = typeof window & {
   }
 }
 
+// A completed result survives restarts and runs with export turned off.
+// Keep native warnings (including a backup taken before a gap) intact.
+function exportMessage(result: string) {
+  if (result === 'Export pending' || result.startsWith('Settings unchanged'))
+    return result
+  if (result.startsWith('Export '))
+    return result.replace(/^Export /, 'Last export ')
+  return `Last export · ${result}`
+}
+
 export default function DesktopSettingsPage() {
   const host = window as DesktopWindow
+  const { followsGameSync } = useLiveImport()
+  if (host.__COMPANION_GAME_SYNC__ !== 'installed') return <PageSettings />
   return (
     <PageSettings>
-      {host.__COMPANION_GAME_SYNC__ === 'installed' && <GameSync host={host} />}
+      <GameSync host={host} />
+      {!followsGameSync && <LiveImportSection />}
     </PageSettings>
   )
 }
 
 function GameSync({ host }: { host: DesktopWindow }) {
+  const { managed, followsGameSync, enabled } = useLiveImport()
+  const syncId = useId()
   const exportId = useId()
   const [panel, setPanel] = useState<Panel>()
   const [busy, setBusy] = useState(false)
@@ -100,72 +119,74 @@ function GameSync({ host }: { host: DesktopWindow }) {
   const idle =
     panel.status === 'Service not connected' ||
     panel.status === 'Stopped — service disconnected'
+  const showInventory = managed && followsGameSync && enabled && panel.canStop
   return (
     <SettingsSection
       title={
-        <span className="flex items-center justify-between gap-3">
-          Game sync
-          {!panel.standalone && (
-            <Button
-              className="font-sans"
-              variant={panel.canStop ? 'outline' : 'default'}
+        panel.standalone ? (
+          'Game sync'
+        ) : (
+          <span className="flex items-center justify-between gap-3 max-md:min-h-11">
+            <label htmlFor={syncId} className="flex-1 cursor-pointer">
+              Game sync
+            </label>
+            <Switch
+              id={syncId}
+              checked={panel.canStop}
               disabled={busy || (!panel.canStart && !panel.canStop)}
-              onClick={() => request(panel.canStop ? 'stop' : 'start')}
-            >
-              {panel.canStop ? (
-                <>
-                  <SquareIcon />
-                  Stop sync
-                </>
-              ) : (
-                <>
-                  <PlayIcon />
-                  Start sync
-                </>
-              )}
-            </Button>
-          )}
-        </span>
+              onCheckedChange={(on) => request(on ? 'start' : 'stop')}
+            />
+          </span>
+        )
       }
     >
-      <p role="status" className="flex items-center gap-2">
-        <span
-          aria-hidden
-          className={
-            panel.canStop && panel.status.startsWith('Running')
-              ? 'size-2 shrink-0 rounded-full bg-positive'
-              : 'size-2 shrink-0 rounded-full bg-muted-foreground'
-          }
-        />
-        {idle ? 'Private pilot. Sync uses test inventory only.' : panel.status}
-      </p>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span>Source</span>
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          aria-label="Game sync source"
-          value={panel.standalone ? 'standalone' : 'managed'}
-          disabled={busy || !panel.canSwitch}
-          onValueChange={(source) => {
-            if (source === 'managed' || source === 'standalone')
-              void request(source)
-          }}
-        >
-          <ToggleGroupItem
-            className="data-[state=on]:text-primary"
-            value="managed"
+      {panel.standalone ? (
+        !enabled && (
+          <p role="status">
+            Start Live Import in Fetcher, then turn on Live Import below.
+          </p>
+        )
+      ) : showInventory ? (
+        <LiveImportContent />
+      ) : (
+        <p role="status">
+          {idle ? 'This pilot syncs test inventory only.' : panel.status}
+        </p>
+      )}
+      <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>Source</span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            aria-label="Game sync source"
+            value={panel.standalone ? 'standalone' : 'managed'}
+            disabled={busy || !panel.canSwitch}
+            onValueChange={(source) => {
+              if (source === 'managed' || source === 'standalone')
+                void request(source)
+            }}
           >
-            Companion
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            className="data-[state=on]:text-primary"
-            value="standalone"
-          >
-            Standalone Fetcher
-          </ToggleGroupItem>
-        </ToggleGroup>
+            <ToggleGroupItem
+              className="data-[state=on]:text-primary"
+              value="managed"
+            >
+              Companion
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              className="data-[state=on]:text-primary"
+              value="standalone"
+            >
+              Standalone Fetcher
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+        {!panel.standalone && (
+          <p className="text-sm text-muted-foreground">
+            Use standalone Fetcher for new Pull history.
+          </p>
+        )}
       </div>
       {!panel.standalone && (
         <div className="flex flex-col gap-1">
@@ -193,26 +214,28 @@ function GameSync({ host }: { host: DesktopWindow }) {
               />
             </div>
           </div>
-          <p className="text-sm text-muted-foreground">
-            Use standalone Fetcher for new Pull history.
-          </p>
-        </div>
-      )}
-      {(panel.result || (panel.exporting && !panel.standalone)) && (
-        <div
-          className="flex flex-wrap items-center gap-2 text-sm"
-          aria-live="polite"
-        >
-          {panel.result}
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto p-0"
-            disabled={busy}
-            onClick={() => request('exportDetails')}
-          >
-            Export details
-          </Button>
+          {(panel.result || panel.exporting) && (
+            <div
+              className="flex flex-wrap items-center gap-2 text-sm"
+              aria-live="polite"
+            >
+              {panel.result && (
+                <span className="text-muted-foreground">
+                  {exportMessage(panel.result)}
+                </span>
+              )}
+              <Button
+                variant="link"
+                size="sm"
+                aria-label="Export details"
+                className="h-auto p-0"
+                disabled={busy}
+                onClick={() => request('exportDetails')}
+              >
+                {panel.result ? 'Details' : 'Export details'}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </SettingsSection>

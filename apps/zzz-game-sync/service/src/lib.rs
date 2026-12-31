@@ -9,7 +9,6 @@ mod console;
 mod control;
 mod host;
 mod identity;
-#[cfg(feature = "real-capture")]
 mod limits;
 #[cfg(any(test, feature = "real-capture"))]
 mod ownership;
@@ -41,6 +40,28 @@ use windows_sys::Win32::{
     System::Pipes::GetNamedPipeServerProcessId,
 };
 const PIPE_RIGHTS: u32 = FILE_READ_ATTRIBUTES | FILE_READ_DATA | FILE_WRITE_DATA | SYNCHRONIZE;
+
+/// Packaging check in the release executable. Exercise the wire commands
+/// directly, without opening the installed pipe or contacting SCM.
+pub fn check_synthetic() -> bool {
+    if cfg!(feature = "real-capture") {
+        return false;
+    }
+    let mut control = control::Control::default();
+    control
+        .respond(wire::HELLO, 0)
+        .is_ok_and(|reply| reply == wire::WELCOME)
+        && control
+            .respond(b"START_REAL", 0)
+            .is_err_and(|e| e.kind() == io::ErrorKind::InvalidData)
+        && !control.running()
+        && control
+            .respond(b"START", 0)
+            .is_ok_and(|reply| reply == b"RUNNING")
+        && control
+            .respond(b"STOP", 0)
+            .is_ok_and(|reply| reply == b"IDLE")
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum RunStatus {

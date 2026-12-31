@@ -22,6 +22,9 @@ $names = 'signer.cer','fetcher-service.exe','fetcher-capture.exe','fetcher-servi
 $manifest = Get-Content -LiteralPath (Join-Path $Directory 'manifest.json') -Raw | ConvertFrom-Json
 if ($manifest.PSObject.Properties['desktop'] -and $manifest.desktop) {
     $names += 'companion-installed.exe', 'companion-installer.exe'
+    if ($manifest.PSObject.Properties['innoSetup'] -and $manifest.innoSetup) {
+        $names += 'companion-wizard.exe'
+    }
 }
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {

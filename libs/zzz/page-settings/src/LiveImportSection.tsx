@@ -38,38 +38,43 @@ const managedMessages = {
   unverifiable: 'managedUnverifiable',
 } as const
 
+// The installed pilot exposes test updates through its tray icon. The
+// development build still has a separate Game sync menu and Live Import switch.
+const installedMessages = {
+  connecting: 'syncConnecting',
+  disconnected: 'syncDisconnected',
+  waitingForLogin: 'syncWaiting',
+  waitingForInventory: 'syncWaiting',
+  outOfDate: 'syncOutOfDate',
+  unverifiable: 'syncUnverifiable',
+  incompatible: 'syncIncompatible',
+  invalidMessage: 'syncInvalid',
+} as const
+
 export function LiveImportSection() {
   const switchId = useId()
   const { t } = useTranslation('page_settings')
-  const {
-    managed,
-    enabled,
-    setEnabled,
-    status,
-    activeOrigin,
-    snapshot,
-    linkedSlot,
-    liveAccountId,
-    problem,
-    unknownItems,
-  } = useLiveImport()
-  const accountId = snapshot?.account.id ?? liveAccountId
-  const { database } = useDatabaseContext()
-  const { name } = useDataEntryBase(database.dbMeta)
+  const { managed, followsGameSync, enabled, setEnabled, status } =
+    useLiveImport()
+  if (followsGameSync && !enabled && (status === 'off' || !managed)) return null
   return (
     <SettingsSection
       title={
-        <span className="flex items-center justify-between gap-4 max-md:min-h-11">
-          <label htmlFor={switchId} className="flex-1 cursor-pointer">
-            {t('liveImport.title')}
-          </label>
-          <Switch
-            id={switchId}
-            checked={enabled}
-            disabled={status === 'unsupported' || status === 'outdatedTab'}
-            onCheckedChange={setEnabled}
-          />
-        </span>
+        followsGameSync ? (
+          t('liveImport.title')
+        ) : (
+          <span className="flex items-center justify-between gap-4 max-md:min-h-11">
+            <label htmlFor={switchId} className="flex-1 cursor-pointer">
+              {t('liveImport.title')}
+            </label>
+            <Switch
+              id={switchId}
+              checked={enabled}
+              disabled={status === 'unsupported' || status === 'outdatedTab'}
+              onCheckedChange={setEnabled}
+            />
+          </span>
+        )
       }
       about={
         !managed && (
@@ -88,23 +93,68 @@ export function LiveImportSection() {
         )
       }
     >
-      {/* The switch shows this already. */}
-      <p role="status" className={cn(status === 'off' && 'sr-only')}>
-        {managed && status in managedMessages
-          ? t(
-              `liveImport.${managedMessages[status as keyof typeof managedMessages]}`
-            )
-          : linkedSlot
-            ? t('liveImport.switchSlot', { slot: linkedSlot })
-            : status === 'standby' && activeOrigin
-              ? t('liveImport.otherTab', { origin: activeOrigin })
-              : status === 'disconnected' &&
-                  !isBuiltInLiveImportOrigin(window.origin)
-                ? // ZZZ-Fetcher refuses sites it was not told about.
-                  t('liveImport.disconnectedSite', { origin: window.origin })
-                : unknownItems
-                  ? unknownMessage(t, unknownItems)
-                  : t(`liveImport.${problem ?? status}`)}
+      <LiveImportContent />
+    </SettingsSection>
+  )
+}
+
+export function LiveImportContent() {
+  const { t } = useTranslation('page_settings')
+  const {
+    managed,
+    followsGameSync,
+    status,
+    activeOrigin,
+    snapshot,
+    linkedSlot,
+    liveAccountId,
+    problem,
+    unknownItems,
+  } = useLiveImport()
+  const accountId = snapshot?.account.id ?? liveAccountId
+  const { database } = useDatabaseContext()
+  const { name } = useDataEntryBase(database.dbMeta)
+  const reason = problem ?? status
+  function message() {
+    if (managed && followsGameSync && reason in installedMessages)
+      return t(
+        `liveImport.${installedMessages[reason as keyof typeof installedMessages]}`
+      )
+    if (managed && status in managedMessages)
+      return t(
+        `liveImport.${managedMessages[status as keyof typeof managedMessages]}`
+      )
+    if (linkedSlot) return t('liveImport.switchSlot', { slot: linkedSlot })
+    if (status === 'standby' && activeOrigin)
+      return t('liveImport.otherTab', { origin: activeOrigin })
+    if (status === 'disconnected' && !isBuiltInLiveImportOrigin(window.origin))
+      return t('liveImport.disconnectedSite', { origin: window.origin })
+    if (unknownItems) return unknownMessage(t, unknownItems)
+    if (followsGameSync && reason === 'live')
+      return t('liveImport.syncLive', { slot: database.dbIndex, name })
+    return t(`liveImport.${reason}`)
+  }
+  return (
+    <>
+      <p
+        role="status"
+        className={cn(
+          status === 'off' && 'sr-only',
+          followsGameSync && 'flex items-baseline gap-2 wrap-anywhere'
+        )}
+      >
+        {followsGameSync && (
+          <span
+            aria-hidden
+            className={cn(
+              'size-2 shrink-0 rounded-full',
+              status === 'live' && !linkedSlot
+                ? 'bg-positive'
+                : 'bg-muted-foreground'
+            )}
+          />
+        )}
+        {message()}
       </p>
       {/* While live, the row of the slot below names the account. */}
       {accountId && status !== 'live' && (
@@ -122,7 +172,7 @@ export function LiveImportSection() {
           database={database}
         />
       )}
-    </SettingsSection>
+    </>
   )
 }
 

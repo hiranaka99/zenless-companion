@@ -231,6 +231,108 @@ fn a_new_login_replaces_the_previous_account() {
     ));
 }
 
+// Simulate the two directions of one synthetic session reaching PktMon out
+// of order. An outgoing acknowledgement can arrive ahead of its input.
+fn acknowledged(game: &LiveSessionBuilder) -> Event {
+    let ack = fetcher_core::kcp::testutil::ack(game.conn, 0, game.next_sn);
+    let Event::Packet { kind, mut bytes } = packet(&ack, PLAYER_PORT) else {
+        unreachable!()
+    };
+    bytes[..2].copy_from_slice(&PLAYER_PORT.to_be_bytes());
+    bytes[2..4].copy_from_slice(&GAME_PORT.to_be_bytes());
+    Event::Packet { kind, bytes }
+}
+
+// A zero-capacity channel makes the late delivery and Stop relative to
+// the worker's reads, even when the test machine is busy.
+fn pending_swap(
+    ack_count: usize,
+) -> (
+    Client,
+    mpsc::SyncSender<Event>,
+    Event,
+    crate::inventory::SnapshotMessage,
+) {
+    let (feed, packets) = mpsc::sync_channel(0);
+    let mut client = player(vec![Ok(packets)]);
+    running(&mut client);
+    let mut game = login(67);
+    for payload in game.complete_packets(Some(42), 100, 200) {
+        feed.send(packet(&payload, PLAYER_PORT)).unwrap();
+    }
+    let initial = next_snapshot(&mut client);
+    let swap = game.player_sync(&[], &[(201, 12001, 1)], &[(1021, 50, 201, &[100])]);
+    let later = game.player_sync(&[(100, 31041, 3)], &[], &[]);
+    for _ in 0..ack_count {
+        feed.send(acknowledged(&game)).unwrap();
+    }
+    feed.send(packet(&later, PLAYER_PORT)).unwrap();
+    feed.send(Event::Idle).unwrap();
+    (client, feed, packet(&swap, PLAYER_PORT), initial)
+}
+
+#[test]
+fn pktmon_late_equipment_change_is_not_a_lost_packet() {
+    check_late_swap(1);
+}
+
+#[test]
+fn pktmon_burst_does_not_shorten_the_wait_for_a_late_update() {
+    // More than the old service queue could hold during one login.
+    check_late_swap(129);
+}
+
+fn check_late_swap(ack_count: usize) {
+    let (mut client, feed, swap, initial) = pending_swap(ack_count);
+    thread::sleep(Duration::from_millis(250));
+    feed.send(swap).unwrap();
+    let change = next(&mut client);
+    let ServerMessage::Delta(change) = change else {
+        panic!("expected equipment update, got {change:?}");
+    };
+    assert_eq!(change.base_seq, initial.seq);
+    let equipped = change
+        .wengines
+        .upsert
+        .iter()
+        .find(|w| w.id == "wengine:201")
+        .unwrap();
+    assert_eq!(equipped.location, initial.wengines[0].location);
+    assert!(!equipped.location.is_empty());
+    let ServerMessage::Delta(after) = next(&mut client) else {
+        panic!("expected following update")
+    };
+    assert_eq!(after.base_seq, change.seq);
+    assert_eq!(after.discs.upsert.len(), 1);
+    let Finish::Backup(backup) = client.finish().unwrap() else {
+        panic!("expected current backup")
+    };
+    assert!(!backup.before_gap());
+}
+
+#[test]
+fn pktmon_a_missing_change_still_expires_on_a_quiet_stream() {
+    let (mut client, _feed, _, _) = pending_swap(1);
+    let status = next_state(&mut client, SessionState::OutOfDate);
+    assert_eq!(status.requires_new_login, Some(true));
+    assert_eq!(
+        status.message.as_deref(),
+        Some("incoming KCP capture gap on active connection")
+    );
+    assert!(client.poll_inventory().unwrap().is_none());
+}
+
+#[test]
+fn pktmon_stop_during_reordering_marks_a_missing_update_in_the_backup() {
+    let (mut client, _feed, _, initial) = pending_swap(1);
+    let Finish::Backup(backup) = client.finish().unwrap() else {
+        panic!("expected backup before the gap")
+    };
+    assert!(backup.before_gap());
+    assert_eq!(backup.snapshot().wengines, initial.wengines);
+    assert_eq!(backup.snapshot().discs, initial.discs);
+}
+
 #[test]
 fn a_gap_makes_the_inventory_stale_until_a_new_login() {
     let (feed, packets) = mpsc::channel();

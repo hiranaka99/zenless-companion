@@ -97,8 +97,18 @@ function Simulation({
   useDataManagerValues(database.discs)
   useDataManagerValues(database.wengines)
   useDataManagerValues(database.teams)
-  const { outcome, running, failure, draft, change, start, finish, cancel } =
-    useSimulation(database, sessionKey)
+  const {
+    outcome,
+    running,
+    failure,
+    draft,
+    hidden,
+    change,
+    hide,
+    start,
+    finish,
+    cancel,
+  } = useSimulation(database, sessionKey)
   const results = useRef<HTMLDivElement>(null)
   const startButton = useRef<HTMLButtonElement>(null)
   const progress = useRef<HTMLDivElement>(null)
@@ -242,6 +252,7 @@ function Simulation({
             <SimulationResult
               outcome={outcome}
               onTop={onTop}
+              filters={{ hidden, onChange: hide }}
               previous={
                 busy ||
                 isChanged ||

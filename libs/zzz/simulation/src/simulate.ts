@@ -3,10 +3,13 @@ import {
   attackingBangboos,
   loadAgentActions,
   type Rotation,
+  type RotationResult,
   recordedEnemy,
   replaySquadRotation,
   type SearchProgress,
   searchSquadRotation,
+  squadDazeLevels,
+  squadEffectTimeline,
 } from '@zenless-companion/zzz/formula'
 import {
   agentCalculator,
@@ -62,6 +65,10 @@ export async function* simulate(
     loadCalculatorSheets(inputs),
   ])
   const calc = agentCalculator(inputs)
+  const timelineOf = (rotation: Rotation, result: RotationResult) => ({
+    effects: squadEffectTimeline(calc, rotation, result),
+    daze: squadDazeLevels(calc, rotation, result),
+  })
   const saved = inputs.squad.bangboo?.key
   const bangboo = saved
     ? attackingBangboos.find((key) => key === saved)
@@ -75,10 +82,13 @@ export async function* simulate(
       ? {
           type: 'report',
           // What is missing depends on the Agents, not on their gear.
-          report: simulationReport(rotation, result, recorded, {
-            notSimulated: [],
-            unavailable: [],
-          }),
+          report: simulationReport(
+            rotation,
+            result,
+            recorded,
+            timelineOf(rotation, result),
+            { notSimulated: [], unavailable: [] }
+          ),
         }
       : { type: 'failed', failure: 'unplayable' }
     return
@@ -106,9 +116,15 @@ export async function* simulate(
   const { rotation, result, notSimulated, unavailable } = step.value
   yield {
     type: 'report',
-    report: simulationReport(rotation, result, recorded, {
-      notSimulated,
-      unavailable: unavailable.map((id) => move(id, recorded)),
-    }),
+    report: simulationReport(
+      rotation,
+      result,
+      recorded,
+      timelineOf(rotation, result),
+      {
+        notSimulated,
+        unavailable: unavailable.map((id) => move(id, recorded)),
+      }
+    ),
   }
 }

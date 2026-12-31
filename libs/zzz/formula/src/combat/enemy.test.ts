@@ -1,5 +1,6 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import {
+  dazeLevels,
   type Enemy,
   enemyEvents,
   recordedEnemy,
@@ -64,6 +65,21 @@ it('stuns when the Daze is full, and collects none during a Stun', () => {
   expect(
     seen(enemyEvents([0, 1000, 2000, 5000, 7000, 8000].map(daze), enemy))
   ).toEqual(['1001 stun', '8001 stun'])
+})
+
+it('follows the Daze up to each Stun', () => {
+  const daze = (atMs: number) => hit(atMs, 'Lucy', { daze: 60 })
+  const ledger = [0, 1000, 2000, 5000, 7000, 8000].map(daze)
+  expect(dazeLevels(ledger, enemy)).toEqual([
+    { atMs: 0, value: 0.6 },
+    { atMs: 1000, value: 1 },
+    { atMs: 1001, value: 0 },
+    { atMs: 7000, value: 0.6 },
+    { atMs: 8000, value: 1 },
+    { atMs: 8001, value: 0 },
+  ])
+  const always = { ...enemy, daze: Number.POSITIVE_INFINITY }
+  expect(dazeLevels(ledger, always)).toEqual([])
 })
 
 it('adds the Daze of a Disorder, which can Stun', () => {

@@ -107,12 +107,71 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   screen.getByText('The Bangboo’s own damage')
   fireEvent.click(screen.getByText('Damage by time'))
   expect(screen.getAllByRole('row')).toHaveLength(61)
+  screen.getByRole('columnheader', { name: 'Daze at the end' })
+  expect(screen.getAllByRole('cell', { name: /^\d+% Daze$/ })).not.toHaveLength(
+    0
+  )
+  // A closer look has shorter bars.
+  screen.getByText('Damage per second', { selector: 'th' })
+  expect(button('Zoom out')).toHaveProperty('disabled', true)
+  click('Zoom in')
+  screen.getByText('Damage per 0.5 seconds', { selector: 'th' })
+  screen.getByText(/The numbers are for the whole fight/)
+  expect(
+    screen
+      .getAllByRole('slider')
+      .map((thumb) => thumb.getAttribute('aria-valuetext'))
+  ).toEqual(['0:15.0', '0:45.0'])
+  const end = screen.getByRole('slider', { name: 'End of the visible part' })
+  act(() => end.focus())
+  fireEvent.keyDown(end, { key: 'ArrowLeft' })
+  // The chart follows a moment after the controls.
+  await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(60))
+  expect(end.getAttribute('aria-valuetext')).toBe('0:44.5')
+  choose('Whole fight')
+  await screen.findByText('Damage per second', { selector: 'th' })
   const list = document.querySelector('ol')!
   expect(list.children).toHaveLength(8)
   fireEvent.click(button(/^Show all .* entries/))
-  expect(list.children.length).toBeGreaterThan(8)
+  await waitFor(() => expect(list.children.length).toBeGreaterThan(8))
   click('Show fewer entries')
-  expect(list.children).toHaveLength(8)
+  await waitFor(() => expect(list.children).toHaveLength(8))
+  // Lucy's own label, with its share of the fight and of the Stuns
+  const cheerOn = (await screen.findByText('In the Cheer On! state')).closest(
+    'li'
+  )!
+  expect(cheerOn.textContent).toMatch(/Uptime \d+%.*On from \d:\d\d to \d:\d\d/)
+  // What it added, or what else it raised
+  expect(cheerOn.textContent).toMatch(/Damage [+-][\d.]+[KM]?|Raises \w+/)
+  const uses = () =>
+    within(screen.getByRole('list', { name: 'Skills' }))
+      .getAllByRole('listitem')
+      .map(({ textContent }) => textContent)
+  for (const text of uses())
+    expect(text).toMatch(/^\d:\d\d · .+ · (Soldier 11|Norma|Lucy)/)
+  // Basic Attacks would cover the others, so players choose to see them.
+  const isShown = (name: string) =>
+    button(name).getAttribute('aria-pressed') === 'true'
+  expect(isShown('Ultimate')).toBe(true)
+  expect(isShown('Basic')).toBe(false)
+  expect(uses().join()).not.toMatch(/Basic Attack: /)
+  const count = uses().length
+  click('Basic')
+  expect(uses().length).toBeGreaterThan(count)
+  expect(uses().join()).toMatch(/Basic Attack: /)
+  // The effects of one member or source can be hidden, and even all.
+  click('Lucy')
+  expect(screen.queryByText('In the Cheer On! state')).toBeNull()
+  click('Lucy')
+  screen.getByText('In the Cheer On! state')
+  for (const name of ['Enemy', 'Soldier 11', 'Norma', 'Lucy'])
+    if (screen.queryByRole('button', { name, pressed: true })) click(name)
+  screen.getByText('The filters hide all effects.')
+  click('Show all')
+  screen.getByText('In the Cheer On! state')
+  expect(isShown('Basic')).toBe(true)
+  // Only with Mindscape 2
+  expect(screen.queryByText('When triggering Fire Suppression')).toBeNull()
   fireEvent.click(button(/^Soldier 11/))
   const hits = within(
     await screen.findByRole('region', { name: /^Soldier 11/ })
@@ -129,6 +188,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).toBe(before)
   expect(isChosen('1 min')).toBe(true)
   expect(isChosen('Quick')).toBe(true)
+  expect(isShown('Basic')).toBe(true)
   expect(screen.queryByText(/have changed since/)).toBeNull()
 
   act(() => {
@@ -145,6 +205,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).not.toBe(before)
   expect(screen.queryByText(/have changed since/)).toBeNull()
   expect(isChosen('Quick')).toBe(true)
+  await screen.findByText('When triggering Fire Suppression')
 }, 120000)
 
 it('lets a squad without a Bangboo choose who attacks', async () => {

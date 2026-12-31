@@ -231,6 +231,10 @@ function id(owner: CharacterKey, key: string) {
   return `${owner}:${key}`
 }
 
+/** Float noise from adding the same hits in another order isn't a difference. */
+export const same = (a: number, b: number) =>
+  Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b))
+
 /** Groups rows that differ only in time. Overlays can split one catalog row. */
 export const contributionKey = (
   owner: CharacterKey,

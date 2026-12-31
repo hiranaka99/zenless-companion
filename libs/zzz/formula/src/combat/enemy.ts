@@ -728,6 +728,8 @@ export function trackEnemy(
     },
     /** A Stun that the hits don't cause */
     stun,
+    /** The part of the Daze that a Stun takes */
+    daze: () => daze / maxDaze,
     /** What still happens after the last hit */
     end: () => [
       ...settle(Number.POSITIVE_INFINITY),
@@ -752,6 +754,32 @@ export function enemyEvents(
     return event.type === 'hit' && hit ? tracker.hit(event, hit, active) : []
   })
   return [...events, ...tracker.end()]
+}
+
+/**
+ * How close the enemy is to a Stun, from 0 to 1, whenever that changes. It starts
+ * at 0. Empty if the hits don't cause the Stuns.
+ */
+export function dazeLevels(
+  ledger: Parameters<typeof enemyEvents>[0],
+  enemy: Enemy,
+  squad?: SquadAnomalies
+) {
+  const levels: { atMs: number; value: number }[] = []
+  if (enemy.daze === Number.POSITIVE_INFINITY) return levels
+  const tracker = trackEnemy(enemy, undefined, squad)
+  let last = 0
+  for (const { event, hit, active } of ledger) {
+    if (event.type !== 'hit' || !hit) continue
+    const { atMs } = event
+    const stun = tracker.hit(event, hit, active).find((e) => e.type === 'stun')
+    if (stun) levels.push({ atMs, value: 1 })
+    const value = tracker.daze()
+    if (value !== last || stun)
+      levels.push({ atMs: stun ? atMs + 1 : atMs, value })
+    last = value
+  }
+  return levels
 }
 
 /** The members of a rotation whose Decibels count */

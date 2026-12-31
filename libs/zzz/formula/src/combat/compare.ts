@@ -6,7 +6,7 @@ import {
   type squadReplayer,
 } from './formulas'
 import { kitFollowUps } from './kitRules'
-import { type Contribution, contributionKey } from './replay'
+import { type Contribution, contributionKey, same } from './replay'
 import {
   type CompiledRotation,
   compileRotation,
@@ -157,10 +157,6 @@ function playRotation(
     ...(origin !== undefined && { failedStep: compiled.steps[origin] }),
   }
 }
-
-/** Float noise from adding the same hits in another order isn't a difference. */
-const same = (a: number, b: number) =>
-  Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b))
 
 function change(before: number, after: number): Change {
   const change = same(before, after) ? 0 : after - before

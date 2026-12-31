@@ -2,13 +2,16 @@ import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   type AgentActions,
   actionKind,
+  anomalyWindows,
   type DamageType,
   type FormulaRef,
   type HeldCondition,
   type NotSimulated,
   type Rotation,
   type RotationResult,
+  type TimedEffect,
 } from '@zenless-companion/zzz/formula'
+import { fightMarkers, type Marker } from './markers.js'
 
 /** Something an Agent does */
 export type Move = {
@@ -49,7 +52,17 @@ export type SimulationReport = {
   }[]
   visits: Visit[]
   stuns: Period[]
-  anomalies: (Period & { actor: CharacterKey; attribute: AttributeKey })[]
+  /**
+   * How close the enemy is to a Stun, from 0 to 1. Each value stays until the
+   * next one, and it starts at 0
+   */
+  daze: { atMs: number; value: number }[]
+  /** What the enemy suffers from. A new Anomaly ends the last one */
+  anomalies: (Period & { attribute: AttributeKey })[]
+  /** Those that made a difference, by squad member */
+  effects: TimedEffect[]
+  /** In order of time */
+  markers: Marker[]
   /** Damage of the whole squad in every `sliceMs` */
   slices: number[]
   sliceMs: number
@@ -63,8 +76,8 @@ export type SimulationReport = {
   rotation: Rotation
 }
 
-/** Longer fights have wider slices, so that a chart always has as many. */
-const slices = 60
+/** Short enough for a closer look. The chart adds several up */
+const sliceMs = 250
 
 type Recorded = ReadonlyMap<CharacterKey, AgentActions | undefined>
 
@@ -89,16 +102,18 @@ export function simulationReport(
   rotation: Rotation,
   result: RotationResult,
   recorded: Recorded,
+  { effects, daze }: Pick<SimulationReport, 'effects' | 'daze'>,
   gaps: Pick<SimulationReport, 'notSimulated' | 'unavailable'>
 ): SimulationReport {
   const { ledger, elapsedMs: durationMs, damage, untimed = [], held } = result
   const visits: Visit[] = []
-  const sliceMs = durationMs / slices
-  const values = Array.from({ length: slices }, () => 0)
+  const slices = Array.from(
+    { length: Math.ceil(durationMs / sliceMs) },
+    () => 0
+  )
   for (const { event, hit, stunned } of ledger) {
     const { atMs } = event
-    if (hit)
-      values[Math.min(slices - 1, Math.floor(atMs / sliceMs))] += hit.damage
+    if (hit) slices[Math.floor(atMs / sliceMs)] += hit.damage
     if (event.type !== 'action') continue
     const { actor: key } = event
     let last = visits.at(-1)
@@ -136,18 +151,20 @@ export function simulationReport(
     stuns: events.flatMap((e) =>
       e.type === 'stun' ? [period(e.atMs, e.durationMs)] : []
     ),
-    anomalies: events.flatMap((e) =>
-      e.type === 'anomaly'
-        ? [
-            {
-              ...period(e.atMs, e.durationMs),
-              actor: e.actor,
-              attribute: e.attribute,
-            },
-          ]
-        : []
-    ),
-    slices: values,
+    daze: daze
+      .map(({ atMs, value }) => ({
+        atMs,
+        value: Math.round(value * 100) / 100,
+      }))
+      .filter(({ value }, i, all) => value !== (all[i - 1]?.value ?? 0)),
+    anomalies: anomalyWindows(events).map(({ attribute, from, to }) => ({
+      attribute,
+      atMs: from,
+      endMs: Math.min(durationMs, to),
+    })),
+    effects,
+    markers: fightMarkers(result, (id) => move(id, recorded)),
+    slices,
     sliceMs,
     fixed: untimed.map(({ actor, sheet, condition }) => ({
       src: actor,

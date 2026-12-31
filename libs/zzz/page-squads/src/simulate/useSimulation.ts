@@ -12,6 +12,7 @@ import {
   startSimulation,
 } from '@zenless-companion/zzz/simulation'
 import { useSyncExternalStore } from 'react'
+import { hiddenAtFirst, type Layer } from './filters'
 
 export const searches = { quick: 40, thorough: 120 }
 export type SearchOptions = {
@@ -38,6 +39,8 @@ export type Running = {
 }
 type State = {
   draft: SearchOptions
+  /** What the timeline leaves out, also for the next result */
+  hidden: readonly Layer[]
   outcome?: Outcome
   running?: Running
   failure?: SimulationFailure | 'error'
@@ -52,6 +55,7 @@ function simulationSession() {
       // The most common one in the recorded fights
       bangboo: 'UltraJake',
     },
+    hidden: hiddenAtFirst,
   }
   let run: SimulationRun | undefined
   const listeners = new Set<() => void>()
@@ -120,6 +124,7 @@ function simulationSession() {
     snapshot: () => state,
     start,
     change: (draft: SearchOptions) => update({ draft }),
+    hide: (hidden: readonly Layer[]) => update({ hidden }),
     cancel() {
       run?.cancel()
       run = undefined

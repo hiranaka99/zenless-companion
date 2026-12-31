@@ -15,10 +15,16 @@ import {
 import { Calculator } from './calculator'
 import type { AgentActions } from './combat/agentActions'
 import { availableActions } from './combat/availableActions'
-import { compareRotation, replayRotation } from './combat/compare'
+import {
+  compareRotation,
+  type RotationResult,
+  replayRotation,
+} from './combat/compare'
 import { rowOfBuild } from './combat/damageRef'
 import { discRules, enemyRules, wengineRules } from './combat/effectRules'
+import { effectTimeline } from './combat/effectTimeline'
 import { isEmbermarkInput } from './combat/embermark'
+import { dazeLevels } from './combat/enemy'
 import { squadReplayer } from './combat/formulas'
 import {
   type GenerateOptions,
@@ -64,6 +70,7 @@ export type {
   ScheduleShift,
   TimingCheck,
 } from './combat/compare'
+export type { TimedEffect } from './combat/effectTimeline'
 export { type Enemy, recordedEnemy } from './combat/enemy'
 export type { HeldCondition } from './combat/formulas'
 export type {
@@ -92,6 +99,7 @@ export type {
   ScheduledEvent,
   Timing,
 } from './combat/rotation'
+export { anomalyWindows } from './combat/timeEffects'
 export * from './conditionalUtil'
 export { moveCombinedAbloomTarget } from './data/char/abloomSource'
 export { ariaAbloomSelection } from './data/char/ariaAbloom'
@@ -102,9 +110,11 @@ export * from './data/char/remielleSpecialSources'
 export * from './data/char/remielleVoidflares'
 export { flavorMatchAttribute } from './data/char/yuzuhaFlavorMatch'
 export {
+  anomalyDmgAttribute,
   anomalySources,
   type ConsumedAnomaly,
   defaultEnemyAnomaly,
+  enemyAnomalies,
   squadEnemyAnomaly,
   squadWindswept,
 } from './data/common/anomaly'
@@ -215,6 +225,24 @@ export function searchSquadRotation(
   options: Omit<GenerateOptions, 'onProgress'>
 ) {
   return searchRotation(replayer(calc), options)
+}
+
+/** When the effects of kits and gear were on. See `effectTimeline` */
+export function squadEffectTimeline(
+  calc: Calculator,
+  rotation: Rotation,
+  result: RotationResult
+) {
+  return effectTimeline(replayer(calc), rotation, result)
+}
+
+/** How close the enemy was to a Stun. See `dazeLevels` */
+export function squadDazeLevels(
+  calc: Calculator,
+  { enemy }: Rotation,
+  { ledger }: RotationResult
+) {
+  return enemy ? dazeLevels(ledger, enemy, replayer(calc).anomalies()) : []
 }
 
 /**

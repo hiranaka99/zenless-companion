@@ -45,7 +45,8 @@ for (const key of Object.keys(fightsOf).sort()) {
   const off = tests.map((t) => t.predicted / t.recorded - 1)
   errors.push(...off)
   allOffsets.push(...offsets)
-  const { actions, background, visits } = learn(key, fights)
+  const { runs, ...learned } = learn(key, fights)
+  const { actions, background, visits } = learned
   const list = Object.values(actions)
   report[key] = {
     fights: fights.length,
@@ -60,13 +61,9 @@ for (const key of Object.keys(fightsOf).sort()) {
     '2 frames': pct(offsets.filter((o) => o <= SLACK).length / offsets.length),
   }
   if (!out) continue
-  // Name each fight once.
-  const runs = fights.map((f) => f.run)
-  for (const action of list)
-    action.runs = action.runs.map((run) => runs.indexOf(run))
   writeFileSync(
     join(out, `${key}_gen.json`),
-    `${JSON.stringify({ runs: runs.map((run) => `${site}${run}`), actions, background, visits })}\n`
+    `${JSON.stringify({ runs: runs.map((run) => `${site}${run}`), ...learned })}\n`
   )
 }
 if (out)

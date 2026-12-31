@@ -8,9 +8,16 @@ They don't choose the actions. Write the order yourself, or let Companion [gener
 
 ```ts
 const squad = await Promise.all(
-  (['Soldier11', 'Norma', 'Lucy'] as const).map(async (key) => ({
+  (
+    [
+      ['Soldier11', 6],
+      ['Norma', 0],
+      ['Lucy', 6],
+    ] as const
+  ).map(async ([key, mindscape]) => ({
     key,
-    actions: await loadAgentActions(key),
+    mindscape,
+    actions: await loadAgentActions(key, mindscape),
   }))
 )
 const { rotation, unsteady, unknownCosts } = squadRotation({
@@ -55,6 +62,17 @@ The files are in [actions](../formula/src/combat/actions) and are loaded per Age
 
 **Uses in a row** are those of one action with at most a second between them, without a switch. Some attacks end with a finisher only if no other one follows. Kafka's Aria and Recitative continue each other in the same way (`sameRow` in [kitRules.ts](../formula/src/combat/kitRules.ts)).
 
+**Mindscapes.** Actions are learned from all fights together, because most Mindscapes only change numbers that the formulas already have. Two of them change how many hits an action has, so `upgraded` has another definition from that Mindscape on, and `loadAgentActions` picks the right one:
+
+| Agent    | From | What changes                                                                                                                                                 | Hits per use, before and after |
+| -------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| Roxy     | M6   | Two more [Giant Windstorms](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1621.json) after Forgive Me for Not Seeing You Off. Many follow no action, so `background` differs too. | 1.0 and 1.5 Giant Windstorms   |
+| Harumasa | M1   | Two [Ha-Oto no Ya](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1201.json) for each Electro Quiver. Only two fights have it.                                                    | 5.4 and 8.1 arrows             |
+
+To add one, extend `mindscapeChanges` in [learn-actions.mjs](../formula/learn-actions.mjs). The skill text has to name the extra hits and the recordings have to show them. A difference in the recordings alone isn't enough: players with a high Mindscape also have other squads. In a squad with Banyue and Lucia, Norma's actions give a quarter less than she really deals, with and without Mindscapes. Soldier 0 - Anby's extra Azure Flashes start by themselves, so they are a rule of her kit.
+
+One difference is unexplained. Ye Shunguang's Soaring Light has one hit in nearly every use at Mindscape 0 and often three or four in the three fights from Mindscape 2 on. Her texts don't say why, so it isn't split.
+
 **Gains** are the game's `SpRecovery`, `FeverRecovery` and `RpRecovery` divided by 10,000. That matched the resource bars in the recordings. Sharpness isn't in the game data, so its values are the recorded ones.
 
 **Decibels** also come from other sources. The recorded fights show the same amounts every time:
@@ -90,9 +108,9 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 | -------------------------------- | ----: |
 | Median error in total hit power  |  2.1% |
 | Tests within 10%                 | 85.9% |
-| Tests within 20%                 | 96.0% |
-| Hits within two frames at 60 fps | 79.1% |
-| Hits within 0.1 seconds          | 87.4% |
+| Tests within 20%                 | 96.1% |
+| Hits within two frames at 60 fps | 79.3% |
+| Hits within 0.1 seconds          | 87.6% |
 
 - Hit times leave out the background streams, which have no exact times.
 - **Weak**, by median error: Billy (36%) and Lucy (28%) with two fights each, Astra Yao (15%), Koleda (12%), Roxy (10%) and Norma (10%).
@@ -128,6 +146,7 @@ So the definitions suit the question of what a gear change does within the same 
 - **Parries** that show only as a switch, and those that never landed. Of Nangong Yu's, 36 didn't. A parry is how a member comes in, so it is before their next press, even if the log lists that one right before the parry lands.
 - **Ultimates that end at once.** Where a log only knows an Ultimate from its Decibels, it can end it after a few milliseconds, as for most of Lucia's. These last until the next input.
 - **Ju Fufu's Tiger Charge** after the Ultimate, which some logs list as another Ultimate.
+- **Sunbringer's second Torch of Eternal Day.** Before 3.4.4, logs list the special one of Mindscape 6 after the Ultimate as a usual use. The skill text gives it no damage and later logs don't list it, so it is left out.
 - **Remielle's Assist**, which goes over into Fleeting Grace and is listed as that.
 
 ## Updating them

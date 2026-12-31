@@ -19,7 +19,7 @@ async function build(...members: SquadMember[]) {
   )
   return zzzCalculatorWithEntries(squadEntries(members))
 }
-const load = async (key: CharacterKey) => (await loadAgentActions(key))!
+const load = async (key: CharacterKey) => (await loadAgentActions(key, 0))!
 
 it('leaves out moves that need a Potential level, and keeps the rest of a visit', async () => {
   const key = 'Soldier11'

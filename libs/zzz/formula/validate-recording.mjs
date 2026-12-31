@@ -32,6 +32,7 @@ import {
   replaySquadCombat,
   zzzCalculatorWithEntries,
 } from './src'
+import { atMindscape } from './src/combat/agentActions'
 import { isAnomalyHit, recordedEnemy } from './src/combat/enemy'
 import { squadReplayer } from './src/combat/formulas'
 import { recordedEntries, recordedSquad } from './src/combat/testRecording'
@@ -337,9 +338,12 @@ if (excerptFile) {
  */
 function playPresses() {
   const learned = Object.fromEntries(
-    members.map((key) => [
+    squad.members.map(({ key, mindscape }) => [
       key,
-      JSON.parse(readFileSync(join(actionsDir, `${key}_gen.json`), 'utf8')),
+      atMindscape(
+        JSON.parse(readFileSync(join(actionsDir, `${key}_gen.json`), 'utf8')),
+        mindscape
+      ),
     ])
   )
   const presses = readPresses({ file, log, table, keyOf, learned, end })

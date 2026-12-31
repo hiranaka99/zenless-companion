@@ -109,7 +109,7 @@ it('repeats a part of the Ultimate at Mindscape 6', () => {
   // Only what the Ultimate itself added: 80% of 60% × 1.35
   expect(bursts(6, hits)).toEqual([
     [3030, 162],
-    [6230, 64.8],
+    [3730, 64.8],
   ])
 })
 

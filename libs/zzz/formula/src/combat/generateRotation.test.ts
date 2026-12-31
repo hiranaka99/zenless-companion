@@ -24,7 +24,7 @@ async function setup() {
       members.map(async ({ key, mindscape }) => ({
         key,
         mindscape,
-        actions: await loadAgentActions(key),
+        actions: await loadAgentActions(key, mindscape),
       }))
     ),
   }

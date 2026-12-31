@@ -14,6 +14,8 @@ import {
   readHabits,
   skillRows,
 } from './combat-log.mjs'
+import { readSetup } from './recorded-setup.mjs'
+import { atMindscape } from './src/combat/agentActions'
 
 /** The median, and the range that holds the middle 80% */
 function timing(seconds) {
@@ -499,15 +501,68 @@ function mostPerMinute(fights, name) {
   )
 }
 
+/**
+ * Mindscapes that change the hits of an action. The skill text has to say so and
+ * the recordings have to show it: players with a high Mindscape also differ in
+ * other ways, such as their squads. Leave out what `kitFollowUps` adds, such as
+ * the Azure Flashes of Soldier 0 - Anby.
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1201.json
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1621.json
+ */
+const mindscapeChanges = {
+  // Two Ha-Oto no Ya for each Electro Quiver
+  Harumasa: { mindscape: 1, actions: ['BasicAttackHaOtoNoYa'] },
+  // Two more Giant Windstorms, 3s and 6s later. Many belong to no action then.
+  Roxy: {
+    mindscape: 6,
+    actions: [
+      'SpecialAttackForgiveMeForNotSeeingYouOff',
+      'EyeOfTheStormGiantWindstormPerSecond',
+    ],
+    background: true,
+  },
+}
+
+/**
+ * Learn what a Mindscape changes from the fights before and after it
+ * @param casts The uses of each action
+ * @returns nothing if either side has too few uses
+ */
+function learnChange(key, fights, casts, auto) {
+  const change = mindscapeChanges[key]
+  if (!change) return undefined
+  const [before, after] = [false, true].map((isAfter) => {
+    const belongs = (x) => x.mindscape >= change.mindscape === isAfter
+    const actions = change.actions.map((name) => [
+      name,
+      learnAction((casts.get(name) ?? []).filter(belongs)),
+    ])
+    return actions.every(([, action]) => action?.casts >= LEAST_USES)
+      ? {
+          actions: Object.fromEntries(actions),
+          ...(change.background && {
+            background: learnBackground(key, fights.filter(belongs), auto),
+          }),
+        }
+      : undefined
+  })
+  return before && after && { before, after, mindscape: change.mindscape }
+}
+
 /** One definition per action, and the hits that need no action */
 export function learn(key, fights) {
   const auto = new Set()
   const actions = {}
   const placed = fights.flatMap((f) => {
     const places = placesOf(f.casts)
-    return f.casts.map((c) => ({ ...c, place: places.get(c) }))
+    return f.casts.map((c) => ({
+      ...c,
+      place: places.get(c),
+      mindscape: f.mindscape,
+    }))
   })
-  for (const [name, casts] of groupBy(placed, (c) => c.action)) {
+  const byName = groupBy(placed, (c) => c.action)
+  for (const [name, casts] of byName) {
     if (automatic(casts)) {
       auto.add(name)
       continue
@@ -521,17 +576,31 @@ export function learn(key, fights) {
       if (process.env.DEBUG) console.log('places a unit:', key, name)
     } else actions[name] = action
   }
-  for (const [name, action] of Object.entries(actions))
+  const change = learnChange(key, fights, byName, auto)
+  Object.assign(actions, change?.before.actions)
+  const runs = fights.map((f) => f.run)
+  for (const [name, action] of [
+    ...Object.entries(actions),
+    ...Object.entries(change?.after.actions ?? {}),
+  ]) {
     action.perMinute = mostPerMinute(fights, name)
+    // Name each fight once.
+    action.runs = action.runs.map((run) => runs.indexOf(run))
+  }
   return {
+    runs,
     actions,
-    background: learnBackground(key, fights, auto),
+    background: change?.before.background ?? learnBackground(key, fights, auto),
     visits: learnVisits(fights, actions),
+    ...(change && {
+      upgraded: { mindscape: change.mindscape, ...change.after },
+    }),
   }
 }
 
 /** Play the actions of a fight with definitions that were learned elsewhere */
-export function testActions(key, { actions, background }, fight) {
+export function testActions(key, learned, fight) {
+  const { actions, background } = atMindscape(learned, fight.mindscape)
   const recorded =
     total(fight.others) + fight.casts.reduce((sum, c) => sum + total(c.hits), 0)
   let predicted = 0
@@ -600,18 +669,27 @@ export const readFights = (logs, without, habits = readHabits(logs)) =>
   fightsByAgent(
     logFiles(logs)
       .filter((file) => basename(file) !== `${without}.json`)
-      .map((file) => readCasts(file, habits))
+      .map((file) => readFight(file, habits))
   )
 
-/** @param fights What `readCasts` tells about each */
+/** What `readCasts` tells about a fight, and the Mindscape of each Agent */
+export const readFight = (file, habits) => ({
+  ...readCasts(file, habits),
+  mindscapes: Object.fromEntries(
+    readSetup(file).squad.members.map((m) => [m.key, m.mindscape])
+  ),
+})
+
+/** @param fights From `readFight` */
 export function fightsByAgent(fights) {
   const fightsOf = {}
-  for (const { casts, others, stuns, seconds } of fights) {
+  for (const { casts, others, stuns, seconds, mindscapes } of fights) {
     const visits = groupBy(visitsOf(casts), ([first]) => first.key)
     for (const [key, own] of groupBy(casts, (c) => c.key)) {
       if (!total(own.flatMap((c) => c.hits))) continue
       ;(fightsOf[key] ??= []).push({
         run: own[0].run,
+        mindscape: mindscapes[key],
         casts: own,
         others: others[key],
         visits: visits.get(key) ?? [],

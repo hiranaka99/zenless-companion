@@ -6,3 +6,7 @@ export function useInventorySource() {
 export function loadSettingsPage() {
   return import('@zenless-companion/zzz/page-settings')
 }
+
+export function loadPullsPage() {
+  return import('@zenless-companion/zzz/page-pulls')
+}

@@ -110,3 +110,7 @@ export function useInventorySource() {
 export function loadSettingsPage() {
   return import('./DesktopSettingsPage.js')
 }
+
+export function loadPullsPage() {
+  return import('./DesktopPullsPage.js')
+}

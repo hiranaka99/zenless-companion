@@ -1,7 +1,7 @@
 import { loadBackupCodec } from '@zenless-companion/common/util'
 import { pageShown } from '@zenless-companion/zzz/util'
 import { type ComponentType, createElement, lazy, useEffect } from 'react'
-import { loadSettingsPage } from './inventorySource'
+import { loadPullsPage, loadSettingsPage } from './inventorySource'
 
 // React.lazy and speculative navigation share the browser's module cache.
 const imports = {
@@ -14,7 +14,7 @@ const imports = {
   '/mcp-preview': () => import('./mcp/PreviewPage.js'),
   '/optimize': () => import('@zenless-companion/zzz/page-optimize'),
   '/plan': () => import('@zenless-companion/zzz/page-plan'),
-  '/pulls': () => import('@zenless-companion/zzz/page-pulls'),
+  '/pulls': loadPullsPage,
   '/settings': async () => {
     const [page] = await Promise.all([loadSettingsPage(), loadBackupCodec()])
     return page

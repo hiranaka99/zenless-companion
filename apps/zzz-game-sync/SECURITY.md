@@ -6,8 +6,8 @@
 
 [#151](https://github.com/hiranaka99/zenless-companion/issues/151) tracks these.
 
-- [ ] A supervised run with the real game: login, equipment change, stop, export and close.
-- [ ] Pull history with the real game, turned off and on.
+- [x] A supervised run with the real game: login, linking, equipment change, pull history, stop, restart and close. Done on 31 December 2026 on one Windows 11 PC that approves administrators without asking. The elevated copy was gone afterwards.
+- [ ] An export from a run with the real game.
 - [ ] The Windows prompt accepted, declined, and approved with another administrator's password from a standard account.
 - [ ] A downloaded copy, which Windows marks as coming from the internet.
 - [ ] An independent review of this folder and of `apps/zzz-desktop/src/sync`.

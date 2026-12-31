@@ -127,7 +127,7 @@ checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 [[package]]
 name = "fetcher-core"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=766c23f790fa3297f7f2aa300e5d4441d3414e93#766c23f790fa3297f7f2aa300e5d4441d3414e93"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=16c48b64b091c1c4794f2b4d96a469347dfdf842#16c48b64b091c1c4794f2b4d96a469347dfdf842"
 dependencies = [
  "base64",
  "chrono",
@@ -144,7 +144,7 @@ dependencies = [
 [[package]]
 name = "fetcher-export"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=766c23f790fa3297f7f2aa300e5d4441d3414e93#766c23f790fa3297f7f2aa300e5d4441d3414e93"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=16c48b64b091c1c4794f2b4d96a469347dfdf842#16c48b64b091c1c4794f2b4d96a469347dfdf842"
 dependencies = [
  "live-import-contract",
  "serde",
@@ -154,7 +154,7 @@ dependencies = [
 [[package]]
 name = "fetcher-history"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=766c23f790fa3297f7f2aa300e5d4441d3414e93#766c23f790fa3297f7f2aa300e5d4441d3414e93"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=16c48b64b091c1c4794f2b4d96a469347dfdf842#16c48b64b091c1c4794f2b4d96a469347dfdf842"
 dependencies = [
  "chrono",
  "fetcher-core",
@@ -310,7 +310,7 @@ checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
 [[package]]
 name = "live-import-contract"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=766c23f790fa3297f7f2aa300e5d4441d3414e93#766c23f790fa3297f7f2aa300e5d4441d3414e93"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=16c48b64b091c1c4794f2b4d96a469347dfdf842#16c48b64b091c1c4794f2b4d96a469347dfdf842"
 dependencies = [
  "serde",
  "serde_json",
@@ -453,7 +453,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "pktmon"
 version = "0.6.2"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=766c23f790fa3297f7f2aa300e5d4441d3414e93#766c23f790fa3297f7f2aa300e5d4441d3414e93"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=16c48b64b091c1c4794f2b4d96a469347dfdf842#16c48b64b091c1c4794f2b4d96a469347dfdf842"
 dependencies = [
  "cidr",
  "log",
@@ -472,7 +472,7 @@ dependencies = [
 [[package]]
 name = "protocol-pair"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=766c23f790fa3297f7f2aa300e5d4441d3414e93#766c23f790fa3297f7f2aa300e5d4441d3414e93"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=16c48b64b091c1c4794f2b4d96a469347dfdf842#16c48b64b091c1c4794f2b4d96a469347dfdf842"
 dependencies = [
  "serde",
  "serde_json",

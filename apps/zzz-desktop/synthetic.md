@@ -26,7 +26,9 @@ The packaged test copies only `companion-fake.exe` into a temporary directory an
 
 The pilot starts in managed mode with Live Import off. In the fake build select **Game sync → Use standalone Fetcher** (**F**). In the installed pilot select **Standalone Fetcher** in Settings. If a managed Run is active, confirm Stop or cancel to keep the Run and its review. Companion waits for the managed service to report Idle before changing sources. Standalone Fetcher remains under its own controls.
 
-For standalone Fetcher and the fake build, enable **Settings → Live Import** after choosing a source. The installed pilot starts and stops Live Import with the managed Run. Reloading keeps that choice for this window. Switching sources withdraws any pending review and turns Live Import off. **Use managed Game sync** (**M**) disconnects the standalone socket without stopping Fetcher.
+For standalone Fetcher and the fake build, enable **Settings → Live Import** after choosing a source. In the installed pilot, the **Game sync** switch also controls Live Import. Check the inventory status and review the account and slot under that switch. Use the Companion tray icon for **Next synthetic update**. If the connection drops during a Run, turn Game sync back on to start a new Run. **Last export** describes the previous export attempt and can remain visible when export is off.
+
+Reloading keeps the source choice for this window. Switching sources withdraws any pending review and turns Live Import off. **Use managed Game sync** (**M**) disconnects the standalone socket without stopping Fetcher.
 
 The [v1 origin policy](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v2.0.0/docs/live-import-contract.md#1-endpoint-transport-and-origins) requires explicit authorization with `--allow-origin https://tauri.localhost`. Other apps can use the same origin. Allow it only if you trust the apps running locally. The connection uses `ws://127.0.0.1:23314/ws`. If another tab holds the lease, turn off Live Import there to hand over.
 

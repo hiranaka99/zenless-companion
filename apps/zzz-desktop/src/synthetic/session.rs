@@ -19,7 +19,7 @@ pub enum State {
     Failed(&'static str),
 }
 
-fn recovery(error: io::Error) -> State {
+fn recovery(error: io::Error, started: bool) -> State {
     use io::ErrorKind::*;
     use windows_sys::Win32::Foundation::{
         ERROR_PIPE_BUSY, ERROR_SERVICE_DISABLED, ERROR_SERVICE_DOES_NOT_EXIST,
@@ -37,7 +37,10 @@ fn recovery(error: io::Error) -> State {
             (_, Unsupported | InvalidData) => {
                 "Incompatible service — rerun the Companion installer"
             }
-            _ => "Connection lost or refused — retry as the only local console user",
+            _ if started => "Connection lost. Turn Game sync back on in Settings to resume.",
+            _ => {
+                "Couldn’t connect. Make sure you’re the only user signed in locally and try again."
+            }
         },
     )
 }
@@ -69,12 +72,16 @@ impl Run {
         thread::spawn(move || {
             let export = prefs.prepare();
             let saving = export.is_some();
-            let result = control(connect, requests, &cancelled, export, &report);
+            let mut started = false;
+            let result = control(connect, requests, &cancelled, export, || {
+                started = true;
+                report(State::Running);
+            });
             if saving {
                 super::export::record(result.as_ref().ok().and_then(|value| value.as_deref()));
             }
             let _ = done.send(());
-            report(result.map_or_else(recovery, State::Stopped));
+            report(result.map_or_else(|error| recovery(error, started), State::Stopped));
         });
         Self {
             requests: send,
@@ -175,7 +182,7 @@ fn control(
     requests: mpsc::Receiver<Request>,
     stopping: &AtomicBool,
     export: Option<Export>,
-    report: impl Fn(State),
+    on_started: impl FnOnce(),
 ) -> io::Result<Option<String>> {
     let mut client = connect()?;
     if client.status()? != RunStatus::Idle {
@@ -187,7 +194,7 @@ fn control(
     if client.start()? != RunStatus::Running {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    report(State::Running);
+    on_started();
     // At most one outstanding read. Backpressure stays in Fetcher's bounded
     // queue. Dropping the waiter on Stop, replacement or I/O error tells the
     // consumer to withdraw the current review immediately.
@@ -270,7 +277,7 @@ mod tests {
                 ErrorKind::InvalidData.into(),
                 "rerun the Companion installer",
             ),
-            (ErrorKind::BrokenPipe.into(), "console"),
+            (ErrorKind::BrokenPipe.into(), "only user"),
         ] {
             let (send, states) = mpsc::channel();
             let _run = Run::start(
@@ -282,6 +289,20 @@ mod tests {
                 panic!("unexpected Run");
             };
             assert!(reason.contains(expected), "{reason}");
+        }
+    }
+
+    #[test]
+    fn interrupted_runs_explain_manual_restart_without_guessing_the_cause() {
+        for kind in [
+            std::io::ErrorKind::BrokenPipe,
+            std::io::ErrorKind::NotConnected,
+        ] {
+            let State::Failed(reason) = super::recovery(kind.into(), true) else {
+                panic!("unexpected Run");
+            };
+            assert!(reason.contains("Turn Game sync back on"), "{reason}");
+            assert!(!reason.contains("only user"));
         }
     }
 

@@ -11,6 +11,7 @@ import page_settings from '../../localization/assets/locales/en/page_settings.js
 import { LiveImportSection } from './LiveImportSection'
 import { StorageUsage } from './StorageUsage'
 
+export { LiveImportContent, LiveImportSection } from './LiveImportSection'
 export { StorageUsage }
 
 registerEnglish({ page_settings })
@@ -20,8 +21,7 @@ export default function PageSettings({ children }: PropsWithChildren) {
   return (
     <div className="flex max-w-3xl flex-col text-[0.9375rem]">
       <PageHeading className="pb-6">{t('title')}</PageHeading>
-      {children}
-      <LiveImportSection />
+      {children ?? <LiveImportSection />}
       <DatabaseSettings />
       <StorageUsage />
       {['localhost', '127.0.0.1'].includes(location.hostname) && (

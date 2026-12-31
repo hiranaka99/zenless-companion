@@ -22,7 +22,13 @@ Write them for players. The home page of the site shows the notes of the running
 
 ## Build and checks
 
-Wait for [CI](.github/workflows/ci.yml) on the release commit. Pull requests to `master` and pushes to `master` build and test the site and the packaged Windows app. [Windows checks](apps/zzz-desktop/README.md#verify-the-packaged-build) include comparisons with Chromium. Run the interactive tests on an unlocked Windows desktop when changing native dialogs, foreground behaviour or screen capture.
+**Use [CI](.github/workflows/ci.yml) for the full release checks.** It runs lint, type checks, workspace and solver tests, and production builds and tests for the site and packaged Windows app. For a version-only release PR, skip the duplicate local builds and test suites.
+
+1. Fetch `origin/master` and tags. While CI finishes on that commit, review the changes since the last release and draft the notes. Use the requested version or bump (for example, `$release 2.3.0` or `$release minor`) if supplied. Otherwise choose the version from the changes.
+2. Once that commit passes CI, branch from it and bump the version. Check the diff locally. Only `version` in `apps/zzz-frontend/package.json` should change. Confirm the value matches the planned tag and that the tag is unused. Open the release PR against `master` right away.
+3. While PR checks run, finish the notes and the applicable [Game sync checks](#game-sync). The automated [Windows checks](apps/zzz-desktop/README.md#verify-the-packaged-build) compare the packaged app with Chromium. For changes to native dialogs, foreground behaviour or screen capture, also run the interactive tests on an unlocked Windows desktop.
+4. If `master` advanced, review the additional changes and update the PR and notes. Merge only after all applicable checks pass and branch protection requirements are met.
+5. Wait for CI to pass on the **exact merged commit** before tagging it. Stop on any failed check.
 
 ## Game sync
 
@@ -40,7 +46,7 @@ The Windows app includes [Game sync](apps/zzz-desktop/game-sync.md), which reads
 
 ## Publish both platforms
 
-Push the version commit and its `vX.Y.Z` tag first. Create a draft with player-facing notes. Link the [Windows guide](docs/user-guide.md#companion-for-windows) and mention that the app is unsigned, needs Windows 11 x64 and includes Game sync, which is off by default and carries an account risk. For example, with the notes in a local file, run from the repository root:
+Push the `vX.Y.Z` tag for the verified merged commit. Create a draft with player-facing notes. Link the [Windows guide](docs/user-guide.md#companion-for-windows) and mention that the app is unsigned, needs Windows 11 x64 and includes Game sync, which is off by default and carries an account risk. With the verified commit checked out and the notes in a local file, run from the repository root.
 
 ```sh
 tag="v$(node -p "require('./apps/zzz-frontend/package.json').version")"

@@ -46,17 +46,24 @@ it('leaves out moves that need a Potential level, and keeps the rest of a visit'
   }
 })
 
-it('follows the saved setting for a state that nothing times', async () => {
-  const key = 'Jane'
-  const recorded = await load(key)
-  const onslaught = 'EXSpecialAttackAerialSweepOnslaught'
-  const calm = await build({ key, potential: 6 })
-  const passion = await build({ key, potential: 6, conds: { passion: 1 } })
-  expect(availableAgentActions(calm, key, recorded).unavailable).toEqual([
-    onslaught,
-  ])
-  expect(availableAgentActions(passion, key, recorded).unavailable).toEqual([])
-})
+it.each([
+  { key: 'Jane', move: 'EXSpecialAttackAerialSweepOnslaught' },
+  { key: 'Grace', move: 'VortexClusterGrenade' },
+] as const)(
+  'keeps a move of $key that needs a state which a rotation switches on',
+  async ({ key, move }) => {
+    const recorded = await load(key)
+    expect(Object.keys(recorded.actions).join()).toContain(move)
+    const calc = await build({ key, potential: 6 })
+    expect(availableAgentActions(calc, key, recorded).unavailable).toEqual([])
+    const { result } = generateSquadRotation(calc, {
+      squad: [{ key, actions: recorded }],
+      durationMs: 20000,
+      tries: 1,
+    })
+    expect(result).toMatchObject({ status: 'complete' })
+  }
+)
 
 it.each([
   { potential: 0, row: 'UltimateVoidstrike_0' },

@@ -24,11 +24,22 @@ export type CombatEffect = {
   durationMs: number
 }
 
+/** One setting of a member's kit, or of the Anomaly on the enemy */
+export type CombatSetting = Pick<
+  CombatEffect,
+  'actor' | 'sheet' | 'condition' | 'value'
+>
+
 export type CombatHit = {
   type: 'hit'
   owner: CharacterKey
   /** The member whose action caused this row, if known. */
   trigger?: CharacterKey
+  /**
+   * Whose damage it is, if not the owner's. Abloom, for example, uses the stats
+   * of whoever built the Anomaly up, but counts for the Agent who triggers it.
+   */
+  creditTo?: CharacterKey
   formula: FormulaRef
   /**
    * The part of the row that lands now, above 0 and up to 1. A row can stand for
@@ -44,6 +55,11 @@ export type CombatHit = {
   heavy?: true
   /** For Disorder: how long the Anomaly that it settles had lasted */
   elapsedMs?: number
+  /**
+   * What applies to this hit alone, such as who built the Anomaly up. These
+   * settings are off for every other hit.
+   */
+  settings?: readonly CombatSetting[]
 }
 
 export type CombatEvent = { atMs: number } & (
@@ -260,7 +276,7 @@ export function replayCombat(
   const breakdown = new Map<string, Contribution>()
   const uptime = new Map<string, CombatResult['uptime'][number]>()
   function credit(
-    { owner, formula, share = 1 }: CombatHit,
+    { owner: source, creditTo: owner = source, formula, share = 1 }: CombatHit,
     { damage, attribute }: HitResult
   ) {
     const key = contributionKey(owner, formula, attribute)
@@ -394,6 +410,7 @@ export function replayCombat(
       case 'hit': {
         member(event.owner)
         if (event.trigger !== undefined) member(event.trigger)
+        if (event.creditTo !== undefined) member(event.creditTo)
         const { share = 1 } = event
         check(share > 0 && share <= 1, 'Invalid share of a hit')
         const row = model.evaluate(event, state())
@@ -413,7 +430,7 @@ export function replayCombat(
         check(Number.isFinite(damage + hit.damage), 'Invalid total damage')
         credit(event, hit)
         damage += hit.damage
-        agent(event.owner).damage += hit.damage
+        agent(event.creditTo ?? event.owner).damage += hit.damage
         return hit
       }
       default:

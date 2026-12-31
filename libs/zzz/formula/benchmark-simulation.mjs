@@ -21,7 +21,7 @@ import {
 } from './src'
 import { availableActions } from './src/combat/availableActions'
 import { rowOfBuild } from './src/combat/damageRef'
-import { recordedEnemy } from './src/combat/enemy'
+import { isAnomalyHit, recordedEnemy } from './src/combat/enemy'
 import { squadReplayer } from './src/combat/formulas'
 import { recordedEntries } from './src/combat/testRecording'
 
@@ -59,11 +59,9 @@ const missingAttacks = {
 }
 /** Damage that the simulation can't produce yet, as in notSimulated.ts */
 const isMissing = (h, key) =>
-  isAnomaly(h)
-    ? /^(Abloom|Vortex|Luminize)/.test(h.ability) ||
-      // Polarity Disorders deal a part of a Disorder.
-      (h.ability === 'Disorder' && Math.abs((h.disorder_ratio ?? 1) - 1) > 1e-3)
-    : key in missingAttacks && h.ability.startsWith(missingAttacks[key])
+  !isAnomaly(h) &&
+  key in missingAttacks &&
+  h.ability.startsWith(missingAttacks[key])
 
 /** The highest setting of a condition */
 function highest({ actor, sheet, condition }) {
@@ -125,7 +123,7 @@ async function playFight({ file, run, learned }) {
           .map((r) => r.damage)
       )
     )
-  const isDirect = (r) => r.formula.dim !== 'anomalyDmg'
+  const isDirect = (r) => !isAnomalyHit(r.formula)
   const recordedOf = (wanted) =>
     byMember(keys, (key) =>
       sum(

@@ -105,7 +105,7 @@ export function replayRotation(
       result.ledger,
       enemy,
       withDecibels,
-      replayer.windsweptMs()
+      replayer.anomalies()
     )
     const settled = JSON.stringify(next) === JSON.stringify(caused)
     if (settled || pass === maxPasses) return { ...result, caused, settled }
@@ -125,7 +125,13 @@ function playRotation(
   let untimed: RotationResult['untimed']
   if (rotation.timeEffects) {
     const byHand = new Set(
-      trial.events.flatMap((e) => (e.type === 'effect' ? [conditionId(e)] : []))
+      trial.events.flatMap((e) =>
+        e.type === 'effect'
+          ? [conditionId(e)]
+          : e.type === 'hit'
+            ? (e.settings ?? []).map(conditionId)
+            : []
+      )
     )
     const open = conditions().filter((c) => !byHand.has(conditionId(c)))
     timed = open.flatMap((c) => (c.rule ? [{ ...c, rule: c.rule }] : []))

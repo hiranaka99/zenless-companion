@@ -183,6 +183,20 @@ function anomalyDuration(
   )
 }
 
+/** Miyabi's Frostbite lasts longer than other Anomalies. */
+const baseDurations: Record<DisorderAttribute, number> = {
+  fire: 10,
+  electric: 10,
+  ether: 10,
+  ice: 10,
+  physical: 10,
+  frost: 20,
+  wind: windsweptBaseDuration,
+}
+/** How long (s) an Anomaly of the reader lasts, with what the squad adds */
+export const squadAnomalyDuration = (attribute: DisorderAttribute) =>
+  anomalyDuration(attribute, baseDurations[attribute])
+
 /**
  * `anomTimePassed` of the member that a team buff goes to. Use it in team buffs,
  * where `anomTimePassed` itself is the clock of the member giving the buff.

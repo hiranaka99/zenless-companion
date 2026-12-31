@@ -1,4 +1,4 @@
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import {
   anySpecial,
   cast,
@@ -26,6 +26,11 @@ const hits = (
   hit: Extract<EffectTrigger, { hit: unknown }>['hit'],
   ms: EffectTime
 ): TriggeredRule => ({ on: [{ hit }], ms })
+
+const tintedCyclone = (contaminated: AttributeKey): TriggeredRule => ({
+  on: [{ row: ['SweepingCyclone'], contaminated }],
+  ms: 35000,
+})
 
 /** Long enough to last until the next hit of a series */
 const KEEP = 2000
@@ -381,6 +386,9 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     m4_shield_exists: { while: 'shield' },
   },
   Grace: {
+    // In the recorded fights, 99% of the buildup of her Special Attacks and EX
+    // Special Attacks had it.
+    fullZap: { on: [{ opening: true }], ms: 'fight' },
     grenadeHit: {
       on: [{ hit: ['basic', 'special', 'exSpecial'], attribute: 'electric' }],
       ms: 8000,
@@ -425,7 +433,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     gnawed: hits('any', 10000),
     // Attacks use it up and refill it. In four recorded fights, it lasted 16s to
     // 26s after the latest Chain Attack or Ultimate, with a median of 19s. Some
-    // attacks need it, so it's still on after they hit.
+    // attacks need it, so it's on when they hit and still after that.
     passion: {
       on: [
         { cast: chainUlt },
@@ -437,6 +445,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
             'EXSpecialAttackAerialSweepOnslaught',
           ],
           ms: KEEP,
+          needsIt: true,
         },
       ],
       ms: 19000,
@@ -699,11 +708,17 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
   },
   Piper: {
-    // Mindscape 1 gives another stack for half of the hits, which isn't covered.
+    // Mindscape 1 gives another stack for half of the hits.
     power: {
       on: [
-        { row: ['EXSpecialAttackEngineSpin'], mindscape: 6, ms: 16000 },
-        { hit: ['ult'], mindscape: 6, ms: 16000 },
+        ...[
+          { mindscape: 6, ms: 16000 },
+          { mindscape: 1, ms: 12000 },
+        ].flatMap((from) => [
+          { row: ['EXSpecialAttackEngineSpin'], stacks: 1.5, ...from },
+          { row: ['SpecialAttackTireSpin'], stacks: 0.5, ...from },
+          { hit: ['ult'] as const, stacks: 1.5, ...from },
+        ]),
         { row: ['EXSpecialAttackEngineSpin'] },
         { hit: ['ult'] },
       ],
@@ -757,6 +772,11 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ms: 60000,
       level: 2,
     },
+    // Lumiflux Buildup isn't simulated. She nearly always keeps some on the
+    // enemy, so every Anomaly is Refringed. In twelve recorded fights, 92% of the
+    // other members' hits had the buildup bonus of Prismatic.
+    prismatic: { on: [{ opening: true }], ms: 'fight' },
+    refringed: { on: [{ opening: true }], ms: 'fight' },
   },
   Rina: {
     active_char: { on: [{ enter: true }], ms: 12000, everyMs: 18000 },
@@ -939,6 +959,12 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
   },
   Velina: {
+    // Chromatic Tint gives a cyclone the Contaminated attribute.
+    cyclone_electric: tintedCyclone('electric'),
+    cyclone_ether: tintedCyclone('ether'),
+    cyclone_fire: tintedCyclone('fire'),
+    cyclone_ice: tintedCyclone('ice'),
+    cyclone_physical: tintedCyclone('physical'),
     cyclone_wind: rows(['SweepingCyclone'], 35000),
     exSpecialAtk: cast(ex, 40000),
   },
@@ -1023,6 +1049,14 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
  */
 export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
   {
+    // The text gives the time.
+    Alice: [
+      {
+        row: 'core_tick_dmg',
+        while: { anomaly: 'physical' },
+        everyMs: 950,
+      },
+    ],
     // The text limits Afterburn to one every 1.5s. Five recorded fights had 98 to
     // 118 of them, and at most 120 were possible. Without her Heat, this doesn't
     // notice when it runs out.

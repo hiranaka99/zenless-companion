@@ -24,6 +24,9 @@ import {
   zzzCalculatorWithEntries,
 } from '..'
 import { listedTargetValue } from '../data/char/listedTargetValue'
+import { squadEntries } from '../data/char/testSquad'
+import { damageRef } from './damageRef'
+import { squadReplayer } from './formulas'
 
 // Synthetic schedules and builds. These test equivalence to the live calculator,
 // without asserting game timings, resource costs or feasible input sequences.
@@ -285,4 +288,34 @@ it('rejects invalid timed controls and missing squad builds', () => {
       events: [],
     })
   ).toThrow(/Missing build/)
+})
+
+it('has attacks that need an effect which a rotation can switch on', () => {
+  const entries = squadEntries([{ key: 'Jane', potential: 6 }, { key: 'Lucy' }])
+  const { available } = squadReplayer(entries, zzzCalculatorWithEntries)
+  const onslaught = damageRef('Jane', 'EXSpecialAttackAerialSweepOnslaught_0')
+  expect(available('Jane', onslaught)).toBe(true)
+  const locked = squadEntries([{ key: 'Jane', potential: 0 }, { key: 'Lucy' }])
+  expect(
+    squadReplayer(locked, zzzCalculatorWithEntries).available('Jane', onslaught)
+  ).toBe(false)
+})
+
+it("reads the buildup of Burnice's Afterburn from its own row", () => {
+  const entries = squadEntries([{ key: 'Burnice' }, { key: 'Lucy' }])
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Lucy',
+    durationMs: 1000,
+    events: [
+      {
+        type: 'hit',
+        atMs: 0,
+        owner: 'Burnice',
+        formula: damageRef('Burnice', 'core_afterburn_dmg'),
+      },
+    ],
+  })
+  // 0.6, raised by her Anomaly Mastery and by 65%
+  expect(ledger[0].hit!.buildup).toBeGreaterThan(0.6)
+  expect(ledger[0].hit!.buildup).toBeLessThan(3)
 })

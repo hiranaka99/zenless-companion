@@ -476,9 +476,13 @@ it('lengthens Windswept with Roxy and times it on the enemy', async () => {
       squadEntries(keys.map((key) => ({ key }))),
       zzzCalculatorWithEntries
     )
-  expect(squadOf('Velina', 'Lucy').windsweptMs()).toBe(30000)
+  expect(squadOf('Velina', 'Lucy').anomalies().lasts('wind', 'Velina')).toBe(
+    30000
+  )
   // Her Additional Ability needs an Attack Agent or the like.
-  expect(squadOf('Roxy', 'Soldier11').windsweptMs()).toBe(50000)
+  expect(squadOf('Roxy', 'Soldier11').anomalies().lasts('wind', 'Roxy')).toBe(
+    50000
+  )
   const timed = (...keys: CharacterKey[]) =>
     squadOf(...keys)
       .conditions()

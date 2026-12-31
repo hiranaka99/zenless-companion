@@ -55,7 +55,7 @@ export type EffectTrigger =
   ) & {
     /** Whose event counts. Defaults to the member themselves */
     by?: 'squad' | 'others'
-    /** Stacks per trigger. Defaults to 1 */
+    /** Stacks per trigger, or their average. Fractions add up. Defaults to 1 */
     stacks?: number
     /** Only counts members of these specialties */
     specialty?: readonly SpecialtyKey[]
@@ -63,6 +63,8 @@ export type EffectTrigger =
     during?: AttributeKey | 'any' | 'stun'
     /** Not while the enemy suffers this Anomaly */
     outside?: AttributeKey
+    /** Only while the enemy is Windswept with Contamination of this attribute */
+    contaminated?: AttributeKey
     /** Only while this other effect of the owner lasts */
     with?: string
     /** Only while the member isn't active */
@@ -71,6 +73,8 @@ export type EffectTrigger =
     mindscape?: number
     /** Replaces the duration of the rule */
     ms?: EffectTime
+    /** Only possible with the effect, so it's on from this event itself */
+    needsIt?: true
     /** Only restarts the time of a running effect */
     refreshes?: true
   }
@@ -157,8 +161,8 @@ export type FollowUp = {
       /** The member who triggers it deals the damage, with their own row */
       dealtByTrigger?: true
     }
-  /** Goes on for as long as this effect of the owner */
-  | { while: string }
+  /** Goes on for as long as this effect of the owner, or this Anomaly */
+  | { while: string | { anomaly: AttributeKey } }
 )
 
 export type Rules = Readonly<Record<string, EffectRule>>
@@ -226,6 +230,7 @@ export const discRules: Partial<Record<DiscSetKey, Rules>> = {
   FangedMetal: {
     inflict_assault: { on: [{ anomaly: 'physical', by: 'squad' }], ms: 12000 },
   },
+  FeatheredFate: { entersOrActive: { on: [{ enter: true }], ms: 15000 } },
   FreedomBlues: { exSpecialHit: { on: [{ hit: ex }], ms: 8000 } },
   HormonePunk: {
     entering_combat: { on: [{ enter: true }], ms: 10000, everyMs: 20000 },
@@ -297,10 +302,32 @@ export const discRules: Partial<Record<DiscSetKey, Rules>> = {
 
 /** The same for W-Engines */
 export const wengineRules: Partial<Record<WengineKey, Rules>> = {
+  AngelInTheShell: {
+    enemyAnomaly: { while: { anomaly: 'any' } },
+    onFieldOrSpecialUsed: {
+      on: [{ enter: true }, { cast: anySpecial }],
+      ms: 15000,
+      end: { on: [{ leave: true }] },
+    },
+  },
+  BashfulDemon: { launch_ex_attack: { on: [{ cast: ex }], ms: 12000, max: 4 } },
+  BellicoseBlaze: {
+    fire_aftershocks: {
+      on: [{ hit: ['aftershock'], attribute: 'fire' }],
+      ms: 8000,
+      max: 2,
+      everyMs: 3000,
+    },
+  },
+  BlazingLaurel: {
+    quickOrPerfectAssistUsed: cast(['quickAssist', ...parries], 8000),
+    wilt: { on: [{ hit: ['basic'] }], ms: 30000, max: 20 },
+  },
   BoisterousEchoes: { enemyAnomaly: { while: { anomaly: 'any' } } },
   BoxCutter: {
     launchedAftershock: { on: [{ hit: ['aftershock'] }], ms: 10000 },
   },
+  BunnyBand: { wearerShielded: { while: 'shield' } },
   CandlelitScheme: { exSpecialUsed: cast(ex, 40000) },
   CattyLuck: { exSpecialUsed: cast(ex, 40000) },
   CauldronOfClarity: {
@@ -466,6 +493,17 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       ms: 8000,
       max: 4,
       timers: 'member',
+    },
+  },
+  KnightsExtolment: {
+    battleEdge: {
+      on: [
+        { hit: ['basic'], heavy: true },
+        { hit: ['exSpecial'], heavy: true },
+      ],
+      ms: 25000,
+      max: 2,
+      timers: 'trigger',
     },
   },
   KrakensCradle: {

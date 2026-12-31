@@ -63,7 +63,7 @@ The files are in [actions](../formula/src/combat/actions) and are loaded per Age
 
 ## When buffs apply
 
-[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 27 Drive Disc sets and 74 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
+[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 80 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
 
 ```ts
 BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
@@ -99,7 +99,7 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 | [Armorer][c] | +8.1% | Sunbringer +2.8%, Norma +47.7%, Rina −6.6%  |
 | [Rupture][r] | −4.3% | Yixuan −4.4%, Dialyn +1.4%, Ju Fufu −8.5%   |
 | [Attack][a]  | −1.7% | Soldier 11 +0.6%, Norma −13.3%, Lucy +13.9% |
-| [Anomaly][b] | −7.2% | Phoenix −3.8%, Piper −12.3%, Lucy −2.8%     |
+| [Anomaly][b] | −6.6% | Phoenix −2.8%, Piper −11.6%, Lucy −2.8%     |
 
 Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 78. The largest known causes are hits that depend on more than the action:
 

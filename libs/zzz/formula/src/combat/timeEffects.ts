@@ -1,5 +1,6 @@
 import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { contaminatedAttributes } from '../data/common/anomaly'
 import type { DamageType, Sheet } from '../data/util'
 import { lookupFormulaRef } from '../formulaRef'
 import { damageRef, skillOfRow } from './damageRef'
@@ -57,6 +58,9 @@ function hitTags({ owner, formula }: CombatEvent & { type: 'hit' }) {
   }
 }
 
+const contaminates = (attribute: AttributeKey) =>
+  contaminatedAttributes.some((a) => a === attribute)
+
 /** What happened in the trial, apart from the effects */
 function history({ active: first, events, durationMs }: CombatTrial) {
   const fields: (Window & { member: CharacterKey })[] = []
@@ -92,7 +96,18 @@ function history({ active: first, events, durationMs }: CombatTrial) {
     } else if (event.type === 'hit') tags.set(event, hitTags(event))
   }
   fields.push({ member: active, from: since, to: durationMs })
-  return { fields, anomalies, stuns, tags }
+  // The first hit of another attribute gives Windswept its Contamination.
+  const contaminations = anomalies.flatMap(({ attribute, from, to }) => {
+    if (attribute !== 'wind') return []
+    for (const [after, event] of events.entries()) {
+      const { atMs } = event
+      const by = tags.get(event)?.attribute
+      if (atMs < from || atMs >= to || !by || !contaminates(by)) continue
+      return [{ from: atMs, to, after, attribute: by }]
+    }
+    return []
+  })
+  return { fields, anomalies, contaminations, stuns, tags }
 }
 
 const covers = ({ from, to }: Window, at: number) => from <= at && at < to
@@ -116,9 +131,11 @@ function stacksFrom(
   event: CombatEvent,
   index: number,
   { actor, mindscape }: Pick<OwnedRule, 'actor' | 'mindscape'>,
-  { anomalies, fields, stuns, tags, isOn, startsOf }: History
+  past: History
 ) {
-  const { by, during, outside, offField, specialty, stacks = 1 } = trigger
+  const { anomalies, fields, stuns, tags, isOn, startsOf } = past
+  const { by, during, outside, contaminated, offField, specialty } = trigger
+  const { stacks = 1 } = trigger
   if (mindscape < (trigger.mindscape ?? 0)) return 0
   const counts = (member: CharacterKey) =>
     (by === 'squad' || (member === actor) !== (by === 'others')) &&
@@ -144,7 +161,7 @@ function stacksFrom(
       if (!full || !fits()) return 0
       return trigger.each ? stacks * full : full && stacks
     }
-  } else if (event.type === 'hit' && counts(event.owner)) {
+  } else if (event.type === 'hit' && counts(event.creditTo ?? event.owner)) {
     if ('cast' in trigger)
       given =
         !!event.automatic &&
@@ -184,6 +201,13 @@ function stacksFrom(
     )
       return false
     if (outside && suffers(outside)) return false
+    if (
+      contaminated &&
+      !past.contaminations.some(
+        (c) => c.attribute === contaminated && covers(c, atMs)
+      )
+    )
+      return false
     if (offField && fields.some((f) => f.member === actor && covers(f, atMs)))
       return false
     return !trigger.with || isOn(actor, trigger.with, index)
@@ -367,6 +391,8 @@ function startsOf(
     (at, trigger) => endOf(at, trigger.ms)
   )
   const counted = new Set<number>()
+  /** What's left of fractional stacks */
+  const partial = new Map<Start['by'], number>()
   for (const [index, event] of trial.events.entries()) {
     const at = event.atMs
     if (at < ready || at >= trial.durationMs) continue
@@ -383,13 +409,17 @@ function startsOf(
     ready = at + everyMs
     const member =
       event.type === 'hit'
-        ? event.owner
+        ? (event.creditTo ?? event.owner)
         : 'actor' in event
           ? event.actor
           : actor
     const by = rule.timers === 'trigger' ? best.trigger : member
-    for (let i = 0; i < best.stacks; i++)
-      starts.push({ at, index, by, to: endOf(at, best.trigger.ms) })
+    // An effect applies to what follows the event that started it.
+    const after = best.trigger.needsIt ? index - 1 : index
+    let owed = (partial.get(by) ?? 0) + best.stacks
+    for (; owed >= 1; owed--)
+      starts.push({ at, index: after, by, to: endOf(at, best.trigger.ms) })
+    partial.set(by, owed)
   }
   return starts.sort((a, b) => a.at - b.at || a.index - b.index)
 }
@@ -408,15 +438,9 @@ function levelsOf(
     const state = rule.while
     if (typeof state === 'object' && 'contaminatedBy' in state) {
       const { contaminatedBy } = state
-      const hits = trial.events.flatMap((event, after) => {
-        const attribute = past.tags.get(event)?.attribute
-        const value = attribute ? contaminatedBy.indexOf(attribute) + 1 : 0
-        return value ? [{ from: event.atMs, value, after }] : []
-      })
-      return anomalies.flatMap(({ attribute, from, to }) => {
-        if (attribute !== 'wind') return []
-        const first = hits.find((h) => from <= h.from && h.from < to)
-        return first ? [{ ...first, to }] : []
+      return past.contaminations.flatMap(({ attribute, ...window }) => {
+        const value = contaminatedBy.indexOf(attribute) + 1
+        return value ? [{ ...window, value }] : []
       })
     }
     if (state !== 'offField') {
@@ -549,13 +573,18 @@ function answer(
     for (const followUp of followUps[actor] ?? []) {
       const { row, everyMs } = followUp
       if ('while' in followUp) {
+        const during = followUp.while
         const owned = rules.find(
           (r) =>
-            r.actor === actor &&
-            r.sheet === actor &&
-            r.condition === followUp.while
+            r.actor === actor && r.sheet === actor && r.condition === during
         )
-        for (const { from, to } of owned ? levelsFor(owned) : [])
+        const windows =
+          typeof during === 'object'
+            ? past.anomalies.filter((a) => a.attribute === during.anomaly)
+            : owned
+              ? levelsFor(owned)
+              : []
+        for (const { from, to } of windows)
           for (let at = from + everyMs; at < to; at += everyMs)
             place(actor, row, at)
         continue

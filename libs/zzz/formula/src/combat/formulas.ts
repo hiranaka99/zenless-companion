@@ -14,17 +14,23 @@ import {
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import type { Calculator } from '../calculator'
 import { getConditional, sheetConditionals } from '../conditionalUtil'
-import { squadWindsweptDuration } from '../data/common/vortexTiming'
+import {
+  squadAnomalyDuration,
+  squadWindsweptDuration,
+} from '../data/common/vortexTiming'
 import { conditionalEntries, isSheet, own, type Sheet } from '../data/util'
 import { isDamageRef, lookupFormulaRef } from '../formulaRef'
 import type { FormulaRef } from '../persistence'
 import { type RowInputs, rowCompiler, rowReader } from './compiledRows'
 import { discRules, enemyRules, wengineRules } from './effectRules'
+import type { SquadAnomalies } from './enemy'
 import { kitRules, ruleFor } from './kitRules'
+import { type Dealt, kitReactions } from './reactions'
 import {
   type CombatEffect,
   type CombatHit,
   type CombatResult,
+  type CombatSetting,
   type CombatState,
   type CombatTrial,
   type HitResult,
@@ -57,7 +63,7 @@ export const conditionId = ({
 }: Pick<CombatEffect, 'actor' | 'sheet' | 'condition'>) =>
   `${actor}:${sheet}:${condition}`
 
-function validateEffect({ actor, sheet, condition, value }: CombatEffect) {
+function validateEffect({ actor, sheet, condition, value }: CombatSetting) {
   if (
     sheet &&
     sheet !== actor &&
@@ -81,6 +87,37 @@ function validateEffect({ actor, sheet, condition, value }: CombatEffect) {
         value > (rule.max ?? Number.POSITIVE_INFINITY)))
   )
     throw new Error(`Invalid value for ${condition}`)
+}
+
+const settingKey = (setting: CombatSetting) =>
+  `${conditionId(setting)}=${setting.value}`
+
+/**
+ * These decide which attribute and whose stats a row reads, so a compiled row
+ * can't leave them open. They have few values.
+ */
+const isChoice = ({
+  sheet,
+  condition,
+}: Pick<CombatSetting, 'sheet' | 'condition'>) =>
+  sheet === 'anomaly' &&
+  (condition === 'enemyAnomaly' || condition === 'enemyAnomalyBuilder')
+
+/** The settings that hits bring along, by condition */
+function settingsOf({ events }: CombatTrial) {
+  const found = new Map<string, CombatSetting>()
+  const values = new Set<string>()
+  for (const event of events)
+    if (event.type === 'hit')
+      for (const setting of event.settings ?? []) {
+        const id = conditionId(setting)
+        const value = settingKey(setting)
+        if (values.has(value)) continue
+        validateEffect(setting)
+        values.add(value)
+        found.set(id, setting)
+      }
+  return found
 }
 
 function hitReader(calc: Calculator, owner: CharacterKey) {
@@ -181,27 +218,129 @@ export function squadReplayer(
     }
   }
 
-  let saved: Calculator | undefined
-  const savedReaders = new Map<CharacterKey, ReturnType<typeof rowReader>>()
-  /** Whether the build of a member has this row with its saved settings */
-  function available(owner: CharacterKey, formula: FormulaRef) {
-    saved ??= makeCalculator(entries)
-    const read = savedReaders.get(owner) ?? rowReader(saved, owner)
-    savedReaders.set(owner, read)
-    return read(formula) !== undefined
+  const rowsOf = (makeEntries: () => Entries) => {
+    let calc: Calculator | undefined
+    const readers = new Map<CharacterKey, ReturnType<typeof rowReader>>()
+    return (owner: CharacterKey, formula: FormulaRef) => {
+      calc ??= makeCalculator(makeEntries())
+      const read = readers.get(owner) ?? rowReader(calc, owner)
+      readers.set(owner, read)
+      return read(formula) !== undefined
+    }
   }
+  const hasSaved = rowsOf(() => entries)
+  /** The states of kits that a rotation switches on, such as Jane's Passion */
+  const kitStatesOn = () =>
+    conditions().flatMap(({ actor, sheet, condition, rule }) =>
+      rule &&
+      sheet === actor &&
+      getConditional(sheet, condition)?.type === 'bool'
+        ? [{ actor, condition, value: 1 }]
+        : []
+    )
+  const hasTimed = rowsOf(() => [
+    ...entries,
+    ...kitStatesOn().map(settingEntries),
+  ])
+  const hasUntimed = rowsOf(() => {
+    const timed = new Set(
+      conditions().flatMap((c) => (c.rule ? [conditionId(c)] : []))
+    )
+    return entries.filter(
+      ({ tag: { qt, q, src, sheet, dst } }) =>
+        qt !== 'cond' || dst != null || !timed.has(`${src}:${sheet}:${q}`)
+    )
+  })
+  /**
+   * Whether the build of a member has this row, with its saved settings or while
+   * the effects of its kit are on
+   */
+  const available = (owner: CharacterKey, formula: FormulaRef) =>
+    hasSaved(owner, formula) || hasTimed(owner, formula)
+  /**
+   * What a hit has to bring along while every timed effect is off. Jane's
+   * Onslaught, for example, only exists in Passion.
+   */
+  const needs = (owner: CharacterKey, formula: FormulaRef): CombatSetting[] =>
+    hasUntimed(owner, formula)
+      ? []
+      : kitStatesOn().filter(({ actor }) => actor === owner)
 
   /** By the settings that a replay controls. Trials of one squad share them. */
   const compilers = new Map<string, ReturnType<typeof rowCompiler>>()
 
-  let windswept: number | undefined
-  /** How long Windswept lasts on the enemy, with what the squad adds */
-  function windsweptMs() {
-    windswept ??=
-      makeCalculator(entries)
-        .withTag({ src: members[0], dst: members[0], preset: 'preset0' })
-        .compute(squadWindsweptDuration).val * 1000
-    return windswept
+  const settingEntries = ({
+    actor,
+    sheet = actor,
+    condition,
+    value,
+  }: CombatSetting) => conditionalEntries(sheet, actor, null)(condition, value)
+
+  let onEnemy: SquadAnomalies | undefined
+  /** What the squad's builds do to the Anomalies on the enemy */
+  function anomalies(): SquadAnomalies {
+    if (onEnemy) return onEnemy
+    // Jane's Gnawed and Windswept come with the Anomalies in question.
+    const always = members.flatMap((actor) => [
+      settingEntries({
+        actor,
+        sheet: 'anomaly',
+        condition: 'windswept',
+        value: 1,
+      }),
+      ...(actor === 'Jane'
+        ? [settingEntries({ actor, condition: 'gnawed', value: 1 })]
+        : []),
+    ])
+    const calc = makeCalculator([...entries, ...always])
+    const view = (key: CharacterKey) =>
+      calc.withTag({ src: key, dst: key, preset: 'preset0' })
+    const mindscapes = new Map(
+      members.map((key) => [key, view(key).compute(own.char.mindscape).val])
+    )
+    const lasts = new Map<string, number>()
+    const deals = new Map<string, boolean>()
+    onEnemy = {
+      mindscapes,
+      lasts(gauge, by) {
+        const id = `${gauge}:${by}`
+        const known = lasts.get(id)
+        if (known !== undefined) return known
+        const seconds =
+          gauge === 'wind'
+            ? squadWindsweptDuration
+            : squadAnomalyDuration(gauge)
+        const ms = view(by).compute(seconds).val * 1000
+        lasts.set(id, ms)
+        return ms
+      },
+      deals({ owner, formula, settings = [] }: Dealt) {
+        const id = JSON.stringify([
+          owner,
+          formula.sheet,
+          formula.name,
+          settings,
+        ])
+        const known = deals.get(id)
+        if (known !== undefined) return known
+        const with_ = settings.length
+          ? makeCalculator([
+              ...entries,
+              ...always,
+              ...settings.map(settingEntries),
+            ])
+          : calc
+        const found = rowReader(with_, owner)(formula) !== undefined
+        deals.set(id, found)
+        return found
+      },
+      reactions: members.flatMap((actor) =>
+        (kitReactions[actor] ?? [])
+          .filter(({ mindscape = 0 }) => mindscapes.get(actor)! >= mindscape)
+          .map((reaction) => ({ actor, reaction }))
+      ),
+    }
+    return onEnemy
   }
 
   let owned: OwnedCondition[] | undefined
@@ -255,6 +394,7 @@ export function squadReplayer(
       ...trial.events.flatMap((e) =>
         e.type === 'effect' && e.atMs < trial.durationMs ? [conditionId(e)] : []
       ),
+      ...settingsOf(trial).keys(),
     ])
     // Disorders bring their own time.
     const timesDisorder = trial.events.some(
@@ -287,27 +427,44 @@ export function squadReplayer(
       ({ tag: { qt, q, src, sheet, dst } }) =>
         qt === 'cond' && dst != null && controlled.has(`${src}:${sheet}:${q}`)
     )
-    let compiler = targeted ? undefined : compilers.get(scope)
-    if (!targeted && !compiler) {
-      compiler = rowCompiler(makeCalculator(fixed), ({ qt, q, src, sheet }) => {
-        if (qt !== 'cond') return undefined
-        if (sheet === 'enemy' && q === 'isStunned') return stunInput
-        if (timesDisorder && sheet === 'anomaly' && q === 'anomTimePassed')
-          return elapsedInput(src as CharacterKey)
-        const id = `${src}:${sheet}:${q}`
-        return controlled.has(id) ? id : undefined
-      })
-      compilers.set(scope, compiler)
+    function compilerFor({ settings = [] }: Pick<CombatHit, 'settings'>) {
+      if (targeted) return undefined
+      const chosen = settings.filter(isChoice)
+      const key = [scope, ...chosen.map(settingKey)].join()
+      const known = compilers.get(key)
+      if (known) return known
+      const compiler = rowCompiler(
+        makeCalculator([...fixed, ...chosen.map(settingEntries)]),
+        ({ qt, q, src, sheet }) => {
+          if (qt !== 'cond') return undefined
+          if (sheet === 'enemy' && q === 'isStunned') return stunInput
+          if (timesDisorder && sheet === 'anomaly' && q === 'anomTimePassed')
+            return elapsedInput(src as CharacterKey)
+          if (isChoice({ sheet: sheet as Sheet, condition: q! }))
+            return undefined
+          const id = `${src}:${sheet}:${q}`
+          return controlled.has(id) ? id : undefined
+        }
+      )
+      compilers.set(key, compiler)
+      return compiler
     }
-    compiler?.prepare(
-      trial.events.filter(
-        (e) =>
-          e.type === 'hit' &&
-          members.includes(e.owner) &&
-          lookupFormulaRef(e.formula) &&
-          isDamageRef(e.formula)
-      ) as CombatHit[]
-    )
+    const toPrepare = new Map<ReturnType<typeof compilerFor>, CombatHit[]>()
+    for (const event of trial.events) {
+      if (
+        event.type !== 'hit' ||
+        !members.includes(event.owner) ||
+        !lookupFormulaRef(event.formula) ||
+        !isDamageRef(event.formula)
+      )
+        continue
+      const compiler = compilerFor(event)
+      const hits = toPrepare.get(compiler)
+      if (hits) hits.push(event)
+      else toPrepare.set(compiler, [event])
+    }
+    for (const [compiler, hits] of toPrepare) compiler?.prepare(hits)
+    const plainCompiler = compilerFor({})
     const inputs = new WeakMap<CombatState, RowInputs>()
     const inputIds = new WeakMap<CombatEffect, string>()
     function inputsOf(state: CombatState) {
@@ -329,20 +486,14 @@ export function squadReplayer(
       seen.set(state, read)
       return read
     }
-    /** @param disorder Who triggers it, and how long the Anomaly had lasted */
-    function readerOf(
-      { stunned, effects }: CombatState,
-      disorder?: { owner: CharacterKey; elapsedMs: number }
-    ) {
-      const timed = effects.map(
-        ({ actor, sheet = actor, condition, value }) => ({
-          key: `${actor}:${sheet}:${condition}=${value}`,
-          entries: () =>
-            conditionalEntries(sheet, actor, null)(condition, value),
-        })
-      )
-      if (disorder) {
-        const { owner, elapsedMs } = disorder
+    /** @param hit One that brings its own settings or time */
+    function readerOf({ stunned, effects }: CombatState, hit?: CombatHit) {
+      const timed = [...effects, ...(hit?.settings ?? [])].map((setting) => ({
+        key: settingKey(setting),
+        entries: () => settingEntries(setting),
+      }))
+      if (hit?.elapsedMs !== undefined) {
+        const { owner, elapsedMs } = hit
         timed.push({
           key: `${owner}:elapsed=${elapsedMs}`,
           entries: () =>
@@ -370,27 +521,27 @@ export function squadReplayer(
 
     const result = replayCombat(members, trial, {
       validateEffect,
-      evaluate: ({ owner, formula, elapsedMs }, state) => {
-        const inputs = inputsOf(state)
+      evaluate: (hit, state) => {
+        const { owner, formula, elapsedMs, settings } = hit
+        const isPlain = elapsedMs === undefined && !settings?.length
+        let inputs = inputsOf(state)
+        if (!isPlain) {
+          inputs = { ...inputs }
+          if (elapsedMs !== undefined)
+            inputs[elapsedInput(owner)] = elapsedMs / 1000
+          for (const setting of settings ?? [])
+            inputs[conditionId(setting)] = setting.value
+        }
         return (
-          compiler?.hit(
-            owner,
-            formula,
-            elapsedMs === undefined
-              ? inputs
-              : { ...inputs, [elapsedInput(owner)]: elapsedMs / 1000 }
-          ) ??
-          (elapsedMs === undefined
-            ? reader(state)
-            : readerOf(state, { owner, elapsedMs })
-          ).hit(owner, formula)
+          compilerFor(hit)?.hit(owner, formula, inputs) ??
+          (isPlain ? reader(state) : readerOf(state, hit)).hit(owner, formula)
         )
       },
       enerRegen: (owner, state) =>
-        compiler?.enerRegen(owner, inputsOf(state)) ??
+        plainCompiler?.enerRegen(owner, inputsOf(state)) ??
         reader(state).enerRegen(owner),
     })
     return { ...result, held }
   }
-  return { members, available, conditions, windsweptMs, replay }
+  return { members, available, needs, conditions, anomalies, replay }
 }

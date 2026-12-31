@@ -20,7 +20,7 @@ import {
   replaySquadCombat,
   zzzCalculatorWithEntries,
 } from './src'
-import { recordedEnemy } from './src/combat/enemy'
+import { isAnomalyHit, recordedEnemy } from './src/combat/enemy'
 import { squadReplayer } from './src/combat/formulas'
 import { recordedEntries, recordedSquad } from './src/combat/testRecording'
 
@@ -386,7 +386,7 @@ function playPresses() {
 
   const direct = (result, key) =>
     result.breakdown
-      .filter((r) => r.owner === key && r.formula.dim !== 'anomalyDmg')
+      .filter((r) => r.owner === key && !isAnomalyHit(r.formula))
       .reduce((sum, r) => sum + r.damage, 0)
   const rows = Object.fromEntries(
     members.map((key) => [key, [direct(known, key), direct(played, key)]])
@@ -513,25 +513,20 @@ function playPresses() {
   )
   const abnormal = (result) =>
     result.breakdown
-      .filter((r) => r.formula.dim === 'anomalyDmg')
+      .filter((r) => isAnomalyHit(r.formula))
       .reduce((sum, r) => sum + r.damage, 0)
   const total = members.reduce((sum, key) => sum + direct(predicted, key), 0)
-  const dealt = table('hits').filter(
-    (h) =>
-      h.time_s >= 0 &&
-      (['Burn', 'Corruption', 'Assault', 'Shock', 'Shatter'].includes(
-        h.ability
-      ) ||
-        settles.some((d) => d.time_s === h.time_s && d.damage === h.damage))
-  )
-  const recordedAbnormal = dealt.reduce((sum, h) => sum + h.damage, 0)
+  // With Abloom and the like
+  const recordedAbnormal = hits
+    .filter((h) => h.time_s >= 0 && h.skill_id === 'anomaly')
+    .reduce((sum, h) => sum + h.damage, 0)
   console.table({
     direct: {
       recorded: Math.round(rows.squad[0]),
       predicted: Math.round(total),
       error: pct(total / rows.squad[0] - 1),
     },
-    'Anomaly and Disorder': {
+    'from Anomalies': {
       recorded: Math.round(recordedAbnormal),
       predicted: Math.round(abnormal(predicted)),
       error: pct(abnormal(predicted) / recordedAbnormal - 1),

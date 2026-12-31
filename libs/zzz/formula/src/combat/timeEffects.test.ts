@@ -401,6 +401,60 @@ it('contaminates a Windswept enemy with the first other attribute', () => {
   expect(windows(contaminated, events)).toEqual(['2000-8000 1', '9000-18000 2'])
 })
 
+it('starts effects only with the right Contamination', () => {
+  const ice = row('BasicAttackArcticAmbush_0', 'Ellen')
+  const rule = {
+    on: [{ row: ['EXSpecialAttackFerventFire'], contaminated: 'ice' }],
+    ms: 1000,
+  } as const
+  const events = [
+    at(0, anomaly('wind', 10000)),
+    at(1000, ex),
+    at(2000, ice),
+    at(3000, ex),
+    at(12000, ex),
+  ]
+  // The first attack contaminated it with Fire.
+  expect(windows(rule, events)).toEqual([])
+  expect(
+    windows(
+      rule,
+      events.filter((_, i) => i !== 1)
+    )
+  ).toEqual(['3000-4000 1'])
+})
+
+it('is on for an attack that needs it', () => {
+  const events = [at(1000, basic)]
+  const first = (rule: EffectRule) =>
+    timeEffects(
+      { active: 'Soldier11', durationMs: 20000, events },
+      [0],
+      [
+        {
+          actor: 'Soldier11',
+          sheet: 'TheBrimstone',
+          condition: 'test',
+          mindscape: 0,
+          rule,
+        },
+      ]
+    ).trial.events[0].type
+  const on = { hit: ['basic'] } as const
+  expect(first({ on: [on], ms: 1000 })).toBe('hit')
+  expect(first({ on: [{ ...on, needsIt: true }], ms: 1000 })).toBe('effect')
+})
+
+it('adds up parts of stacks', () => {
+  const events = [0, 1000, 2000].map((ms) => at(ms, basic))
+  const on = [{ hit: ['basic'], stacks: 1.5 }] as const
+  expect(windows({ on, ms: 5000, max: 9 }, events)).toEqual([
+    '0-1000 1',
+    '1000-2000 3',
+    '2000-7000 4',
+  ])
+})
+
 it('counts one stack per kind of trigger', () => {
   const rule: EffectRule = {
     on: [{ hit: ['basic'] }, { hit: ['exSpecial'] }],

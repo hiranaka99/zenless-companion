@@ -17,13 +17,12 @@ it('names missing recordings and damage types', () => {
     notSimulated([
       { key: 'Kafka' },
       { key: 'NangongYu', actions },
-      { key: 'Lucy', actions },
+      { key: 'Velina', actions },
     ])
   ).toEqual([
     {
       key: 'Kafka',
       what: ['No recordings of this Agent', 'Polarity Disorder damage'],
     },
-    { key: 'NangongYu', what: ['Abloom damage', 'Polarity Disorder damage'] },
   ])
 })

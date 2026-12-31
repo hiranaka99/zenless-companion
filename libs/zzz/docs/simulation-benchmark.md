@@ -21,17 +21,18 @@ This tests the simulation, not the search for a rotation. Conditions without a r
 
 |                                            | Fights | Median error | Middle 80%      | Within 25% |
 | ------------------------------------------ | -----: | -----------: | --------------- | ---------: |
-| All                                        |     78 |       −21.2% | −79.4% to −4.7% |        59% |
-| With the recorded Stuns                    |     78 |       −12.6% | −78.6% to +0.3% |        64% |
-| Conditions without a rule at their highest |     78 |       −21.4% | −74.1% to −3.8% |        56% |
-| Squads without missing damage              |     44 |       −11.2% | −23.2% to −3.6% |        93% |
+| All                                        |     78 |       −15.0% | −30.4% to −4.1% |        77% |
+| With the recorded Stuns                    |     78 |        −8.1% | −25.3% to +1.9% |        88% |
+| Conditions without a rule at their highest |     78 |       −13.7% | −29.2% to −3.0% |        76% |
+| Squads without missing damage              |     69 |       −13.8% | −27.2% to −3.9% |        84% |
 
 **Ranking squads.** How often the squad with more simulated damage per second also dealt more in the recording, by how far apart the simulation puts them:
 
 |                       | Below 1.25× | 1.25× to 1.5× | 1.5× to 2× | From 2× |
 | --------------------- | ----------: | ------------: | ---------: | ------: |
-| Neither misses damage |         74% |           98% |       100% |    100% |
-| Both miss damage      |         49% |           60% |        60% |     65% |
+| Neither misses damage |         74% |           97% |       100% |    100% |
+
+Only nine squads still miss damage, too few for a row of their own.
 
 The fights have different players and builds, so this isn't a ranking of Agents.
 
@@ -39,13 +40,13 @@ The fights have different players and builds, so this isn't a ranking of Agents.
 
 **Where the error comes from**, as columns of the table for each Agent:
 
-| Column      | What it isolates                                                    | Finding                                                                           |
-| ----------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `actions`   | Learned hits instead of the recorded ones                           | Within 5% for 40 of 52 Agents. Not the problem.                                   |
-| `effects`   | The recorded hits and Stuns, with buffs timed by rules              | Within 10% for 40 Agents. Pyrois, Jane and Remielle are still 15% to 20% too low. |
-| `missing`   | What [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists | More than 2% of the damage of 13 Agents, up to 95%.                               |
-| `Anomalies` | Damage of the Anomalies and Disorders that are simulated            | 10% to 69% too low for 12 of the 13 Agents who rely on them.                      |
-| `Stuns`     | Simulated Stuns instead of the recorded ones                        | 10% to 32% too low for several Agents who deal most of their damage in Stuns.     |
+| Column      | What it isolates                                                    | Finding                                                                              |
+| ----------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `actions`   | Learned hits instead of the recorded ones                           | Within 5% for 40 of 52 Agents. Not the problem.                                      |
+| `effects`   | The recorded hits and Stuns, with buffs timed by rules              | Within 10% for 42 Agents. Dialyn, Pyrois and Remielle are still 15% to 21% too low.  |
+| `missing`   | What [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists | 26% of Sunbringer's damage and 19% of Harumasa's. Little for anyone else.            |
+| `Anomalies` | Damage of [everything that Anomalies cause](enemy-reactions.md)     | Within 15% for 9 of 16 Agents. Yanagi, Piper and Grace are still 31% to 38% too low. |
+| `Stuns`     | Simulated Stuns instead of the recorded ones                        | 10% to 32% too low for several Agents who deal most of their damage in Stuns.        |
 
 Moves that a build should have but can't use are listed at the end.
 

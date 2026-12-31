@@ -1,0 +1,22 @@
+name: Choose the build version
+description: Use release settings for a version bump. Requires checkout with fetch-depth 2.
+outputs:
+  tag:
+    description: Only master pushes that bump the version produce publishable artifacts.
+    value: ${{ steps.version.outputs.tag }}
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: |
+        set -euo pipefail
+        manifest=apps/zzz-frontend/package.json
+        version=$(node -p "require('./$manifest').version")
+        previous=$(git show "HEAD^:$manifest" | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+        if [[ "$previous" == "$version" ]]; then exit 0; fi
+        [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        echo "NX_URL_GITHUB_GO_CURRENT_VERSION=https://github.com/$GITHUB_REPOSITORY/releases/tag/v$version" >> "$GITHUB_ENV"
+        if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/master ]]; then
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+        fi

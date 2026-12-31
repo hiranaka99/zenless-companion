@@ -18,8 +18,78 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  package-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    env:
+      NX_DAEMON: false
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/build-version
+        id: version
+      - uses: ./.github/actions/setup-workspace
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/zzz-desktop
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      # A release builds everything from source. Other runs reuse the Search WASM
+      # until something it is built from changes: the inputs of `build-wasm` in
+      # libs/zzz/solver/project.json. CI checks on Linux that it is reproducible.
+      - name: Cache Search WASM
+        id: search-wasm
+        if: steps.version.outputs.tag == ''
+        uses: actions/cache@v5
+        with:
+          path: libs/zzz/solver/wasm/target/wasm32-unknown-unknown/release/zzz_search.wasm
+          key: search-wasm-${{ runner.os }}-${{ hashFiles('libs/zzz/solver/wasm/src/**', 'libs/zzz/solver/wasm/Cargo.toml', 'libs/zzz/solver/wasm/Cargo.lock', 'libs/zzz/solver/wasm/rust-toolchain.toml', 'libs/zzz/solver/wasm/.cargo/config.toml', 'tools/scripts/build-zzz-wasm.mjs') }}
+      - name: Build Search WASM
+        if: steps.search-wasm.outputs.cache-hit != 'true'
+        run: yarn nx run zzz-solver:build-wasm
+        env:
+          ZZZ_WASM: '1'
+      - name: Get Rust version
+        if: steps.version.outputs.tag == ''
+        id: rust
+        shell: bash
+        run: echo "version=$(rustc --version)" >> "$GITHUB_OUTPUT"
+      # Tauri compresses each file it embeds, one at a time, unless its build
+      # folder already holds the result for the same content. rust-cache drops that
+      # folder, whose name depends on the Rust version and the dependencies.
+      - name: Cache encoded and compressed game art
+        if: steps.version.outputs.tag == ''
+        uses: actions/cache@v5
+        with:
+          path: |
+            tmp/game-images
+            apps/zzz-desktop/target/release/build/zenless-companion*/**/tauri-codegen-assets
+          key: desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-${{ hashFiles('apps/zzz-frontend/gameImages.mts', 'yarn.lock', 'libs/zzz/assets/src/**/*.png', 'libs/zzz/page-home/src/teamIcons/**', 'libs/zzz/ui/src/Disc/DiscEditor/**/*.png') }}
+          restore-keys: |
+            desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-
+      - run: yarn desktop:bundle
+      - name: Check that the elevated copy loads libraries from System32 only
+        shell: pwsh
+        run: apps/zzz-desktop/check-loads.ps1 apps/zzz-desktop/target/release/zenless-companion.exe
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          name: windows-x64-${{ steps.version.outputs.tag || 'ci' }}
+          path: apps/zzz-desktop/target/release/zenless-companion.exe
+          if-no-files-found: error
+          retention-days: ${{ steps.version.outputs.tag && 14 || 1 }}
+          overwrite: true
+          compression-level: 0
+
   windows:
+    needs: [package-windows, build]
     uses: ./.github/workflows/desktop.yml
+    with:
+      executable: ${{ needs.package-windows.outputs.artifact }}
+      site: ${{ needs.build.outputs.artifact }}
 
   # Short checks share a runner, since setting one up takes longer than most of
   # them. Each still runs when an earlier one fails.
@@ -37,7 +107,10 @@ jobs:
           key: tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}-${{ github.sha }}
           restore-keys: |
             tsc-${{ runner.os }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}-
+      - name: Check release artifact selection
+        run: bash .github/scripts/release-artifacts.test.sh
       - name: Lint and check formatting
+        if: ${{ !cancelled() }}
         run: |
           mapfile -t projects < <(find apps libs plugin tools -name project.json -exec dirname {} \; | sort)
           yarn biome lint --diagnostic-level=warn "${projects[@]}"
@@ -59,10 +132,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+      - uses: ./.github/actions/build-version
+        id: version
       - uses: ./.github/actions/setup-workspace
       - name: Cache encoded game art
+        if: steps.version.outputs.tag == ''
         uses: actions/cache@v5
         with: &game-images
           path: tmp/game-images
@@ -79,6 +159,18 @@ jobs:
         run: node tools/scripts/measure-startup.mjs --check --from-dist
       - name: Test the built site
         uses: ./.github/actions/test-built-site
+      # Keep the Pages archive intact through Windows comparisons and deployment.
+      - name: Archive the tested site
+        run: tar -C dist/apps/zzz-frontend --dereference --hard-dereference --exclude='.[^/]*' -cf "$RUNNER_TEMP/artifact.tar" .
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          name: site-${{ steps.version.outputs.tag || 'ci' }}
+          path: ${{ runner.temp }}/artifact.tar
+          if-no-files-found: error
+          retention-days: ${{ steps.version.outputs.tag && 14 || 1 }}
+          overwrite: true
+          compression-level: 0
 
   rust-search:
     runs-on: ubuntu-latest

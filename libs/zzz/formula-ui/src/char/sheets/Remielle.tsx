@@ -197,6 +197,23 @@ const sheet = createBaseSheet(key, dm, {
             fields: [fieldForBuff(buff.special_common_dmg_)],
           },
         },
+        {
+          type: 'fields',
+          fields: ([1, 2, 3] as const).flatMap((n) => [
+            agentField(
+              formula[`phaseFlow${n}:standardDmg`],
+              `phaseFlow${n}_dmg`
+            ),
+            agentField(
+              formula[`phaseFlow${n}:dazeBuildup`],
+              `phaseFlow${n}_daze`
+            ),
+            agentField(
+              formula[`phaseFlow${n}:anomBuildup`],
+              `phaseFlow${n}_anomBuildup`
+            ),
+          ]),
+        },
       ],
     },
     chain: {

@@ -50,7 +50,7 @@
     "title": "Result",
     "damage": "{{damage}} damage",
     "rate": "in {{time}}, or {{dps}} per second",
-    "accuracy": "Not very accurate yet: in 78 recorded fights, damage was usually about 15% too low. Don’t rank squads that are within 25% of each other or have missing damage."
+    "accuracy": "Not very accurate yet: in 78 recorded fights, damage was usually about 13% too low. Don’t rank squads that are within 25% of each other or have missing damage."
   },
   "agents": {
     "title": "Damage by Agent",

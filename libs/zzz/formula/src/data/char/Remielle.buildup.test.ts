@@ -35,7 +35,8 @@ describe("Remielle's generic Anomaly Buildup target", () => {
     // Her skill hits keep their rows. Each has 0 AttributeInfliction, e.g.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1581.json#L316
     const buildup = formulas.filter(({ q }) => q === 'anomBuildup')
-    expect(buildup).toHaveLength(20)
+    // The last three are what she does by herself in Phase Flow.
+    expect(buildup).toHaveLength(23)
     expect(buildup.every(({ value }) => value === 0)).toBe(true)
 
     for (const mate of mates)

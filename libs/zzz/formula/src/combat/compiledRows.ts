@@ -2,6 +2,7 @@ import {
   compile,
   detach,
   type NumNode,
+  prod,
   tag,
 } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
@@ -15,9 +16,19 @@ type RowRead = ReturnType<Calculator['listFormulas']>[number]
 type RowReads = {
   damage: RowRead
   attribute?: string
-  daze?: RowRead
+  daze?: NumNode
   buildup?: RowRead
 }
+
+/**
+ * The Daze Multiplier of a Disorder, for the Impact and Daze bonus of whoever
+ * built its Anomaly up. All 768 outside Stuns in 60 recorded fights had it, also
+ * Polarity Disorders, however little damage they deal. The logs split it into
+ * 200% and a factor of 1.45 that they don't explain.
+ * https://assets.analytics.moe/runs/run_1791916923534
+ */
+const disorderDaze = 2.9
+const isDisorder = ({ name }: FormulaRef) => name.startsWith('disorderDmgInst_')
 
 const viewOf = (owner: CharacterKey) =>
   ({ src: owner, dst: owner, preset: 'preset0' }) as const
@@ -52,11 +63,12 @@ export function rowReader(calc: Calculator, owner: CharacterKey) {
       )
     }
     const damage = read(formula.dim)
+    const inst = isDisorder(formula) && read('dazeBuildup', 'dazeInst')
     return (
       damage && {
         damage,
         attribute: damage.tag.attribute ?? undefined,
-        daze: read('dazeBuildup'),
+        daze: inst ? prod(disorderDaze, inst) : read('dazeBuildup'),
         // Burnice's Afterburn has its own row for the buildup.
         buildup:
           read('anomBuildup') ??

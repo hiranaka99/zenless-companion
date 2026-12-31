@@ -77,31 +77,31 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Usually too low.** In 78 recorded fights with 52 Agents, the squad's damage had a median of 15% below the game's, or 8% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Usually too low.** In 78 recorded fights with 52 Agents, the squad's damage had a median of 13% below the game's, or 8% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
 | Squad                                 | Presses | Generated      |
 | ------------------------------------- | ------: | -------------- |
 | [Attack][a]: Soldier 11, Norma, Lucy  |   51.2M | 49.7M to 54.3M |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   17.1M | 20.5M to 23.2M |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   17.0M | 21.2M to 22.5M |
 | [Armorer][c]: Sunbringer, Norma, Rina |   81.1M | 88.9M to 89.8M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   67.1M | 69.6M to 76.6M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   66.9M | 66.7M to 74.6M |
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, the best seed fits in a fifth Stun, as the player did, while the player's own presses only reach four in the simulation.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
 | Squad   | Direct damage |      From Anomalies | Stuns, recorded and simulated                 |
 | ------- | ------------: | ------------------: | --------------------------------------------- |
 | Attack  |         −4.0% |              −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
-| Anomaly |        −11.0% |              −14.8% | 53, 119 s and 68, 144 s                       |
+| Anomaly |         −7.9% |              −12.0% | 53, 119 s and 63, 139 s                       |
 | Armorer |         +1.5% | +48.4%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
-| Rupture |        −20.5% | −17.3%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 148 s |
+| Rupture |        −20.6% | −15.7%, very little | 24, 61, 96, 131, 165 s and 24, 61, 102, 147 s |
 
 In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.3%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 97% of cases, and all larger ones were. Smaller gaps were right in 74%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 95% of cases, and nearly all larger ones were. Smaller gaps were right in 76%.
 
 ## What is missing
 

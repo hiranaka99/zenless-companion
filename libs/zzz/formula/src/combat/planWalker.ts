@@ -192,8 +192,8 @@ export function walkPlan(
     const { share = 1 } = event
     const row = hits.get(event.owner, event.formula, isStunned(atMs))
     if (!row) return
-    damage += row.damage * share
-    if (isAnomalyHit(event.formula)) return
+    // Damage that the hits cause is added up at the end.
+    if (!isAnomalyHit(event.formula)) damage += row.damage * share
     const effects = tracker.hit(
       { ...event, atMs },
       {
@@ -201,7 +201,8 @@ export function walkPlan(
         daze: (row.daze ?? 0) * share,
         buildup: (row.buildup ?? 0) * share,
         attribute: row.attribute,
-      }
+      },
+      active
     )
     for (const effect of effects) {
       if (effect.type === 'stun') {
@@ -212,7 +213,12 @@ export function walkPlan(
         windows.push(stun)
       }
       caused.push(effect)
-      if (effect.type === 'gain') place(mid(effect.atMs), effect)
+      // Disorder also deals Daze.
+      if (
+        effect.type === 'gain' ||
+        (effect.type === 'hit' && isAnomalyHit(effect.formula))
+      )
+        place(mid(effect.atMs), effect)
     }
   }
   const isStunned = (at: number) => stun.from <= at && at < stun.to

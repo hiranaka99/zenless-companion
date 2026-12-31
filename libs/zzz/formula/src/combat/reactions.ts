@@ -1,6 +1,7 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { type DisorderAttribute, enemyAnomalies } from '../data/common/anomaly'
+import type { FormulaRef } from '../persistence'
 import { damageRef } from './damageRef'
 import type { CombatHit, CombatSetting } from './replay'
 
@@ -52,6 +53,8 @@ export type Reaction = {
   | { assault: true }
   /** Deals the damage of the stored Voidflares */
   | { luminize: string; spends?: true }
+  /** Inflicts Sweet Scare for this long */
+  | { sweetScareMs: number }
 )
 
 const gameId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
@@ -133,6 +136,10 @@ const yanagiDisorder =
       formula: damageRef(owner, `disorderDmgInst_${gauge}`),
       settings: [{ actor: 'Yanagi', condition: 'polarityDisorder', value }],
     }))
+
+/** These hit an enemy with Sweet Scare, in the attribute of its Flavor Match. */
+export const isSparkles = ({ sheet, name }: FormulaRef) =>
+  sheet === 'Yuzuha' && name.startsWith('BasicAttackSugarburstSparkles')
 
 /** How many Voidflares Remielle can store */
 export const maxVoidflares = 3
@@ -328,6 +335,17 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
         row: ['BasicAttackFleetingGrace'],
         luminize: 'basic_fleetingGrace_luminize_dmg',
         spends: true,
+      },
+    ],
+    // 16s and 2s for each of the 12 usual skill levels
+    Yuzuha: [
+      {
+        row: [
+          'EXSpecialAttackCavityAlert',
+          'EXSpecialAttackCavityAlertRightNow',
+          'UltimateSurrenderOrSufferTheMischief',
+        ],
+        sweetScareMs: 40000,
       },
     ],
     // The cyclones trigger it when they end. A Sweeping Cyclone hits ten times.

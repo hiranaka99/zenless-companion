@@ -25,7 +25,7 @@ import { type RowInputs, rowCompiler, rowReader } from './compiledRows'
 import { discRules, enemyRules, wengineRules } from './effectRules'
 import type { SquadAnomalies } from './enemy'
 import { kitRules, ruleFor } from './kitRules'
-import { type Dealt, kitReactions } from './reactions'
+import { type Dealt, isSparkles, kitReactions } from './reactions'
 import {
   type CombatEffect,
   type CombatHit,
@@ -100,8 +100,15 @@ const isChoice = ({
   sheet,
   condition,
 }: Pick<CombatSetting, 'sheet' | 'condition'>) =>
-  sheet === 'anomaly' &&
-  (condition === 'enemyAnomaly' || condition === 'enemyAnomalyBuilder')
+  (sheet === 'anomaly' &&
+    (condition === 'enemyAnomaly' || condition === 'enemyAnomalyBuilder')) ||
+  isFlavorMatch({ sheet, condition })
+/** An effect on the enemy that decides the attribute of the Sparkles */
+const isFlavorMatch = ({
+  sheet,
+  condition,
+}: Pick<CombatSetting, 'sheet' | 'condition'>) =>
+  sheet === 'Yuzuha' && condition === 'flavorMatch'
 
 /** The settings that hits bring along, by condition */
 function settingsOf({ events }: CombatTrial) {
@@ -427,9 +434,12 @@ export function squadReplayer(
       ({ tag: { qt, q, src, sheet, dst } }) =>
         qt === 'cond' && dst != null && controlled.has(`${src}:${sheet}:${q}`)
     )
-    function compilerFor({ settings = [] }: Pick<CombatHit, 'settings'>) {
+    function compilerFor(
+      { settings = [] }: Pick<CombatHit, 'settings'>,
+      flavor?: CombatSetting
+    ) {
       if (targeted) return undefined
-      const chosen = settings.filter(isChoice)
+      const chosen = [...settings.filter(isChoice), ...(flavor ? [flavor] : [])]
       const key = [scope, ...chosen.map(settingKey)].join()
       const known = compilers.get(key)
       if (known) return known
@@ -449,6 +459,21 @@ export function squadReplayer(
       compilers.set(key, compiler)
       return compiler
     }
+    const flavorOf = (effect: CombatSetting) =>
+      isFlavorMatch({ ...effect, sheet: effect.sheet ?? effect.actor })
+        ? [
+            {
+              actor: effect.actor,
+              condition: effect.condition,
+              value: effect.value,
+            },
+          ]
+        : []
+    const flavors = new Map(
+      trial.events.flatMap((e) =>
+        e.type === 'effect' ? flavorOf(e).map((f) => [f.value, f]) : []
+      )
+    )
     const toPrepare = new Map<ReturnType<typeof compilerFor>, CombatHit[]>()
     for (const event of trial.events) {
       if (
@@ -458,10 +483,13 @@ export function squadReplayer(
         !isDamageRef(event.formula)
       )
         continue
-      const compiler = compilerFor(event)
-      const hits = toPrepare.get(compiler)
-      if (hits) hits.push(event)
-      else toPrepare.set(compiler, [event])
+      const choices = isSparkles(event.formula) ? flavors.values() : []
+      for (const flavor of [undefined, ...choices]) {
+        const compiler = compilerFor(event, flavor)
+        const hits = toPrepare.get(compiler)
+        if (hits) hits.push(event)
+        else toPrepare.set(compiler, [event])
+      }
     }
     for (const [compiler, hits] of toPrepare) compiler?.prepare(hits)
     const plainCompiler = compilerFor({})
@@ -532,8 +560,11 @@ export function squadReplayer(
           for (const setting of settings ?? [])
             inputs[conditionId(setting)] = setting.value
         }
+        const [flavor] = isSparkles(formula)
+          ? state.effects.flatMap(flavorOf)
+          : []
         return (
-          compilerFor(hit)?.hit(owner, formula, inputs) ??
+          compilerFor(hit, flavor)?.hit(owner, formula, inputs) ??
           (isPlain ? reader(state) : readerOf(state, hit)).hit(owner, formula)
         )
       },

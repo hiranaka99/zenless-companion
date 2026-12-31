@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { nameToKey } from '@zenless-companion/common/util'
 import { getHitRows } from '@zenless-companion/zzz/dm'
+import remielle from '@zenless-companion/zzz/stats/char/Remielle'
 import { formulaCatalog } from './src/meta/formulaCatalog'
 
 const source = 'libs/zzz/dm/HakushinData/character'
@@ -28,6 +29,20 @@ const sameSkill = {
   1181016: 1181005, // Grace's Special Attack with Zap
   1181017: 1181006, // Grace's EX Special Attack with Zap
   1361021: 1361008, // Trigger's Harmonizing Shot after a Chain Attack
+}
+
+/**
+ * Skills that the sheets add on their own, because the skill text doesn't list
+ * them. `FeverRecovery` is in the same rows of the game table as their hits.
+ */
+const addedRows = {
+  Remielle: remielle.phaseFlow.map((hit, i) => ({
+    skillId: `${1581022 + i}`,
+    name: `phaseFlow${i + 1}`,
+    skill: 'special',
+    hit,
+    FeverRecovery: 687500,
+  })),
 }
 
 export const ms = (seconds) => Math.round(seconds * 1000)
@@ -84,6 +99,14 @@ function readRows(key) {
         }
       })
     }
+  for (const { skillId, name, skill, hit, ...gains } of addedRows[key] ?? []) {
+    // The raw values are ten thousandths.
+    const data = Object.fromEntries(
+      Object.entries(hit).map(([field, value]) => [field, value * 10000])
+    )
+    const terms = [{ skillId, factor: 1, data: { ...data, ...gains } }]
+    rowsOf[skillId] = [{ key, name, skill, terms }]
+  }
   return rowsOf
 }
 
@@ -158,19 +181,22 @@ function hitOf(rows, h, at) {
 const PARRY = 0.18
 const AFTER_PARRY = 0.64
 
-/** Most logs show a parry only as a switch and a hit without damage. */
-function parries(hits, switches, casts) {
+/**
+ * Most logs show a parry only as a switch and a hit without damage. Others list
+ * the wait for the attack as well, which can take seconds. Its parry replaces it.
+ */
+function withParries(casts, hits, switches) {
+  const waits = new Set()
   const own = (list, h) =>
     list.filter((x) => x.member === h.attacker && x.time_s <= h.time_s + FRAME)
-  return hits.flatMap((h) => {
+  const found = hits.flatMap((h) => {
     if (!/^Defensive Assist/.test(h.ability)) return []
     const listed = own(casts, h).at(-1)
-    if (
-      /^Defensive Assist/.test(listed?.ability) &&
-      h.time_s - listed.time_s < 1.5
-    )
-      return []
     const from = own(switches, h).at(-1)?.time_s
+    if (/^Defensive Assist/.test(listed?.ability)) {
+      if (h.time_s - listed.time_s < 1.5) return []
+      if (!(from > listed.time_s + 0.5)) waits.add(listed)
+    }
     const time_s = Math.max(
       h.time_s - from < 1 ? from : h.time_s - PARRY,
       listed?.time_s ?? 0
@@ -187,6 +213,7 @@ function parries(hits, switches, casts) {
       activated_by: 'parry',
     }
   })
+  return [...casts.filter((c) => !waits.has(c)), ...found]
 }
 
 /** Every action that a fight's members performed, with the hits it caused */
@@ -208,17 +235,13 @@ export function readCasts(file) {
   const switched = switches.length > 2
   const activeAt = (time) =>
     switches.findLast((s) => s.time_s <= time && names.has(s.member))?.member
-  const known = table('casts').filter(
-    (c) => c.time_s >= 0 && c.ability && !/unconfirmed/.test(c.ability)
-  )
-  const listed = [
-    ...known,
-    ...parries(
-      all.filter((h) => h.target === target),
-      switches,
-      known
+  const listed = withParries(
+    table('casts').filter(
+      (c) => c.time_s >= 0 && c.ability && !/unconfirmed/.test(c.ability)
     ),
-  ]
+    all.filter((h) => h.target === target),
+    switches
+  )
   const casts = []
   const assigned = {}
   /** Hits without an action, by Agent */

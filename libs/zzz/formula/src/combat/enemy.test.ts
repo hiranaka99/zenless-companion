@@ -69,6 +69,21 @@ it('stuns when the Daze is full, and collects none during a Stun', () => {
   ).toEqual(['1001 stun', '8001 stun'])
 })
 
+it('adds the Daze of a Disorder, which can Stun', () => {
+  const disorder = hit(1000, 'Lucy', { daze: 40 })
+  const formula = {
+    sheet: 'Lucy',
+    name: 'disorderDmgInst_fire',
+    dim: 'anomalyDmg',
+  } as const
+  const event = { ...disorder.event, formula, creditTo: 'Piper' } as const
+  const ledger = [hit(0, 'Lucy', { daze: 60 }), { ...disorder, event }]
+  expect(enemyEvents(ledger, enemy, new Set(['Lucy', 'Piper']))).toMatchObject([
+    { type: 'stun', atMs: 1001 },
+    { type: 'gain', owner: 'Piper', amount: 20 },
+  ])
+})
+
 it('shares an Anomaly by buildup and raises the next threshold', () => {
   const ledger = [
     hit(0, 'Piper', builds('physical', 100)),
@@ -114,6 +129,10 @@ it('burns until a Disorder, which its owner deals', () => {
   expect(seen(events).filter((e) => e.includes('Lucy'))).toEqual([
     ...[501, 1001, 1501, 2001].map((t) => `${t} hit Lucy anomalyDmgInst 1.00`),
     '2201 hit Lucy disorderDmgInst_fire 1.00',
+  ])
+  // It counts for the member who built the new Anomaly up.
+  expect(events.filter((e) => e.type === 'hit' && e.creditTo)).toMatchObject([
+    { owner: 'Lucy', creditTo: 'Piper' },
   ])
   // Burn counts the time in half seconds.
   expect(events.find((e) => e.type === 'hit' && e.elapsedMs)).toMatchObject({
@@ -320,4 +339,63 @@ it('clears Vibrato at four stacks or after the Stun', () => {
     '3001 polarityDisorder_dmg 1511',
     '6001 vibratoAbloomDmg 3',
   ])
+})
+
+const bomb = (atMs: number) =>
+  heavy(atMs, 'Yuzuha', 'EXSpecialAttackCavityAlert_0')
+const sparkles = (atMs: number, buildup: number) => {
+  const { event } = heavy(atMs, 'Yuzuha', 'BasicAttackSugarburstSparkles_0')
+  return { event, hit: { damage: 1, ...builds('physical', buildup) } }
+}
+
+it('gives Sparkles the attribute of the first active Agent in Sweet Scare', () => {
+  const by = (
+    atMs: number,
+    owner: CharacterKey,
+    attribute: string,
+    active = owner
+  ) => ({ ...hit(atMs, owner, { attribute }), active })
+  const ledger = [
+    { ...bomb(0), active: 'Yuzuha' as const },
+    // Off-field attacks don't count.
+    by(500, 'Burnice', 'fire', 'Yuzuha'),
+    by(1000, 'Miyabi', 'physical'),
+    by(1500, 'Miyabi', 'ice'),
+    by(2000, 'Burnice', 'fire'),
+    // The next Sweet Scare starts over.
+    bomb(10000),
+    by(11000, 'Burnice', 'fire'),
+  ]
+  const matches = enemyEvents(ledger, enemy, undefined, squad('Yuzuha'))
+  expect(matches).toEqual([
+    {
+      type: 'effect',
+      actor: 'Yuzuha',
+      condition: 'flavorMatch',
+      // Frost
+      value: 4,
+      atMs: 1501,
+      durationMs: 8500,
+    },
+    expect.objectContaining({ value: 2, atMs: 11001, durationMs: 39000 }),
+  ])
+})
+
+it('lets Sparkles build up an Anomaly that others deal', () => {
+  const ledger = [
+    bomb(0),
+    hit(1000, 'Lucy', builds('fire', 100)),
+    sparkles(2000, 200),
+    // Without a match, they are Physical.
+    bomb(12000),
+    sparkles(13000, 399),
+  ]
+  const events = enemyEvents(ledger, enemy, undefined, squad('Yuzuha', 'Lucy'))
+  expect(events.filter((e) => e.type === 'anomaly')).toMatchObject([
+    { attribute: 'fire', actor: 'Lucy', atMs: 2001 },
+  ])
+  const burns = events.filter((e) => e.type === 'hit')
+  expect(burns).toHaveLength(20)
+  for (const burn of burns)
+    expect(burn).toMatchObject({ owner: 'Lucy', share: 1 })
 })

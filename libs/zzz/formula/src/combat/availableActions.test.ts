@@ -88,11 +88,11 @@ it('lets Jane use her normal EX Special Attack without a Potential level', async
   const { result } = generateSquadRotation(calc, {
     squad: [{ key, actions: recorded }],
     durationMs: 60000,
-    tries: 8,
+    tries: 3,
   })
   const energy = result.balances.find((b) => b.key === 'energy')
   expect(energy?.spent).toBeGreaterThanOrEqual(120)
-})
+}, 60000)
 
 it.each([
   { potential: 0, row: 'UltimateVoidstrike_0' },

@@ -20,14 +20,14 @@ const { rotation, result, visits, notSimulated, unavailable } =
       // … in the order of the calculator
     ],
     durationMs: 180000,
-    tries: 120,
+    tries: 45,
   })
 ```
 
 | Option       | Meaning                                                                                                                          |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
 | `durationMs` | Length of the fight. Defaults to two minutes.                                                                                    |
-| `tries`      | How many rotations to replay exactly. Defaults to 120. More take longer and find better ones.                                    |
+| `tries`      | How many rotations to replay exactly. Defaults to 45. More take longer and find better ones.                                     |
 | `enemy`      | Daze, Stun length, Anomaly thresholds and the squad's `bangboo`. Defaults to the boss of the recorded fights, without a Bangboo. |
 | `seed`       | The same seed gives the same rotation. Another one searches in another order.                                                    |
 | `onProgress` | Gets the number of tries and the best damage so far. Return `true` to stop.                                                      |
@@ -40,7 +40,7 @@ const { rotation, result, visits, notSimulated, unavailable } =
 
 `searchSquadRotation` takes the same options and is a generator. It yields its progress after every try, so a worker can answer messages in between. `next(true)` ends the search with the best rotation so far.
 
-A fight of three minutes with 120 tries took 40 to 60 seconds with five searches side by side. Run it in a worker.
+A fight of three minutes with 45 tries took 60 to 115 seconds with five searches side by side. Run it in a worker.
 
 ## On the Squads page
 
@@ -57,8 +57,9 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 1. **Plan.** A plan has two lists of visits, one to repeat outside of a Stun and one for each Stun. A visit is what a player did between switching to an Agent and switching away. A plan can also save actions for a Stun.
 2. **Walk.** [planWalker.ts](../formula/src/combat/planWalker.ts) turns the plan into steps and leaves out what isn't possible at the time. An action takes its usual time if the one that cut it short in the recording is left out. It estimates damage, Daze, buildup and resources with averages from earlier replays.
-3. **Improve.** [generateRotation.ts](../formula/src/combat/generateRotation.ts) changes the plan step by step. It estimates about 60 changes and replays one. Some replays test other changes, because the estimate doesn't know what a buff is worth. Four short searches come first, and only the best one goes on.
-4. **Settle.** The four best rotations are repeated until the Stuns in the plan and in the replay agree. If a replay can't pay for a step, the plan is repeated with more of every resource in reserve. The strongest one is the result.
+3. **Improve.** [generateRotation.ts](../formula/src/combat/generateRotation.ts) changes the plan step by step. It estimates about 250 changes and replays one. Some replays test other changes, because the estimate doesn't know what a buff is worth. A few short searches come first. Their best rotations stay in a pool, where the search improves them and combines parts of two. The last tries all go to the best one.
+4. **Rank.** A replay starts with the Stuns and Anomalies of the walk. Some hits only exist in a replay, such as Vivian's Featherblooms, and what they do to the enemy can be a third of the damage. If the difference matters, the rotation is replayed again with the Anomalies that its hits really caused.
+5. **Settle.** The four best rotations are repeated until the Stuns in the plan and in the replay agree. If a replay can't pay for a step, the plan is repeated with the gains that this replay really had. If that doesn't get further, it keeps more of every resource in reserve. The strongest one is the result.
 
 ## What counts as possible
 
@@ -85,18 +86,18 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 **Usually too low.** In 471 recorded fights with 55 Agents, the squad's damage had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
-**The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
+**The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 45 tries.
 
 | Squad                                 | Presses | Generated        |
 | ------------------------------------- | ------: | ---------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   54.7M | 59.0M to 61.5M   |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.4M | 22.9M to 27.2M   |
-| [Armorer][c]: Sunbringer, Norma, Rina |   99.4M | 115.8M to 120.0M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   60.3M | 61.3M to 77.6M   |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   54.7M | 61.3M to 63.5M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.4M | 22.2M to 27.6M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |   99.1M | 117.8M to 119.2M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   58.5M | 70.2M to 76.0M   |
 
-**One search can miss a lot.** In the Rupture fight, the weakest seed found a fifth less damage than the strongest. More `tries` or a second seed help.
+**One search can miss a lot.** In the Anomaly fight, the weakest seed found a fifth less damage than the strongest. In 27 other squads with 90 seconds, a search with 45 tries reached 96% of the best known rotation on average and 80% at worst. With 15 tries it was 88%, and 53% at worst. More `tries` or a second seed help.
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For 31 other squads with 90 seconds and 40 tries, it had a median of 1.05 times the player's damage in the simulation. The most was 1.58 times, for Corin with Roxy and Sunna. That player used one Ultimate of Corin in this time, and other recorded players about four. The rest were between 0.85 and 1.33 times.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For 31 other squads with 90 seconds and 45 tries, it had a median of 1.21 times the player's damage in the simulation. The most was 1.65 times, for Corin with Roxy and Sunna. That player used one Ultimate of Corin in this time, and other recorded players about four. The rest were between 0.93 and 1.43 times.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 

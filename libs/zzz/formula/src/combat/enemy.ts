@@ -276,6 +276,38 @@ type Active = {
   to: number
 }
 
+type OwnedReactions = SquadAnomalies['reactions']
+/** The same attacks come again and again in a search. */
+const causesOf = new WeakMap<
+  OwnedReactions,
+  Map<CharacterKey, Map<string, number[]>>
+>()
+/** Positions of the reactions that this attack can cause */
+function causedBy(
+  reactions: OwnedReactions,
+  owner: CharacterKey,
+  name: string
+) {
+  let squad = causesOf.get(reactions)
+  if (!squad) causesOf.set(reactions, (squad = new Map()))
+  let known = squad.get(owner)
+  if (!known) squad.set(owner, (known = new Map()))
+  const found = known.get(name)
+  if (found) return found
+  const causes = reactions.flatMap(({ actor, reaction }, index) => {
+    const { row, by = [actor] } = reaction
+    if (by !== 'squad' && !by.includes(owner)) return []
+    const matches =
+      row === 'any' ||
+      (row === 'chain'
+        ? name.startsWith('ChainAttack')
+        : row.includes(name) || row.includes(skillOfRow(name)))
+    return matches ? [index] : []
+  })
+  known.set(name, causes)
+  return causes
+}
+
 /**
  * Follow the hits of a fight and report the Stuns and Anomalies that they cause,
  * the damage of those, and what they give. They start a millisecond after the
@@ -711,8 +743,10 @@ export function trackEnemy(
    * next attack of a member then inflicts the Anomaly.
    */
   function assist(atMs: number, onField: CharacterKey) {
+    if (!attacksOf) return []
     const anomaly = [active, windswept].find((a) => a && atMs < a.to)
-    const attacks = attacksOf?.(atMs, onField, anomaly?.gauge) ?? []
+    const attacks = attacksOf(atMs, onField, anomaly?.gauge)
+    if (!attacks.length) return []
     return attacks.flatMap((attack) => {
       const { attribute, buildup, daze } = attack
       fill(attribute, attribute, atMs, buildup)
@@ -724,18 +758,12 @@ export function trackEnemy(
   function react(event: HitEvent): ScheduledEvent[] {
     const { atMs, owner, formula, heavy, share = 1 } = event
     const at = atMs + 1
-    return states.flatMap((state) => {
+    const causes = causedBy(reactions, owner, formula.name)
+    if (!causes.length) return []
+    return causes.flatMap((index) => {
+      const state = states[index]
       const { actor, reaction } = state
       const { row, uses, everyMs = 0, perStun } = reaction
-      const { by = [actor] } = reaction
-      if (
-        !(by === 'squad' || by.includes(owner)) ||
-        !(row === 'any' || row === 'chain'
-          ? row === 'any' || formula.name.startsWith('ChainAttack')
-          : row.includes(formula.name) ||
-            row.includes(skillOfRow(formula.name)))
-      )
-        return []
       // One use of a skill hits again within this time.
       if (atMs - state.last > 3000) state.since = atMs
       state.last = atMs

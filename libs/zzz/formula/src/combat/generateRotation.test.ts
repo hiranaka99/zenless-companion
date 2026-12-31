@@ -29,7 +29,7 @@ async function setup() {
     ),
   }
 }
-const options = { durationMs: 45000, tries: 12 }
+const options = { durationMs: 45000, tries: 6 }
 
 it('finds a rotation that the squad can play, and the same one again', async () => {
   const { calc, squad } = await setup()

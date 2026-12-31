@@ -48,8 +48,11 @@ $files = [ordered]@{}
 function Sign-PilotCopy([string]$name, [string]$sourceDir = $release) {
     $file = Join-Path $dir $name
     Copy-Item -LiteralPath (Join-Path $sourceDir $name) -Destination $file
+    $installer = $name -in 'fetcher-service-setup.exe', 'companion-installer.exe'
+    if ($installer) { & "$PSScriptRoot\check-installer-loads.ps1" -Path $file }
     & $tool.FullName sign /fd SHA256 /s My /sha1 $cert.Thumbprint $file
     if ($LASTEXITCODE) { throw "Signing failed for $name." }
+    if ($installer) { & "$PSScriptRoot\check-installer-loads.ps1" -Path $file }
     # The build machine deliberately does not trust this test certificate.
     # Require full Windows trust independently on the disposable test machine.
     $signed = Get-AuthenticodeSignature -LiteralPath $file

@@ -2,6 +2,11 @@
 //! signature covers everything it installs. The pilot also pins its signer.
 //! Unsigned builds can only inspect.
 fn main() {
+    // Both setup programs can run elevated. Windows resolves their static
+    // imports before main, so the runtime DLL policy alone is too late.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+    }
     println!("cargo:rustc-check-cfg=cfg(payload)");
     let mut complete = true;
     for name in ["FETCHER_SERVICE_EXE", "FETCHER_CAPTURE_EXE"] {

@@ -12,6 +12,14 @@ See the [joint pilot report](joint-pilot.md) for the signed builds, test results
 
 The one entry point is `companion-installer.exe`. Both payloads are embedded. The remaining files allow independent verification. The installer checks Windows trust, the exact signer and the embedded SHA-256 hashes. The client accepts only the matching service version, currently 0.5.0. The build checks the local dependency path and exact version against the setup and service manifests.
 
+### DLL search policy
+
+Both `companion-installer.exe` and `fetcher-service-setup.exe` can run elevated. Their MSVC builds limit the search for static imports to System32 with [`/DEPENDENTLOADFLAG:0x800`](https://learn.microsoft.com/en-us/cpp/build/reference/dependentloadflag). Each entry point also calls [`SetDefaultDllDirectories`](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-setdefaultdlldirectories) before processing arguments or opening a dialog. Setup exits if Windows refuses the restriction.
+
+Windows CI checks the unsigned release executables. The pilot build runs the [same check](../zzz-game-sync/check-installer-loads.ps1) before and after signing each installer. It requires the Visual Studio x64 C++ tools and English DUMPBIN output. A missing flag, missing runtime import or unreadable load configuration stops packaging. The manifest binds the checked files to their hashes.
+
+The [Windows search test](../zzz-game-sync/setup/tests/dll_search.rs) checks the runtime policy in its own process using a data mapping. For release evidence, verify module origins during both the player and administrator flows in a disposable Windows 11 guest. Include indirect loads, setup, repair and removal. Keep the signed kit in an administrator-controlled directory throughout the trial.
+
 ## Exercise both installation paths
 
 Open the installer normally as the player. **Cancel** exits. **No** installs the app under `%LOCALAPPDATA%\Programs\Zenless Companion` and adds a Start menu shortcut. **Yes** also requests administrator approval for Game sync. Declining elevation keeps the app. Run the same installer again to add Game sync. For an existing installation, use the maintenance choices below.
@@ -67,3 +75,30 @@ The player started with the [desktop database fixture](../zzz-frontend/e2e/datab
 | Reinstall the app, remove the machine services separately, then reinstall them | The app, both slots, Saved build and backup survived. A user-created file in the app folder and an independent Fetcher executable were unchanged. The original player passed the rights checks and two synthetic Runs after service reinstall. |
 
 A forced exit can leave temporary staging files. App removal deliberately leaves unknown files alone. Keep fault-injection builds inside the disposable lab. The guest, its disk and failure fixtures were removed after the trials.
+
+## Installer DLL verification on 31 December 2026
+
+The private build used `bcd13499d` with local installer and Game sync changes, including Fetcher `5a66b1b3026d99e0c59eeea11597d8d1772b1d8d`. Its manifest SHA-256 was `6B82A3572AEF5AC0DBD47CB34E3FF26D63C35D3ADD972FFDEA64DE698C31D9B4`. The hash identifies the test kit. Reproduce the checks on a clean release candidate before sign-off.
+
+| Check | Result |
+| --- | --- |
+| [Previous signed candidate](joint-pilot.md#identify-the-pair) | Both installer files matched the recorded manifest. The new build check rejected both for missing the System32 flag. |
+| Rebuilt setup and combined installer | Both had dependent-load flag `0800` and imported `SetDefaultDllDirectories` before and after signing. |
+| Runtime search in an isolated test process | A data mapping beside the test executable resolved by name before the restriction. Afterward the same name was unavailable, the absolute path worked and Windows still resolved a system library. |
+| Host checks | Verification refused the untrusted signer, wrong manifest digest and modified files. The temporary key was removed. No pilot trust was added. |
+
+### Signed installation, repair and removal
+
+The same signed kit passed digest and signature verification inside an offline Windows 11 Home x64 guest (build 26300). Only the guest trusted its signer. A standard console player launched the installer from an administrator-controlled directory. A separate administrator approved Game sync installation and repair. After each operation the installed app matched the signed desktop hash, setup verified the service pair and both services were stopped and on demand.
+
+Windows kernel process and image-load events recorded the following counts of distinct DLL paths per process. Every recorded DLL came from System32. The combined installer loaded `version.dll`, `wintrust.dll`, `wtsapi32.dll` and `bcryptprimitives.dll` there in both privilege contexts.
+
+| Operation | Player installer | Elevated installer | Elevated service setup |
+| --- | ---: | ---: | ---: |
+| Install with Game sync | 65 | 44 | 33 |
+| Repair with Game sync | 62 | 44 | 33 |
+| Remove app, then separately remove services | 52 | — | 31 |
+
+Player removal cleared the app and shortcut and left both services installed. Administrator removal then cleared both services, their firewall rules and the service directory. The VM, disk and raw traces were deleted.
+
+This clean-guest trace covers the paths exercised on one Windows build. The separate search test uses a data mapping. The signed installers were never launched beside substitute DLLs. Independent review of the fix remains open.

@@ -119,6 +119,12 @@ jobs:
           cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
       # Includes real Runs, with made-up traffic.
       - run: cargo test --workspace --locked --features fetcher-setup/installer
+      - name: Check DLL search policy on both Windows installers
+        run: |
+          cargo --config "build.rustflags=['-C','target-feature=+crt-static']" build --locked --release -p fetcher-setup --bins --features installer
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./check-installer-loads.ps1 -Path target/release/fetcher-service-setup.exe
+          ./check-installer-loads.ps1 -Path target/release/companion-installer.exe
 
   gen-file:
     runs-on: ubuntu-latest

@@ -3,6 +3,11 @@
 //! operation is a second, fixed entry point in this same signed executable.
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
+    // Applies to the player, elevated and uninstall paths. Do not initialize
+    // even the error dialog if Windows could not apply the search policy.
+    if fetcher_setup::system::restrict_dll_search().is_err() {
+        return std::process::ExitCode::FAILURE;
+    }
     if let Err(error) = installer::run() {
         installer::error(&error.to_string());
         return std::process::ExitCode::FAILURE;
@@ -437,6 +442,9 @@ mod installer {
         use super::*;
 
         fn installed() -> (tempfile::TempDir, Installation) {
+            // The test harness replaces main. Exercise shell and COM operations
+            // under the same process-wide DLL policy as the shipped installer.
+            fetcher_setup::system::restrict_dll_search().unwrap();
             let dir = tempfile::tempdir_in(known_folder(&FOLDERID_LocalAppData).unwrap()).unwrap();
             let installation = Installation {
                 app: dir.path().join("Zenless Companion.exe"),

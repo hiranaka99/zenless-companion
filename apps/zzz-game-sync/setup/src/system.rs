@@ -12,9 +12,23 @@ use windows_sys::Win32::{
         Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
         PSECURITY_DESCRIPTOR,
     },
-    System::{Com::CoTaskMemFree, SystemInformation::GetSystemDirectoryW},
+    System::{
+        Com::CoTaskMemFree,
+        LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories},
+        SystemInformation::GetSystemDirectoryW,
+    },
     UI::Shell::{FOLDERID_ProgramFiles, SHGetKnownFolderPath},
 };
+
+/// Set the process default for subsequent DLL loads before setup does any work.
+/// The linker's dependent-load flag covers imports resolved before main.
+pub fn restrict_dll_search() -> io::Result<()> {
+    // SAFETY: this changes only the calling process and takes a documented flag.
+    if unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
 
 pub fn wide(text: impl AsRef<std::ffi::OsStr>) -> Vec<u16> {
     text.as_ref().encode_wide().chain([0]).collect()
@@ -180,6 +194,7 @@ mod tests {
 
     #[test]
     fn locations_come_from_windows() {
+        restrict_dll_search().unwrap();
         assert!(program_files().unwrap().is_dir());
         assert!(system_directory().unwrap().join("netsh.exe").is_file());
     }

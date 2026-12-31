@@ -102,7 +102,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   const coverage = screen.getByText(/recorded moves excluded for Soldier 11/)
   fireEvent.click(coverage)
   screen.getByText(/Fire Suppression \(5th-Hit\)/)
-  screen.getByText('The Bangboo’s own attacks')
+  screen.getByText('The Bangboo’s own attacks and Anomaly Buildup')
   fireEvent.click(screen.getByText('Damage by time'))
   expect(screen.getAllByRole('row')).toHaveLength(61)
   const list = document.querySelector('ol')!

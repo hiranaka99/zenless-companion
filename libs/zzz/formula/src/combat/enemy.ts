@@ -3,8 +3,11 @@ import { flavors } from '../data/char/yuzuhaFlavorMatch'
 import type { FormulaRef } from '../persistence'
 import { damageRef, skillOfRow } from './damageRef'
 import {
-  type Contributor,
+  type Bar,
+  type Builder,
+  barOf,
   type Dealt,
+  fromBuildup,
   type Gauge,
   gaugeOf,
   isSparkles,
@@ -17,6 +20,7 @@ import {
   vortex,
 } from './reactions'
 import type {
+  AnomalyStrength,
   CombatEvent,
   CombatRecord,
   CombatResource,
@@ -97,23 +101,38 @@ const noSquad: SquadAnomalies = {
   reactions: [],
 }
 
+/** The first one comes at once, so an undisturbed Burn has 20. */
 const burnTickMs = 500
 /**
  * Shock and Corruption deal damage when an attack hits. In 78 recorded fights,
  * Shock did so at most once a second, and only for heavy attacks and Vivian's
- * Prophecy. Corruption took 0.5s to 1.5s, however often the enemy was hit and
+ * Prophecy. All 153 Shocks that came with a Disorder and all 57 with a Vortex
+ * also dealt it at once. Corruption took 0.5s to 1.5s, however often the enemy was hit and
  * with whatever attack. Nothing in the game's files says why, so this is the
  * time that gives the recorded number of hits.
  */
 const hitTicks: Partial<
-  Record<Gauge, { everyMs: number; on?: (event: HitEvent) => boolean }>
+  Record<
+    Gauge,
+    { everyMs: number; atOnce?: true; on?: (event: HitEvent) => boolean }
+  >
 > = {
   electric: {
     everyMs: 1000,
+    atOnce: true,
     on: ({ heavy, formula }) => !!heavy || formula.name === 'core_prophecy_dmg',
   },
   ether: { everyMs: 900 },
 }
+
+/**
+ * Once the bar is full, the Anomaly waits for the next heavy attack of its
+ * attribute. That gave the time of 76% of 1,123 recorded ones, and the hit that
+ * filled the bar that of 41%. Burnice's Afterburn doesn't wait. The heavy attack
+ * came within this time in nine of ten cases. Not every one is known, so it's
+ * also the limit.
+ */
+const longestWaitMs = 1000
 
 /**
  * Disorder counts the time left in whole seconds, or half seconds if its
@@ -127,21 +146,41 @@ const elapsed = (ms: number, gauge: Gauge) => {
 /** The formulas count buildup in hundreds. */
 const buildupUnit = 100
 
-/** Everyone who built the Anomaly up and can deal its damage, by how much */
-function contributors(
-  built: ReadonlyMap<CharacterKey, number>,
+/** A member's buildup, and the sum of their strength times that buildup */
+type Built = { amount: number; strength?: number[] }
+type Buildup = {
+  built: Map<CharacterKey, Built>
+  amount: number
+  /** Anomalies before this one */
+  count: number
+  fullAt?: number
+}
+
+/**
+ * In 311 of 380 recorded Anomalies that two or more Agents built up, all damage
+ * counted for the one who did most of it, with everyone's stats mixed.
+ * https://assets.analytics.moe/runs/run_1796913752632
+ */
+function builderOf(
+  built: ReadonlyMap<CharacterKey, Built>,
   gauge: Gauge
-): Contributor[] {
+): Builder | undefined {
   // Some Agents have a few hits of another attribute. The formulas only know
   // the Anomaly of their own.
-  const able = [...built].filter(([owner]) => gaugeOf(owner) === gauge)
-  const total = able.reduce((sum, [, amount]) => sum + amount, 0)
-  // Leave out tiny parts, which only slow the replay down.
-  const kept = able.filter(([, amount]) => amount >= 0.02 * total)
-  const sum = kept.reduce((sum, [, amount]) => sum + amount, 0)
-  return kept
-    .map(([owner, amount]) => ({ owner, share: amount / sum }))
-    .sort((a, b) => b.share - a.share)
+  const [main] = [...built]
+    .filter(([owner]) => gaugeOf(owner) === gauge)
+    .sort(([, a], [, b]) => b.amount - a.amount)
+  if (!main) return undefined
+  const known = [...built.values()].filter(({ strength }) => strength)
+  const total = known.reduce((sum, { amount }) => sum + amount, 0)
+  return {
+    owner: main[0],
+    ...(total && {
+      strength: known[0].strength!.map(
+        (_, i) => known.reduce((sum, b) => sum + b.strength![i], 0) / total
+      ),
+    }),
+  }
 }
 
 /** Every teammate gets this part of all Decibels that a member gains. */
@@ -157,7 +196,14 @@ export const isAnomalyHit = ({ dim }: FormulaRef) =>
   dim === 'anomalyDmg' || dim === 'derivedDmg'
 
 type HitEvent = Extract<CombatEvent, { type: 'hit' }>
-type Active = Omit<Suffered, 'elapsedMs'> & { from: number; to: number }
+type Active = {
+  gauge: Gauge
+  bar: Bar
+  /** Nobody if the formulas don't know their Anomaly */
+  by?: Builder
+  from: number
+  to: number
+}
 
 /**
  * Follow the hits of a fight and report the Stuns and Anomalies that they cause,
@@ -173,21 +219,21 @@ export function trackEnemy(
   let daze = 0
   let stunnedUntil = 0
   let stuns = 0
-  const gauges = new Map<
-    Gauge,
-    { built: Map<CharacterKey, number>; amount: number; count: number }
-  >()
+  const bars = new Map<Bar, Buildup>()
   /** Windswept stays while others come and go. */
   let windswept: Active | undefined
   let active: (Active & { ready: number }) | undefined
   let windbite = { points: 0, ready: 0 }
   const withVelina = mindscapes.has('Velina')
   /** Who built the Anomalies behind the latest Voidflares up */
-  let voidflares: (readonly Contributor[])[] = []
+  let voidflares: Builder[] = []
   /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
   let vibrato: number | undefined
   /** Yuzuha's Sweet Scare, and the Flavor Match since the first hit in it */
-  let sweetScare: { to: number; match?: { gauge: Gauge; from: number } } = {
+  let sweetScare: {
+    to: number
+    match?: { gauge: Gauge; bar: Bar; from: number }
+  } = {
     to: 0,
   }
   const states = reactions.map(({ actor, reaction }) => ({
@@ -208,29 +254,27 @@ export function trackEnemy(
       .filter(deals)
       .map((d) => ({ type: 'hit', atMs, ...(creditTo && { creditTo }), ...d }))
   const deal = (
-    { by }: Pick<Suffered, 'by'>,
+    { by }: Pick<Active, 'by'>,
     row: string,
     atMs: number,
     {
       from,
       ...more
     }: { from?: 'burn' | 'flare' } & Pick<Dealt, 'elapsedMs' | 'creditTo'> = {}
-  ) =>
-    by.flatMap(({ owner, share }): ScheduledEvent[] =>
-      // Sunbringer's Genesis Flare hits once where Burn ticks.
-      from && (owner === 'Sunbringer') !== (from === 'flare')
-        ? []
-        : [
-            {
-              type: 'hit',
-              atMs,
-              owner,
-              share,
-              formula: damageRef(owner, row),
-              ...more,
-            },
-          ]
-    )
+  ): ScheduledEvent[] =>
+    // Sunbringer's Genesis Flare hits once where Burn ticks.
+    !by || (from && (by.owner === 'Sunbringer') !== (from === 'flare'))
+      ? []
+      : [
+          {
+            type: 'hit',
+            atMs,
+            owner: by.owner,
+            ...fromBuildup(by),
+            formula: damageRef(by.owner, row),
+            ...more,
+          },
+        ]
   const reward = (
     owner: CharacterKey,
     amount: number,
@@ -253,20 +297,16 @@ export function trackEnemy(
     const events: ScheduledEvent[] = []
     if (active?.gauge !== 'fire') return events
     const end = Math.min(active.to, until)
-    for (let at = active.from + burnTickMs; at <= end; at += burnTickMs)
+    for (let at = active.from; at < end; at += burnTickMs)
       events.push(...deal(active, 'anomalyDmgInst', at, { from: 'burn' }))
     return events
   }
   /** What the enemy suffers from. Another Anomaly comes before Windswept */
   function suffered(atMs: number): Suffered | undefined {
     const now = [active, windswept].find((a) => a && atMs < a.to)
-    return (
-      now && {
-        gauge: now.gauge,
-        by: now.by,
-        elapsedMs: elapsed(Math.max(0, atMs - now.from), now.gauge),
-      }
-    )
+    if (!now?.by) return undefined
+    const { gauge, by, from } = now
+    return { gauge, by, elapsedMs: elapsed(Math.max(0, atMs - from), gauge) }
   }
   /** Nangong Yu clears Vibrato at four stacks or after the Stun. */
   function clearVibrato(atMs: number): ScheduledEvent[] {
@@ -301,24 +341,29 @@ export function trackEnemy(
 
   /** The enemy gets an Anomaly. @param polarity It ignores buildup */
   function inflict(
+    bar: Bar,
     gauge: Gauge,
-    built: ReadonlyMap<CharacterKey, number>,
+    built: ReadonlyMap<CharacterKey, Built>,
     owner: CharacterKey,
     atMs: number,
     polarity = false
   ): ScheduledEvent[] {
     const at = atMs + 1
     const events = settle(atMs)
-    const by = contributors(built, gauge)
+    const by = builderOf(built, gauge)
     const old = active && atMs < active.to ? active : undefined
     // Another Anomaly on a Windswept enemy is Vortex. It takes the other one
     // away at once, whichever came first, and Windswept stays.
     const inWind = windswept && atMs < windswept.to ? windswept : undefined
     const other = gauge === 'wind' ? old : inWind && { gauge, by, from: at }
     const isVortex = !!other
-    const [[builder] = [owner]] = [...built].sort((a, b) => b[1] - a[1])
+    const ticks = hitTicks[gauge]
+    const [[builder] = [owner]] = [...built].sort(
+      ([, a], [, b]) => b.amount - a.amount
+    )
     const anomaly: Active = {
       gauge,
+      bar,
       by,
       from: at,
       to: at + lasts(gauge, builder),
@@ -326,7 +371,7 @@ export function trackEnemy(
     if (isVortex) {
       const windBy = (inWind ?? anomaly).by
       const spendsWindbite = windbite.points >= 2
-      if (windBy[0]?.owner === 'Velina') {
+      if (windBy?.owner === 'Velina') {
         if (spendsWindbite) windbite = { ...windbite, points: 0 }
         else if (atMs >= windbite.ready)
           windbite = {
@@ -336,10 +381,10 @@ export function trackEnemy(
       }
       const elapsedMs =
         gauge === 'wind' ? elapsed(at - other.from, other.gauge) : 0
-      if (windBy.length)
+      if (windBy && other.by)
         events.push(
           ...place(
-            vortex({ ...other, elapsedMs }, windBy, {
+            vortex({ gauge: other.gauge, by: other.by, elapsedMs }, windBy, {
               withVelina,
               spendsWindbite,
             }),
@@ -347,7 +392,7 @@ export function trackEnemy(
           )
         )
       events.push(...reward(owner, decibels.disorder, at), ...addVibrato(atMs))
-    } else if (old && (polarity || old.gauge !== gauge))
+    } else if (old && (polarity || old.bar !== bar))
       events.push(
         ...deal(old, `disorderDmgInst_${old.gauge}`, at, {
           elapsedMs: elapsed(atMs - old.from, old.gauge),
@@ -372,17 +417,69 @@ export function trackEnemy(
     if (gauge === 'wind') {
       windswept = anomaly
       active = undefined
-    } else active = isVortex ? undefined : { ...anomaly, ready: at }
+    } else
+      active = isVortex
+        ? undefined
+        : { ...anomaly, ready: at + (ticks?.atOnce ? ticks.everyMs : 0) }
     // Lumiflux Buildup isn't simulated. Remielle nearly always keeps some on
     // the enemy, so every Anomaly gives her a Voidflare.
-    if (by.length) voidflares = [...voidflares, by].slice(-maxVoidflares)
-    // These deal all of their damage at once.
+    if (by) voidflares = [...voidflares, by].slice(-maxVoidflares)
     if (gauge === 'fire')
       events.push(...deal(anomaly, 'anomalyDmgInst', at, { from: 'flare' }))
-    else if (!hitTicks[gauge])
+    else if (!ticks || ticks.atOnce)
       events.push(...deal(anomaly, 'anomalyDmgInst', at))
     events.push(...addVibrato(atMs))
     return events
+  }
+
+  /**
+   * Nothing builds up between a full bar and its Anomaly.
+   * @param owner Without one, the buildup doesn't count for the damage
+   */
+  function fill(
+    bar: Bar,
+    gauge: Gauge,
+    { atMs, heavy, formula }: HitEvent,
+    amount: number,
+    owner?: CharacterKey,
+    strength?: AnomalyStrength
+  ) {
+    const state: Buildup = bars.get(bar) ?? {
+      built: new Map(),
+      amount: 0,
+      count: 0,
+    }
+    bars.set(bar, state)
+    const { built } = state
+    if (state.fullAt === undefined) {
+      if (owner) {
+        const known = built.get(owner)
+        built.set(owner, {
+          amount: (known?.amount ?? 0) + amount,
+          ...(strength && {
+            strength: strength.map(
+              (value, i) => (known?.strength?.[i] ?? 0) + value * amount
+            ),
+          }),
+        })
+      }
+      state.amount += amount
+      const needs =
+        gauge === 'physical' || gauge === 'wind'
+          ? buildup[gauge]
+          : buildup.other
+      if (state.amount < needs[Math.min(state.count, needs.length - 1)])
+        return undefined
+      state.fullAt = atMs
+    }
+    if (
+      !heavy &&
+      formula.name !== 'core_afterburn_dmg' &&
+      atMs < state.fullAt + longestWaitMs
+    )
+      return undefined
+    bars.set(bar, { built: new Map(), amount: 0, count: state.count + 1 })
+    return built
   }
 
   function addDaze(amount: number, owner: CharacterKey, atMs: number) {
@@ -432,7 +529,14 @@ export function trackEnemy(
       }
       if ('assault' in reaction) {
         state.ready = atMs + everyMs
-        return inflict('physical', new Map([[actor, 1]]), actor, atMs, true)
+        return inflict(
+          'physical',
+          'physical',
+          new Map([[actor, { amount: 1 }]]),
+          actor,
+          atMs,
+          true
+        )
       }
       if ('sweetScareMs' in reaction) {
         const events = endMatch(at)
@@ -440,9 +544,7 @@ export function trackEnemy(
         return events
       }
       if ('luminize' in reaction) {
-        const dealt = voidflares.flatMap((by) =>
-          by.map((part) => luminize(reaction.luminize, part))
-        )
+        const dealt = voidflares.map((by) => luminize(reaction.luminize, by))
         if (reaction.spends) voidflares = []
         return place(dealt, at, actor)
       }
@@ -502,30 +604,25 @@ export function trackEnemy(
         !sparkles &&
         skillOfRow(formula.name) !== 'BasicAttackHardCandyShot'
       )
-        sweetScare.match = { gauge, from: at }
-      events.push(...react(event))
-      if (!hit.buildup || !gauge) return events
-      const state = gauges.get(gauge) ?? {
-        built: new Map<CharacterKey, number>(),
-        amount: 0,
-        count: 0,
+        sweetScare.match = { gauge, bar: barOf(owner, gauge), from: at }
+      if (hit.buildup && gauge) {
+        const bar = sparkles
+          ? (inSweetScare && match?.bar) || gauge
+          : barOf(owner, gauge)
+        const built = fill(
+          bar,
+          gauge,
+          event,
+          hit.buildup * buildupUnit,
+          sparkles ? undefined : owner,
+          hit.strength
+        )
+        if (built) events.push(...inflict(bar, gauge, built, owner, atMs))
       }
-      gauges.set(gauge, state)
-      const { built } = state
-      const amount = hit.buildup * buildupUnit
-      // They fill the bar, but don't count for the damage of the Anomaly.
-      if (!sparkles) built.set(owner, (built.get(owner) ?? 0) + amount)
-      state.amount += amount
-      const needs =
-        gauge === 'physical' || gauge === 'wind'
-          ? buildup[gauge]
-          : buildup.other
-      if (state.amount < needs[Math.min(state.count, needs.length - 1)])
-        return events
-      state.amount = 0
-      state.count++
-      state.built = new Map()
-      events.push(...inflict(gauge, built, owner, atMs))
+      // A hit inflicts its own Anomaly before a kit reacts to it. The Polarity
+      // Disorders at 0:46 and 1:28 of this fight have all of its time left.
+      // https://assets.analytics.moe/runs/run_1794054425641
+      events.push(...react(event))
       return events
     },
     /** A Stun that the hits don't cause */

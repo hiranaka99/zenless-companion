@@ -6,11 +6,13 @@ import {
   tag,
 } from '@zenless-companion/pando/engine'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import type { Calculator } from '../calculator'
+import { buildupApMult } from '../data/common/dmg'
 import { own, type Tag } from '../data/util'
 import { isDamageRef, listingJoinId, lookupFormulaRef } from '../formulaRef'
 import type { FormulaRef } from '../persistence'
-import type { HitResult } from './replay'
+import type { AnomalyStrength, HitResult } from './replay'
 
 type RowRead = ReturnType<Calculator['listFormulas']>[number]
 type RowReads = {
@@ -18,6 +20,7 @@ type RowReads = {
   attribute?: string
   daze?: NumNode
   buildup?: RowRead
+  strength?: NumNode[]
 }
 
 /**
@@ -28,7 +31,39 @@ type RowReads = {
  * https://assets.analytics.moe/runs/run_1791916923534
  */
 const disorderDaze = 2.9
-const isDisorder = ({ name }: FormulaRef) => name.startsWith('disorderDmgInst_')
+export const isDisorder = ({ name }: FormulaRef) =>
+  name.startsWith('disorderDmgInst_')
+
+/**
+ * `AnomalyStrength` of an Agent. A hit adds the bonuses that only it has, such
+ * as for one skill, except to DEF.
+ */
+export function anomalyStrength(owner: CharacterKey, hit?: Tag): NumNode[] {
+  const attribute = hit?.attribute ?? getCharacterMeta(owner).attribute
+  const anomaly: Tag = { attribute, damageType1: 'anomaly' }
+  const { damageType1, damageType2, skillType1, name }: Tag = hit ?? anomaly
+  const bonuses: Tag = {
+    attribute,
+    // Tags can't be undefined. Burnice's Afterburn has no damage type.
+    ...(damageType1 && { damageType1 }),
+    ...(damageType2 && { damageType2 }),
+    ...(skillType1 && { skillType1 }),
+    ...(name && { name }),
+  }
+  return [
+    own.final.atk.withTag(bonuses),
+    buildupApMult.withTag(bonuses),
+    own.dmg.dmg_mult_.withTag(bonuses),
+    own.dmg.def_mult_.withTag(anomaly),
+  ]
+}
+
+/** What an Agent's bonuses to Disorder DMG of an attribute multiply it by */
+export const disorderBonus = (attribute: string | undefined): NumNode =>
+  own.dmg.buff_mult_.withTag({
+    attribute: attribute as Tag['attribute'],
+    damageType1: 'disorder',
+  })
 
 const viewOf = (owner: CharacterKey) =>
   ({ src: owner, dst: owner, preset: 'preset0' }) as const
@@ -64,15 +99,17 @@ export function rowReader(calc: Calculator, owner: CharacterKey) {
     }
     const damage = read(formula.dim)
     const inst = isDisorder(formula) && read('dazeBuildup', 'dazeInst')
+    // Burnice's Afterburn has its own row for the buildup.
+    const buildup =
+      read('anomBuildup') ??
+      read('anomBuildup', formula.name.replace(/_dmg$/, '_anomBuildup'))
     return (
       damage && {
         damage,
         attribute: damage.tag.attribute ?? undefined,
         daze: inst ? prod(disorderDaze, inst) : read('dazeBuildup'),
-        // Burnice's Afterburn has its own row for the buildup.
-        buildup:
-          read('anomBuildup') ??
-          read('anomBuildup', formula.name.replace(/_dmg$/, '_anomBuildup')),
+        buildup,
+        ...(buildup && { strength: anomalyStrength(owner, damage.tag) }),
       }
     )
   }
@@ -95,7 +132,7 @@ export function rowCompiler(
 ) {
   const rows = new Map<CharacterKey, Map<FormulaRef, CompiledRow | undefined>>()
   const readers = new Map<CharacterKey, ReturnType<typeof rowReader>>()
-  const regen = new Map<CharacterKey, (inputs: RowInputs) => number>()
+  const stats = new Map<string, (inputs: RowInputs) => number[]>()
 
   function open(nodes: readonly NumNode[], owner: CharacterKey) {
     return detach(
@@ -108,6 +145,22 @@ export function rowCompiler(
     )
   }
   const fn = (nodes: ReturnType<typeof open>) => compile(nodes, 'q', 1)
+  /** @param id Tells the stats of one Agent apart */
+  function statsOf(
+    owner: CharacterKey,
+    id: string,
+    nodes: () => NumNode[],
+    inputs: RowInputs
+  ) {
+    const key = `${owner}:${id}`
+    let compute = stats.get(key)
+    if (!compute) {
+      const compiled = fn(open(nodes(), owner))
+      compute = (inputs) => compiled([inputs])
+      stats.set(key, compute)
+    }
+    return compute(inputs)
+  }
 
   /** Rows that depend on more than numbers stay undefined. */
   function add(owner: CharacterKey, formulas: readonly FormulaRef[]) {
@@ -121,14 +174,14 @@ export function rowCompiler(
       own.set(formula, undefined)
       return reads ? [{ formula, reads }] : []
     })
-    const list = ({ damage, daze, buildup }: RowReads) =>
-      [damage, daze, buildup].filter((r) => r !== undefined)
+    const list = ({ damage, daze, buildup, strength = [] }: RowReads) =>
+      [damage, daze, buildup, ...strength].filter((r) => r !== undefined)
     const nodes = open(
       found.flatMap(({ reads }) => list(reads)),
       owner
     )
     for (const { formula, reads } of found) {
-      const { attribute, daze, buildup } = reads
+      const { attribute, daze, buildup, strength } = reads
       const compute = fn(nodes.splice(0, list(reads).length))
       own.set(formula, (inputs) => {
         const values = compute([inputs])
@@ -137,6 +190,7 @@ export function rowCompiler(
           attribute,
           daze: daze && values[1],
           buildup: buildup && values[daze ? 2 : 1],
+          ...(strength && { strength: values.slice(-strength.length) }),
         }
       })
     }
@@ -155,14 +209,20 @@ export function rowCompiler(
     hit(owner: CharacterKey, formula: FormulaRef, inputs: RowInputs) {
       return rows.get(owner)?.get(formula)?.(inputs)
     },
-    enerRegen(owner: CharacterKey, inputs: RowInputs) {
-      let compute = regen.get(owner)
-      if (!compute) {
-        const values = fn(open([own.final.enerRegen], owner))
-        compute = (inputs) => values([inputs])[0]
-        regen.set(owner, compute)
-      }
-      return compute(inputs)
-    },
+    enerRegen: (owner: CharacterKey, inputs: RowInputs) =>
+      statsOf(owner, 'enerRegen', () => [own.final.enerRegen], inputs)[0],
+    disorderBonus: (
+      owner: CharacterKey,
+      attribute: string | undefined,
+      inputs: RowInputs
+    ) =>
+      statsOf(
+        owner,
+        `disorder_${attribute}`,
+        () => [disorderBonus(attribute)],
+        inputs
+      )[0],
+    strength: (owner: CharacterKey, inputs: RowInputs): AnomalyStrength =>
+      statsOf(owner, 'strength', () => anomalyStrength(owner), inputs),
   }
 }

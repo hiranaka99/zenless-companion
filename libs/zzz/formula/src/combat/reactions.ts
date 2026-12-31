@@ -3,7 +3,7 @@ import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
 import { type DisorderAttribute, enemyAnomalies } from '../data/common/anomaly'
 import type { FormulaRef } from '../persistence'
 import { damageRef } from './damageRef'
-import type { CombatHit, CombatSetting } from './replay'
+import type { AnomalyStrength, CombatHit, CombatSetting } from './replay'
 
 /** Miyabi's Frost builds up on its own and reacts with Ice. */
 export type Gauge = DisorderAttribute
@@ -11,12 +11,40 @@ export type Gauge = DisorderAttribute
 export const gaugeOf = (key: CharacterKey) =>
   key === 'Miyabi' ? 'frost' : getCharacterMeta(key).attribute
 
-export type Contributor = { owner: CharacterKey; share: number }
+/**
+ * Like Frost, the attributes of these Agents have their own Anomaly Buildup:
+ * Auric Ink, Honed Edge and Genesis Flare. Their Anomaly and the usual one of
+ * the same attribute cause Disorder.
+ * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1371.json
+ * https://assets.analytics.moe/runs/run_1793828292175
+ */
+const ownBar: ReadonlySet<CharacterKey> = new Set<CharacterKey>([
+  'Yixuan',
+  'YeShunguang',
+  'Sunbringer',
+])
+/** What fills up together. An Anomaly only follows its own without Disorder. */
+export type Bar = Gauge | CharacterKey
+export const barOf = (key: CharacterKey, gauge: Gauge): Bar =>
+  ownBar.has(key) && gauge === gaugeOf(key) ? key : gauge
+
+/** Whoever built an Anomaly up the most. All of its damage is theirs */
+export type Builder = {
+  owner: CharacterKey
+  /** On average over the buildup, also that of others */
+  strength?: AnomalyStrength
+}
+/** What damage of an Anomaly keeps from its buildup */
+export const fromBuildup = ({
+  owner,
+  strength,
+}: Builder): Pick<CombatHit, 'built'> =>
+  strength ? { built: { by: owner, strength } } : {}
 
 /** An Anomaly that the enemy suffers from when an attack hits */
 export type Suffered = {
   gauge: Gauge
-  by: readonly Contributor[]
+  by: Builder
   /** How long it has lasted */
   elapsedMs: number
 }
@@ -24,7 +52,7 @@ export type Suffered = {
 /** Damage that an Anomaly deals or lets others deal */
 export type Dealt = Pick<
   CombatHit,
-  'owner' | 'creditTo' | 'formula' | 'share' | 'settings' | 'elapsedMs'
+  'owner' | 'creditTo' | 'formula' | 'built' | 'settings' | 'elapsedMs'
 >
 type Deal = (suffered: Suffered) => readonly Dealt[]
 
@@ -59,16 +87,17 @@ export type Reaction = {
 
 const gameId = (key: CharacterKey) => Number(getCharacterMeta(key).id)
 
-/** Everyone who built the Anomaly up triggers their part, with their stats. */
+/** Whoever built the Anomaly up triggers it, with their stats. */
 const abloom =
   (source: CharacterKey, row: string, condition: string): Deal =>
-  ({ by }) =>
-    by.map(({ owner, share }) => ({
-      owner,
-      share,
+  ({ by }) => [
+    {
+      owner: by.owner,
+      ...fromBuildup(by),
       formula: damageRef(source, row),
       settings: [{ actor: source, condition, value: 1 }],
-    }))
+    },
+  ]
 
 /** The Agent deals it with the stats of whoever built the Anomaly up. */
 const ownAbloom =
@@ -78,16 +107,17 @@ const ownAbloom =
     contributor: string,
     settings: readonly CombatSetting[] = []
   ): Deal =>
-  ({ by }) =>
-    by.map(({ owner: source, share }) => ({
+  ({ by }) => [
+    {
       owner,
-      share,
+      ...fromBuildup(by),
       formula: damageRef(owner, row),
       settings: [
         ...settings,
-        { actor: owner, condition: contributor, value: gameId(source) },
+        { actor: owner, condition: contributor, value: gameId(by.owner) },
       ],
-    }))
+    },
+  ]
 
 const windAbloom = (kind: 'condensed' | 'sweeping' | 'ultimate'): Deal => {
   const value = ['condensed', 'sweeping', 'ultimate'].indexOf(kind) + 1
@@ -104,10 +134,10 @@ const enemyAnomaly = (gauge: Gauge, builder: CharacterKey) => {
 }
 const polarityDisorder =
   (actor: CharacterKey, row: string): Deal =>
-  ({ gauge, by, elapsedMs }) =>
-    by.map(({ owner, share }) => ({
+  ({ gauge, by, elapsedMs }) => [
+    {
       owner: actor,
-      share,
+      ...fromBuildup(by),
       elapsedMs,
       formula: damageRef(actor, row),
       settings: [
@@ -115,27 +145,29 @@ const polarityDisorder =
           actor,
           sheet: 'anomaly',
           condition: 'enemyAnomaly',
-          value: enemyAnomaly(gauge, owner),
+          value: enemyAnomaly(gauge, by.owner),
         },
         {
           actor,
           sheet: 'anomaly',
           condition: 'enemyAnomalyBuilder',
-          value: gameId(owner),
+          value: gameId(by.owner),
         },
       ],
-    }))
+    },
+  ]
 /** Hers turns the Disorder of whoever built the Anomaly up into a smaller one. */
 const yanagiDisorder =
   (value: number): Deal =>
-  ({ gauge, by, elapsedMs }) =>
-    by.map(({ owner, share }) => ({
-      owner,
-      share,
+  ({ gauge, by, elapsedMs }) => [
+    {
+      owner: by.owner,
+      ...fromBuildup(by),
       elapsedMs,
-      formula: damageRef(owner, `disorderDmgInst_${gauge}`),
+      formula: damageRef(by.owner, `disorderDmgInst_${gauge}`),
       settings: [{ actor: 'Yanagi', condition: 'polarityDisorder', value }],
-    }))
+    },
+  ]
 
 /** These hit an enemy with Sweet Scare, in the attribute of its Flavor Match. */
 export const isSparkles = ({ sheet, name }: FormulaRef) =>
@@ -144,12 +176,9 @@ export const isSparkles = ({ sheet, name }: FormulaRef) =>
 /** How many Voidflares Remielle can store */
 export const maxVoidflares = 3
 /** One Voidflare. The rows would otherwise deal the damage of a full store. */
-export const luminize = (
-  row: string,
-  { owner: source, share }: Contributor
-): Dealt => ({
+export const luminize = (row: string, by: Builder): Dealt => ({
   owner: 'Remielle',
-  share,
+  ...fromBuildup(by),
   formula: damageRef('Remielle', row),
   settings: [
     // The choices count down from a full store.
@@ -157,7 +186,7 @@ export const luminize = (
     {
       actor: 'Remielle',
       condition: 'voidflareContributor1',
-      value: gameId(source),
+      value: gameId(by.owner),
     },
   ],
 })
@@ -183,21 +212,21 @@ export const vibrato = (stacks: number): Deal => {
  */
 export const vortex = (
   { gauge, by, elapsedMs }: Suffered,
-  windBy: readonly Contributor[],
+  windBy: Builder,
   { withVelina, spendsWindbite }: Record<string, boolean>
-): Dealt[] =>
-  by.map(({ owner, share }) => ({
-    owner,
-    creditTo: windBy[0].owner,
-    share,
+): Dealt[] => [
+  {
+    owner: by.owner,
+    creditTo: windBy.owner,
+    ...fromBuildup(by),
     elapsedMs,
-    formula: damageRef(owner, `vortexDmgInst_${gauge}`),
+    formula: damageRef(by.owner, `vortexDmgInst_${gauge}`),
     settings: [
       ...(elapsedMs
         ? []
         : [
             {
-              actor: owner,
+              actor: by.owner,
               sheet: 'anomaly' as const,
               condition: 'vortexWindsweptFirst',
               value: 1,
@@ -205,15 +234,16 @@ export const vortex = (
           ]),
       ...(withVelina
         ? [
-            { condition: 'vortexOwner', value: gameId(windBy[0].owner) },
-            { condition: 'vortexContributor', value: gameId(owner) },
+            { condition: 'vortexOwner', value: gameId(windBy.owner) },
+            { condition: 'vortexContributor', value: gameId(by.owner) },
             ...(spendsWindbite
               ? [{ condition: 'spendWindbite', value: 1 }]
               : []),
           ].map((s) => ({ ...s, actor: 'Velina' as const }))
         : []),
     ],
-  }))
+  },
+]
 
 /**
  * The kit texts say which attack causes which of them. How often each one did in

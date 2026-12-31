@@ -86,11 +86,11 @@
     "part": "{{agent}}: {{what}}",
     "unavailable": "{{agent}}’s level or Optimize settings ruled out these recorded variants during the search: {{moves}}",
     "fixed": "Some effects of {{names}} have no timing yet. They stay as set in {{agent}}’s squad in Optimize for the whole fight.",
-    "bangboo": "The Bangboo’s own attacks",
+    "bangboo": "The Bangboo’s own attacks and Anomaly Buildup",
     "always": "Movement, and hits that the squad takes",
     "omitted": "Incomplete simulation for {{agents}}.",
     "variants": "Some recorded moves excluded for {{agents}}.",
-    "noBangboo": "Bangboo attacks excluded.",
+    "noBangboo": "Bangboo attacks and Anomaly Buildup excluded.",
     "hit": "{{name}} ({{hit}})"
   },
   "kinds": {

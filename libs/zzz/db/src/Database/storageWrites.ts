@@ -1,9 +1,9 @@
 import type { DBStorage } from '@zenless-companion/common/database'
 
 /** Restore in reverse order. A failed restore must not strand earlier writes. */
-export function rollback(undo: (() => void)[]) {
+export function rollback(undo: (() => void)[], current?: () => boolean) {
   const errors: unknown[] = []
-  while (undo.length) {
+  while (undo.length && (!current || current())) {
     try {
       undo.pop()!()
     } catch (error) {

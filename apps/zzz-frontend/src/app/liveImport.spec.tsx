@@ -775,6 +775,25 @@ it('requires explicit unlink before reassigning a slot to another account', () =
   expect(activeDatabase().liveImport.accountId).toBe('Europe:20000002')
 })
 
+it('keeps an active slot unlinked across a switch and reload without an inventory edit', () => {
+  const view = linkInventory()
+  // Start with a saved backup that still contains the account.
+  window.dispatchEvent(new Event('pagehide'))
+  expect(activeDatabase().liveImport.accountId).toBe('America:10000001')
+  const lastEdit = activeDatabase().dbMeta.get().lastEdit
+  click('Unlink')
+  fireEvent.click(screen.getAllByText('Switch')[0])
+  expect(activeDatabase().dbIndex).toBe(2)
+  view.unmount()
+
+  render(page())
+  fireEvent.click(screen.getAllByText('Switch')[0])
+  const restored = activeDatabase()
+  expect(restored.dbIndex).toBe(1)
+  expect(restored.liveImport.accountId).toBeUndefined()
+  expect(restored.dbMeta.get().lastEdit).toBe(lastEdit)
+})
+
 it('can unlink an inactive slot, move the account and clear its new slot without silently relinking', async () => {
   const view = linkInventory()
   fireEvent.click(screen.getAllByText('Switch')[0])

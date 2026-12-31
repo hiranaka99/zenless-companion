@@ -14,6 +14,8 @@ mod synthetic;
 #[cfg(test)]
 mod tests;
 
+/// How far reading the Pull history of the current login has got.
+pub use fetcher_history::Status as PullStatus;
 pub use live_import_contract as inventory;
 
 use real::RealRuns;
@@ -85,6 +87,7 @@ pub struct Client {
     /// The login of the last snapshot the subscriber took.
     seen: Option<(String, u64, inventory::AccountIdentity)>,
     account: Option<inventory::AccountDataMessage>,
+    pull_history: bool,
 }
 
 enum Source {
@@ -115,6 +118,7 @@ impl Client {
             run: None,
             seen: None,
             account: None,
+            pull_history: false,
         }
     }
 
@@ -124,6 +128,19 @@ impl Client {
             .map_or(RunStatus::Idle, |run| run.status())
     }
 
+    /// Whether later Runs read Pull history, which needs the player's own
+    /// consent. When the player opens Search History in the game, the Run
+    /// asks HoYoverse for the pulls with the access key the game received.
+    /// The key stays in memory and goes nowhere else.
+    pub fn read_pull_history(&mut self, on: bool) {
+        self.pull_history = on;
+    }
+
+    /// None while idle, or if the Run doesn't read Pull history.
+    pub fn pull_history(&self) -> Option<PullStatus> {
+        self.run.as_ref()?.pull_history()
+    }
+
     /// Start a Run with the player's explicit consent. Returns at once, for a
     /// real one usually `Starting`. Follow it with `status`. `ResourceBusy`
     /// means the previous capture is still closing. A Run that has failed
@@ -131,9 +148,12 @@ impl Client {
     pub fn start(&mut self) -> io::Result<RunStatus> {
         if self.run.is_none() {
             self.run = Some(match &self.source {
-                Source::Real(runs) => Box::new(runs.start()?.ok_or(io::ErrorKind::ResourceBusy)?),
+                Source::Real(runs) => Box::new(
+                    runs.start(self.pull_history)?
+                        .ok_or(io::ErrorKind::ResourceBusy)?,
+                ),
                 #[cfg(any(test, feature = "synthetic"))]
-                Source::Synthetic => Box::new(synthetic::Run::start(false)?),
+                Source::Synthetic => Box::new(synthetic::Run::start(false, self.pull_history)?),
             });
         }
         Ok(self.status())
@@ -142,7 +162,7 @@ impl Client {
     /// Start with 4096 extra Drive Discs for backpressure checks.
     #[cfg(test)]
     fn start_large(&mut self) {
-        self.run = Some(Box::new(synthetic::Run::start(true).unwrap()));
+        self.run = Some(Box::new(synthetic::Run::start(true, false).unwrap()));
     }
 
     /// Stop and discard any result.
@@ -215,7 +235,8 @@ impl Client {
 
     /// The account's own data for the last snapshot taken with
     /// `poll_inventory`. None before that, or once its login has ended.
-    /// It never holds Pull history, which stays with standalone Fetcher.
+    /// It holds Pull history only if [`read_pull_history`](Self::read_pull_history)
+    /// asked for it.
     pub fn request_account_data(&mut self) -> Option<inventory::AccountDataMessage> {
         self.account = None;
         let (run_id, capture_session, account) = self.seen.as_ref()?;
@@ -223,7 +244,7 @@ impl Client {
         if message.run_id != *run_id
             || message.capture_session != *capture_session
             || message.account != *account
-            || message.data.pull_history.is_some()
+            || (message.data.pull_history.is_some() && !self.pull_history)
         {
             return None;
         }

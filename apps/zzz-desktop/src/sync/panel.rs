@@ -1,3 +1,4 @@
+use super::pulls::Progress;
 use super::{Controls, IDLE, STOPPED, Source, activate, dialog};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, WebviewWindow};
@@ -16,6 +17,8 @@ pub(super) enum Action {
     ChooseExport,
     DisableExport,
     ExportDetails,
+    ReadPulls,
+    IgnorePulls,
 }
 
 #[derive(Serialize)]
@@ -30,6 +33,9 @@ pub(super) struct Panel {
     can_export: bool,
     exporting: bool,
     result: Option<String>,
+    reads_pulls: bool,
+    /// None unless the current Run reads Pull history.
+    pulls: Option<Progress>,
 }
 
 pub(super) fn changed(window: &WebviewWindow) {
@@ -58,6 +64,13 @@ fn apply(window: &WebviewWindow, action: Action) -> tauri::Result<Panel> {
         Action::Managed => Some(&controls.managed),
         Action::ChooseExport => Some(&export.choose),
         Action::DisableExport => Some(&export.disable),
+        Action::ReadPulls | Action::IgnorePulls => {
+            // A Run keeps the choice it was started with.
+            if controls.start.is_enabled()? {
+                controls.pulls.enable(matches!(action, Action::ReadPulls));
+            }
+            None
+        }
         Action::ExportDetails => {
             let result = export.result.text()?.replace("&&", "&");
             let message = match export.destination_path() {
@@ -90,6 +103,8 @@ fn apply(window: &WebviewWindow, action: Action) -> tauri::Result<Panel> {
         can_export: export.choose.is_enabled()?,
         exporting: export.destination_path().is_some(),
         result: summary(&export.result.text()?),
+        reads_pulls: controls.pulls.enabled(),
+        pulls: controls.pulls.progress(),
     })
 }
 

@@ -4,6 +4,7 @@ use crate::{Client, Finish, Source};
 use fetcher_core::frame::GAME_PORT;
 use fetcher_core::kcp::ConnectionId;
 use fetcher_core::testutil::LiveSessionBuilder;
+use fetcher_history::testutil::{HistoryServer, Query, key_message};
 use std::sync::mpsc::{self, RecvTimeoutError};
 
 const PLAYER_PORT: u16 = 50_000;
@@ -501,6 +502,139 @@ fn stopping_while_windows_opens_the_capture_is_immediate() {
     ));
     assert!(asked.elapsed() < Duration::from_millis(250));
     assert_eq!(client.status(), RunStatus::Idle);
+}
+
+/// The game's traffic, with a history server on this computer.
+struct WithHistory(Script, Arc<HistoryServer>);
+
+impl PlayerTraffic for WithHistory {
+    fn open(&self, stop: &AtomicBool) -> io::Result<Box<dyn PacketFeed>> {
+        self.0.open(stop)
+    }
+
+    fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {
+        self.0.ports()
+    }
+
+    fn history(&self) -> Collector {
+        self.1.collector()
+    }
+}
+
+const KEY: &str = "Secret+Key/With==";
+
+fn with_history(
+    packets: mpsc::Receiver<Event>,
+    answer: impl Fn(&Query) -> (u16, String) + Send + Sync + 'static,
+) -> (Client, Arc<HistoryServer>) {
+    let server = Arc::new(HistoryServer::start(answer));
+    let script = Script {
+        feeds: Mutex::new([Ok(packets)].into()),
+        slow_open: Duration::ZERO,
+        slow_close: Duration::ZERO,
+    };
+    (client(WithHistory(script, Arc::clone(&server))), server)
+}
+
+fn exclusive_only(query: &Query, total: u64) -> (u16, String) {
+    let exclusive = query["real_gacha_type"] == "2";
+    HistoryServer::page(query, if exclusive { total } else { 0 })
+}
+
+fn until_pulls(client: &Client, wanted: PullStatus) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while client.pull_history() != Some(wanted) {
+        assert!(
+            Instant::now() < deadline,
+            "{:?} never became {wanted:?}",
+            client.pull_history()
+        );
+        thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn opening_search_history_brings_the_pulls_into_the_app_and_the_backup() {
+    let (feed, packets) = mpsc::channel();
+    let (mut client, server) = with_history(packets, |query| exclusive_only(query, 25));
+    client.read_pull_history(true);
+    running(&mut client);
+    until_pulls(&client, PullStatus::Waiting);
+    let mut game = login(31);
+    send(&feed, game.complete_packets(Some(42), 100, 200));
+    next_snapshot(&mut client);
+    assert!(server.requests().is_empty(), "asked before the player did");
+
+    send(&feed, [key_message(&mut game, "webview_gacha", KEY)]);
+    until_pulls(&client, PullStatus::Done { pulls: 25, new: 25 });
+    // Once the pulls count as read, they are there to be had.
+    let message = client.request_account_data().unwrap();
+    assert_eq!(message.data.pull_history.as_ref().unwrap().pulls.len(), 25);
+    assert!(!serde_json::to_string(&message).unwrap().contains("Secret"));
+
+    let Finish::Backup(backup) = client.finish().unwrap() else {
+        panic!("expected a backup");
+    };
+    let saved = backup.account_data().unwrap().pull_history.as_ref();
+    assert_eq!(saved.unwrap().pulls.len(), 25);
+    assert_eq!(client.pull_history(), None);
+}
+
+#[test]
+fn a_run_that_was_not_asked_never_uses_the_key() {
+    let (feed, packets) = mpsc::channel();
+    let (mut client, server) = with_history(packets, |query| exclusive_only(query, 1));
+    running(&mut client);
+    let mut game = login(32);
+    send(&feed, game.complete_packets(Some(42), 100, 200));
+    send(&feed, [key_message(&mut game, "webview_gacha", KEY)]);
+    // Decoded after the key, so the key has been passed over by then.
+    send(&feed, [game.player_sync(&[(100, 31041, 3)], &[], &[])]);
+    while !matches!(next(&mut client), ServerMessage::Delta(_)) {}
+    assert_eq!(client.pull_history(), None);
+    assert!(server.requests().is_empty());
+}
+
+#[test]
+fn an_unreachable_history_leaves_the_gear_alone_and_can_be_retried() {
+    let (feed, packets) = mpsc::channel();
+    let (mut client, _server) = with_history(packets, |query| {
+        if query["authkey"] == "New" {
+            exclusive_only(query, 2)
+        } else {
+            HistoryServer::reply(-101, "authkey timeout", &serde_json::Value::Null)
+        }
+    });
+    client.read_pull_history(true);
+    running(&mut client);
+    let mut game = login(33);
+    send(&feed, game.complete_packets(Some(42), 100, 200));
+    next_snapshot(&mut client);
+    send(&feed, [key_message(&mut game, "webview_gacha", KEY)]);
+    until_pulls(&client, PullStatus::Failed);
+    assert_eq!(client.status(), RunStatus::Running);
+    send(&feed, [game.player_sync(&[(100, 31041, 3)], &[], &[])]);
+    while !matches!(next(&mut client), ServerMessage::Delta(_)) {}
+    send(&feed, [key_message(&mut game, "webview_gacha", "New")]);
+    until_pulls(&client, PullStatus::Done { pulls: 2, new: 2 });
+}
+
+#[test]
+fn a_new_login_drops_the_previous_players_pulls() {
+    let (feed, packets) = mpsc::channel();
+    let (mut client, _server) = with_history(packets, |query| exclusive_only(query, 4));
+    client.read_pull_history(true);
+    running(&mut client);
+    let mut game = login(34);
+    send(&feed, game.complete_packets(Some(42), 1, 2));
+    next_snapshot(&mut client);
+    send(&feed, [key_message(&mut game, "webview_gacha", KEY)]);
+    until_pulls(&client, PullStatus::Done { pulls: 4, new: 4 });
+    send(&feed, login(35).complete_packets(Some(43), 3, 4));
+    until_pulls(&client, PullStatus::Waiting);
+    next_snapshot(&mut client);
+    let data = client.request_account_data().map(|message| message.data);
+    assert!(data.is_none_or(|data| data.pull_history.is_none()));
 }
 
 /// Delivers its packets, then fails in a way no code expects.

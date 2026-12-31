@@ -1,7 +1,7 @@
 use super::STOPPED;
 use super::export::{Export, Preferences};
 use futures_channel::oneshot;
-use game_sync::{Client, RunStatus, inventory::ServerMessage};
+use game_sync::{Client, PullStatus, RunStatus, inventory::ServerMessage};
 use std::{
     io,
     sync::{
@@ -17,6 +17,8 @@ use std::{
 pub enum State {
     Starting,
     Running,
+    /// Changes nothing else about the Run.
+    Pulls(Option<PullStatus>),
     Stopped(Stopped),
     Failed(&'static str),
 }
@@ -213,6 +215,7 @@ fn control(
     // consumer to withdraw the current review immediately.
     let mut subscription: Option<Subscription> = None;
     let mut announced = None;
+    let mut pulls = None;
     let mut checked = Instant::now();
     let mut outcome = loop {
         if stopping.load(Ordering::Acquire) {
@@ -273,6 +276,11 @@ fn control(
             if announced != Some(status) {
                 continue;
             }
+            let read = client.pull_history();
+            if pulls != read {
+                pulls = read;
+                report(State::Pulls(read));
+            }
         }
         if status == RunStatus::Running
             && let Some(s) = &mut subscription
@@ -308,6 +316,26 @@ mod tests {
         let next = || states.recv_timeout(Duration::from_secs(2)).unwrap();
         assert_eq!(next(), State::Running);
         run.stop();
+        run.stop();
+        assert_eq!(next(), State::Stopped(Stopped::new(STOPPED)));
+    }
+
+    #[test]
+    fn a_run_reports_how_far_its_pulls_have_got() {
+        let (send, states) = mpsc::channel();
+        let mut client = Client::synthetic();
+        client.read_pull_history(true);
+        let run = Run::start(client, Default::default(), move |state| {
+            send.send(state).unwrap()
+        });
+        let next = || states.recv_timeout(Duration::from_secs(3)).unwrap();
+        assert_eq!(next(), State::Running);
+        assert_eq!(next(), State::Pulls(Some(PullStatus::Waiting)));
+        run.advance();
+        assert!(matches!(
+            next(),
+            State::Pulls(Some(PullStatus::Done { pulls: 2, .. }))
+        ));
         run.stop();
         assert_eq!(next(), State::Stopped(Stopped::new(STOPPED)));
     }

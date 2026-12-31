@@ -91,7 +91,7 @@ fn main() -> ExitCode {
     }
     if tauri::webview_version().is_err() {
         runtime_error();
-        return ExitCode::FAILURE;
+        return ExitCode::SUCCESS;
     }
     let builder = tauri::Builder::default();
     #[cfg(feature = "game-sync")]

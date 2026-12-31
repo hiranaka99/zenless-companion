@@ -1,5 +1,6 @@
 mod export;
 mod panel;
+mod pulls;
 mod session;
 
 use game_sync::Client;
@@ -146,6 +147,7 @@ struct Controls {
     advance: MenuItem<Wry>,
     status: MenuItem<Wry>,
     export: export::Controls,
+    pulls: pulls::Controls,
 }
 
 impl Controls {
@@ -206,6 +208,11 @@ impl Controls {
     }
 
     fn update(&self, window: &WebviewWindow, state: State) {
+        if let State::Pulls(status) = state {
+            self.pulls.report(status);
+            panel::changed(window);
+            return;
+        }
         let active = !matches!(state, State::Stopped(_) | State::Failed(_));
         if active
             && window
@@ -230,6 +237,7 @@ impl Controls {
                 self.export.complete(None);
                 reason
             }
+            State::Pulls(_) => unreachable!(),
         };
         self.show_status(window, label);
         let _ = self.stop.set_enabled(active);
@@ -239,6 +247,7 @@ impl Controls {
         self.export.set_enabled(!active);
         let _ = self.standalone.set_enabled(true);
         if !active {
+            self.pulls.report(None);
             window.state::<Owner>().lock().unwrap().take();
             let source = window.state::<Mutex<Source>>();
             let switch = std::mem::take(&mut source.lock().unwrap().switch_after_stop);
@@ -299,6 +308,7 @@ pub fn install(app: &App, window: &WebviewWindow) -> tauri::Result<()> {
         stop,
         status,
         export,
+        pulls: pulls::Controls::new(),
     };
     let closing = app.state::<Owner>().inner().clone();
     window.on_window_event(move |event| {
@@ -370,9 +380,10 @@ fn activate(controls: &Controls, window: &WebviewWindow, id: &MenuId) {
         let view = controls.clone();
         let main = window.clone();
         #[cfg(feature = "synthetic")]
-        let client = Client::synthetic();
+        let mut client = Client::synthetic();
         #[cfg(not(feature = "synthetic"))]
-        let client = Client::real(window.hwnd().map_or(0, |owner| owner.0 as isize));
+        let mut client = Client::real(window.hwnd().map_or(0, |owner| owner.0 as isize));
+        client.read_pull_history(controls.pulls.enabled());
         *owner.lock().unwrap() = Some(Run::start(client, export, move |state| {
             let view = view.clone();
             let main = main.clone();

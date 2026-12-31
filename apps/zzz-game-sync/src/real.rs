@@ -1,6 +1,7 @@
 //! A real Run. The elevated copy of the app supplies unparsed packets.
 //! Fetcher's decoding turns them into validated inventory here, without
-//! administrator rights. Nothing is logged, recorded or written.
+//! administrator rights. Nothing is logged, recorded or written. Only Pull
+//! history, if the player asked for it, contacts a server.
 use crate::capture::frame::{Loss, PacketKind};
 use crate::capture::launch::{Event, PacketFeed, Reader};
 use crate::inventory::account_data::ACCOUNT_DATA_FEATURE;
@@ -10,11 +11,13 @@ use crate::inventory::{
 };
 use crate::ownership::PlayerPorts;
 use crate::run::{Finished, resync};
-use crate::{NoBackup, RunStatus, invalid};
+use crate::{NoBackup, PullStatus, RunStatus, invalid};
+use fetcher_core::assets::embedded_pair;
 use fetcher_core::frame::{self, FrameKind};
 use fetcher_core::inventory::{LiveEvent, LiveHealth, OutOfDateReason};
 use fetcher_core::live::Projection;
 use fetcher_core::pipeline::{CaptureSessionConfig, Pipeline};
+use fetcher_history::Collector;
 use std::collections::VecDeque;
 use std::io;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,6 +44,10 @@ pub(crate) trait PlayerTraffic: Send + Sync {
     fn open(&self, stop: &AtomicBool) -> io::Result<Box<dyn PacketFeed>>;
     /// Whether a local UDP port belongs to the player's programs alone.
     fn ports(&self) -> Box<dyn FnMut(u16) -> bool>;
+    /// What asks HoYoverse for the pulls.
+    fn history(&self) -> Collector {
+        Collector::new(embedded_pair())
+    }
 }
 
 /// Traffic read by an elevated copy of this app, limited to the player's own
@@ -84,7 +91,7 @@ impl RealRuns {
     }
 
     /// None while the previous Run is still closing its capture.
-    pub(crate) fn start(&self) -> io::Result<Option<Run>> {
+    pub(crate) fn start(&self, pull_history: bool) -> io::Result<Option<Run>> {
         let mut worker = self.worker.lock().unwrap_or_else(PoisonError::into_inner);
         if worker.as_ref().is_some_and(|worker| !worker.is_finished()) {
             return Ok(None);
@@ -100,7 +107,7 @@ impl RealRuns {
                 .spawn(move || {
                     // Marks the Run as interrupted, also if decoding panics.
                     let ending = Ending(&shared);
-                    ending.0.capture(traffic.as_ref());
+                    ending.0.capture(traffic.as_ref(), pull_history);
                 })?,
         );
         Ok(Some(run))
@@ -122,6 +129,7 @@ struct Shared {
 struct State {
     status: RunStatus,
     projection: Projection,
+    pull_history: Option<PullStatus>,
     subscription: Option<VecDeque<ServerMessage>>,
     /// What Stop returns, once the worker is done.
     result: Option<Finished>,
@@ -149,6 +157,7 @@ impl Shared {
             state: Mutex::new(State {
                 status: RunStatus::Starting,
                 projection: Projection::new(run_id),
+                pull_history: None,
                 subscription: None,
                 result: None,
             }),
@@ -159,7 +168,7 @@ impl Shared {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn capture(&self, traffic: &dyn PlayerTraffic) {
+    fn capture(&self, traffic: &dyn PlayerTraffic, pull_history: bool) {
         let mut feed = match traffic.open(&self.stop) {
             Ok(feed) => feed,
             Err(error) => {
@@ -175,6 +184,10 @@ impl Shared {
         self.state().status = RunStatus::Running;
         let mut owned = traffic.ports();
         let mut pipeline = Pipeline::new(CaptureSessionConfig::default(), true);
+        let mut history = pull_history.then(|| {
+            pipeline.want_pull_history();
+            traffic.history()
+        });
         let mut account_data = (0, 0);
         let mut account_data_at = None::<Instant>;
         while !self.stop.load(Ordering::Relaxed) {
@@ -209,12 +222,19 @@ impl Shared {
             for event in pipeline.drain_live_events() {
                 self.state().apply(event);
             }
+            let pulls = history.as_mut().map(|history| {
+                history.step(&mut pipeline);
+                history.status()
+            });
+            // Hand the pulls over before saying that they were read.
+            let settled = self.state().pull_history != pulls
+                && matches!(pulls, Some(PullStatus::Done { .. } | PullStatus::Failed));
             let version = pipeline.account_data_version();
             // After the login it belongs to, or it would be refused.
             // Nothing has arrived since login while the revision is 0.
             if version != account_data
                 && version.1 > 0
-                && account_data_at.is_none_or(|at| at.elapsed() >= ACCOUNT_DATA_DELAY)
+                && (settled || account_data_at.is_none_or(|at| at.elapsed() >= ACCOUNT_DATA_DELAY))
                 && let Some(data) = pipeline.export_account_data()
             {
                 account_data = version;
@@ -224,6 +244,7 @@ impl Shared {
                     data: Box::new(data),
                 });
             }
+            self.state().pull_history = pulls;
             if interrupted {
                 break; // `Ending` marks the Run
             }
@@ -359,13 +380,18 @@ impl crate::run::Run for Run {
         }
         let message = state.projection.account_data()?;
         validate_server_message(&message).ok()?;
-        let ServerMessage::AccountData(mut message) = message else {
+        let ServerMessage::AccountData(message) = message else {
             return None;
         };
-        // Reading Pull history needs the player's access key. It stays with
-        // standalone Fetcher.
-        message.data.pull_history = None;
         Some(message)
+    }
+
+    fn pull_history(&self) -> Option<PullStatus> {
+        let state = self.shared.state();
+        // Account data waits for complete gear, and the pulls with it.
+        state.pull_history.filter(|status| {
+            !matches!(status, PullStatus::Done { .. }) || state.projection.snapshot().is_some()
+        })
     }
 
     fn finish(self: Box<Self>) -> io::Result<Finished> {

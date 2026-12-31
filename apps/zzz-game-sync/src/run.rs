@@ -1,5 +1,5 @@
 use crate::inventory::{AccountDataMessage, ServerMessage, SnapshotMessage, StatusMessage};
-use crate::{NoBackup, RunStatus};
+use crate::{NoBackup, PullStatus, RunStatus};
 use std::collections::VecDeque;
 use std::io;
 
@@ -19,6 +19,8 @@ pub(crate) trait Run: Send {
         Ok(())
     }
     fn account_data(&self) -> Option<AccountDataMessage>;
+    /// None unless the Run was asked to read Pull history.
+    fn pull_history(&self) -> Option<PullStatus>;
     fn finish(self: Box<Self>) -> io::Result<Finished>;
 }
 

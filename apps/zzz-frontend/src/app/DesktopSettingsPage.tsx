@@ -22,6 +22,8 @@ type Action =
   | 'chooseExport'
   | 'disableExport'
   | 'exportDetails'
+  | 'readPulls'
+  | 'ignorePulls'
 type Panel = {
   standalone: boolean
   /** Null while there is nothing to explain. */
@@ -32,7 +34,13 @@ type Panel = {
   canExport: boolean
   exporting: boolean
   result: string | null
+  readsPulls: boolean
+  /** Null unless the current run reads Pull history. */
+  pulls: Pulls | null
 }
+type Pulls =
+  | { state: 'unsupported' | 'waiting' | 'failed' }
+  | { state: 'reading' | 'read'; count: number }
 type DesktopWindow = typeof window & {
   __COMPANION_GAME_SYNC__?: 'real' | 'synthetic'
   __TAURI_INTERNALS__: {
@@ -48,6 +56,23 @@ function exportMessage(result: string) {
   if (result.startsWith('Export '))
     return result.replace(/^Export /, 'Last export ')
   return `Last export · ${result}`
+}
+
+function pullsMessage(pulls: Pulls | null) {
+  switch (pulls?.state) {
+    case 'waiting':
+      return 'Open Search History in ZZZ to read your pulls.'
+    case 'reading':
+      return `Reading pulls… ${pulls.count}`
+    case 'read':
+      return `${pulls.count} ${pulls.count === 1 ? 'pull' : 'pulls'} read.`
+    case 'failed':
+      return 'Some pulls couldn’t be read. Open Search History in ZZZ again.'
+    case 'unsupported':
+      return 'Pull history isn’t available for this game version or region.'
+    default:
+      return 'Asks HoYoverse for your pulls with the game’s temporary access key. Open Search History in ZZZ while Game sync is on.'
+  }
 }
 
 export default function DesktopSettingsPage() {
@@ -66,6 +91,7 @@ function GameSync({ host }: { host: DesktopWindow }) {
   const { managed, followsGameSync, enabled } = useLiveImport()
   const syncId = useId()
   const exportId = useId()
+  const pullsId = useId()
   const [panel, setPanel] = useState<Panel>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -183,12 +209,30 @@ function GameSync({ host }: { host: DesktopWindow }) {
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        {!panel.standalone && (
-          <p className="text-sm text-muted-foreground">
-            Use standalone Fetcher for new Pull history.
-          </p>
-        )}
       </div>
+      {!panel.standalone && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={pullsId}>Save pull history</label>
+            <Switch
+              id={pullsId}
+              aria-describedby={`${pullsId}-status`}
+              disabled={busy || !panel.canStart}
+              checked={panel.readsPulls}
+              onCheckedChange={(on) =>
+                request(on ? 'readPulls' : 'ignorePulls')
+              }
+            />
+          </div>
+          <p
+            id={`${pullsId}-status`}
+            className="text-sm text-muted-foreground"
+            aria-live="polite"
+          >
+            {pullsMessage(panel.pulls)}
+          </p>
+        </div>
+      )}
       {!panel.standalone && (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">

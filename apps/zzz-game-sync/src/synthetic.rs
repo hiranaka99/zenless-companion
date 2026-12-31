@@ -8,7 +8,7 @@ use crate::inventory::{
     validate_server_message,
 };
 use crate::run::Finished;
-use crate::{NoBackup, RunStatus, invalid};
+use crate::{NoBackup, PullStatus, RunStatus, invalid};
 use std::collections::VecDeque;
 use std::io;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -54,10 +54,11 @@ pub struct Run {
     snapshot: Option<SnapshotMessage>,
     script: VecDeque<ServerMessage>,
     subscription: Option<VecDeque<ServerMessage>>,
+    pull_history: bool,
 }
 
 impl Run {
-    pub fn start(large: bool) -> io::Result<Self> {
+    pub fn start(large: bool, pull_history: bool) -> io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         let id = format!(
             "synthetic-{}-{}-{}",
@@ -142,6 +143,21 @@ impl Run {
             script,
             snapshot: Some(snapshot),
             subscription: None,
+            pull_history,
+        })
+    }
+
+    /// The first update stands for the player opening Search History. The
+    /// second player never does.
+    fn pull_status(&self) -> Option<PullStatus> {
+        let read = self
+            .snapshot
+            .as_ref()
+            .is_some_and(|snapshot| snapshot.capture_session == 1 && snapshot.seq > 1);
+        self.pull_history.then_some(if read {
+            PullStatus::Done { pulls: 2, new: 2 }
+        } else {
+            PullStatus::Waiting
         })
     }
 
@@ -276,7 +292,9 @@ impl crate::run::Run for Run {
                         .or(message.data.inter_knot_level);
                 }
                 message.run_id = snapshot.run_id.clone();
-                message.data.pull_history = None;
+                if !matches!(self.pull_status(), Some(PullStatus::Done { .. })) {
+                    message.data.pull_history = None;
+                }
                 message
             }
             // A different player. Only the level has arrived.
@@ -301,6 +319,10 @@ impl crate::run::Run for Run {
         };
         validate_server_message(&AccountData(message.clone())).ok()?;
         Some(message)
+    }
+
+    fn pull_history(&self) -> Option<PullStatus> {
+        self.pull_status()
     }
 
     fn finish(self: Box<Self>) -> io::Result<Finished> {

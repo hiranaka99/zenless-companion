@@ -15,13 +15,14 @@ synthetic = []
 [[example]]
 name = "replay"
 
-# Fetcher's decoding, exports and patched PktMon. One commit for all four, on
-# Fetcher's `main`. See the README before changing it.
+# Fetcher's decoding, pull history, exports and patched PktMon. One commit for
+# all five, on Fetcher's `main`. See the README before changing it.
 [dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
-fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
-live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
-pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
 serde_json = "1"
 windows-sys = { version = "0.101", features = [
     "Wdk_System_SystemInformation",
@@ -46,7 +47,8 @@ windows-sys = { version = "0.101", features = [
 ] }
 
 [dev-dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d", features = ["testutil"] }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93", features = ["testutil"] }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93", features = ["testutil"] }
 tempfile = "3"
 
 [lints.clippy]

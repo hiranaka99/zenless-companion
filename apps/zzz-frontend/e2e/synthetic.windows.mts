@@ -88,6 +88,39 @@ test('Settings reviews only the managed Run and retires a pending review on Stop
   expect(sockets).toEqual([])
 })
 
+test('pulls join the linked slot only after opting in', async ({ desktop }) => {
+  const { app, page } = await desktop.open()
+  await settings(page)
+  const pulls = page.getByRole('switch', { name: 'Save pull history' })
+  await expect(pulls).not.toBeChecked()
+  await pulls.click()
+  await expect(pulls).toBeChecked()
+  start(app)
+  await expect(page.getByText(/Open Search History in ZZZ to/)).toBeVisible()
+  await expect(pulls).toBeDisabled()
+  await button(page, 'Back up, link and mirror').click()
+  await expect(slot(page, 1)).toContainText('1 Bangboo')
+  const download = await desktopDownloads(page)
+  expect((await download(1, 'before')).accountData).not.toHaveProperty(
+    'pullHistory'
+  )
+  menu(app, '&Next')
+  await expect(page.getByText('2 pulls read.')).toBeVisible()
+  await expect(slot(page, 1)).toContainText('2 pulls')
+  const { accountData } = await download(1, 'after')
+  expect(accountData.pullHistory.pulls).toHaveLength(2)
+  menu(app, 'S&top')
+  await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Stopped')
+  await pulls.click()
+  await expect(pulls).not.toBeChecked()
+  await desktop.close()
+  const reopened = await desktop.open()
+  await settings(reopened.page)
+  await expect(
+    reopened.page.getByRole('switch', { name: 'Save pull history' })
+  ).not.toBeChecked()
+})
+
 async function uploadDiscs(page: Page, initial: object[]) {
   await confirm(await paste(page, 1, { ...fetcher, discs: initial }))
 }

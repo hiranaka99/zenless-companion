@@ -1,4 +1,4 @@
-use super::{Client, Finish, NoBackup, RunStatus};
+use super::{Client, Finish, NoBackup, PullStatus, RunStatus};
 
 #[test]
 fn player_can_observe_and_stop_repeated_runs() {
@@ -244,6 +244,24 @@ fn account_updates_retain_the_unchanged_sections() {
     let data = backup.account_data().unwrap();
     assert_eq!(data.updated_at, 1766000030);
     assert!(data.pull_history.is_none());
+}
+
+#[test]
+fn pulls_arrive_only_when_asked_for() {
+    let mut client = Client::synthetic();
+    client.read_pull_history(true);
+    client.start().unwrap();
+    initial_snapshot(&mut client);
+    assert_eq!(client.pull_history(), Some(PullStatus::Waiting));
+    let before = client.request_account_data().unwrap();
+    assert!(before.data.pull_history.is_none());
+    client.advance_synthetic().unwrap();
+    assert!(matches!(
+        client.pull_history(),
+        Some(PullStatus::Done { pulls: 2, .. })
+    ));
+    let after = client.request_account_data().unwrap();
+    assert_eq!(after.data.pull_history.unwrap().pulls.len(), 2);
 }
 
 #[test]

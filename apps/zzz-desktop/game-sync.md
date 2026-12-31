@@ -18,7 +18,8 @@ Both Game sync builds go to their own folder under `target`, so neither can repl
 - **Status:** wait for **Running** before logging in to ZZZ. Declining the Windows prompt, a capture that Windows refuses and one that ends early each say what to do next. Nothing restarts on its own.
 - **Live Import:** starts and stops with Game sync. The player still reviews the account and slot before anything is linked.
 - **Gaps:** updates pause and Settings says why. They resume only after a complete, verified inventory for the same account.
-- **Account data:** asked for again every three seconds, because some of it arrives after the gear. Pull history needs standalone Fetcher.
+- **Account data:** asked for again every three seconds, because some of it arrives after the gear.
+- **Pull history:** off until the player turns on **Save pull history**. Opening Search History in the game during a run then makes Companion ask HoYoverse for the pulls, as [ZZZ-Fetcher does](https://github.com/hiranaka99/ZZZ-Fetcher/blob/main/docs/adr/0006-fetch-pull-history-with-the-game-access-key.md). They join the ones already in the linked slot. Opening it again reads them again.
 - **Close:** ends the capture. Companion waits up to one second for an export.
 
 Players can choose **Standalone Fetcher** instead, which works as it does on the website. The [v1 origin policy](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v2.0.0/docs/live-import-contract.md#1-endpoint-transport-and-origins) requires `--allow-origin https://tauri.localhost`. Start refuses to run while port 23314 is taken. It cannot detect a Fetcher run whose server is off or starts later.

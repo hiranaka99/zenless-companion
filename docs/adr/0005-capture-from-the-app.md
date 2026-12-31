@@ -17,7 +17,7 @@ Comparable tools, such as [reliquary-archiver](https://github.com/IceDynamix/rel
 - Companion for Windows is one executable without an installer, services or a paid signature.
 - Turning on Game sync asks Windows for administrator rights. A second copy of the executable then reads the traffic for that run only. It passes packets on unread and exits with the run.
 - The window, the web content and the decoding never run as an administrator.
-- Decoding, game data, the export format and the PktMon binding still come from one pinned commit of ZZZ-Fetcher. Windows 11 is still required.
+- Decoding, game data, pull history, the export format and the PktMon binding still come from one pinned commit of ZZZ-Fetcher. Windows 11 is still required.
 
 ## Alternatives considered
 
@@ -31,4 +31,4 @@ Comparable tools, such as [reliquary-archiver](https://github.com/IceDynamix/rel
 - Any program running as the player can replace the executable, as with other portable apps. See the [security notes](../../apps/zzz-game-sync/SECURITY.md).
 - There is no single-player enrollment. Game sync reads only the traffic of the Windows session it was started in.
 - After a game update that breaks decoding, ZZZ-Fetcher is fixed first. Then the pin moves here and Companion for Windows needs a release, even if the site doesn't.
-- Pull history still needs standalone ZZZ-Fetcher.
+- Pull history can come from Companion too. With the services, the player's access key would have been open to other programs in the same Windows session. Now it never leaves the app, except to ask HoYoverse for the pulls. It stays off until the player turns it on.

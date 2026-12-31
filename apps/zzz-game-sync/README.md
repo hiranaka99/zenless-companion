@@ -27,7 +27,9 @@ Call `capture::run_if_requested()` before anything else in `main` and return its
 
 A failed run stays failed until `stop()` or `finish()`. Nothing retries. `ResourceBusy` from `start()` means the last capture is still closing.
 
-`poll_inventory()` returns validated Live Import v1 messages after `subscribe()`. `request_account_data()` returns the account's own data for the last snapshot, without Pull history: reading that needs the player's access key and stays with standalone Fetcher. A missing section is unknown, not empty.
+`poll_inventory()` returns validated Live Import v1 messages after `subscribe()`. `request_account_data()` returns the account's own data for the last snapshot. A missing section is unknown, not empty.
+
+Call `read_pull_history(true)` before `start()` only if the player asked for it. The run then takes the access key the game receives when the player opens Search History and asks HoYoverse for the pulls. `pull_history()` says how far that got, and `request_account_data()` includes the pulls.
 
 `finish()` ends the run and returns at most one backup, which `Backup::save` writes as a ZOD file. An existing file is copied to `<stem>-previous.json` first. Only ordinary absolute `.json` paths on a drive are accepted.
 
@@ -35,11 +37,11 @@ PktMon can deliver the game's acknowledgement before the update it belongs to. T
 
 ## Fetcher's code
 
-Decoding, game data, the export format and the PktMon binding come from [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), pinned to one commit in [`Cargo.toml`](Cargo.toml). A game update can break decoding. Then:
+Decoding, game data, pull history, the export format and the PktMon binding come from [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), pinned to one commit in [`Cargo.toml`](Cargo.toml). A game update can break decoding. Then:
 
 1. Update and release Fetcher.
-2. Set all four `rev` values here to that commit on Fetcher's `main`.
-3. In this folder and in `apps/zzz-desktop`, run `cargo update -p fetcher-core -p fetcher-export -p live-import-contract -p pktmon`.
+2. Set every `rev` value here to that commit on Fetcher's `main`.
+3. In this folder and in `apps/zzz-desktop`, run `cargo update -p fetcher-core -p fetcher-export -p fetcher-history -p live-import-contract -p pktmon`.
 4. Raise the version in `Cargo.toml`, run the checks and release Companion.
 
 ## Check it

@@ -35,6 +35,8 @@ const idle = {
   canExport: true,
   exporting: false,
   result: null,
+  readsPulls: false,
+  pulls: null as object | null,
 }
 
 it('omits controls in the ordinary desktop build without a controller', () => {
@@ -147,4 +149,41 @@ it('tells players to start a real run before logging in', async () => {
   openSettings()
   await screen.findByText('Turn on before logging in to ZZZ.')
   expect(screen.queryByText(/test inventory/i)).toBeNull()
+})
+
+it('reads pulls only after the player opts in and shows how far it got', async () => {
+  const running = {
+    ...idle,
+    canStart: false,
+    canStop: true,
+    readsPulls: true,
+    pulls: { state: 'waiting' },
+  }
+  const invoke = vi
+    .fn()
+    .mockResolvedValueOnce(idle)
+    .mockResolvedValueOnce({ ...idle, readsPulls: true })
+    .mockResolvedValueOnce(running)
+    .mockResolvedValueOnce({
+      ...running,
+      pulls: { state: 'read', count: 25 },
+    })
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  const pulls = await screen.findByRole<HTMLButtonElement>('switch', {
+    name: 'Save pull history',
+  })
+  expect(pulls.getAttribute('aria-checked')).toBe('false')
+  expect(screen.getByText(/Asks HoYoverse/)).toBeTruthy()
+  await act(async () => void fireEvent.click(pulls))
+  expect(invoke).toHaveBeenLastCalledWith('game_sync', { action: 'readPulls' })
+  expect(pulls.getAttribute('aria-checked')).toBe('true')
+  const changed = () =>
+    act(async () => void window.dispatchEvent(new Event('game-sync-changed')))
+  await changed()
+  expect(screen.getByText(/Open Search History in ZZZ to read/)).toBeTruthy()
+  expect(pulls.disabled).toBe(true)
+  await changed()
+  expect(screen.getByText('25 pulls read.')).toBeTruthy()
 })

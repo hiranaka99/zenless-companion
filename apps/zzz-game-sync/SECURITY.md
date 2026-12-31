@@ -7,6 +7,7 @@
 [#151](https://github.com/hiranaka99/zenless-companion/issues/151) tracks these.
 
 - [ ] A supervised run with the real game: login, equipment change, stop, export and close.
+- [ ] Pull history with the real game, turned off and on.
 - [ ] The Windows prompt accepted, declined, and approved with another administrator's password from a standard account.
 - [ ] A downloaded copy, which Windows marks as coming from the internet.
 - [ ] An independent review of this folder and of `apps/zzz-desktop/src/sync`.
@@ -26,6 +27,8 @@ In return, the app checks that the pipe belongs to the process that Windows just
 ## What the app does
 
 Decoding runs with the player's own rights. It keeps only traffic whose local port belongs to the player's Windows session, so services, virtual machines and shared connections are dropped. Nothing is logged or recorded, and packets never reach the web page. Fetcher's decoder treats all traffic as hostile input.
+
+**Pull history** is the only part that contacts a server, and it is off until the player turns it on. When the player opens Search History, the game receives a temporary access key that stands for the account. The app holds it in memory, sends it only to HoYoverse over HTTPS and follows no redirects. The key never reaches the web page, a file, a log or an error message.
 
 ## Accepted limits
 

@@ -103,7 +103,9 @@
   "intro": {
     "title": "See what your <b>Agents</b> need",
     "import": "Import your account",
-    "fetcher": "<fetcher>ZZZ-Fetcher for Windows</fetcher> · <agents>Add Agents manually</agents>"
+    "gameSync": "Game sync",
+    "fetcher": "ZZZ-Fetcher for Windows",
+    "manual": "Add Agents manually"
   },
   "patchNotes": {
     "loading": "Loading patch notes…",

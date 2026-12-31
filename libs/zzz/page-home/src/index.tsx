@@ -3,7 +3,11 @@ import {
   useDataManagerValues,
 } from '@zenless-companion/common/database-ui'
 import { type CharacterKey, maxLevel } from '@zenless-companion/zzz/consts'
-import { useDatabaseContext, useNow } from '@zenless-companion/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useFollowsGameSync,
+  useNow,
+} from '@zenless-companion/zzz/db-ui'
 import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
@@ -253,6 +257,7 @@ const introAgent = 'Yixuan'
 
 function Intro() {
   const { database } = useDatabaseContext()
+  const followsGameSync = useFollowsGameSync()
   const { goals } = useDataEntryBase(database.optimizationGoals)
   const hasPlans = useDataEntryBase(
     database.plans,
@@ -277,14 +282,19 @@ function Intro() {
               <Link to="/settings">{t('intro.import')}</Link>
             </Button>
             <p className="max-w-prose text-muted-foreground">
-              <Trans
-                t={t}
-                i18nKey="intro.fetcher"
-                components={{
-                  fetcher: <ExternalLink href={fetcherUrl} />,
-                  agents: <Link to="/characters" className={textLink} />,
-                }}
-              />
+              {followsGameSync ? (
+                <Link to="/settings" className={textLink}>
+                  {t('intro.gameSync')}
+                </Link>
+              ) : (
+                <ExternalLink href={fetcherUrl}>
+                  {t('intro.fetcher')}
+                </ExternalLink>
+              )}
+              {' · '}
+              <Link to="/characters" className={textLink}>
+                {t('intro.manual')}
+              </Link>
             </p>
           </section>
         }

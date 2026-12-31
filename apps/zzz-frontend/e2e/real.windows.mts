@@ -7,6 +7,30 @@ import { menu, notice, pickDestination } from './native-menu.mjs'
 test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
 test.use({ build: 'game-sync' })
 
+test('empty Home offers the import source available on each platform', async ({
+  comparison,
+  desktop,
+  page: site,
+}) => {
+  await site.goto(comparison.url)
+  const { page: app } = await desktop.open()
+  const fetcher = { name: 'ZZZ-Fetcher for Windows' }
+  const sync = { name: 'Game sync' }
+  await expect(site.getByRole('link', fetcher)).toHaveAttribute(
+    'href',
+    'https://github.com/hiranaka99/ZZZ-Fetcher'
+  )
+  await expect(site.getByRole('link', sync)).toHaveCount(0)
+  await app.getByRole('link', sync).click()
+  const toggle = app.getByRole('switch', sync)
+  await expect(toggle).toBeInViewport()
+  await expect(toggle).not.toBeChecked()
+  await app.getByRole('radio', { name: 'Standalone Fetcher' }).click()
+  await app.getByRole('link', { name: 'Home', exact: true }).click()
+  await expect(app.getByRole('link', fetcher)).toBeVisible()
+  await expect(app.getByRole('link', sync)).toHaveCount(0)
+})
+
 // Never accept the notice here. That would ask Windows for administrator
 // rights and read this PC's traffic.
 test('real Game sync starts off and respects Cancel', async ({

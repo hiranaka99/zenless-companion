@@ -1,45 +1,67 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import type { SimulationReport } from '@zenless-companion/zzz/simulation'
 import { cn } from 'cn'
+import { ArrowUpIcon, ChevronDownIcon, TriangleAlertIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNames } from '../useNames'
 import { AgentDamage } from './AgentDamage'
 import { clock, useFormats } from './format'
 import { Timeline } from './Timeline'
 import { useMoveNames } from './useMoveNames'
+import { type Outcome, searches } from './useSimulation'
 
 export function SimulationResult({
-  report,
-  before,
-  settingsOf,
-  hasBangboo,
+  outcome: { report, before, settingsOf, hasBangboo, options, stoppedEarly },
+  previous,
+  onTop,
 }: {
-  report: SimulationReport
-  before?: number
-  hasBangboo: boolean
-  settingsOf: CharacterKey
+  onTop: () => void
+  outcome: Outcome
+  previous: boolean
 }) {
   const { t } = useTranslation('page_simulate')
   const formats = useFormats()
+  const mode = t(
+    options.tries === searches.quick ? 'search.quick' : 'search.thorough'
+  )
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <section className="space-y-2">
-        <p role="status">
-          <span className="mr-3 font-display text-5xl text-heading leading-none">
-            {t('result.damage', { damage: formats.damage(report.damage) })}
-          </span>{' '}
-          {t('result.rate', {
-            time: clock(report.durationMs),
-            dps: formats.damage(report.dps),
-          })}
-        </p>
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <p
+            role="status"
+            className="flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-baseline"
+          >
+            <span className="font-display text-5xl text-heading leading-none">
+              {t('result.damage', { damage: formats.damage(report.damage) })}
+            </span>{' '}
+            <span className="whitespace-nowrap">
+              {t('result.rate', {
+                time: clock(report.durationMs),
+                dps: formats.damage(report.dps),
+              })}
+            </span>
+          </p>
+          <p
+            className={cn(
+              'text-sm',
+              previous ? 'font-medium text-rank-s' : 'text-muted-foreground'
+            )}
+          >
+            {previous && <>{t('result.previous')} · </>}
+            {mode}
+            {stoppedEarly && <> · {t('result.early')}</>}
+          </p>
+        </div>
         {before !== undefined && (
           <GearChange before={before} after={report.damage} />
         )}
         <p className="max-w-[70ch] text-muted-foreground text-sm">
           {t('result.accuracy')}
         </p>
+        <Gaps report={report} settingsOf={settingsOf} hasBangboo={hasBangboo} />
       </section>
       <section className="space-y-3">
         <SectionHeading>{t('agents.title')}</SectionHeading>
@@ -47,9 +69,15 @@ export function SimulationResult({
       </section>
       <section className="space-y-3">
         <SectionHeading>{t('rotation.title')}</SectionHeading>
-        <Timeline report={report} />
+        <Timeline
+          key={`${report.durationMs}:${report.damage}`}
+          report={report}
+        />
       </section>
-      <Gaps report={report} settingsOf={settingsOf} hasBangboo={hasBangboo} />
+      <Button variant="ghost" className="h-11 text-primary" onClick={onTop}>
+        <ArrowUpIcon aria-hidden />
+        {t('ui:scrollTop')}
+      </Button>
     </div>
   )
 }
@@ -87,7 +115,10 @@ function Gaps({
 }) {
   const { t } = useTranslation('page_simulate')
   const names = useNames()
-  const moveName = useMoveNames(agents.map(({ key }) => key))
+  const moveName = useMoveNames(
+    agents.map(({ key }) => key),
+    true
+  )
   const keys = agents.map(({ key }) => key)
   const lacking = keys.flatMap((key) => {
     const moves = unavailable.filter(({ id }) => id.startsWith(`${key}.`))
@@ -96,10 +127,35 @@ function Gaps({
       : []
   })
   const held = keys.filter((key) => fixed.some(({ src }) => src === key))
+  const omitted = notSimulated.map(({ key }) => names.agent(key))
+  const variants = lacking.map(({ key }) => names.agent(key))
   return (
-    <section className="space-y-3">
-      <SectionHeading>{t('gaps.title')}</SectionHeading>
-      <ul className="max-w-[70ch] list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
+    <details className="group max-w-[75ch] text-sm">
+      <summary className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm text-primary hover:underline md:min-h-7">
+        {!!(omitted.length || variants.length) && (
+          <TriangleAlertIcon
+            aria-hidden
+            className="size-4 shrink-0 text-rank-s"
+          />
+        )}
+        <span>
+          {!!omitted.length && (
+            <>{t('gaps.omitted', { agents: names.list(omitted) })} </>
+          )}
+          {!!variants.length && (
+            <>{t('gaps.variants', { agents: names.list(variants) })} </>
+          )}
+          {hasBangboo && <>{t('gaps.noBangboo')} </>}
+          <span className="underline underline-offset-4">
+            {t('gaps.title')}
+          </span>
+        </span>
+        <ChevronDownIcon
+          aria-hidden
+          className="size-4 shrink-0 group-open:rotate-180"
+        />
+      </summary>
+      <ul className="mt-2 list-disc space-y-1.5 pl-5 marker:text-muted-foreground">
         {notSimulated.map(({ key, what }) => (
           <li key={key}>
             {t('gaps.part', {
@@ -127,6 +183,6 @@ function Gaps({
         {hasBangboo && <li>{t('gaps.bangboo')}</li>}
         <li>{t('gaps.always')}</li>
       </ul>
-    </section>
+    </details>
   )
 }

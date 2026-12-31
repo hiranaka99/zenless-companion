@@ -100,6 +100,10 @@ If a save fails, **Reload and restore** reopens the draft in this tab when brows
 
 **Simulate** is experimental and not very accurate yet. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
 
+You can visit another page in Companion while the search runs. Return to the same squad to check progress or see the result. Reloading or closing the app clears the search and results. **Cancel** discards the new search and keeps the last completed result. The duration and search mode beside the total describe that result.
+
+Open **What’s missing** beside the total to check which recorded variants were left out. Other hits of the same skill can still contribute damage. An Agent’s percentage is their share of squad damage. Expand the Agent to see each hit’s share of that Agent’s damage. Under **Rotation**, select a time range to highlight it and see the sequence of moves. **Damage by time** gives the values behind the bars.
+
 Read the total as a rough estimate. In [78 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 13% too low. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
 
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.

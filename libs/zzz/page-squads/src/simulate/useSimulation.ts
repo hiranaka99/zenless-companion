@@ -1,5 +1,8 @@
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
-import type { SearchProgress } from '@zenless-companion/zzz/formula'
+import type {
+  AttackingBangboo,
+  SearchProgress,
+} from '@zenless-companion/zzz/formula'
 import {
   type SimulationFailure,
   type SimulationReport,
@@ -9,7 +12,12 @@ import {
 } from '@zenless-companion/zzz/simulation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type SearchOptions = { durationMs: number; tries: number }
+export type SearchOptions = {
+  durationMs: number
+  tries: number
+  /** Only for a squad without a saved one */
+  bangboo?: AttackingBangboo
+}
 export type Outcome = {
   report: SimulationReport
   /** The builds and settings behind it */
@@ -94,6 +102,7 @@ export function useSimulation(database: ZzzDatabase, squadId: string) {
               options: {
                 durationMs: request.durationMs,
                 tries: request.tries,
+                bangboo: request.bangboo,
               },
             }),
           }

@@ -1,6 +1,20 @@
-import { elementalData } from '@zenless-companion/zzz/consts'
+import { otherBangbooIcon } from '@zenless-companion/zzz/assets/bangboos'
+import { allBangbooKeys, elementalData } from '@zenless-companion/zzz/consts'
+import {
+  type AttackingBangboo,
+  attackingBangboos,
+  bangbooAttacks,
+} from '@zenless-companion/zzz/formula'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Progress } from '@zenless-companion/zzz/kit/progress'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -17,6 +31,12 @@ import type { Running, SearchOptions } from './useSimulation'
 const lengths = [1, 2, 3]
 const searches = { quick: 40, thorough: 120 }
 type Search = keyof typeof searches
+
+const noBangboo = 'none'
+// The others also raise the squad's damage, so they are saved with it.
+const bangbooChoices = attackingBangboos.filter(
+  (key) => !allBangbooKeys.some((saved) => saved === key)
+)
 
 export function SimulationSettings({
   setup,
@@ -41,6 +61,11 @@ export function SimulationSettings({
   const [search, setSearch] = useState<Search>(
     last?.tries === searches.quick ? 'quick' : 'thorough'
   )
+  // The most common one in the recorded fights
+  const [bangboo, setBangboo] = useState<AttackingBangboo | undefined>(
+    last ? last.bangboo : 'UltraJake'
+  )
+  const hasOwn = !!setup.inputs.squad.bangboo
   return (
     <div className="space-y-6">
       <Choice
@@ -62,6 +87,13 @@ export function SimulationSettings({
       >
         <p className="text-muted-foreground text-sm">{t('search.hint')}</p>
       </Choice>
+      {!hasOwn && (
+        <BangbooChoice
+          value={bangboo}
+          disabled={!!running}
+          onChange={setBangboo}
+        />
+      )}
       {running ? (
         <RunProgress
           running={running}
@@ -72,7 +104,11 @@ export function SimulationSettings({
         <Button
           className="h-11 w-full md:h-9"
           onClick={() =>
-            onStart({ durationMs: minutes * 60000, tries: searches[search] })
+            onStart({
+              durationMs: minutes * 60000,
+              tries: searches[search],
+              bangboo: hasOwn ? undefined : bangboo,
+            })
           }
         >
           {t(isAgain ? 'again' : 'start')}
@@ -125,6 +161,67 @@ function Choice({
         ))}
       </ToggleGroup>
       {children}
+    </div>
+  )
+}
+
+function BangbooChoice({
+  value,
+  disabled,
+  onChange,
+}: {
+  value?: AttackingBangboo
+  disabled: boolean
+  onChange: (value?: AttackingBangboo) => void
+}) {
+  const { t, i18n } = useTranslation([
+    'page_simulate',
+    'page_squads',
+    'page_pulls',
+  ])
+  const id = useId()
+  const { compare } = getCollator(i18n.language)
+  const options = bangbooChoices
+    .map((key) => ({
+      key,
+      icon: otherBangbooIcon(bangbooAttacks[key].id),
+      name: t(`page_pulls:bangboo.${bangbooAttacks[key].id}`),
+    }))
+    .sort((a, b) => compare(a.name, b.name))
+  return (
+    <div className="space-y-2">
+      <h2 id={id} className="font-medium text-sm">
+        {t('bangboo.title')}
+      </h2>
+      <Select
+        value={value ?? noBangboo}
+        disabled={disabled}
+        onValueChange={(key) =>
+          onChange(bangbooChoices.find((other) => other === key))
+        }
+      >
+        <SelectTrigger
+          aria-labelledby={id}
+          aria-describedby={`${id}hint`}
+          className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          <SelectItem value={noBangboo}>
+            {t('page_squads:squad.noBangboo')}
+          </SelectItem>
+          {options.map(({ key, icon, name }) => (
+            <SelectItem key={key} value={key}>
+              <img src={icon} alt="" className="size-6" />
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p id={`${id}hint`} className="text-muted-foreground text-sm">
+        {t('bangboo.hint')}
+      </p>
     </div>
   )
 }

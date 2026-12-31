@@ -69,6 +69,9 @@ test('A squad is simulated in a worker', async ({ site }) => {
   await page.reload()
   await page.getByRole('link', { name: 'Simulate Fire' }).click()
   await expect(page).toHaveTitle('Simulate a squad - Zenless Companion')
+  await expect(page.getByRole('combobox', { name: 'Bangboo' })).toHaveText(
+    'Ultra Jake'
+  )
   await page.getByRole('radio', { name: '1 min' }).click()
   await page.getByRole('radio', { name: 'Quick' }).click()
   await page.getByRole('button', { name: 'Simulate', exact: true }).click()

@@ -77,7 +77,8 @@ function highest({ actor, sheet, condition }) {
 async function playFight({ file, run, learned }) {
   const setup = readSetup(file)
   if (setup.problems.length) return { run, problems: setup.problems }
-  const { keyOf, squad, assumed } = setup
+  const { keyOf, squad, assumed, bangboo } = setup
+  const enemy = { ...recordedEnemy, bangboo }
   const { members } = squad
   const keys = members.map((m) => m.key)
   await loadFormulaSheets(
@@ -133,15 +134,15 @@ async function playFight({ file, run, learned }) {
       )
     )
   const play = pressPlayer({ replayer, presses, end })
-  const alone = playAgainst(play, recordedEnemy)
-  const withStuns = playAgainst(play, recordedEnemy, presses.stuns)
+  const alone = playAgainst(play, enemy)
+  const withStuns = playAgainst(play, enemy, presses.stuns)
 
   // Only the effects can go wrong with the recorded hits and Stuns.
   const recordedPresses = readPresses({ ...fight, played: learned })
   const withHits = (replayer) =>
     playAgainst(
       pressPlayer({ replayer, presses: recordedPresses, end }),
-      recordedEnemy,
+      enemy,
       presses.stuns
     )
   const held = untimed.length
@@ -167,6 +168,7 @@ async function playFight({ file, run, learned }) {
     seconds: end / 1000,
     assumed,
     squad: keys,
+    bangboo,
     builds: members.map(({ key, mindscape, potential, wengine, sets }) => ({
       key,
       mindscape,
@@ -179,7 +181,7 @@ async function playFight({ file, run, learned }) {
     simulated: damageOf(alone),
     withStuns: damageOf(withStuns),
     held: damageOf(
-      playAgainst(pressPlayer({ replayer: held, presses, end }), recordedEnemy)
+      playAgainst(pressPlayer({ replayer: held, presses, end }), enemy)
     ),
     /** Neither Anomalies nor missing damage, to tell where errors come from */
     direct: {

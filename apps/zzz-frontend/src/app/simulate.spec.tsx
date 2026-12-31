@@ -86,6 +86,8 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   screen.getByRole('heading', { name: 'Fire', level: 1 })
   screen.getByText('Experimental')
   await screen.findByRole('button', { name: 'Simulate' })
+  // The squad has its own.
+  expect(screen.queryByRole('combobox', { name: 'Bangboo' })).toBeNull()
   choose('1 min')
   choose('Quick')
   click('Simulate')
@@ -97,7 +99,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).toMatch(/^[\d.]+K damage in 1:00, or [\d.]+K per second$/)
   screen.getByText(/^Not very accurate yet: .* within 25%/)
   screen.getByRole('heading', { name: 'Rotation' })
-  screen.getByText('The Bangboo’s own attacks and Anomaly Buildup')
+  screen.getByText('The Bangboo’s own damage')
   fireEvent.click(button(/^Soldier 11/))
   const hits = within(
     await screen.findByRole('region', { name: /^Soldier 11/ })
@@ -129,6 +131,32 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
   expect(damage()).not.toBe(before)
   expect(screen.queryByText(/have changed since/)).toBeNull()
   expect(isChosen('Quick')).toBe('true')
+}, 120000)
+
+it('lets a squad without a Bangboo choose who attacks', async () => {
+  const { database, id, open, router } = setup()
+  database.namedSquads.set(id, { bangboo: undefined })
+  open()
+  await screen.findByRole('button', { name: 'Simulate' })
+  const bangboo = () => screen.getByRole('combobox', { name: 'Bangboo' })
+  expect(bangboo().textContent).toBe('Ultra Jake')
+  fireEvent.keyDown(bangboo(), { key: 'Enter' })
+  await screen.findByRole('option', { name: 'Red Moccus' })
+  // It also raises damage, so it is saved with a squad.
+  expect(screen.queryByRole('option', { name: 'Pom-Pom' })).toBeNull()
+  fireEvent.click(screen.getByRole('option', { name: 'No Bangboo' }))
+  expect(bangboo().textContent).toBe('No Bangboo')
+
+  choose('1 min')
+  click('Simulate')
+  await screen.findByText(/^Rotation \d+ of 120$/, undefined, run)
+  click('Use the best so far')
+  await screen.findByRole('heading', { name: 'Damage by Agent' }, run)
+  expect(screen.queryByText('The Bangboo’s own damage')).toBeNull()
+  await act(() => router.navigate('/squads'))
+  await act(() => router.navigate(`/simulate/${id}`))
+  await screen.findByRole('heading', { name: 'Damage by Agent' })
+  expect(bangboo().textContent).toBe('No Bangboo')
 }, 120000)
 
 it('stops early with the best rotation so far, or without one', async () => {

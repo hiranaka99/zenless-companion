@@ -18,37 +18,49 @@ A [simulation](generated-rotations.md) works out Anomalies from the buildup of e
 
 **Reactions of kits** need the last, heavy hit of an attack, as in the table below. Some attacks have no such hit in the [recorded actions](agent-actions.md), because the Agent goes on with them without the player. Then a whole use of the skill counts (`uses`). A hit inflicts its own Anomaly before a kit reacts to it. If a new Agent's reactions hardly ever happen in a generated rotation, check this first.
 
+## Bangboo
+
+A Bangboo gave 2% to 10% of a squad's buildup in the recorded fights, and up to 9% of its Daze. [bangboo.ts](../formula/src/combat/bangboo.ts) has the 17 whose attacks are in the recordings. A simulation has the one saved with the squad, or else the one chosen on the page. Snap, Knightboo and Biggest Fan have no attack.
+
+- **Values.** Buildup is the game's `ElementAccumulationValue` times the Anomaly Mastery, and Daze the multiplier at Skill Lv. 10 times the Impact, both for a Bangboo at Lv. 60. They match the recorded hits. Comments in the file name the exceptions.
+- **Times.** The first use and the time between two uses are medians of the recordings.
+- **Its buildup** isn't part of the Anomaly's strength, and the Anomaly belongs to a member. A bar that the Bangboo fills waits for the next heavy attack of a member with that attribute, so an attribute that nobody else uses never becomes an Anomaly.
+- **Its Stuns** give nobody Decibels.
+- **Its damage** isn't simulated. It was about 1% of the squad's.
+
 ## Compared with recordings
 
-78 fights, played from their button presses with the recorded Stuns. "Count" is how often damage was dealt.
+89 fights, played from their button presses with the recorded Stuns. "Count" is how often damage was dealt.
 
 | Damage                         | Recorded count | Simulated | Recorded damage | Simulated |
 | ------------------------------ | -------------: | --------: | --------------: | --------: |
-| Remielle's Luminize            |            418 |       402 |          393.9M |    378.5M |
-| Vortex                         |            195 |       177 |          303.7M |    260.3M |
-| Disorder                       |            380 |       343 |          280.7M |    251.4M |
+| Disorder                       |            680 |       623 |          494.8M |    437.9M |
+| Remielle's Luminize            |            457 |       441 |          424.0M |    407.4M |
+| Vivian's Abloom                |            706 |       697 |          305.2M |    326.4M |
+| Vortex                         |            195 |       183 |          303.7M |    265.5M |
 | Aria's Abloom                  |            218 |       218 |          272.4M |    256.8M |
-| Assault                        |            581 |     223\* |          133.4M |    118.1M |
-| Vivian's Abloom                |            145 |       144 |           96.6M |     98.4M |
+| Assault                        |            827 |     359\* |          196.4M |    182.7M |
+| Promeia's Abloom               |            173 |       173 |          165.2M |    152.3M |
+| Corruption                     |          1,843 |     1,808 |           89.1M |     83.0M |
 | Windswept                      |            109 |       109 |           76.6M |     77.2M |
-| Promeia's Abloom               |             64 |        64 |           75.0M |     70.2M |
+| Shock                          |            841 |       918 |           62.4M |     67.6M |
 | Nangong Yu's Abloom            |             31 |        25 |           55.6M |     39.7M |
-| Corruption                     |            970 |       950 |           51.0M |     46.3M |
-| Burn                           |          2,835 |     2,615 |           47.0M |     44.1M |
+| Yanagi's Polarity Disorder     |             82 |        80 |           50.7M |     46.5M |
+| Burn                           |          2,835 |     2,817 |           47.0M |     46.4M |
+| Shatter                        |            162 |       166 |           44.3M |     43.9M |
 | Velina's Abloom                |            226 |       219 |           44.1M |     43.0M |
-| Yanagi's Polarity Disorder     |             64 |        63 |           42.6M |     38.5M |
-| Shock                          |            590 |       607 |           39.8M |     43.3M |
-| Nangong Yu's Polarity Disorder |             55 |        46 |           34.4M |     19.2M |
-| Shatter                        |            116 |       113 |           28.1M |     26.8M |
-| Phoenix's Abloom               |             49 |        46 |           26.2M |     24.2M |
-| Grace's Abloom                 |             33 |        33 |           10.4M |     11.9M |
-| Burnice's Abloom               |             12 |        12 |            2.4M |      2.4M |
+| Nangong Yu's Polarity Disorder |             55 |        46 |           34.4M |     19.1M |
+| Phoenix's Abloom               |             49 |        46 |           26.2M |     24.1M |
+| Grace's Abloom                 |             65 |        65 |           18.2M |     18.9M |
+| Burnice's Abloom               |             12 |        12 |            2.4M |      2.3M |
 
 \* The log splits one Assault into several hits.
 
+The median error of a squad's Anomaly damage is 4.4% in the 38 squads with more than 3M, and 6.0% without the Bangboo.
+
 ## What is still off
 
-- **Buildup of Bangboo** isn't simulated. It fills 5% to 10% of a bar, so Anomalies come later and later in a fight. With the recorded Bangboo hits added as a test, the median error of a squad's Anomaly damage fell from 5.9% to 4.0%.
+- **Bangboo** attack at usual times, not when they did in the fight. In 27 squads with much Anomaly damage, their recorded hits brought its median error from 5.8% to 4.0%. Agent Gulliver's extra buildup in some squads is missing.
 - **Nangong Yu's Polarity Disorder and Abloom** are too low. They depend on what the enemy suffers from during a short part of the Stun, and on the time left.
 - **Grace** deals too much Shock in one of her two fights: 96 hits instead of 67.
 - **Lumiflux Buildup** isn't simulated. Every Anomaly gives Remielle a Voidflare instead.

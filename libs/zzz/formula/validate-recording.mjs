@@ -10,30 +10,19 @@ import assert from 'node:assert/strict'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import {
-  hitShare,
-  ms,
-  mult,
-  readCasts,
-  readLog,
-  readSwitches,
-  skillKeys,
-  skillRows,
-} from './combat-log.mjs'
+import { hitShare, ms, readLog, skillRows } from './combat-log.mjs'
+import { playAgainst, pressPlayer, readPresses } from './play-recording.mjs'
+import { addDiscStats, ownSkillLevels, skillLevels } from './recorded-setup.mjs'
 import { recordings } from './recordings.mjs'
 import {
   formulaCatalog,
   loadFormulaSheets,
-  own,
   replaySquadCombat,
   zzzCalculatorWithEntries,
 } from './src'
-import { actionKind } from './src/combat/agentActions'
-import { enemyEvents, recordedEnemy } from './src/combat/enemy'
+import { recordedEnemy } from './src/combat/enemy'
 import { squadReplayer } from './src/combat/formulas'
-import { kitFollowUps } from './src/combat/kitRules'
 import { recordedEntries, recordedSquad } from './src/combat/testRecording'
-import { timeEffects } from './src/combat/timeEffects'
 
 const {
   positionals: [setupName, file, from, to, excerptFile],
@@ -54,42 +43,12 @@ const members = setup.squad.map((m) => m.key)
 const hits = table('hits').filter((h) => keyOf[h.attacker] && h.damage > 0)
 
 // Hakushin's display rows give the formula that contains each skill ID.
-const levels = {}
 const rowsOf = Object.assign({}, ...members.map(skillRows))
 
-// Read each skill level off the recorded multipliers. One level must fit all.
-for (const h of hits) {
-  const [row] = rowsOf[h.skill_id] ?? []
-  if (!row || !h.hit_split || !h.scaling_value) continue
-  const term = row.terms.find((t) => t.skillId === String(h.skill_id))
-  const own = h.base_damage - (h.added_damage ?? 0)
-  const recorded = own / h.scaling_value / h.hit_split
-  const fits = Array.from({ length: 16 }, (_, i) => i + 1).filter(
-    (level) => Math.abs(mult(term, level) / recorded - 1) < 1e-3
-  )
-  levels[row.key] ??= {}
-  const known = levels[row.key][row.skill]
-  const both = known ? known.filter((l) => fits.includes(l)) : fits
-  assert(both.length, `No common ${row.skill} level for ${row.key} ${row.name}`)
-  levels[row.key][row.skill] = both
-}
+const levels = skillLevels(hits, rowsOf)
 const level = (key, skill) => levels[key]?.[skill]?.[0] ?? 12
 console.log('skill levels', JSON.stringify(levels))
 
-const statOf = {
-  hp: ['hp', 1],
-  atk: ['atk', 1],
-  def: ['def', 1],
-  impact: ['impact', 1],
-  crit_: ['crit_rate_pct', 100],
-  crit_dmg_: ['crit_dmg_pct', 100],
-  pen_: ['pen_ratio_pct', 100],
-  pen: ['pen', 1],
-  anomMas: ['anomaly_mastery', 1],
-  anomProf: ['anomaly_proficiency', 1],
-  enerRegen: ['energy_regen', 1],
-  laceration_dmg_: ['laceration_dmg_pct', 100],
-}
 await loadFormulaSheets(
   members,
   setup.squad.map((m) => m.wengine.key),
@@ -101,35 +60,14 @@ const squad = {
   held: setup.held,
   members: setup.squad.map(({ name: _, ...member }) => ({
     ...member,
-    // Mindscapes 3 and 5 each add two levels in the calculator.
-    skills: Object.fromEntries(
-      Object.values(skillKeys).map((skill) => [
-        skill,
-        level(member.key, skill) -
-          (member.mindscape >= 5 ? 4 : member.mindscape >= 3 ? 2 : 0),
-      ])
-    ),
+    skills: ownSkillLevels(levels[member.key], member.mindscape),
   })),
 }
-// The Discs aren't recorded. Add what they must give to reach the stats that
-// the game reported before the fight.
-const bare = recordedSquad(squad, 'avg')
-for (const member of squad.members) {
-  const { name } = setup.squad.find(({ key }) => key === member.key)
-  const start = log.startingStats.find((s) => s.member === name)
-  const view = bare.withTag({
-    src: member.key,
-    dst: member.key,
-    preset: 'preset0',
-  })
-  member.initial = Object.fromEntries(
-    Object.entries(statOf).flatMap(([stat, [column, scale]]) =>
-      start[column] != null && own.initial[stat]
-        ? [[stat, start[column] / scale - view.compute(own.initial[stat]).val]]
-        : []
-    )
-  )
-}
+addDiscStats(
+  squad,
+  log.startingStats,
+  (key) => setup.squad.find((m) => m.key === key).name
+)
 
 // Recorded buff windows drive the settings that Companion would ask for.
 const spans = table('buffSpans')
@@ -393,96 +331,9 @@ function playPresses() {
       JSON.parse(readFileSync(join(actionsDir, `${key}_gen.json`), 'utf8')),
     ])
   )
-  const { casts, stuns: recordedStuns } = readCasts(file)
-  const swaps = readSwitches(table)
-    .filter((s) => keyOf[s.member])
-    .map((s) => ({ atMs: ms(s.time_s), to: keyOf[s.member] }))
-  const active = swaps.findLast((s) => s.atMs <= 0)?.to ?? members[0]
-  const items = []
-  let on = active
-  for (const { atMs, to } of swaps.filter((s) => s.atMs > 0)) {
-    if (to !== on) items.push({ event: { type: 'swap', atMs, to } })
-    on = to
-  }
-  const activeAt = (atMs) =>
-    items.findLast((i) => i.event.type === 'swap' && i.event.atMs <= atMs)
-      ?.event.to ?? active
-  const swapItems = items.length
-  const unknown = new Set()
-  for (const [origin, cast] of casts.entries()) {
-    const { key, action: name, at, lasts, byPlayer } = cast
-    const action = learned[key]?.actions[name]
-    if (!action) {
-      // The background covers what members mostly do by themselves.
-      if (byPlayer && cast.hits.length) unknown.add(`${key}.${name}`)
-      continue
-    }
-    const atMs = ms(at)
-    if (activeAt(atMs) === key)
-      items.push({
-        origin,
-        event: {
-          type: 'action',
-          atMs,
-          actor: key,
-          key: name,
-          kind: actionKind(name),
-        },
-      })
-    const length = lasts === undefined ? undefined : ms(lasts)
-    for (const hit of action.hits) {
-      const { atMs: after, formula, share, heavy, whileActing } = hit
-      const hitMs = after.ms ?? after
-      if (whileActing && hitMs > (length ?? end)) continue
-      const dim = Object.keys(formulaCatalog[key][formula].dims).find((d) =>
-        /Dmg$/.test(d)
-      )
-      items.push({
-        origin,
-        event: {
-          type: 'hit',
-          atMs: atMs + hitMs,
-          owner: key,
-          share,
-          heavy,
-          formula: { sheet: key, name: formula, dim },
-        },
-      })
-    }
-  }
-  assert(items.length > swapItems, 'No recorded button presses')
-  /** The steady hits of units, which depend on the Stuns */
-  const streams = (windows) => {
-    const items = []
-    for (const key of members)
-      for (const stream of learned[key]?.background ?? []) {
-        const { formula: name, share, heavy, everyMs, stunned } = stream
-        const dim = Object.keys(formulaCatalog[key][name].dims).find((d) =>
-          /Dmg$/.test(d)
-        )
-        for (
-          let atMs = everyMs;
-          atMs < ms(log.durationSeconds);
-          atMs += everyMs
-        )
-          if (
-            stunned ===
-            windows.some((w) => ms(w.from) <= atMs && atMs < ms(w.to))
-          )
-            items.push({
-              event: {
-                type: 'hit',
-                atMs,
-                owner: key,
-                share,
-                heavy,
-                automatic: true,
-                formula: { sheet: key, name, dim },
-              },
-            })
-      }
-    return items
-  }
+  const presses = readPresses({ file, log, table, keyOf, learned, end })
+  assert(!presses.isEmpty, 'No recorded button presses')
+  const { stuns: recordedStuns, unknown } = presses
   const anomalies = []
   // An Anomaly goes on while its ticks do.
   const attributes = {
@@ -524,28 +375,7 @@ function playPresses() {
     `${actor}:${sheet}:${condition}`
   const ruled = new Set(rules.map(idOf))
   const others = effects.filter((e) => !ruled.has(idOf(e)))
-  function play(windows, caused) {
-    const inTime = [...items, ...streams(windows), ...caused]
-      .filter(({ event }) => event.atMs >= 0 && event.atMs < end)
-      .sort((a, b) => a.event.atMs - b.event.atMs)
-    const timed = timeEffects(
-      { active, durationMs: end, events: inTime.map((i) => i.event) },
-      inTime.map((i) => i.origin),
-      rules,
-      kitFollowUps
-    )
-    const result = replayer.replay(
-      {
-        ...timed.trial,
-        events: [...others, ...timed.trial.events].sort(
-          (a, b) => a.atMs - b.atMs
-        ),
-      },
-      rules
-    )
-    assert(!result.failure, JSON.stringify(result.failure))
-    return { timed, result }
-  }
+  const play = pressPlayer({ replayer, presses, end, others })
   const { timed, result: played } = play(recordedStuns, [
     ...anomalies,
     ...stuns.map((event) => ({ event })),
@@ -565,7 +395,7 @@ function playPresses() {
     members.reduce((sum, key) => sum + rows[key][i], 0)
   )
   console.log('\nplayed from the button presses')
-  if (unknown.size) console.log('no recording of', [...unknown])
+  if (unknown.length) console.log('no recording of', unknown)
   console.table(
     Object.fromEntries(
       Object.entries(rows).map(([key, [recorded, presses]]) => [
@@ -640,29 +470,13 @@ function playPresses() {
   )
 
   // Now without the recorded Stuns and Anomalies
-  let caused = []
-  let predicted
-  for (let pass = 1; ; pass++) {
-    const windows = caused.flatMap(({ type, atMs, durationMs }) =>
-      type === 'stun'
-        ? [{ from: atMs / 1000, to: (atMs + durationMs) / 1000 }]
-        : []
-    )
-    predicted = play(
-      windows,
-      caused.map((event) => ({ event }))
-    ).result
-    const next = enemyEvents(predicted.ledger, recordedEnemy)
-    const settled = JSON.stringify(next) === JSON.stringify(caused)
-    if (settled || pass === 12) {
-      console.log('\nwith the enemy worked out from the hits', {
-        pass,
-        settled,
-      })
-      break
-    }
-    caused = next
-  }
+  const {
+    result: predicted,
+    caused,
+    settled,
+    pass,
+  } = playAgainst(play, recordedEnemy)
+  console.log('\nwith the enemy worked out from the hits', { pass, settled })
   const at = (list) => list.map((ms_) => Math.round(ms_ / 1000)).join(' ')
   console.log('Stuns recorded', at(recordedStuns.map((w) => ms(w.from))))
   console.log(

@@ -1,13 +1,11 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { type Enemy, enemyEvents, trackEnemy } from './enemy'
+import { type Enemy, enemyEvents, recordedEnemy, trackEnemy } from './enemy'
 import type { CombatEvent, HitResult } from './replay'
 
 const enemy: Enemy = {
   daze: 100,
   stunMs: 5000,
-  buildup: { physical: 400, other: 300 },
-  growth: 2,
-  raises: 1,
+  buildup: { physical: [400, 800], wind: [150, 270, 300], other: [300, 600] },
   chainAttacks: 3,
   attackEveryMs: 20000,
 }
@@ -65,6 +63,23 @@ it('shares an Anomaly by buildup and raises the next threshold', () => {
   ])
 })
 
+it('needs less buildup for the first Windswepts', () => {
+  const ledger = Array.from({ length: 10 }, (_, i) =>
+    hit(1000 * i, 'Velina', builds('wind', 100))
+  )
+  expect(
+    enemyEvents(ledger, enemy).flatMap((e) =>
+      e.type === 'anomaly' ? [e.atMs] : []
+    )
+  ).toEqual([1001, 4001, 7001])
+})
+
+it('follows the game table for the boss of the recorded fights', () => {
+  const { physical, wind, other } = recordedEnemy.buildup
+  expect(wind.slice(0, 4)).toEqual([1875, 3375, 3901.25, 3978.75])
+  expect([physical[0], other[0], other.at(-1)]).toEqual([4500, 3750, 4476.25])
+})
+
 it('burns until a Disorder, which its owner deals', () => {
   const events = enemyEvents(
     [
@@ -107,4 +122,20 @@ it('gives Decibels to whoever causes something, and half to the others', () => {
     { owner: 'Lucy', key: 'decibels', amount: 20, teammates: 0.5 },
     { owner: 'Lucy', key: 'decibels', amount: 170, teammates: 0.5 },
   ])
+})
+
+it('keeps Windswept while Vortex takes the other Anomaly away', () => {
+  const lasting = (ledger: Parameters<typeof enemyEvents>[0], ms?: number) =>
+    enemyEvents(ledger, enemy, undefined, ms).flatMap((e) =>
+      e.type === 'anomaly' ? [`${e.attribute} ${e.durationMs}`] : []
+    )
+  const ledger = [
+    hit(0, 'Velina', builds('wind', 150)),
+    hit(1000, 'Lucy', builds('fire', 300)),
+    hit(2000, 'Piper', builds('physical', 400)),
+  ]
+  expect(lasting(ledger)).toEqual(['wind 30000', 'fire 1', 'physical 1'])
+  expect(lasting(ledger, 50000)[0]).toBe('wind 50000')
+  // No Burn is left to tick or to Disorder.
+  expect(seen(enemyEvents(ledger, enemy)).join()).not.toMatch(/Lucy|disorder/)
 })

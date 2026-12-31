@@ -1,4 +1,5 @@
 import type {
+  AttributeKey,
   CharacterKey,
   DiscSetKey,
   PhaseKey,
@@ -37,7 +38,7 @@ export type RecordedSquad = {
     /** What the Drive Discs add to the stats before the fight */
     initial?: Partial<Record<InitialStat, number>>
     /** Slot 5 DMG Bonus. The recorded stats leave it out, but the hits list it */
-    dmg_?: readonly ['ether' | 'fire' | 'physical', number]
+    dmg_?: readonly [AttributeKey, number]
     /** From a Bangboo that Companion doesn't have */
     indep_dmg_?: number
   }[]

@@ -58,6 +58,29 @@ it('follows the saved setting for a state that nothing times', async () => {
   expect(availableAgentActions(passion, key, recorded).unavailable).toEqual([])
 })
 
+it.each([
+  { potential: 0, row: 'UltimateVoidstrike_0' },
+  { potential: 6, row: 'UltimateVoidstrike_aftershock0' },
+])(
+  'plays the Ultimate of Soldier 0 - Anby at Potential Lv. $potential',
+  async ({ potential, row }) => {
+    const key = 'Soldier0Anby'
+    // Her Additional Ability needs a Stun or Support member.
+    const calc = await build({ key, potential }, { key: 'Trigger' })
+    const { actions, unavailable } = availableAgentActions(
+      calc,
+      key,
+      await load(key)
+    )
+    expect(unavailable).not.toContain('UltimateVoidstrike')
+    const rows = actions.actions['UltimateVoidstrike'].hits.map(
+      (hit) => hit.formula
+    )
+    expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows)).toEqual(new Set([row]))
+  }
+)
+
 // A row that only an upgraded Agent has must not break the others.
 it.each([
   { mindscape: 0, potential: 0 },

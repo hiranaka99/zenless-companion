@@ -9,9 +9,7 @@ import { compileRotation, type RotationAction } from './rotation'
 const enemy: Enemy = {
   daze: 100,
   stunMs: 6000,
-  buildup: { physical: 1e9, other: 1e9 },
-  growth: 1,
-  raises: 0,
+  buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
   chainAttacks: 2,
   attackEveryMs: 3000,
 }

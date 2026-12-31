@@ -14,31 +14,45 @@ export type Enemy = {
   /** Daze that Stuns the enemy. None builds up during a Stun */
   daze: number
   stunMs: number
-  /** Buildup that the first Anomaly of each attribute needs, as in game */
-  buildup: { physical: number; other: number }
-  /** Each Anomaly raises the need for the next one of its attribute */
-  growth: number
-  /** Most raises */
-  raises: number
+  /**
+   * Buildup that each Anomaly of an attribute needs, as in game, from the first
+   * one on. The last value stays.
+   */
+  buildup: Record<'physical' | 'wind' | 'other', readonly number[]>
   /** Members who can switch in with a Chain Attack during each Stun */
   chainAttacks: number
   /** How often an attack gives the chance to answer it, for example to parry */
   attackEveryMs: number
 }
 
+/** The rows of a boss in the game's table */
+const usualBuildup = [
+  3000, 3060, 3121, 3183, 3246, 3310, 3376, 3443, 3511, 3581,
+]
+const physicalBuildup = [
+  3600, 3672, 3745, 3819, 3895, 3972, 4051, 4132, 4214, 4298,
+]
+/** The first two Windswepts come sooner. */
+const windBuildup = [1500, 2700, ...usualBuildup.slice(2)]
+/** What Deadly Assault makes of them */
+const needed = (row: readonly number[]) => row.map((value) => value * 1.25)
+
 /**
  * Newborn Dead End Butcher in Deadly Assault, the enemy of all recorded fights.
  * In 135 of them, 17,583 Daze came before every Stun and buildup had these
  * steps. The Stun is the median of 424, on a clock that runs on while Chain
  * Attacks and Ultimates slow time down. Without them it lasts 12.2s.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/MonsterElementAbnormalTemplateTb.json#L583-L757
  * https://assets.analytics.moe/runs/run_1793285730303_yqd51zn
  */
 export const recordedEnemy: Enemy = {
   daze: 17582.7,
   stunMs: 16750,
-  buildup: { physical: 4500, other: 3750 },
-  growth: 1.02,
-  raises: 9,
+  buildup: {
+    physical: needed(physicalBuildup),
+    wind: needed(windBuildup),
+    other: needed(usualBuildup),
+  },
   // Never more than this in 402 of 403 Stuns with a listed switch
   chainAttacks: 3,
   // Players answered 1,144 attacks in 135 fights of about three minutes.
@@ -48,7 +62,8 @@ export const recordedEnemy: Enemy = {
 /** Miyabi's Frost builds up on its own and reacts with Ice. */
 type Gauge = AttributeKey | 'frost'
 
-const anomalyMs = (gauge: Gauge) => (gauge === 'frost' ? 20000 : 10000)
+const anomalyMs = (gauge: Exclude<Gauge, 'wind'>) =>
+  gauge === 'frost' ? 20000 : 10000
 
 /** Burn does damage by itself. These two do it when an attack hits. */
 const hitTicks: Partial<Record<Gauge, number>> = { electric: 1000, ether: 500 }
@@ -98,13 +113,16 @@ type HitEvent = Extract<CombatEvent, { type: 'hit' }>
  * they cause, and what those give. They start a millisecond after the hit, so it
  * doesn't profit from its own Stun.
  * @param withDecibels The members whose Decibels count
+ * @param windsweptMs How long Windswept lasts, with what the squad adds
  */
 export function trackEnemy(
-  { daze: maxDaze, stunMs, buildup, growth, raises }: Enemy,
-  withDecibels: ReadonlySet<CharacterKey> = new Set()
+  { daze: maxDaze, stunMs, buildup }: Enemy,
+  withDecibels: ReadonlySet<CharacterKey> = new Set(),
+  windsweptMs = 30000
 ) {
   let daze = 0
   let stunnedUntil = 0
+  let windsweptUntil = 0
   const gauges = new Map<
     Gauge,
     { built: Map<CharacterKey, number>; amount: number; count: number }
@@ -204,22 +222,26 @@ export function trackEnemy(
       const amount = hit.buildup * buildupUnit
       built.set(owner, (built.get(owner) ?? 0) + amount)
       state.amount += amount
-      const need =
-        (gauge === 'physical' ? buildup.physical : buildup.other) *
-        growth ** Math.min(state.count, raises)
-      if (state.amount < need) return events
+      const needs =
+        gauge === 'physical' || gauge === 'wind'
+          ? buildup[gauge]
+          : buildup.other
+      if (state.amount < needs[Math.min(state.count, needs.length - 1)])
+        return events
       state.amount = 0
       state.count++
       state.built = new Map()
 
       events.push(...settle(atMs))
-      // Windswept stays apart from the other Anomalies, and only they Disorder.
+      // Another Anomaly on a Windswept enemy is Vortex. It takes the other one
+      // away at once, whichever came first, and Windswept stays.
+      const vortex = gauge !== 'wind' && atMs < windsweptUntil
       if (
         active &&
         atMs < active.to &&
         active.gauge !== gauge &&
         gauge !== 'wind' &&
-        active.gauge !== 'wind'
+        !vortex
       )
         events.push(
           ...deal(active.by, `disorderDmgInst_${active.gauge}`, at, {
@@ -227,7 +249,9 @@ export function trackEnemy(
           }),
           ...reward(owner, decibels.disorder, at)
         )
-      const durationMs = anomalyMs(gauge)
+      const durationMs =
+        gauge === 'wind' ? windsweptMs : vortex ? 1 : anomalyMs(gauge)
+      if (gauge === 'wind') windsweptUntil = at + windsweptMs
       const [first] = [...built].sort((a, b) => b[1] - a[1])
       events.push(
         {
@@ -239,7 +263,10 @@ export function trackEnemy(
         },
         ...reward(owner, decibels.anomaly, at)
       )
-      active = { gauge, from: at, to: at + durationMs, by: built, ready: at }
+      active =
+        gauge === 'wind' || vortex
+          ? undefined
+          : { gauge, from: at, to: at + durationMs, by: built, ready: at }
       // These deal all of their damage at once.
       if (gauge === 'fire')
         events.push(...deal(built, 'anomalyDmgInst', at, { from: 'flare' }))
@@ -256,9 +283,10 @@ export function trackEnemy(
 export function enemyEvents(
   ledger: readonly Pick<CombatRecord, 'event' | 'hit'>[],
   enemy: Enemy,
-  withDecibels?: ReadonlySet<CharacterKey>
+  withDecibels?: ReadonlySet<CharacterKey>,
+  windsweptMs?: number
 ): ScheduledEvent[] {
-  const tracker = trackEnemy(enemy, withDecibels)
+  const tracker = trackEnemy(enemy, withDecibels, windsweptMs)
   const events = ledger.flatMap(({ event, hit }) =>
     event.type === 'hit' && hit ? tracker.hit(event, hit) : []
   )

@@ -4,7 +4,25 @@ import type {
   SpecialtyKey,
   WengineKey,
 } from '@zenless-companion/zzz/consts'
+import { contaminatedAttributes } from '../data/common/anomaly'
 import type { DamageType } from '../data/util'
+
+/**
+ * What a kit does that gear and other effects react to. `kitStates` says when.
+ * - `etherVeil`: an Ether Veil, from the member who activates or extends it
+ * - `hpLoss`: skills that cost HP
+ * - `lowHp`: 50% HP or less, because of those skills
+ * - `shield`: a Shield from the member
+ * - `backAttacks`: every attack counts as hitting from behind
+ * - `refringe`: Remielle's Refringe reaction
+ */
+export type KitState =
+  | 'etherVeil'
+  | 'hpLoss'
+  | 'lowHp'
+  | 'shield'
+  | 'backAttacks'
+  | 'refringe'
 
 /** What starts an effect. Members are the ones who wear or own it. */
 export type EffectTrigger =
@@ -32,6 +50,8 @@ export type EffectTrigger =
     | { enter: true }
     /** Leaving the field */
     | { leave: true }
+    /** Whenever the kit of the member starts this, also if it's still on */
+    | { starts: KitState }
   ) & {
     /** Whose event counts. Defaults to the member themselves */
     by?: 'squad' | 'others'
@@ -76,9 +96,14 @@ export type EffectRule =
        * `shared`: a trigger restarts the time of all stacks. This is the default.
        * `separate`: every stack has its own time.
        * `member`: like `separate`, with one stack for each member who triggers it.
+       * `trigger`: the same, with one stack for each of `on`.
        * `decay`: stacks run out one at a time.
        */
-      timers?: 'shared' | 'separate' | 'member' | 'decay'
+      timers?: 'shared' | 'separate' | 'member' | 'trigger' | 'decay'
+      /** Lasts this long from the most stacks on, instead of `ms` */
+      fullMs?: number
+      /** Which choice of a list it switches on. Defaults to the first */
+      level?: number
       everyMs?: number
       /** Several hits of one action count once */
       oncePerAction?: true
@@ -96,11 +121,23 @@ export type EffectRule =
       growEveryMs?: number
     }
   | {
-      while: 'offField' | { anomaly: AttributeKey | 'any' }
-      /** Goes on for this long after returning to the field */
+      /** `etherVeil` means one of any member */
+      while:
+        | 'offField'
+        | KitState
+        | { anomaly: AttributeKey | 'any' }
+        /**
+         * While the enemy is Windswept, from the first hit of one of these
+         * attributes on. It switches on this one's place in the list.
+         */
+        | { contaminatedBy: readonly AttributeKey[] }
+      /** Goes on for this long after it, like after returning to the field */
       lingerMs?: number
       lingerEveryMs?: number
     }
+
+/** A rule for an effect that events start */
+export type TriggeredRule = Extract<EffectRule, { on: unknown }>
 
 /** An attack that starts by itself */
 export type FollowUp = {
@@ -140,7 +177,10 @@ const assists: readonly DamageType[] = [
   'counterAssist',
   'assistFollowUp',
 ]
-export const cast = (types: readonly DamageType[], ms: number): EffectRule => ({
+export const cast = (
+  types: readonly DamageType[],
+  ms: number
+): TriggeredRule => ({
   on: [{ cast: types }],
   ms,
 })
@@ -150,9 +190,16 @@ const offField: EffectRule = { while: 'offField' }
  * When the conditions of Drive Disc sets apply. Each rule restates the effect
  * text of the game. effectRules.test.ts checks its numbers against the text.
  * Conditions that are missing here can't be derived from a rotation, for example
- * because they depend on enemy attacks, HP, critical hits or an Ether Veil.
+ * because they depend on enemy attacks or luck.
  */
 export const discRules: Partial<Record<DiscSetKey, Rules>> = {
+  AstralVoice: {
+    astral: {
+      on: [{ cast: ['quickAssist'], by: 'squad' }],
+      ms: 15000,
+      max: 3,
+    },
+  },
   BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
   BranchBladeSong: {
     apply_or_trigger: { on: [{ anomaly: 'ice', by: 'squad' }], ms: 15000 },
@@ -218,6 +265,23 @@ export const discRules: Partial<Record<DiscSetKey, Rules>> = {
   SwingJazz: { chain_or_ult: cast(chainUlt, 12000) },
   TheSkyAblaze: { exSpecialUltUsed: cast(exUlt, 30000) },
   ThunderMetal: { enemy_shocked: { while: { anomaly: 'electric' } } },
+  WhiteWaterBallad: {
+    activateExtendVeil: { on: [{ starts: 'etherVeil' }], ms: 30000 },
+    inEtherVeil: { while: 'etherVeil', lingerMs: 15000 },
+  },
+  // Assumes that one of the hits is critical.
+  WoodpeckerElectro: {
+    crit_basic_dodge_ex: {
+      on: [
+        { hit: ['basic'] },
+        { hit: ['dodgeCounter'] },
+        { hit: ['exSpecial'] },
+      ],
+      ms: 6000,
+      max: 3,
+      timers: 'trigger',
+    },
+  },
   WutheringSalon: {
     exSpecialUsed: { on: [{ cast: ex }], ms: 40000, max: 2 },
     windsweptTriggered: { on: [{ anomaly: 'wind' }], ms: 40000 },
@@ -263,6 +327,9 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       everyMs: 20000,
     },
   },
+  CloudcleaveRadiance: {
+    activatesEtherVeil: { on: [{ starts: 'etherVeil' }], ms: 40000 },
+  },
   CordisGermina: {
     basic_exSpecial_used: {
       on: [{ hit: ['basic', 'exSpecial'] }],
@@ -293,6 +360,9 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       on: [{ opening: true }, { cast: ex }],
       ms: 25000,
     },
+  },
+  DreamlitHearth: {
+    etherVeilActive: { on: [{ starts: 'etherVeil' }], ms: 45000 },
   },
   DrillRigRedAxis: {
     exSpecialOrChainUsed: {
@@ -333,6 +403,7 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       timers: 'separate',
     },
   },
+  GrillOWisp: { hpDecreased: { on: [{ starts: 'hpLoss' }], ms: 5000 } },
   HailstormShrine: {
     exSpecialOrAnomaly: {
       on: [{ cast: ex }, { anomaly: 'any', by: 'squad' }],
@@ -340,6 +411,9 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       max: 2,
       timers: 'separate',
     },
+  },
+  HalfSugarBunny: {
+    activateExtendEtherVeil: { on: [{ starts: 'etherVeil' }], ms: 60000 },
   },
   HeartstringNocturne: {
     heartstring: {
@@ -372,6 +446,11 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   IncarceratingGrip: { basicHits: { on: [{ hit: ['basic'] }], ms: 16000 } },
   IridescentStarsong: {
     aftershock: { on: [{ hit: ['aftershock'] }], ms: 20000, max: 2 },
+    shieldGranted: {
+      on: [{ starts: 'shield' }],
+      ms: 20000,
+      extend: { capMs: 30000 },
+    },
   },
   JoyauDore: {
     windExSpecialUsed: {
@@ -387,6 +466,16 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       ms: 8000,
       max: 4,
       timers: 'member',
+    },
+  },
+  KrakensCradle: {
+    hpBelow50: { while: 'lowHp' },
+    hpDecreased: {
+      on: [{ starts: 'hpLoss' }],
+      ms: 25000,
+      max: 3,
+      timers: 'separate',
+      everyMs: 500,
     },
   },
   LunarDecrescent: { chainOrUltUsed: cast(chainUlt, 6000) },
@@ -426,6 +515,13 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       max: 2,
       oncePerAction: true,
     },
+  },
+  OdeOfResurrectedWings: {
+    refringeTriggered: { on: [{ starts: 'refringe' }], ms: 30000 },
+  },
+  // Assumes that one of the ticks is critical.
+  PlumeOfRebirth: {
+    anomalyCrit: { on: [{ hit: ['anomaly'], by: 'squad' }], ms: 20000 },
   },
   PracticedPerfection: {
     stacks: {
@@ -489,6 +585,18 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       oncePerAction: true,
     },
   },
+  // While off-field, the time doesn't run.
+  SerpentineSeeker: {
+    energyConsumed: {
+      on: [
+        { opening: true, ms: 10000 },
+        { energy: 20, each: true },
+      ],
+      ms: 3000,
+      onField: true,
+      extend: { capMs: 30000 },
+    },
+  },
   SeveredInnocence: {
     basicSpecialAftershockHit: {
       on: [{ hit: ['basic', 'special', 'aftershock'] }],
@@ -528,6 +636,7 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
   StarlightRiderFaceplate: {
     specialUsed: { on: [{ cast: ['special'] }], ms: 30000, max: 2 },
   },
+  SteelCushion: { hit_behind: { while: 'backAttacks' } },
   TheBrimstone: {
     hit_basic_dash_dodge: {
       on: [{ hit: ['basic', 'dash', 'dodgeCounter'] }],
@@ -585,9 +694,17 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
       timers: 'separate',
     },
   },
-  // The CRIT DMG that 3 stacks give lasts longer than the stacks, but Companion
-  // has one condition for both. Only the other effect has a rule.
-  YesterdayCalls: { offField },
+  YesterdayCalls: {
+    offField,
+    // The CRIT DMG that 3 stacks give lasts longer than the stacks, but Companion
+    // has one condition for both. So their Daze also stays for that time.
+    physExSpecialUsed: {
+      on: [{ hit: ex, attribute: 'physical' }],
+      ms: 10000,
+      max: 3,
+      fullMs: 40000,
+    },
+  },
   ZanshinHerbCase: {
     apply_anom_stun: {
       on: [{ anomaly: 'any', by: 'squad' }, { stun: true }],
@@ -595,3 +712,31 @@ export const wengineRules: Partial<Record<WengineKey, Rules>> = {
     },
   },
 }
+
+/**
+ * What an Anomaly does to the enemy for as long as it lasts, for squads with a
+ * member of its attribute. "While in the Windswept state, the direct Wind DMG
+ * they receive is increased" (HakushinData noun.json 3000011). The first hit of
+ * another attribute extends that to its own (3000010).
+ */
+export const enemyRules: readonly {
+  condition: string
+  attribute: AttributeKey
+  rule: EffectRule
+}[] = [
+  {
+    condition: 'windswept',
+    attribute: 'wind',
+    rule: { while: { anomaly: 'wind' } },
+  },
+  {
+    condition: 'contaminatedAttribute',
+    attribute: 'wind',
+    rule: { while: { contaminatedBy: contaminatedAttributes } },
+  },
+  {
+    condition: 'frostbite',
+    attribute: 'ice',
+    rule: { while: { anomaly: 'ice' } },
+  },
+]

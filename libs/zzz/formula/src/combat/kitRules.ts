@@ -11,11 +11,13 @@ import {
   exChainUlt,
   exUlt,
   type FollowUp,
+  type KitState,
   type Rules,
+  type TriggeredRule,
 } from './effectRules'
 
 /** Starts with damage of the owner's rows. `Skill` stands for all of its hits */
-const rows = (names: readonly string[], ms: EffectTime): EffectRule => ({
+const rows = (names: readonly string[], ms: EffectTime): TriggeredRule => ({
   on: [{ row: names }],
   ms,
 })
@@ -23,7 +25,7 @@ const rows = (names: readonly string[], ms: EffectTime): EffectRule => ({
 const hits = (
   hit: Extract<EffectTrigger, { hit: unknown }>['hit'],
   ms: EffectTime
-): EffectRule => ({ on: [{ hit }], ms })
+): TriggeredRule => ({ on: [{ hit }], ms })
 
 /** Long enough to last until the next hit of a series */
 const KEEP = 2000
@@ -74,12 +76,134 @@ const vivianAttacks = [
   'BasicAttackFeatherbloom',
 ]
 
+/** Whenever one of the skills costs HP, for as long as effects ask for */
+const hpLoss = (names: readonly string[]) => ({
+  on: [{ row: names }],
+  ms: 0,
+})
+const harmonicShield = [
+  'SpecialAttackAllVoicesSingWithMe',
+  'SpecialAttackSongsInHarmony',
+  'EXSpecialAttackSeismicChorus',
+  'EntrySkillMomentOfStarglow',
+]
+const delusionReprise = cast(['ult'], 30000)
+const coldBlooded = cast(['ult'], 30000)
+// Other skills activate it with enough Frostbite Points.
+const zhaoWellspring = rows(['EntrySkillBurstOfFrost'], 40000)
+const frostbiteEmbrace = [
+  'BasicAttackFrostbiteEmbrace',
+  'BasicAttackCrushingStrike',
+]
+
+/** What gear and other effects react to. See `KitState` */
+export const kitStates: Partial<
+  Record<CharacterKey, Partial<Record<KitState, TriggeredRule>>>
+> = {
+  Aria: { etherVeil: delusionReprise },
+  Cissia: { etherVeil: coldBlooded },
+  Evelyn: {
+    // The Shield nearly always stayed until the next one in recorded fights.
+    shield: { on: [{ cast: chainUlt, mindscape: 4 }], ms: 'fight' },
+  },
+  // Assumes that she starts and stays in the Dream state.
+  Lucia: {
+    etherVeil: {
+      on: [
+        { opening: true },
+        { cast: ex, ms: 16000 },
+        { cast: ['ult'], ms: 32000 },
+      ],
+      ms: 40000,
+      extend: { capMs: 300000 },
+    },
+  },
+  Manato: {
+    hpLoss: hpLoss([
+      'BasicAttackBlazingWindMistySlash',
+      'SpecialAttackReturnToAshes',
+      'AssistFollowUpLoneShadowBreakingFang',
+    ]),
+  },
+  NangongYu: { etherVeil: delusionReprise },
+  Nekomata: {
+    backAttacks: rows(['DodgeCounterFluffyPiercingClaw'], 40000),
+  },
+  // Lumiflux Buildup isn't simulated. The effects of a Refringe were on for at
+  // least 94% of her damage in 12 recorded fights.
+  Remielle: { refringe: hits('any', 0) },
+  Robin: { shield: rows(harmonicShield, 20000) },
+  StarlightBilly: { hpLoss: hpLoss(['SpecialAttackDriveSuppression']) },
+  Sunna: {
+    etherVeil: rows(['EXSpecialAttackSpecialPhotographyTechnique'], 40000),
+  },
+  YeShunguang: {
+    etherVeil: {
+      on: [
+        { row: ['UltimateChasingStorms', 'EntrySkillIlluminatingDarkness'] },
+      ],
+      ms: 16000,
+      onField: true,
+      end: {
+        on: [
+          {
+            row: [
+              'EXSpecialAttackEnlightenedMindReturnToDust',
+              'UltimateCleavingHeavens',
+            ],
+          },
+        ],
+      },
+    },
+  },
+  Yidhari: {
+    // It costs 3,000 Decibels, which nothing here tracks. In five recorded
+    // fights, she had them again after 33s to 49s.
+    etherVeil: {
+      on: [{ row: frostbiteEmbrace }],
+      ms: 30000,
+      extend: { capMs: 300000 },
+      everyMs: 40000,
+    },
+    hpLoss: hpLoss(frostbiteEmbrace),
+    // She heals a third of the missing HP at most, and stayed below 50% for 90%
+    // to 95% of her damage in five recorded fights.
+    lowHp: rows(frostbiteEmbrace, 'fight'),
+  },
+  Zhao: { etherVeil: zhaoWellspring },
+}
+
+/** Enemies and positions can cause these too, so only some kits decide them. */
+const alsoByChance: ReadonlySet<unknown> = new Set<KitState>([
+  'hpLoss',
+  'lowHp',
+  'shield',
+  'backAttacks',
+])
+
+/** The rule if it can tell when the condition applies to this member */
+export function ruleFor(
+  key: CharacterKey,
+  rule: EffectRule | undefined
+): EffectRule | undefined {
+  if (!rule) return undefined
+  const states =
+    'while' in rule
+      ? [rule.while]
+      : rule.on.map((trigger) => 'starts' in trigger && trigger.starts)
+  return states.some(
+    (state) => alsoByChance.has(state) && !kitStates[key]?.[state as KitState]
+  )
+    ? undefined
+    : rule
+}
+
 /**
  * When the conditions of Agent kits apply, from the text of the kits.
  * effectRules.test.ts checks the times against it. A setting without a rule
  * keeps what the player saved. That is right for settings that
  * - change one attack, or count what it used up
- * - depend on HP, shields, distance, critical hits or enemy attacks
+ * - depend on distance, luck or enemy attacks
  * - depend on a gauge that the rotation doesn't track
  */
 export const kitRules: Partial<Record<CharacterKey, Rules>> = {
@@ -89,7 +213,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
   Anby: { m1After4thBasicHit: rows(['BasicAttackTurboVolt_3'], 30000) },
   Anton: { chain_ult_used: cast(chainUlt, 12000) },
   Aria: {
-    etherVeil: cast(['ult'], 30000),
+    etherVeil: delusionReprise,
     momentOfDelusion: {
       on: [{ cast: ['ult'], mindscape: 6, ms: 'fight' }, { cast: ['ult'] }],
       ms: 15000,
@@ -105,6 +229,8 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
             'BasicAttackInterlude',
             'BasicAttackChorus',
             'BasicAttackFinale',
+            // The Tremolo that answers a teammate who switches in
+            'Chord_0',
           ],
         },
         {
@@ -126,6 +252,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
             // These need the state, so it's on if they hit.
             'BasicAttackInterlude',
             'BasicAttackChorus',
+            'Chord',
           ],
         },
       ],
@@ -175,7 +302,8 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     ),
   },
   Cissia: {
-    etherVeil: cast(['ult'], 30000),
+    corrodeBone: { on: [{ row: ['CorrodeBone'] }], ms: 15000, max: 3 },
+    etherVeil: coldBlooded,
     // Every Venom lasts 5s, and the effect another 30s. These are the Venom that
     // a skill gives at least. Serpent's Kiss uses up all of it.
     venom: {
@@ -247,15 +375,31 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       max: 10,
     },
   },
-  Evelyn: { binding_seal: bindingSeal, enemy_bound: bindingSeal },
+  Evelyn: {
+    binding_seal: bindingSeal,
+    enemy_bound: bindingSeal,
+    m4_shield_exists: { while: 'shield' },
+  },
   Grace: {
     grenadeHit: {
       on: [{ hit: ['basic', 'special', 'exSpecial'], attribute: 'electric' }],
       ms: 8000,
     },
+    // Counts every use, because she always has the Zap again by then.
+    zapConsumed: cast(anySpecial, 25000),
   },
   Harumasa: {
     enemy_anomaly: { while: { anomaly: 'any' } },
+    focus: cast(exChainUlt, 12000),
+    // Assumes critical hits. His Potential can extend this, which isn't covered.
+    gleaming_edge: {
+      on: [
+        { row: ['DashAttackHitenNoTsuruSlash'] },
+        { hit: ['ult'], stacks: 6 },
+      ],
+      ms: 5000,
+      max: 6,
+    },
     haOtoNoYa: {
       on: (['any', 'stun'] as const).map((during) => ({
         row: ['BasicAttackHaOtoNoYa'],
@@ -279,6 +423,24 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
     enemy_suffering_anomaly: { while: { anomaly: 'any' } },
     gnawed: hits('any', 10000),
+    // Attacks use it up and refill it. In four recorded fights, it lasted 16s to
+    // 26s after the latest Chain Attack or Ultimate, with a median of 19s. Some
+    // attacks need it, so it's still on after they hit.
+    passion: {
+      on: [
+        { cast: chainUlt },
+        {
+          row: [
+            'BasicAttackSalchowJump',
+            'DashAttackPhantomThrust',
+            'DodgeCounterSwiftShadowDance',
+            'EXSpecialAttackAerialSweepOnslaught',
+          ],
+          ms: KEEP,
+        },
+      ],
+      ms: 19000,
+    },
   },
   JuFufu: {
     chain_hit: hits(['chain'], 30000),
@@ -353,16 +515,8 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ],
       ms: 12000,
     },
-    // Assumes that she starts and stays in the Dream state.
-    etherVeil: {
-      on: [
-        { opening: true },
-        { cast: ex, ms: 16000 },
-        { cast: ['ult'], ms: 32000 },
-      ],
-      ms: 40000,
-      extend: { capMs: 300000 },
-    },
+    etherVeil: kitStates.Lucia!.etherVeil!,
+    otherEtherVeil: { while: 'etherVeil' },
   },
   Lucy: {
     // A Line Drive and a Fly Ball
@@ -417,6 +571,12 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
   },
   Miyabi: {
+    // Only for the next Shimotsuki Stance. In five recorded fights, 92% to 97% of
+    // its damage had this.
+    disorder_triggered: {
+      on: [{ hit: ['disorder'], by: 'squad' }],
+      ms: 'fight',
+    },
     frostburn: { on: [{ anomaly: 'ice' }], ms: 'anomaly' },
     icefire: {
       on: [{ hit: 'any', attribute: 'ice', outside: 'ice' }],
@@ -437,7 +597,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ],
       30000
     ),
-    etherVeil: cast(['ult'], 30000),
+    etherVeil: delusionReprise,
     m1Debuff: rows(
       [
         'BasicAttackAdorableExplosiveImpact',
@@ -469,6 +629,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       max: 2,
       timers: 'separate',
     },
+    pawpad_ambush: rows(['DodgeCounterFluffyPiercingClaw'], 40000),
   },
   Nicole: {
     bulletsOrFieldHit: {
@@ -570,6 +731,8 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
   },
   Pyrois: {
+    // The first hit of another Attribute contaminates a Windswept enemy.
+    contamination: { while: { anomaly: 'wind' } },
     mirage: rows(['UltimateTotalAnnihilation'], 21000),
     sunflare: rows(['UltimateTriumphantReturn'], 200000),
   },
@@ -581,6 +744,18 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ms: 'stun',
       max: 20,
       oncePerAction: true,
+    },
+  },
+  // Leaving the field needs full Floating Radiance. In 12 recorded fights, the
+  // bonus was on for at least 96% of the damage. How long the state itself lasts
+  // isn't known, so this is only what stays after it.
+  Remielle: {
+    // She enters Phase Flow by leaving after one of these. In twelve recorded
+    // fights the buff was on for all of the damage.
+    phaseFlow: {
+      on: [{ leave: true }, { cast: anySpecial }],
+      ms: 60000,
+      level: 2,
     },
   },
   Rina: {
@@ -600,8 +775,12 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ms: 9000,
     },
     shocked_enemy: { while: { anomaly: 'electric' } },
+    // Holds for the usual distance between the squad and the enemy.
+    within_10m: { on: [{ opening: true }], ms: 'fight' },
   },
   Robin: {
+    // She nearly always has an Accent Beat when she leaves.
+    accentBeat: { on: [{ leave: true }], ms: 80000 },
     aftershock: hits(['aftershock'], 20000),
     guardianAria: {
       on: [{ leave: true }],
@@ -609,15 +788,7 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       end: { on: [{ enter: true }], lingerMs: 15000 },
     },
     // Whenever one of these gives a Harmonic Shield
-    rousingAria: rows(
-      [
-        'SpecialAttackAllVoicesSingWithMe',
-        'SpecialAttackSongsInHarmony',
-        'EXSpecialAttackSeismicChorus',
-        'EntrySkillMomentOfStarglow',
-      ],
-      20000
-    ),
+    rousingAria: rows(harmonicShield, 20000),
   },
   Roxy: {
     chillHits: rows(['EXSpecialAttackDontCatchAChill'], 'stun'),
@@ -653,7 +824,10 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
   },
   Sigrid: {
     aerialPatrolSpear: { on: unbridledSpear, ms: 8000 },
+    // The first hit of another Attribute contaminates a Windswept enemy.
+    contamination: { while: { anomaly: 'wind' } },
     skyKnight: { on: unbridledSpear, ms: 8000 },
+    tempered: cast(['chain'], 50000),
   },
   Soldier0Anby: { markedWithSilverStar: hits('any', 'fight') },
   Soldier11: {
@@ -748,8 +922,9 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       on: [{ hit: 'any', by: 'squad', with: 'etherVeil' }],
       ms: 40000,
     },
-    etherVeil: rows(['EXSpecialAttackSpecialPhotographyTechnique'], 40000),
+    etherVeil: kitStates.Sunna!.etherVeil!,
     focusedCreation: cast(ex, 8000),
+    otherEtherVeil: { while: 'etherVeil' },
   },
   Trigger: {
     aftershock_hit: hits(['aftershock'], 5000),
@@ -768,6 +943,11 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     exSpecialAtk: cast(ex, 40000),
   },
   Vivian: {
+    featherbloom_stacks: {
+      on: [{ row: ['BasicAttackFeatherbloom'] }],
+      ms: 30000,
+      max: 3,
+    },
     fluttering_featherbloom_used: rows(vivianAttacks, 12000),
     prophecy: {
       on: [{ row: vivianAttacks, during: 'any' }],
@@ -789,6 +969,17 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ms: 15000,
     },
   },
+  Yidhari: {
+    erudition: { on: [{ starts: 'etherVeil' }], ms: 30000 },
+    etherVeil: kitStates.Yidhari!.etherVeil!,
+    // Charging leaves 25% HP. The bonus is already at its highest at 50%.
+    missingHp: {
+      on: [{ row: frostbiteEmbrace, stacks: 75 }],
+      ms: 'fight',
+      max: 75,
+      oncePerAction: true,
+    },
+  },
   Yixuan: { meditation: cast(['ult'], 15000) },
   Yuzuha: {
     exSpecial_ult_hit: hits(exUlt, 40000),
@@ -800,8 +991,10 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     tanuki_wish: hits(exUlt, 40000),
   },
   Zhao: {
-    // Other skills activate it with enough Frostbite Points.
-    etherVeilWellspring: rows(['EntrySkillBurstOfFrost'], 40000),
+    // Three recorded fights only fit with the full charge of 5s.
+    chargeTime: { on: [{ opening: true, stacks: 5 }], ms: 'fight', max: 5 },
+    etherVeilWellspring: zhaoWellspring,
+    inEtherVeil: { while: 'etherVeil' },
     offField: { on: [{ leave: true }], ms: 50000 },
     // These heal the squad over time.
     recoversHp: cast(anySpecial, 50000),

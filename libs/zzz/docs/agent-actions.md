@@ -63,13 +63,17 @@ The files are in [actions](../formula/src/combat/actions) and are loaded per Age
 
 ## When buffs apply
 
-[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 24 Drive Disc sets and 65 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
+[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 27 Drive Disc sets and 74 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn and Sunna's Cat's Gaze. A rule names a cause, not an Agent or a teammate, so it works in any squad:
 
 ```ts
 BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
 ```
 
-To add one, restate the effect text of the game. For gear, [effectRules.test.ts](../formula/src/combat/effectRules.test.ts) compares the times with that text. Leave a condition out if a rotation can't tell when it applies, for example because it needs an enemy attack, an HP level, a critical hit, an Ether Veil or luck.
+To add one, restate the effect text of the game. For gear, [effectRules.test.ts](../formula/src/combat/effectRules.test.ts) compares the times with that text. Leave a condition out if a rotation can't tell when it applies, for example because it needs an enemy attack, a critical hit or luck. It then keeps the player's setting from Optimize.
+
+**What kits cause.** Some gear reacts to an Ether Veil, lost HP, a Shield or attacks from behind. `kitStates` says when each kit does that, and a rule refers to it with `starts` or `while`. Enemies and positions can cause all of these except an Ether Veil. So the rule only counts for wearers whose kit does it, and others keep their setting.
+
+**What Anomalies cause.** `enemyRules` times effects on the enemy: Windswept and Contamination, which raise direct damage, and Frostbite. Windswept lasts until the next one, whatever other Anomalies happen. The first hit of another attribute contaminates it.
 
 ## How good they are
 
@@ -86,18 +90,18 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 - Hit times leave out the background streams, which have no exact times.
 - **Weak**, by median error: Billy (36%, two fights), Roxy (18%), Promeia, Astra Yao and Rina (12%).
 - **Untested**, with one fight: Anton, Orphie & Magus and Soukaku.
-- **Missing**: Anby, Ben, Caesar, Kafka, Pulchra, Qingyi, Seth and Zhu Yuan.
+- **Missing**: Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan. Kafka is in five fights, but their logs don't list her actions.
 
 **Whole fights.** Here the engine got only the button presses, Anomalies and Stuns of a fight. The hits came from actions learned in other fights and the buffs from the rules. The error compares it with a replay of the recorded hits, both at average crits.
 
-| Fight        |  Squad | Members                                    |
-| ------------ | -----: | ------------------------------------------ |
-| [Armorer][c] |  +7.5% | Sunbringer +2.4%, Norma +46.0%, Rina −6.6% |
-| [Rupture][r] |  −4.4% | Yixuan −4.4%, Dialyn +1.2%, Ju Fufu −8.6%  |
-| [Attack][a]  | −10.4% | Soldier 11 −9.0%, Norma −19.1%, Lucy +4.9% |
-| [Anomaly][b] | −18.3% | Phoenix −16.4%, Piper −22.7%, Lucy −13.6%  |
+| Fight        | Squad | Members                                     |
+| ------------ | ----: | ------------------------------------------- |
+| [Armorer][c] | +8.1% | Sunbringer +2.8%, Norma +47.7%, Rina −6.6%  |
+| [Rupture][r] | −4.3% | Yixuan −4.4%, Dialyn +1.4%, Ju Fufu −8.5%   |
+| [Attack][a]  | −1.7% | Soldier 11 +0.6%, Norma −13.3%, Lucy +13.9% |
+| [Anomaly][b] | −7.2% | Phoenix −3.8%, Piper −12.3%, Lucy −2.8%     |
 
-Four fights are a small sample. The largest known causes are hits that depend on more than the action:
+Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 78. The largest known causes are hits that depend on more than the action:
 
 - **Norma's turrets** fire at an average rate. Her Target Practice button only places them, so it has no hits of its own. In 27 fights they landed about 0.43 rows per second, with 0.36 in the Armorer fight and 0.47 in the Attack fight. The Armorer fight is her worst test.
 - **Versions of an action.** A held or repeated attack can hit more often than the average use.
@@ -108,7 +112,7 @@ So the definitions suit the question of what a gear change does within the same 
 
 The definitions come from public combat logs on [analytics.moe](https://analytics.moe), recorded on beta clients from 3.3.4 to 3.5.3. The files hold derived timings and cite each run. Keep the logs themselves out of the repo, download them slowly, and check the site's terms first: they allow personal, non-commercial use.
 
-Save each log as `<run id>.json` in one directory. Then bundle and run [record-actions.mjs](../formula/record-actions.mjs) from the repo root:
+Save each log as `<run id>.json` in one directory. Then bundle and run [record-actions.mjs](../formula/record-actions.mjs) from the repo root. [learn-actions.mjs](../formula/learn-actions.mjs) does the learning, also for the benchmark.
 
 ```sh
 node_modules/.bin/esbuild libs/zzz/formula/record-actions.mjs --tsconfig=tsconfig.base.json --bundle --platform=node --format=esm --banner:js="import{createRequire as r}from'node:module';const require=r(import.meta.url);" --outfile="$HOME/.cache/record-actions.mjs"

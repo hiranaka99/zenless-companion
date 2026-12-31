@@ -107,13 +107,37 @@ export type AgentActions = {
   visits: RecordedVisit[]
 }
 
+/** The actions of an Agent as learned, for every Mindscape */
+export type LearnedActions = AgentActions & {
+  /** What replaces the above from a Mindscape on that changes its hits */
+  upgraded?: {
+    mindscape: number
+    actions: Record<string, RecordedAction>
+    background?: RecordedBackground[]
+  }
+}
+
+/** What an Agent with this Mindscape does */
+export function atMindscape(
+  { upgraded, ...recorded }: LearnedActions,
+  mindscape: number
+): AgentActions {
+  if (!upgraded || mindscape < upgraded.mindscape) return recorded
+  return {
+    ...recorded,
+    actions: { ...recorded.actions, ...upgraded.actions },
+    background: upgraded.background ?? recorded.background,
+  }
+}
+
 /** The recorded actions of an Agent, or undefined if there are none yet */
 export async function loadAgentActions(
-  key: CharacterKey
+  key: CharacterKey,
+  mindscape: number
 ): Promise<AgentActions | undefined> {
   if (!(recordedAgents as string[]).includes(key)) return undefined
   const { default: actions } = await import(`./actions/${key}_gen.json`)
-  return actions as AgentActions
+  return atMindscape(actions as LearnedActions, mindscape)
 }
 
 /** Longer names first, since one can start like another */

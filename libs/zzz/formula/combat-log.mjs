@@ -509,6 +509,23 @@ function withRemiellesAssist(casts, hits) {
 }
 
 /**
+ * Before 3.4.4, the special EX Special Attack that Sunbringer's Mindscape 6 adds
+ * to the Ultimate was listed as a usual one, with some of its hits. The skill text
+ * gives it no damage, and later logs don't list it.
+ * @returns when they start and end
+ */
+function specialTorches(casts, name) {
+  const own = casts.filter((c) => c.member === name)
+  return own.flatMap((c, i) =>
+    /Torch of Eternal Day$/.test(c.ability) &&
+    /^Ultimate: "By This Wish/.test(own[i - 1]?.ability) &&
+    c.time_s - own[i - 1].end_s <= SAME
+      ? [{ from: c.time_s, to: c.end_s ?? c.time_s + 1 }]
+      : []
+  )
+}
+
+/**
  * How the listed presses of each action of a member start: the name of the
  * first hit, when it lands, how long the action lasts and how many hits it has
  * @param hits Of the member
@@ -913,16 +930,22 @@ export function readCasts(file, elsewhere = {}) {
   const follows = {}
   for (const [name, key] of names) {
     const rows = skillRows(key)
+    const torches = key === 'Sunbringer' ? specialTorches(listed, name) : []
+    const isSpecial = ({ ability, time_s }) =>
+      /Torch of Eternal Day$/.test(ability) &&
+      torches.some((t) => time_s >= t.from && time_s <= t.to)
     const own = all.filter(
       (h) =>
         h.attacker === name &&
+        !isSpecial(h) &&
         h.target === target &&
         rows[h.skill_id] &&
         // The simulation starts these by itself.
         !isFromKit(key, rows[h.skill_id][0].name)
     )
     const pressed = listed.filter(
-      (c) => c.member === name && skillOwner(c.skill_id) === key
+      (c) =>
+        c.member === name && skillOwner(c.skill_id) === key && !isSpecial(c)
     )
     const mine = (
       pressed.length || !switched || !listed.length

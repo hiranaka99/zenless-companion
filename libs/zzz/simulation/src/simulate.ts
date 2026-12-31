@@ -59,7 +59,8 @@ export async function* simulate(
   const [recorded] = await Promise.all([
     Promise.all(
       members.map(
-        async ({ key }) => [key, await loadAgentActions(key)] as const
+        async ({ key, mindscape }) =>
+          [key, await loadAgentActions(key, mindscape)] as const
       )
     ).then((entries) => new Map(entries)),
     loadCalculatorSheets(inputs),

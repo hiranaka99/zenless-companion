@@ -15,7 +15,7 @@ const { rotation, result, visits, notSimulated, unavailable } =
       {
         key: 'Soldier11',
         mindscape: 0,
-        actions: await loadAgentActions('Soldier11'),
+        actions: await loadAgentActions('Soldier11', 0),
       },
       // … in the order of the calculator
     ],
@@ -84,7 +84,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Usually too low.** In 471 recorded fights with 55 Agents, the squad's damage had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Close to what players deal, but not exact.** For 36 squads, the generated rotation had a median of 5% more damage than the recorded player, and 89% were within 25%. The simulation itself is usually too low: in 471 recorded fights with 55 Agents, the same button presses had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 45 tries.
 
@@ -110,7 +110,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −11.5%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 97% of cases, and nearly all larger ones were. Smaller gaps were right in 75%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, generated rotations with a gap of 1.25× to 1.5× had the right order in 86% of cases, and nearly all with larger ones. Smaller gaps were right in 65%.
 
 ## What is missing
 

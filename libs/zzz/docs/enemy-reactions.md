@@ -46,7 +46,7 @@ Sunbringer's Core skills and any member's Maim leave Embermark on the enemy, a p
 
 - **Damage.** This gives the exact damage of all 32 Emberbursts in the five logs from game version 3.4.4 on. Older versions differ by up to 20%. Without it, Sunbringer was 34% too low in six fights. Now it is 12% in 44 fights.
 - **Times.** Torch of Eternal Day bursts with its last hit. The second Ultimate bursts 2.03 seconds after its damage, within 0.06 seconds in all 30 recorded uses.
-- **Mindscapes.** All of these fights are at Mindscape 0. Mindscapes 2, 4 and 6 follow the game's text and files. When the second Emberburst of Mindscape 6 comes is a guess: one Torch of Eternal Day after the first.
+- **Mindscapes.** The 32 Emberbursts are all at Mindscape 0. Mindscapes 2, 4 and 6 follow the game's text and files. The second Emberburst of Mindscape 6 comes 0.7 seconds after the first, within 0.05 seconds in all 31 recorded uses from version 3.4.4 on.
 
 ## Compared with recordings
 
@@ -54,17 +54,17 @@ Sunbringer's Core skills and any member's Maim leave Embermark on the enemy, a p
 
 | Damage               | Recorded count | Simulated | Recorded damage | Simulated |
 | -------------------- | -------------: | --------: | --------------: | --------: |
-| Remielle's Luminize  |          5,048 |     4,410 |          7,987M |    7,289M |
-| Abloom of all Agents |          7,488 |     7,653 |          4,245M |    4,396M |
-| Emberburst           |            310 |       297 |          3,740M |    3,576M |
-| Vortex               |          1,467 |     1,390 |          3,105M |    2,876M |
-| Disorder             |          2,930 |     2,831 |          2,937M |    2,605M |
-| Polarity Disorder    |          2,885 |     2,774 |          2,088M |    1,900M |
-| Windswept            |            942 |       921 |            985M |      926M |
-| Shock                |          6,816 |     6,252 |            687M |      648M |
-| Burn                 |         20,550 |    19,364 |            579M |      536M |
+| Remielle's Luminize  |          5,048 |     4,406 |          7,987M |    7,285M |
+| Abloom of all Agents |          7,488 |     7,653 |          4,244M |    4,397M |
+| Emberburst           |            310 |       285 |          3,740M |    3,550M |
+| Vortex               |          1,467 |     1,390 |          3,105M |    2,874M |
+| Disorder             |          2,930 |     2,834 |          2,937M |    2,602M |
+| Polarity Disorder    |          2,885 |     2,774 |          2,088M |    1,899M |
+| Windswept            |            942 |       919 |            985M |      929M |
+| Shock                |          6,816 |     6,253 |            687M |      649M |
+| Burn                 |         20,550 |    19,421 |            579M |      537M |
 | Assault              |          1,787 |     885\* |            456M |      428M |
-| Corruption           |          7,965 |     8,111 |            369M |      389M |
+| Corruption           |          7,965 |     8,113 |            369M |      388M |
 | Shatter              |            579 |       543 |            206M |      188M |
 
 \* The log splits one Assault into several hits.

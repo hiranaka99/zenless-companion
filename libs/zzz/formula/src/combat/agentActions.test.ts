@@ -20,9 +20,13 @@ import { compileRotation, type Timing } from './rotation'
 const ordered = (t: Timing | undefined) =>
   t === undefined || typeof t === 'number' || (t.min <= t.ms && t.ms <= t.max)
 
-it.each(recordedAgents)('has playable recordings of %s', async (key) => {
+it.each(
+  recordedAgents.flatMap((key) =>
+    [0, 6].map((mindscape) => ({ key, mindscape }))
+  )
+)('has playable recordings of $key M$mindscape', async ({ key, mindscape }) => {
   if (!isCharacterKey(key)) throw new Error(key)
-  const recorded = (await loadAgentActions(key))!
+  const recorded = (await loadAgentActions(key, mindscape))!
   const names = Object.keys(recorded.actions)
   expect(names.length).toBeGreaterThan(0)
   // Every row resolves, and the timings compile.
@@ -52,7 +56,51 @@ it('lists every recorded Agent, and has nothing for the others', async () => {
   expect(files.sort()).toEqual(
     [...recordedAgents, 'recordedAgents'].map((k) => `${k}_gen.json`).sort()
   )
-  expect(await loadAgentActions('Caesar')).toBeUndefined()
+  expect(await loadAgentActions('Caesar', 0)).toBeUndefined()
+})
+
+it.each([
+  // Two more Giant Windstorms after hers
+  ['Roxy', 6, 'SpecialAttackForgiveMeForNotSeeingYouOff', 'EyeOfTheStorm_2'],
+  ['Harumasa', 1, 'BasicAttackHaOtoNoYa', 'BasicAttackHaOtoNoYa_0'],
+] as const)(
+  'gives %s the extra hits of Mindscape %i',
+  async (key, mindscape, action, row) => {
+    const at = async (m: number) => (await loadAgentActions(key, m))!
+    const shareOf = ({ actions }: AgentActions) =>
+      actions[action].hits.reduce(
+        (sum, { formula, share, chance = 1 }) =>
+          sum +
+          (formula === row
+            ? share * (typeof chance === 'number' ? chance : chance[0])
+            : 0),
+        0
+      )
+    const [without, below, from] = await Promise.all(
+      [0, mindscape - 1, mindscape].map(at)
+    )
+    expect(below).toEqual(without)
+    expect(shareOf(from)).toBeGreaterThan(1.3 * shareOf(without))
+    // Everything else is learned from all fights.
+    expect(from.visits).toBe(without.visits)
+    expect(from.actions).toEqual({
+      ...without.actions,
+      ...Object.fromEntries(
+        Object.entries(from.actions).filter(
+          ([name, a]) => a !== without.actions[name]
+        )
+      ),
+    })
+    expect(Object.keys(from.actions)).toEqual(Object.keys(without.actions))
+  }
+)
+
+it('has the Giant Windstorms of Mindscape 6 that follow no action of Roxy', async () => {
+  const rate = async (mindscape: number) =>
+    (await loadAgentActions('Roxy', mindscape))!.background
+      .filter((b) => b.formula === 'EyeOfTheStorm_2' && !b.stunned)
+      .reduce((sum, b) => sum + b.share / b.everyMs, 0)
+  expect(await rate(6)).toBeGreaterThan(5 * (await rate(0)))
 })
 
 // The search would press them for free, on top of what they deal anyway.
@@ -63,7 +111,7 @@ it.each([
 ] as const)(
   "%s's %s only attacks without the player",
   async (key, name, share) => {
-    const { actions, background, visits } = (await loadAgentActions(key))!
+    const { actions, background, visits } = (await loadAgentActions(key, 0))!
     expect(actions[name]?.hits ?? []).toEqual([])
     if (!actions[name])
       expect(visits.flatMap((v) => v.actions)).not.toContain(name)

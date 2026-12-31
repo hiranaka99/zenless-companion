@@ -264,6 +264,11 @@ const PARRY = 0.18
 const AFTER_PARRY = 0.64
 /** A listed one that takes longer isn't the parry itself. */
 const LANDS = 1.5
+/**
+ * No Ultimate is this short. Where a log only knows one from its cost, it can end
+ * it at once, as for most of Lucia's. It lasts until the next input then.
+ */
+const ENDS_AT_ONCE = 0.1
 
 /**
  * Most logs show a parry only as a switch and a hit without damage. Others list
@@ -281,9 +286,12 @@ function withParries(casts, hits, switches) {
       if (h.time_s - listed.time_s < LANDS) return []
       if (!(from > listed.time_s + 0.5)) waits.add(listed)
     }
+    // A parry is how the member comes in. So it is before their next press, even
+    // if that one is listed right before the parry lands.
+    const isNext = listed?.time_s > h.time_s - PARRY - FRAME
     const time_s = Math.max(
       h.time_s - from < 1 ? from : h.time_s - PARRY,
-      listed?.time_s ?? 0
+      isNext ? 0 : (listed?.time_s ?? 0)
     )
     const next = casts.find(
       (c) => c.member === h.attacker && c.time_s > h.time_s + FRAME
@@ -307,10 +315,11 @@ function withParries(casts, hits, switches) {
         h.time_s < cast.time_s + LANDS
     )
   return [
+    // First, so that sorting by time keeps them before a press of the same time
+    ...found,
     ...casts.filter(
       (c) => !waits.has(c) && (!/^Defensive Assist/.test(c.ability) || lands(c))
     ),
-    ...found,
   ]
 }
 
@@ -327,6 +336,11 @@ const misnamed = {
   Jufufu_ExQTE: {
     listed: /Suppressing Tiger Cauldron/,
     ability: 'Ultimate: Tiger Seven Forms - Raging Tiger Explosion',
+  },
+  // The last hits of the Ultimate land during the attack after it.
+  Jufufu_Rush: {
+    listed: /^Ultimate/,
+    ability: 'Dash Attack: Tiger Seven Forms - Tiger Charge',
   },
   Rina_ExQTE: {
     listed: /Queen's Attendants \(/,
@@ -962,6 +976,16 @@ export function readCasts(file, elsewhere = {}) {
         ...(c.landed && { rebuilt: true }),
       }))
     if (!mine.length) continue
+    for (const cast of mine) {
+      if (!/^Ultimate/.test(cast.action) || !(cast.lasts < ENDS_AT_ONCE))
+        continue
+      const inputs = [
+        ...mine.map((c) => c.at),
+        ...switches.flatMap((s) => (s.member === name ? [] : [s.time_s])),
+      ].filter((at) => at - cast.at > ENDS_AT_ONCE)
+      const lasts = Math.min(...inputs) - cast.at
+      cast.lasts = lasts < REACH ? lasts : undefined
+    }
     if (switched) {
       starts[key] = startsOf(mine, own)
       const missing = missingCasts(

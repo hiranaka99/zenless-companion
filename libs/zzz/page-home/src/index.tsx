@@ -12,7 +12,7 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { optimizeAddress } from '@zenless-companion/zzz/util'
+import { demoMode, optimizeAddress } from '@zenless-companion/zzz/util'
 import {
   Fragment,
   lazy,
@@ -278,10 +278,17 @@ function Intro() {
             <h2 className={factHeading}>
               <Trans t={t} i18nKey="intro.title" components={{ b: strong }} />
             </h2>
-            <Button asChild size="lg" className="my-6 h-11">
-              <Link to="/settings">{t('intro.import')}</Link>
-            </Button>
-            <p className="max-w-prose text-muted-foreground">
+            <div className="mt-6 mb-2 flex flex-wrap gap-3 max-[25rem]:[&>a]:flex-1 lg:mb-6">
+              <Button asChild size="lg" className="h-11">
+                <Link to="/settings">{t('intro.import')}</Link>
+              </Button>
+              {!demoMode && (
+                <Button asChild variant="outline" size="lg" className="h-11">
+                  <a href="?demo">{t('intro.demo')}</a>
+                </Button>
+              )}
+            </div>
+            <p className="flex flex-wrap gap-x-5">
               {followsGameSync ? (
                 <Link to="/settings" className={textLink}>
                   {t('intro.gameSync')}
@@ -291,7 +298,6 @@ function Intro() {
                   {t('intro.fetcher')}
                 </ExternalLink>
               )}
-              {' · '}
               <Link to="/characters" className={textLink}>
                 {t('intro.manual')}
               </Link>

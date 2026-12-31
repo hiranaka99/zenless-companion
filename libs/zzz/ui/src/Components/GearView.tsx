@@ -2,6 +2,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from '@zenless-companion/zzz/kit/toggle-group'
+import { readPreference, savePreference } from '@zenless-companion/zzz/util'
 import { LayoutGridIcon, Rows3Icon } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -17,7 +18,7 @@ let current: GearView | undefined
 function read(): GearView {
   if (current) return current
   try {
-    current = localStorage.getItem(storageKey) === 'table' ? 'table' : 'cards'
+    current = readPreference(storageKey) === 'table' ? 'table' : 'cards'
   } catch {
     current = 'cards'
   }
@@ -34,7 +35,7 @@ function subscribe(listener: () => void) {
 export function setGearView(view: GearView) {
   current = view
   try {
-    localStorage.setItem(storageKey, view)
+    savePreference(storageKey, view)
   } catch {}
   for (const listener of listeners) listener()
 }

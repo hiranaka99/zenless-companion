@@ -14,9 +14,13 @@ import { Button } from '@zenless-companion/zzz/kit/button'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { NotFound } from '@zenless-companion/zzz/ui/not-found'
-import { agentInAddress, pageMissing } from '@zenless-companion/zzz/util'
+import {
+  agentInAddress,
+  demoMode,
+  pageMissing,
+} from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
-import { type ReactNode, Suspense, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.css'
@@ -28,13 +32,16 @@ import Footer from './Footer'
 import Header from './Header'
 import { InventoryNotice } from './InventoryNotice'
 import { useInventorySource } from './inventorySource'
-import { useCompanionBridge } from './mcp/useCompanionBridge'
 import { OutdatedMessage } from './OutdatedMessage'
 import { PageTitle } from './PageTitle'
 import { lazyPage, pageOf, renewFailedPages } from './pages'
 import { ReloadButton } from './ReloadButton'
 
-const PreviewPage = lazyPage('/mcp-preview')
+const DemoProvider = lazy(() =>
+  import('./DemoProvider.js').then(({ DemoProvider }) => ({
+    default: DemoProvider,
+  }))
+)
 const PageHome = lazyPage('/')
 const PageDiscs = lazyPage('/discs')
 const PageItems = lazyPage('/items')
@@ -53,22 +60,16 @@ if (process.env.NODE_ENV === 'development')
     setDebugMode(true)
   )
 
-// A private preview opened directly never needs to open the visitor's inventory
-// or start a second pairing. In-app hash navigation keeps the paired tab alive.
-const previewOnly = location.hash.startsWith('#/mcp-preview/')
 export default function App() {
   const source = useInventorySource()
-  if (previewOnly)
+  if (demoMode)
     return (
       <WindowErrorBoundary>
-        <HashRouter>
-          <Suspense fallback={<Skeleton className="h-40" />}>
-            <Routes>
-              <Route path="/mcp-preview/:token" element={<PreviewPage />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
-        </HashRouter>
+        <Suspense fallback={<Skeleton className="h-40" />}>
+          <DemoProvider>
+            <AppRouter />
+          </DemoProvider>
+        </Suspense>
       </WindowErrorBoundary>
     )
   return (
@@ -78,11 +79,7 @@ export default function App() {
           <DatabaseProvider>
             <WindowErrorBoundary>
               <LiveImportProvider source={source}>
-                <HashRouter basename="/">
-                  <PageTitle />
-                  <Content />
-                  <PageScrollTop />
-                </HashRouter>
+                <AppRouter />
               </LiveImportProvider>
             </WindowErrorBoundary>
             {/* Out here an error in the app can't take it away. */}
@@ -158,8 +155,17 @@ function UnknownGearNotice() {
   )
 }
 
+function AppRouter() {
+  return (
+    <HashRouter>
+      <PageTitle />
+      <Content />
+      <PageScrollTop />
+    </HashRouter>
+  )
+}
+
 function Content() {
-  useCompanionBridge()
   const { t } = useTranslation('ui')
   const { database } = useDatabaseContext()
   const slot = database.dbIndex
@@ -212,7 +218,6 @@ function Content() {
               <InventoryNotice />
             )}
             <Routes>
-              <Route path="/mcp-preview/:token" element={<PreviewPage />} />
               <Route index element={<PageHome key={slot} />} />
               <Route
                 caseSensitive
@@ -248,7 +253,9 @@ function Content() {
               <Route
                 caseSensitive
                 path="/settings"
-                element={<PageSettings key={slot} />}
+                element={
+                  demoMode ? <DemoSettings /> : <PageSettings key={slot} />
+                }
               />
               <Route
                 caseSensitive
@@ -284,5 +291,21 @@ function Content() {
       <div className="grow" />
       <Footer />
     </div>
+  )
+}
+
+function DemoSettings() {
+  const { t } = useTranslation('header')
+  return (
+    <Notice
+      tone="info"
+      action={
+        <Button asChild>
+          <a href="./#/settings">{t('demo.openSettings')}</a>
+        </Button>
+      }
+    >
+      {t('demo.settings')}
+    </Notice>
   )
 }

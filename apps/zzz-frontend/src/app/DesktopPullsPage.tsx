@@ -1,12 +1,13 @@
 import { useLiveImportStatus } from '@zenless-companion/zzz/db-ui'
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import PagePulls from '@zenless-companion/zzz/page-pulls'
+import { demoMode } from '@zenless-companion/zzz/util'
 import { gameSyncBuild, pullsMessage, useGameSyncPanel } from './gameSyncPanel'
 
 export default function DesktopPullsPage() {
   return (
     <>
-      {gameSyncBuild() && <PullsNotice />}
+      {!demoMode && gameSyncBuild() && <PullsNotice />}
       <PagePulls />
     </>
   )

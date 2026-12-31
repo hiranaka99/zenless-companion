@@ -11,7 +11,6 @@ const imports = {
   '/items': () => import('@zenless-companion/zzz/page-inventory'),
   '/bangboo': () => import('@zenless-companion/zzz/page-inventory'),
   '/endgame': () => import('@zenless-companion/zzz/page-squads/endgame'),
-  '/mcp-preview': () => import('./mcp/PreviewPage.js'),
   '/optimize': () => import('@zenless-companion/zzz/page-optimize'),
   '/plan': () => import('@zenless-companion/zzz/page-plan'),
   '/pulls': loadPullsPage,

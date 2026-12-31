@@ -1,3 +1,4 @@
+import { checkMcpDisabled } from './disabled-mcp.mjs'
 import { simulateSquad } from './simulation.mjs'
 import { expect, headerPageNames, pageNames, pages, test } from './site.mjs'
 
@@ -5,6 +6,12 @@ for (const name of pageNames)
   test(`${name} opens by its address`, async ({ site }) => {
     await site.open(name)
   })
+
+test('MCP stays disabled on localhost', async ({ site }) => {
+  await site.open('Settings')
+  await checkMcpDisabled(site.page)
+  await site.settle()
+})
 
 test('Every page opens from the header', async ({ site }) => {
   await site.open('Settings')

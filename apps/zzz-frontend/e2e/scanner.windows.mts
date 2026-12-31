@@ -282,21 +282,3 @@ test('pasting a screenshot opens an editable scan without saving', async ({
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText('No Drive Discs yet')).toBeVisible()
 })
-
-test('a pairing invitation cannot enable MCP on the desktop origin', async ({
-  desktop,
-}) => {
-  const { page } = await desktop.open()
-  const connections: string[] = []
-  await page.routeWebSocket('**/*', (socket) => {
-    connections.push(socket.url())
-    void socket.close()
-  })
-  // Pairing invitations are consumed on startup. Only exercise a dummy token.
-  await page.goto(new URL(`#/mcp-pair/${'a'.repeat(64)}`, page.url()).href)
-  await page.reload()
-  await expect(page).toHaveURL('https://tauri.localhost/#/settings')
-  await expect(page.getByText('In use', { exact: true })).toBeVisible()
-  await expect(page.getByText(/AI app setup/)).toHaveCount(0)
-  expect(connections).toEqual([])
-})

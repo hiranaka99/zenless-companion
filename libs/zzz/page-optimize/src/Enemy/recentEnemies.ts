@@ -1,4 +1,5 @@
 import { type EnemyPreset, enemyPresetSchema } from '@zenless-companion/zzz/db'
+import { readPreference, savePreference } from '@zenless-companion/zzz/util'
 
 // For this device, whichever slot is open. Without the prefix of saved data
 // ("zzz_"), so no slot, backup, upload or download of stored data has it.
@@ -12,7 +13,7 @@ const storedLimit = 20
 export function readRecentEnemies(): EnemyPreset[] {
   let stored: unknown
   try {
-    stored = JSON.parse(localStorage.getItem(recentKey) ?? '[]')
+    stored = JSON.parse(readPreference(recentKey) ?? '[]')
   } catch {
     // The browser blocks the storage, or the entry is damaged.
   }
@@ -36,7 +37,7 @@ export function addRecentEnemy(preset: EnemyPreset) {
   )
   const recent = [preset, ...others].slice(0, storedLimit)
   try {
-    localStorage.setItem(recentKey, JSON.stringify(recent))
+    savePreference(recentKey, JSON.stringify(recent))
   } catch {
     // Blocked or full. The pick itself is saved, and only the shortcut is lost.
   }

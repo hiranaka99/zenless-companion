@@ -4,7 +4,12 @@ import { shouldShowDevComponents } from '@zenless-companion/common/util'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
-import { agentInAddress, discView, koFiUrl } from '@zenless-companion/zzz/util'
+import {
+  agentInAddress,
+  demoMode,
+  discView,
+  koFiUrl,
+} from '@zenless-companion/zzz/util'
 import { cn } from 'cn'
 import { HeartIcon, MenuIcon, SettingsIcon } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
@@ -74,15 +79,37 @@ export default function Header() {
 
 function HeaderContent() {
   const { t } = useTranslation(['ui', 'header'])
-  const trigger = useRef<HTMLButtonElement>(null)
-  // Mount on first open, then let the sheet play its exit animation.
-  const [open, setOpen] = useState<boolean>()
   return (
     <header
       ref={headerRef}
       id={scrollTopAnchorId}
-      className="sticky top-0 z-40 flex h-14 items-center gap-3 bg-background px-4 md:h-16 md:px-8 min-[102rem]:gap-6"
+      className="sticky top-0 z-40 bg-background"
     >
+      {demoMode && (
+        <div className="flex items-center justify-between gap-3 bg-accent px-4 text-sm md:px-8">
+          <p className="flex flex-wrap gap-x-3">
+            <strong className="text-heading">{t('header:demo.title')}</strong>
+            <span className="text-muted-foreground">
+              {t('header:demo.temporary')}
+            </span>
+          </p>
+          <Button asChild variant="link" className="h-11 px-0">
+            <a href="./">{t('header:demo.exit')}</a>
+          </Button>
+        </div>
+      )}
+      <Navigation />
+    </header>
+  )
+}
+
+function Navigation() {
+  const { t } = useTranslation(['ui', 'header'])
+  const trigger = useRef<HTMLButtonElement>(null)
+  // Mount on first open, then let the sheet play its exit animation.
+  const [open, setOpen] = useState<boolean>()
+  return (
+    <div className="flex h-14 items-center gap-3 px-4 md:h-16 md:px-8 min-[102rem]:gap-6">
       <Link
         to="/"
         {...prefetchEvents('/')}
@@ -154,7 +181,7 @@ function HeaderContent() {
           </Suspense>
         )}
       </div>
-    </header>
+    </div>
   )
 }
 
@@ -222,6 +249,7 @@ function SettingsLink({
   const { database } = useDatabaseContext()
   const slot = useDataEntryBase(database.dbMeta, (meta) => meta.name)
   const current = useMatch('/settings')
+  if (demoMode) return null
   return (
     <Link
       to="/settings"

@@ -83,8 +83,11 @@ export function notice(
     }
     ${dialogCommand}
     $dialog = $notice.Current.NativeWindowHandle
-    $button = [Native.Dialog]::GetDlgItem($dialog, ${accept ? 1 : 2})
-    if (!$button.ToInt64()) { throw 'Missing dialog button' }
+    # Windows shows the dialog before it has created the buttons.
+    while (![Native.Dialog]::GetDlgItem($dialog, ${accept ? 1 : 2}).ToInt64()) {
+      if ([DateTime]::UtcNow -gt $deadline) { throw 'Missing dialog button' }
+      Start-Sleep -Milliseconds 20
+    }
     if (![Native.Dialog]::Choose($dialog, ${accept ? 1 : 2})) { throw 'Notice still open' }
   `
   )
@@ -108,13 +111,26 @@ export function pickDestination(app: ChildProcess, title: string, file = '') {
     } until ($button -or [DateTime]::UtcNow -gt $deadline)
     if (!$button) { throw 'Missing Save dialog' }
     Add-Type -Namespace Native -Name Picker -MemberDefinition '
-      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, string text);
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, System.Text.StringBuilder text);
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr hwnd, int message, int param, int data);
+      static string Text(IntPtr hwnd) {
+        var text = new System.Text.StringBuilder(1024);
+        SendMessage(hwnd, 13, text.Capacity, text);
+        return text.ToString();
+      }
+      // Replace the text key by key. If Windows hides file extensions, the
+      // dialog ignores text set all at once and saves under its suggestion.
+      public static bool Type(IntPtr hwnd, string file) {
+        PostMessage(hwnd, 0xB1, 0, -1);
+        foreach (var key in file) PostMessage(hwnd, 0x102, key, 0);
+        return System.Threading.SpinWait.SpinUntil(() => Text(hwnd) == file, 5000);
+      }
     '
     if ('${file.replaceAll("'", "''")}') {
       $field = Find-Control 'FileNameControlHost'
       $name = $field.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, '1001')))
       if ($name.Current.ClassName -ne 'Edit') { throw 'Missing filename field' }
-      if (![Native.Picker]::SendMessage($name.Current.NativeWindowHandle, 12, 0, '${file.replaceAll("'", "''")}').ToInt64()) { throw 'Could not set file name' }
+      if (![Native.Picker]::Type($name.Current.NativeWindowHandle, '${file.replaceAll("'", "''")}')) { throw 'Could not type file name' }
     }
     ${dialogCommand}
     if (![Native.Dialog]::Choose($picker.Current.NativeWindowHandle, ${file ? 1 : 2})) { throw 'Picker still open' }

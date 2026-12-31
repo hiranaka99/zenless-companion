@@ -9,7 +9,8 @@ use crate::inventory::{
     AccountDataMessage, HelloMessage, LeaseMessage, LeaseRole, PROTOCOL_VERSION, ServerMessage,
     validate_server_message,
 };
-use crate::ownership::PlayerPorts;
+use crate::ownership::{self, PlayerPorts};
+use crate::peers::{self, LocalAddresses, Peers};
 use crate::run::{Finished, resync};
 use crate::{NoBackup, PullStatus, RunStatus, invalid};
 use fetcher_core::assets::embedded_pair;
@@ -44,14 +45,17 @@ pub(crate) trait PlayerTraffic: Send + Sync {
     fn open(&self, stop: &AtomicBool) -> io::Result<Box<dyn PacketFeed>>;
     /// Whether a local UDP port belongs to the player's programs alone.
     fn ports(&self) -> Box<dyn FnMut(u16) -> bool>;
+    fn addresses(&self) -> LocalAddresses {
+        Box::new(peers::local_addresses)
+    }
     /// What asks HoYoverse for the pulls.
     fn history(&self) -> Collector {
         Collector::new(embedded_pair())
     }
 }
 
-/// Traffic read by an elevated copy of this app, limited to the player's own
-/// Windows session.
+/// Traffic read by an elevated copy of this app, limited to the game in the
+/// player's own Windows session.
 struct Elevated {
     window: isize,
 }
@@ -66,7 +70,7 @@ impl PlayerTraffic for Elevated {
         // SAFETY: session is a writable DWORD. On failure it stays 0, which
         // is never a player's.
         unsafe { ProcessIdToSessionId(std::process::id(), &mut session) };
-        let mut ports = PlayerPorts::new(session);
+        let mut ports = PlayerPorts::new(session, ownership::GAME);
         // Traffic nobody can vouch for is not the player's.
         Box::new(move |port| ports.allows(port).unwrap_or(false))
     }
@@ -183,6 +187,7 @@ impl Shared {
         };
         self.state().status = RunStatus::Running;
         let mut owned = traffic.ports();
+        let mut peers = Peers::new(traffic.addresses());
         let mut pipeline = Pipeline::new(CaptureSessionConfig::default(), true);
         let mut history = pull_history.then(|| {
             pipeline.want_pull_history();
@@ -194,13 +199,16 @@ impl Shared {
             let interrupted = match feed.poll(PACKET_WAIT) {
                 Ok(Event::Packet { kind, bytes }) => {
                     if let Some(datagram) = frame::from_captured(frame_kind(kind), &bytes)
+                        && let Some(ends) = peers::endpoints(kind, &bytes)
                         && owned(datagram.local_port)
                     {
-                        pipeline.feed_datagram(
-                            datagram.direction,
-                            &datagram.payload,
-                            unix_seconds(),
-                        );
+                        for datagram in peers.admit(ends, datagram) {
+                            pipeline.feed_datagram(
+                                datagram.direction,
+                                &datagram.payload,
+                                unix_seconds(),
+                            );
+                        }
                     }
                     false
                 }

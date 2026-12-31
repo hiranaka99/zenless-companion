@@ -1,5 +1,5 @@
 use super::pulls::Progress;
-use super::{Controls, IDLE, STOPPED, Source, activate, dialog};
+use super::{Controls, IDLE, STOPPED, Source, activate, confirm_pulls, dialog};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, WebviewWindow};
 use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK};
@@ -66,8 +66,13 @@ fn apply(window: &WebviewWindow, action: Action) -> tauri::Result<Panel> {
         Action::DisableExport => Some(&export.disable),
         Action::ReadPulls | Action::IgnorePulls => {
             // A Run keeps the choice it was started with.
-            if controls.start.is_enabled()? {
-                controls.pulls.enable(matches!(action, Action::ReadPulls));
+            let on = matches!(action, Action::ReadPulls);
+            if controls.start.is_enabled()?
+                && (!on || controls.pulls.enabled() || confirm_pulls(window))
+                // The tray stays usable behind the question.
+                && controls.start.is_enabled()?
+            {
+                controls.pulls.enable(on);
             }
             None
         }

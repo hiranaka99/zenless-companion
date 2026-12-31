@@ -123,8 +123,8 @@ jobs:
       # Includes real Runs, with made-up traffic.
       - run: cargo test --locked
 
-  # Releases build without these features. No test here asks for administrator
-  # rights or captures traffic.
+  # The windows job builds and tests the released app. No test here asks for
+  # administrator rights or captures traffic.
   game-sync-desktop:
     runs-on: windows-latest
     timeout-minutes: 30
@@ -151,11 +151,6 @@ jobs:
       - run: cargo clippy --manifest-path ../zzz-desktop/Cargo.toml --locked --all-targets --features synthetic -- -D warnings
       - name: Test the made-up runs
         run: cargo test --manifest-path ../zzz-desktop/Cargo.toml --locked --features synthetic
-      - name: Check that the elevated copy loads libraries from System32 only
-        run: |
-          cargo build --manifest-path ../zzz-desktop/Cargo.toml --locked --features game-sync
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ../zzz-desktop/check-loads.ps1 ../zzz-desktop/target/debug/zenless-companion.exe
 
   test-formula-ui:
     runs-on: ubuntu-latest

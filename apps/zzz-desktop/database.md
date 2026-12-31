@@ -1,6 +1,6 @@
 # Move a Companion database to Windows
 
-The browser and the [desktop preview](README.md) keep separate databases. You can keep using both. Edits in one stay there until you transfer another file.
+The browser and the [Windows app](README.md) keep separate databases. You can keep using both. Edits in one stay there until you transfer another file.
 
 **If you use the RivaTuner overlay**, keep a separate download until you have restarted and verified your changes. WebView2 crashed during testing with the overlay loaded. Some fresh profiles reopened without the inventory or Saved copy created in that session.
 
@@ -21,7 +21,7 @@ Account links, Live Import preferences and MCP pairing credentials stay in their
 - **Download pre-sync backup** on the slot in use saves the database from before [mirroring](../../docs/live-import.md#restore-the-pre-sync-backup). Upload that file to an empty slot to inspect it. Upload and Restore leave this backup alone. Download it before deleting the slot or linking again with mirroring.
 - **If storage is full**, cancel any offer to continue without a copy. Accepting that offer discards the older Saved copy and leaves no undo. Download the current slot and any Pre-sync backup, free space and retry. Keep the original file until the new database opens correctly after restarting.
 
-## Verify the packaged preview
+## Verify the packaged build
 
 Follow the [build prerequisites](README.md#build-and-launch), install Playwright Chromium as described there and run from the workspace root with other desktop instances closed.
 

@@ -1,6 +1,7 @@
 //! PktMon sees the whole machine. Keep only traffic whose local UDP port is
-//! held by the player's own Windows session, so that services, virtual
-//! machines and shared connections never reach a Run.
+//! held by the game in the player's own Windows session. Services, virtual
+//! machines and shared connections never reach a Run, and neither does a
+//! browser: any web page can make one exchange packets with a server it picks.
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::time::{Duration, Instant};
@@ -12,6 +13,8 @@ use windows_sys::Win32::{
     Networking::WinSock::{AF_INET, AF_INET6},
 };
 
+/// The game client's executable, the same in every region.
+pub(crate) const GAME: &str = "ZenlessZoneZero.exe";
 /// How long an answer stands before Windows is asked again.
 const REVALIDATE: Duration = Duration::from_secs(1);
 /// How often a refused port is looked up again.
@@ -22,23 +25,26 @@ const MAX_REFUSED: usize = 32;
 
 pub(crate) struct PlayerPorts {
     session: u32,
+    program: String,
     allowed: HashSet<u16>,
     refused: HashMap<u16, Instant>,
     refreshed: Option<Instant>,
 }
 
 impl PlayerPorts {
-    pub(crate) fn new(session: u32) -> Self {
+    /// `program` is the file name of the executable that may hold a port.
+    pub(crate) fn new(session: u32, program: &str) -> Self {
         Self {
             session,
+            program: program.into(),
             allowed: HashSet::new(),
             refused: HashMap::new(),
             refreshed: None,
         }
     }
 
-    /// Whether every socket on this local UDP port belongs to the session.
-    /// An error means Windows would not say. Treat it as a refusal.
+    /// Whether every socket on this local UDP port belongs to the
+    /// program in this session. An error means Windows would not say. Treat it as a refusal.
     pub(crate) fn allows(&mut self, local_port: u16) -> io::Result<bool> {
         if self.refreshed.is_none_or(|at| at.elapsed() >= REVALIDATE) {
             self.refused.clear();
@@ -83,7 +89,9 @@ impl PlayerPorts {
         })?);
         let players: HashSet<u32> = super::processes::processes()?
             .into_iter()
-            .filter(|process| process.session == self.session)
+            .filter(|process| {
+                process.session == self.session && process.name.eq_ignore_ascii_case(&self.program)
+            })
             .map(|process| process.id)
             .collect();
         let foreign: HashSet<u16> = owners
@@ -163,6 +171,11 @@ mod tests {
             .session
     }
 
+    fn me() -> String {
+        let executable = std::env::current_exe().unwrap();
+        executable.file_name().unwrap().to_str().unwrap().into()
+    }
+
     fn port(socket: &UdpSocket) -> u16 {
         socket.local_addr().unwrap().port()
     }
@@ -170,7 +183,7 @@ mod tests {
     // Hosted CI runs in session 0, which is never a player's.
     fn player_ports() -> Option<PlayerPorts> {
         let session = my_session();
-        (session != 0).then(|| PlayerPorts::new(session))
+        (session != 0).then(|| PlayerPorts::new(session, &me()))
     }
 
     #[test]
@@ -201,13 +214,28 @@ mod tests {
     #[test]
     fn another_sessions_port_is_refused() {
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
-        let mut ports = PlayerPorts::new(my_session() + 1000);
+        let mut ports = PlayerPorts::new(my_session() + 1000, &me());
         assert!(!ports.allows(port(&socket)).unwrap());
+    }
+
+    // Such as a browser, which contacts any server a web page names.
+    #[test]
+    fn another_programs_port_in_the_same_session_is_refused() {
+        let session = my_session();
+        if session == 0 {
+            return;
+        }
+        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+        assert!(
+            !PlayerPorts::new(session, GAME)
+                .allows(port(&socket))
+                .unwrap()
+        );
     }
 
     #[test]
     fn the_services_session_never_counts_as_a_player() {
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
-        assert!(PlayerPorts::new(0).allows(port(&socket)).is_err());
+        assert!(PlayerPorts::new(0, &me()).allows(port(&socket)).is_err());
     }
 }

@@ -14,6 +14,8 @@ use windows_sys::{
 pub(super) struct Process {
     pub(super) id: u32,
     pub(super) session: u32,
+    /// The executable's file name. Empty if Windows gives none.
+    pub(super) name: String,
 }
 
 pub(super) fn processes() -> io::Result<Vec<Process>> {
@@ -43,8 +45,8 @@ pub(super) fn processes() -> io::Result<Vec<Process>> {
         let mut buffer = vec![0_u64; size as usize / 8];
         let mut used = 0;
         // SAFETY: size is a multiple of eight, buffer is aligned and live.
-        // Consume only a successful, bounded system snapshot. No pointers in
-        // the records (notably ImageName) are followed.
+        // Consume only a successful, bounded system snapshot. Pointers in the
+        // records are never followed, only turned into checked offsets.
         let status = unsafe {
             query(
                 SystemProcessInformation,
@@ -75,6 +77,7 @@ pub(super) fn processes() -> io::Result<Vec<Process>> {
             processes.push(Process {
                 id: u32::try_from(record.UniqueProcessId as usize).map_err(|_| unavailable())?,
                 session: record.SessionId,
+                name: name(&buffer, used as usize, &record),
             });
             if record.NextEntryOffset == 0 {
                 return Ok(processes);
@@ -87,4 +90,64 @@ pub(super) fn processes() -> io::Result<Vec<Process>> {
         return Err(unavailable());
     }
     Err(unavailable())
+}
+
+/// ImageName points into the snapshot itself. Anything else counts as unnamed.
+fn name(snapshot: &[u64], used: usize, record: &SYSTEM_PROCESS_INFORMATION) -> String {
+    let length = usize::from(record.ImageName.Length);
+    let Some(start) = (record.ImageName.Buffer as usize)
+        .checked_sub(snapshot.as_ptr() as usize)
+        .filter(|start| start.checked_add(length).is_some_and(|end| end <= used))
+    else {
+        return String::new();
+    };
+    let units: Vec<u16> = (start..start + length)
+        .map(|at| snapshot[at / 8].to_le_bytes()[at % 8])
+        .collect::<Vec<_>>()
+        .as_chunks()
+        .0
+        .iter()
+        .map(|unit| u16::from_le_bytes(*unit))
+        .collect();
+    String::from_utf16_lossy(&units)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows_sys::Win32::Foundation::UNICODE_STRING;
+
+    #[test]
+    fn names_this_process() {
+        let processes = processes().unwrap();
+        let own = processes
+            .iter()
+            .find(|process| process.id == std::process::id())
+            .unwrap();
+        let executable = std::env::current_exe().unwrap();
+        assert_eq!(own.name, executable.file_name().unwrap().to_str().unwrap());
+    }
+
+    #[test]
+    fn a_name_outside_the_snapshot_is_not_read() {
+        let snapshot = [u64::from_le_bytes(*b"a\0b\0c\0d\0"); 2];
+        let start = snapshot.as_ptr() as usize;
+        let read = |address: usize, length: u16| {
+            let record = SYSTEM_PROCESS_INFORMATION {
+                ImageName: UNICODE_STRING {
+                    Length: length,
+                    MaximumLength: length,
+                    Buffer: address as *mut u16,
+                },
+                ..Default::default()
+            };
+            name(&snapshot, 16, &record)
+        };
+        assert_eq!(read(start + 2, 4), "bc");
+        assert_eq!(read(start + 14, 2), "d");
+        assert_eq!(read(start + 14, 4), "");
+        assert_eq!(read(start - 2, 4), "");
+        assert_eq!(read(usize::MAX, 2), "");
+        assert_eq!(read(0, 0), "");
+    }
 }

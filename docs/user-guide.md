@@ -1,6 +1,6 @@
 # Zenless Companion user guide
 
-[Home](#home) · [Agents](#agents) · [Inventory](#inventory) · [Live Farming](#live-farming) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings)
+[Home](#home) · [Agents](#agents) · [Inventory](#inventory) · [Live Farming](#live-farming) · [Squads and Endgame](#squads-and-endgame) · [Optimize](#optimize) · [Plan](#plan) · [Pulls](#pulls) · [Settings](#settings) · [Companion for Windows](#companion-for-windows)
 
 ## Home
 
@@ -171,12 +171,66 @@ Your balance is above the open channels. Each channel shows what you could affor
 
 For a combined goal, set owned and desired copies and check the imported balance or enter the available pulls if no balance is available. **Pull odds** shares one budget across the selected channels and tracks pity and guarantees separately. The app checks a guarantee automatically when the history proves the last featured attempt missed. M0 is one copy, so M2 from None takes three. The [odds model](../libs/zzz/page-pulls/src/odds.ts) excludes special reruns and refunds and uses an [estimated soft pity curve from GGanalysis](https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87).
 
-To import history, enable **Save pull history** in ZZZ-Fetcher, or under **Settings → Game sync** where Companion for Windows offers it, and open Search History in the game. S-Rank counts run newest first. A plus marks a partial count and a question mark indicates missing pulls. Only complete counts enter the average. Reruns have separate histories.
+To import history, enable **Save pull history** in ZZZ-Fetcher, or under **Settings → Game sync** in [Companion for Windows](#companion-for-windows), and open Search History in the game. S-Rank counts run newest first. A plus marks a partial count and a question mark indicates missing pulls. Only complete counts enter the average. Reruns have separate histories.
 
 ## Settings
 
-Each database slot holds a separate account. Changes may not be saved when the browser’s storage is almost full. Check the active slot before importing. **Download** saves a JSON backup. To restore or merge data, upload a file or paste its JSON and review the preview.
+Each database slot holds a separate account. Changes may not be saved when the browser’s storage is almost full. Check the active slot before importing. **Download** saves a JSON backup. The Windows app asks where to save it. To restore or merge data, upload a file or paste its JSON and review the preview.
 
 - **Match with your gear** merges matching copies and upgrades. Turning it off can add duplicates.
 - **Delete gear that is not in the file** can remove missing items from each gear category represented by valid entries. Check the removal counts and affected squads, settings, results and notes before confirming.
 - **Live Import** connects to ZZZ-Fetcher. Match a game copy to a local item to keep saved builds linked to it. Mirroring removes missing gear on each sync and can leave empty slots in saved builds. See [Live Import](live-import.md) for setup, backups and recovery.
+
+## Companion for Windows
+
+The Windows app has the same pages as the website and can read your inventory from the game itself. It works offline, except for the enemies and recommended teams of the current Endgame. It needs **Windows 11 on an x64 PC**. On Windows 10, use the website with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher).
+
+### Download and open it
+
+1. Download `Zenless-Companion-…-windows-x64.exe` from the [latest release](https://github.com/hiranaka99/zenless-companion/releases/latest) and put it in a folder of your own. There is nothing to install.
+2. Open it. The app isn’t signed, so Windows may say **Windows protected your PC**. If you downloaded it from the release page, choose **More info → Run anyway**.
+3. To check the file first, run `Get-FileHash <file>` in PowerShell and compare the result with the `.sha256` file on the release page.
+
+[Smart App Control](https://support.microsoft.com/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003) can block unsigned apps with no exception for a single app. If it does, use the website. If the app asks for the WebView2 Runtime, get it from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+### Bring your data from the browser
+
+The app and your browser keep separate databases. In the browser, choose **Settings → Download** for each slot. In the app, choose **Upload** on an empty slot and review the preview. [Move a Companion database to Windows](../apps/zzz-desktop/database.md) has the details and how to recover a slot.
+
+### Game sync
+
+> [!WARNING]
+> Game sync reads ZZZ’s network traffic on your PC. That may break the game’s terms and put your account at risk. It is off until you turn it on, and the rest of the app works without it.
+
+1. Close standalone ZZZ-Fetcher and leave the game at its login screen.
+2. Turn on **Settings → Game sync**, or use the tray icon. Windows asks for administrator rights each time, for an unknown publisher. Only a hidden copy of the app that reads the traffic gets them. Some PCs approve without asking. Don’t open Companion itself as an administrator.
+3. Wait for **Running**, then log in to ZZZ. If you were already playing, return to the login screen first.
+4. Check the account and slot before linking. [Live Import](live-import.md#link-once-and-mirror-game-gear) explains mirroring and the backup it makes.
+
+Turn the switch off to stop. Closing Companion stops it too. Minimizing doesn’t.
+
+**If someone else has to enter an administrator password for you**, ask them to put the file in a folder that only administrators can change, such as one under `C:\Program Files`. Otherwise another program on your account could swap the file and get administrator rights with that password.
+
+- **Save pull history** is off by default. Turn it on before Game sync, then open **Signal Search → Search History** in the game. Companion asks HoYoverse for your pulls with the game’s temporary access key. The key stays in memory and goes only to HoYoverse.
+- **Export JSON on stop** saves the last complete inventory to a file that **Upload** can import. It has no plans, squads or saved builds. Use **Download** to back those up.
+
+| What you see | What to do |
+| --- | --- |
+| **Permission declined** | Turn Game sync on again and approve the Windows prompt. |
+| **Capture unavailable** | Windows refused the capture. Use standalone Fetcher. |
+| **Capture interrupted** | Turn Game sync on again, then log in to the game again. |
+| **Port 23314 busy** | Close standalone Fetcher or turn off its Live Import. |
+| **Out of date** | Log in to the game again. |
+| Nothing arrives after a game update | Game sync may need an update. Check for a [new release](https://github.com/hiranaka99/zenless-companion/releases/latest). |
+
+### Standalone Fetcher
+
+To keep using ZZZ-Fetcher with the app, choose **Standalone Fetcher** under **Settings → Game sync** and start Fetcher with `--gui --allow-origin https://tauri.localhost`. You still need Fetcher to sync with the website, on Windows 10, from the command line, or to start capturing when the game opens.
+
+### Update or remove it
+
+To update, close the app and replace the file with the one from the latest release. Your data stays, because it is in `%LOCALAPPDATA%\io.github.hiranaka99.zenless-companion`, not next to the file. Download a backup first.
+
+To remove the app, delete the file. Delete that folder too if you want to erase your databases, plans and settings. That can’t be undone.
+
+Game sync contains [third-party work](../apps/zzz-desktop/THIRD-PARTY-NOTICES.md).

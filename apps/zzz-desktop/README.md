@@ -1,8 +1,8 @@
-# Windows 11 x64 desktop preview
+# Companion for Windows
 
 The desktop app requires [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md), even when Game sync is turned off.
 
-This unsigned standalone executable runs as the current user without a server. [Game sync](game-sync.md) is not part of releases yet. See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
+This unsigned standalone executable runs as the current user without a server. [Game sync](game-sync.md) is included and off until the player turns it on. Players should start with the [user guide](../../docs/user-guide.md#companion-for-windows). See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
 
 ## Build and launch
 
@@ -26,7 +26,7 @@ For repeated scans, choose **Capture screen → Window**, select the game window
 
 ## Links and pairing
 
-Only the packaged page can navigate inside the main window. Its [capability](tauri.conf.json) grants no native commands. The [host](src/main.rs) denies embedded popups. For HTTPS links to GitHub, Ko-fi, Hakushin, Enka and Labz55 it shows the destination first. Confirm to open it in your default browser. Declining leaves the page in place. Other hosts, credentials, nonstandard ports and other protocols are blocked.
+Only the packaged page can navigate inside the main window. It can only call the commands that [Game sync](game-sync.conf.json) allows. None takes a path: **Download** opens a native Save dialog. The content security policy lists every site the page may contact. A new one must be added to `connect-src` in both configurations, and to `img-src` for pictures. The [host](src/main.rs) denies embedded popups. For HTTPS links to GitHub, Ko-fi, Hakushin, Enka and Labz55 it shows the destination first. Confirm to open it in your default browser. Declining leaves the page in place. Other hosts, credentials, nonstandard ports and other protocols are blocked.
 
 MCP pairing and paired comparisons require a browser running Companion on `localhost` or `127.0.0.1`. The desktop origin is excluded by the [pairing check](../zzz-frontend/src/app/mcp/useCompanionBridge.ts) and its connection policy. Opening a pairing fragment in the app cannot pair a desktop database.
 
@@ -39,7 +39,7 @@ yarn playwright install --only-shell chromium
 yarn desktop:test
 ```
 
-[Windows CI](../../.github/workflows/desktop.yml) runs the same build and tests. The [Playwright configuration](../zzz-frontend/e2e/windows.config.mts) excludes `@interactive` checks in CI. Run the full commands above on an unlocked Windows desktop for foreground activation, native picker and external link prompts. The [Game sync builds](game-sync.md#check-it) have their own opt-in tests.
+[Windows CI](../../.github/workflows/desktop.yml) runs the same build and tests. The [Playwright configuration](../zzz-frontend/e2e/windows.config.mts) excludes `@interactive` checks in CI. Run the full commands above on an unlocked Windows desktop for foreground activation, native picker and external link prompts. The [synthetic build](game-sync.md#check-it) has its own opt-in tests.
 
 The [fixture](../zzz-frontend/e2e/desktop.mts) copies only the executable into a temporary directory, redirects WebView2 to a disposable profile and disables DNS resolution. It reads the temporary debugging port from that profile. Ordinary launches do not enable debugging. The browser comparison uses a separate production build served on loopback. The tests use Windows UI Automation for the native window and Playwright for both renderers.
 

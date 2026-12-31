@@ -1,6 +1,6 @@
 # Zenless Companion
 
-**[Open Zenless Companion](https://hiranaka99.github.io/zenless-companion/)** · [User guide](docs/user-guide.md) · [Release notes](https://github.com/hiranaka99/zenless-companion/releases) · [Run locally](#run-locally)
+**[Open Zenless Companion](https://hiranaka99.github.io/zenless-companion/)** · [Companion for Windows](docs/user-guide.md#companion-for-windows) · [User guide](docs/user-guide.md) · [Release notes](https://github.com/hiranaka99/zenless-companion/releases) · [Run locally](#run-locally)
 
 Zenless Companion is a free, ad-free build optimizer and planner for [Zenless Zone Zero](https://zenless.hoyoverse.com/). Find better builds with the Drive Discs and W-Engines you already own, decide what to farm next, and estimate your odds of pulling an Agent and their W-Engine.
 
@@ -40,6 +40,8 @@ To keep your inventory up to date while you play, enable **Live Import** in [Set
 
 **Back up, link and mirror** saves a local backup before the first sync. Each sync then removes local gear missing from the game. To keep unmatched gear, turn off **Mirror game gear** before linking. See the [Live Import guide](docs/live-import.md) for manual matching, switching tabs, and backup recovery.
 
+[Companion for Windows](docs/user-guide.md#companion-for-windows) can read your inventory without a separate Fetcher.
+
 ## Run locally
 
 Use [Node.js 26](.nvmrc), [Yarn](https://yarnpkg.com/getting-started/install), and [rustup](https://rustup.rs/). The first run builds the [Rust WebAssembly search engine](libs/zzz/solver/README.md#rust-wasm-search). To use the TypeScript search engine without Rust, set `ZZZ_WASM=0` before starting the server.
@@ -64,8 +66,7 @@ The [React frontend](apps/zzz-frontend/) lives in an Nx workspace. The [ZZZ libr
 | Type-check the frontend | `yarn nx run zzz-frontend:typecheck` |
 | Type-check the workspace | `yarn nx run-many -t typecheck` |
 | Build and [test the site in a browser](apps/zzz-frontend/README.md#testing-the-built-site) | `yarn nx e2e zzz-frontend` |
-| Build the [Windows 11 x64 desktop preview](apps/zzz-desktop/README.md) | `yarn desktop:build` |
-| Build that app with [Game sync](apps/zzz-desktop/game-sync.md), after the row above | `yarn desktop:game-sync` |
+| Build [Companion for Windows](apps/zzz-desktop/README.md) | `yarn desktop:build` |
 
 <details>
 <summary>How type checking works</summary>
@@ -78,7 +79,7 @@ Each library checks imported source with its own compiler settings. Enable optio
 
 </details>
 
-The release workflow tests both platforms, publishes the Windows preview on GitHub and deploys the site. See [Releasing](RELEASING.md) for the checks and deployment steps.
+The release workflow tests both platforms, publishes the Windows app on GitHub and deploys the site. See [Releasing](RELEASING.md) for the checks and deployment steps.
 
 ## Credits
 

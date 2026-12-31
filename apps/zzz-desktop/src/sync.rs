@@ -1,3 +1,4 @@
+mod download;
 mod export;
 mod panel;
 mod pulls;
@@ -43,7 +44,8 @@ pub fn bind(builder: Builder<Wry>) -> Builder<Wry> {
             subscribe_inventory,
             next_inventory,
             unsubscribe_inventory,
-            panel::game_sync
+            panel::game_sync,
+            download::save_json
         ])
 }
 
@@ -108,7 +110,7 @@ fn consent(window: &WebviewWindow) -> bool {
             concat!(
                 "Game sync reads ZZZ’s network traffic on this PC. This may put your game account at risk and can expose private account data.\n\n",
                 "It keeps linked databases up to date with the game. You choose the slot before anything is linked.\n\n",
-                "Game sync needs administrator rights each time you turn it on, so Windows may ask you to approve it. They are only used to read the traffic.\n\n",
+                "Game sync needs administrator rights each time you turn it on, so Windows may ask you to approve an unknown publisher. The rights are only used to read the traffic. Only continue if you downloaded this file from Companion’s GitHub releases. If someone else has to enter their password for this, read the user guide first.\n\n",
                 "Stop any standalone Fetcher run first. This notice only appears once."
             )
         },
@@ -117,6 +119,14 @@ fn consent(window: &WebviewWindow) -> bool {
         let _ = export::store(NOTICE, &true);
     }
     accepted
+}
+
+fn confirm_pulls(window: &WebviewWindow) -> bool {
+    confirm(
+        window,
+        "Save pull history?",
+        "When you open Search History in ZZZ, Companion uses the game’s temporary access key to ask HoYoverse for your pulls. The key is sent only to HoYoverse and never saved.",
+    )
 }
 
 fn confirm_switch(window: &WebviewWindow) -> bool {

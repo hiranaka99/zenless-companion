@@ -1,16 +1,15 @@
 # Game sync in the Windows app
 
-**Releases don't include this yet.** It reads ZZZ's network traffic, which may put a game account at risk and expose private account data. The `game-sync` feature in [`Cargo.toml`](Cargo.toml) stays off by default until [the open checks](../zzz-game-sync/SECURITY.md#before-players-get-it) are done.
+It reads ZZZ's network traffic, which may put a game account at risk and expose private account data. It is off until the player turns it on. The [security notes](../zzz-game-sync/SECURITY.md) list what was checked.
 
 Game sync is part of the one Companion executable. When it starts, Windows asks for administrator rights and a second, hidden copy of the executable reads the traffic. The window you see never runs as an administrator. See [ADR 0005](../../docs/adr/0005-capture-from-the-app.md) and the [capture library](../zzz-game-sync/README.md).
 
 | Build | Command | Inventory |
 | --- | --- | --- |
-| Released app | `yarn desktop:build` | Standalone Fetcher only |
-| Game sync | `yarn desktop:game-sync` | From the game |
+| Released app | `yarn desktop:build` | From the game |
 | Synthetic | `yarn desktop:synthetic` | Made up, for tests. Never asks for rights. |
 
-Both Game sync builds go to their own folder under `target`, so neither can replace the released app. Run `yarn desktop:build` first, because they embed the same site.
+The synthetic build goes to its own folder under `target`, so it can't replace the released app. Run `yarn desktop:build` first, because both embed the same site.
 
 ## How it behaves
 
@@ -44,13 +43,12 @@ Settings and the last result are in `%LOCALAPPDATA%\io.github.hiranaka99.zenless
 
 ```powershell
 yarn desktop:build
-yarn desktop:game-sync
 yarn desktop:synthetic
 yarn vite build apps/zzz-frontend --mode production
 cargo test --manifest-path apps/zzz-desktop/Cargo.toml --locked --features synthetic
-.\apps\zzz-desktop\check-loads.ps1 apps\zzz-desktop\target\game-sync\release\zenless-companion.exe
-$env:ZZZ_GAME_SYNC = '1'
+.\apps\zzz-desktop\check-loads.ps1 apps\zzz-desktop\target\release\zenless-companion.exe
+$env:ZZZ_SYNTHETIC = '1'
 yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts real synthetic standalone export
 ```
 
-Close other Companion windows first and keep port 23314 free. The packaged tests use temporary profiles. For the Game sync build they always cancel the notice, so they never ask for rights or read traffic. The synthetic build has an extra **Game sync** window menu, which steps through a fixed scenario of updates, a new login, a gap and an unverifiable account. CI lints every build and runs the unit tests, but not these packaged tests.
+Close other Companion windows first and keep port 23314 free. The packaged tests use temporary profiles. With the released app they always cancel the notice, so they never ask for rights or read traffic. The synthetic build has an extra **Game sync** window menu, which steps through a fixed scenario of updates, a new login, a gap and an unverifiable account. CI lints both builds, runs the unit tests and tests the released app, but not the synthetic one.

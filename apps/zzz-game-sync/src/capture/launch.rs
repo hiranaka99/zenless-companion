@@ -19,7 +19,8 @@ use windows_sys::Win32::{
     Security::{
         Authorization::ConvertSidToStringSidW,
         Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom},
-        GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser,
+        GetTokenInformation, TOKEN_ELEVATION_TYPE, TOKEN_QUERY, TOKEN_USER, TokenElevationType,
+        TokenElevationTypeFull, TokenUser,
     },
     Storage::FileSystem::SECURITY_IDENTIFICATION,
     System::{
@@ -212,15 +213,39 @@ fn random_token() -> io::Result<String> {
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// The numeric SID of the account this process runs as.
-fn current_user() -> io::Result<String> {
+fn own_token() -> io::Result<OwnedHandle> {
     let mut token: HANDLE = null_mut();
     // SAFETY: the pseudo handle needs no closing and token is writable.
     if unsafe { OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) } == 0 {
         return Err(io::Error::last_os_error());
     }
     // SAFETY: the call above gave us sole ownership of this handle.
-    let token = unsafe { OwnedHandle::from_raw_handle(token) };
+    Ok(unsafe { OwnedHandle::from_raw_handle(token) })
+}
+
+/// Whether this process has administrator rights that Windows could have left
+/// out. False with UAC turned off, where every program has them.
+pub fn started_as_administrator() -> bool {
+    let mut kind: TOKEN_ELEVATION_TYPE = 0;
+    let mut used = 0;
+    own_token().is_ok_and(|token| {
+        // SAFETY: kind is writable for the stated size.
+        let known = unsafe {
+            GetTokenInformation(
+                token.as_raw_handle(),
+                TokenElevationType,
+                (&raw mut kind).cast(),
+                size_of_val(&kind).try_into().unwrap(),
+                &mut used,
+            )
+        };
+        known != 0 && kind == TokenElevationTypeFull
+    })
+}
+
+/// The numeric SID of the account this process runs as.
+fn current_user() -> io::Result<String> {
+    let token = own_token()?;
     // Room for the structure and the largest SID, aligned for its pointer.
     let mut user = [0_u64; 32];
     let mut used = 0;

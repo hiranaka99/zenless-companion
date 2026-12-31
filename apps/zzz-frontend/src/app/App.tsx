@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next'
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom'
 import '../styles.css'
 import { CharactersRoute } from './CharactersRoute'
+import { DownloadNotice } from './DownloadNotice'
 import { ErrorBoundary } from './ErrorBoundary'
 import { ErrorMessage } from './ErrorMessage'
 import Footer from './Footer'
@@ -71,23 +72,27 @@ export default function App() {
       </WindowErrorBoundary>
     )
   return (
-    <WindowErrorBoundary>
-      <VersionCheck>
-        <DatabaseProvider>
-          <WindowErrorBoundary>
-            <LiveImportProvider source={source}>
-              <HashRouter basename="/">
-                <PageTitle />
-                <Content />
-                <PageScrollTop />
-              </HashRouter>
-            </LiveImportProvider>
-          </WindowErrorBoundary>
-          {/* Out here an error in the app can't take it away. */}
-          <OutdatedMessage />
-        </DatabaseProvider>
-      </VersionCheck>
-    </WindowErrorBoundary>
+    <>
+      <WindowErrorBoundary>
+        <VersionCheck>
+          <DatabaseProvider>
+            <WindowErrorBoundary>
+              <LiveImportProvider source={source}>
+                <HashRouter basename="/">
+                  <PageTitle />
+                  <Content />
+                  <PageScrollTop />
+                </HashRouter>
+              </LiveImportProvider>
+            </WindowErrorBoundary>
+            {/* Out here an error in the app can't take it away. */}
+            <OutdatedMessage />
+          </DatabaseProvider>
+        </VersionCheck>
+      </WindowErrorBoundary>
+      {/* The error message offers a download too. */}
+      <DownloadNotice />
+    </>
   )
 }
 

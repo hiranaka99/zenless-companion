@@ -5,6 +5,7 @@
 
 pub mod capture;
 mod ownership;
+mod peers;
 mod processes;
 mod real;
 mod run;

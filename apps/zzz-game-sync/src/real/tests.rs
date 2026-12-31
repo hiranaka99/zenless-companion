@@ -45,6 +45,10 @@ impl PlayerTraffic for Script {
     fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {
         Box::new(|port| port == PLAYER_PORT)
     }
+
+    fn addresses(&self) -> LocalAddresses {
+        Box::new(|| Ok([PC.into()].into()))
+    }
 }
 
 /// A client that captures from the given feeds.
@@ -77,20 +81,38 @@ fn login(server_key: u64) -> LiveSessionBuilder {
     LiveSessionBuilder::new(conn, "Europe", server_key, unix_seconds())
 }
 
-fn packet(payload: &[u8], local_port: u16) -> Event {
-    let length = u16::try_from(payload.len() + 8).unwrap();
-    let mut bytes = Vec::new();
-    for word in [GAME_PORT, local_port, length, 0] {
+const PC: [u8; 4] = [192, 168, 1, 2];
+const SERVER: [u8; 4] = [203, 0, 113, 5];
+
+/// A UDP packet with its IP header.
+fn datagram(from: ([u8; 4], u16), to: ([u8; 4], u16), payload: &[u8]) -> Event {
+    let length = |header: usize| u16::try_from(payload.len() + header).unwrap();
+    let mut bytes = vec![0x45, 0];
+    bytes.extend(length(28).to_be_bytes());
+    bytes.extend([0, 0, 0, 0, 64, 17, 0, 0]);
+    bytes.extend(from.0);
+    bytes.extend(to.0);
+    for word in [from.1, to.1, length(8), 0] {
         bytes.extend(word.to_be_bytes());
     }
     bytes.extend(payload);
     Event::Packet {
-        kind: PacketKind::Udp,
+        kind: PacketKind::Ip,
         bytes,
     }
 }
 
+fn packet(payload: &[u8], local_port: u16) -> Event {
+    datagram((SERVER, GAME_PORT), (PC, local_port), payload)
+}
+
+/// The game writes to its server first.
+fn hello(local_port: u16) -> Event {
+    datagram((PC, local_port), (SERVER, GAME_PORT), &[])
+}
+
 fn send(feed: &mpsc::Sender<Event>, payloads: impl IntoIterator<Item = Vec<u8>>) {
+    feed.send(hello(PLAYER_PORT)).unwrap();
     for payload in payloads {
         feed.send(packet(&payload, PLAYER_PORT)).unwrap();
     }
@@ -196,6 +218,7 @@ fn traffic_outside_the_players_session_never_reaches_the_run() {
     let mut client = player(vec![Ok(packets)]);
     running(&mut client);
     next_state(&mut client, SessionState::WaitingForLogin);
+    feed.send(hello(PLAYER_PORT + 1)).unwrap();
     for payload in login(12).complete_packets(Some(43), 1, 2) {
         feed.send(packet(&payload, PLAYER_PORT + 1)).unwrap();
     }
@@ -204,6 +227,29 @@ fn traffic_outside_the_players_session_never_reaches_the_run() {
     let snapshot = next_snapshot(&mut client);
     assert_eq!(snapshot.capture_session, 1);
     assert_eq!(snapshot.discs[0].id, "disc:3");
+}
+
+#[test]
+fn a_login_forged_on_the_network_never_replaces_the_real_one() {
+    const STRANGER: [u8; 4] = [192, 168, 1, 66];
+    let (feed, packets) = mpsc::channel();
+    let mut client = player(vec![Ok(packets)]);
+    running(&mut client);
+    let mut game = login(18);
+    send(&feed, game.complete_packets(Some(42), 1, 2));
+    let real = next_snapshot(&mut client);
+    for payload in login(19).complete_packets(Some(42), 3, 4) {
+        let forge = |from, to| feed.send(datagram(from, to, &payload)).unwrap();
+        forge((STRANGER, GAME_PORT), (PC, PLAYER_PORT));
+        forge((STRANGER, PLAYER_PORT), (PC, GAME_PORT));
+    }
+    // The real connection is still the one that counts.
+    send(&feed, [game.player_sync(&[(1, 31041, 3)], &[], &[])]);
+    let ServerMessage::Delta(delta) = next(&mut client) else {
+        panic!("expected the player's own update");
+    };
+    assert_eq!(delta.capture_session, real.capture_session);
+    assert_eq!(delta.base_seq, real.seq);
 }
 
 #[test]
@@ -227,12 +273,7 @@ fn a_new_login_replaces_the_previous_account() {
 // of order. An outgoing acknowledgement can arrive ahead of its input.
 fn acknowledged(game: &LiveSessionBuilder) -> Event {
     let ack = fetcher_core::kcp::testutil::ack(game.conn, 0, game.next_sn);
-    let Event::Packet { kind, mut bytes } = packet(&ack, PLAYER_PORT) else {
-        unreachable!()
-    };
-    bytes[..2].copy_from_slice(&PLAYER_PORT.to_be_bytes());
-    bytes[2..4].copy_from_slice(&GAME_PORT.to_be_bytes());
-    Event::Packet { kind, bytes }
+    datagram((PC, PLAYER_PORT), (SERVER, GAME_PORT), &ack)
 }
 
 // A zero-capacity channel makes the late delivery and Stop relative to
@@ -249,6 +290,7 @@ fn pending_swap(
     let mut client = player(vec![Ok(packets)]);
     running(&mut client);
     let mut game = login(67);
+    feed.send(hello(PLAYER_PORT)).unwrap();
     for payload in game.complete_packets(Some(42), 100, 200) {
         feed.send(packet(&payload, PLAYER_PORT)).unwrap();
     }
@@ -516,6 +558,10 @@ impl PlayerTraffic for WithHistory {
         self.0.ports()
     }
 
+    fn addresses(&self) -> LocalAddresses {
+        self.0.addresses()
+    }
+
     fn history(&self) -> Collector {
         self.1.collector()
     }
@@ -649,6 +695,10 @@ impl PacketFeed for Panicking {
 impl PlayerTraffic for Mutex<Option<Panicking>> {
     fn open(&self, _: &AtomicBool) -> io::Result<Box<dyn PacketFeed>> {
         Ok(Box::new(self.lock().unwrap().take().unwrap()))
+    }
+
+    fn addresses(&self) -> LocalAddresses {
+        Box::new(|| Ok([PC.into()].into()))
     }
 
     fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {

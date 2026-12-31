@@ -29,6 +29,7 @@ fn game_sync() {
         "next_inventory",
         "unsubscribe_inventory",
         "game_sync",
+        "save_json",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
         .expect("Could not configure inventory permissions");

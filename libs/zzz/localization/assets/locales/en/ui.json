@@ -65,6 +65,10 @@
     "reload": "Reload",
     "download": "Download database"
   },
+  "download": {
+    "saved": "File saved.",
+    "failed": "The file couldn’t be saved. Check the folder and its free space, then try again."
+  },
   "notFound": {
     "title": "Page not found",
     "address": "There is nothing at this address.",

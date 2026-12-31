@@ -11,7 +11,7 @@ import {
 } from './desktop-database.mjs'
 import { menu, notice, start } from './native-menu.mjs'
 
-test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.skip(process.env['ZZZ_SYNTHETIC'] !== '1', 'Needs the synthetic build')
 test.use({ build: 'synthetic' })
 
 const packaged = 'https://tauri.localhost'
@@ -129,7 +129,7 @@ test('authorized WebView2 negotiates Account data by capability and preserves om
   const account = await example('10-account-data')
   const { pullHistory: _history, ...data } = account[4].message.data
   const { app, page } = await desktop.open(1, { loopback: true })
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   const live = await liveSwitch(page)
   menu(app, 'Use standalone')
   await page.reload()

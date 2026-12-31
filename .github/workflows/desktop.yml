@@ -76,6 +76,17 @@ jobs:
           restore-keys: |
             desktop-art-${{ runner.os }}-${{ steps.rust.outputs.version }}-${{ hashFiles('apps/zzz-desktop/Cargo.toml', 'apps/zzz-desktop/Cargo.lock') }}-
       - run: yarn desktop:bundle
+      - name: Check that the elevated copy loads libraries from System32 only
+        shell: pwsh
+        run: apps/zzz-desktop/check-loads.ps1 apps/zzz-desktop/target/release/zenless-companion.exe
+      # Before the steps below install anything that could replace the file. It is
+      # only published if they pass.
+      - uses: actions/upload-artifact@v7
+        if: github.ref_type == 'tag'
+        with:
+          name: windows-x64
+          path: apps/zzz-desktop/target/release/zenless-companion.exe
+          if-no-files-found: error
       - run: yarn playwright install --only-shell chromium
       - name: Build the browser baseline
         run: yarn nx run zzz-frontend:build:production --excludeTaskDependencies
@@ -86,7 +97,7 @@ jobs:
       - name: Compare packaged WebView2 with production Chromium as a standard user
         shell: pwsh
         run: |
-          choco install gsudo -y --no-progress
+          choco install gsudo --version 2.6.1 -y --no-progress
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $userSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
           icacls "$env:GITHUB_WORKSPACE" /grant "*${userSid}:(OI)(CI)M"
@@ -98,9 +109,3 @@ jobs:
           name: windows-test-results-${{ strategy.job-index }}
           path: dist/e2e-windows
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v7
-        if: github.ref_type == 'tag'
-        with:
-          name: windows-x64
-          path: apps/zzz-desktop/target/release/zenless-companion.exe
-          if-no-files-found: error

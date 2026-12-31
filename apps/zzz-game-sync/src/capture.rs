@@ -4,6 +4,7 @@
 //! nothing and touches no files.
 pub(crate) mod frame;
 pub(crate) mod launch;
+pub use launch::started_as_administrator;
 mod pktmon;
 pub(crate) mod server;
 mod windows_version;

@@ -1,7 +1,8 @@
-import { readFile, rename } from 'node:fs/promises'
-import { join } from 'node:path'
+import type { ChildProcess } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { test } from './desktop.mjs'
+import { pickDestination } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 
 export const slot = (page: Page, number: number) =>
@@ -26,29 +27,15 @@ export async function settings(page: Page) {
   await expect(slot(page, 1)).toBeVisible()
 }
 
-// CDP attaches to an existing WebView2 context. Keep downloads inside this
-// test's output directory, including across relaunches, away from Downloads.
-export async function desktopDownloads(page: Page) {
-  const session = await page.context().browser()!.newBrowserCDPSession()
-  const downloadPath = test.info().outputDir
-  await session.send('Browser.setDownloadBehavior', {
-    behavior: 'allowAndName',
-    downloadPath,
-    eventsEnabled: true,
-  })
+// Keep the files inside this test's output directory, across relaunches too.
+export function desktopDownloads(app: ChildProcess, page: Page) {
   return async (number: number, label: string, action = 'Download') => {
-    const complete = new Promise<string>((resolve, reject) => {
-      const progress = ({ guid, state }: { guid: string; state: string }) => {
-        if (state === 'inProgress') return
-        session.off('Browser.downloadProgress', progress)
-        if (state === 'completed') resolve(guid)
-        else reject(new Error(`Download ${state}`))
-      }
-      session.on('Browser.downloadProgress', progress)
-    })
-    await button(slot(page, number), action).click()
     const file = test.info().outputPath(`${label}.json`)
-    await rename(join(downloadPath, await complete), file)
+    await button(slot(page, number), action).click()
+    pickDestination(app, 'Save file', file)
+    const notice = page.getByRole('alert').filter({ hasText: 'File saved.' })
+    await button(notice, 'Close').click()
+    await expect(notice).toHaveCount(0)
     return normalized(file)
   }
 }

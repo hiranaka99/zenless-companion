@@ -1,5 +1,29 @@
 import type { ZzzDatabase } from '@zenless-companion/zzz/db'
 
+/** Tells the Windows app whether a file was saved. A browser shows its own. */
+export const saveEvent = 'zzz-save'
+
+type DesktopWindow = typeof window & {
+  __TAURI_INTERNALS__: {
+    invoke(
+      command: 'save_json',
+      args: { name: string; json: string }
+    ): Promise<boolean>
+  }
+}
+
+/** Asks where to save. The Windows app has no list of downloads. */
+async function saveAs(name: string, json: string) {
+  const report = (detail: boolean) =>
+    window.dispatchEvent(new CustomEvent(saveEvent, { detail }))
+  try {
+    const { invoke } = (window as DesktopWindow).__TAURI_INTERNALS__
+    if (await invoke('save_json', { name, json })) report(true)
+  } catch {
+    report(false)
+  }
+}
+
 export function downloadJSON(name: string, json: string) {
   const date = new Date()
   const dateStr = date
@@ -8,6 +32,10 @@ export function downloadJSON(name: string, json: string) {
     .replace('T', '_')
     .replaceAll(':', '-')
   const filename = `${name.trim().replaceAll(' ', '_')}_${dateStr}.json`
+  if ('__COMPANION_GAME_SYNC__' in window) {
+    void saveAs(filename, json)
+    return
+  }
   const blob = new Blob([json], {
     type: 'application/json;charset=utf-8',
   })

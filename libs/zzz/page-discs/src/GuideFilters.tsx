@@ -257,33 +257,50 @@ export function GuideFilters({
       >
         {t('resetFilters')}
       </Button>
-      {(params.has('set') || params.has('agent') || params.has('slot')) && (
-        <p className="col-span-full text-sm text-muted-foreground">
-          {t('farming.filterScope')}
-        </p>
-      )}
+      {!phone &&
+        (params.has('set') || params.has('agent') || params.has('slot')) && (
+          <p className="col-span-full text-sm text-muted-foreground">
+            {t('farming.filterScope')}
+          </p>
+        )}
     </div>
   )
   if (!phone) return controls
+  const active = ['agent', 'set', 'slot', 'paired'].filter((key) =>
+    params.has(key)
+  ).length
   return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button className="h-11" variant="outline">
-          {t('farming.filters')}
-        </Button>
-      </SheetTrigger>
-      <SheetContent
-        aria-describedby={undefined}
-        showCloseButton={false}
-        className="w-full overflow-y-auto p-4 data-[state=closed]:duration-150 data-[state=open]:duration-200 motion-reduce:animate-none"
-      >
-        <SheetTitle>{t('farming.filters')}</SheetTitle>
-        {controls}
-        <SheetClose asChild>
-          <Button className="min-h-11">{t('farming.showGuide')}</Button>
-        </SheetClose>
-      </SheetContent>
-    </Sheet>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button className="h-11 grow" variant="outline">
+            {t('farming.filters')}
+            {active > 0 && ` · ${active}`}
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          aria-describedby={undefined}
+          showCloseButton={false}
+          className="w-full overflow-y-auto p-4 data-[state=closed]:duration-150 data-[state=open]:duration-200 motion-reduce:animate-none"
+        >
+          <SheetTitle>{t('farming.filters')}</SheetTitle>
+          {controls}
+          <SheetClose asChild>
+            <Button className="min-h-11">{t('farming.showGuide')}</Button>
+          </SheetClose>
+        </SheetContent>
+      </Sheet>
+      {active > 0 && (
+        <>
+          <Button variant="ghost" className="h-11" onClick={() => update()}>
+            {t('resetFilters')}
+          </Button>
+          <p className="basis-full text-sm text-muted-foreground">
+            {t('farming.filterScope')}
+          </p>
+        </>
+      )}
+    </div>
   )
 }
 

@@ -177,9 +177,9 @@ export class NamedSquadDataManager extends DataManager<
   /** Brings back a deleted squad, except for rooms that were filled since. */
   restore({ id, ...squad }: ICachedNamedSquad) {
     const isFree = !this.get(id) && !this.isSkipped(id)
-    return this.replace(
-      isFree ? id : this.generateKey(),
-      this.withFreeRooms(squad)
-    )
+    const restoredId = isFree ? id : this.generateKey()
+    return this.replace(restoredId, this.withFreeRooms(squad))
+      ? restoredId
+      : undefined
   }
 }

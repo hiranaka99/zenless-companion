@@ -51,21 +51,21 @@ it.each<
   [
     'Corin',
     'DodgeCounterNope',
-    'the slash and the extended slash (1061015 + 1061016)',
+    'the extended slash and the slash (1061015 + 1061016)',
     {
       // Core Passive: +37.5% DMG on the extended slash only
-      lv1: [[1.356 + 1.356 * 1.375, 1.318, 1.3162]],
-      lv12: [[2.72 + 2.72 * 1.375, 1.978, 1.3162]],
+      lv1: [[1.356 * 1.375 + 1.356, 1.318, 1.3162]],
+      lv12: [[2.72 * 1.375 + 2.72, 1.978, 1.3162]],
     },
   ],
   [
     'Corin',
     'QuickAssistEmergencyMeasures',
-    'the slash and the extended slash (1061019 + 1061020)',
+    'the extended slash and the slash (1061019 + 1061020)',
     {
       // Core Passive: +37.5% DMG on the extended slash only
-      lv1: [[1.317 + 0.833 * 1.375, 2.15, 2.1492]],
-      lv12: [[2.637 + 1.669 * 1.375, 3.228, 2.1492]],
+      lv1: [[1.317 * 1.375 + 0.833, 2.15, 2.1492]],
+      lv12: [[2.637 * 1.375 + 1.669, 3.228, 2.1492]],
     },
   ],
   [

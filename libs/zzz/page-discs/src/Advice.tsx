@@ -2,6 +2,7 @@ import { characterSelections } from '@zenless-companion/zzz/assets/characters'
 import { type CharacterKey, discMaxLevel } from '@zenless-companion/zzz/consts'
 import type { DiscReview, ICachedDisc } from '@zenless-companion/zzz/db'
 import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
+import { useCombinationFailed } from '@zenless-companion/zzz/page-optimize/combinations'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import {
   DiscStat,
@@ -47,12 +48,14 @@ function AdviceLoading() {
 }
 
 export function Advice({
+  identity,
   advice,
   disc,
   row,
   references,
 }: {
   advice: DiscAdvice
+  identity: string
   references: ReadonlyMap<string, string[]>
   disc: ICachedDisc
   row: DiscReview
@@ -61,13 +64,20 @@ export function Advice({
   const [expanded, setExpanded] = useState(false)
   const details = useId()
   const { primary, alternatives, checks } = advice
+  const failed = useCombinationFailed(disc)
   if (!checks.length) return null
   return (
     <>
       <Verdict advice={advice}>
+        {!expanded && checks.some(({ agent }) => failed(agent)) && (
+          <p role="status" className="text-destructive">
+            {t('combinations.failedBrief')}
+          </p>
+        )}
         <button
           type="button"
           className="inline-flex items-center gap-1 py-1 text-primary hover:underline max-md:min-h-11 pointer-coarse:min-h-11"
+          aria-label={`${t('advice.details')} · ${identity}`}
           aria-controls={details}
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
@@ -142,7 +152,7 @@ function Verdict({
       <div className="min-w-0 space-y-1">
         {primary && verdict ? (
           <>
-            <strong className="block text-lg leading-tight text-primary">
+            <strong className="block text-lg leading-tight text-heading">
               {t(
                 verdict === 'lock' && !pendingLock
                   ? 'advice.confirmed'
@@ -158,7 +168,10 @@ function Verdict({
             <p>{t('advice.scope')}</p>
           </>
         ) : (
-          <strong className="block">{t('advice.incomplete')}</strong>
+          <>
+            <strong className="block">{t('advice.incomplete')}</strong>
+            <p>{t('advice.incompleteHint')}</p>
+          </>
         )}
         {children}
       </div>
@@ -239,6 +252,14 @@ function MatchReason({ check, primary }: { check: Check; primary?: boolean }) {
         </p>
       ) : gain === 'potential' && odds ? (
         !odds.possible && <p>{t('advice.combinationPotential')}</p>
+      ) : !gain && check.useful.length ? (
+        <p>
+          <Trans
+            t={t}
+            i18nKey="advice.usefulMatch"
+            components={{ stats: <DiscStatList stats={check.useful} /> }}
+          />
+        </p>
       ) : (
         <p>{t(`advice.${gain ?? 'guideMatch'}`)}</p>
       )}

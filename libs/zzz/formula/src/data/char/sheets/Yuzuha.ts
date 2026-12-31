@@ -33,6 +33,7 @@ import {
   listHitBonus,
   mindscapeGate,
   registerAllDmgDazeAndAnom,
+  summonHitOverride,
 } from '../util'
 import { flavorMatchAttribute } from '../yuzuhaFlavorMatch'
 
@@ -80,18 +81,19 @@ const basic_anomBuildup_ = ownBuff.combat.anomBuildup_.addWithDmgType(
 )
 
 // "Tanuki Kama inherits Yuzuha's initial ATK": the summon copies only Attack,
-// from her stats outside combat (`MasterBorn`). Whether it ignores her CRIT and
-// DMG Bonus is unverified (#466), so both still apply.
+// from her stats outside combat (`MasterBorn`). In 24 combat logs of the 3.3.4 to
+// 3.5.1 betas, none of its 2,434 hits was critical or had any of her DMG Bonus
+// (#466).
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json#L292
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/Yuzuha_SummonKuriaki_Default.json#L4-L11
 const tanukiHelperHit = (hit: number) =>
-  dmgDazeAndAnomOverride(
+  summonHitOverride(
     dm,
     'basic',
     'BasicAttackTanukiHelper',
     hit,
     { attribute: 'physical', damageType1: 'basic' },
-    own.initial.atk
+    { atk: own.initial.atk }
   )
 
 const sugarburst = defineHitOverride((hit) =>

@@ -1,7 +1,14 @@
-import { useDataManagerValues } from '@zenless-companion/common/database-ui'
+import {
+  useDataManagerKeys,
+  useDataManagerValues,
+} from '@zenless-companion/common/database-ui'
 import { bangbooAsset } from '@zenless-companion/zzz/assets/bangboos'
+import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import type { ICachedNamedSquad } from '@zenless-companion/zzz/db'
-import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
+import {
+  useDatabaseContext,
+  useInventoryLocked,
+} from '@zenless-companion/zzz/db-ui'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import {
   DropdownMenu,
@@ -11,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from '@zenless-companion/zzz/kit/dropdown-menu'
 import { SectionHeading } from '@zenless-companion/zzz/kit/page'
+import { cn } from 'cn'
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -20,15 +28,19 @@ import {
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
+import { AddAgentsDialog } from './AddAgentsDialog'
 import { OptimizeDialog } from './OptimizeDialog'
 import { RosterSynergy } from './RosterSynergy'
 import { SquadFigures } from './SquadFigures'
+import { focusSquad, squadHeadingId } from './squadFocus'
 import { useNames } from './useNames'
 
 export function MySquads({
+  compact,
   onNew,
   onEdit,
 }: {
+  compact: boolean
   onNew: () => void
   onEdit: (squad: ICachedNamedSquad) => void
 }) {
@@ -36,26 +48,43 @@ export function MySquads({
   const { namedSquads } = useDatabaseContext().database
   useDataManagerValues(namedSquads)
   const squads = namedSquads.list
-  const [deleted, setDeleted] = useState<{
-    squad: ICachedNamedSquad
-    index: number
-  }>()
+  const [history, setHistory] = useState<
+    {
+      squad: ICachedNamedSquad
+      index: number
+    }[]
+  >([])
+  const deleted = history.at(-1)
+  const restored = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (restored.current) {
+      focusSquad(restored.current)
+      restored.current = undefined
+    }
+  }, [squads])
 
   const remove = useCallback(
     (id: string, index: number) => {
       const removed = namedSquads.remove(id)
-      if (removed) setDeleted({ squad: removed, index })
+      if (removed)
+        setHistory((previous) => [...previous, { squad: removed, index }])
     },
     [namedSquads]
   )
 
   const undo = deleted && (
     <DeletedSquad
-      key={deleted.squad.id}
+      key={history.length}
+      count={history.length}
       squad={deleted.squad}
       onUndo={() => {
-        namedSquads.restore(deleted.squad)
-        setDeleted(undefined)
+        const remaining = []
+        for (const entry of history) {
+          const id = namedSquads.restore(entry.squad)
+          if (id) restored.current = id
+          else remaining.push(entry)
+        }
+        setHistory(remaining)
       }}
     />
   )
@@ -79,6 +108,7 @@ export function MySquads({
           {undoIndex === index && <li>{undo}</li>}
           <li>
             <SquadRow
+              compact={compact}
               squad={squad}
               index={index}
               count={squads.length}
@@ -94,10 +124,12 @@ export function MySquads({
 }
 
 function DeletedSquad({
+  count,
   squad,
   onUndo,
 }: {
   squad: ICachedNamedSquad
+  count: number
   onUndo: () => void
 }) {
   const { t } = useTranslation('page_squads')
@@ -110,20 +142,25 @@ function DeletedSquad({
   }, [])
   return (
     <div className="flex flex-wrap items-center gap-3 py-4">
-      <p role="status">{t('squad.deleted', { name: names.squad(squad) })}</p>
+      <p role="status">
+        {count === 1
+          ? t('squad.deleted', { name: names.squad(squad) })
+          : t('squad.deletedMany', { count })}
+      </p>
       <Button
         ref={button}
         variant="outline"
         className="h-11 md:h-9"
         onClick={onUndo}
       >
-        {t('squad.undo')}
+        {t(count === 1 ? 'squad.undo' : 'squad.undoAll')}
       </Button>
     </div>
   )
 }
 
 const SquadRow = memo(function SquadRow({
+  compact,
   squad,
   index,
   count,
@@ -131,6 +168,7 @@ const SquadRow = memo(function SquadRow({
   onDelete,
 }: {
   squad: ICachedNamedSquad
+  compact: boolean
   index: number
   count: number
   onEdit: (squad: ICachedNamedSquad) => void
@@ -138,17 +176,42 @@ const SquadRow = memo(function SquadRow({
 }) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
-  const { namedSquads } = useDatabaseContext().database
+  const { namedSquads, chars } = useDatabaseContext().database
+  const owned = useDataManagerKeys(chars)
+  const locked = useInventoryLocked()
+  const missing = squad.agents.filter((agent) => !owned.includes(agent))
+  const [adding, setAdding] = useState<{
+    agents: CharacterKey[]
+    simulate?: string
+  }>()
   const [optimizing, setOptimizing] = useState(false)
   const name = names.squad(squad)
   const { bangboo } = squad
   return (
     <article
       aria-label={name}
-      className="grid gap-x-8 gap-y-4 py-8 lg:grid-cols-[18rem_minmax(0,1fr)] lg:py-10"
+      className={cn(
+        'grid gap-x-8 gap-y-4 lg:grid-cols-[18rem_minmax(0,1fr)]',
+        compact || !squad.agents.length ? 'py-5' : 'py-8 lg:py-10'
+      )}
     >
-      <div className="flex flex-col gap-4 lg:pt-6">
-        <SectionHeading className="text-balance text-4xl leading-none [overflow-wrap:anywhere] lg:text-5xl">
+      <div
+        className={cn(
+          'flex flex-col gap-4',
+          compact || !squad.agents.length
+            ? 'lg:row-span-2 lg:gap-2'
+            : 'lg:pt-6',
+          !squad.agents.length && 'lg:col-span-2 lg:flex-row lg:items-center'
+        )}
+      >
+        <SectionHeading
+          id={squadHeadingId(squad.id)}
+          tabIndex={-1}
+          className={cn(
+            'scroll-mt-24 text-balance leading-none outline-none [overflow-wrap:anywhere] focus-visible:underline focus-visible:decoration-primary focus-visible:underline-offset-4',
+            !compact && !!squad.agents.length && 'text-4xl lg:text-5xl'
+          )}
+        >
           {name}
         </SectionHeading>
         {bangboo && (
@@ -163,7 +226,38 @@ const SquadRow = memo(function SquadRow({
           </p>
         )}
         <div className="flex flex-wrap items-center gap-2">
-          {!!squad.agents.length && (
+          {!squad.agents.length && (
+            <Button
+              variant="outline"
+              className="h-11 md:h-9"
+              onClick={() => onEdit(squad)}
+              aria-label={t('squad.addAgentTo', { name })}
+            >
+              {t('squad.addAgent')}
+            </Button>
+          )}
+          {!!missing.length && (
+            <div className="contents">
+              <span className="w-full text-sm text-muted-foreground">
+                {t('squad.missing', {
+                  names: names.list(missing.map(names.agent)),
+                })}
+              </span>
+              {!locked && (
+                <Button
+                  variant="outline"
+                  className="h-11 md:h-9"
+                  onClick={() =>
+                    setAdding({ agents: missing, simulate: squad.id })
+                  }
+                  aria-label={t('squad.prepareNamed', { name })}
+                >
+                  {t('squad.prepare')}
+                </Button>
+              )}
+            </div>
+          )}
+          {!!squad.agents.length && !missing.length && (
             <Button asChild variant="outline" className="h-11 md:h-9">
               <Link
                 to={`/simulate/${squad.id}`}
@@ -204,6 +298,7 @@ const SquadRow = memo(function SquadRow({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuItem
+                className="max-md:min-h-11"
                 disabled={!index}
                 onSelect={() => namedSquads.move(squad.id, index - 1)}
               >
@@ -211,6 +306,7 @@ const SquadRow = memo(function SquadRow({
                 {t('squad.moveUp')}
               </DropdownMenuItem>
               <DropdownMenuItem
+                className="max-md:min-h-11"
                 disabled={index === count - 1}
                 onSelect={() => namedSquads.move(squad.id, index + 1)}
               >
@@ -219,6 +315,7 @@ const SquadRow = memo(function SquadRow({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
+                className="max-md:min-h-11"
                 variant="destructive"
                 onSelect={() => onDelete(squad.id, index)}
               >
@@ -229,16 +326,25 @@ const SquadRow = memo(function SquadRow({
           </DropdownMenu>
         </div>
       </div>
-      <SquadFigures
-        squad={squad}
-        lazy={index > 0}
-        onAdd={() => onEdit(squad)}
-        addLabel={t('squad.addAgentTo', { name })}
-      />
+      {!!squad.agents.length && (
+        <SquadFigures
+          compact={compact}
+          onMissing={
+            locked ? undefined : (agent) => setAdding({ agents: [agent] })
+          }
+          squad={squad}
+          lazy={index > 0}
+          onAdd={() => onEdit(squad)}
+          addLabel={t('squad.addAgentTo', { name })}
+        />
+      )}
       {!!squad.agents.length && (
         <div className="min-w-0 max-w-4xl lg:col-start-2">
           <RosterSynergy members={squad.agents} />
         </div>
+      )}
+      {adding && (
+        <AddAgentsDialog {...adding} onClose={() => setAdding(undefined)} />
       )}
       {optimizing && (
         <OptimizeDialog squad={squad} onClose={() => setOptimizing(false)} />

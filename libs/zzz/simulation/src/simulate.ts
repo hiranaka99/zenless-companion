@@ -1,6 +1,9 @@
 import {
+  type AttackingBangboo,
+  attackingBangboos,
   loadAgentActions,
   type Rotation,
+  recordedEnemy,
   replaySquadRotation,
   type SearchProgress,
   searchSquadRotation,
@@ -15,6 +18,8 @@ import { move, type SimulationReport, simulationReport } from './report.js'
 /** Everything is plain data, so that it can go to a worker. */
 export type SimulationRequest = {
   inputs: CalculatorInputs
+  /** Attacks next to the squad, unless the squad has its own Bangboo */
+  bangboo?: AttackingBangboo
 } & (
   | {
       type: 'search'
@@ -42,7 +47,7 @@ export type SimulationFailure = 'noRecordings' | 'unplayable'
  * @param isStopped Return true to go on with the best rotation so far
  */
 export async function* simulate(
-  { inputs, ...request }: SimulationRequest,
+  { inputs, bangboo: chosen, ...request }: SimulationRequest,
   isStopped: () => boolean = () => false
 ): AsyncGenerator<SimulationAnswer, void> {
   const members = [inputs.agent, ...inputs.teammates].map(
@@ -57,9 +62,14 @@ export async function* simulate(
     loadCalculatorSheets(inputs),
   ])
   const calc = agentCalculator(inputs)
+  const saved = inputs.squad.bangboo?.key
+  const bangboo = saved
+    ? attackingBangboos.find((key) => key === saved)
+    : chosen
 
   if (request.type === 'replay') {
-    const { rotation } = request
+    const enemy = { ...(request.rotation.enemy ?? recordedEnemy), bangboo }
+    const rotation = { ...request.rotation, enemy }
     const result = replaySquadRotation(calc, rotation)
     yield result.status === 'complete'
       ? {
@@ -86,6 +96,7 @@ export async function* simulate(
     })),
     durationMs: request.durationMs,
     tries: request.tries,
+    enemy: { ...recordedEnemy, bangboo },
   })
   let step = search.next()
   while (!step.done) {

@@ -127,11 +127,13 @@ it.each(allCharacterKeys)('has it once in each DMG formula of %s', (key) => {
     })),
     [windswept]
   )
-  // Lucy's guard boars are Bangboo of their own. They don't inherit it.
-  const isBoar = (name: string) =>
-    /^Lucy (GuardBoars|m6_dmg)/.test(name) && key === 'Lucy'
+  // Summons don't inherit it.
+  const isSummon = (name: string) =>
+    /^(Lucy (GuardBoars|m6_dmg)|Sunna BasicAttackNaughtyCatSpotted|Yuzuha BasicAttackTanukiHelper_)/.test(
+      name
+    )
   for (const [name, value] of before.dmg)
-    if (isBoar(name)) {
+    if (isSummon(name)) {
       expect(value).toBeGreaterThan(0)
       expect(after.dmg.get(name), name).toBe(value)
       before.dmg.delete(name)

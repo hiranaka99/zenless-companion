@@ -22,13 +22,43 @@ export type CombatEffect = {
   condition: string
   value: number
   durationMs: number
+  /** The only member who has it, if not everyone whom the condition affects */
+  onlyFor?: CharacterKey
 }
+
+/**
+ * The part of an Agent's stats that an Anomaly keeps from its buildup: ATK and
+ * the multipliers for Proficiency, DMG Bonus and DEF
+ */
+export type AnomalyStrength = readonly number[]
+
+/** One setting of a member's kit, or of the Anomaly on the enemy */
+export type CombatSetting = Pick<
+  CombatEffect,
+  'actor' | 'sheet' | 'condition' | 'value'
+>
+
+/** The parts of the row's damage, Daze and Anomaly Buildup that a hit deals */
+export const sharesOf = ({
+  share = 1,
+  dazeShare = share,
+  buildupShare = share,
+}: Pick<CombatHit, 'share' | 'dazeShare' | 'buildupShare'>) => ({
+  share,
+  dazeShare,
+  buildupShare,
+})
 
 export type CombatHit = {
   type: 'hit'
   owner: CharacterKey
   /** The member whose action caused this row, if known. */
   trigger?: CharacterKey
+  /**
+   * Whose damage it is, if not the owner's. Abloom, for example, uses the stats
+   * of whoever built the Anomaly up, but counts for the Agent who triggers it.
+   */
+  creditTo?: CharacterKey
   formula: FormulaRef
   /**
    * The part of the row that lands now, above 0 and up to 1. A row can stand for
@@ -36,14 +66,35 @@ export type CombatHit = {
    */
   share?: number
   /**
+   * The parts of the row's Daze and Anomaly Buildup, if they differ from
+   * `share`. They do in rows that add several skills up.
+   */
+  dazeShare?: number
+  buildupShare?: number
+  /**
    * The owner attacks by themselves, for example with a turret. For effects,
    * that counts as using a skill of this kind.
    */
   automatic?: true
   /** A heavy attack, for effects that react to those */
   heavy?: true
+  /**
+   * For damage of an Anomaly: who built it up, and the strength that it has kept
+   * since then
+   */
+  built?: { by: CharacterKey; strength: AnomalyStrength }
   /** For Disorder: how long the Anomaly that it settles had lasted */
   elapsedMs?: number
+  /**
+   * Damage that earlier hits have stored, like Embermark. It replaces the result
+   * of the formula, which only names it
+   */
+  stored?: number
+  /**
+   * What applies to this hit alone, such as who built the Anomaly up. These
+   * settings are off for every other hit.
+   */
+  settings?: readonly CombatSetting[]
 }
 
 export type CombatEvent = { atMs: number } & (
@@ -99,6 +150,8 @@ export type HitResult = {
   daze?: number
   buildup?: number
   attribute?: string
+  /** Of the owner, if the hit builds an Anomaly up */
+  strength?: AnomalyStrength
 }
 
 export type CombatModel = {
@@ -256,11 +309,13 @@ export function replayCombat(
   const snapshot = () => Array.from(balances.values(), (b) => ({ ...b }))
   const cooldowns = new Map<string, number>()
   const effects = new Map<string, CombatState['effects'][number]>()
+  const nameOf = ({ actor, sheet = actor, condition }: CombatEffect) =>
+    id(actor, `${sheet}:${condition}`)
   const ledger: CombatRecord[] = []
   const breakdown = new Map<string, Contribution>()
   const uptime = new Map<string, CombatResult['uptime'][number]>()
   function credit(
-    { owner, formula, share = 1 }: CombatHit,
+    { owner: source, creditTo: owner = source, formula, share = 1 }: CombatHit,
     { damage, attribute }: HitResult
   ) {
     const key = contributionKey(owner, formula, attribute)
@@ -307,10 +362,12 @@ export function replayCombat(
     }
     agent(active).fieldMs += elapsed
     if (now < stunnedUntil) stunnedMs += elapsed
-    for (const [name, effect] of effects) {
+    // Several members can have an effect of their own at once.
+    for (const name of new Set(Array.from(effects.values(), nameOf)))
       uptime.get(name)!.activeMs += elapsed
+    for (const [key, effect] of effects) {
       if (effect.endsAtMs > at) continue
-      effects.delete(name)
+      effects.delete(key)
       known = undefined
     }
     now = at
@@ -379,8 +436,11 @@ export function replayCombat(
         member(event.actor)
         model.validateEffect(event)
         const { actor, sheet = actor, condition } = event
-        const name = id(actor, `${sheet}:${condition}`)
-        effects.set(name, { ...event, endsAtMs: until(event.durationMs) })
+        const name = nameOf(event)
+        effects.set(`${name}:${event.onlyFor ?? ''}`, {
+          ...event,
+          endsAtMs: until(event.durationMs),
+        })
         known = undefined
         if (!uptime.has(name))
           uptime.set(name, {
@@ -394,18 +454,19 @@ export function replayCombat(
       case 'hit': {
         member(event.owner)
         if (event.trigger !== undefined) member(event.trigger)
-        const { share = 1 } = event
+        if (event.creditTo !== undefined) member(event.creditTo)
+        const { share, dazeShare, buildupShare } = sharesOf(event)
         check(share > 0 && share <= 1, 'Invalid share of a hit')
         const row = model.evaluate(event, state())
         const hit: HitResult =
-          share === 1
+          share === 1 && dazeShare === 1 && buildupShare === 1
             ? row
             : {
                 ...row,
                 damage: row.damage * share,
-                ...(row.daze !== undefined && { daze: row.daze * share }),
+                ...(row.daze !== undefined && { daze: row.daze * dazeShare }),
                 ...(row.buildup !== undefined && {
-                  buildup: row.buildup * share,
+                  buildup: row.buildup * buildupShare,
                 }),
               }
         for (const value of [hit.damage, hit.daze ?? 0, hit.buildup ?? 0])
@@ -413,7 +474,7 @@ export function replayCombat(
         check(Number.isFinite(damage + hit.damage), 'Invalid total damage')
         credit(event, hit)
         damage += hit.damage
-        agent(event.owner).damage += hit.damage
+        agent(event.creditTo ?? event.owner).damage += hit.damage
         return hit
       }
       default:

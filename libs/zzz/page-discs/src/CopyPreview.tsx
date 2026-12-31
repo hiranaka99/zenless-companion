@@ -1,7 +1,12 @@
 import { useDataEntryBase } from '@zenless-companion/common/database-ui'
-import type { ICachedDisc } from '@zenless-companion/zzz/db'
+import type { DiscRule, ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
+import {
+  DiscStat,
+  discMainValue,
+  discSubstats,
+} from '@zenless-companion/zzz/ui/disc'
 import { useDiscAdvice } from '@zenless-companion/zzz/ui/disc-advice'
 import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { type ReactNode, useState } from 'react'
@@ -10,7 +15,9 @@ import { useSearchParams } from 'react-router-dom'
 
 export function CopyPreview({
   children,
+  rule,
 }: {
+  rule: DiscRule
   children: (disc: ICachedDisc, saved: DiscAdvice) => ReactNode
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen'])
@@ -56,6 +63,23 @@ export function CopyPreview({
           })}
         </select>
       </label>
+      <div className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+        <strong>
+          <DiscStat statKey={disc.mainStatKey} /> {discMainValue(disc)}
+        </strong>
+        {discSubstats(disc).map(({ key, value }) => (
+          <span
+            key={key}
+            className={
+              rule.required.includes(key) || rule.preferred.includes(key)
+                ? 'font-semibold text-heading underline decoration-primary underline-offset-4'
+                : 'text-muted-foreground'
+            }
+          >
+            <DiscStat statKey={key} /> {value}
+          </span>
+        ))}
+      </div>
       <div aria-live="polite">{children(disc, saved)}</div>
     </section>
   )

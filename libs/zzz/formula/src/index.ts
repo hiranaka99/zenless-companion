@@ -16,15 +16,16 @@ import { Calculator } from './calculator'
 import type { AgentActions } from './combat/agentActions'
 import { availableActions } from './combat/availableActions'
 import { compareRotation, replayRotation } from './combat/compare'
-import { damageRef } from './combat/damageRef'
-import { discRules, wengineRules } from './combat/effectRules'
+import { rowOfBuild } from './combat/damageRef'
+import { discRules, enemyRules, wengineRules } from './combat/effectRules'
+import { isEmbermarkInput } from './combat/embermark'
 import { squadReplayer } from './combat/formulas'
 import {
   type GenerateOptions,
   generateRotation,
   searchRotation,
 } from './combat/generateRotation'
-import { kitRules } from './combat/kitRules'
+import { kitRules, ruleFor } from './combat/kitRules'
 import type { CombatTrial } from './combat/replay'
 import type { Rotation } from './combat/rotation'
 import { compileKeys } from './data/compile'
@@ -51,6 +52,11 @@ export {
   loadAgentActions,
   squadRotation,
 } from './combat/agentActions'
+export {
+  type AttackingBangboo,
+  attackingBangboos,
+  bangbooAttacks,
+} from './combat/bangboo'
 export type {
   Change,
   RotationComparison,
@@ -163,17 +169,27 @@ export function availableAgentActions(
 ) {
   const { available } = replayer(calc)
   return availableActions(actions, (formula) =>
-    available(key, damageRef(key, formula))
+    rowOfBuild(key, formula, available)
   )
 }
 
-/** Whether a replay decides by itself when a condition is on */
-export function isTimedCondition(sheet: Sheet, condition: string): boolean {
+/**
+ * Whether a replay decides by itself when a condition is on
+ * @param key The Agent who wears or owns it
+ */
+export function isTimedCondition(
+  key: CharacterKey,
+  sheet: Sheet,
+  condition: string
+): boolean {
+  if (sheet === 'anomaly')
+    return enemyRules.some((rule) => rule.condition === condition)
+  if (isEmbermarkInput(sheet, condition)) return true
   const rules =
     (isWengineKey(sheet) && wengineRules[sheet]) ||
     (isDiscSetKey(sheet) && discRules[sheet]) ||
     (isCharacterKey(sheet) && kitRules[sheet])
-  return !!rules && Object.hasOwn(rules, condition)
+  return !!ruleFor(key, (rules || undefined)?.[condition])
 }
 
 /** Play reusable actions in order with an existing, fully built squad. */

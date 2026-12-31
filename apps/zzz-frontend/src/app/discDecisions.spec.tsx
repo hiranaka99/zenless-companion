@@ -229,12 +229,10 @@ it('explains an incomplete check without recommending a lock or leveling', async
   expect(summary.textContent).toContain('Profile checks incomplete')
   expect(summary.textContent).not.toMatch(/to lock|leveling candidate/)
   fireEvent.click(within(summary).getByRole('link', { name: '1 to assess' }))
-  fireEvent.click(
-    await screen.findByRole('button', {
-      name: /No current farming match/,
-      expanded: false,
-    })
-  )
+  expect(
+    await screen.findByRole('heading', { name: 'Incomplete checks · 1' })
+  ).toBeTruthy()
+  expect(screen.queryByText(/No current farming match/)).toBeNull()
   expect((await screen.findByRole('article')).textContent).toContain(
     'Profile checks incomplete'
   )

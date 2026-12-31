@@ -58,7 +58,7 @@ In **Live Farming → Watchlist**, choose **Watch an Agent** or select an active
 
 ### Choose which discs to keep
 
-In **Watchlist**, expand **Lock rules** on the Agent’s card and choose **Add rule**. Name the rule, choose slots and any set or stat requirements, then choose **Save rule**. You can preview a rule against a disc in the review queue.
+In **Watchlist**, expand **Lock rules** on the Agent’s card and choose **Add rule**. Name the rule, choose slots and any set or stat requirements, then choose **Save rule**. You can preview a rule against a disc in the review queue. Switching tabs or changing guide filters keeps your draft in memory for that Agent until you save, cancel or reload. If you remove a rule, choose **Undo** on the Watchlist to restore its settings and priority before reloading or removing another rule.
 
 - Leave a slot’s main stats blank to accept any. Every required substat must be present, unless it is already the disc’s main stat.
 - Required and preferred substats both count toward the minimum useful starting lines. The main stat doesn’t count, so the minimum drops when too few other useful stats remain.
@@ -69,7 +69,7 @@ In **Watchlist**, expand **Lock rules** on the Agent’s card and choose **Add r
 
 New and upgraded discs appear in **Live Farming → Disc Review**. To add other copies, select them in **Inventory** and choose **Send to Disc Review**. Live Import can report drops after the reward screen. Lock and discard marks show the last reported game state. If several copies match an import, check the disc in game before deciding.
 
-Disc Review shows **Lock**, **Consider** and **Future potential** first. Expand **No current farming match** to see the remaining discs, including those with incomplete checks. They move up if a check finds a match for any watched Agent.
+Disc Review shows **Lock in game**, **Consider** and **Future potential** first. Expand **Incomplete checks** to see which copies still need attention. The **To assess** filter shows those copies automatically. **No current farming match** contains only discs whose checks finished without a match.
 
 The percentage beside an Agent estimates the chance that the disc at maximum level beats their current build with all other gear unchanged. Only rolls that pass the Search filters count as upgrades. The estimate assumes known substats are equally likely to improve.
 
@@ -77,14 +77,14 @@ Expand **Details & Optimize** to see the odds for each possible fourth substat. 
 
 Lock, discard or level discs in the game. Disc Review updates its recommendations when it receives new stats. A guide match means the set and main stat fit a watched Agent. It doesn’t guarantee an upgrade.
 
-- **Lock** means the disc matches an enabled **Lock rule** for a watched Agent. Disc Review shows the Agent and rule name. Without a matching rule, even a guaranteed upgrade can only earn **Consider**.
+- **Lock in game** means the disc matches an enabled **Lock rule** for a watched Agent. Disc Review shows the Agent and rule name. Without a matching rule, even a guaranteed upgrade can only earn **Consider**.
 - **Consider** means the disc could improve a watched build now or at maximum level, or it matches an Agent’s guide with at least one useful substat. Disc Review uses your manual substat list or, by default, trial rolls that helped the Target.
 - **Future potential** means the set and main stat match a guide, but Disc Review hasn’t found a useful substat or an upgrade.
 - **Swap now** changes only the watched Agent’s disc. If the setup belongs to a teammate, the score includes the effect on that teammate’s Target.
 
 ### Check combinations and leveling
 
-Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. In **Disc Review**, set **Automatic combination checks** to **Manual only** to start each check yourself. A timed-out search can miss better builds.
+Expand **Details & Optimize** on a disc to see the comparison for each Agent and try other gear. A combination check pins one copy for one Agent and searches the remaining eligible gear. Automatic checks prioritize new drops and broken sets. On a phone, tap the automatic check count to change the limit. Set **Automatic check limit** to **Manual only** to start each check yourself. A timed-out search can miss better builds.
 
 For unfinished discs, the search can test maximum level when filters allow it. It selects the other discs and W-Engine for the best eligible roll, then holds that gear fixed across the estimates. The roll assumptions under **Compare owned discs** also apply here. A best case alone cannot establish the chance of an improvement.
 
@@ -92,11 +92,19 @@ For unfinished discs, the search can test maximum level when filters allow it. I
 
 ## Squads and Endgame
 
-Save a named squad with its Agents and optional Bangboo. Sending a squad to Optimize replaces the selected Agent’s squad and keeps their target and enemy. The Bangboo picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.
+Save a lineup with an optional name and Bangboo, or save a name now and add Agents later. **Compact view** puts more squads on screen for comparison. Open **Squad synergy** and choose **Skill text** to read an Agent’s Additional Ability. After deleting several squads, **Undo all deletions** restores them together while you’re still on this page.
 
-**Simulate** is experimental and not very accurate yet. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
+**Use in Optimize** replaces the selected Agent’s teammates and keeps their target and enemy. **No Bangboo** keeps the Bangboo already in Optimize. The picker lists options that increase Agent damage. The calculation excludes the Bangboo’s own damage.
 
-Read the total as a rough estimate. In [four recorded fights](../libs/zzz/docs/generated-rotations.md#how-good-it-is), direct damage was between 25% too low and 1% too high. Don’t rank squads that are within 25% of each other. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
+If a save fails, **Reload and restore** reopens the draft in this tab when browser storage is available. If the original squad changed or disappeared, saving the restored draft creates a new squad.
+
+**Simulate** is experimental and not exact. On a saved squad, it looks for a strong rotation and adds up the damage of all its Agents. Choose how long the fight lasts and how thorough the search is, or stop early with **Use the best so far**. If the squad has no saved Bangboo, choose which one attacks. It adds Daze and Anomaly Buildup, and so changes when the enemy is Stunned and suffers Anomalies. Save Pom-Pom and Sleepwalkerboo with the squad instead, because they also raise its damage. The result shows each Agent’s share, who is on the field when, and what the simulation leaves out. It uses the equipped gear and the enemy from Optimize. After a gear change, **Play the same rotation** shows what the change does without a new search.
+
+You can visit another page in Companion while the search runs. Return to the same squad to check progress or see the result. Reloading or closing the app clears the search and results. **Cancel** discards the new search and keeps the last completed result. The duration and search mode beside the total describe that result.
+
+Open **What’s missing** beside the total to check which recorded variants were left out. Other hits of the same skill can still contribute damage. An Agent’s percentage is their share of squad damage. Expand the Agent to see each hit’s share of that Agent’s damage. Under **Rotation**, select a time range to highlight it and see the sequence of moves. **Damage by time** gives the values behind the bars.
+
+Read the total as a rough estimate. In [89 recorded fights](../libs/zzz/docs/simulation-benchmark.md), the squad’s damage was usually about 6% too low. Don’t rank squads that are within 25% of each other, or if the result lists damage that is missing. Rotations are built from recorded fights against one boss, and a few Agents have no recordings yet.
 
 In Endgame, choose a fight and review suggested teams. Teams you can field come first, then teams with more sources. Check missing Agents and conflicts with other fights before saving a team.
 

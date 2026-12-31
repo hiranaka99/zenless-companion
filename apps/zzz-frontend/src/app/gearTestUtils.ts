@@ -11,11 +11,11 @@ import type { IDisc } from '@zenless-companion/zzz/schema'
 
 /** A pending check can move a disc between groups while Review is open. */
 export function expandUnmatchedDiscs() {
-  const toggle = screen.queryByRole('button', {
-    name: /No current farming match/,
+  for (const toggle of screen.queryAllByRole('button', {
+    name: /No current farming match|Incomplete checks/,
     expanded: false,
-  })
-  if (toggle) fireEvent.click(toggle)
+  }))
+    fireEvent.click(toggle)
 }
 
 /** With an explicit ID, store the disc as-is. Only new discs get a generated ID and date. */

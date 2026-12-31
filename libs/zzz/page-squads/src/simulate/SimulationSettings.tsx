@@ -1,26 +1,43 @@
-import { elementalData } from '@zenless-companion/zzz/consts'
+import { otherBangbooIcon } from '@zenless-companion/zzz/assets/bangboos'
+import { allBangbooKeys, elementalData } from '@zenless-companion/zzz/consts'
+import {
+  type AttackingBangboo,
+  attackingBangboos,
+  bangbooAttacks,
+} from '@zenless-companion/zzz/formula'
+import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { Progress } from '@zenless-companion/zzz/kit/progress'
 import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from '@zenless-companion/zzz/kit/toggle-group'
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@zenless-companion/zzz/kit/select'
 import type { SquadSetup } from '@zenless-companion/zzz/simulation'
 import { optimizeAddress } from '@zenless-companion/zzz/util'
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, type Ref, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { useNames } from '../useNames'
 import { useFormats } from './format'
-import type { Running, SearchOptions } from './useSimulation'
+import { Options } from './Options'
+import { type Running, type SearchOptions, searches } from './useSimulation'
 
-const lengths = [1, 2, 3]
-const searches = { quick: 40, thorough: 120 }
-type Search = keyof typeof searches
+const noBangboo = 'none'
+// The others also raise the squad's damage, so they are saved with it.
+const bangbooChoices = attackingBangboos.filter(
+  (key) => !allBangbooKeys.some((saved) => saved === key)
+)
 
 export function SimulationSettings({
   setup,
-  last,
+  draft,
+  onChange,
+  startButton,
+  progress,
+  gearWarning,
   isAgain,
   running,
   onStart,
@@ -28,103 +45,140 @@ export function SimulationSettings({
   onCancel,
 }: {
   setup: SquadSetup
-  /** The options behind the result on the page */
-  last?: SearchOptions
+  draft: SearchOptions
+  onChange: (options: SearchOptions) => void
+  startButton: Ref<HTMLButtonElement>
+  progress: Ref<HTMLDivElement>
+  gearWarning: ReactNode
   isAgain: boolean
   running?: Running
-  onStart: (options: SearchOptions) => void
+  onStart: () => void
   onFinish: () => void
   onCancel: () => void
 }) {
   const { t } = useTranslation('page_simulate')
-  const [minutes, setMinutes] = useState(last ? last.durationMs / 60000 : 2)
-  const [search, setSearch] = useState<Search>(
-    last?.tries === searches.quick ? 'quick' : 'thorough'
-  )
   return (
     <div className="space-y-6">
-      <Choice
-        title={t('length')}
-        value={`${minutes}`}
-        options={lengths.map((count) => [`${count}`, t('minutes', { count })])}
-        disabled={!!running}
-        onChange={(value) => setMinutes(Number(value))}
-      />
-      <Choice
-        title={t('search.title')}
-        value={search}
-        options={[
-          ['quick', t('search.quick')],
-          ['thorough', t('search.thorough')],
-        ]}
-        disabled={!!running}
-        onChange={(value) => setSearch(value as Search)}
-      >
-        <p className="text-muted-foreground text-sm">{t('search.hint')}</p>
-      </Choice>
-      {running ? (
-        <RunProgress
-          running={running}
-          onFinish={onFinish}
-          onCancel={onCancel}
+      <div className="space-y-2">
+        <h2 className="font-medium text-sm">{t('length')}</h2>
+        <Options
+          label={t('length')}
+          value={draft.durationMs}
+          options={[1, 2, 3].map((count) => [
+            count * 60000,
+            t('minutes', { count }),
+          ])}
+          disabled={!!running}
+          onChange={(durationMs) => onChange({ ...draft, durationMs })}
         />
-      ) : (
-        <Button
-          className="h-11 w-full md:h-9"
-          onClick={() =>
-            onStart({ durationMs: minutes * 60000, tries: searches[search] })
-          }
+      </div>
+      <div className="space-y-2">
+        <h2 className="font-medium text-sm">{t('search.title')}</h2>
+        <Options
+          label={t('search.title')}
+          value={draft.tries}
+          options={[
+            [searches.quick, t('search.quick')],
+            [searches.thorough, t('search.thorough')],
+          ]}
+          disabled={!!running}
+          onChange={(tries) => onChange({ ...draft, tries })}
+        />
+        <p className="text-muted-foreground text-sm">{t('search.hint')}</p>
+      </div>
+      {!setup.inputs.squad.bangboo && (
+        <BangbooChoice
+          value={draft.bangboo}
+          disabled={!!running}
+          onChange={(bangboo) => onChange({ ...draft, bangboo })}
+        />
+      )}
+      {running ? (
+        <div
+          ref={progress}
+          tabIndex={-1}
+          className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
         >
-          {t(isAgain ? 'again' : 'start')}
-        </Button>
+          <RunProgress
+            running={running}
+            onFinish={onFinish}
+            onCancel={onCancel}
+          />
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {gearWarning}
+          <Button
+            ref={startButton}
+            className="h-11 w-full md:h-9"
+            onClick={onStart}
+          >
+            {t(isAgain ? 'again' : 'start')}
+          </Button>
+        </div>
       )}
       <Enemy setup={setup} />
     </div>
   )
 }
 
-function Choice({
-  title,
+function BangbooChoice({
   value,
-  options,
   disabled,
   onChange,
-  children,
 }: {
-  title: string
-  value: string
-  options: [string, string][]
+  value?: AttackingBangboo
   disabled: boolean
-  onChange: (value: string) => void
-  children?: ReactNode
+  onChange: (value?: AttackingBangboo) => void
 }) {
+  const { t, i18n } = useTranslation([
+    'page_simulate',
+    'page_squads',
+    'page_pulls',
+  ])
   const id = useId()
+  const { compare } = getCollator(i18n.language)
+  const options = bangbooChoices
+    .map((key) => ({
+      key,
+      icon: otherBangbooIcon(bangbooAttacks[key].id),
+      name: t(`page_pulls:bangboo.${bangbooAttacks[key].id}`),
+    }))
+    .sort((a, b) => compare(a.name, b.name))
   return (
     <div className="space-y-2">
       <h2 id={id} className="font-medium text-sm">
-        {title}
+        {t('bangboo.title')}
       </h2>
-      <ToggleGroup
-        type="single"
-        variant="outline"
-        aria-labelledby={id}
-        className="w-full"
-        value={value}
+      <Select
+        value={value ?? noBangboo}
         disabled={disabled}
-        // Clicking the chosen one again would clear it.
-        onValueChange={(value) => value && onChange(value)}
+        onValueChange={(key) =>
+          onChange(bangbooChoices.find((other) => other === key))
+        }
       >
-        {options.map(([value, label]) => (
-          <ToggleGroupItem
-            key={value}
-            value={value}
-            className="h-11 flex-1 md:h-9"
-          >
-            {label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-      {children}
+        <SelectTrigger
+          aria-labelledby={id}
+          aria-describedby={`${id}hint`}
+          className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">
+          <SelectItem value={noBangboo}>
+            {t('page_squads:squad.noBangboo')}
+          </SelectItem>
+          {options.map(({ key, icon, name }) => (
+            <SelectItem key={key} value={key}>
+              <img src={icon} alt="" className="size-6" />
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p id={`${id}hint`} className="text-muted-foreground text-sm">
+        {t('bangboo.hint')}
+      </p>
     </div>
   )
 }
@@ -163,7 +217,7 @@ function Enemy({
         {t('enemy.from', { name: names.agent(settingsOf) })}{' '}
         <Link
           to={optimizeAddress(settingsOf)}
-          className="text-primary underline-offset-4 hover:underline"
+          className="flex min-h-11 w-fit items-center text-primary underline-offset-4 hover:underline md:min-h-0 md:pt-1"
         >
           {t('enemy.change')}
         </Link>
@@ -196,7 +250,19 @@ function RunProgress({
   return (
     <div className="space-y-3">
       <div className="space-y-2 text-sm">
-        <p id="simulation-progress">{text}</p>
+        <p
+          id="simulation-progress"
+          aria-live={progress && !isChecking ? 'off' : 'polite'}
+        >
+          {text}
+        </p>
+        <span className="sr-only" aria-live="polite" aria-atomic="true">
+          {progress && !isChecking
+            ? t('running.percent', {
+                count: Math.floor((progress.done / total) * 4) * 25,
+              })
+            : null}
+        </span>
         {type === 'search' && (
           <Progress
             aria-labelledby="simulation-progress"

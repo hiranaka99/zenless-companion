@@ -125,6 +125,8 @@ function WindowMessage({ error }: { error?: unknown }) {
 function PageScrollTop() {
   const { pathname } = useLocation()
   const isPhone = useMedia('(max-width: 599.95px)')
+  // Simulate puts this action after the timeline, clear of the damage column.
+  if (pageOf(pathname) === '/simulate') return null
   if (isPhone && pageOf(pathname) === '/optimize') return null
   return agentInAddress(pathname.match(/^\/characters\/(.+)/)?.[1]) ? null : (
     <ScrollTop />

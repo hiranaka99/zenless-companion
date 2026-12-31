@@ -9,9 +9,7 @@ import { compileRotation, type RotationAction } from './rotation'
 const enemy: Enemy = {
   daze: 100,
   stunMs: 6000,
-  buildup: { physical: 1e9, other: 1e9 },
-  growth: 1,
-  raises: 0,
+  buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
   chainAttacks: 2,
   attackEveryMs: 3000,
 }
@@ -197,4 +195,51 @@ it('keeps the clock of the exact replay', () => {
     e.type === 'action' ? [e.atMs] : []
   )
   for (const { atMs } of walk.visits) expect(starts).toContain(atMs)
+})
+
+it('adds the Embermark that an Ultimate leaves', () => {
+  const wish = damageRef('Sunbringer', 'UltimateThisWishShallReshapeTheWorld_0')
+  const ult: RotationAction = {
+    ...action('Norma', 'ult'),
+    actor: 'Sunbringer',
+    events: [{ type: 'hit', atMs: 100, owner: 'Sunbringer', formula: wish }],
+  }
+  const plan = {
+    normal: [{ key: 'Sunbringer' as const, actions: ['ult'], afterMs: [] }],
+    stunned: [],
+  }
+  const damage = (anomalies?: WalkRules['anomalies']) => {
+    const once = rules(0, { perMinute: { ult: 1 }, anomalies })
+    once.base.actions = { ult }
+    return walkPlan(plan, once).damage
+  }
+  const squad = {
+    mindscapes: new Map([['Sunbringer' as const, 0]]),
+    lasts: () => 10000,
+    deals: () => true,
+    reactions: [],
+  }
+  expect(damage(squad) / damage()).toBeCloseTo(1.6)
+})
+
+it('counts hits that only a part of the uses has', () => {
+  const plan = {
+    normal: [visit('Soldier11', ['basic'])],
+    stunned: [visit('Lucy', ['chain'])],
+  }
+  const firstChain = (chance: number) => {
+    const partly = action('Soldier11', 'basic')
+    const base = rules(40).base
+    const events = partly.events.map((event) => ({ ...event, chance }))
+    const walk = walkPlan(plan, {
+      ...rules(40),
+      base: {
+        ...base,
+        actions: { ...actions, 'Soldier11.basic': { ...partly, events } },
+      },
+    })
+    return played(walk, 'chain')[0].atMs
+  }
+  // Three hits Stun: those of uses 1 to 3, or of 1, 3 and 5.
+  expect(firstChain(0.5) - firstChain(1)).toBe(2000)
 })

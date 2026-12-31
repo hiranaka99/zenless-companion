@@ -483,7 +483,7 @@ export const conditionalCatalog = {
     thrusts: 5,
   },
   YeShunguang: { outsideVerdict: 0, verdictEntry: 26 },
-  YesterdayCalls: { offField: 0, physExSpecialUsed: 4 },
+  YesterdayCalls: { offField: 0, physExSpecialUsed: 4, stacksReached: 0 },
   Yidhari: {
     crushingStrikeCharge: 14,
     erudition: 0,

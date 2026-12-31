@@ -448,3 +448,40 @@ it('edits the full guide from a filtered profile and uses it in Review until def
   expect(db.discFarming.get().guides.Ellen).toBeUndefined()
   expect(db.chars.size).toBe(0)
 })
+
+it('reveals a newly watched Agent outside the selected guide and clears the filter when stopped', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.discFarming.set({ manual: ['Anby'] })
+  const { router } = renderPage(db, {
+    route: '/discs?view=farming&agent=Anby',
+    element: <PageDiscs />,
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Watch an Agent' }))
+  fireEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: /^Billy\b/ })
+  )
+  expect(screen.getByText(/Watching Billy outside/)).toBeTruthy()
+  fireEvent.click(link('Show Agent'))
+  expect(screen.getByRole('region', { name: 'Billy' })).toBeTruthy()
+  fireEvent.click(button('Stop watching · Billy'))
+  expect(router.state.location.search).toBe('?view=farming')
+  expect(screen.queryByRole('region', { name: 'Billy' })).toBeNull()
+  expect(screen.getByRole('region', { name: 'Anby' })).toBeTruthy()
+})
+
+it('opens manual substat choices without changing the guide on cancel', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.discFarming.set({ manual: ['Nicole'] })
+  renderPage(db, {
+    route: '/discs?view=farming',
+    element: <PageDiscs />,
+    width: 390,
+  })
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Choose substats manually' })
+  )
+  const editor = within(screen.getByRole('dialog'))
+  expect(editor.getByRole('group', { name: 'Useful substats' })).toBeTruthy()
+  fireEvent.click(editor.getByRole('button', { name: 'Close' }))
+  expect(db.discFarming.get().guides).toEqual({})
+})

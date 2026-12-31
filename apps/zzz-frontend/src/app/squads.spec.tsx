@@ -279,7 +279,7 @@ it('moves squads, and deletes one with undo', async () => {
   openMenu(button('More for C'))
   fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
   expect(squadNames()).toEqual(['A', 'B'])
-  expect(screen.getByRole('status').textContent).toBe('C was deleted.')
+  expect(screen.getByRole('status').textContent).toBe('Deleted squad “C”.')
   await waitFor(() => expect(document.activeElement).toBe(button('Undo')))
   fireEvent.click(button('Undo'))
   expect(squadNames()).toEqual(['A', 'C', 'B'])
@@ -312,7 +312,7 @@ it('says what it replaces before it uses a squad in Optimize', async () => {
   expect(screen.getByTestId('address').textContent).toBe('/optimize/Nicole')
 })
 
-it('leaves out what a squad does not replace in Optimize', async () => {
+it('shows which Bangboo carries over without claiming a replacement', async () => {
   const { database, open } = setup()
   database.teams.setBangboo('Miyabi', 'Knightboo')
   database.namedSquads.create({ name: 'Ice', agents: ['Miyabi', 'Nicole'] })
@@ -321,6 +321,7 @@ it('leaves out what a squad does not replace in Optimize', async () => {
   const dialog = within(screen.getByRole('dialog', { name: 'Use in Optimize' }))
   expect(dialog.queryByText('Teammates')).toBeNull()
   expect(dialog.queryByText('Bangboo')).toBeNull()
+  dialog.getByText('Keeps Knightboo in Optimize.')
   fireEvent.click(dialog.getByRole('button', { name: 'Use for Miyabi' }))
   expect(teamCharacterKeys(database.teams.get('Miyabi')!)).toEqual([
     'Miyabi',
@@ -740,4 +741,144 @@ it('explains a lost trigger in the draft and keeps the saved lineup on cancel', 
     'Dialyn',
     'Sunna',
   ])
+})
+
+it('allows named plans but rejects untouched and whitespace-only squads', async () => {
+  const { open, database } = setup()
+  open()
+  fireEvent.click(button('New squad'))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
+  const save = dialog.getByRole('button', { name: 'Save squad' })
+  expect(save).toHaveProperty('disabled', true)
+  const name = dialog.getByLabelText('Name')
+  enter(name, '   ')
+  fireEvent.submit(name.closest('form')!)
+  expect(database.namedSquads.size).toBe(0)
+  enter(name, 'Future')
+  fireEvent.click(save)
+  button('Add an Agent to Future')
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Future' })
+    )
+  )
+  screen.getByText('Saved squad “Future”.')
+})
+
+it('restores several deleted squads in order and focuses the last restored heading', async () => {
+  const { open, add } = setup()
+  for (const name of ['One', 'Two', 'Three']) add(name, 'Miyabi')
+  open()
+  for (const name of ['Two', 'Three']) {
+    openMenu(button(`More for ${name}`))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+  }
+  expect(squadNames()).toEqual(['One'])
+  fireEvent.click(button('Undo all deletions'))
+  expect(squadNames()).toEqual(['One', 'Two', 'Three'])
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Three' })
+    )
+  )
+})
+
+it('clears search, asks before dropping edits and lets the player resume', async () => {
+  const { open } = setup()
+  open()
+  fireEvent.click(button('New squad'))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
+  const search = dialog.getByRole('searchbox')
+  fireEvent.click(dialog.getByRole('button', { name: 'Miyabi' }))
+  enter(search, 'Nicole')
+  expect(dialog.queryByText('Teammates to try')).toBeNull()
+  fireEvent.keyDown(search, { key: 'Escape' })
+  expect(search).toHaveProperty('value', '')
+  fireEvent.keyDown(search, { key: 'Escape' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep editing' }))
+  fireEvent.click(dialog.getByRole('button', { name: 'Remove Miyabi' }))
+  expect(document.activeElement).toBe(search)
+  fireEvent.click(dialog.getByRole('button', { name: 'Skip to squad actions' }))
+  expect(document.activeElement).toBe(
+    dialog.getByRole('button', { name: 'Cancel' })
+  )
+})
+
+it('restores a failed edit in this tab without overwriting a changed original', async () => {
+  const { open, add, database } = setup()
+  const id = add('Original', 'Billy')
+  const first = open()
+  fireEvent.click(button('Edit Original'))
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Edit squad' })
+  )
+  enter(dialog.getByLabelText('Name'), 'Recovered')
+  fireEvent.click(dialog.getByRole('button', { name: 'Nicole' }))
+  const current = vi.spyOn(database, 'isCurrent').mockReturnValue(false)
+  fireEvent.click(dialog.getByRole('button', { name: 'Save squad' }))
+  dialog.getByRole('button', { name: 'Reload and restore' })
+  first.unmount()
+  current.mockRestore()
+  database.namedSquads.set(id, { name: 'Edited elsewhere' })
+  open()
+  const restored = within(
+    await screen.findByRole('dialog', { name: 'New squad' })
+  )
+  expect(restored.getByLabelText('Name')).toHaveProperty('value', 'Recovered')
+  restored.getByRole('button', { name: 'Remove Nicole' })
+  fireEvent.click(restored.getByRole('button', { name: 'Save squad' }))
+  expect(squadNames()).toEqual(['Edited elsewhere', 'Recovered'])
+  expect(database.namedSquads.list[1].bangboo).toBe('Snap')
+})
+
+it('makes missing Agents explicit before adding them to simulate', () => {
+  const { open, add, database } = setup()
+  const id = add('Plan', 'Billy', 'Rina', 'Lucy')
+  open()
+  expect(screen.queryByRole('link', { name: 'Simulate Plan' })).toBeNull()
+  fireEvent.click(button('Add Rina to your Agents?'))
+  fireEvent.click(button('Cancel'))
+  expect(database.chars.get('Rina')).toBeUndefined()
+  fireEvent.click(button('Add missing Agents for Plan'))
+  fireEvent.click(button('Add and simulate'))
+  expect(database.chars.get('Rina')).toBeTruthy()
+  expect(database.chars.get('Lucy')).toBeTruthy()
+  expect(screen.getByTestId('address').textContent).toBe(`/simulate/${id}`)
+})
+
+it('asks before adding a missing solo Agent even when no teammates change', () => {
+  const { open, database } = setup()
+  database.namedSquads.create({ name: 'Solo', agents: ['Lucy'] })
+  open()
+  fireEvent.click(button('Use Solo in Optimize'))
+  expect(screen.queryByText(/already has this squad/)).toBeNull()
+  screen.getByText('Also adds Lucy to your Agents.')
+  expect(database.chars.get('Lucy')).toBeUndefined()
+  fireEvent.click(button('Use for Lucy'))
+  expect(database.chars.get('Lucy')).toBeTruthy()
+  expect(screen.getByTestId('address').textContent).toBe('/optimize/Lucy')
+})
+
+it('reopens the selected Optimize target for review after a failed handoff', async () => {
+  const { open, add, database } = setup()
+  add('Practice', 'Miyabi', 'Nicole')
+  const first = open()
+  fireEvent.click(button('Use Practice in Optimize'))
+  fireEvent.click(screen.getByRole('radio', { name: 'Nicole' }))
+  const current = vi.spyOn(database, 'isCurrent').mockReturnValue(false)
+  fireEvent.click(button('Use for Nicole'))
+  button('Reload and restore')
+  first.unmount()
+  current.mockRestore()
+  open()
+  expect(
+    screen.getByRole('radio', { name: 'Nicole' }).getAttribute('aria-checked')
+  ).toBe('true')
+  expect(database.teams.get('Nicole')).toBeUndefined()
+  fireEvent.click(button('Cancel'))
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

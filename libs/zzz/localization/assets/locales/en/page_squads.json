@@ -1,11 +1,13 @@
 {
   "title": "Squads",
+  "compact": "Compact view",
+  "saved": "Saved squad “{{name}}”.",
   "new": "New squad",
   "empty": {
     "title": "No squads yet"
   },
   "squad": {
-    "unnamed": "New squad",
+    "unnamed": "Untitled squad",
     "level": "Lv. {{level}}, M{{mindscape}}",
     "mindscape": "M{{mindscape}}",
     "addAgent": "Add an Agent",
@@ -21,8 +23,19 @@
     "moveUp": "Move up",
     "moveDown": "Move down",
     "delete": "Delete",
-    "deleted": "{{name}} was deleted.",
-    "undo": "Undo"
+    "deleted": "Deleted squad “{{name}}”.",
+    "undo": "Undo",
+    "deletedMany": "Deleted {{count}} squads.",
+    "undoAll": "Undo all deletions",
+    "addNamed": "Add {{name}} to your Agents?",
+    "beforeSimulate": "Add the missing Agents to your roster to simulate this squad.",
+    "beforeOpen": "Add this Agent to your roster and open their gear.",
+    "cannotAdd": "Your roster can’t be edited right now.",
+    "addOpen": "Add and open",
+    "addSimulate": "Add and simulate",
+    "missing": "To simulate, add {{names}} to your Agents.",
+    "prepare": "Add Agents",
+    "prepareNamed": "Add missing Agents for {{name}}"
   },
   "gaps": {
     "notOwned": "Not in your Agents",
@@ -47,11 +60,20 @@
     "bangboo": "Bangboo",
     "cancel": "Cancel",
     "save": "Save squad",
-    "failed": "This squad couldn’t be saved. Reload the page and try again."
+    "failed": "Couldn’t save. Your draft is in this tab.",
+    "recoveredEdit": "Draft restored. Review your changes before saving.",
+    "recoveredNew": "Draft restored. Saving creates a new squad.",
+    "discardTitle": "Discard unsaved squad changes?",
+    "keepEditing": "Keep editing",
+    "discard": "Discard changes",
+    "scope": "Only Bangboo that boost Agent damage are listed. Their own damage is excluded.",
+    "skip": "Skip to squad actions",
+    "unavailable": "Couldn’t save or back up this draft. Keep this tab open and try again.",
+    "reload": "Reload and restore"
   },
   "use": {
     "title": "Use in Optimize",
-    "description": "Replace the squad in Optimize? Target and enemy unchanged.",
+    "description": "Your target and enemy will stay the same.",
     "agent": "Optimize for",
     "teammates": "Teammates",
     "bangboo": "Bangboo",
@@ -61,7 +83,9 @@
     "addsAgents": "Also adds {{names}} to your Agents.",
     "confirm": "Use for {{name}}",
     "open": "Open Optimize",
-    "failed": "Optimize couldn’t be changed. Reload the page and try again."
+    "failed": "Couldn’t update Optimize. Reload to review your selection.",
+    "keeps": "Keeps {{name}} in Optimize.",
+    "unavailable": "Couldn’t update Optimize or back up your selection. Try again."
   },
   "endgame": {
     "title": "Endgame",

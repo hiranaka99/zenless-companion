@@ -42,6 +42,7 @@ import {
 } from '../remielleVoidflares'
 import {
   atSkillLevel,
+  dmgDazeAndAnom,
   entriesForChar,
   type LevelScaling,
   listHitBonus,
@@ -288,12 +289,32 @@ const byAnomalyAgents = (tiers: readonly number[]) =>
     )
   )
 
+/** Her own attacks in Phase Flow have it, also while the toggle says otherwise. */
+const phaseFlowDaze = ownBuff.combat.dazeInc_.add(
+  invitationToBloom(
+    cmpEq(phaseFlow.value, 1, 0, byAnomalyAgents(dm.ability.dazeInc_))
+  )
+)
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
   ...ordinaryInputs,
 
   ...registerAllDmgDazeAndAnom(key, dm),
+  // In the order of their skill IDs. She picks one about every 5s.
+  ...dm.phaseFlow.flatMap((hit, i) =>
+    dmgDazeAndAnom(
+      hit,
+      `phaseFlow${i + 1}`,
+      { attribute: 'lumiflux', damageType1: 'special' },
+      'atk',
+      'special',
+      {},
+      phaseFlowDaze
+    )
+  ),
+  listHitBonus('phaseFlow_dazeInc_', phaseFlowDaze),
   // Preserve the saved catalog tag and keep Luminize distinct from Assault.
   // Ordinary hits resolve the stored attribute separately.
   ...luminizeKinds.flatMap(([kind, damage, cond]) =>

@@ -1,14 +1,21 @@
 import type { AttributeKey, CharacterKey } from '@zenless-companion/zzz/consts'
 import { getCharacterMeta } from '@zenless-companion/zzz/stats/character-meta'
+import { contaminatedAttributes } from '../data/common/anomaly'
 import type { DamageType, Sheet } from '../data/util'
 import { lookupFormulaRef } from '../formulaRef'
-import { damageRef } from './damageRef'
+import { type AttackingBangboo, bangbooTimes } from './bangboo'
+import { damageRef, skillOfRow } from './damageRef'
 import type {
   EffectRule,
   EffectTime,
   EffectTrigger,
   FollowUp,
+  Gauge,
+  HitKind,
+  KitState,
+  TriggeredRule,
 } from './effectRules'
+import { cleansing, countsAs, kitStates, summonRows } from './kitRules'
 import type { CombatEvent, CombatTrial } from './replay'
 
 export type OwnedRule = {
@@ -16,17 +23,25 @@ export type OwnedRule = {
   sheet: Sheet
   condition: string
   mindscape: number
+  potential?: number
   rule: EffectRule
 }
 
 /** From `from` up to, but not including `to` */
 type Window = { from: number; to: number }
 /** `after` is the event that started it. Without one, it starts before others */
-type Level = Window & { value: number; after?: number }
+type Level = Window & {
+  value: number
+  after?: number
+  /** The only member who has it */
+  onlyFor?: CharacterKey
+}
+type Attacker = CharacterKey | 'bangboo' | `${CharacterKey}:summon`
 type Start = {
   at: number
   index: number
-  by: CharacterKey
+  /** The attacker or the trigger that stacks count for */
+  by: Attacker | EffectTrigger
   /** When it ends */
   to: number
   /** Only changes the time of a running effect */
@@ -42,7 +57,11 @@ const anomalyTypes: ReadonlySet<unknown> = new Set<DamageType>([
 
 function hitTags({ owner, formula }: CombatEvent & { type: 'hit' }) {
   const tag = lookupFormulaRef(formula)?.tag
-  const types = [tag?.damageType1, tag?.damageType2]
+  const types: (HitKind | null | undefined)[] = [
+    tag?.damageType1,
+    tag?.damageType2,
+    ...(tag?.skillType1 === 'assistSkill' ? [tag.skillType1] : []),
+  ]
   return {
     types,
     anomaly:
@@ -53,14 +72,59 @@ function hitTags({ owner, formula }: CombatEvent & { type: 'hit' }) {
   }
 }
 
+const contaminates = (attribute: AttributeKey) =>
+  contaminatedAttributes.some((a) => a === attribute)
+
+/** Who hits the enemy: the member, or something that they summoned */
+const attackerOf = ({
+  owner,
+  creditTo,
+  formula,
+}: CombatEvent & { type: 'hit' }) =>
+  summonRows[owner]?.includes(skillOfRow(formula.name))
+    ? (`${owner}:summon` as const)
+    : (creditTo ?? owner)
+
+/**
+ * Hits that show another skill than the one that their action began with. An
+ * attack can go on as an EX Special Attack, or a parry as an Assist Follow-Up.
+ */
+function laterCasts(
+  events: readonly CombatEvent[],
+  origins: readonly (number | undefined)[],
+  tags: ReadonlyMap<CombatEvent, ReturnType<typeof hitTags>>
+) {
+  const casts = new Map<CombatEvent, DamageType>()
+  const kinds = new Map<number, Set<unknown>>()
+  for (const [index, event] of events.entries()) {
+    const origin = origins[index]
+    if (origin === undefined) continue
+    if (event.type === 'action' && event.kind)
+      kinds.set(origin, new Set([event.kind]))
+    else if (event.type === 'hit' && !event.automatic) {
+      const [type] = tags.get(event)!.types
+      const known = kinds.get(origin)
+      if (!known || !type || type === 'assistSkill' || known.has(type)) continue
+      known.add(type)
+      casts.set(event, type)
+    }
+  }
+  return casts
+}
+
 /** What happened in the trial, apart from the effects */
-function history({ active: first, events, durationMs }: CombatTrial) {
+function history(
+  { active: first, events, durationMs }: CombatTrial,
+  origins: readonly (number | undefined)[]
+) {
   const fields: (Window & { member: CharacterKey })[] = []
   const anomalies: (Window & { attribute: AttributeKey })[] = []
   let active = first
   let since = 0
   const stuns: Window[] = []
   const tags = new Map<CombatEvent, ReturnType<typeof hitTags>>()
+  /** Hits of the member on the field, without those that start by themselves */
+  const fielded = new Set<CombatEvent>()
   for (const event of events) {
     const { atMs } = event
     if (event.type === 'swap') {
@@ -68,36 +132,80 @@ function history({ active: first, events, durationMs }: CombatTrial) {
       active = event.to
       since = atMs
     } else if (event.type === 'stun') {
-      // Another one before the end replaces it.
       const last = stuns.at(-1)
       const to = atMs + event.durationMs
       // Another one before the end replaces it.
       if (last && atMs < last.to) last.to = to
       else stuns.push({ from: atMs, to })
     } else if (event.type === 'anomaly') {
-      const last = anomalies.at(-1)
-      if (last) last.to = Math.min(last.to, atMs)
+      // Only another Windswept replaces Windswept. It ends the other Anomalies.
+      const { attribute } = event
+      for (const old of anomalies)
+        if (attribute === 'wind' || old.attribute !== 'wind')
+          old.to = Math.min(old.to, atMs)
       anomalies.push({
-        attribute: event.attribute,
+        attribute,
         from: atMs,
         to: atMs + event.durationMs,
       })
-    } else if (event.type === 'hit') tags.set(event, hitTags(event))
+    } else if (event.type === 'hit') {
+      tags.set(event, hitTags(event))
+      if (event.owner === active && !event.automatic) fielded.add(event)
+    }
   }
   fields.push({ member: active, from: since, to: durationMs })
-  return { fields, anomalies, stuns, tags }
+  const contaminations = anomalies.flatMap(({ attribute, from, to }) => {
+    if (attribute !== 'wind') return []
+    const found: (Window & { attribute: AttributeKey; after: number })[] = []
+    let current: (typeof found)[number] | undefined
+    for (const [after, event] of events.entries()) {
+      const { atMs } = event
+      if (event.type !== 'hit' || atMs < from || atMs >= to) continue
+      const { name } = event.formula
+      if (cleansing[event.owner]?.includes(skillOfRow(name))) {
+        if (current) current.to = atMs
+        current = undefined
+        continue
+      }
+      // Vortex changes the attribute to its own. Otherwise the first hit of
+      // another attribute sets it. In 104 of 109 recorded cases that was the first
+      // one of the member on the field, no matter what others hit before.
+      const isVortex = name.startsWith('vortexDmgInst')
+      if (!isVortex && (current || !fielded.has(event))) continue
+      const by = tags.get(event)?.attribute
+      if (!by || !contaminates(by) || current?.attribute === by) continue
+      if (current) current.to = atMs
+      current = { from: atMs, to, after, attribute: by }
+      found.push(current)
+    }
+    return found
+  })
+  const casts = laterCasts(events, origins, tags)
+  return { fields, anomalies, casts, contaminations, stuns, tags }
 }
 
 const covers = ({ from, to }: Window, at: number) => from <= at && at < to
 
+/** The last event before this time, or -1 */
+const before = ({ events }: CombatTrial, at: number) => {
+  const next = events.findIndex((event) => event.atMs >= at)
+  return next < 0 ? events.length - 1 : next - 1
+}
+
 type History = ReturnType<typeof history> & {
+  /** When the Bangboo hits */
+  bangboo: readonly number[]
   /** Whether another effect of the member applies to this event */
   isOn: (actor: CharacterKey, condition: string, index: number) => boolean
+  /** The events that start a state of the member's kit. -1 is the opening */
+  startsOf: (actor: CharacterKey, state: KitState) => ReadonlySet<number>
+  /** When the member has a state of their kit, or anyone an Ether Veil */
+  during: (actor: CharacterKey, state: KitState) => Level[]
 }
 
 /** `Skill_0` for the first hit, or `Skill` for all of them */
 const isRow = (rows: readonly string[], name: string) =>
-  rows.includes(name) || rows.includes(name.replace(/_\d+$/, ''))
+  rows.includes(name) || rows.includes(skillOfRow(name))
 
 /** How many stacks the event gives, or 0 */
 function stacksFrom(
@@ -105,15 +213,18 @@ function stacksFrom(
   event: CombatEvent,
   index: number,
   { actor, mindscape }: Pick<OwnedRule, 'actor' | 'mindscape'>,
-  { anomalies, fields, stuns, tags, isOn }: History
+  past: History
 ) {
-  const { by, during, outside, offField, specialty, stacks = 1 } = trigger
+  const { anomalies, casts, fields, stuns, tags, isOn, startsOf } = past
+  const { by, during, outside, contaminated, offField, specialty } = trigger
+  const { stacks = 1 } = trigger
   if (mindscape < (trigger.mindscape ?? 0)) return 0
   const counts = (member: CharacterKey) =>
     (by === 'squad' || (member === actor) !== (by === 'others')) &&
     (!specialty || specialty.includes(getCharacterMeta(member).specialty))
   let given = false
-  if ('stun' in trigger) given = event.type === 'stun'
+  if ('starts' in trigger) given = startsOf(actor, trigger.starts).has(index)
+  else if ('stun' in trigger) given = event.type === 'stun'
   else if ('enter' in trigger) given = event.type === 'swap' && counts(event.to)
   else if ('leave' in trigger)
     given =
@@ -132,14 +243,16 @@ function stacksFrom(
       if (!full || !fits()) return 0
       return trigger.each ? stacks * full : full && stacks
     }
-  } else if (event.type === 'hit' && counts(event.owner)) {
-    if ('cast' in trigger)
-      given =
-        !!event.automatic &&
-        tags
-          .get(event)!
-          .types.some((type) => type && trigger.cast.includes(type))
-    else if ('row' in trigger)
+  } else if (event.type === 'hit' && counts(event.creditTo ?? event.owner)) {
+    if ('cast' in trigger) {
+      const also =
+        casts.get(event) ?? countsAs[event.owner]?.[event.formula.name]
+      given = trigger.cast.some(
+        (type) =>
+          type === also ||
+          (event.automatic && tags.get(event)!.types.includes(type))
+      )
+    } else if ('row' in trigger)
       given =
         // Other members have rows of the same effect under their own name.
         (!!by || event.formula.sheet === actor) &&
@@ -152,7 +265,7 @@ function stacksFrom(
       given =
         (hit === 'any'
           ? !tag.anomaly
-          : tag.types.some((type) => type && hit.includes(type))) &&
+          : hit.some((type) => tag.types.includes(type))) &&
         (!wanted || tag.attribute === wanted) &&
         (!heavy || !!event.heavy)
     }
@@ -172,6 +285,13 @@ function stacksFrom(
     )
       return false
     if (outside && suffers(outside)) return false
+    if (
+      contaminated &&
+      !past.contaminations.some(
+        (c) => c.attribute === contaminated && covers(c, atMs)
+      )
+    )
+      return false
     if (offField && fields.some((f) => f.member === actor && covers(f, atMs)))
       return false
     return !trigger.with || isOn(actor, trigger.with, index)
@@ -193,31 +313,34 @@ function levels(stacks: readonly (Window & { after?: number })[]): Level[] {
     at(to).by--
   }
   const edges = [...changes].sort(([a], [b]) => a - b)
+  const result: Level[] = []
   let value = 0
-  return edges.flatMap(([from, { by, after }], i) => {
+  for (const [i, [from, { by, after }]] of edges.entries()) {
     value += by
-    return value ? [{ from, to: edges[i + 1][0], value, after }] : []
-  })
+    const last = result.at(-1)
+    // A stack that replaces another one changes nothing.
+    if (value && last?.value === value && last.to === from)
+      last.to = edges[i + 1][0]
+    else if (value) result.push({ from, to: edges[i + 1][0], value, after })
+  }
+  return result
 }
 
 function stackLevels(
-  rule: Extract<EffectRule, { on: unknown }>,
+  rule: TriggeredRule,
   starts: readonly Start[],
   max: number,
   end: number
 ): Level[] {
-  const { timers = 'shared', extend, growEveryMs, prolong } = rule
-  if (timers === 'separate' || timers === 'member') {
-    const stacks: (Window & { after: number; by: CharacterKey })[] = []
+  const { timers = 'shared', extend, fullMs, growEveryMs, prolong } = rule
+  if (timers === 'separate' || timers === 'member' || timers === 'trigger') {
+    const stacks: (Window & { after: number; by: Start['by'] })[] = []
     for (const { at, index, by, to } of starts) {
       const live = stacks.filter((s) => covers(s, at))
-      // A new stack replaces the oldest one, or the one of the same member.
+      // A new stack replaces the oldest one, or the one of the same cause.
       const old =
-        timers === 'member'
-          ? live.find((s) => s.by === by)
-          : live.length >= max
-            ? live[0]
-            : undefined
+        (timers !== 'separate' && live.find((s) => s.by === by)) ||
+        (live.length >= max ? live[0] : undefined)
       if (old) old.to = at
       stacks.push({ from: at, to, after: index, by })
     }
@@ -225,6 +348,7 @@ function stackLevels(
   }
 
   const result: Level[] = []
+  const full: Level[] = []
   let prolonged = 0
   for (const { at, index, running, ...start } of starts) {
     // Only a decaying effect has levels ahead.
@@ -250,6 +374,11 @@ function stackLevels(
           ? Math.min(live.to + ms, at + extend.capMs)
           : live.to + (live.to - at < extend.belowMs ? extend.ms : 0)
     const value = live && !growEveryMs ? Math.min(max, live.value + 1) : 1
+    if (fullMs && value === max) {
+      const open = full.at(-1)
+      if (open && at <= open.to) open.to = at + fullMs
+      else full.push({ from: at, to: at + fullMs, value: 1, after: index })
+    }
     if (live?.value === value) live.to = Math.max(live.to, to)
     else {
       if (live) live.to = at
@@ -262,6 +391,7 @@ function stackLevels(
       from += ms
     }
   }
+  if (fullMs) return full
   if (!growEveryMs) return result
   return result.flatMap(({ from, to }) => {
     const until = Math.min(to, end)
@@ -276,32 +406,58 @@ function stackLevels(
   })
 }
 
-function levelsOf(
+/**
+ * Follow the points of a gauge from one event to the next.
+ * @returns whether it's full after an event, and with `use` empties it
+ */
+function fillGauge(
+  { full, gains }: Gauge,
   owned: OwnedRule,
+  { events }: CombatTrial,
+  origins: readonly (number | undefined)[],
+  past: History
+) {
+  const sources = gains.map((gain) => ({
+    ...gain,
+    ready: 0,
+    counted: new Set<number>(),
+  }))
+  let points = full
+  return (index: number, use?: true) => {
+    if (use) {
+      points = 0
+      return true
+    }
+    const { atMs } = events[index]
+    const origin = origins[index]
+    for (const source of sources) {
+      const { on, everyMs, counted } = source
+      if (
+        atMs < source.ready ||
+        !stacksFrom(on, events[index], index, owned, past)
+      )
+        continue
+      if (everyMs) source.ready = atMs + everyMs
+      else if (origin !== undefined) {
+        if (counted.has(origin)) continue
+        counted.add(origin)
+      }
+      points = Math.min(full, points + source.points)
+    }
+    return points >= full
+  }
+}
+
+/** What starts and changes an effect, and until when */
+function startsOf(
+  owned: OwnedRule & { rule: TriggeredRule },
   trial: CombatTrial,
   origins: readonly (number | undefined)[],
   past: History
-): Level[] {
+): Start[] {
   const { rule, actor, mindscape } = owned
   const { fields, anomalies, stuns } = past
-  if ('while' in rule) {
-    if (rule.while !== 'offField') {
-      const { anomaly } = rule.while
-      return levels(
-        anomalies.filter((a) => anomaly === 'any' || a.attribute === anomaly)
-      ).map((level) => ({ ...level, value: 1 }))
-    }
-    const { lingerMs = 0, lingerEveryMs = 0 } = rule
-    let ready = 0
-    return fields.flatMap(({ member, from, to }) => {
-      if (member !== actor) return [{ from, to, value: 1 }]
-      if (!lingerMs || !from || from < ready) return []
-      ready = from + lingerEveryMs
-      return [{ from, to: Math.min(to, from + lingerMs), value: 1 }]
-    })
-  }
-
-  const { on, onField, everyMs = 0, oncePerAction, prolong, end } = rule
+  const { on, onField, everyMs = 0, oncePerAction, prolong, end, gauge } = rule
   const usual = rule.ms
   const { durationMs } = trial
   const endOf = (at: number, ms: EffectTime = usual) => {
@@ -318,11 +474,13 @@ function levelsOf(
     }
     return durationMs
   }
+  const startsUse = countUses()
   const starts: Start[] = []
   for (const trigger of on) {
     if (mindscape < (trigger.mindscape ?? 0)) continue
     if (
       'opening' in trigger ||
+      ('starts' in trigger && past.startsOf(actor, trigger.starts).has(-1)) ||
       ('enter' in trigger && trial.active === actor && !trigger.offField)
     )
       for (let i = 0; i < (trigger.stacks ?? 1); i++)
@@ -334,6 +492,14 @@ function levelsOf(
         })
   }
   let ready = starts.length ? everyMs : 0
+  if (on.some((trigger) => 'bangboo' in trigger))
+    for (const at of past.bangboo)
+      starts.push({
+        at,
+        index: before(trial, at),
+        by: 'bangboo',
+        to: endOf(at),
+      })
   const adjust = (
     running: NonNullable<Start['running']>,
     triggers: readonly EffectTrigger[],
@@ -356,55 +522,182 @@ function levelsOf(
       starts.push(start)
     }
   }
-  if (end) adjust('end', end.on, (at) => at + (end.lingerMs ?? 0))
   adjust(
     'refresh',
     on.filter((t) => t.refreshes),
     (at, trigger) => endOf(at, trigger.ms)
   )
+  const isFull = gauge && fillGauge(gauge, owned, trial, origins, past)
   const counted = new Set<number>()
+  /** What's left of fractional stacks */
+  const partial = new Map<Start['by'], number>()
   for (const [index, event] of trial.events.entries()) {
+    const full = isFull?.(index)
     const at = event.atMs
-    if (at < ready || at >= trial.durationMs) continue
+    if (at < ready || at >= trial.durationMs || full === false) continue
     const origin = origins[index]
-    if (oncePerAction && origin !== undefined && counted.has(origin)) continue
-    let best: { stacks: number; ms?: EffectTime } | undefined
+    if (
+      oncePerAction &&
+      (origin === undefined ? !startsUse(event) : counted.has(origin))
+    )
+      continue
+    let best: { stacks: number; trigger: EffectTrigger } | undefined
     for (const trigger of on) {
       if (trigger.refreshes) continue
       const stacks = stacksFrom(trigger, event, index, owned, past)
-      if (stacks > (best?.stacks ?? 0)) best = { stacks, ms: trigger.ms }
+      if (stacks > (best?.stacks ?? 0)) best = { stacks, trigger }
     }
     if (!best) continue
+    isFull?.(index, true)
     if (origin !== undefined) counted.add(origin)
     ready = at + everyMs
-    const by =
+    const member =
       event.type === 'hit'
-        ? event.owner
+        ? attackerOf(event)
         : 'actor' in event
           ? event.actor
           : actor
-    for (let i = 0; i < best.stacks; i++)
-      starts.push({ at, index, by, to: endOf(at, best.ms) })
+    const by = rule.timers === 'trigger' ? best.trigger : member
+    // An effect applies to what follows the event that started it.
+    const after = best.trigger.needsIt ? index - 1 : index
+    let owed = (partial.get(by) ?? 0) + best.stacks
+    for (; owed >= 1; owed--)
+      starts.push({ at, index: after, by, to: endOf(at, best.trigger.ms) })
+    partial.set(by, owed)
   }
-  starts.sort((a, b) => a.at - b.at || a.index - b.index)
-  const { max = 1, before } = rule
-  return stackLevels(
+  const inOrder = (a: Start, b: Start) => a.at - b.at || a.index - b.index
+  if (end) {
+    const { on, lingerMs = 0, uses = 1 } = end
+    const begun = [...starts]
+    adjust('end', on, (at) => at + lingerMs)
+    if (uses > 1) {
+      let used = new Set<number | Start>()
+      const all = starts.splice(0).sort(inOrder)
+      for (const start of all) {
+        if (begun.includes(start)) used = new Set()
+        if (start.running === 'end') {
+          used.add(origins[start.index] ?? start)
+          if (used.size !== uses) continue
+        }
+        starts.push(start)
+      }
+    }
+  }
+  return starts.sort(inOrder)
+}
+
+function levelsOf(
+  owned: OwnedRule,
+  trial: CombatTrial,
+  origins: readonly (number | undefined)[],
+  past: History
+): Level[] {
+  const { rule, actor, mindscape } = owned
+  const { fields, anomalies } = past
+  const { durationMs } = trial
+  if ('while' in rule) {
+    const { lingerMs = 0, lingerEveryMs = 0 } = rule
+    const state = rule.while
+    if (typeof state === 'object' && 'contaminatedBy' in state) {
+      const { contaminatedBy } = state
+      return past.contaminations.flatMap(({ attribute, ...window }) => {
+        const value = contaminatedBy.indexOf(attribute) + 1
+        return value ? [{ ...window, value }] : []
+      })
+    }
+    if (state !== 'offField') {
+      const windows =
+        typeof state === 'string'
+          ? past
+              .during(actor, state)
+              .map(({ from, to }) => ({ from, to: to + lingerMs }))
+          : anomalies.filter(
+              ({ attribute }) =>
+                state.anomaly === 'any' || state.anomaly === attribute
+            )
+      return levels(windows).map((level) => ({ ...level, value: 1 }))
+    }
+    let ready = 0
+    return fields.flatMap(({ member, from, to }) => {
+      if (member !== actor) return [{ from, to, value: 1 }]
+      if (!lingerMs || !from || from < ready) return []
+      ready = from + lingerEveryMs
+      return [{ from, to: Math.min(to, from + lingerMs), value: 1 }]
+    })
+  }
+  const starts = startsOf({ ...owned, rule }, trial, origins, past)
+  const { max = 1, before, personal } = rule
+  const shared = stackLevels(
     rule,
     starts,
     before && mindscape < before.mindscape ? before.max : max,
     durationMs
   )
+  return personal ? personalLevels(shared, starts, past) : shared
+}
+
+/** The levels that each member has after their own triggers */
+function personalLevels(
+  shared: readonly Level[],
+  starts: readonly Start[],
+  { fields }: History
+): Level[] {
+  const members = new Set(fields.map(({ member }) => member))
+  return [...members].flatMap((onlyFor) => {
+    const own = starts.filter(({ by }) => by === onlyFor)
+    return levels(own.map(({ at, to }) => ({ from: at, to }))).flatMap(
+      (window) =>
+        shared.flatMap(({ from, to, ...level }) => {
+          const start = Math.max(from, window.from)
+          const end = Math.min(to, window.to)
+          return start < end
+            ? [{ ...level, from: start, to: end, onlyFor }]
+            : []
+        })
+    )
+  })
 }
 
 /** Everything that the rules need to know about a trial */
 function look(
   trial: CombatTrial,
   origins: readonly (number | undefined)[],
-  rules: readonly OwnedRule[]
+  rules: readonly OwnedRule[],
+  bangboo?: AttackingBangboo
 ) {
   const found = new Map<OwnedRule, Level[]>()
+  const members = new Map(rules.map((r) => [r.actor, r.mindscape]))
+  const states = new Map<string, OwnedRule & { rule: TriggeredRule }>()
+  const stateOf = (actor: CharacterKey, state: KitState) => {
+    const id = `${actor}:${state}`
+    const rule = kitStates[actor]?.[state]
+    const mindscape = members.get(actor) ?? 0
+    if (rule && !states.has(id))
+      states.set(id, { actor, sheet: actor, condition: state, mindscape, rule })
+    return states.get(id)
+  }
+  const started = new Map<OwnedRule, ReadonlySet<number>>()
   const past: History = {
-    ...history(trial),
+    startsOf(actor, state) {
+      const owned = stateOf(actor, state)
+      if (!owned) return new Set()
+      const known =
+        started.get(owned) ??
+        new Set(
+          startsOf(owned, trial, origins, past).flatMap((s) =>
+            s.running ? [] : [s.index]
+          )
+        )
+      started.set(owned, known)
+      return known
+    },
+    during: (actor, state) =>
+      (state === 'etherVeil' ? [...members.keys()] : [actor]).flatMap((key) => {
+        const owned = stateOf(key, state)
+        return owned ? levelsFor(owned) : []
+      }),
+    ...history(trial, origins),
+    bangboo: bangboo ? bangbooTimes(bangboo, trial.durationMs) : [],
     isOn(actor, condition, index) {
       const { atMs } = trial.events[index]
       const owned = rules.find(
@@ -438,6 +731,30 @@ function look(
   return { past, levelsFor }
 }
 
+/**
+ * Tells whether a hit starts a new use of its skill. Hits without an action, such
+ * as those of members who attack by themselves, belong to one use until they add
+ * up to more than its rows.
+ */
+function countUses() {
+  const uses = new Map<string, Map<string, number>>()
+  return (event: CombatEvent) => {
+    if (event.type !== 'hit') return true
+    const { owner, share = 1 } = event
+    const { name } = event.formula
+    const skill = `${owner}.${skillOfRow(name)}`
+    const use = uses.get(skill)
+    const landed = (use?.get(name) ?? 0) + share
+    // Shares are rounded.
+    if (use && landed < 1.02) {
+      use.set(name, landed)
+      return false
+    }
+    uses.set(skill, new Map([[name, share]]))
+    return true
+  }
+}
+
 /** Add the attacks that answer others by themselves */
 function answer(
   trial: CombatTrial,
@@ -446,7 +763,7 @@ function answer(
   followUps: Partial<Record<CharacterKey, readonly FollowUp[]>>
 ) {
   const { past, levelsFor } = look(trial, origins, rules)
-  const members = new Map(rules.map((r) => [r.actor, r.mindscape]))
+  const members = new Map(rules.map((r) => [r.actor, r]))
   const placed: { event: CombatEvent; origin?: number }[] = trial.events.map(
     (event, i) => ({ event, origin: origins[i] })
   )
@@ -454,45 +771,80 @@ function answer(
     owner: CharacterKey,
     row: string,
     atMs: number,
-    origin?: number
+    origin?: number,
+    heavy?: true
   ) {
     if (atMs >= trial.durationMs) return
     const formula = damageRef(owner, row)
     placed.push({
-      event: { type: 'hit', owner, formula, automatic: true, atMs },
+      event: {
+        type: 'hit',
+        owner,
+        formula,
+        automatic: true,
+        atMs,
+        ...(heavy && { heavy }),
+      },
       origin,
     })
   }
-  for (const [actor, mindscape] of members)
+  for (const [actor, { mindscape, potential = 0 }] of members)
     for (const followUp of followUps[actor] ?? []) {
-      const { row, everyMs } = followUp
+      const { row, faster } = followUp
+      const { everyMs } =
+        faster && potential >= faster.potential ? faster : followUp
       if ('while' in followUp) {
+        const during = followUp.while
         const owned = rules.find(
           (r) =>
-            r.actor === actor &&
-            r.sheet === actor &&
-            r.condition === followUp.while
+            r.actor === actor && r.sheet === actor && r.condition === during
         )
-        for (const { from, to } of owned ? levelsFor(owned) : [])
+        const windows =
+          typeof during === 'object'
+            ? past.anomalies.filter((a) => a.attribute === during.anomaly)
+            : owned
+              ? levelsFor(owned)
+              : []
+        for (const { from, to } of windows)
           for (let at = from + everyMs; at < to; at += everyMs)
             place(actor, row, at)
         continue
       }
-      const { on, since, afterMs = 0, stunEveryMs = everyMs } = followUp
-      const { dealtByTrigger } = followUp
+      const { on, since, atOnceFrom, afterMs = 0 } = followUp
+      const { stunEveryMs = everyMs } = followUp
+      const { dealtByTrigger, except, oncePerAction, heavy } = followUp
+      const { nth = 1, burst = { times: 1, gapMs: 0 } } = followUp
+      let count = 0
+      const startsUse = countUses()
+      const answered = new Set<number>()
       let ready = 0
-      let started = !since
+      let started =
+        !since || mindscape >= (atOnceFrom ?? Number.POSITIVE_INFINITY)
       const isFrom = (trigger: EffectTrigger, event: CombatEvent, i: number) =>
         stacksFrom(trigger, event, i, { actor, mindscape }, past) > 0
       for (const [index, event] of trial.events.entries()) {
         const { atMs } = event
-        started ||= isFrom(since!, event, index)
-        if (!started || atMs < ready || !isFrom(on, event, index)) continue
+        started ||= since!.some((trigger) => isFrom(trigger, event, index))
+        if (!started || atMs < ready) continue
+        if (!on.some((trigger) => isFrom(trigger, event, index))) continue
+        if (event.type === 'hit') {
+          if (except && isRow(except, event.formula.name)) continue
+          const origin = origins[index]
+          if (oncePerAction) {
+            if (origin === undefined ? !startsUse(event) : answered.has(origin))
+              continue
+            if (origin !== undefined) answered.add(origin)
+          }
+        }
+        if (++count % nth) continue
         const stunned = past.stuns.some((s) => covers(s, atMs))
         ready = atMs + (stunned ? stunEveryMs : everyMs)
         const owner =
           dealtByTrigger && event.type === 'hit' ? event.owner : actor
-        place(owner, row, atMs + afterMs, origins[index])
+        for (let i = 0; i < burst.times; i++) {
+          const at = atMs + afterMs + i * burst.gapMs
+          place(owner, row, at, origins[index], heavy)
+        }
       }
     }
   if (placed.length === trial.events.length) return { trial, origins }
@@ -512,10 +864,11 @@ export function timeEffects(
   played: CombatTrial,
   playedOrigins: readonly (number | undefined)[],
   rules: readonly OwnedRule[],
-  followUps: Partial<Record<CharacterKey, readonly FollowUp[]>> = {}
+  followUps: Partial<Record<CharacterKey, readonly FollowUp[]>> = {},
+  bangboo?: AttackingBangboo
 ): { trial: CombatTrial; origins: (number | undefined)[] } {
   const { trial, origins } = answer(played, playedOrigins, rules, followUps)
-  const { levelsFor } = look(trial, origins, rules)
+  const { levelsFor } = look(trial, origins, rules, bangboo)
   const placed: {
     event: CombatEvent
     origin?: number
@@ -524,7 +877,11 @@ export function timeEffects(
   }[] = trial.events.map((event, i) => ({ event, origin: origins[i], rank: i }))
   for (const owned of rules) {
     const { actor, sheet, condition } = owned
-    for (const { from, to, value, after = -1 } of levelsFor(owned)) {
+    const levels = levelsFor(owned)
+    const choice = 'level' in owned.rule ? owned.rule.level : undefined
+    for (const [i, level] of levels.entries()) {
+      const { from, to, value, after = -1, onlyFor } = level
+      const next = levels[i + 1]
       if (from >= trial.durationMs || to <= from) continue
       placed.push({
         event: {
@@ -533,8 +890,18 @@ export function timeEffects(
           actor,
           ...(sheet !== actor && { sheet }),
           condition,
-          value,
-          durationMs: Math.min(to, trial.durationMs) - from,
+          value: choice ?? value,
+          // The hit that changes the stacks still profits from the old ones, so
+          // those stay until the new ones replace them.
+          durationMs:
+            Math.min(to, trial.durationMs) -
+            from +
+            (next?.from === to &&
+            next.onlyFor === onlyFor &&
+            to < trial.durationMs
+              ? 1
+              : 0),
+          ...(onlyFor && { onlyFor }),
         },
         origin: after < 0 ? undefined : origins[after],
         rank: after < 0 ? -1 : after + 0.5,

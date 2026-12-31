@@ -24,6 +24,10 @@ import {
   zzzCalculatorWithEntries,
 } from '..'
 import { listedTargetValue } from '../data/char/listedTargetValue'
+import { squadEntries } from '../data/char/testSquad'
+import { ownBuff } from '../data/util'
+import { damageRef } from './damageRef'
+import { squadReplayer } from './formulas'
 
 // Synthetic schedules and builds. These test equivalence to the live calculator,
 // without asserting game timings, resource costs or feasible input sequences.
@@ -233,6 +237,12 @@ it('reports Daze and buildup separately and counts only the requested Anomaly da
     first.hit!.damage + second.hit!.damage + third.hit!.damage
   )
   expect(result.agents[1].damage).toBe(0)
+  // Of the Anomalies, only Disorder deals Daze: 290% of the builder's Impact.
+  expect(second.hit?.daze).toBeUndefined()
+  const impact = calc
+    .withTag({ src: 'Piper', dst: 'Piper', preset: 'preset0' })
+    .compute(own.final.impact).val
+  expect(third.hit?.daze).toBeCloseTo(2.9 * impact, 6)
 })
 
 it('stops at a missing, unavailable or non-damage row without scoring the rest', () => {
@@ -285,4 +295,219 @@ it('rejects invalid timed controls and missing squad builds', () => {
       events: [],
     })
   ).toThrow(/Missing build/)
+})
+
+it('has attacks that need an effect which a rotation can switch on', () => {
+  const entries = squadEntries([{ key: 'Jane', potential: 6 }, { key: 'Lucy' }])
+  const { available } = squadReplayer(entries, zzzCalculatorWithEntries)
+  const onslaught = damageRef('Jane', 'EXSpecialAttackAerialSweepOnslaught_0')
+  expect(available('Jane', onslaught)).toBe(true)
+  const locked = squadEntries([{ key: 'Jane', potential: 0 }, { key: 'Lucy' }])
+  expect(
+    squadReplayer(locked, zzzCalculatorWithEntries).available('Jane', onslaught)
+  ).toBe(false)
+})
+
+it("reads the buildup of Burnice's Afterburn from its own row", () => {
+  const entries = squadEntries([{ key: 'Burnice' }, { key: 'Lucy' }])
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Lucy',
+    durationMs: 1000,
+    events: [
+      {
+        type: 'hit',
+        atMs: 0,
+        owner: 'Burnice',
+        formula: damageRef('Burnice', 'core_afterburn_dmg'),
+      },
+    ],
+  })
+  // 0.6, raised by her Anomaly Mastery and by 65%
+  expect(ledger[0].hit!.buildup).toBeGreaterThan(0.6)
+  expect(ledger[0].hit!.buildup).toBeLessThan(3)
+})
+
+it("deals the Sparkles' damage in the attribute of the Flavor Match", () => {
+  // This enemy resists 10% of Fire and nothing else.
+  const entries = squadEntries([{ key: 'Yuzuha' }, { key: 'Lucy' }])
+  const row = damageRef('Yuzuha', 'BasicAttackSugarburstSparkles_0')
+  const at = (atMs: number) =>
+    ({ type: 'hit', atMs, owner: 'Yuzuha', formula: row }) as const
+  const match = (atMs: number, value: number) =>
+    ({
+      type: 'effect',
+      atMs,
+      actor: 'Yuzuha',
+      condition: 'flavorMatch',
+      value,
+      durationMs: 500,
+    }) as const
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Lucy',
+    durationMs: 5000,
+    events: [
+      at(0),
+      match(1000, 2),
+      at(1100),
+      match(2000, 5),
+      at(2100),
+      at(3000),
+    ],
+  })
+  const [plain, fire, electric, after] = ledger.flatMap(({ hit }) =>
+    hit ? [hit.damage] : []
+  )
+  expect(fire / plain).toBeCloseTo(0.9, 6)
+  expect(electric).toBeCloseTo(plain, 6)
+  expect(after).toBeCloseTo(plain, 6)
+})
+
+it("copies the Chromatic Tint of Velina's cyclone, which does nothing without", () => {
+  const entries = squadEntries([
+    { key: 'Velina', mindscape: 2 },
+    { key: 'Lucy' },
+  ])
+  const formula = damageRef('Velina', 'SweepingCyclone_1')
+  const at = (atMs: number) =>
+    ({ type: 'hit', atMs, owner: 'Velina', formula }) as const
+  const tint = (atMs: number, value: number) =>
+    ({
+      type: 'effect',
+      atMs,
+      actor: 'Velina',
+      condition: 'chromaticTint',
+      value,
+      durationMs: 500,
+    }) as const
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Lucy',
+    durationMs: 5000,
+    events: [at(0), tint(1000, 1), at(1100), tint(2000, 3), at(2100)],
+  })
+  const hits = ledger.flatMap(({ hit }) => (hit ? [hit] : []))
+  expect(hits.map((hit) => hit.attribute)).toEqual([
+    undefined,
+    'fire',
+    'electric',
+  ])
+  expect(hits[0].damage).toBe(0)
+  expect(hits[1].damage).toBeGreaterThan(0)
+  // This enemy resists 10% of Fire and nothing else.
+  expect(hits[1].damage / hits[2].damage).toBeCloseTo(0.9, 6)
+})
+
+it("reads the Daze and buildup of Lucy's Mindscape 6 from rows of their own", () => {
+  const entries = squadEntries([{ key: 'Lucy', mindscape: 6 }, { key: 'Jane' }])
+  const formula = damageRef('Lucy', 'm6_dmg')
+  const { ledger } = squadReplayer(entries, zzzCalculatorWithEntries).replay({
+    active: 'Jane',
+    durationMs: 1000,
+    events: [{ type: 'hit', atMs: 0, owner: 'Lucy', formula }],
+  })
+  expect(ledger[0].hit!.daze).toBeGreaterThan(0)
+  expect(ledger[0].hit!.buildup).toBeGreaterThan(0)
+})
+
+it('gives an effect that only one member has to nobody else', () => {
+  const entries = squadEntries([{ key: 'Jane' }, { key: 'Lucy' }])
+  const { replay } = squadReplayer(entries, zzzCalculatorWithEntries)
+  const damage = (effect?: { onlyFor?: CharacterKey }) =>
+    replay({
+      active: 'Jane',
+      durationMs: 1000,
+      events: [
+        ...(effect
+          ? [
+              {
+                type: 'effect',
+                atMs: 0,
+                actor: 'Lucy',
+                condition: 'cheerOn',
+                value: 1,
+                durationMs: 500,
+                ...effect,
+              } as const,
+            ]
+          : []),
+        basic('Jane', 100),
+        basic('Lucy', 100),
+      ],
+    }).ledger.flatMap(({ hit }) => (hit ? [hit.damage] : []))
+  const [jane, lucy] = damage()
+  const [bothJane, bothLucy] = damage({})
+  expect(bothJane).toBeGreaterThan(jane)
+  expect(bothLucy).toBeGreaterThan(lucy)
+  expect(damage({ onlyFor: 'Jane' })).toEqual([bothJane, lucy])
+  expect(damage({ onlyFor: 'Lucy' })).toEqual([jane, bothLucy])
+})
+
+describe('Anomaly damage', () => {
+  const disorder = {
+    type: 'hit',
+    atMs: 0,
+    owner: 'Lucy',
+    formula: damageRef('Lucy', 'disorderDmgInst_fire'),
+    elapsedMs: 0,
+  } as const
+  const deal = (
+    members: Parameters<typeof squadEntries>[0],
+    ...events: CombatEvent[]
+  ) =>
+    squadReplayer(squadEntries(members), zzzCalculatorWithEntries)
+      .replay({ active: 'Lucy', durationMs: 1000, events })
+      .ledger.map(({ hit }) => hit!)
+  const buffed = (key: CharacterKey) => ({
+    key,
+    stats: ownBuff.combat.buff_.addWithDmgType('disorder', 0.5),
+  })
+  const piper = { ...disorder, creditTo: 'Piper' } as const
+
+  it('takes Disorder bonuses from the Agent who causes it', () => {
+    const [alone] = deal([{ key: 'Lucy' }, { key: 'Piper' }], disorder)
+    const [caused] = deal([{ key: 'Lucy' }, buffed('Piper')], piper)
+    const [built] = deal([buffed('Lucy'), { key: 'Piper' }], piper)
+    expect(caused.damage / alone.damage).toBeCloseTo(1.5, 6)
+    expect(built.damage / alone.damage).toBeCloseTo(1, 6)
+  })
+
+  it('uses the strength of its buildup, not that of the moment', () => {
+    const members = [{ key: 'Lucy' as const }]
+    const attack = {
+      type: 'hit',
+      atMs: 0,
+      owner: 'Lucy',
+      formula: damageRef('Lucy', 'EXSpecialAttackHomeRun_0'),
+    } as const
+    const [{ strength }, plain] = deal(members, attack, disorder)
+    const [now, half] = [1, 0.5].map((part) => {
+      const [atk, ...rest] = strength!
+      return deal(members, {
+        ...disorder,
+        built: { by: 'Lucy', strength: [atk * part, ...rest] },
+      })[0]
+    })
+    expect(now.damage).toBeCloseTo(plain.damage, 4)
+    expect(half.damage).toBeCloseTo(plain.damage / 2, 4)
+  })
+
+  it("adds a hit's own bonuses to the strength of its buildup", () => {
+    const strengths = [0, 0.5].map((bonus) => {
+      const stats = ownBuff.combat.dmg_.addWithDmgType('exSpecial', bonus)
+      const row = (name: string) =>
+        ({
+          type: 'hit',
+          atMs: 0,
+          owner: 'Lucy',
+          formula: damageRef('Lucy', name),
+        }) as const
+      return deal(
+        [{ key: 'Lucy', stats }],
+        row('EXSpecialAttackHomeRun_0'),
+        row('BasicAttackLadysBat_0')
+      ).map(({ strength }) => strength![2])
+    })
+    const [[ex, basic], [exAfter, basicAfter]] = strengths
+    expect(exAfter).toBeGreaterThan(ex)
+    expect(basicAfter).toBeCloseTo(basic, 6)
+  })
 })

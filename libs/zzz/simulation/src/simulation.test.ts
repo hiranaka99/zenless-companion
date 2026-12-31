@@ -22,7 +22,10 @@ function setup() {
   }
   return database
 }
-function ready(database: ZzzDatabase, squad = { agents }) {
+function ready(
+  database: ZzzDatabase,
+  squad: Parameters<typeof readSquadSetup>[1] = { agents }
+) {
   const found = readSquadSetup(database, squad)
   if ('missing' in found) throw new Error('Missing Agents')
   return found
@@ -72,6 +75,7 @@ describe('readSquadSetup', () => {
             conditional('Lucy', 'cheerOn'),
             conditional('Soldier11', 'fireSuppression_triggered'),
             conditional('Rina', 'minions_onField'),
+            { ...conditional('Lucy', 'windswept'), sheet: 'anomaly' as const },
           ],
         },
       ],
@@ -143,6 +147,30 @@ it('reports who did what, and where the damage comes from', async () => {
   expect(easier?.type === 'report' && easier.report.damage).toBeGreaterThan(
     damage
   )
+}, 60000)
+
+it('lets the chosen Bangboo attack, or the one of the squad', async () => {
+  const database = setup()
+  const enemyWith = async (squad: Parameters<typeof ready>[1]) => {
+    const { inputs } = ready(database, squad)
+    for await (const answer of simulate({
+      type: 'search',
+      inputs,
+      durationMs: 30000,
+      tries: 1,
+      bangboo: 'UltraJake',
+    }))
+      if (answer.type === 'report') return answer.report.rotation.enemy
+    return undefined
+  }
+  expect((await enemyWith({ agents }))?.bangboo).toBe('UltraJake')
+  expect((await enemyWith({ agents, bangboo: 'PomPom' }))?.bangboo).toBe(
+    'PomPom'
+  )
+  // Snap has no attack.
+  const withSnap = await enemyWith({ agents, bangboo: 'Snap' })
+  expect(withSnap).toBeDefined()
+  expect(withSnap?.bangboo).toBeUndefined()
 }, 60000)
 
 it('says when nobody has recorded actions', async () => {

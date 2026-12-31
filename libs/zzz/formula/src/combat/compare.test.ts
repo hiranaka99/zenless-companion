@@ -13,6 +13,7 @@ import {
   zzzCalculatorWithEntries,
 } from '..'
 import { type SquadMember, squadEntries } from '../data/char/testSquad'
+import { squadReplayer } from './formulas'
 
 // Synthetic builds and, except for Soldier 11's EX Special, assumed timings.
 // They show that a rotation resolves and compares. They don't rate anyone.
@@ -412,6 +413,43 @@ it('compares Sharp DMG of an Armorer squad with their Sharpness', () => {
   ).toEqual({ index: 0, loop: 2, atMs: 2000 })
 })
 
+it('repeats a part of the damage as Emberburst, with the gear of each build', () => {
+  const name = 'UltimateThisWishShallReshapeTheWorld_0'
+  const rotation: Rotation = {
+    active: 'Sunbringer',
+    durationMs: 10000,
+    timeEffects: true,
+    enemy: {
+      daze: 1e9,
+      stunMs: 5000,
+      buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
+      chainAttacks: 1,
+      attackEveryMs: 20000,
+    },
+    actions: {},
+    steps: [],
+    events: [hit('Sunbringer', name, 1000, 'sharpDmg')],
+  }
+  const members = (def: number) =>
+    squad(['Sunbringer', ownBuff.initial.def.add(def)], ['Norma'], ['Rina'])
+  const bursts = [0, 500].map((def) => {
+    const result = replaySquadRotation(members(def), rotation)
+    expect(result).toMatchObject({ settled: true })
+    expect(result.untimed?.map((c) => c.condition)).not.toContain(
+      'maimInstances'
+    )
+    const [ultimate, emberburst] = result.ledger.filter((r) => r.hit)
+    expect(emberburst.event).toMatchObject({
+      atMs: 3030,
+      formula: { name: 'core_emberburst' },
+    })
+    expect(emberburst.hit!.damage).toBeCloseTo(0.6 * ultimate.hit!.damage)
+    expect(result.damage).toBeCloseTo(1.6 * ultimate.hit!.damage)
+    return emberburst.hit!.damage
+  })
+  expect(bursts[1]).toBeGreaterThan(bursts[0])
+})
+
 it('times gear of the squad and lists the settings it leaves alone', () => {
   const engine = wengine('KaboomTheCannon', 5)
   const calc = squad(['Soldier11'], ['Lucy', ...engine])
@@ -459,11 +497,36 @@ it('times gear of the squad and lists the settings it leaves alone', () => {
   const wrong = { ...effect, sheet: 'Soldier11' } as typeof effect
   expect(
     replaySquadRotation(calc, { ...rotation, events: [wrong] }).failure?.reason
-  ).toContain("Only the actor's kit and gear")
+  ).toContain("Only Anomalies and the actor's kit")
 })
 
 it('refuses to compare two different squads', () => {
   expect(() =>
     compareSquadRotation(squad(['Lucy']), squad(['Norma']), pilot)
   ).toThrow('same squad')
+})
+
+it('lengthens Windswept with Roxy and times it on the enemy', async () => {
+  await loadFormulaSheets(['Roxy', 'Velina', 'Soldier11'], [])
+  const squadOf = (...keys: CharacterKey[]) =>
+    squadReplayer(
+      squadEntries(keys.map((key) => ({ key }))),
+      zzzCalculatorWithEntries
+    )
+  expect(squadOf('Velina', 'Lucy').anomalies().lasts('wind', 'Velina')).toBe(
+    30000
+  )
+  // Her Additional Ability needs an Attack Agent or the like.
+  expect(squadOf('Roxy', 'Soldier11').anomalies().lasts('wind', 'Roxy')).toBe(
+    50000
+  )
+  const timed = (...keys: CharacterKey[]) =>
+    squadOf(...keys)
+      .conditions()
+      .flatMap((c) => (c.sheet === 'anomaly' ? [c.condition] : []))
+  expect(timed('Roxy', 'Velina')).toEqual([
+    'windswept',
+    'contaminatedAttribute',
+  ])
+  expect(timed('Lucy', 'Soldier11')).toEqual([])
 })

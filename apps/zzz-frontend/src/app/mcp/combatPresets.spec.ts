@@ -113,8 +113,9 @@ it('applies eligible presets to the same window for every member, honors opt-out
     row.mechanics.find((m) => m.id === 'counterpoint')?.conditionEnabled
   expect(enabled(ye)).toBe(true)
   expect(ye.alternatives.map(enabled)).toEqual([false, false, false])
-  expect(ye.alternatives[0].trials[0].versusPrimary).toBe(0)
-  expect(ye.alternatives[0].trials[1].versusPrimary).toBeLessThan(0)
+  // Inside the Verdict it counts with and without a Stun.
+  for (const trial of ye.alternatives[0].trials)
+    expect(trial.versusPrimary).toBeLessThan(0)
   expect(ye.alternatives[1].assumptions.conditions).toEqual([])
   for (const alternate of phoenix.alternatives.slice(2))
     expect(alternate.trials[0].versusPrimary).toBeLessThan(0)

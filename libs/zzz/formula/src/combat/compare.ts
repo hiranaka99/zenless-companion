@@ -101,7 +101,12 @@ export function replayRotation(
       { ...rotation, events: [...events, ...caused] },
       choose
     )
-    const next = enemyEvents(result.ledger, enemy, withDecibels)
+    const next = enemyEvents(
+      result.ledger,
+      enemy,
+      withDecibels,
+      replayer.anomalies()
+    )
     const settled = JSON.stringify(next) === JSON.stringify(caused)
     if (settled || pass === maxPasses) return { ...result, caused, settled }
     caused = next
@@ -120,7 +125,13 @@ function playRotation(
   let untimed: RotationResult['untimed']
   if (rotation.timeEffects) {
     const byHand = new Set(
-      trial.events.flatMap((e) => (e.type === 'effect' ? [conditionId(e)] : []))
+      trial.events.flatMap((e) =>
+        e.type === 'effect'
+          ? [conditionId(e)]
+          : e.type === 'hit'
+            ? (e.settings ?? []).map(conditionId)
+            : []
+      )
     )
     const open = conditions().filter((c) => !byHand.has(conditionId(c)))
     timed = open.flatMap((c) => (c.rule ? [{ ...c, rule: c.rule }] : []))
@@ -131,7 +142,8 @@ function playRotation(
       trial,
       compiled.origins,
       timed,
-      kitFollowUps
+      kitFollowUps,
+      rotation.enemy?.bangboo
     )
     trial = withEffects.trial
     compiled = { ...compiled, origins }

@@ -1,4 +1,5 @@
 {
   "cond1": "Equipper is off-field",
-  "cond2": "Equipper deals Physical DMG with an EX Special Attack"
+  "cond2": "Equipper deals Physical DMG with an EX Special Attack",
+  "cond3": "Equipper reached 3 stacks in the last 40s"
 }

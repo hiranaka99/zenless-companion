@@ -5,7 +5,6 @@ import {
   cmpNE,
   dynTag,
   type NumNode,
-  prod,
   subscript,
   sum,
 } from '@zenless-companion/pando/engine'
@@ -116,10 +115,9 @@ export const sweepingBuffs = [
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/FileCfg/AvatarSkillDesTemplateTb.json#L51912-L51924
 // https://github.com/hiranaka99/zzz-optimizer/issues/271#issuecomment-7891444823
 //
-// Buildup undoes the × 0.2 (the row's Daze is 0): the M0 captures cannot
-// tell 112.5 from 22.5 raw buildup, so M2's value is provisional.
-// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1561.json#L1708-L1710
-const singleHitShare = 0.2
+// Its buildup includes the × 0.2 too: 22.5, half of a Wind tick. A recorded fight
+// at M2 has that with the Electric and the Physical Tint.
+// https://assets.analytics.moe/runs/run_1794493689987
 const ordinary = skillHitBases(dm.special.SweepingCyclone[1], 'atk', 'special')
 const lumiflux = skillHitBases(dm.lumifluxTint, 'atk', 'special')
 const dmgBase = cmpEq(attribute, 'lumiflux', lumiflux.dmgBase, ordinary.dmgBase)
@@ -166,7 +164,7 @@ export const convertedHit = {
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/9989e32a43348f6d56f28f64a71b1eb9d0b0930a/Data/_unsorted/Velina_UniqueSkill.json#L553-L597
     tinted(
       'anomBuildup',
-      prod(ordinary.anomBase, 1 / singleHitShare),
+      ordinary.anomBase,
       cmpGE(own.char.mindscape, 2, ordinaryTint)
     ),
   ],

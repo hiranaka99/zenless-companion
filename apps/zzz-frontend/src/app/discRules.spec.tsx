@@ -101,6 +101,7 @@ it('previews, edits and disables rules independently without changing equipment 
   const name = () =>
     screen.getByRole<HTMLInputElement>('textbox', { name: 'Rule name' })
   expect(document.activeElement).toBe(name())
+  expect(screen.queryByRole('alert')).toBeNull()
   fireEvent.change(name(), { target: { value: 'My team' } })
   fireEvent.click(disclosure)
   expect(screen.queryByRole('textbox', { name: 'Rule name' })).toBeNull()
@@ -125,6 +126,8 @@ it('previews, edits and disables rules independently without changing equipment 
   toggle('Require ATK')
   toggle('Require PEN')
   toggle('Prefer CRIT Rate')
+  expect(screen.getByText(/At zero, they don’t affect matches/)).toBeTruthy()
+  expect(preview.textContent).toContain('CRIT Rate')
   fireEvent.change(
     screen.getByRole('spinbutton', { name: 'Minimum useful starting lines' }),
     { target: { value: '2' } }
@@ -160,6 +163,14 @@ it('previews, edits and disables rules independently without changing equipment 
     manual: ['Ellen'],
     ignoredGoals: ['Ellen'],
   })
+  fireEvent.click(button('Undo'))
+  expect(db.discFarming.get().rules[0]).toMatchObject({
+    name: 'Next season',
+    starting: 2,
+    required: ['pen'],
+    future: true,
+  })
+  expect(reviewed()).toContain('Next season')
   expect(db.discReviews.get()).toEqual(history)
   expect(db.discs.values).toEqual(inventory)
 })
@@ -241,7 +252,7 @@ it('uses the fourth-stat average in the preview and saved rule while showing the
   fireEvent.click(button('Save rule'))
   fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   const row = await screen.findByRole('article')
-  await within(row).findByText(/Lock · Ellen/)
+  await within(row).findByText(/Lock in game · Ellen/)
   expect(row.textContent).toMatch(
     /0%–68% upgrade chance.*11.39% average.*meets.*11%/
   )
@@ -315,10 +326,42 @@ it('previews a named rule against measured odds without inferring the starting l
   fireEvent.click(screen.getByRole('link', { name: 'Disc Review · 1' }))
   await waitFor(() =>
     expect(screen.getByRole('article').textContent).toMatch(
-      /Lock · Ellen.*Watchlist rule · My cutoff.*25% chance to beat/
+      /Lock in game · Ellen.*Watchlist rule · My cutoff.*25% chance to beat/
     )
   )
   expect(
     screen.queryByRole('link', { name: 'Set lock rules on the Watchlist' })
   ).toBeNull()
+})
+
+it('keeps unsaved rule changes through Review and offers to reveal a filtered save', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage())
+  db.discFarming.set({ manual: ['Ellen'] })
+  const { router } = renderPage(db, {
+    route: '/discs?view=farming&slot=4',
+    element: <PageDiscs />,
+    width: 390,
+  })
+  fireEvent.click(await screen.findByRole('button', { name: 'Lock rules' }))
+  fireEvent.click(button('Add rule'))
+  fireEvent.change(screen.getByRole('textbox', { name: 'Rule name' }), {
+    target: { value: 'Later' },
+  })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Slot 5' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Disc Review' }))
+  expect(
+    await screen.findByRole('link', { name: 'Open Inventory' })
+  ).toBeTruthy()
+  expect(
+    screen.queryByRole('combobox', { name: 'Automatic check limit' })
+  ).toBeNull()
+  expect(db.discFarming.get().rules).toEqual([])
+  await act(() => router.navigate(-1))
+  expect(await screen.findByDisplayValue('Later')).toBeTruthy()
+  expect(button('Guide filters · 1')).toBeTruthy()
+  fireEvent.click(button('Save rule'))
+  expect(screen.getByText(/Saved “Later” outside/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('link', { name: 'Show rule' }))
+  expect(button('Edit Later')).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'Rule name' })).toBeNull()
 })

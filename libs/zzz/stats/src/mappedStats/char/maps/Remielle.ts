@@ -43,6 +43,37 @@ const dm = {
     AssistFlowerFeatherDance:
       data_gen.skillParams['assist']['AssistFlowerFeatherDance'],
   },
+  /*
+   * What she does on her own in Phase Flow. HakushinData's skill text leaves out
+   * the multipliers. Skill IDs 1581022 to 1581024, all Special Attacks without
+   * any buildup (CNPRODWin3.4.0):
+   * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/AvatarSkillTemplateTb.json#L42221-L42310
+   * Each of her recorded hits has these values, for example in
+   * https://assets.analytics.moe/runs/run_1791770066069
+   */
+  phaseFlow: [
+    {
+      DamagePercentage: 0.813,
+      DamagePercentageGrowth: 0.074,
+      StunRatio: 2.75,
+      StunRatioGrowth: 0.125,
+      AttributeInfliction: 0,
+    },
+    {
+      DamagePercentage: 2.032,
+      DamagePercentageGrowth: 0.185,
+      StunRatio: 3.782,
+      StunRatioGrowth: 0.172,
+      AttributeInfliction: 0,
+    },
+    {
+      DamagePercentage: 1.625,
+      DamagePercentageGrowth: 0.148,
+      StunRatio: 3.782,
+      StunRatioGrowth: 0.172,
+      AttributeInfliction: 0,
+    },
+  ],
   core: {
     refringe_per_anomProf: data_gen.coreParams[0][0],
     refringe_anomalyAgents: data_gen.coreParams[1][0],

@@ -1,4 +1,9 @@
-import { compileRotation, type Rotation, type RotationAction } from './rotation'
+import {
+  compileRotation,
+  happens,
+  type Rotation,
+  type RotationAction,
+} from './rotation'
 
 // Arbitrary timings and actors, independent of any playable kit.
 const formula = { sheet: 'Anby', name: 'test', dim: 'standardDmg' } as const
@@ -137,4 +142,32 @@ it('rejects unknown actions, bad timings and measurements without a source', () 
     )
   expect(() => compileRotation({ ...rotation, steps: [] })).toThrow('duration')
   expect(() => compileRotation({ ...rotation, loops: 0 })).toThrow('loops')
+})
+
+it('spreads hits that only a part of the uses has evenly', () => {
+  const uses = (chance?: number) =>
+    [0, 1, 2, 3, 4, 5].filter((use) => happens(chance, use))
+  expect(uses()).toHaveLength(6)
+  expect(uses(0)).toEqual([])
+  expect(uses(0.5)).toEqual([0, 2, 4])
+  // The first use has what most of them have.
+  expect(uses(0.3)).toEqual([1, 4])
+  expect(uses(0.7)).toEqual([0, 2, 3, 4])
+  const chain = {
+    ...slash,
+    events: [hitAt(200), { ...hitAt(900), chance: 0.5 }],
+  }
+  const hits = line({
+    active: 'Anby',
+    actions: { slash: chain },
+    steps: [{ action: 'slash' }],
+    loops: 3,
+  }).filter((event) => event.endsWith('hit'))
+  expect(hits).toEqual([
+    '200 hit',
+    '900 hit',
+    '1200 hit',
+    '2200 hit',
+    '2900 hit',
+  ])
 })

@@ -194,7 +194,9 @@ const sheet = register(
       ...baseTag,
       skillType1: 'assistSkill',
     },
-    constant(60),
+    // Recorded as a base of 0.6, in the unit of the other rows:
+    // https://assets.analytics.moe/runs/run_1791851683311_5xh5ouo
+    constant(0.6),
     undefined,
     core_afterburn_dmg_,
     ability_fire_anomBuildup_,

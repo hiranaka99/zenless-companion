@@ -34,13 +34,17 @@ import {
   type FormEvent,
   memo,
   useCallback,
+  useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AgentPortrait } from './AgentPortrait'
 import { RosterSynergy } from './RosterSynergy'
+import { type Draft, keepRecovery } from './recovery'
 import { useNames } from './useNames'
 
 const noBangboo = 'none'
@@ -48,24 +52,54 @@ const noBangboo = 'none'
 export function SquadEditorContent({
   squad,
   initialAgents,
+  draft,
+  onDirtyChange,
+  query,
+  setQuery,
   onClose,
   onSaved,
 }: {
   squad?: ICachedNamedSquad
   initialAgents?: readonly CharacterKey[]
+  draft?: Draft
+  onDirtyChange: (dirty: boolean) => void
+  query: string
+  setQuery: (query: string) => void
   onClose: () => void
   onSaved?: (id: string) => void
 }) {
   const { t } = useTranslation('page_squads')
   const names = useNames()
-  const { namedSquads } = useDatabaseContext().database
+  const { database } = useDatabaseContext()
+  const { namedSquads } = database
+  const [name, setName] = useState(draft?.name ?? squad?.name ?? '')
   const [{ agents, baseline }, setLineup] = useState({
-    agents: squad?.agents ?? initialAgents ?? [],
+    agents: draft?.agents ?? squad?.agents ?? initialAgents ?? [],
     baseline: squad?.agents ?? initialAgents,
   })
   const newLineup = !squad && !initialAgents?.length
-  const [bangboo, setBangboo] = useState<BangbooKey | undefined>(squad?.bangboo)
+  const [bangboo, setBangboo] = useState<BangbooKey | undefined>(
+    draft ? draft.bangboo : squad?.bangboo
+  )
   const [failed, setFailed] = useState(false)
+  const [recoverable, setRecoverable] = useState(false)
+  const empty = !name.trim() && !agents.length && !bangboo
+  const dirty =
+    name !== (squad?.name ?? '') ||
+    bangboo !== squad?.bangboo ||
+    agents.join() !== (squad?.agents ?? initialAgents ?? []).join()
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
+  useEffect(() => {
+    if (failed || draft)
+      setRecoverable(
+        keepRecovery(database, {
+          draft: { name, agents: [...agents], bangboo },
+          original: squad,
+        })
+      )
+  }, [failed, draft, database, name, agents, bangboo, squad])
+  const actions = useRef<HTMLButtonElement>(null)
+  const skip = useCallback(() => actions.current?.focus(), [])
   const id = useId()
   const full = agents.length === maxNamedSquadAgents
 
@@ -90,7 +124,7 @@ export function SquadEditorContent({
     event.preventDefault()
     // The dialog's portal is still a child of what opened it.
     event.stopPropagation()
-    const name = String(new FormData(event.currentTarget).get('name') ?? '')
+    if (empty) return
     const values = { name, agents: [...agents], bangboo }
     const saved = squad
       ? namedSquads.set(squad.id, values) && squad.id
@@ -109,16 +143,22 @@ export function SquadEditorContent({
         <DialogTitle className="font-display font-normal text-3xl text-heading">
           {t(squad ? 'editor.edit' : 'editor.create')}
         </DialogTitle>
+        {draft && (
+          <p className="text-sm text-muted-foreground" role="status">
+            {t(squad ? 'editor.recoveredEdit' : 'editor.recoveredNew')}
+          </p>
+        )}
       </DialogHeader>
       <form onSubmit={save} className="flex min-h-0 flex-col gap-4">
-        <div className="-m-1 flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-1">
+        <div className="-m-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-1">
           <div className="grid shrink-0 gap-4 sm:grid-cols-2">
             <div className="grid content-start gap-1.5">
               <Label htmlFor={`${id}name`}>{t('editor.name')}</Label>
               <Input
                 id={`${id}name`}
                 name="name"
-                defaultValue={squad?.name}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
                 maxLength={maxSquadNameLength}
                 placeholder={t('editor.namePlaceholder')}
                 autoComplete="off"
@@ -135,16 +175,21 @@ export function SquadEditorContent({
               >
                 <SelectTrigger
                   aria-labelledby={`${id}bangboo`}
+                  aria-describedby={`${id}scope`}
                   className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
-                  <SelectItem value={noBangboo}>
+                  <SelectItem className="max-md:min-h-11" value={noBangboo}>
                     {t('squad.noBangboo')}
                   </SelectItem>
                   {allBangbooKeys.map((key) => (
-                    <SelectItem key={key} value={key}>
+                    <SelectItem
+                      className="max-md:min-h-11"
+                      key={key}
+                      value={key}
+                    >
                       <img
                         src={bangbooAsset(key, 'icon')}
                         alt=""
@@ -155,9 +200,18 @@ export function SquadEditorContent({
                   ))}
                 </SelectContent>
               </Select>
+              <p
+                id={`${id}scope`}
+                className="text-muted-foreground text-[.8125rem]"
+              >
+                {t('editor.scope')}
+              </p>
             </div>
           </div>
           <AgentChoice
+            query={query}
+            setQuery={setQuery}
+            skip={skip}
             previous={baseline}
             agents={agents}
             full={full}
@@ -166,7 +220,20 @@ export function SquadEditorContent({
         </div>
         {failed && (
           <p role="alert" className="text-destructive text-sm">
-            {t('editor.failed')}
+            {t(recoverable ? 'editor.failed' : 'editor.unavailable')}
+            {recoverable && (
+              <Button
+                type="button"
+                className="ml-2 h-11 md:h-9"
+                variant="outline"
+                onClick={() => {
+                  window.location.hash = '/squads'
+                  window.location.reload()
+                }}
+              >
+                {t('editor.reload')}
+              </Button>
+            )}
           </p>
         )}
         <DialogFooter className="flex-row justify-end">
@@ -174,11 +241,12 @@ export function SquadEditorContent({
             type="button"
             variant="ghost"
             className="h-11 md:h-9"
+            ref={actions}
             onClick={onClose}
           >
             {t('editor.cancel')}
           </Button>
-          <Button type="submit" className="h-11 md:h-9">
+          <Button type="submit" disabled={empty} className="h-11 md:h-9">
             {t('editor.save')}
           </Button>
         </DialogFooter>
@@ -188,11 +256,17 @@ export function SquadEditorContent({
 }
 
 const AgentChoice = memo(function AgentChoice({
+  query,
+  setQuery,
+  skip,
   previous,
   agents,
   full,
   toggle,
 }: {
+  query: string
+  setQuery: (query: string) => void
+  skip: () => void
   previous?: readonly CharacterKey[]
   agents: readonly CharacterKey[]
   full: boolean
@@ -202,7 +276,7 @@ const AgentChoice = memo(function AgentChoice({
   const names = useNames()
   const { chars } = useDatabaseContext().database
   const keys = useDataManagerKeys(chars)
-  const [query, setQuery] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
   const id = useId()
   const sorted = useMemo(() => {
     const { compare } = getCollator(i18n.language)
@@ -214,6 +288,11 @@ const AgentChoice = memo(function AgentChoice({
       .sort((a, b) => compare(a.name, b.name))
   }, [names, i18n.language])
   const search = query.trim().toLowerCase()
+  const searching = !!search
+  useLayoutEffect(() => {
+    // On a short display leave room below the input for the first result.
+    if (searching) searchInput.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [searching])
   const owned = useMemo(() => new Set(keys), [keys])
   const matches = sorted.filter((agent) => agent.search.includes(search))
   const groups = [
@@ -226,8 +305,16 @@ const AgentChoice = memo(function AgentChoice({
       choices: matches.filter(({ key }) => !owned.has(key)),
     },
   ]
+  const synergy = (
+    <RosterSynergy
+      members={agents}
+      previous={previous}
+      owned={chars.keys}
+      onAdd={full || search ? undefined : toggle}
+    />
+  )
   return (
-    <fieldset className="flex min-h-72 min-w-0 flex-1 flex-col gap-3 sm:min-h-64">
+    <fieldset className="flex min-w-0 shrink-0 flex-col gap-3">
       <legend className="sr-only">{t('editor.agents')}</legend>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <ul className="flex gap-2">
@@ -240,7 +327,10 @@ const AgentChoice = memo(function AgentChoice({
                     type="button"
                     aria-label={t('editor.remove', { name: names.agent(key) })}
                     title={names.agent(key)}
-                    onClick={() => toggle(key)}
+                    onClick={() => {
+                      toggle(key)
+                      searchInput.current?.focus()
+                    }}
                     className="group relative block rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
                   >
                     <AgentPortrait agent={key} className="size-14" />
@@ -265,24 +355,27 @@ const AgentChoice = memo(function AgentChoice({
           })}
         </p>
         <Input
+          ref={searchInput}
           type="search"
           value={query}
           aria-label={t('editor.search')}
           placeholder={t('editor.search')}
           autoComplete="off"
-          className="h-11 sm:ml-auto sm:w-56 md:h-9"
+          className="h-11 scroll-mb-40 sm:ml-auto sm:w-56 md:h-9"
           onChange={(event) => setQuery(event.target.value)}
           // Enter would save the squad while the player is still choosing.
           onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
         />
       </div>
-      <RosterSynergy
-        members={agents}
-        previous={previous}
-        owned={chars.keys}
-        onAdd={full ? undefined : toggle}
-      />
-      <div className="-mx-1 min-h-32 flex-1 overflow-y-auto px-1 sm:h-80 sm:flex-none sm:shrink">
+      <button
+        type="button"
+        className="sr-only focus:not-sr-only focus:rounded-sm focus:text-primary"
+        onClick={skip}
+      >
+        {t('editor.skip')}
+      </button>
+      {!search && synergy}
+      <div>
         {!matches.length && (
           <p className="py-4 text-muted-foreground">{t('editor.noMatch')}</p>
         )}
@@ -323,6 +416,7 @@ const AgentChoice = memo(function AgentChoice({
             )
         )}
       </div>
+      {!!search && synergy}
     </fieldset>
   )
 })

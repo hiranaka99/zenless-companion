@@ -46,17 +46,47 @@ it('leaves out moves that need a Potential level, and keeps the rest of a visit'
   }
 })
 
-it('follows the saved setting for a state that nothing times', async () => {
-  const key = 'Jane'
-  const recorded = await load(key)
-  const onslaught = 'EXSpecialAttackAerialSweepOnslaught'
-  const calm = await build({ key, potential: 6 })
-  const passion = await build({ key, potential: 6, conds: { passion: 1 } })
-  expect(availableAgentActions(calm, key, recorded).unavailable).toEqual([
-    onslaught,
-  ])
-  expect(availableAgentActions(passion, key, recorded).unavailable).toEqual([])
-})
+it.each([
+  { key: 'Jane', move: 'EXSpecialAttackAerialSweepOnslaught' },
+  { key: 'Grace', move: 'VortexClusterGrenade' },
+] as const)(
+  'keeps a move of $key that needs a state which a rotation switches on',
+  async ({ key, move }) => {
+    const recorded = await load(key)
+    expect(Object.keys(recorded.actions).join()).toContain(move)
+    const calc = await build({ key, potential: 6 })
+    expect(availableAgentActions(calc, key, recorded).unavailable).toEqual([])
+    const { result } = generateSquadRotation(calc, {
+      squad: [{ key, actions: recorded }],
+      durationMs: 20000,
+      tries: 1,
+    })
+    expect(result).toMatchObject({ status: 'complete' })
+  }
+)
+
+it.each([
+  { potential: 0, row: 'UltimateVoidstrike_0' },
+  { potential: 6, row: 'UltimateVoidstrike_aftershock0' },
+])(
+  'plays the Ultimate of Soldier 0 - Anby at Potential Lv. $potential',
+  async ({ potential, row }) => {
+    const key = 'Soldier0Anby'
+    // Her Additional Ability needs a Stun or Support member.
+    const calc = await build({ key, potential }, { key: 'Trigger' })
+    const { actions, unavailable } = availableAgentActions(
+      calc,
+      key,
+      await load(key)
+    )
+    expect(unavailable).not.toContain('UltimateVoidstrike')
+    const rows = actions.actions['UltimateVoidstrike'].hits.map(
+      (hit) => hit.formula
+    )
+    expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows)).toEqual(new Set([row]))
+  }
+)
 
 // A row that only an upgraded Agent has must not break the others.
 it.each([

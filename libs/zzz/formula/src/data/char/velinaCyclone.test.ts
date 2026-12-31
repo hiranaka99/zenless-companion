@@ -238,8 +238,8 @@ it.each([1, 2, 3, 4, 5])(
         ({ tag }) => tag.name === converted && tag.q === 'anomBuildup'
       )
     ).toBe(false)
-    // 112.5 raw × 112 Mastery in the same units as the Wind tick.
-    expect(after.hit(converted, 'anomBuildup')).toBeCloseTo(1.26, 6)
+    // 22.5 raw × 112 Mastery in the same units as the Wind tick.
+    expect(after.hit(converted, 'anomBuildup')).toBeCloseTo(0.252, 6)
     expect(after.saved('anomBuildup')).toBe(after.hit(converted, 'anomBuildup'))
     expect(after.hit(converted)).toBe(before.hit(converted))
     expect(after.hit(wind, 'anomBuildup')).toBeCloseTo(0.504, 6)

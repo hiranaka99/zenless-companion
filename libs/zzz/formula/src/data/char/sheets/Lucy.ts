@@ -1,5 +1,6 @@
 import {
   cmpGE,
+  constant,
   type NumNode,
   prod,
   subscript,
@@ -10,6 +11,8 @@ import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Lucy'
 import { summonCritMult } from '../../common/summonDmg'
 import {
   allBoolConditionals,
+  customAnomalyBuildup,
+  customDaze,
   hitDmgPart,
   initialStatGrant,
   own,
@@ -27,6 +30,7 @@ import {
   entriesForChar,
   getBaseTag,
   listHitBonus,
+  mindscapeGate,
   registerAllDmgDazeAndAnom,
   summonHitOverride,
 } from '../util'
@@ -111,7 +115,7 @@ const boarHit = (
     ability,
     hitNumber,
     { attribute: 'physical', damageType1: 'basic' },
-    boarCritMult,
+    { critMult: boarCritMult },
     core_atk
   )
 
@@ -160,6 +164,20 @@ const sheet = register(
     boarCritMult,
     { cond: cmpGE(char.mindscape, 6, 'infer', '') },
     core_atk
+  ),
+  // In two recorded fights it built up as much Daze and buildup as the game's
+  // table lists, 41.7% and 41.66.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/FileCfg/AvatarSkillTemplateTb.json#L11652-L11665
+  // https://assets.analytics.moe/runs/run_1793285730303_yqd51zn
+  ...customDaze(
+    'm6_daze',
+    { ...baseTag, damageType1: 'elemental' },
+    ...mindscapeGate(6, percent(0.417))
+  ),
+  ...customAnomalyBuildup(
+    'm6_anomBuildup',
+    { ...baseTag, damageType1: 'elemental' },
+    ...mindscapeGate(6, constant(0.4166))
   ),
 
   registerBuff(

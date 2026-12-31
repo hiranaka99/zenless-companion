@@ -1402,6 +1402,28 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
       },
     },
     {
+      dims: {
+        dazeBuildup: {
+          et: 'own',
+          qt: 'formula',
+          q: 'dazeBuildup',
+          attribute: 'fire',
+          damageType1: 'elemental',
+        },
+      },
+    },
+    {
+      dims: {
+        anomBuildup: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomBuildup',
+          attribute: 'fire',
+          damageType1: 'elemental',
+        },
+      },
+    },
+    {
       dimensions: ['sheerDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
         attribute: 'fire',

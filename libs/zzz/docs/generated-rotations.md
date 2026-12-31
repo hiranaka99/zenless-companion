@@ -24,33 +24,34 @@ const { rotation, result, visits, notSimulated, unavailable } =
   })
 ```
 
-| Option       | Meaning                                                                                       |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| `durationMs` | Length of the fight. Defaults to two minutes.                                                 |
-| `tries`      | How many rotations to replay exactly. Defaults to 120. More take longer and find better ones. |
-| `enemy`      | Daze, Stun length and Anomaly thresholds. Defaults to the boss of the recorded fights.        |
-| `seed`       | The same seed gives the same rotation. Another one searches in another order.                 |
-| `onProgress` | Gets the number of tries and the best damage so far. Return `true` to stop.                   |
+| Option       | Meaning                                                                                                                          |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `durationMs` | Length of the fight. Defaults to two minutes.                                                                                    |
+| `tries`      | How many rotations to replay exactly. Defaults to 120. More take longer and find better ones.                                    |
+| `enemy`      | Daze, Stun length, Anomaly thresholds and the squad's `bangboo`. Defaults to the boss of the recorded fights, without a Bangboo. |
+| `seed`       | The same seed gives the same rotation. Another one searches in another order.                                                    |
+| `onProgress` | Gets the number of tries and the best damage so far. Return `true` to stop.                                                      |
 
 - **`rotation`** is plain JSON. `replaySquadRotation` and `compareSquadRotation` accept it, so you can test a gear change on the same rotation.
 - **`result`** has the damage per Agent and per row, and the Stuns, Anomalies and Disorders in `caused`.
 - **`visits`** lists who did what and when.
 - **`notSimulated`** names larger parts of kits that are missing. Always show it next to the damage.
-- **`unavailable`** lists recorded moves that these builds don't have, for example because they need a Potential level. Jane's Aerial Sweep: Onslaught, Grace's Vortex Cluster Grenade and Velina's converted Sweeping Cyclone depend on a state that isn't simulated, so they need its saved setting.
+- **`unavailable`** lists recorded moves that these builds don't have, for example because they need a Potential level. Moves that need a state of the kit, such as Jane's Aerial Sweep: Onslaught in Passion, count as available if a rotation can switch it on.
 
 `searchSquadRotation` takes the same options and is a generator. It yields its progress after every try, so a worker can answer messages in between. `next(true)` ends the search with the best rotation so far.
 
-A fight of three minutes with 120 tries took 50 to 140 seconds with four searches side by side on a busy computer. Run it in a worker.
+A fight of three minutes with 120 tries took 40 to 60 seconds with five searches side by side. Run it in a worker.
 
 ## On the Squads page
 
 **Simulate** on a saved squad opens [`/simulate/:squadId`](../page-squads/src/simulate/index.tsx). [`libs/zzz/simulation`](../simulation/src/index.ts) does the work, without any UI:
 
 - `readSquadSetup` reads the equipped builds. The enemy and the effects that nothing times come from the member whose squad in Optimize is this one, or else from the first member.
+- `bangboo` is who [attacks next to the squad](enemy-reactions.md#bangboo). A Bangboo saved with the squad comes first. Without one, the page starts with Ultra Jake, the most common one in the recordings.
 - `startSimulation` runs a search or replays a rotation in a worker.
 - `SimulationReport` is what the page shows. It is plain data and much smaller than the replay.
 
-Results stay in memory until the site is reloaded. The accuracy note and the limit of 25% on the page repeat the numbers [below](#how-good-it-is), so change both together.
+Results stay in memory until the site is reloaded. The accuracy note on the page repeats numbers of the [benchmark](simulation-benchmark.md), so change both together.
 
 ## How it works
 
@@ -71,40 +72,45 @@ Results stay in memory until the site is reloaded. The accuracy note and the lim
 [enemy.ts](../formula/src/combat/enemy.ts) has the numbers of the Newborn Dead End Butcher, the boss of all 135 recorded fights:
 
 - 17,583 Daze causes a Stun, and none builds up during one. A Stun lasts 16.75 seconds on the fight's clock, the median of 424. That includes the slowed time of Chain Attacks and Ultimates.
-- An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by 2%, up to nine times.
-- Members share an Anomaly's damage by their buildup. Another Anomaly causes a Disorder, which the owners of the first one deal. Wind doesn't cause Disorder.
+- An Anomaly needs 3,750 buildup, or 4,500 for Physical. Each one raises the need for the next of its attribute by about 2%, up to nine times. The first two Windswept need only 1,875 and 3,375. The numbers come from a table in the game data and match the recorded fights.
+- Windswept lasts 30 seconds, Miyabi's Frost 20 and the others 10, plus what the squad's kits add.
+- An Anomaly counts for the member who did most of its buildup. Disorder, Vortex, Abloom, Polarity Disorder and Remielle's Luminize follow from the Anomalies. [What Anomalies do](enemy-reactions.md) has the rules and compares them with recordings.
 
 ## How good it is
 
-For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
+**Usually too low.** In 89 recorded fights with 52 Agents, the squad's damage had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
-| Squad                                 | Presses | Generated      |
-| ------------------------------------- | ------: | -------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   46.8M | 47.9M to 49.5M |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   12.6M | 16.7M to 18.6M |
-| [Armorer][c]: Sunbringer, Norma, Rina |   76.1M | 82.7M to 84.5M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   58.9M | 60.9M to 68.4M |
+**The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 120 tries.
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. Read it as a sign that the search isn't the weak part.
+| Squad                                 | Presses | Generated        |
+| ------------------------------------- | ------: | ---------------- |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   52.8M | 58.0M to 62.1M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.3M | 19.6M to 24.5M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |   96.9M | 113.6M to 116.3M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   63.9M | 59.4M to 72.7M   |
 
-**The simulation has its own error.** It compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
+**Three seeds aren't always enough.** One of the Rupture searches ended below the player's rotation.
 
-| Squad   | Direct damage | Anomaly and Disorder | Stuns, recorded and simulated                 |
-| ------- | ------------: | -------------------: | --------------------------------------------- |
-| Attack  |        −12.6% |               −11.5% | 30, 70, 112, 157 s and 33, 74, 117, 164 s     |
-| Anomaly |        −25.0% |               −30.0% | 53, 119 s and 68, 144 s                       |
-| Armorer |         +0.8% |  +46.8%, very little | 33, 74, 120, 163 s and 29, 67, 113, 156 s     |
-| Rupture |        −21.8% |  +25.0%, very little | 24, 61, 96, 131, 165 s and 26, 62, 102, 148 s |
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. In the Rupture fight, the player's own presses only reach four of the five Stuns in the simulation.
 
-In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −4.4%.
+**The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within about 25% of each other, or whose `notSimulated` lists differ.
+| Squad   | Direct damage |     From Anomalies | Stuns, recorded and simulated                 |
+| ------- | ------------: | -----------------: | --------------------------------------------- |
+| Attack  |         −1.4% |              +3.5% | 30, 70, 112, 157 s and 32, 70, 113, 158 s     |
+| Anomaly |         −6.0% |              −4.9% | 53, 119 s and 54, 117 s                       |
+| Armorer |         +0.2% |             −16.2% | 33, 74, 120, 163 s and 28, 67, 112, 154 s     |
+| Rupture |        −24.3% | −4.9%, very little | 24, 61, 96, 131, 165 s and 24, 64, 104, 150 s |
+
+In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −8.4%.
+
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, gaps of 1.25× to 1.5× between squads without missing damage were right in 99% of cases, and all larger ones were. Smaller gaps were right in 81%.
 
 ## What is missing
 
-- **Damage types:** Abloom, Vortex, Remielle's Luminize, Yanagi's Polarity Disorder and Sunbringer's Emberburst. In recorded fights, Luminize was 95% of Remielle's damage and Abloom up to 74% of Aria's.
-- **Recordings:** Anby, Ben, Caesar, Kafka, Pulchra, Qingyi, Seth and Zhu Yuan have none, so they only add their passive buffs. Robin and Astra Yao have few.
-- **Kits:** Yidhari's Decibels from lost HP, some extra attacks from Mindscapes, longer Anomalies, and Decibels from Abloom, Contamination or an Ether Veil.
+- **Damage:** a few smaller attacks and Mindscape effects. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.
+- **Recordings:** Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan have none, and Kafka's five don't list her actions. So they only add their passive buffs. Robin and Astra Yao have few.
+- **Kits:** Yidhari's Decibels from lost HP, so her Ether Veil comes at a usual interval, and Decibels from Contamination or an Ether Veil.
 - **Fight:** only one enemy and one boss, no Impaired state, no movement and no hits taken. Buffs that depend on those keep their saved setting and appear in `untimed`.
 
 [a]: https://assets.analytics.moe/runs/run_1793285730303_yqd51zn/combat-log.json

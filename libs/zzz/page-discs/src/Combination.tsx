@@ -93,14 +93,17 @@ export function Combination({
         </button>
         {status !== 'done' && (
           <span role="status" className="text-muted-foreground">
-            {status === 'running'
-              ? t('combinations.running')
-              : status !== 'skipped' &&
-                t(`pin.${status}`, {
-                  low: work.setup.filters.levelLow,
-                  high: work.setup.filters.levelHigh,
-                  wearer: disc.location && t(`charNames_gen:${disc.location}`),
-                })}
+            {status === 'failed'
+              ? t('combinations.failed')
+              : status === 'running'
+                ? t('combinations.running')
+                : status !== 'skipped' &&
+                  t(`pin.${status}`, {
+                    low: work.setup.filters.levelLow,
+                    high: work.setup.filters.levelHigh,
+                    wearer:
+                      disc.location && t(`charNames_gen:${disc.location}`),
+                  })}
           </span>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { cmpGE, prod, subscript } from '@zenless-companion/pando/engine'
+import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
 import type { WengineKey } from '@zenless-companion/zzz/consts'
 import dm from '@zenless-companion/zzz/stats/wengine/YesterdayCalls'
 import {
@@ -15,7 +15,11 @@ const key: WengineKey = 'YesterdayCalls'
 const { phase } = own.wengine
 const { buff, gate } = wengineBuffs(key)
 
-const { offField } = allBoolConditionals(key)
+const {
+  offField,
+  /** The CRIT DMG outlasts the stacks */
+  stacksReached,
+} = allBoolConditionals(key)
 const { physExSpecialUsed } = allNumConditionals(key, true, 0, dm.stacks)
 
 const sheet = registerWengine(
@@ -39,8 +43,11 @@ const sheet = registerWengine(
       key,
       gate(
         cmpGE(
-          physExSpecialUsed,
-          dm.stackThreshold,
+          sum(
+            cmpGE(physExSpecialUsed, dm.stackThreshold, 1),
+            stacksReached.ifOn(1)
+          ),
+          1,
           percent(subscript(phase, dm.crit_dmg_))
         )
       )

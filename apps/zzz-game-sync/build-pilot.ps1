@@ -53,6 +53,11 @@ function Sign-PilotCopy([string]$name, [string]$sourceDir = $release) {
     & $tool.FullName sign /fd SHA256 /s My /sha1 $cert.Thumbprint $file
     if ($LASTEXITCODE) { throw "Signing failed for $name." }
     if ($installer) { & "$PSScriptRoot\check-installer-loads.ps1" -Path $file }
+    Confirm-PilotFile $name
+}
+
+function Confirm-PilotFile([string]$name) {
+    $file = Join-Path $dir $name
     # The build machine deliberately does not trust this test certificate.
     # Require full Windows trust independently on the disposable test machine.
     $signed = Get-AuthenticodeSignature -LiteralPath $file
@@ -73,9 +78,11 @@ try {
     Sign-PilotCopy 'fetcher-service-setup.exe'
     if ($Desktop) {
         Sign-PilotCopy 'companion-installed.exe' '../zzz-desktop/target/release'
-        $env:COMPANION_DESKTOP = Join-Path $dir 'companion-installed.exe'
+        & "$PSScriptRoot\build-wizard.ps1" -Directory $dir -SignTool $tool.FullName -Thumbprint $cert.Thumbprint
+        Confirm-PilotFile 'companion-wizard.exe'
+        $env:COMPANION_WIZARD = Join-Path $dir 'companion-wizard.exe'
         $env:COMPANION_SETUP = Join-Path $dir 'fetcher-service-setup.exe'
-        $env:COMPANION_DESKTOP_SHA256 = $files['companion-installed.exe']
+        $env:COMPANION_WIZARD_SHA256 = $files['companion-wizard.exe']
         $env:COMPANION_SETUP_SHA256 = $files['fetcher-service-setup.exe']
         $env:COMPANION_CLIENT_VERSION = $dependency.req.Substring(1)
         $env:GAME_SYNC_SIGNER = $public
@@ -93,6 +100,7 @@ $manifest = Join-Path $dir 'manifest.json'
     syntheticOnly = $true
     version = $service.version
     desktop = [bool]$Desktop
+    innoSetup = [bool]$Desktop
     captureVersion = $capture.version
     fetcherCommit = $revision
     expiresUtc = $cert.NotAfter.ToUniversalTime().ToString('o')

@@ -105,6 +105,7 @@
     "import": "Import your account",
     "gameSync": "Game sync",
     "fetcher": "ZZZ-Fetcher for Windows",
+    "windowsApp": "All-in-one Companion app for Windows",
     "manual": "Add Agents manually"
   },
   "patchNotes": {

@@ -12,11 +12,13 @@ test('empty Home offers the import source available on each platform', async ({
   await site.goto(comparison.url)
   const { page: app } = await desktop.open()
   const fetcher = { name: 'ZZZ-Fetcher for Windows' }
+  const windowsApp = { name: 'All-in-one Companion app for Windows' }
   const sync = { name: 'Game sync' }
   await expect(site.getByRole('link', fetcher)).toHaveAttribute(
     'href',
     'https://github.com/hiranaka99/ZZZ-Fetcher'
   )
+  await expect(site.getByRole('link', windowsApp)).toBeVisible()
   await expect(site.getByRole('link', sync)).toHaveCount(0)
   await settings(site)
   await expect(site.getByLabel('Live Import', { exact: true })).toBeVisible()
@@ -28,6 +30,7 @@ test('empty Home offers the import source available on each platform', async ({
   await app.getByRole('radio', { name: 'Standalone Fetcher' }).click()
   await app.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(app.getByRole('link', fetcher)).toBeVisible()
+  await expect(app.getByRole('link', windowsApp)).toHaveCount(0)
   await expect(app.getByRole('link', sync)).toHaveCount(0)
 })
 

@@ -176,6 +176,11 @@ it('introduces the import without Agents', () => {
   ).toBeTruthy()
   expect(
     screen
+      .getByRole('link', { name: 'All-in-one Companion app for Windows' })
+      .getAttribute('href')
+  ).toContain('/docs/user-guide.md#companion-for-windows')
+  expect(
+    screen
       .getByRole('link', { name: 'Import your account' })
       .getAttribute('href')
   ).toBe('/settings')
@@ -185,6 +190,15 @@ it('introduces the import without Agents', () => {
       .map((link) => link.getAttribute('href'))
   ).toEqual(Array(2).fill('https://github.com/hiranaka99/ZZZ-Fetcher'))
   expect(screen.queryByRole('radio')).toBeNull()
+})
+
+it('does not offer the Windows app inside it', () => {
+  stubPage()
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', true)
+  render(home())
+  expect(
+    screen.queryByRole('link', { name: 'All-in-one Companion app for Windows' })
+  ).toBeNull()
 })
 
 it('links to Game sync even before it is turned on in Companion', () => {

@@ -17,6 +17,8 @@ import lunik from './teamIcons/lunik.png'
 import van from './teamIcons/van.webp'
 
 export const fetcherUrl = 'https://github.com/hiranaka99/ZZZ-Fetcher'
+export const windowsAppUrl =
+  'https://github.com/hiranaka99/zenless-companion/blob/master/docs/user-guide.md#companion-for-windows'
 
 declare const __VERSION__: string
 const loadMarkdown = () =>

@@ -108,7 +108,7 @@ fn consent(window: &WebviewWindow) -> bool {
             concat!(
                 "Game sync reads ZZZ’s network traffic on this PC. This may put your game account at risk and can expose private account data.\n\n",
                 "It keeps linked databases up to date with the game. You choose the slot before anything is linked.\n\n",
-                "Windows asks for administrator rights each time you turn Game sync on. They are only used to read the traffic.\n\n",
+                "Game sync needs administrator rights each time you turn it on, so Windows may ask you to approve it. They are only used to read the traffic.\n\n",
                 "Stop any standalone Fetcher run first. This notice only appears once."
             )
         },
@@ -226,7 +226,9 @@ impl Controls {
         }
         Self::set_syncing(window, state == State::Running);
         let label = match state {
-            State::Starting => "Starting — approve the Windows prompt and wait before logging in",
+            State::Starting => {
+                "Starting — approve the Windows prompt if one appears. Wait before logging in"
+            }
             State::Running if cfg!(feature = "synthetic") => "Running — test inventory",
             State::Running => "Running — capture active",
             State::Stopped(ref outcome) => {

@@ -104,7 +104,11 @@ test('pulls join the linked slot only after opting in', async ({ desktop }) => {
   expect((await download(1, 'before')).accountData).not.toHaveProperty(
     'pullHistory'
   )
+  await page.getByRole('link', { name: 'Pulls', exact: true }).click()
+  await expect(page.getByText(/Open Search History in ZZZ to/)).toBeVisible()
   menu(app, '&Next')
+  await expect(page.getByText('2 pulls read.', { exact: true })).toBeVisible()
+  await settings(page)
   await expect(page.getByText('2 pulls read.')).toBeVisible()
   await expect(slot(page, 1)).toContainText('2 pulls')
   const { accountData } = await download(1, 'after')

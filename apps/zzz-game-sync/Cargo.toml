@@ -18,11 +18,11 @@ name = "replay"
 # Fetcher's decoding, pull history, exports and patched PktMon. One commit for
 # all five, on Fetcher's `main`. See the README before changing it.
 [dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
-fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
-fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
-live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
-pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842" }
+fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842" }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842" }
+live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842" }
+pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842" }
 serde_json = "1"
 windows-sys = { version = "0.101", features = [
     "Wdk_System_SystemInformation",
@@ -47,8 +47,8 @@ windows-sys = { version = "0.101", features = [
 ] }
 
 [dev-dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93", features = ["testutil"] }
-fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93", features = ["testutil"] }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842", features = ["testutil"] }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "16c48b64b091c1c4794f2b4d96a469347dfdf842", features = ["testutil"] }
 tempfile = "3"
 
 [lints.clippy]

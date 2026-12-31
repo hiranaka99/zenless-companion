@@ -1635,9 +1635,9 @@ it('follows a desktop run without a second opt-in and drops its review on Stop',
 
 it('keeps review, live updates and gap recovery under one desktop Game sync heading', async () => {
   vi.stubGlobal('origin', 'https://tauri.localhost')
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   const invoke = vi.fn().mockResolvedValue({
-    status: 'Running — synthetic service',
+    status: 'Running — test inventory',
     canStop: true,
     canStart: false,
     canSwitch: true,
@@ -1674,7 +1674,7 @@ it('keeps review, live updates and gap recovery under one desktop Game sync head
   fireEvent.click(section.getByText('Review inventory'))
   click('Link and import')
   expect(section.getByText(/Live\. Syncing to slot 1/)).toBeTruthy()
-  expect(screen.queryByText('Running — synthetic service')).toBeNull()
+  expect(screen.queryByText('Running — test inventory')).toBeNull()
   act(() => stream.emit(stale))
   expect(section.getByText(/Out of date.*Next synthetic update/)).toBeTruthy()
   expect(section.queryByText(/Live\. Syncing/)).toBeNull()

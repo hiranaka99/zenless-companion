@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import { type Browser, test as base, chromium, expect } from '@playwright/test'
 import { serveBuild } from './server.mjs'
 
-type Build = 'zenless-companion' | 'companion-fake' | 'companion-real'
+type Build = 'release' | 'game-sync' | 'synthetic'
 
 class Desktop {
   private readonly exe: string
@@ -21,8 +21,9 @@ class Desktop {
   async install(build: Build) {
     const binary = resolve(
       import.meta.dirname,
-      '../../zzz-desktop/target/release',
-      `${build}.exe`
+      '../../zzz-desktop/target',
+      build === 'release' ? build : `${build}/release`,
+      'zenless-companion.exe'
     )
     await copyFile(binary, this.exe)
   }
@@ -157,7 +158,7 @@ export const test = base.extend<{
       await server.close()
     }
   },
-  build: 'zenless-companion',
+  build: 'release',
   desktop: async ({ build }, use) => {
     const desktop = new Desktop(await mkdtemp(join(tmpdir(), 'companion-')))
     try {

@@ -161,7 +161,7 @@ Your balance is above the open channels. Each channel shows what you could affor
 
 For a combined goal, set owned and desired copies and check the imported balance or enter the available pulls if no balance is available. **Pull odds** shares one budget across the selected channels and tracks pity and guarantees separately. The app checks a guarantee automatically when the history proves the last featured attempt missed. M0 is one copy, so M2 from None takes three. The [odds model](../libs/zzz/page-pulls/src/odds.ts) excludes special reruns and refunds and uses an [estimated soft pity curve from GGanalysis](https://github.com/OneBST/GGanalysis/blob/6cde240a15c00087238657121321f57c8e3835b5/GGanalysis/games/zenless_zone_zero/gacha_model.py#L64-L87).
 
-To import history, enable **Save pull history** in ZZZ-Fetcher and open Search History in the game. S-Rank counts run newest first. A plus marks a partial count and a question mark indicates missing pulls. Only complete counts enter the average. Reruns have separate histories.
+To import history, enable **Save pull history** in ZZZ-Fetcher, or under **Settings → Game sync** where Companion for Windows offers it, and open Search History in the game. S-Rank counts run newest first. A plus marks a partial count and a question mark indicates missing pulls. Only complete counts enter the average. Reruns have separate histories.
 
 ## Settings
 

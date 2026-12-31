@@ -114,7 +114,7 @@ export type LiveImportSource =
       kind: 'managed'
       session: string
       transport: LiveImportTransport
-      syncing?: boolean
+      syncing: boolean
     }
 
 export function LiveImportProvider({

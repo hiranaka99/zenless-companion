@@ -65,7 +65,7 @@ The [React frontend](apps/zzz-frontend/) lives in an Nx workspace. The [ZZZ libr
 | Type-check the workspace | `yarn nx run-many -t typecheck` |
 | Build and [test the site in a browser](apps/zzz-frontend/README.md#testing-the-built-site) | `yarn nx e2e zzz-frontend` |
 | Build the [Windows 11 x64 desktop preview](apps/zzz-desktop/README.md) | `yarn desktop:build` |
-| Build the [Windows 11 Game sync service](apps/zzz-game-sync/README.md) | `yarn game-sync:build` |
+| Build that app with [Game sync](apps/zzz-desktop/game-sync.md), after the row above | `yarn desktop:game-sync` |
 
 <details>
 <summary>How type checking works</summary>

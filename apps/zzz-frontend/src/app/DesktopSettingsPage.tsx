@@ -22,18 +22,27 @@ type Action =
   | 'chooseExport'
   | 'disableExport'
   | 'exportDetails'
+  | 'readPulls'
+  | 'ignorePulls'
 type Panel = {
   standalone: boolean
-  status: string
+  /** Null while there is nothing to explain. */
+  status: string | null
   canStart: boolean
   canStop: boolean
   canSwitch: boolean
   canExport: boolean
   exporting: boolean
   result: string | null
+  readsPulls: boolean
+  /** Null unless the current run reads Pull history. */
+  pulls: Pulls | null
 }
+type Pulls =
+  | { state: 'unsupported' | 'waiting' | 'failed' }
+  | { state: 'reading' | 'read'; count: number }
 type DesktopWindow = typeof window & {
-  __COMPANION_GAME_SYNC__?: 'real' | 'installed' | 'synthetic'
+  __COMPANION_GAME_SYNC__?: 'real' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke(command: 'game_sync', args: { action: Action }): Promise<Panel>
   }
@@ -49,11 +58,27 @@ function exportMessage(result: string) {
   return `Last export · ${result}`
 }
 
+function pullsMessage(pulls: Pulls | null) {
+  switch (pulls?.state) {
+    case 'waiting':
+      return 'Open Search History in ZZZ to read your pulls.'
+    case 'reading':
+      return `Reading pulls… ${pulls.count}`
+    case 'read':
+      return `${pulls.count} ${pulls.count === 1 ? 'pull' : 'pulls'} read.`
+    case 'failed':
+      return 'Some pulls couldn’t be read. Open Search History in ZZZ again.'
+    case 'unsupported':
+      return 'Pull history isn’t available for this game version or region.'
+    default:
+      return 'Asks HoYoverse for your pulls with the game’s temporary access key. Open Search History in ZZZ while Game sync is on.'
+  }
+}
+
 export default function DesktopSettingsPage() {
   const host = window as DesktopWindow
   const { followsGameSync } = useLiveImport()
-  const mode = host.__COMPANION_GAME_SYNC__
-  if (mode !== 'installed' && mode !== 'real') return <PageSettings />
+  if (!host.__COMPANION_GAME_SYNC__) return <PageSettings />
   return (
     <PageSettings>
       <GameSync host={host} />
@@ -66,6 +91,7 @@ function GameSync({ host }: { host: DesktopWindow }) {
   const { managed, followsGameSync, enabled } = useLiveImport()
   const syncId = useId()
   const exportId = useId()
+  const pullsId = useId()
   const [panel, setPanel] = useState<Panel>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -117,9 +143,6 @@ function GameSync({ host }: { host: DesktopWindow }) {
         )}
       </SettingsSection>
     )
-  const idle =
-    panel.status === 'Service not connected' ||
-    panel.status === 'Stopped — service disconnected'
   const showInventory = managed && followsGameSync && enabled && panel.canStop
   return (
     <SettingsSection
@@ -151,11 +174,10 @@ function GameSync({ host }: { host: DesktopWindow }) {
         <LiveImportContent />
       ) : (
         <p role="status">
-          {!idle
-            ? panel.status
-            : host.__COMPANION_GAME_SYNC__ === 'real'
+          {panel.status ??
+            (host.__COMPANION_GAME_SYNC__ === 'real'
               ? 'Turn on before logging in to ZZZ.'
-              : 'This pilot syncs test inventory only.'}
+              : 'This build syncs test inventory only.')}
         </p>
       )}
       <div className="flex flex-col gap-1">
@@ -187,12 +209,30 @@ function GameSync({ host }: { host: DesktopWindow }) {
             </ToggleGroupItem>
           </ToggleGroup>
         </div>
-        {!panel.standalone && (
-          <p className="text-sm text-muted-foreground">
-            Use standalone Fetcher for new Pull history.
-          </p>
-        )}
       </div>
+      {!panel.standalone && (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={pullsId}>Save pull history</label>
+            <Switch
+              id={pullsId}
+              aria-describedby={`${pullsId}-status`}
+              disabled={busy || !panel.canStart}
+              checked={panel.readsPulls}
+              onCheckedChange={(on) =>
+                request(on ? 'readPulls' : 'ignorePulls')
+              }
+            />
+          </div>
+          <p
+            id={`${pullsId}-status`}
+            className="text-sm text-muted-foreground"
+            aria-live="polite"
+          >
+            {pullsMessage(panel.pulls)}
+          </p>
+        </div>
+      )}
       {!panel.standalone && (
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-2">

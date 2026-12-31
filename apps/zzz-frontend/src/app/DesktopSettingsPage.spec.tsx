@@ -27,7 +27,7 @@ function openSettings() {
 }
 
 const idle = {
-  status: 'Service not connected',
+  status: null as string | null,
   canStart: true,
   canStop: false,
   standalone: false,
@@ -35,6 +35,8 @@ const idle = {
   canExport: true,
   exporting: false,
   result: null,
+  readsPulls: false,
+  pulls: null as object | null,
 }
 
 it('omits controls in the ordinary desktop build without a controller', () => {
@@ -55,10 +57,10 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
       canStart: false,
       canStop: true,
       canExport: false,
-      status: 'Running — synthetic service',
+      status: 'Running — test inventory',
     })
     .mockResolvedValueOnce({ ...idle, result: 'Export saved' })
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
   const sync = await screen.findByRole('switch', { name: 'Game sync' })
@@ -94,7 +96,7 @@ it('retains the last export warning and hides it in standalone mode', async () =
       standalone: true,
       result,
     })
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
   await screen.findByText(
@@ -116,10 +118,10 @@ it('keeps a pending save and its details separate from previous results', async 
     canStop: true,
     canExport: false,
     exporting: true,
-    status: 'Running — synthetic service',
+    status: 'Running — test inventory',
     result: 'Export pending',
   })
-  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'installed')
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
   await screen.findByText('Export pending')
@@ -130,6 +132,16 @@ it('keeps a pending save and its details separate from previous results', async 
   })
 })
 
+it('says why a run ended until the player starts another', async () => {
+  const status = 'Permission declined — turn Game sync back on to try again'
+  const invoke = vi.fn().mockResolvedValue({ ...idle, status })
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  await screen.findByText(status)
+  expect(screen.queryByText(/before logging in/)).toBeNull()
+})
+
 it('tells players to start a real run before logging in', async () => {
   const invoke = vi.fn().mockResolvedValue(idle)
   vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
@@ -137,4 +149,41 @@ it('tells players to start a real run before logging in', async () => {
   openSettings()
   await screen.findByText('Turn on before logging in to ZZZ.')
   expect(screen.queryByText(/test inventory/i)).toBeNull()
+})
+
+it('reads pulls only after the player opts in and shows how far it got', async () => {
+  const running = {
+    ...idle,
+    canStart: false,
+    canStop: true,
+    readsPulls: true,
+    pulls: { state: 'waiting' },
+  }
+  const invoke = vi
+    .fn()
+    .mockResolvedValueOnce(idle)
+    .mockResolvedValueOnce({ ...idle, readsPulls: true })
+    .mockResolvedValueOnce(running)
+    .mockResolvedValueOnce({
+      ...running,
+      pulls: { state: 'read', count: 25 },
+    })
+  vi.stubGlobal('__COMPANION_GAME_SYNC__', 'real')
+  vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
+  openSettings()
+  const pulls = await screen.findByRole<HTMLButtonElement>('switch', {
+    name: 'Save pull history',
+  })
+  expect(pulls.getAttribute('aria-checked')).toBe('false')
+  expect(screen.getByText(/Asks HoYoverse/)).toBeTruthy()
+  await act(async () => void fireEvent.click(pulls))
+  expect(invoke).toHaveBeenLastCalledWith('game_sync', { action: 'readPulls' })
+  expect(pulls.getAttribute('aria-checked')).toBe('true')
+  const changed = () =>
+    act(async () => void window.dispatchEvent(new Event('game-sync-changed')))
+  await changed()
+  expect(screen.getByText(/Open Search History in ZZZ to read/)).toBeTruthy()
+  expect(pulls.disabled).toBe(true)
+  await changed()
+  expect(screen.getByText('25 pulls read.')).toBeTruthy()
 })

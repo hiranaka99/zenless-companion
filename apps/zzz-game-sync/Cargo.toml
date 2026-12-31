@@ -1,16 +1,57 @@
+[package]
+name = "game-sync"
+version = "0.6.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Reads game traffic for Zenless Companion and turns it into inventory"
+
 [workspace]
-resolver = "3"
-members = ["capture", "service", "setup"]
 
-# Fetcher's decoding, exports and patched PktMon. One commit for all four, on
-# Fetcher's `main`. See the README before changing it.
-[workspace.dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
-fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
-live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
-pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "5a66b1b3026d99e0c59eeea11597d8d1772b1d8d" }
+[features]
+# Replays the Live Import examples instead of reading traffic. For tests.
+synthetic = []
 
-[workspace.lints.clippy]
+[[example]]
+name = "replay"
+
+# Fetcher's decoding, pull history, exports and patched PktMon. One commit for
+# all five, on Fetcher's `main`. See the README before changing it.
+[dependencies]
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93" }
+serde_json = "1"
+windows-sys = { version = "0.101", features = [
+    "Wdk_System_SystemInformation",
+    "Wdk_System_SystemServices",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_IO",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93", features = ["testutil"] }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "766c23f790fa3297f7f2aa300e5d4441d3414e93", features = ["testutil"] }
+tempfile = "3"
+
+[lints.clippy]
 # Protocol parsing is full of integer conversions; make lossy ones explicit.
 cast_possible_truncation = "warn"
 cast_possible_wrap = "warn"

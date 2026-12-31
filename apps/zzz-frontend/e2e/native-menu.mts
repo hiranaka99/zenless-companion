@@ -41,11 +41,11 @@ export function menu(app: ChildProcess, invoke = '') {
         $enabled = ([Native.Menu]::GetMenuState($menu, $j, 1024) -band 3) -eq 0
         "$enabled $text"
         if ($enabled -and '${invoke}' -and $text.ToString().StartsWith('${invoke}')) {
-          # Simulate rapid duplicate Start/Stop commands before Windows can
-          # redraw the menu. The notice itself only needs one invocation.
+          # Simulate rapid duplicate Stop commands before Windows can
+          # redraw the menu.
           $id = [Native.Menu]::GetMenuItemID($menu, $j)
           [void][Native.Menu]::PostMessage($element.Current.NativeWindowHandle, 0x111, $id, 0)
-          if ('${invoke}' -in @('&Start', 'S&top')) {
+          if ('${invoke}' -eq 'S&top') {
             [void][Native.Menu]::PostMessage($element.Current.NativeWindowHandle, 0x111, $id, 0)
           }
         }
@@ -55,9 +55,10 @@ export function menu(app: ChildProcess, invoke = '') {
   )
 }
 
-export function choose(app: ChildProcess, accept: boolean) {
-  menu(app, 'Choose &America')
-  return notice(app, 'Game sync privacy and account risk', accept)
+// Only a profile's first accepted start shows the notice.
+export function start(app: ChildProcess, accept = true) {
+  menu(app, '&Start')
+  return notice(app, 'Start Game sync?', accept)
 }
 
 export function notice(

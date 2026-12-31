@@ -12,56 +12,49 @@ import {
   settings,
   slot,
 } from './desktop-database.mjs'
-import { choose, menu } from './native-menu.mjs'
+import { menu, start } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 
-test.skip(process.env['ZZZ_SYNTHETIC_FAKE'] !== '1', 'Private fake pilot only')
-test.use({ build: 'companion-fake' })
+test.skip(process.env['ZZZ_GAME_SYNC'] !== '1', 'Needs the Game sync builds')
+test.use({ build: 'synthetic' })
 
-test('Game sync requires a native region choice before Start', async ({
-  desktop,
-}) => {
+test('Start needs native consent once per profile', async ({ desktop }) => {
   const { app } = await desktop.open()
   const items = menu(app)
-  expect(items).toContain('True Choose &America')
-  expect(items).toContain('False &Start')
+  expect(items).toContain('Not running')
+  expect(items).toContain('True &Start')
   expect(items).toContain('False S&top')
-  expect(items).toContain('Live Import in Settings')
-  const notice = choose(app, false)
-  expect(notice).toMatch(/account.*risk.*synthetic.*no game/is)
-  expect(notice).toMatch(/standalone.*server.*later.*stop.*use standalone/is)
-  expect(notice).toMatch(/request.*export.*one second.*check/is)
-  expect(menu(app)).toContain('False &Start')
-  choose(app, true)
+  expect(start(app, false)).toMatch(/test build.*never reads game traffic/is)
+  expect(menu(app)).toContain('Not running')
   expect(menu(app)).toContain('True &Start')
+  // Cancel is not an answer to remember.
+  start(app)
+  await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Running')
+  await desktop.close()
+  const reopened = await desktop.open()
+  expect(menu(reopened.app)).toContain('Not running')
+  menu(reopened.app, '&Start')
+  await expect
+    .poll(() => menu(reopened.app), { timeout: 5000 })
+    .toContain('Running')
 })
 
-test('only native Start runs the fake, minimizing keeps it, and Stop releases it', async ({
-  desktop,
-}) => {
+test('minimizing keeps a run and Stop releases it', async ({ desktop }) => {
   const { app, page } = await desktop.open()
   await page.routeWebSocket(/.*/, () => {})
   await page.reload()
   await settings(page)
-  choose(app, true)
-  const live = page.getByLabel('Live Import', { exact: true })
-  await live.click()
-  await expect(live).toBeChecked()
-  expect(menu(app)).toContain('service not connected')
-  menu(app, '&Start')
+  await expect(page.getByLabel('Live Import', { exact: true })).toHaveCount(0)
+  start(app)
   await expect.poll(() => menu(app), { timeout: 5000 }).toContain('True S&top')
   await expect(button(page, 'Review inventory')).toBeVisible()
-  await live.click()
-  await expect(live).not.toBeChecked()
   windows(app, '$window.SetWindowVisualState("Minimized")')
   const running = menu(app)
   expect(running).toContain('Running')
-  expect(running).toContain('Live Import in Settings')
   expect(running).toContain('False &Start')
   menu(app, 'S&top')
   await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Stopped')
   expect(menu(app)).toContain('False S&top')
-  choose(app, true)
   menu(app, '&Start')
   await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Running')
   await desktop.close()
@@ -78,12 +71,8 @@ test('Settings reviews only the managed Run and retires a pending review on Stop
   })
   await page.reload()
   await settings(page)
-  await page.getByLabel('Live Import', { exact: true }).click()
-  await expect(
-    page.getByRole('status').filter({ hasText: /Game sync/ })
-  ).toBeVisible({ timeout: 5000 })
-  choose(app, true)
-  menu(app, '&Start')
+  await expect(page.getByText(/test inventory only/)).toBeVisible()
+  start(app)
   const review = page.getByRole('button', { name: 'Review inventory' })
   await expect(review).toBeVisible()
   await expect(
@@ -99,11 +88,44 @@ test('Settings reviews only the managed Run and retires a pending review on Stop
   expect(sockets).toEqual([])
 })
 
+test('pulls join the linked slot only after opting in', async ({ desktop }) => {
+  const { app, page } = await desktop.open()
+  await settings(page)
+  const pulls = page.getByRole('switch', { name: 'Save pull history' })
+  await expect(pulls).not.toBeChecked()
+  await pulls.click()
+  await expect(pulls).toBeChecked()
+  start(app)
+  await expect(page.getByText(/Open Search History in ZZZ to/)).toBeVisible()
+  await expect(pulls).toBeDisabled()
+  await button(page, 'Back up, link and mirror').click()
+  await expect(slot(page, 1)).toContainText('1 Bangboo')
+  const download = await desktopDownloads(page)
+  expect((await download(1, 'before')).accountData).not.toHaveProperty(
+    'pullHistory'
+  )
+  menu(app, '&Next')
+  await expect(page.getByText('2 pulls read.')).toBeVisible()
+  await expect(slot(page, 1)).toContainText('2 pulls')
+  const { accountData } = await download(1, 'after')
+  expect(accountData.pullHistory.pulls).toHaveLength(2)
+  menu(app, 'S&top')
+  await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Stopped')
+  await pulls.click()
+  await expect(pulls).not.toBeChecked()
+  await desktop.close()
+  const reopened = await desktop.open()
+  await settings(reopened.page)
+  await expect(
+    reopened.page.getByRole('switch', { name: 'Save pull history' })
+  ).not.toBeChecked()
+})
+
 async function uploadDiscs(page: Page, initial: object[]) {
   await confirm(await paste(page, 1, { ...fetcher, discs: initial }))
 }
 
-test('a managed mirror backs up first, catches up after disabling, and pauses for a different login', async ({
+test('a managed mirror backs up first, follows the run, and pauses for a different login', async ({
   desktop,
 }) => {
   const { page, app } = await desktop.open()
@@ -112,10 +134,7 @@ test('a managed mirror backs up first, catches up after disabling, and pauses fo
   const download = await desktopDownloads(page)
   await uploadDiscs(page, [discs[0]])
   const original = await download(1, 'original')
-  choose(app, true)
-  menu(app, '&Start')
-  const live = page.getByLabel('Live Import', { exact: true })
-  await live.click()
+  start(app)
   await expect(page.getByText(/Each sync removes gear missing/)).toBeVisible()
   await button(page, 'Back up, link and mirror').click()
   await expect(slot(page, 1)).toContainText('1 Bangboo')
@@ -123,20 +142,16 @@ test('a managed mirror backs up first, catches up after disabling, and pauses fo
   expect(await download(1, 'pre-sync', backup)).toEqual(original)
   const mirrored = await download(1, 'mirrored')
   expect(mirrored.discs).toHaveLength(4)
-  await live.click()
-  await expect(live).not.toBeChecked()
   for (let i = 0; i < 5; i++) menu(app, '&Next')
-  expect(await download(1, 'off')).toEqual(mirrored)
-  await live.click()
   await expect(slot(page, 1)).toContainText('2 Drive Discs, 3 W-Engines')
   const current = await download(1, 'after-removals')
   expect(current.accountData.items).toEqual([{ id: 100, count: 14400 }])
   await page.reload()
-  await expect(page.getByText(/^Live\. Updates/)).toBeVisible()
+  await expect(page.getByText(/Live\. Syncing to slot 1/)).toBeVisible()
   expect(await download(1, 'resubscribed')).toEqual(current)
   menu(app, '&Next')
   await expect(
-    page.getByText(/Waiting for inventory.*Game sync.*Next synthetic update/)
+    page.getByText(/Waiting for test inventory.*Next synthetic update/)
   ).toBeVisible()
   menu(app, '&Next')
   await expect(page.getByText(/Verified account Europe:20000002/)).toBeVisible()
@@ -149,13 +164,11 @@ test('a managed mirror backs up first, catches up after disabling, and pauses fo
   expect(await download(1, 'retained', backup)).toEqual(original)
   menu(app, '&Next')
   await expect(
-    page.getByText(/Out of date.*Game sync.*Next synthetic update/)
+    page.getByText(/Out of date.*Next synthetic update/)
   ).toBeVisible()
   menu(app, '&Next')
   await expect(
-    page.getByText(
-      /could not verify the account.*Game sync.*Next synthetic update/
-    )
+    page.getByText(/Account unverified.*Next synthetic update/)
   ).toBeVisible()
   expect(await download(1, 'unverified')).toEqual(current)
 })
@@ -194,9 +207,6 @@ test('manual matches, missing flags and Account data match a standalone download
   })
   await site.goto(`${comparison.url}#/settings`)
   await settings(page)
-  choose(app, true)
-  menu(app, '&Start')
-  await expect.poll(() => menu(app)).toContain('Running')
   const { id: _id, ...copy } = initial.at(-1).message.discs[0]
   async function link(view: Page) {
     await uploadDiscs(view, [
@@ -204,7 +214,8 @@ test('manual matches, missing flags and Account data match a standalone download
       { ...copy, location: '', trash: true },
       discs[0],
     ])
-    await view.getByLabel('Live Import', { exact: true }).click()
+    if (view === page) start(app)
+    else await view.getByLabel('Live Import', { exact: true }).click()
     await button(view, 'Review inventory').click()
     const match = (name: RegExp) => view.getByRole('radiogroup', { name })
     await match(/disc:100/)

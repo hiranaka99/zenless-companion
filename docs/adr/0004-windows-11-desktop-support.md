@@ -4,7 +4,7 @@ Date: 2026-12-30
 
 ## Status
 
-Accepted. Supersedes the Windows 10 fallback in [ADR 0003](0003-own-the-game-sync-service.md).
+Accepted. Supersedes the Windows 10 fallback in [ADR 0003](0003-own-the-game-sync-service.md). [ADR 0005](0005-capture-from-the-app.md) removes the installer and service named below.
 
 ## Context
 

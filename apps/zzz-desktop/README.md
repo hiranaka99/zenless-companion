@@ -2,9 +2,7 @@
 
 The desktop app requires [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md), even when Game sync is turned off.
 
-For the signed, synthetic Game sync trial, see the [private installer](installer.md).
-
-This unsigned standalone executable runs as the current user without a server or Game sync. See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
+This unsigned standalone executable runs as the current user without a server. [Game sync](game-sync.md) is not part of releases yet. See [Move a Companion database to Windows](database.md) to bring over existing slots or recover a backup.
 
 ## Build and launch
 
@@ -41,7 +39,7 @@ yarn playwright install --only-shell chromium
 yarn desktop:test
 ```
 
-[Windows CI](../../.github/workflows/desktop.yml) runs the same build and tests. The [Playwright configuration](../zzz-frontend/e2e/windows.config.mts) excludes `@interactive` checks in CI. Run the full commands above on an unlocked Windows desktop for foreground activation, native picker and external link prompts. The [private pilot](synthetic.md) has its own opt-in tests for managed Settings and export. Those tests skip on the standalone preview.
+[Windows CI](../../.github/workflows/desktop.yml) runs the same build and tests. The [Playwright configuration](../zzz-frontend/e2e/windows.config.mts) excludes `@interactive` checks in CI. Run the full commands above on an unlocked Windows desktop for foreground activation, native picker and external link prompts. The [Game sync builds](game-sync.md#check-it) have their own opt-in tests.
 
 The [fixture](../zzz-frontend/e2e/desktop.mts) copies only the executable into a temporary directory, redirects WebView2 to a disposable profile and disables DNS resolution. It reads the temporary debugging port from that profile. Ordinary launches do not enable debugging. The browser comparison uses a separate production build served on loopback. The tests use Windows UI Automation for the native window and Playwright for both renderers.
 

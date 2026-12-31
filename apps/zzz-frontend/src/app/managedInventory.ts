@@ -5,16 +5,16 @@ import type {
 } from '@zenless-companion/zzz/db-ui'
 import { useSyncExternalStore } from 'react'
 
-// Only the private main window has these read-only commands. No endpoint,
+// Only the desktop main window has these read-only commands. No endpoint,
 // Run controls or Fetcher request body crosses this boundary.
 type InventoryWindow = typeof window & {
-  __COMPANION_GAME_SYNC__?: 'real' | 'installed' | 'synthetic'
+  __COMPANION_GAME_SYNC__?: 'real' | 'synthetic'
   __TAURI_INTERNALS__: {
     invoke<T>(command: string, args?: { id: number }): Promise<T>
   }
 }
 
-// The service labels real and synthetic inventory differently. Accept only the
+// Game sync labels real and synthetic inventory differently. Accept only the
 // one this build was made for.
 const realCapture =
   (window as InventoryWindow).__COMPANION_GAME_SYNC__ === 'real'
@@ -81,7 +81,7 @@ async function refresh() {
   const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
   try {
     const [standalone, generation, syncing] =
-      await ipc.invoke<[boolean, number, boolean | null]>('inventory_source')
+      await ipc.invoke<[boolean, number, boolean]>('inventory_source')
     if (revision !== request) return
     const session = String(generation)
     publish(
@@ -91,7 +91,7 @@ async function refresh() {
             kind: 'managed',
             session,
             transport: managedInventory,
-            syncing: syncing ?? undefined,
+            syncing,
           }
     )
   } catch {

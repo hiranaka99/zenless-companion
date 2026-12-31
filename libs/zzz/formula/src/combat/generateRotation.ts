@@ -9,7 +9,12 @@ import {
 import { availableActions } from './availableActions'
 import { type RotationResult, replayRotation } from './compare'
 import { rowOfBuild } from './damageRef'
-import { type Enemy, recordedEnemy } from './enemy'
+import {
+  countedResources,
+  type Enemy,
+  enemyEvents,
+  recordedEnemy,
+} from './enemy'
 import type { squadReplayer } from './formulas'
 import { kitResources } from './kitResources'
 import { type NotSimulated, notSimulated } from './notSimulated'
@@ -208,9 +213,15 @@ function withOpeners(visits: AgentActions['visits']) {
 /** Most visits in a list */
 const longestList = 14
 /** Estimates for every replay */
-const ideasPerTry = 60
+const ideasPerTry = 250
 /** Short searches at the start */
 const searches = 4
+/** Random plans to choose the start of each from */
+const starts = 60
+/** Ways to combine two plans */
+const mixes = 20
+/** The loss that a search accepts at first, to get out of dead ends */
+const firstSlack = 0.04
 /** Rotations to repeat with exact Stuns at the end */
 const finalists = 4
 
@@ -246,7 +257,7 @@ export function* searchRotation(
     squad: recorded,
     durationMs = 120000,
     enemy = recordedEnemy,
-    tries = 120,
+    tries = 45,
     seed = 1,
   }: Omit<GenerateOptions, 'onProgress'>
 ): Generator<SearchProgress, GeneratedRotation, boolean | undefined> {
@@ -384,6 +395,7 @@ export function* searchRotation(
     result: RotationResult
   }
   const seen = new Set<string>()
+  const counted = countedResources(base.resources)
   type Walked = { plan: Plan; walk: Walk; id: string }
   function walked(plan: Plan): Walked {
     const walk = walkPlan(plan, rules)
@@ -392,13 +404,42 @@ export function* searchRotation(
   function tryPlan({ plan, walk, id }: Walked): Tried {
     seen.add(id)
     const { active, steps, caused } = walk
-    const result = replayRotation(replayer, {
-      ...base,
-      active,
-      steps,
-      events: caused,
-    })
-    return { plan, walk, damage: result.damage, result }
+    const replay = (events: readonly ScheduledEvent[]) => {
+      const result = replayRotation(replayer, {
+        ...base,
+        active,
+        steps,
+        events,
+      })
+      hits.learn(result.ledger)
+      return result
+    }
+    const result = replay(caused)
+    if (result.failure) return { plan, walk, damage: result.damage, result }
+    // Some hits only happen in a replay, such as Vivian's Featherblooms. What
+    // the enemy suffers from them can be a third of the damage.
+    const exact = enemyEvents(result.ledger, enemy, counted, rules.anomalies)
+    const missed = worth(exact) - worth(caused)
+    if (Math.abs(missed) > 0.01 * result.damage) {
+      const again = replay(exact)
+      if (!again.failure)
+        return { plan, walk, damage: again.damage, result: again }
+    }
+    return { plan, walk, damage: result.damage + missed, result }
+  }
+  /** Damage that the enemy suffers, by the averages so far */
+  function worth(events: readonly ScheduledEvent[]) {
+    const stuns = stunsOf(events)
+    let damage = 0
+    for (const event of events) {
+      if (event.type !== 'hit') continue
+      const at = typeof event.atMs === 'number' ? event.atMs : event.atMs.ms
+      if (at >= durationMs) continue
+      const stunned = stuns.some((s) => s.from <= at && at < s.to)
+      const row = hits.get(event.owner, event.formula, stunned)
+      damage += event.stored ?? (row?.damage ?? 0) * (event.share ?? 1)
+    }
+    return damage
   }
 
   const isChain = (v: PlannedVisit) =>
@@ -518,12 +559,53 @@ export function* searchRotation(
     return last
   }
 
+  /** The best of a few ways to put two plans together, by the estimate */
+  function mix(one: Plan, two: Plan): Walked {
+    const join = (name: (typeof lists)[number]) => {
+      const [a, b] = random() < 0.5 ? [one, two] : [two, one]
+      if (random() < 0.5) return a[name]
+      const until = Math.floor(random() * (a[name].length + 1))
+      const from = Math.floor(random() * (b[name].length + 1))
+      return [...a[name].slice(0, until), ...b[name].slice(from)].slice(
+        0,
+        longestList
+      )
+    }
+    return strongest(mixes, () => {
+      const normal = join('normal')
+      return walked({
+        normal: normal.length ? normal : one.normal,
+        stunned: join('stunned'),
+        saved: pick([one, two]).saved,
+      })
+    })
+  }
+  const strongest = (count: number, idea: () => Walked) =>
+    Array.from({ length: count }, idea).reduce((a, b) =>
+      b.walk.damage > a.walk.damage ? b : a
+    )
+
   const history: number[] = []
   let best = tryPlan(walked(usual()))
-  hits.learn(best.result.ledger)
   /** The strongest ones so far, best first */
   let top = [best]
   let stopped = false
+
+  /** Replay a changed rotation, and keep it if it is one of the best */
+  function* attempt(
+    idea: Walked
+  ): Generator<SearchProgress, Tried, boolean | undefined> {
+    const next = tryPlan(idea)
+    if (next.damage > best.damage) best = next
+    top = [...top, next].sort((a, b) => b.damage - a.damage).slice(0, finalists)
+    history.push(best.damage)
+    if (yield { done: history.length, best: best.damage }) stopped = true
+    return next
+  }
+  // The table knows more now than when the plan was walked. Estimates don't know
+  // what a buff is worth, so also try changes that they don't reject outright.
+  const changed = ({ plan }: Tried, slack: number) =>
+    random() < 0.25 ? vary(walked(plan)) : improve(walked(plan), slack)
 
   /** Improve one rotation, with up to this many replays */
   function* search(
@@ -533,40 +615,47 @@ export function* searchRotation(
     let current = start
     let own = start
     for (let i = 0; i < replays && !stopped; i++) {
-      const slack = 0.04 * (1 - i / replays)
-      // The table knows more now than when this plan was walked.
-      const from = walked(current.plan)
-      // Estimates don't know what a buff is worth, so also try other changes
-      // that they don't reject outright.
-      const next = tryPlan(random() < 0.4 ? vary(from) : improve(from, slack))
-      hits.learn(next.result.ledger)
+      const slack = firstSlack * (1 - i / replays)
+      const next = yield* attempt(changed(current, slack))
       if (next.damage > current.damage * (1 - slack * random())) current = next
       if (next.damage > own.damage) own = next
-      if (next.damage > best.damage) best = next
-      top = [...top, next]
-        .sort((a, b) => b.damage - a.damage)
-        .slice(0, finalists)
-      history.push(best.damage)
-      if (yield { done: history.length, best: best.damage }) stopped = true
-      if (i % 20 === 19) current = own
     }
     return own
   }
 
-  // Where a search ends depends on where it starts, so begin with a few short
-  // ones and only go on with the best.
-  const short = Math.floor(tries / 2 / searches)
-  const firsts = [yield* search(best, short)]
-  while (firsts.length < searches && !stopped) {
-    const start = Array.from({ length: ideasPerTry }, () =>
-      walked(anyPlan())
-    ).reduce((a, b) => (b.walk.damage > a.walk.damage ? b : a))
-    firsts.push(yield* search(tryPlan(start), short))
+  /** Improve several rotations, and combine what they do well */
+  function* combine(
+    pool: Tried[],
+    replays: number
+  ): Generator<SearchProgress, void, boolean | undefined> {
+    for (let i = 0; i < replays && !stopped; i++) {
+      const part = i / replays
+      const slack = firstSlack * (1 - part)
+      pool.sort((a, b) => b.damage - a.damage)
+      // The last ones all go to the best rotation.
+      const at = part > 0.7 ? 0 : Math.floor(random() ** 2 * pool.length)
+      const parent = pool[at]
+      const others = pool.filter((other) => other !== parent)
+      const next = yield* attempt(
+        part <= 0.7 && others.length && random() < 0.3
+          ? improve(mix(parent.plan, pick(others).plan), slack)
+          : changed(parent, slack)
+      )
+      // It replaces its parent, so that the pool doesn't fill up with rotations
+      // that are nearly the same.
+      if (next.damage > parent.damage) pool[at] = next
+    }
   }
-  yield* search(
-    firsts.reduce((a, b) => (b.damage > a.damage ? b : a)),
-    tries - searches * short
-  )
+
+  // Where a search ends depends on where it starts, so begin with a few short
+  // ones.
+  const short = Math.floor(tries / 2 / searches)
+  const pool = [yield* search(best, short)]
+  while (pool.length < searches && !stopped)
+    pool.push(
+      yield* search(tryPlan(strongest(starts, () => walked(anyPlan()))), short)
+    )
+  yield* combine(pool, tries - searches * short)
   const playable = top.flatMap((tried) => settle(tried) ?? [])
   if (!playable.length) throw new Error('No playable rotation found')
   // Rather one whose Stuns are certain
@@ -592,11 +681,16 @@ export function* searchRotation(
     let exact: ReturnType<typeof play> | undefined
     let steps = walk
     let reserve = rules.reserve ?? 0.02
-    for (let pass = 0; pass < 8; pass++) {
+    let failedAt = -1
+    for (let pass = 0; pass < 12; pass++) {
       const next = play(steps)
       const { failure } = next.result
-      if (failure) reserve += 0.05
-      else if (!exact || next.result.damage > exact.result.damage) exact = next
+      if (failure) {
+        // The next walk knows what this replay gave, so it should get further.
+        if (failure.event.atMs <= failedAt) reserve += 0.05
+        failedAt = failure.event.atMs
+      } else if (!exact || next.result.damage > exact.result.damage)
+        exact = next
       const stuns = [
         ...stunsOf(next.result.caused ?? []),
         // A failed replay stops early, so go on with the ones that it expected.
@@ -605,7 +699,16 @@ export function* searchRotation(
           : []),
       ]
       hits.learn(next.result.ledger)
-      const again = walkPlan(plan, { ...rules, reserve, stuns })
+      const again = walkPlan(plan, {
+        ...rules,
+        reserve,
+        stuns,
+        replayed: {
+          steps: steps.steps,
+          caused: next.result.caused ?? [],
+          untilMs: failure?.event.atMs ?? durationMs,
+        },
+      })
       if (
         !failure &&
         JSON.stringify(again.steps) === JSON.stringify(steps.steps)

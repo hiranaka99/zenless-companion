@@ -77,6 +77,16 @@ export type WalkRules = {
   reserve?: number
   /** Known Stuns, instead of working them out from `hits` */
   stuns?: readonly { from: number; to: number }[]
+  /** An exact replay. What it gave counts for as long as the walk repeats it */
+  replayed?: Replayed
+}
+
+export type Replayed = {
+  steps: readonly RotationStep[]
+  /** What the hits of the replay caused */
+  caused: readonly ScheduledEvent[]
+  /** When the replay stopped */
+  untilMs: number
 }
 
 export type WalkedVisit = {
@@ -141,6 +151,26 @@ function eventsOf(base: WalkRules['base'], id: string) {
   return events
 }
 
+type BackgroundHit = {
+  atMs: number
+  stunned?: boolean
+  event: ScheduledEvent
+}
+
+/** Everything that happens in the background, in order */
+const backgrounds = new WeakMap<WalkRules['base'], BackgroundHit[]>()
+function backgroundOf(base: WalkRules['base']) {
+  const known = backgrounds.get(base)
+  if (known) return known
+  const list: BackgroundHit[] = []
+  for (const { everyMs, stunned, event } of base.background ?? [])
+    for (let atMs = everyMs; atMs < base.durationMs; atMs += everyMs)
+      list.push({ atMs, stunned, event: event as ScheduledEvent })
+  list.sort((a, b) => a.atMs - b.atMs)
+  backgrounds.set(base, list)
+  return list
+}
+
 /**
  * Turn a plan into steps that the squad can afford and that the enemy allows.
  * It only estimates Daze and Energy, which is much faster than a replay.
@@ -161,9 +191,10 @@ export function walkPlan(
     regen,
     reserve = 0.02,
     stuns,
+    replayed,
   }: WalkRules
 ): Walk {
-  const { durationMs, actions, resources = [], background = [] } = base
+  const { durationMs, actions, resources = [] } = base
   const steps: RotationStep[] = []
   const visits: WalkedVisit[] = []
   let active = (plan.normal[0] ?? plan.stunned[0])?.key
@@ -186,12 +217,13 @@ export function walkPlan(
       },
     ])
   )
-  const streams = background.map((stream) => ({
-    ...stream,
-    next: stream.everyMs,
-  }))
+  const background = backgroundOf(base)
+  let nextBackground = 0
   /** What still has to happen, soonest last */
   const pending: Upcoming[] = []
+  /** Up to when the gains of the exact replay count, and how far it matches */
+  let exactUntil = replayed ? replayed.untilMs : Number.NEGATIVE_INFINITY
+  let compared = 0
   const tracker = trackEnemy(enemy, countedResources(resources), anomalies)
   const caused: ScheduledEvent[] = []
   let now = 0
@@ -207,6 +239,31 @@ export function walkPlan(
     let at = pending.length
     while (at && pending[at - 1].atMs <= atMs) at--
     pending.splice(at, 0, { atMs, event })
+  }
+  for (const event of replayed?.caused ?? [])
+    if (event.type === 'gain' && mid(event.atMs) <= exactUntil)
+      place(mid(event.atMs), event)
+  /**
+   * Once a step differs, the replay no longer tells what comes after it. The
+   * last step can still get another length or cost.
+   */
+  function compareSteps() {
+    if (!replayed || now >= exactUntil) return
+    const same = (at: number) => {
+      const [mine, other] = [steps[at], replayed.steps[at]]
+      if (at === steps.length - 1 && 'action' in mine)
+        return other && 'action' in other && other.action === mine.action
+      return JSON.stringify(mine) === JSON.stringify(other)
+    }
+    while (compared < steps.length && same(compared)) compared++
+    if (compared < steps.length) {
+      exactUntil = now
+      const known = new Set(replayed.caused)
+      for (let i = pending.length - 1; i >= 0; i--)
+        if (known.has(pending[i].event)) pending.splice(i, 1)
+    }
+    // Look at the last one again, now that it can't change.
+    else compared = steps.length - 1
   }
   type Balance = NonNullable<ReturnType<typeof balances.get>>
   function add(balance: Balance, amount: number) {
@@ -271,7 +328,8 @@ export function walkPlan(
         effect.type === 'gain' ||
         (effect.type === 'hit' && isAnomalyHit(effect.formula))
       )
-        place(mid(effect.atMs), effect)
+        if (effect.type !== 'gain' || mid(effect.atMs) > exactUntil)
+          place(mid(effect.atMs), effect)
     }
     if (stunEvent) stun.to = stun.from + stunEvent.durationMs
   }
@@ -282,15 +340,16 @@ export function walkPlan(
     if (at <= now) return
     for (;;) {
       const next = pending.at(-1)
-      let stream: (typeof streams)[number] | undefined
-      for (const s of streams) if (!stream || s.next < stream.next) stream = s
-      if (stream && stream.next < (next?.atMs ?? Number.POSITIVE_INFINITY)) {
+      const other = background[nextBackground]
+      if (other && other.atMs < (next?.atMs ?? Number.POSITIVE_INFINITY)) {
         // On a tie, the replay plays the action first.
-        if (stream.next >= at) break
-        const atMs = stream.next
-        if (stream.stunned === undefined || stream.stunned === isStunned(atMs))
-          happen(atMs, stream.event as ScheduledEvent)
-        stream.next += stream.everyMs
+        if (other.atMs >= at) break
+        nextBackground++
+        if (
+          other.stunned === undefined ||
+          other.stunned === isStunned(other.atMs)
+        )
+          happen(other.atMs, other.event)
         continue
       }
       if (!next || next.atMs > at) break
@@ -339,6 +398,26 @@ export function walkPlan(
   const over = new Map<string, number>()
   let nextAttack = 0
 
+  type Demand = { balance: Balance | undefined; amount: number }
+  const demands = new Map<string, Demand[]>()
+  /** What an action costs and needs */
+  function demandsOf(
+    id: string,
+    actor: CharacterKey,
+    costs: Readonly<Record<string, number>>
+  ) {
+    const known = demands.get(id)
+    if (known) return known
+    const list = [costs, needs[id] ?? {}].flatMap((amounts) =>
+      Object.entries(amounts).map(([key, amount]) => ({
+        balance: balances.get(`${actor}:${key}`),
+        amount,
+      }))
+    )
+    demands.set(id, list)
+    return list
+  }
+
   /** What the member pays to start this now, or undefined if they can't */
   function priceOf(id: string, at: number, before?: string) {
     const { actor, kind, costs = {} } = actions[id]
@@ -370,15 +449,15 @@ export function walkPlan(
     }
     const isPaid = kind === 'ult' && Object.keys(costs).length > 0
     if (!isPaid && (kind !== 'chain' || alone)) {
-      const recent = (used.get(id) ?? []).filter((t) => t > at - 60000)
-      if (recent.length >= (perMinute[id] ?? Number.POSITIVE_INFINITY))
+      const most = perMinute[id] ?? Number.POSITIVE_INFINITY
+      const times = used.get(id) ?? []
+      // The first of the latest uses that together reach the limit
+      if (times.length >= most && !(times[times.length - most] <= at - 60000))
         return undefined
     }
-    return [...Object.entries(costs), ...Object.entries(needs[id] ?? {})].every(
-      ([key, amount]) => covers(balances.get(`${actor}:${key}`), amount)
-    )
-      ? { costs }
-      : undefined
+    for (const { balance, amount } of demandsOf(id, actor, costs))
+      if (!covers(balance, amount)) return undefined
+    return { costs }
   }
 
   /** Take what the last member's kit offered, and let them pay for it */
@@ -476,13 +555,16 @@ export function walkPlan(
         ...(price.costs !== action.costs && { costs: price.costs }),
       })
       done.push(id)
+      compareSteps()
       for (const [resource, cost] of Object.entries(price.costs))
         pay(balances.get(`${key}:${resource}`), cost)
       const state = during[id]
       for (const [resource, least] of Object.entries(state?.least ?? {}))
         if ((balances.get(`${key}:${resource}`)?.amount ?? 0) < least)
           over.set(state.after, at)
-      used.set(id, [...(used.get(id) ?? []), at])
+      const times = used.get(id)
+      if (times) times.push(at)
+      else used.set(id, [at])
       // An upgraded Chain Attack still uses up a Chain Attack of the Stun.
       if (swaps && isStunned(at) && (kind === 'chain' || price.opened))
         stun.chains++

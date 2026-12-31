@@ -14,7 +14,7 @@ import {
 import { useSyncExternalStore } from 'react'
 import { hiddenAtFirst, type Layer } from './filters'
 
-export const searches = { quick: 40, thorough: 120 }
+export const searches = { quick: 15, thorough: 45 }
 export type SearchOptions = {
   durationMs: number
   tries: number

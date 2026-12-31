@@ -111,6 +111,43 @@ it('waits for what the first attack of a visit has to charge', () => {
   expect(next.atMs - plain[2].atMs).toBe(700 * 2)
 })
 
+it('knows what an exact replay gave until a step differs', () => {
+  const charged = action('Soldier11', 'exSpecial', { costs: { charge: 1 } })
+  const plan = {
+    normal: [visit('Soldier11', ['basic']), visit('Soldier11', ['charged'])],
+    stunned: [],
+  }
+  const { base, ...rest } = rules(0)
+  const walk = (replayed?: WalkRules['replayed']) =>
+    walkPlan(plan, {
+      ...rest,
+      base: {
+        ...base,
+        actions: { ...actions, 'Soldier11.charged': charged },
+        resources: [{ owner: 'Soldier11', key: 'charge', initial: 0, cap: 1 }],
+      },
+      replayed,
+    })
+  const usesAt = (replayed?: WalkRules['replayed']) =>
+    played(walk(replayed), 'charged').map((v) => v.atMs)
+  const { steps } = walk()
+  const caused = [500, 4500].map((atMs) => ({
+    type: 'gain' as const,
+    atMs,
+    owner: 'Soldier11' as const,
+    key: 'charge',
+    amount: 1,
+  }))
+  expect(usesAt()).toEqual([])
+  // The first gain makes the second step another one, so the later gain isn't
+  // certain any more.
+  expect(usesAt({ steps, caused, untilMs: 12000 })).toEqual([1000])
+  // It stopped before the first gain.
+  expect(usesAt({ steps, caused, untilMs: 400 })).toEqual([])
+  const again = walk({ steps, caused, untilMs: 12000 })
+  expect(usesAt({ steps: again.steps, caused, untilMs: 12000 }).length).toBe(2)
+})
+
 it('answers an attack only when there is one, and follows up only then', () => {
   const plan = {
     normal: [

@@ -132,7 +132,7 @@ const usesOf = async (key: CharacterKey) => {
   await loadFormulaSheets([key], [], [], [])
   const { visits, unknownCosts } = generateSquadRotation(
     zzzCalculatorWithEntries(squadEntries([{ key }])),
-    { squad: [{ key, actions: recordingOf(key) }], durationMs: 60000, tries: 8 }
+    { squad: [{ key, actions: recordingOf(key) }], durationMs: 60000, tries: 3 }
   )
   const used = visits.flatMap(({ actions, atMs }) =>
     actions.map((name) => ({ name, atMs }))
@@ -152,7 +152,7 @@ it('ends the Burst Mode of Anton with his Energy', async () => {
     expect(first(burst)).toBeGreaterThan(first(/SmashTheHorizonBro$/))
   // He starts with 40 Energy and gets about 100 more.
   expect(count(burst)).toBeLessThanOrEqual(14)
-})
+}, 60000)
 
 it('charges the strong attacks of Aria and Ellen', async () => {
   const aria = await usesOf('Aria')
@@ -166,14 +166,14 @@ it('charges the strong attacks of Aria and Ellen', async () => {
     ellen.count(/GlacialBladeWave1stHit$/)
   )
   expect(ellen.count(/^Ellen\.EXSpecial/)).toBeGreaterThan(0)
-})
+}, 60000)
 
 it('ends a slash of Corin with one explosion', async () => {
   const { count } = await usesOf('Corin')
   const slashes = count(/SkirtAlert(SpinningSlash|ExtendedSlashMaximum)$/)
   expect(slashes).toBeGreaterThan(0)
   expect(count(/SkirtAlertExplosion$/)).toBeLessThanOrEqual(slashes)
-})
+}, 60000)
 
 it('surges with Yidhari only a few times', async () => {
   const { count } = await usesOf('Yidhari')
@@ -184,4 +184,34 @@ it('surges with Yidhari only a few times', async () => {
       count(/FrostsCrushingWeight$/) +
       count(/ChargedSmash$/) / 10
   )
-})
+}, 60000)
+
+// These searches once ended without a playable rotation, because the replays
+// never had the gains from Anomalies that the plans relied on.
+it.each([
+  { mindscape: 0, seed: 1 },
+  { mindscape: 6, seed: 6 },
+])(
+  'finds a playable rotation for a kit that Anomalies charge: %o',
+  async ({ mindscape, seed }) => {
+    const keys = ['Promeia', 'Vivian', 'Remielle'] as const
+    await loadFormulaSheets([...keys], [], [], [])
+    const { result } = generateSquadRotation(
+      zzzCalculatorWithEntries(
+        squadEntries(keys.map((key) => ({ key, mindscape })))
+      ),
+      {
+        squad: keys.map((key) => ({
+          key,
+          mindscape,
+          actions: recordingOf(key),
+        })),
+        durationMs: 60000,
+        tries: 6,
+        seed,
+      }
+    )
+    expect(result).toMatchObject({ status: 'complete' })
+  },
+  60000
+)

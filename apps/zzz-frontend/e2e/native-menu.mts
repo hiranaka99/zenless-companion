@@ -93,12 +93,7 @@ export function notice(
   )
 }
 
-export function pickDestination(
-  app: ChildProcess,
-  title: string,
-  file = '',
-  suggested = ''
-) {
+export function pickDestination(app: ChildProcess, title: string, file = '') {
   windows(
     app,
     `
@@ -116,34 +111,26 @@ export function pickDestination(
     } until ($button -or [DateTime]::UtcNow -gt $deadline)
     if (!$button) { throw 'Missing Save dialog' }
     Add-Type -Namespace Native -Name Picker -MemberDefinition '
-      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, string text);
-      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, System.Text.StringBuilder text);
-      public static string Text(IntPtr hwnd) {
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr hwnd, int message, int param, System.Text.StringBuilder text);
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern bool PostMessage(IntPtr hwnd, int message, int param, int data);
+      static string Text(IntPtr hwnd) {
         var text = new System.Text.StringBuilder(1024);
         SendMessage(hwnd, 13, text.Capacity, text);
         return text.ToString();
+      }
+      // Replace the text key by key. If Windows hides file extensions, the
+      // dialog ignores text set all at once and saves under its suggestion.
+      public static bool Type(IntPtr hwnd, string file) {
+        PostMessage(hwnd, 0xB1, 0, -1);
+        foreach (var key in file) PostMessage(hwnd, 0x102, key, 0);
+        return System.Threading.SpinWait.SpinUntil(() => Text(hwnd) == file, 5000);
       }
     '
     if ('${file.replaceAll("'", "''")}') {
       $field = Find-Control 'FileNameControlHost'
       $name = $field.FindFirst($scope, (New-Object Windows.Automation.PropertyCondition($id, '1001')))
       if ($name.Current.ClassName -ne 'Edit') { throw 'Missing filename field' }
-      $hwnd = [IntPtr]$name.Current.NativeWindowHandle
-      $file = '${file.replaceAll("'", "''")}'
-      # Windows can fill in the suggested name after it shows the field.
-      while (![Native.Picker]::Text($hwnd).StartsWith('${suggested}')) {
-        if ([DateTime]::UtcNow -gt $deadline) { throw "Unexpected suggestion: $([Native.Picker]::Text($hwnd))" }
-        Start-Sleep -Milliseconds 20
-      }
-      $kept = [DateTime]::UtcNow
-      do {
-        if ([Native.Picker]::Text($hwnd) -ne $file) {
-          [void][Native.Picker]::SendMessage($hwnd, 12, 0, $file)
-          $kept = [DateTime]::UtcNow
-        }
-        if ([DateTime]::UtcNow -gt $deadline.AddSeconds(6)) { throw 'Could not set file name' }
-        Start-Sleep -Milliseconds 20
-      } until ([DateTime]::UtcNow -gt $kept.AddMilliseconds(500))
+      if (![Native.Picker]::Type($name.Current.NativeWindowHandle, '${file.replaceAll("'", "''")}')) { throw 'Could not type file name' }
     }
     ${dialogCommand}
     if (![Native.Dialog]::Choose($picker.Current.NativeWindowHandle, ${file ? 1 : 2})) { throw 'Picker still open' }

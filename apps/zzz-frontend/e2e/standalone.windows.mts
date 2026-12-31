@@ -129,7 +129,7 @@ test('authorized WebView2 negotiates Account data by capability and preserves om
   const account = await example('10-account-data')
   const { pullHistory: _history, ...data } = account[4].message.data
   const { app, page } = await desktop.open(1, { loopback: true })
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   const live = await liveSwitch(page)
   menu(app, 'Use standalone')
   await page.reload()

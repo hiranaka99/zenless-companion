@@ -1,6 +1,8 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import type { ChildProcess } from 'node:child_process'
+import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { test } from './desktop.mjs'
+import { pickDestination } from './native-menu.mjs'
 import { discs } from './seed.mjs'
 
 export const slot = (page: Page, number: number) =>
@@ -25,32 +27,15 @@ export async function settings(page: Page) {
   await expect(slot(page, 1)).toBeVisible()
 }
 
-// Answer for the Save dialog, which has its own test in download.windows.mts.
 // Keep the files inside this test's output directory, across relaunches too.
-export async function desktopDownloads(page: Page) {
+export function desktopDownloads(app: ChildProcess, page: Page) {
   return async (number: number, label: string, action = 'Download') => {
-    let json = ''
-    await page.route(
-      'https://ipc.localhost/save_json',
-      async (route) => {
-        json = route.request().postDataJSON().json
-        await route.fulfill({
-          json: true,
-          headers: {
-            'access-control-allow-origin': 'https://tauri.localhost',
-            'access-control-expose-headers': 'Tauri-Response',
-            'tauri-response': 'ok',
-          },
-        })
-      },
-      { times: 1 }
-    )
+    const file = test.info().outputPath(`${label}.json`)
     await button(slot(page, number), action).click()
+    pickDestination(app, 'Save file', file)
     const notice = page.getByRole('alert').filter({ hasText: 'File saved.' })
     await button(notice, 'Close').click()
     await expect(notice).toHaveCount(0)
-    const file = test.info().outputPath(`${label}.json`)
-    await writeFile(file, json)
     return normalized(file)
   }
 }

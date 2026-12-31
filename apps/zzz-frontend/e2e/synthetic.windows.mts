@@ -105,7 +105,7 @@ test('pulls join the linked slot only after opting in', async ({ desktop }) => {
   await expect(pulls).toBeDisabled()
   await button(page, 'Back up, link and mirror').click()
   await expect(slot(page, 1)).toContainText('1 Bangboo')
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   expect((await download(1, 'before')).accountData).not.toHaveProperty(
     'pullHistory'
   )
@@ -140,7 +140,7 @@ test('a managed mirror backs up first, follows the run, and pauses for a differe
   const { page, app } = await desktop.open()
   await page.routeWebSocket(/.*/, (socket) => socket.close())
   await settings(page)
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   await uploadDiscs(page, [discs[0]])
   const original = await download(1, 'original')
   start(app)
@@ -248,7 +248,7 @@ test('manual matches, missing flags and Account data match a standalone download
     for (const disc of source.discs) disc.addedDate = expect.any(Number)
     return source
   }
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   const original = await download(1, 'managed')
   expect(original).toEqual(await expected('standalone'))
   expect(original.discs).toHaveLength(5)

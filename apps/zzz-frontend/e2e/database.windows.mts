@@ -125,9 +125,9 @@ test('a reviewed browser download survives a desktop edit and restart in slot 2'
     ])
   )
 
-  const { page } = await desktop.open()
+  const { app, page } = await desktop.open()
   await settings(page)
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   await expect(slot(page, 1)).toContainText('Empty')
   await confirm(await paste(page, 1, fetcher))
   const other = await download(1, 'other')
@@ -158,11 +158,11 @@ test('a reviewed browser download survives a desktop edit and restart in slot 2'
   }
   expect(await download(2, 'edited')).toEqual(edited)
   await desktop.close()
-  const reopened = (await desktop.open()).page
+  const { app: next, page: reopened } = await desktop.open()
   await settings(reopened)
   await expect(slot(reopened, 2)).toContainText('In use')
   await expect(slot(reopened, 2)).not.toContainText('Linked to')
-  const again = await desktopDownloads(reopened)
+  const again = desktopDownloads(next, reopened)
   expect(await again(2, 'restarted')).toEqual(edited)
   expect(await again(1, 'other-restarted')).toEqual(other)
   await expect(slot(site, 1)).toContainText(`Linked to ${link}`)
@@ -186,9 +186,9 @@ async function restore(page: Page, number: number) {
 test('a dropped Fetcher file can be cancelled, replaced and restored independently', async ({
   desktop,
 }) => {
-  const { page } = await desktop.open()
+  const { app, page } = await desktop.open()
   await settings(page)
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   const accountData = (await example('10-account-data'))[4].message.data
   await confirm(await paste(page, 1, { ...fetcher, accountData }))
   const first = await download(1, 'account')
@@ -244,9 +244,9 @@ for (const restart of [false, true]) {
   test(`a full WebView2 store keeps the ${source} database and the previous Saved copy after restart`, async ({
     desktop,
   }) => {
-    let { page } = await desktop.open()
+    let { app, page } = await desktop.open()
     await settings(page)
-    let download = await desktopDownloads(page)
+    let download = desktopDownloads(app, page)
     await confirm(await paste(page, 1, fetcher))
     const previous = await download(1, 'previous')
     await confirm(await paste(page, 1, { ...fetcher, discs: [discs[3]] }))
@@ -256,9 +256,9 @@ for (const restart of [false, true]) {
       // Distinguish damage to an existing profile from losing recent writes if
       // WebView2 exits before it has persisted the first session.
       await desktop.close()
-      page = (await desktop.open()).page
+      ;({ app, page } = await desktop.open())
       await settings(page)
-      download = await desktopDownloads(page)
+      download = desktopDownloads(app, page)
       await expect(button(slot(page, 1), 'Download')).toBeVisible()
     }
     const dialog = await paste(page, 1, {
@@ -293,14 +293,14 @@ for (const restart of [false, true]) {
     expect(await download(1, 'after-failure')).toEqual(current)
     await desktop.close()
 
-    const reopened = (await desktop.open()).page
+    const { app: next, page: reopened } = await desktop.open()
     await settings(reopened)
     // An empty profile or a crash that discarded the whole last session must
     // fail here, even when the earlier session already contained the same gear.
     expect(
       await reopened.evaluate(() => localStorage.getItem('filler-0')?.length)
     ).toBe(4096)
-    const again = await desktopDownloads(reopened)
+    const again = desktopDownloads(next, reopened)
     expect(await again(1, 'restarted')).toEqual(current)
     await restore(reopened, 1)
     expect(await again(1, 'recovered')).toEqual(previous)
@@ -310,7 +310,7 @@ for (const restart of [false, true]) {
 test('the Pre-sync backup stays separate from a replacement and its Saved copy', async ({
   desktop,
 }) => {
-  const { page } = await desktop.open()
+  const { app, page } = await desktop.open()
   const steps = await example('01-initial-connection')
   const origin = new URL(page.url()).origin
   // Install the route before loading the document that can enable Live Import.
@@ -325,7 +325,7 @@ test('the Pre-sync backup stays separate from a replacement and its Saved copy',
   })
   await page.reload()
   await settings(page)
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(app, page)
   await confirm(await paste(page, 1, fetcher))
   const original = await download(1, 'original')
   await page.getByRole('radio', { name: 'Standalone Fetcher' }).click()
@@ -348,9 +348,9 @@ test('the Pre-sync backup stays separate from a replacement and its Saved copy',
   expect(await download(1, 'after-restore', backup)).toEqual(original)
 
   await desktop.close()
-  const reopened = (await desktop.open()).page
+  const { app: next, page: reopened } = await desktop.open()
   await settings(reopened)
-  const again = await desktopDownloads(reopened)
+  const again = desktopDownloads(next, reopened)
   expect(await again(1, 'after-restart', backup)).toEqual(original)
   expect(await again(1, 'current')).toEqual(mirrored)
 })

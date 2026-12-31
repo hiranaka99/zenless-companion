@@ -1,5 +1,4 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { test } from './desktop.mjs'
@@ -34,18 +33,10 @@ test('Download asks where to save each time and can be cancelled', async ({
 
   for (const name of ['first.json', 'second.json']) {
     await download.click()
-    pickDestination(app, 'Save file', join(desktop.dir, name), 'Database_1_')
+    pickDestination(app, 'Save file', join(desktop.dir, name))
     await expect(saved).toBeVisible()
     await button(saved, 'Close').click()
     await expect(saved).toHaveCount(0)
-    const documents = await readdir(join(homedir(), 'Documents')).catch(
-      () => []
-    )
-    const strays = documents.filter((f) => f.startsWith('Database_1_'))
-    expect(
-      await readdir(desktop.dir),
-      `In Documents: ${strays.join(', ') || 'none'}`
-    ).toContain(name)
     const { characters } = JSON.parse(
       await readFile(join(desktop.dir, name), 'utf8')
     )

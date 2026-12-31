@@ -99,7 +99,7 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
   })
   await writeFile(file, previous)
   await settings(first)
-  const before = await desktopDownloads(first)
+  const before = desktopDownloads(app, first)
   await confirm(await paste(first, 1, fetcher))
   const original = await before(1, 'original')
   await start(app)
@@ -120,7 +120,7 @@ test('closing protects older pulls and Upload keeps the Pre-sync backup intact',
   )
 
   await settings(page)
-  const download = await desktopDownloads(page)
+  const download = desktopDownloads(reopened, page)
   expect(await download(1, 'after-close', backup)).toEqual(original)
   const dialog = await upload(page, 1)
   const picker = page.waitForEvent('filechooser')

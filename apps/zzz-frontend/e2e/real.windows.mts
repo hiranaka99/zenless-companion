@@ -22,7 +22,7 @@ test('real Game sync starts disconnected and respects Cancel', async ({
   await page.screenshot({ path: testInfo.outputPath('settings.png') })
   await start.click()
   expect(notice(app, 'Start Game sync?', false)).toMatch(
-    /capture.*account at risk/is
+    /network traffic.*account at risk.*private account data/is
   )
   await expect(start).toBeEnabled()
   await expect(start).not.toBeChecked()

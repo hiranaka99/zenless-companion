@@ -177,7 +177,7 @@ impl Shared {
         while !self.stop.load(Ordering::Relaxed) {
             let interrupted = match feed.poll(PACKET_WAIT) {
                 Ok(Event::Packet { kind, bytes }) => {
-                    if let Some(datagram) = frame::from_captured(kind.into(), &bytes) {
+                    if let Some(datagram) = frame::from_captured(kind, &bytes) {
                         pipeline.feed_datagram(
                             datagram.direction,
                             &datagram.payload,

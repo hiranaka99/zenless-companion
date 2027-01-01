@@ -576,7 +576,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 2.0.119",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -909,12 +909,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "fetcher-capture"
+version = "0.1.0"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
+dependencies = [
+ "fetcher-core",
+ "libloading 0.8.9",
+ "pktmon",
+ "tracing",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "fetcher-core"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=fa4276f9aa70735a45b5cf07ef71b0a8463a8966#fa4276f9aa70735a45b5cf07ef71b0a8463a8966"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "fetcher-export",
  "live-import-contract",
  "num-bigint",
@@ -928,7 +939,7 @@ dependencies = [
 [[package]]
 name = "fetcher-export"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=fa4276f9aa70735a45b5cf07ef71b0a8463a8966#fa4276f9aa70735a45b5cf07ef71b0a8463a8966"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
 dependencies = [
  "live-import-contract",
  "serde",
@@ -938,7 +949,7 @@ dependencies = [
 [[package]]
 name = "fetcher-history"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=fa4276f9aa70735a45b5cf07ef71b0a8463a8966#fa4276f9aa70735a45b5cf07ef71b0a8463a8966"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
 dependencies = [
  "chrono",
  "fetcher-core",
@@ -1100,13 +1111,13 @@ dependencies = [
 
 [[package]]
 name = "game-sync"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
+ "fetcher-capture",
  "fetcher-core",
  "fetcher-export",
  "fetcher-history",
  "live-import-contract",
- "pktmon",
  "serde_json",
  "windows-sys 0.101.0",
 ]
@@ -1804,7 +1815,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b76d3d67eb285f611b14654cd097f52eb7e83acc2b59913147f8ac695b61149"
 dependencies = [
  "gtk-sys",
- "libloading",
+ "libloading 0.9.1",
 ]
 
 [[package]]
@@ -1820,6 +1831,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "328c4789d42200f1eeec05bd86c9c13c7f091d2ba9a6ea35acdf51f31bc0f043"
 dependencies = [
  "pkg-config",
+]
+
+[[package]]
+name = "libloading"
+version = "0.8.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55"
+dependencies = [
+ "cfg-if",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -1862,7 +1883,7 @@ checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
 [[package]]
 name = "live-import-contract"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=fa4276f9aa70735a45b5cf07ef71b0a8463a8966#fa4276f9aa70735a45b5cf07ef71b0a8463a8966"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
 dependencies = [
  "serde",
  "serde_json",
@@ -2076,7 +2097,7 @@ dependencies = [
  "proc-macro-crate",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.12",
 ]
 
 [[package]]
@@ -2498,7 +2519,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 [[package]]
 name = "pktmon"
 version = "0.6.2"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=fa4276f9aa70735a45b5cf07ef71b0a8463a8966#fa4276f9aa70735a45b5cf07ef71b0a8463a8966"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
 dependencies = [
  "cidr",
  "log",
@@ -2587,7 +2608,7 @@ dependencies = [
 [[package]]
 name = "protocol-pair"
 version = "0.1.0"
-source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=fa4276f9aa70735a45b5cf07ef71b0a8463a8966#fa4276f9aa70735a45b5cf07ef71b0a8463a8966"
+source = "git+https://github.com/hiranaka99/ZZZ-Fetcher?rev=d25f32a9e591262e9a94ac11021fe9bddf0ee2f5#d25f32a9e591262e9a94ac11021fe9bddf0ee2f5"
 dependencies = [
  "serde",
  "serde_json",
@@ -3497,7 +3518,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

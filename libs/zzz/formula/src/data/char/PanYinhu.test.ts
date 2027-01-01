@@ -1,3 +1,5 @@
+import { read } from '@zenless-companion/pando/engine'
+import { formulas } from '../../meta/char/PanYinhu'
 import { ownBuff } from '../util'
 import { type SquadMember, squad } from './testSquad'
 
@@ -92,6 +94,37 @@ describe('Pan Yinhu — Meridian Flow', () => {
 // more at Mindscape 4+ (#564). HakushinData c89ce79, character/1421.json:970
 // and :1570
 describe('Pan Yinhu — Ultimate heal over time', () => {
+  // Training test #12, question 26. M3 and M5 each add two Chain levels
+  // (HakushinData c89ce79, character/1421.json:1564,1576).
+  it.each([
+    [1, 0, 0.0085],
+    [9, 3, 0.0135],
+    [9, 4, 0.016875],
+    [9, 6, 0.018125],
+  ])(
+    'uses each recipient’s final Max HP and Pan’s Chain Lv. %i and M%i',
+    (chain, mindscape, rate) => {
+      const { calc, final, formula } = squad([
+        { key: 'Yixuan', skills: 1, stats: [ownBuff.combat.hp.add(5000)] },
+        { key, mindscape, skills: { chain } },
+        { key: 'Miyabi', skills: 12, mindscape: 6 },
+      ])
+      expect(formula(key, 'ultimate_healOverTime')).toBeCloseTo(
+        final(key, 'hp') * rate,
+        6
+      )
+      for (const dst of ['Yixuan', 'Miyabi'] as const) {
+        const heal = read({
+          ...formulas.ultimate_healOverTime.tag,
+          et: 'display',
+          src: key,
+          dst,
+        })
+        expect(calc.compute(heal).val).toBeCloseTo(final(dst, 'hp') * rate, 6)
+      }
+    }
+  )
+
   const ultimate = (chain: number, mindscape: number, hp_ = 0) => {
     const { formula, final } = squad([
       {

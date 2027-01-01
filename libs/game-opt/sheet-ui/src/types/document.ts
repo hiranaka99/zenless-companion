@@ -13,6 +13,8 @@ export interface TextDocument extends BaseDocument {
 export interface FieldsDocument extends BaseDocument {
   type: 'fields'
   fields: Field[]
+  /** Rows that depend on the live calculator, such as one per teammate. */
+  extraRows?: ReactNode
 }
 export interface ConditionalDocument extends BaseDocument {
   type: 'conditional'

@@ -172,8 +172,10 @@ function useCompareCalcValue(
 
 export function FieldsDisplay({
   fields,
+  children,
 }: {
   fields: Field[]
+  children?: ReactNode
   /** Has no effect: rows stand on whatever is behind them. */
   bgt?: CardBackgroundColor
 }) {
@@ -182,6 +184,7 @@ export function FieldsDisplay({
       {fields.map((field, i) => (
         <FieldDisplay key={i} field={field} />
       ))}
+      {children}
     </FieldDisplayList>
   )
 }

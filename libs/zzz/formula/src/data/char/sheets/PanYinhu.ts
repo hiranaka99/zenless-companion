@@ -7,9 +7,11 @@ import {
   initialStatGrant,
   notOwnBuff,
   own,
+  ownBuff,
   percent,
   register,
   registerBuff,
+  target,
   team,
   teamBuff,
 } from '../../util'
@@ -47,6 +49,17 @@ const { amount: flowSheerForce, objective } = initialStatGrant({
   ),
 })
 
+// Training test (#12, question 26) confirmed that each recipient recovers
+// a percentage of their own Max HP, including off-field. Pan supplies the rate.
+// HakushinData c89ce79, character/1421.json:970,1564,1570,1576
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/Data/_unsorted/PanYinhu_ExQTE_RecoverHP.json#L328-L343
+const recoveryPerSecond = (hp: typeof own.final.hp) =>
+  prod(
+    hp,
+    sum(percent(0.008), prod(char.chain, percent(0.0005))),
+    sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.heal_dot_)))
+  )
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
@@ -61,18 +74,12 @@ const sheet = register(
       sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.heal_)))
     )
   ),
-  // Heals a percentage of Max HP per second. This is what Pan Yinhu himself
-  // recovers: the data doesn't settle whose Max HP counts for teammates.
-  // HakushinData c89ce79, character/1421.json:970 and :1570 (M4), and:
-  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/_unsorted/PanYinhu_ExQTE_RecoverHP.json#L336-L342
-  customHeal(
-    'ultimate_healOverTime',
-    prod(
-      own.final.hp,
-      sum(percent(0.008), prod(char.chain, percent(0.0005))),
-      sum(percent(1), cmpGE(char.mindscape, 4, percent(dm.m4.heal_dot_)))
-    )
-  ),
+  // Keep Pan's own recovery as the Optimize target. Teammate rows supply dst.
+  customHeal('ultimate_healOverTime', recoveryPerSecond(own.final.hp)),
+  ownBuff.formula.heal
+    .name('ultimate_healOverTime')
+    .withTag({ et: 'display' })
+    .add(recoveryPerSecond(target.final.hp)),
   customHeal(
     'm4_heal',
     ...mindscapeGate(

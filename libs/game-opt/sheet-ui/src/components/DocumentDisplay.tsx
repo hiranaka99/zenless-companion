@@ -47,7 +47,9 @@ export function DocumentDisplay({
       return (
         <div>
           {document.header && <HeaderDisplay header={document.header} />}
-          <FieldsDisplay fields={document.fields} />
+          <FieldsDisplay fields={document.fields}>
+            {document.extraRows}
+          </FieldsDisplay>
         </div>
       )
     case 'text':

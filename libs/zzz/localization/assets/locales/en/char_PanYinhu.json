@@ -1,6 +1,7 @@
 {
   "ultimate_heal": "Ultimate: A Feast Fit for an Emperor! Healing",
-  "ultimate_healOverTime": "Ultimate: A Feast Fit for an Emperor! Healing Over Time (per second)",
+  "ultimate_healOverTime": "Ultimate recovery · Pan Yinhu (HP/s)",
+  "teammateRecovery": "Ultimate recovery · {{agent}} (HP/s)",
   "coreCond": "EX Special Attack: Mountainous Pulse Strike hits an enemy and triggers Quick Assist",
   "abilityCond": "When Pan Yinhu hits an enemy with Special Attack: Touch of Death",
   "m4_heal": "Backup Provisions Healing",

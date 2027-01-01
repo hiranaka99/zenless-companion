@@ -1,5 +1,6 @@
 //! A four-byte LE length, one kind byte, then the payload. The length counts
 //! the kind byte.
+pub use fetcher_capture::{FrameKind, Loss};
 use std::io;
 
 /// PktMon truncates packets at 9000 bytes.
@@ -9,28 +10,10 @@ const UNAVAILABLE: u8 = 253;
 const READY: u8 = 254;
 const LOSS: u8 = 255;
 
-/// What the packet bytes start with, as reported by PktMon.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PacketKind {
-    Unknown,
-    Ethernet,
-    Ip,
-    Udp,
-}
-
-/// Running totals since the capture opened.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Loss {
-    /// Packets the reader was too slow to take.
-    pub reads: u64,
-    /// Packets that could not be buffered at the source.
-    pub writes: u64,
-}
-
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Frame {
     Packet {
-        kind: PacketKind,
+        kind: FrameKind,
         bytes: Vec<u8>,
     },
     /// The capture is open. Always sent before any packet.
@@ -50,10 +33,10 @@ impl Frame {
         let (kind, payload): (u8, &[u8]) = match self {
             Self::Packet { kind, bytes } => (
                 match kind {
-                    PacketKind::Unknown => 0,
-                    PacketKind::Ethernet => 1,
-                    PacketKind::Ip => 2,
-                    PacketKind::Udp => 3,
+                    FrameKind::Unknown => 0,
+                    FrameKind::Ethernet => 1,
+                    FrameKind::Ip => 2,
+                    FrameKind::Udp => 3,
                 },
                 bytes,
             ),
@@ -84,10 +67,10 @@ impl Frame {
             })
         };
         match kind {
-            0 => packet(PacketKind::Unknown),
-            1 => packet(PacketKind::Ethernet),
-            2 => packet(PacketKind::Ip),
-            3 => packet(PacketKind::Udp),
+            0 => packet(FrameKind::Unknown),
+            1 => packet(FrameKind::Ethernet),
+            2 => packet(FrameKind::Ip),
+            3 => packet(FrameKind::Udp),
             READY if payload.is_empty() => Ok(Self::Ready),
             UNAVAILABLE if payload.is_empty() => Ok(Self::Unavailable),
             LOSS if payload.len() == 16 => {
@@ -144,7 +127,7 @@ mod tests {
     #[test]
     fn frames_have_a_fixed_layout() {
         let packet = Frame::Packet {
-            kind: PacketKind::Ethernet,
+            kind: FrameKind::Ethernet,
             bytes: vec![9, 8],
         };
         assert_eq!(packet.encode().unwrap(), [3, 0, 0, 0, 1, 9, 8]);
@@ -172,7 +155,7 @@ mod tests {
             .filter_map(|byte| decoder.next(&mut std::slice::from_ref(byte)).unwrap())
             .collect();
         let packet = Frame::Packet {
-            kind: PacketKind::Ip,
+            kind: FrameKind::Ip,
             bytes: vec![7, 7],
         };
         assert_eq!(frames, [packet, Frame::Ready]);
@@ -192,7 +175,7 @@ mod tests {
             assert!(Decoder::default().next(&mut input).is_err(), "{input:?}");
         }
         let oversized = Frame::Packet {
-            kind: PacketKind::Udp,
+            kind: FrameKind::Udp,
             bytes: vec![0; MAX_PAYLOAD + 1],
         };
         assert!(oversized.encode().is_err());

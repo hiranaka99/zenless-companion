@@ -1,6 +1,6 @@
 [package]
 name = "game-sync"
-version = "0.6.1"
+version = "0.6.2"
 edition = "2024"
 license = "MIT"
 publish = false
@@ -15,22 +15,18 @@ synthetic = []
 [[example]]
 name = "replay"
 
-# Fetcher's decoding, pull history, exports and patched PktMon. One commit for
-# all five, on Fetcher's `main`. See the README before changing it.
+# Fetcher's capture, decoding, pull history and exports. One commit for
+# all of them, on Fetcher's `main`. See the README before changing it.
 [dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966" }
-fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966" }
-fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966" }
-live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966" }
-pktmon = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966" }
+fetcher-capture = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5" }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5" }
+fetcher-export = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5" }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5" }
+live-import-contract = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5" }
 serde_json = "1"
 windows-sys = { version = "0.101", features = [
-    "Wdk_System_SystemInformation",
     "Wdk_System_SystemServices",
     "Win32_Foundation",
-    "Win32_NetworkManagement_IpHelper",
-    "Win32_NetworkManagement_Ndis",
-    "Win32_Networking_WinSock",
     "Win32_Security_Authorization",
     "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
@@ -38,18 +34,17 @@ windows-sys = { version = "0.101", features = [
     "Win32_System_IO",
     "Win32_System_LibraryLoader",
     "Win32_System_Pipes",
-    "Win32_System_RemoteDesktop",
     "Win32_System_Registry",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
-    "Win32_System_WindowsProgramming",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
 
 [dev-dependencies]
-fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966", features = ["testutil"] }
-fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "fa4276f9aa70735a45b5cf07ef71b0a8463a8966", features = ["testutil"] }
+fetcher-capture = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5", features = ["testutil"] }
+fetcher-core = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5", features = ["testutil"] }
+fetcher-history = { git = "https://github.com/hiranaka99/ZZZ-Fetcher", rev = "d25f32a9e591262e9a94ac11021fe9bddf0ee2f5", features = ["testutil"] }
 tempfile = "3"
 
 [lints.clippy]

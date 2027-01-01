@@ -2,19 +2,15 @@
 //! app's own executable. It opens the capture, passes the game's packets to
 //! the copy that started it, and exits with it. It accepts no requests, reads
 //! no further than the packet headers and touches no files.
-pub(crate) mod filter;
 pub(crate) mod frame;
 pub(crate) mod launch;
 pub use launch::started_as_administrator;
-pub(crate) mod ownership;
-pub(crate) mod peers;
-mod pktmon;
-mod raw;
 pub(crate) mod server;
 mod windows_version;
 
-use filter::{Filtered, GameFilter};
-use server::{End, Server};
+use fetcher_capture::{Capture, Options, Session};
+use frame::{FrameKind, Loss};
+use server::{End, Server, Source};
 use std::ffi::OsString;
 use std::io;
 use std::process::ExitCode;
@@ -95,10 +91,30 @@ fn serve(request: Request) -> io::Result<End> {
     // The app closing its end is the only way to stop. Windows does that for
     // it after a crash.
     Server::bind(&request.pipe(), &request.reader)?.serve(CLAIM, request.process, || {
-        // Runs once this process has connected, so its ID is its own.
-        let filter = GameFilter::for_player(request.process)?;
-        Ok(Filtered::new(pktmon::PktMon::open()?, filter))
+        if !windows_version::supported() {
+            return Err(io::ErrorKind::Unsupported.into());
+        }
+        Capture::open(Options {
+            // Runs once this process has connected, so its ID is its own.
+            session: Session::Of(request.process),
+            // Never end another program's capture.
+            compatibility: false,
+            // Load nothing that Windows does not bring.
+            npcap: false,
+        })
     })
+}
+
+/// Fetcher's capture, which already drops everything but the game's packets.
+impl Source for Capture {
+    fn poll(&mut self, timeout: Duration) -> io::Result<Option<(FrameKind, Vec<u8>)>> {
+        let packet = Capture::poll(self, timeout)?;
+        Ok(packet.map(|packet| (packet.kind, packet.bytes)))
+    }
+
+    fn loss(&self) -> Loss {
+        Capture::loss(self)
+    }
 }
 
 #[cfg(test)]

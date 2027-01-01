@@ -1,8 +1,8 @@
 use super::*;
-use crate::capture::filter::{GameFilter, Player};
-use crate::capture::frame::PacketKind;
+use crate::capture::frame::FrameKind;
 use crate::inventory::{SessionState, StatusMessage};
 use crate::{Client, Finish, Source};
+use fetcher_capture::{GameFilter, Packet};
 use fetcher_core::frame::GAME_PORT;
 use fetcher_core::kcp::ConnectionId;
 use fetcher_core::testutil::LiveSessionBuilder;
@@ -34,7 +34,15 @@ impl PacketFeed for Feed {
                 return Ok(event);
             }
             let admitted = match self.events.recv_timeout(timeout) {
-                Ok(Event::Packet { kind, bytes }) => self.filter.admit(kind, bytes, Instant::now()),
+                Ok(Event::Packet { kind, bytes }) => {
+                    let timestamp = 0;
+                    let packet = Packet {
+                        kind,
+                        bytes,
+                        timestamp,
+                    };
+                    self.filter.admit(packet, Instant::now())
+                }
                 Ok(event) => return Ok(event),
                 Err(RecvTimeoutError::Timeout) => {
                     let settled = self.filter.settled(Instant::now());
@@ -49,7 +57,7 @@ impl PacketFeed for Feed {
             };
             let packets = admitted.into_iter();
             self.ready
-                .extend(packets.map(|(kind, bytes)| Event::Packet { kind, bytes }));
+                .extend(packets.map(|Packet { kind, bytes, .. }| Event::Packet { kind, bytes }));
         }
     }
 }
@@ -66,12 +74,7 @@ impl PlayerTraffic for Script {
         let feed = self.feeds.lock().unwrap().pop_front().expect("no feed")?;
         Ok(Box::new(Feed {
             events: feed,
-            filter: GameFilter::new(Box::new(|| {
-                Ok(Player {
-                    ports: [PLAYER_PORT].into(),
-                    addresses: [PC.into()].into(),
-                })
-            })),
+            filter: GameFilter::with_ports([PLAYER_PORT], [PC.into()]),
             ready: VecDeque::new(),
             slow_close: self.slow_close,
         }))
@@ -124,7 +127,7 @@ fn datagram(from: ([u8; 4], u16), to: ([u8; 4], u16), payload: &[u8]) -> Event {
     }
     bytes.extend(payload);
     Event::Packet {
-        kind: PacketKind::Ip,
+        kind: FrameKind::Ip,
         bytes,
     }
 }
@@ -575,10 +578,10 @@ fn hostile_packets_leave_the_run_waiting() {
     running(&mut client);
     for length in 0..200_u8 {
         for kind in [
-            PacketKind::Unknown,
-            PacketKind::Ethernet,
-            PacketKind::Ip,
-            PacketKind::Udp,
+            FrameKind::Unknown,
+            FrameKind::Ethernet,
+            FrameKind::Ip,
+            FrameKind::Udp,
         ] {
             let bytes = (0..length).map(|i| i.wrapping_mul(length) ^ 0x45).collect();
             feed.send(Event::Packet { kind, bytes }).unwrap();

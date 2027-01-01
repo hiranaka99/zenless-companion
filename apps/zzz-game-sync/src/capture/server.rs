@@ -1,6 +1,6 @@
 //! Relays one packet source to one authorized reader, then ends.
 use super::PIPE_RIGHTS;
-use super::frame::{Frame, Loss, PacketKind};
+use super::frame::{Frame, FrameKind, Loss};
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::{self, Write};
@@ -33,7 +33,7 @@ const BATCH: usize = 256;
 
 pub trait Source {
     /// The next packet, or None once `timeout` passes without one.
-    fn poll(&mut self, timeout: Duration) -> io::Result<Option<(PacketKind, Vec<u8>)>>;
+    fn poll(&mut self, timeout: Duration) -> io::Result<Option<(FrameKind, Vec<u8>)>>;
     /// Running totals lost before `poll`.
     fn loss(&self) -> Loss;
 }
@@ -228,7 +228,7 @@ impl Outbox {
         self.sent < self.current.len() || !self.queue.is_empty()
     }
 
-    fn push(&mut self, kind: PacketKind, bytes: Vec<u8>) {
+    fn push(&mut self, kind: FrameKind, bytes: Vec<u8>) {
         match (Frame::Packet { kind, bytes }).encode() {
             Err(_) => self.dropped.writes += 1,
             Ok(frame) if self.queued + frame.len() > QUEUE_BYTES => self.dropped.reads += 1,
@@ -297,12 +297,12 @@ mod tests {
         _open: Option<mpsc::Sender<()>>,
     }
     impl Source for Scripted {
-        fn poll(&mut self, timeout: Duration) -> io::Result<Option<(PacketKind, Vec<u8>)>> {
+        fn poll(&mut self, timeout: Duration) -> io::Result<Option<(FrameKind, Vec<u8>)>> {
             let next = self.packets.pop_front().or_else(|| self.endless.clone());
             if next.is_none() {
                 thread::sleep(timeout);
             }
-            Ok(next.map(|bytes| (PacketKind::Ethernet, bytes)))
+            Ok(next.map(|bytes| (FrameKind::Ethernet, bytes)))
         }
         fn loss(&self) -> Loss {
             self.loss
@@ -371,7 +371,7 @@ mod tests {
 
     fn packet(bytes: &[u8]) -> Frame {
         Frame::Packet {
-            kind: PacketKind::Ethernet,
+            kind: FrameKind::Ethernet,
             bytes: bytes.to_vec(),
         }
     }

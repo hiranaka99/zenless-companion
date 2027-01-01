@@ -1,6 +1,6 @@
 //! Starts the elevated copy and reads its packets. Nothing is ever sent to
 //! it. Dropping the reader ends the capture.
-use super::frame::{Decoder, Frame, Loss, PacketKind};
+use super::frame::{Decoder, Frame, FrameKind, Loss};
 use super::{PIPE_RIGHTS, Request};
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read};
@@ -46,7 +46,7 @@ const PIPE_POLL: Duration = Duration::from_millis(2);
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Event {
     Packet {
-        kind: PacketKind,
+        kind: FrameKind,
         bytes: Vec<u8>,
     },
     /// Running totals. Earlier packets may still follow.
@@ -329,7 +329,7 @@ mod tests {
         ends: Option<Instant>,
     }
     impl Source for Packets {
-        fn poll(&mut self, timeout: Duration) -> io::Result<Option<(PacketKind, Vec<u8>)>> {
+        fn poll(&mut self, timeout: Duration) -> io::Result<Option<(FrameKind, Vec<u8>)>> {
             if self.ends.is_some_and(|at| at <= Instant::now()) {
                 return Err(io::ErrorKind::BrokenPipe.into());
             }
@@ -337,7 +337,7 @@ mod tests {
             if next.is_none() {
                 thread::sleep(timeout);
             }
-            Ok(next.map(|bytes| (PacketKind::Udp, bytes)))
+            Ok(next.map(|bytes| (FrameKind::Udp, bytes)))
         }
         fn loss(&self) -> Loss {
             Loss {
@@ -374,7 +374,7 @@ mod tests {
             .unwrap();
         let mut poll = || reader.poll(Duration::from_secs(2));
         let frame = |bytes| Event::Packet {
-            kind: PacketKind::Udp,
+            kind: FrameKind::Udp,
             bytes,
         };
         assert_eq!(

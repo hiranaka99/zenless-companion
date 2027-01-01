@@ -1,6 +1,6 @@
 # Game sync
 
-The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-desktop/game-sync.md) and turns it into inventory. It needs [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md). ZZZ-Fetcher does not use it. The [security notes](SECURITY.md) cover its design and accepted limits.
+The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-desktop/game-sync.md) and turns it into inventory. It needs [Windows 11 x64](../../docs/adr/0004-windows-11-desktop-support.md). It builds on [ZZZ-Fetcher's code](#fetchers-code). The [security notes](SECURITY.md) cover its design and accepted limits.
 
 | Part | Runs as | Does |
 | --- | --- | --- |
@@ -33,17 +33,17 @@ Call `read_pull_history(true)` before `start()` only if the player asked for it.
 
 `finish()` ends the run and returns at most one backup, which `Backup::save` writes as a ZOD file. An existing file is copied to `<stem>-previous.json` first. Only ordinary absolute `.json` paths on a drive are accepted.
 
-PktMon can deliver the game's acknowledgement before the update it belongs to. The decoder gives late packets 500 ms to fill such a gap.
+PktMon can deliver the game's acknowledgement before the update it belongs to. The decoder gives late packets 500 ms to fill such a gap. A connection first seen after its beginning waits up to three seconds for earlier packets.
 
-PktMon also skips packets, one at a time and without counting them as lost. On a Windows 11 PC on 1 January 2027 it missed up to 4% of the DNS replies in a run of bursts, and 18% during a download. Other filters, more sessions and other components did not prevent it. [`raw`](src/capture/raw.rs) therefore reads a second copy of the server's packets from Windows' raw sockets, which missed none of them. The decoder drops duplicates. PktMon still supplies what the game sends, IPv6, and everything if a firewall hides packets from raw sockets.
+PktMon also skips packets, one at a time and without counting them as lost. On a Windows 11 PC on 1 January 2027 it missed up to 4% of the DNS replies in a run of bursts, and 18% during a download. Other filters, more sessions and other components did not prevent it. Fetcher's capture therefore reads a second copy of the server's packets from Windows' raw sockets, which missed none of them. The decoder drops duplicates. PktMon still supplies what the game sends, IPv6, and everything if a firewall hides packets from raw sockets.
 
 ## Fetcher's code
 
-Decoding, game data, pull history, the export format and the PktMon binding come from [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), pinned to one commit in [`Cargo.toml`](Cargo.toml). A game update can break decoding. Then:
+The capture with its filters, decoding, game data, pull history and the export format come from [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), pinned to one commit in [`Cargo.toml`](Cargo.toml). ZZZ-Fetcher runs the same code, so fix a problem there first. A game update can break decoding. Then:
 
 1. Update and release Fetcher.
 2. Set every `rev` value here to that commit on Fetcher's `main`.
-3. In this folder and in `apps/zzz-desktop`, run `cargo update -p fetcher-core -p fetcher-export -p fetcher-history -p live-import-contract -p pktmon`.
+3. In this folder and in `apps/zzz-desktop`, run `cargo update -p fetcher-capture -p fetcher-core -p fetcher-export -p fetcher-history -p live-import-contract`.
 4. Raise the version in `Cargo.toml`, run the checks and [release Companion](../../RELEASING.md#game-sync).
 
 ## Check it

@@ -54,6 +54,12 @@ const inventory = {
   },
 }
 
+const unfinished = {
+  ...inventory,
+  // One worn disc can't meet these, whichever disc replaces it.
+  zzz_optConfig_0: { setFilter4: ['SwingJazz'] },
+}
+
 test('Disc Review shows the range and best fourth substat while Watchlist uses the average', async ({
   comparison,
   desktop,
@@ -112,5 +118,30 @@ test('Disc Review shows the range and best fourth substat while Watchlist uses t
     await expect(
       target.getByRole('button', { name: 'Edit PEN upgrade' })
     ).toBeVisible()
+  }
+})
+
+test('Disc Review shows the odds for an Agent without complete sets', async ({
+  comparison,
+  desktop,
+  page,
+}) => {
+  await page.goto(comparison.url)
+  await expect(page.getByRole('banner')).toBeVisible()
+  for (const target of [page, (await desktop.open()).page]) {
+    await target.evaluate((entries) => {
+      localStorage.clear()
+      for (const [key, value] of Object.entries(entries))
+        localStorage.setItem(key, JSON.stringify(value))
+      history.replaceState(null, '', '#/discs')
+    }, unfinished)
+    await target.reload()
+    await target.getByRole('button', { name: 'Select discs' }).click()
+    await target.getByRole('checkbox', { name: /Select Swing Jazz/ }).check()
+    await target.getByRole('button', { name: 'Send to Disc Review' }).click()
+    await expect(target.getByRole('article')).toContainText(
+      '0%–68% upgrade chance',
+      { useInnerText: true }
+    )
   }
 })

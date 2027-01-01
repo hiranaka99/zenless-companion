@@ -64,7 +64,7 @@ it('counts copies across watches regardless of old local decisions', async () =>
   expect(queue.getByRole('link', { name: '2 to assess' })).toBeTruthy()
   expect(
     queue.getAllByRole('link', {
-      name: /Woodpecker Electro.*Slot 4.*Rank S.*Level 0.*Copy.*Billy.*Future potential/,
+      name: /Woodpecker Electro.*Slot 4.*Rank S.*Level 0.*Billy.*Future potential/,
     })
   ).toHaveLength(2)
   expect(summary.textContent).not.toContain('to lock')
@@ -255,7 +255,7 @@ it('keeps the focused copy reachable while new drops change the short list', asy
     screen.getAllByRole('link', { name: /Woodpecker Electro/ })
   ).toHaveLength(3)
   fireEvent.click(chosen)
-  expect((await screen.findByRole('article')).textContent).toContain('Copy 0')
+  expect(await screen.findByRole('article', { name: /Copy 0$/ })).toBeTruthy()
 })
 
 it('only requests a lock for a Watchlist rule and keeps leveling on game confirmation', async () => {

@@ -98,7 +98,6 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
     name: 'Optimize for Anby',
   })
   await within(dialog).findByText(/Equipped .* → pinned /)
-  expect(dialog.textContent).toContain(`Copy ${number}`)
   expect(dialog.textContent).toMatch(/PEN.*Disc 5From/)
   expect(within(dialog).getByRole('img', { name: 'Billy' })).toBeTruthy()
   fireEvent.click(

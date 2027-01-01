@@ -152,6 +152,72 @@ test('a disc that breaks a required set stays visible without claiming a solutio
   })
 })
 
+test('an unfinished build still gets odds from Live Farming, but never meets a goal', async () => {
+  const rules = {
+    minimum: 1,
+    filters: {
+      ...filters,
+      allowRainbow: false,
+      setFilter4: ['WoodpeckerElectro'],
+      setFilter2: ['BranchBladeSong'],
+    } as typeof filters,
+    keepsGear: [],
+  }
+  const gear = (discs: ICachedDisc[]): UpgradeSetup => ({
+    ...setup(),
+    calc: squad(discs),
+    equipped: Object.fromEntries(discs.map((d) => [d.slotKey, d])),
+  })
+  async function compare(
+    worn: ICachedDisc[],
+    disc: ICachedDisc,
+    change: Partial<typeof filters> = {}
+  ) {
+    const { value: batch } = await createDiscComparison(gear(worn), {
+      ...rules,
+      filters: { ...rules.filters, ...change },
+    })([disc], new AbortController().signal).next()
+    return batch?.[0].upgrade
+  }
+  const fresh = { ...candidate, id: 'fresh' }
+  const odds = { kind: 'rolled', chance: 7 / 16, goalChance: 0 }
+  // The same rolls decide as in a finished build. An empty slot always loses.
+  const upgrade = await compare([candidate], fresh)
+  expect(upgrade).toMatchObject({
+    ...odds,
+    unfinished: 'sets',
+    meetsGoal: false,
+    swap: { meetsGoal: false },
+  })
+  expect(upgrade?.blocked).toBeUndefined()
+  expect(await compare([], fresh)).toMatchObject({ chance: 1, goalChance: 0 })
+  expect(createGoalDiscScorer(gear([]), rules)(fresh)).toMatchObject({
+    blocked: 'sets',
+    chance: 0,
+  })
+  // A set outside the filters is no progress.
+  const other = { ...fresh, setKey: 'SwingJazz' } as const
+  expect(await compare([], other)).toMatchObject({ blocked: 'sets', chance: 0 })
+  // Nor may a Swap undo the four pieces while the other two are missing.
+  const four = build(candidate).filter(
+    ({ setKey }) => setKey === 'WoodpeckerElectro'
+  )
+  expect(four).toHaveLength(4)
+  const branch = { ...fresh, setKey: 'BranchBladeSong' } as const
+  expect(await compare(four, branch)).toMatchObject({ blocked: 'sets' })
+  expect(await compare(four, fresh)).toMatchObject(odds)
+  // Another slot's main stat isn't this disc's fault, but its own is.
+  const main = build(candidate).find(({ slotKey }) => slotKey === '4')!
+  const change = { slot4: [] }
+  expect(await compare(build(candidate), fresh, change)).toMatchObject({
+    ...odds,
+    unfinished: 'main',
+  })
+  expect(
+    await compare(build(candidate), { ...main, id: 'main' }, change)
+  ).toMatchObject({ blocked: 'main' })
+})
+
 test('only eligible rolls count toward the inclusive goal and a strict improvement', () => {
   // Equip each of the 16 ordered pairs independently of the roll model.
   const outcomes = candidate.substats.flatMap((_, a) =>

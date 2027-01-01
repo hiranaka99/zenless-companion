@@ -11,7 +11,6 @@ import { registerEnglish } from '@zenless-companion/zzz/i18n'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import type { SolvedBuild } from '@zenless-companion/zzz/solver'
 import type { DiscAdviceSetup } from '@zenless-companion/zzz/ui/disc-advice'
-import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { useLayoutEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
@@ -88,7 +87,6 @@ export function PinnedComparison({ disc, setup, calculation, maximum }: Props) {
       <strong className="text-heading">
         {t(`discNames_gen:${disc.setKey}`)} ·{' '}
         {t('slotName', { slotKey: disc.slotKey })} ·{' '}
-        {t('duplicateCopy', { number: gearCopyNumber(disc.id) })} ·{' '}
         {t('review.stats', { rank: disc.rarity, level: disc.level })}
       </strong>
       <div>

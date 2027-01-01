@@ -76,7 +76,9 @@ it('reviews copies separately, filters by source using the keyboard and preserve
     screen.getByRole('link', { name: 'Disc Review', current: 'page' })
   )
   expect(rows).toHaveLength(2)
-  const worn = rows.find((row) => row.textContent?.includes('Anby'))!
+  const worn = rows.find((row) =>
+    within(row).queryByRole('img', { name: 'Anby' })
+  )!
   const spare = rows.find((row) => row !== worn)!
   expect(spare.textContent).toContain('Jazz squad')
   expect(worn.textContent).not.toContain('Jazz squad')
@@ -182,7 +184,7 @@ it('resumes in the right database and reopens only a real upgrade while Review i
   rerender(page(db, <DiscsWithHeader />))
   const row = screen.getByRole('article')
   expect(row.textContent).toContain('Upgraded')
-  expect(row.textContent).toContain('Anby')
+  expect(within(row).getByRole('img', { name: 'Anby' })).toBeTruthy()
   expect(row.textContent).toContain('PEN')
   expect(row.textContent).toContain('Locked in Inventory')
   expect(row.textContent).not.toContain('Last reported in game')

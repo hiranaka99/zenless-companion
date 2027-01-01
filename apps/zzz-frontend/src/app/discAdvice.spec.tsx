@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { createTestSandboxStorage } from '@zenless-companion/common/database'
 import {
   createOptConfig,
@@ -325,6 +325,111 @@ it('separates today’s Swap from eligible rolls, then shows only the final resu
   expect(db.generatedBuildList.values).toHaveLength(0)
 })
 
+it('shows the upgrade chance while the Agent still lacks most discs of the required sets', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(id, { ...initialOptConfig(), setFilter4: ['SwingJazz'] })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', { location: 'Ellen' })
+  renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  await screen.findByText(/No discs to review/)
+  act(() => {
+    addDisc(db, '1', {
+      level: 12,
+      substats: [
+        { key: 'atk', upgrades: 2 },
+        { key: 'atk_', upgrades: 2 },
+        { key: 'pen', upgrades: 1 },
+        { key: 'crit_', upgrades: 3 },
+      ],
+    })
+    addDisc(db, '2')
+  })
+  const article = (slot: number) =>
+    screen.findByRole('article', { name: new RegExp(`Slot ${slot}`) })
+  const worn = await article(1)
+  const empty = await article(2)
+  const low = await within(worn).findByText(
+    '25% chance to beat equipped gear at max level'
+  )
+  expect(worn.textContent).toContain('required set incomplete')
+  expect(worn.textContent).not.toContain('empty slot')
+  const high = await within(empty).findByText(
+    '100% upgrade chance at max level · Fills an empty slot'
+  )
+  // The color tells a likely upgrade from an unlikely one.
+  expect(low.className).toContain('text-caution')
+  expect(high.className).toContain('text-positive')
+  expect(worn.textContent).not.toContain('Copy')
+  expect(empty.textContent).not.toMatch(/Compared with|This Swap improves/)
+  // A worn copy shows its Agent's icon, which names them.
+  act(() => {
+    addDisc(db, '3', { location: 'Ellen' })
+  })
+  expandUnmatchedDiscs()
+  expect(
+    within(await screen.findByText(/^Equipped by/)).getByRole('img', {
+      name: 'Ellen',
+    })
+  ).toBeTruthy()
+})
+
+it('sorts discs by upgrade chance, but keeps them in place while one is in use', async () => {
+  const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
+  db.discFarming.set({ manual: ['Ellen'] })
+  db.chars.getOrCreate('Ellen')
+  createOptConfig(db, 'Ellen')
+  const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
+  db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
+  db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'pen', dim: 'final' })
+  addDisc(db, '1', { location: 'Ellen' })
+  // Only PEN counts, and the worn copy has one line of it.
+  const copy = (level: number, crit: number, pen: number) => ({
+    // A guide match stays in this group while its chance is unknown.
+    setKey: 'WoodpeckerElectro' as const,
+    level,
+    substats: [
+      { key: 'atk', upgrades: 2 },
+      { key: 'atk_', upgrades: 2 },
+      { key: 'crit_', upgrades: crit },
+      { key: 'pen', upgrades: pen },
+    ] satisfies IDisc['substats'],
+  })
+  renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
+  await screen.findByText(/No discs to review/)
+  let low = ''
+  act(() => {
+    addDisc(db, '1', copy(9, 2, 1))
+    low = addDisc(db, '1', copy(12, 3, 1))
+  })
+  const shown = () =>
+    screen
+      .getAllByRole('article')
+      .map(
+        ({ textContent }) =>
+          textContent.match(/\d+% chance|This Swap improves/)?.[0]
+      )
+  await waitFor(() => expect(shown()).toEqual(['44% chance', '25% chance']))
+  const details = within(screen.getAllByRole('article')[1]).getByRole(
+    'button',
+    { name: /^Details & Optimize · / }
+  )
+  act(() => details.focus())
+  // The last roll raises PEN, so the second disc is now certainly better.
+  act(() => {
+    db.discs.set(low, copy(15, 3, 2))
+  })
+  await waitFor(() =>
+    expect(shown()).toEqual(['44% chance', 'This Swap improves'])
+  )
+  expect(document.activeElement).toBe(details)
+  act(() => details.blur())
+  expect(shown()).toEqual(['This Swap improves', '44% chance'])
+})
+
 it('ignores a late Swap after the Search filters change while keeping focus', async () => {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.discFarming.set({ manual: ['Ellen'] })
@@ -333,7 +438,7 @@ it('ignores a late Swap after the Search filters change while keeping focus', as
   const id = db.teams.get('Ellen')!.teammates[0].optConfigId!
   db.optConfigs.set(id, { ...initialOptConfig(), allowRainbow: true })
   db.teams.setTargetHit('Ellen', { sheet: 'stat', name: 'atk', dim: 'final' })
-  addDisc(db, '1', { location: 'Ellen' })
+  addDisc(db, '4', { location: 'Ellen' })
   renderPage(db, { route: '/discs?view=review', element: <PageDiscs /> })
   await screen.findByText(/No discs to review/)
   act(() => {

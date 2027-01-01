@@ -4,7 +4,6 @@ import type { ICachedDisc } from '@zenless-companion/zzz/db'
 import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { CombinationProvider } from '@zenless-companion/zzz/page-optimize/combinations'
 import { UpgradeChance, upgradeOdds } from '@zenless-companion/zzz/ui/disc'
-import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import '@zenless-companion/zzz/i18n/routes'
 import {
   type DiscAdvice,
@@ -114,8 +113,9 @@ function Copy({
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'charNames_gen'])
   const check = primary ?? checks.find((item) => !item.complete) ?? checks[0]
-  const { setKey, slotKey, rarity, level, id } = disc
-  const odds = upgradeOdds(primary?.comparison.upgrade)
+  const { setKey, slotKey, rarity, level } = disc
+  const upgrade = primary?.comparison.upgrade
+  const odds = upgradeOdds(upgrade)
   return (
     <>
       <span className="font-semibold text-primary underline underline-offset-4">
@@ -130,8 +130,7 @@ function Copy({
               · {t('review.discLevel', { level })}
             </span>
           </>
-        )}{' '}
-        · {t('duplicateCopy', { number: gearCopyNumber(id) })}
+        )}
       </span>
       <span className="block">
         {t(`charNames_gen:${check.agent}`)} ·{' '}
@@ -141,7 +140,7 @@ function Copy({
             : `advice.${verdict ?? 'incomplete'}`
         )}
       </span>
-      {odds && <UpgradeChance odds={odds} />}
+      {odds && <UpgradeChance odds={odds} fillsSlot={!upgrade?.equipped} />}
     </>
   )
 }

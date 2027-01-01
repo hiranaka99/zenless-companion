@@ -13,15 +13,16 @@ import {
 import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import {
   BestFourth,
+  blockedReason,
   DiscStat,
   discSubstats,
   goalOdds,
   upgradeOdds,
 } from '@zenless-companion/zzz/ui/disc'
 import type { AgentComparisons } from '@zenless-companion/zzz/ui/disc-advice'
-import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EquippedBy } from './EquippedBy'
 
 export function Leveling({
   row,
@@ -96,18 +97,11 @@ function Estimate({
 }) {
   const { t } = useTranslation('disc')
   const format = (n: number) => groupedValue(n, targetUnit(target))
-  const details = [label]
+  const details: ReactNode[] = [label]
   const odds = upgradeOdds(upgrade)
   const goal = goalOdds(upgrade)
-  const blocked =
-    upgrade.blocked &&
-    t(
-      upgrade.blocked === 'limits'
-        ? 'advice.noEligible'
-        : upgrade.blocked === 'level'
-          ? 'advice.maximumLevel'
-          : `advice.${upgrade.blocked}`
-    )
+  const reason = blockedReason(upgrade)
+  const blocked = reason && t(reason)
   if (upgrade.kind === 'exact') {
     details.push(t('leveling.actual', { value: format(upgrade.value) }))
     if (upgrade.meetsGoal) details.push(t('goalWatch.met'))
@@ -116,7 +110,12 @@ function Estimate({
     if (upgrade.eligibleBest !== undefined)
       details.push(t('leveling.best', { value: format(upgrade.eligibleBest) }))
     else if (blocked) details.push(blocked)
-    if (odds) details.push(t('leveling.odds', { chance: odds.text }))
+    if (odds)
+      details.push(
+        <span key="odds" className={odds.tone}>
+          {t('leveling.odds', { chance: odds.text })}
+        </span>
+      )
     if (goal) details.push(t('goalWatch.chance', { chance: goal.text }))
     if (upgrade.kind === 'unknown') {
       details.push(
@@ -184,22 +183,19 @@ function Alternative({
       : undefined
   if (!result) return <p role="status">{t('leveling.checking')}</p>
   if (typeof result === 'string') return <p>{t(`leveling.${result}`)}</p>
-  const { id, setKey, slotKey, rarity, level, location, mainStatKey } =
-    result.disc
+  const { setKey, slotKey, rarity, level, location, mainStatKey } = result.disc
   const label = joinLabels([
     t('leveling.alternative'),
     t(`discNames_gen:${setKey}`),
     t('slotName', { slotKey }),
     t('review.stats', { rank: rarity, level }),
-    t('duplicateCopy', { number: gearCopyNumber(id) }),
     <DiscStat key="main" statKey={mainStatKey} />,
     ...discSubstats(result.disc).map(({ key, value }) => (
       <span key={key}>
         <DiscStat statKey={key} /> {value}
       </span>
     )),
-    location &&
-      t('editor.equippedBy', { owner: t(`charNames_gen:${location}`) }),
+    location && <EquippedBy key="wearer" agent={location} />,
   ])
   return <Estimate label={label} upgrade={result} target={target} />
 }

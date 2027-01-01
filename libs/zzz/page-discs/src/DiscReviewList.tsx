@@ -41,7 +41,11 @@ import {
   pendingDiscActions,
 } from '@zenless-companion/zzz/solver/disc-advice'
 import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
-import { discMainValue, discSubstats } from '@zenless-companion/zzz/ui/disc'
+import {
+  discMainValue,
+  discSubstats,
+  upgradeOdds,
+} from '@zenless-companion/zzz/ui/disc'
 import {
   DiscAdviceProvider,
   useDiscAdvice,
@@ -54,6 +58,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Advice } from './Advice'
 import { PinProvider } from './DiscPin'
+import { EquippedBy } from './EquippedBy'
 import { InfoButton } from './InfoButton'
 
 const filters = [
@@ -187,6 +192,14 @@ function CombinationLimit() {
   )
 }
 
+/** The chance that a row shows. A finished disc has none, but may be better. */
+function shownChance({ primary }: DiscAdvice) {
+  return (
+    upgradeOdds(primary?.comparison.upgrade)?.chance ??
+    (primary?.gain === 'immediate' ? 1 : -1)
+  )
+}
+
 function DiscReviewList() {
   const { t, i18n } = useTranslation(['disc', 'charNames_gen', 'header'])
   const { database } = useDatabaseContext()
@@ -205,7 +218,8 @@ function DiscReviewList() {
       ? undefined
       : rows.find((row) => database.discReviews.copyKey(row) === copy)
   const filter = filters.find((key) => key === params.get('filter')) ?? 'all'
-  const [focused, setFocused] = useState<string>()
+  const [focus, setFocus] = useState<{ key: string; order: string[] }>()
+  const focused = focus?.key
   const [showUnmatched, setShowUnmatched] = useState(false)
   const [showIncomplete, setShowIncomplete] = useState(false)
   const action = discActions.find((key) => key === filter)
@@ -262,7 +276,7 @@ function DiscReviewList() {
         </div>
       </>
     )
-  const matches: ReactNode[] = []
+  const matches: { key: string; chance: number; row: ReactNode }[] = []
   const incomplete: ReactNode[] = []
   const unmatched: ReactNode[] = []
   for (const row of selected ? [selected] : rows) {
@@ -282,7 +296,7 @@ function DiscReviewList() {
       continue
     const other = !selected && agents.length > 0 && !advice.primary
     const group = !other
-      ? matches
+      ? undefined
       : advice.verdict === 'noMatch'
         ? unmatched
         : incomplete
@@ -290,7 +304,7 @@ function DiscReviewList() {
       group === unmatched
         ? !showUnmatched
         : group === incomplete && filter !== 'assess' && !showIncomplete
-    group.push(
+    const item = (
       <ReviewRow
         key={key}
         row={row}
@@ -300,11 +314,24 @@ function DiscReviewList() {
         setFocused={setFocused}
       />
     )
+    if (group) group.push(item)
+    else matches.push({ key, chance: shownChance(advice), row: item })
+  }
+  // Best first. Rows stay put while the player uses one, and new drops go on top.
+  matches.sort((a, b) =>
+    focus
+      ? focus.order.indexOf(a.key) - focus.order.indexOf(b.key)
+      : b.chance - a.chance
+  )
+  function setFocused(key?: string) {
+    setFocus(
+      key ? { key, order: matches.map((match) => match.key) } : undefined
+    )
   }
   const total = matches.length + incomplete.length + unmatched.length
   // Keep the keyed rows in one list so new results can move a disc without
   // resetting its open details or leveling history.
-  const visible = [...matches]
+  const visible = matches.map(({ row }) => row)
   if ((incomplete.length || unmatched.length) && matches.length) {
     visible.unshift(
       <h3 key="matches" className="pb-2 font-semibold text-heading">
@@ -425,6 +452,7 @@ function ReviewRow({
   const { setKey, slotKey, rarity, level, location, mainStatKey } = disc
   const set = t(`discNames_gen:${setKey}`)
   const slot = t('slotName', { slotKey })
+  // Only the accessible name tells identical discs apart.
   const copy = t('duplicateCopy', { number: gearCopyNumber(id) })
   const identity = `${set} · ${slot} · ${copy}`
   return (
@@ -444,7 +472,7 @@ function ReviewRow({
             {set} · {slot}
           </h3>
           <p className="text-muted-foreground">
-            {t('review.stats', { rank: rarity, level })} · {copy}
+            {t('review.stats', { rank: rarity, level })}
             {source !== 'ambiguous' && (
               <>
                 {' '}
@@ -454,19 +482,16 @@ function ReviewRow({
             {location && (
               <>
                 {' '}
-                ·{' '}
-                {t('editor.equippedBy', {
-                  owner: t(`charNames_gen:${location}`),
-                })}
+                · <EquippedBy agent={location} />
               </>
             )}
           </p>
-          <div className="flex flex-wrap gap-x-3">
-            <strong>
-              <StatLabel statKey={mainStatKey}>
-                {t(`statKey_gen:${mainStatKey}`)} {discMainValue(disc)}
-              </StatLabel>
-            </strong>
+          <strong className="block text-base text-heading">
+            <StatLabel statKey={mainStatKey}>
+              {t(`statKey_gen:${mainStatKey}`)} {discMainValue(disc)}
+            </StatLabel>
+          </strong>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
             {discSubstats(disc).map(({ key, value, upgrades }) => (
               <span key={key}>
                 <StatLabel statKey={key}>

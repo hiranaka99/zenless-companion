@@ -13,6 +13,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { BlockedReason } from './BlockedReason'
 import {
   revealSearchFeedback,
   searchButtonId,
@@ -30,10 +31,12 @@ const popups =
 export function SearchButton({
   resultsShown,
   onStart,
+  openSetup,
 }: {
   /** What a search lacks is listed next to the results. */
   resultsShown: boolean
   onStart: () => void
+  openSetup: (section: string) => void
 }) {
   const { t } = useTranslation('page_optimize')
   const search = useSearch()
@@ -117,7 +120,7 @@ export function SearchButton({
         aria-keyshortcuts={
           disabled || running ? undefined : 'Control+Enter Meta+Enter'
         }
-        aria-describedby={running || disabled ? undefined : hintId}
+        aria-describedby={running ? undefined : hintId}
         disabled={disabled}
         onClick={running ? search.cancel : start}
         className="h-12 w-full font-semibold text-base"
@@ -132,16 +135,20 @@ export function SearchButton({
                 : 'opt'
         )}
       </Button>
-      <p
-        id={hintId}
-        // Keep its room, so that the settings below stay in place.
-        className={cn(
-          'hidden text-center text-muted-foreground text-sm lg:block',
-          (running || disabled) && 'invisible'
-        )}
-      >
-        {t('optShortcut')}
-      </p>
+      {disabled ? (
+        <BlockedReason id={hintId} openSetup={openSetup} />
+      ) : (
+        <p
+          id={hintId}
+          // Keep its room, so that the settings above stay in place.
+          className={cn(
+            'hidden text-center text-muted-foreground text-sm lg:block',
+            running && 'invisible'
+          )}
+        >
+          {t('optShortcut')}
+        </p>
+      )}
     </>
   )
 }

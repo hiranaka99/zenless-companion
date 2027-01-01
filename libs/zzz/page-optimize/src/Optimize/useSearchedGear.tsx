@@ -13,6 +13,7 @@ import {
   createOptConfig,
   defaultOptConfig,
   type ICachedDisc,
+  type ICachedWengine,
   type OptConfig,
   type Team,
 } from '@zenless-companion/zzz/db'
@@ -167,8 +168,25 @@ function useInventory(active: boolean, optConfig: OptConfig) {
       widen: excluded.length
         ? settingToWiden(excluded, key, keepsGear, filters, discs)
         : undefined,
+      widenWengine:
+        filters.optWengine && !eligible.wengines.length
+          ? wengineSettingToWiden(key, filters, wengines)
+          : undefined,
     }
   }, [key, keepsGear, filters, discs, wengines, protectedAgents])
+}
+
+/** Which setting leaves out every W-Engine. */
+function wengineSettingToWiden(
+  agent: CharacterKey,
+  filters: ReturnType<typeof getEquipmentFilters>,
+  wengines: readonly ICachedWengine[]
+): SearchSetting {
+  const anyWearer = { ...filters, useEquippedWengine: true }
+  return getEligibleEquipment(agent, [], anyWearer, [], wengines).wengines
+    .length
+    ? 'keepGear'
+    : 'wengine'
 }
 
 /** Which setting leaves out the owned discs of these slots. */

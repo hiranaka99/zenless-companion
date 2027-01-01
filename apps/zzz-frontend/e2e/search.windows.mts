@@ -154,6 +154,46 @@ test('the offline Search matches the browser including tie order and survives re
   expect(await ranked(reopened)).toEqual(browser)
 })
 
+/** Another Agent wears the only disc of slot 6. */
+function wornInventory() {
+  const entries: typeof seed = {
+    ...seed,
+    zzz_character_Billy: {
+      ...(seed['zzz_character_Anby'] as object),
+      key: 'Billy',
+    },
+  }
+  const [worn, ...others] = discs.flatMap(({ slotKey }, index) =>
+    slotKey === '6' ? [index] : []
+  )
+  entries[`zzz_disc_${worn}`] = { ...discs[worn], location: 'Billy' }
+  for (const index of others) delete entries[`zzz_disc_${index}`]
+  return entries
+}
+
+test('both say below Optimize what blocks a Search and open the setting to change', async ({
+  site,
+  desktop,
+}, info) => {
+  for (const target of ['browser', 'desktop']) {
+    const page = target === 'browser' ? site : (await desktop.open()).page
+    await prepare(page, wornInventory())
+    await navigate(page)
+    const run = page.getByRole('button', { name: 'Optimize', exact: true })
+    await expect(run).toBeDisabled()
+    const reason = page.getByRole('button', {
+      name: 'Slot 6: no free discs match',
+    })
+    await expect(reason).toBeInViewport({ ratio: 0.98 })
+    await page.screenshot({ path: info.outputPath(`${target}.png`) })
+    await reason.press('Enter')
+    const setting = page.getByRole('dialog', { name: 'Keep gear of' })
+    await setting.getByRole('switch', { name: 'Use equipped discs' }).click()
+    await expect(run).toBeEnabled()
+    await expect(reason).toBeHidden()
+  }
+})
+
 // Give Stop time to appear even on fast machines. Trade rolls between
 // substats so the solver cannot immediately discard most of the inventory.
 function largeInventory() {

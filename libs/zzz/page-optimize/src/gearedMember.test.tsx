@@ -187,7 +187,11 @@ function Page({ database }: { database: ZzzDatabase }) {
             <SearchedGearProvider active>
               <OptTargetRow targetRef={targetRef} />
               <SearchSettings wide />
-              <SearchButton resultsShown onStart={search.start} />
+              <SearchButton
+                resultsShown
+                onStart={search.start}
+                openSetup={() => {}}
+              />
               <Optimize
                 wide
                 active

@@ -2058,6 +2058,35 @@ export const formulaCatalog = /* @__PURE__ */ expandCatalog({
       },
     },
     {
+      dims: {
+        standardDmg: {
+          et: 'display',
+          qt: 'formula',
+          q: 'standardDmg',
+          skillType1: 'basicSkill',
+          attribute: 'electric',
+          damageType1: 'basic',
+        },
+        dazeBuildup: {
+          et: 'own',
+          qt: 'formula',
+          q: 'dazeBuildup',
+          skillType1: 'basicSkill',
+          attribute: 'electric',
+          damageType1: 'basic',
+        },
+        anomBuildup: {
+          et: 'own',
+          qt: 'formula',
+          q: 'anomBuildup',
+          skillType1: 'basicSkill',
+          attribute: 'electric',
+          damageType1: 'basic',
+        },
+      },
+      skill: 'basic',
+    },
+    {
       dimensions: ['standardDmg', 'dazeBuildup', 'anomBuildup'],
       tag: {
         attribute: 'electric',

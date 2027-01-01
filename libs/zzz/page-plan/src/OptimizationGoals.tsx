@@ -14,6 +14,7 @@ import { useSearchParams } from 'react-router-dom'
 import page_optimize from '../../localization/assets/locales/en/page_optimize.json'
 import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { ArchivedGoals } from './ArchivedGoals'
+import { dragRowClass } from './dragRow'
 import { GearComparison } from './GearComparison'
 import { GoalPriority } from './GoalControls'
 import { GoalEditor } from './GoalEditor'
@@ -42,14 +43,16 @@ export function OptimizationGoals({
         <div className="mt-8 border-b [&>h2]:mb-2">
           <SectionHeading>{t('optimization.title')}</SectionHeading>
           <GearComparison goals={goals}>
-            {goals.map((goal, index) => (
-              <GoalRow
-                key={goal.agent}
-                goal={goal}
-                index={index}
-                count={goals.length}
-              />
-            ))}
+            <div>
+              {goals.map((goal, index) => (
+                <GoalRow
+                  key={goal.agent}
+                  goal={goal}
+                  index={index}
+                  count={goals.length}
+                />
+              ))}
+            </div>
           </GearComparison>
         </div>
       )}
@@ -112,7 +115,11 @@ function GoalRow({
       ref={ref}
       tabIndex={-1}
       aria-label={t('optimization.goal', { agent: name })}
-      className="@container/goal min-w-0 border-t outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]"
+      data-drag-row
+      className={cn(
+        '@container/goal min-w-0 border-t outline-none focus-visible:ring-2 focus-visible:ring-ring [overflow-wrap:anywhere]',
+        dragRowClass
+      )}
     >
       <Suspense fallback={<Skeleton className="h-20" />}>
         <GoalFight setup={goal}>

@@ -128,6 +128,7 @@
     "deleteTitle": "Delete this goal for {{agent}}?",
     "deleteDescription": "This permanently removes the goal and its history. Your upgrade plan, gear and saved builds stay unchanged.",
     "delete": "Delete goal",
+    "move": "Move {{agent}}’s goal",
     "up": "Move {{agent}}’s goal up",
     "down": "Move {{agent}}’s goal down",
     "position": "{{agent}}’s goal is {{position}} of {{count}}"
@@ -265,6 +266,7 @@
   },
   "list": "Plans, first to last",
   "position": "{{agent}} is {{position}} of {{count}}",
+  "move": "Move {{agent}}",
   "up": "Move {{agent}} up",
   "down": "Move {{agent}} down",
   "remove": "Remove plan",

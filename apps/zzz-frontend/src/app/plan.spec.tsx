@@ -222,14 +222,14 @@ it('gives the shared items to the first plan, and follows a new order', () => {
   expect(chips('Anby')).toEqual(['25', '5', '20'])
   expect(amounts('Materials for all plans', 'Basic Shock Chip')).toEqual(['20'])
 
-  button('Move Anby up').focus()
-  click('Move Anby up')
+  click('Move Anby')
+  const down = screen.getByRole('menuitem', { name: 'Move Anby down' })
+  expect(down.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Move Anby up' }))
   expect(planned()).toEqual(agents)
   expect(chips('Anby')).toEqual(['25', '25', 'Enough'])
   expect(amounts('Materials for all plans', 'Basic Shock Chip')).toEqual(['20'])
   expect(screen.getByRole('status').textContent).toBe('Anby is 1 of 2')
-  // Its own button is off at the top.
-  expect(document.activeElement).toBe(button('Move Anby down'))
 
   click('Remove plan')
   expect(planned()).toEqual(['Soldier0Anby'])

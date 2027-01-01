@@ -28,7 +28,7 @@ import page_plan from '../../localization/assets/locales/en/page_plan.json'
 import { Suggestions } from './AgentSuggestions'
 import { remainingClaims } from './farming'
 import { Picker } from './Picker'
-import { type Direction, PlanItem } from './PlanItem'
+import { PlanItem } from './PlanItem'
 import { ProjectionContext } from './ProjectionContext'
 import type { StepKey } from './planSteps'
 import { startingPlan, suggestAgents } from './suggestions'
@@ -58,10 +58,7 @@ export default function PagePlan() {
   const linked = views.find(({ plan }) => plan.agent === params.get('agent'))
     ?.plan.agent
   const [openAgent, setOpenAgent] = useState<CharacterKey | undefined>(linked)
-  const [moved, setMoved] = useState<{
-    agent: CharacterKey
-    direction: Direction
-  }>()
+  const [moved, setMoved] = useState<CharacterKey>()
   const page = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (!linked) return
@@ -82,17 +79,6 @@ export default function PagePlan() {
     setFocus({ step })
   }
 
-  // A moved row loses the focus, and at the end its button is off.
-  useLayoutEffect(() => {
-    if (!moved) return
-    const button = (direction: Direction) =>
-      page.current?.querySelector<HTMLButtonElement>(
-        `[data-move="${moved.agent}-${direction}"]:not(:disabled)`
-      )
-    const other = moved.direction === 'up' ? 'down' : 'up'
-    ;(button(moved.direction) ?? button(other))?.focus()
-  }, [moved])
-
   const add = (agents: CharacterKey[]) => {
     database.dbMeta.batchEdits(() => {
       for (const agent of agents)
@@ -111,9 +97,8 @@ export default function PagePlan() {
     []
   )
   const move = useCallback(
-    (agent: CharacterKey, index: number, direction: Direction) => {
-      const to = direction === 'up' ? index - 1 : index + 1
-      if (database.plans.move(agent, to)) setMoved({ agent, direction })
+    (agent: CharacterKey, index: number) => {
+      if (database.plans.move(agent, index)) setMoved(agent)
     },
     [database]
   )
@@ -149,7 +134,7 @@ export default function PagePlan() {
   }
   const tracked = new Set(goals.map(({ agent }) => agent))
   const suggestions = views.length ? [] : suggestAgents(characters)
-  const position = views.findIndex(({ plan }) => plan.agent === moved?.agent)
+  const position = views.findIndex(({ plan }) => plan.agent === moved)
 
   return (
     <div ref={page}>
@@ -261,7 +246,7 @@ export default function PagePlan() {
         {moved &&
           position !== -1 &&
           t('position', {
-            agent: tName(moved.agent),
+            agent: tName(moved),
             position: position + 1,
             count: views.length,
           })}

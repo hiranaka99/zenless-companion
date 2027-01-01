@@ -142,7 +142,7 @@ The **vs equipped** column compares each result with your equipped gear using th
 
 ### Track a target
 
-Choose **Track a target** or **Track in Plan** from Optimize. Select a target and enter its minimum. Plan saves the fight and search rules. Levels and equipped gear follow your current inventory. Each Agent can have one active optimization goal. Restoring an archived goal replaces the active one.
+Choose **Track a target** or **Track in Plan** from Optimize. Select a target and enter its minimum. Plan saves the fight and search rules. Levels and equipped gear follow your current inventory. Each Agent can have one active optimization goal. Drag a goal’s handle to change its priority, or select the handle to move it one place up or down. Restoring an archived goal replaces the active one.
 
 | View              | What to look for                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -161,7 +161,7 @@ Choose **Track a target** or **Track in Plan** from Optimize. Select a target an
 
 ### Level-up goals and farming
 
-Set the desired levels and skills. Plans consume shared items from top to bottom. Move the most important plan up if two Agents need the same material.
+Set the desired levels and skills. Plans consume shared items from top to bottom. If two Agents need the same material, drag the handle of the more important plan up. You can also select the handle to move a plan one place up or down.
 
 Use **Ether Batteries to include** to add some of your reserves to today’s budget and reduce the estimated recovery time in Plan. Home and Plan share the choice for the current session. Changing it leaves your inventory untouched.
 

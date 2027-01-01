@@ -1958,13 +1958,13 @@ test.each([
       expect(results[index].value).toBeCloseTo(listedScore(sheet, tag.name))
       if (source === 'Anby') {
         // 3.4 Anby.json, Electric_System 125% (BuffTemplateTb.json:40–334)
-        // and char_Aria_gen.json core. Aria's disc PEN and AP don't enter
-        // Shock.
+        // and Aria's Core F multiplier of 1.8% ATK per point of Mastery
+        // (stats team/Aria.ts). Aria's disc PEN and AP don't enter Shock.
         const def = 794 / (794 + 953 * (mindscape ? 0.76 : 1))
         const shock =
-          (95 + 59 * 5.423 + 169 + 75) * 1.25 * 0.93 * 2 * def * average[index]
+          (95 + 59 * 5.423 + 169 + 75) * 0.93 * 2 * def * average[index]
         expect(results[index].value).toBeCloseTo(
-          shock * (index === 0 ? 2.80709 : 2.1593)
+          shock * 0.018 * (index === 0 ? 196.3 : 151)
         )
       }
     }

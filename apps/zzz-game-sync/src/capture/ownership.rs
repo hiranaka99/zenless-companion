@@ -2,7 +2,8 @@
 //! held by the game in the player's own Windows session. Services, virtual
 //! machines and shared connections never reach a Run, and neither does a
 //! browser: any web page can make one exchange packets with a server it picks.
-use std::collections::{HashMap, HashSet};
+use fetcher_core::frame::Direction;
+use std::collections::HashSet;
 use std::io;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::{
@@ -17,18 +18,18 @@ use windows_sys::Win32::{
 pub(crate) const GAME: &str = "ZenlessZoneZero.exe";
 /// How long an answer stands before Windows is asked again.
 const REVALIDATE: Duration = Duration::from_secs(1);
-/// How often a refused port is looked up again.
+/// How often refused ports are looked up again, all of them together.
 const RETRY: Duration = Duration::from_millis(50);
-/// Refused ports looked up at once per interval. A flood of forged ports
-/// waits for the next interval instead of costing a lookup each.
+/// New ports looked up at once before the next [`REVALIDATE`]. Any beyond it
+/// wait for a [`RETRY`], so a flood of forged ports cannot cost a lookup each.
 const MAX_REFUSED: usize = 32;
 
 pub(crate) struct PlayerPorts {
     session: u32,
     program: String,
     allowed: HashSet<u16>,
-    refused: HashMap<u16, Instant>,
-    refreshed: Option<Instant>,
+    refused: HashSet<u16>,
+    asked: Option<Instant>,
 }
 
 impl PlayerPorts {
@@ -38,46 +39,44 @@ impl PlayerPorts {
             session,
             program: program.into(),
             allowed: HashSet::new(),
-            refused: HashMap::new(),
-            refreshed: None,
+            refused: HashSet::new(),
+            asked: None,
         }
     }
 
-    /// Whether every socket on this local UDP port belongs to the
-    /// program in this session. An error means Windows would not say. Treat it as a refusal.
-    pub(crate) fn allows(&mut self, local_port: u16) -> io::Result<bool> {
-        if self.refreshed.is_none_or(|at| at.elapsed() >= REVALIDATE) {
+    /// Whether every socket on this local UDP port belongs to the program in
+    /// this session. No if Windows would not say.
+    pub(crate) fn allows(&mut self, local_port: u16, direction: Direction) -> bool {
+        // Anyone can send replies to made-up ports. Keep some lookups for
+        // what this PC sends, which comes first in a login.
+        let limit = match direction {
+            Direction::Incoming => MAX_REFUSED,
+            Direction::Outgoing => 2 * MAX_REFUSED,
+        };
+        let age = self.asked.map_or(Duration::MAX, |at| at.elapsed());
+        if age >= REVALIDATE {
             self.refused.clear();
-            self.refresh()?;
-        } else if !self.allowed.contains(&local_port) {
-            // A port seen for the first time may have just been opened, and
-            // the first packets of a login cannot be recovered later.
-            let retry = match self.refused.get(&local_port) {
-                Some(at) => at.elapsed() >= RETRY,
-                None => self.refused.len() < MAX_REFUSED,
-            };
-            if retry {
-                self.refresh()?;
-            }
         }
-        let allowed = self.allowed.contains(&local_port);
-        if !allowed && (self.refused.len() < MAX_REFUSED || self.refused.contains_key(&local_port))
-        {
-            self.refused
-                .entry(local_port)
-                .and_modify(|at| {
-                    if at.elapsed() >= RETRY {
-                        *at = Instant::now();
-                    }
-                })
-                .or_insert_with(Instant::now);
+        // A port seen for the first time may have just been opened, and the
+        // first packets of a login cannot be recovered later.
+        let new = self.refused.len() < limit && !self.refused.contains(&local_port);
+        let refused = |ports: &Self| !ports.allowed.contains(&local_port);
+        if age >= REVALIDATE || (refused(self) && (new || age >= RETRY)) {
+            // Traffic nobody can vouch for is not the player's.
+            let _ = self.refresh();
         }
-        Ok(allowed)
+        if !refused(self) {
+            return true;
+        }
+        if new {
+            self.refused.insert(local_port);
+        }
+        false
     }
 
     fn refresh(&mut self) -> io::Result<()> {
         self.allowed.clear();
-        self.refreshed = None;
+        self.asked = Some(Instant::now());
         if self.session == 0 {
             return Err(io::ErrorKind::PermissionDenied.into());
         }
@@ -87,7 +86,7 @@ impl PlayerPorts {
         owners.extend(udp_owners(AF_INET6, |row: MIB_UDP6ROW_OWNER_PID| {
             (row.dwLocalPort, row.dwOwningPid)
         })?);
-        let players: HashSet<u32> = super::processes::processes()?
+        let players: HashSet<u32> = crate::processes::processes()?
             .into_iter()
             .filter(|process| {
                 process.session == self.session && process.name.eq_ignore_ascii_case(&self.program)
@@ -104,7 +103,6 @@ impl PlayerPorts {
             .map(|(port, _)| port)
             .filter(|port| !foreign.contains(port))
             .collect();
-        self.refreshed = Some(Instant::now());
         Ok(())
     }
 }
@@ -163,7 +161,7 @@ mod tests {
     use std::net::{Ipv6Addr, UdpSocket};
 
     fn my_session() -> u32 {
-        super::super::processes::processes()
+        crate::processes::processes()
             .unwrap()
             .iter()
             .find(|process| process.id == std::process::id())
@@ -192,10 +190,10 @@ mod tests {
             return;
         };
         let v4 = UdpSocket::bind("127.0.0.1:0").unwrap();
-        assert!(ports.allows(port(&v4)).unwrap());
+        assert!(ports.allows(port(&v4), Direction::Outgoing));
         // Opened after the table was read, with no wait before the first ask.
         let v6 = UdpSocket::bind((Ipv6Addr::LOCALHOST, 0)).unwrap();
-        assert!(ports.allows(port(&v6)).unwrap());
+        assert!(ports.allows(port(&v6), Direction::Outgoing));
     }
 
     #[test]
@@ -205,17 +203,30 @@ mod tests {
         };
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
         let port = port(&socket);
-        assert!(ports.allows(port).unwrap());
+        assert!(ports.allows(port, Direction::Outgoing));
         drop(socket);
         std::thread::sleep(Duration::from_millis(1100));
-        assert!(!ports.allows(port).unwrap());
+        assert!(!ports.allows(port, Direction::Outgoing));
+    }
+
+    #[test]
+    fn forged_replies_leave_lookups_for_a_new_login() {
+        let Some(mut ports) = player_ports() else {
+            return;
+        };
+        for port in 1..=10_000 {
+            ports.allows(port, Direction::Incoming);
+        }
+        assert!(ports.refused.len() <= MAX_REFUSED);
+        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+        assert!(ports.allows(port(&socket), Direction::Outgoing));
     }
 
     #[test]
     fn another_sessions_port_is_refused() {
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
         let mut ports = PlayerPorts::new(my_session() + 1000, &me());
-        assert!(!ports.allows(port(&socket)).unwrap());
+        assert!(!ports.allows(port(&socket), Direction::Outgoing));
     }
 
     // Such as a browser, which contacts any server a web page names.
@@ -226,16 +237,12 @@ mod tests {
             return;
         }
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
-        assert!(
-            !PlayerPorts::new(session, GAME)
-                .allows(port(&socket))
-                .unwrap()
-        );
+        assert!(!PlayerPorts::new(session, GAME).allows(port(&socket), Direction::Outgoing));
     }
 
     #[test]
     fn the_services_session_never_counts_as_a_player() {
         let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
-        assert!(PlayerPorts::new(0, &me()).allows(port(&socket)).is_err());
+        assert!(!PlayerPorts::new(0, &me()).allows(port(&socket), Direction::Outgoing));
     }
 }

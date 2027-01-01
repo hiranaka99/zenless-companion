@@ -4,7 +4,7 @@ The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-d
 
 | Part | Runs as | Does |
 | --- | --- | --- |
-| [`capture`](src/capture.rs) | Administrator, in a second copy of the app | Reads UDP port 20501 and passes the packets on, undecoded |
+| [`capture`](src/capture.rs) | Administrator, in a second copy of the app | Reads UDP port 20501 and passes on the game's packets, undecoded |
 | [`real`](src/real.rs) | The player, in the app | Decodes the packets and keeps the inventory |
 | [`save`](src/save.rs) | The player, in the app | Writes a backup to a file |
 | [`synthetic`](src/synthetic.rs) | The player, in the app | Replays the [Live Import examples](../../libs/zzz/db/src/lib/liveImport/examples). Only with the `synthetic` feature. |

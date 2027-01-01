@@ -1,15 +1,19 @@
 //! The only part that runs as an administrator: a second, hidden copy of the
-//! app's own executable. It opens the capture, passes unread packets to the
-//! copy that started it, and exits with it. It accepts no requests, decodes
-//! nothing and touches no files.
+//! app's own executable. It opens the capture, passes the game's packets to
+//! the copy that started it, and exits with it. It accepts no requests, reads
+//! no further than the packet headers and touches no files.
+pub(crate) mod filter;
 pub(crate) mod frame;
 pub(crate) mod launch;
 pub use launch::started_as_administrator;
+pub(crate) mod ownership;
+pub(crate) mod peers;
 mod pktmon;
 mod raw;
 pub(crate) mod server;
 mod windows_version;
 
+use filter::{Filtered, GameFilter};
 use server::{End, Server};
 use std::ffi::OsString;
 use std::io;
@@ -90,11 +94,11 @@ fn serve(request: Request) -> io::Result<End> {
     }
     // The app closing its end is the only way to stop. Windows does that for
     // it after a crash.
-    Server::bind(&request.pipe(), &request.reader)?.serve(
-        CLAIM,
-        request.process,
-        pktmon::PktMon::open,
-    )
+    Server::bind(&request.pipe(), &request.reader)?.serve(CLAIM, request.process, || {
+        // Runs once this process has connected, so its ID is its own.
+        let filter = GameFilter::for_player(request.process)?;
+        Ok(Filtered::new(pktmon::PktMon::open()?, filter))
+    })
 }
 
 #[cfg(test)]

@@ -1,8 +1,8 @@
 //! Anyone on the same network can send packets that look like the game
 //! server's. Fetcher's decoder goes by port alone, so accept a server only
 //! once a program on this PC has written to it.
-use crate::capture::frame::PacketKind;
-use fetcher_core::frame::{Direction, UdpDatagram, parse_ethernet};
+use super::frame::PacketKind;
+use fetcher_core::frame::{Direction, parse_ethernet};
 use std::collections::{HashSet, VecDeque};
 use std::io;
 use std::net::IpAddr;
@@ -30,15 +30,15 @@ pub(crate) type LocalAddresses = Box<dyn FnMut() -> io::Result<HashSet<IpAddr>>>
 /// A local port and the server it wrote to.
 type Peer = (u16, IpAddr);
 
-pub(crate) struct Peers {
+pub(crate) struct Peers<Packet> {
     list: LocalAddresses,
     local: HashSet<IpAddr>,
     listed: Option<Instant>,
     known: VecDeque<Peer>,
-    held: VecDeque<(Instant, Peer, UdpDatagram)>,
+    held: VecDeque<(Instant, Peer, Packet)>,
 }
 
-impl Peers {
+impl<Packet> Peers<Packet> {
     pub(crate) fn new(list: LocalAddresses) -> Self {
         Self {
             list,
@@ -49,29 +49,31 @@ impl Peers {
         }
     }
 
-    /// The datagrams that may be decoded now, in order.
+    /// The packets that may be passed on now, in order. Ask [`is_local`]
+    /// about the sender of an outgoing one first.
+    ///
+    /// [`is_local`]: Self::is_local
     pub(crate) fn admit(
         &mut self,
         (from, to): (IpAddr, IpAddr),
-        datagram: UdpDatagram,
-    ) -> Vec<UdpDatagram> {
+        direction: Direction,
+        local_port: u16,
+        packet: Packet,
+    ) -> Vec<Packet> {
         self.held.retain(|(at, ..)| at.elapsed() < HOLD);
-        if datagram.direction == Direction::Incoming {
-            let peer = (datagram.local_port, from);
+        if direction == Direction::Incoming {
+            let peer = (local_port, from);
             if self.known.contains(&peer) {
-                return vec![datagram];
+                return vec![packet];
             }
             if self.held.len() == MAX_HELD {
                 self.held.pop_front();
             }
-            self.held.push_back((Instant::now(), peer, datagram));
+            self.held.push_back((Instant::now(), peer, packet));
             return Vec::new();
         }
-        if !self.is_local(from) {
-            return Vec::new();
-        }
-        let peer = (datagram.local_port, to);
-        let mut admitted = vec![datagram];
+        let peer = (local_port, to);
+        let mut admitted = vec![packet];
         if !self.known.contains(&peer) {
             if self.known.len() == MAX_PEERS {
                 self.known.pop_front();
@@ -81,12 +83,13 @@ impl Peers {
                 .into_iter()
                 .partition::<VecDeque<_>, _>(|(_, from, _)| *from == peer);
             self.held = held;
-            admitted.extend(early.into_iter().map(|(.., datagram)| datagram));
+            admitted.extend(early.into_iter().map(|(.., packet)| packet));
         }
         admitted
     }
 
-    fn is_local(&mut self, address: IpAddr) -> bool {
+    /// Whether this PC has the address. Nobody else can speak for the player.
+    pub(crate) fn is_local(&mut self, address: IpAddr) -> bool {
         if !self.local.contains(&address) && self.listed.is_none_or(|at| at.elapsed() >= REFRESH) {
             // Without an answer, the addresses known so far still hold.
             if let Ok(addresses) = (self.list)() {
@@ -167,27 +170,21 @@ mod tests {
         text.parse().unwrap()
     }
 
-    fn peers() -> Peers {
+    fn peers() -> Peers<u8> {
         Peers::new(Box::new(|| Ok([ip(PC), ip("2001:db8::2")].into())))
     }
 
-    /// The payloads admitted after a packet from one address to another.
-    fn pass(peers: &mut Peers, from: &str, to: &str, port: u16, payload: u8) -> Vec<u8> {
+    /// What is admitted after a packet from one address to another.
+    fn pass(peers: &mut Peers<u8>, from: &str, to: &str, port: u16, packet: u8) -> Vec<u8> {
         let direction = if ip(from) == ip(PC) || to == SERVER {
             Direction::Outgoing
         } else {
             Direction::Incoming
         };
-        let datagram = UdpDatagram {
-            direction,
-            local_port: port,
-            payload: vec![payload],
-        };
-        peers
-            .admit((ip(from), ip(to)), datagram)
-            .iter()
-            .map(|datagram| datagram.payload[0])
-            .collect()
+        if direction == Direction::Outgoing && !peers.is_local(ip(from)) {
+            return Vec::new();
+        }
+        peers.admit((ip(from), ip(to)), direction, port, packet)
     }
 
     #[test]

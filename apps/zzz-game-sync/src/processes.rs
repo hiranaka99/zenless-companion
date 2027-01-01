@@ -21,7 +21,7 @@ pub(super) struct Process {
 /// Check the player's session without opening the game or starting capture.
 pub fn game_running() -> io::Result<bool> {
     #[cfg(not(feature = "synthetic"))]
-    let game = crate::ownership::GAME;
+    let game = crate::capture::ownership::GAME;
     #[cfg(feature = "synthetic")]
     let game = "CompanionTestGame.exe";
     running_in_session(&processes()?, std::process::id(), game)

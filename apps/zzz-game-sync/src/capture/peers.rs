@@ -21,8 +21,10 @@ const HOLD: Duration = Duration::from_millis(500);
 const MAX_HELD: usize = 64;
 /// The game writes to its server all the time, so one dropped here returns.
 const MAX_PEERS: usize = 16;
-/// How often an unfamiliar sender makes us ask Windows for our addresses.
+/// How long this PC's addresses stand before Windows is asked again.
 const REFRESH: Duration = Duration::from_secs(1);
+/// How often the game's port makes us ask sooner.
+const REFRESH_FOR_GAME: Duration = Duration::from_millis(50);
 
 /// Lists this PC's own addresses.
 pub(crate) type LocalAddresses = Box<dyn FnMut() -> io::Result<HashSet<IpAddr>>>;
@@ -34,6 +36,7 @@ pub(crate) struct Peers<Packet> {
     list: LocalAddresses,
     local: HashSet<IpAddr>,
     listed: Option<Instant>,
+    listed_for_game: Option<Instant>,
     known: VecDeque<Peer>,
     held: VecDeque<(Instant, Peer, Packet)>,
 }
@@ -44,13 +47,14 @@ impl<Packet> Peers<Packet> {
             list,
             local: HashSet::new(),
             listed: None,
+            listed_for_game: None,
             known: VecDeque::new(),
             held: VecDeque::new(),
         }
     }
 
     /// The packets that may be passed on now, in order. Ask [`is_local`]
-    /// about the sender of an outgoing one first.
+    /// about this PC's end first.
     ///
     /// [`is_local`]: Self::is_local
     pub(crate) fn admit(
@@ -88,16 +92,32 @@ impl<Packet> Peers<Packet> {
         admitted
     }
 
-    /// Whether this PC has the address. Nobody else can speak for the player.
+    /// Whether this PC has the address. Nobody else can speak for the player,
+    /// and packets for another machine are not the player's.
     pub(crate) fn is_local(&mut self, address: IpAddr) -> bool {
-        if !self.local.contains(&address) && self.listed.is_none_or(|at| at.elapsed() >= REFRESH) {
-            // Without an answer, the addresses known so far still hold.
-            if let Ok(addresses) = (self.list)() {
-                self.local = addresses;
-            }
-            self.listed = Some(Instant::now());
+        if self.listed.is_none_or(|at| at.elapsed() >= REFRESH) {
+            self.refresh();
         }
         self.local.contains(&address)
+    }
+
+    /// The same for a packet on the game's port. A VPN may have just given
+    /// this PC the address, and other traffic may have asked right before.
+    pub(crate) fn is_new_local(&mut self, address: IpAddr) -> bool {
+        let last = self.listed_for_game;
+        if last.is_none_or(|at| at.elapsed() >= REFRESH_FOR_GAME) {
+            self.listed_for_game = Some(Instant::now());
+            self.refresh();
+        }
+        self.local.contains(&address)
+    }
+
+    fn refresh(&mut self) {
+        // Without an answer, the addresses known so far still hold.
+        if let Ok(addresses) = (self.list)() {
+            self.local = addresses;
+        }
+        self.listed = Some(Instant::now());
     }
 }
 

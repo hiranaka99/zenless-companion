@@ -54,4 +54,4 @@ cargo clippy --all-targets --all-features --locked
 cargo test --locked
 ```
 
-The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs) and rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. Its first lines explain the two addresses it needs. It plays a made-up login over the network adapter and asks for administrator rights twice. Its packets leave the PC, so only PktMon reads them. Under any other name it must get no snapshot, because only the game's own traffic counts.
+The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs), rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. [`replay-server.mjs`](examples/replay-server.mjs) plays the server on the VM's host. The first lines of both explain how to start them. The tool plays a made-up login over the network adapter and asks for administrator rights twice. Under any other name it must get no snapshot, because only the game's own traffic counts.

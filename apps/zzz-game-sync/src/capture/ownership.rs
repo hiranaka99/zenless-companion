@@ -3,7 +3,7 @@
 //! machines and shared connections never reach a Run, and neither does a
 //! browser: any web page can make one exchange packets with a server it picks.
 use fetcher_core::frame::Direction;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::{
@@ -18,93 +18,126 @@ use windows_sys::Win32::{
 pub(crate) const GAME: &str = "ZenlessZoneZero.exe";
 /// How long an answer stands before Windows is asked again.
 const REVALIDATE: Duration = Duration::from_secs(1);
-/// How often refused ports are looked up again, all of them together.
+/// How often a refused port is looked up again.
 const RETRY: Duration = Duration::from_millis(50);
-/// New ports looked up at once before the next [`REVALIDATE`]. Any beyond it
-/// wait for a [`RETRY`], so a flood of forged ports cannot cost a lookup each.
-const MAX_REFUSED: usize = 32;
+/// Extra lookups per [`REVALIDATE`], so a flood of ports cannot cost one
+/// each. Once they are used up, all ports share one lookup per [`RETRY`].
+const EXTRA: usize = 32;
+/// How long a refused port is remembered, so that it cannot pass for a new
+/// one and use up the lookups kept for those.
+const REMEMBER: Duration = Duration::from_secs(5);
+const MAX_REFUSED: usize = 256;
+
+/// Lists the local UDP ports that only the game holds.
+type GamePorts = Box<dyn FnMut() -> io::Result<HashSet<u16>>>;
 
 pub(crate) struct PlayerPorts {
-    session: u32,
-    program: String,
+    list: GamePorts,
     allowed: HashSet<u16>,
-    refused: HashSet<u16>,
+    /// When each of these ports was last looked up.
+    refused: HashMap<u16, Instant>,
     asked: Option<Instant>,
+    /// Extra lookups since this time.
+    extra: (Option<Instant>, usize),
 }
 
 impl PlayerPorts {
     /// `program` is the file name of the executable that may hold a port.
     pub(crate) fn new(session: u32, program: &str) -> Self {
+        let program = program.to_owned();
+        Self::from_list(Box::new(move || held_by(session, &program)))
+    }
+
+    fn from_list(list: GamePorts) -> Self {
         Self {
-            session,
-            program: program.into(),
+            list,
             allowed: HashSet::new(),
-            refused: HashSet::new(),
+            refused: HashMap::new(),
             asked: None,
+            extra: (None, 0),
         }
     }
 
     /// Whether every socket on this local UDP port belongs to the program in
     /// this session. No if Windows would not say.
     pub(crate) fn allows(&mut self, local_port: u16, direction: Direction) -> bool {
-        // Anyone can send replies to made-up ports. Keep some lookups for
-        // what this PC sends, which comes first in a login.
-        let limit = match direction {
-            Direction::Incoming => MAX_REFUSED,
-            Direction::Outgoing => 2 * MAX_REFUSED,
-        };
-        let age = self.asked.map_or(Duration::MAX, |at| at.elapsed());
-        if age >= REVALIDATE {
-            self.refused.clear();
-        }
-        // A port seen for the first time may have just been opened, and the
-        // first packets of a login cannot be recovered later.
-        let new = self.refused.len() < limit && !self.refused.contains(&local_port);
-        let refused = |ports: &Self| !ports.allowed.contains(&local_port);
-        if age >= REVALIDATE || (refused(self) && (new || age >= RETRY)) {
-            // Traffic nobody can vouch for is not the player's.
-            let _ = self.refresh();
-        }
-        if !refused(self) {
-            return true;
-        }
-        if new {
-            self.refused.insert(local_port);
-        }
-        false
+        self.allows_at(local_port, direction, Instant::now())
     }
 
-    fn refresh(&mut self) -> io::Result<()> {
-        self.allowed.clear();
-        self.asked = Some(Instant::now());
-        if self.session == 0 {
-            return Err(io::ErrorKind::PermissionDenied.into());
+    fn allows_at(&mut self, local_port: u16, direction: Direction, now: Instant) -> bool {
+        let since =
+            |at: Option<Instant>| at.map_or(Duration::MAX, |at| now.saturating_duration_since(at));
+        if since(self.extra.0) >= REVALIDATE {
+            self.extra = (Some(now), 0);
+            self.refused
+                .retain(|_, at| now.saturating_duration_since(*at) < REMEMBER);
         }
-        let mut owners = udp_owners(AF_INET, |row: MIB_UDPROW_OWNER_PID| {
-            (row.dwLocalPort, row.dwOwningPid)
-        })?;
-        owners.extend(udp_owners(AF_INET6, |row: MIB_UDP6ROW_OWNER_PID| {
-            (row.dwLocalPort, row.dwOwningPid)
-        })?);
-        let players: HashSet<u32> = crate::processes::processes()?
-            .into_iter()
-            .filter(|process| {
-                process.session == self.session && process.name.eq_ignore_ascii_case(&self.program)
-            })
-            .map(|process| process.id)
-            .collect();
-        let foreign: HashSet<u16> = owners
-            .iter()
-            .filter(|(_, process)| !players.contains(process))
-            .map(|(port, _)| *port)
-            .collect();
-        self.allowed = owners
-            .into_iter()
-            .map(|(port, _)| port)
-            .filter(|port| !foreign.contains(port))
-            .collect();
-        Ok(())
+        let age = since(self.asked);
+        if age >= REVALIDATE {
+            self.look_up(local_port, now);
+        } else if !self.allowed.contains(&local_port) {
+            let (due, limit) = match (self.refused.get(&local_port), direction) {
+                (Some(at), _) => (now.saturating_duration_since(*at) >= RETRY, EXTRA),
+                // It may have just been opened, and the first packets of a
+                // login cannot be recovered later. Anyone can send replies to
+                // made-up ports, so keep some lookups for what this PC sends.
+                (None, Direction::Incoming) => (true, EXTRA),
+                (None, Direction::Outgoing) => (true, 2 * EXTRA),
+            };
+            if age >= RETRY {
+                self.look_up(local_port, now);
+            } else if due && self.extra.1 < limit {
+                self.extra.1 += 1;
+                self.look_up(local_port, now);
+            }
+        }
+        self.allowed.contains(&local_port)
     }
+
+    fn look_up(&mut self, local_port: u16, now: Instant) {
+        self.asked = Some(now);
+        let Ok(ports) = (self.list)() else {
+            // Traffic nobody can vouch for is not the player's. The next
+            // packet may ask again at once.
+            self.allowed.clear();
+            return;
+        };
+        self.allowed = ports;
+        if self.allowed.contains(&local_port) {
+            self.refused.remove(&local_port);
+        } else if self.refused.len() < MAX_REFUSED || self.refused.contains_key(&local_port) {
+            self.refused.insert(local_port, now);
+        }
+    }
+}
+
+/// The local UDP ports whose every socket belongs to the program in this
+/// Windows session.
+fn held_by(session: u32, program: &str) -> io::Result<HashSet<u16>> {
+    if session == 0 {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    let mut owners = udp_owners(AF_INET, |row: MIB_UDPROW_OWNER_PID| {
+        (row.dwLocalPort, row.dwOwningPid)
+    })?;
+    owners.extend(udp_owners(AF_INET6, |row: MIB_UDP6ROW_OWNER_PID| {
+        (row.dwLocalPort, row.dwOwningPid)
+    })?);
+    let players: HashSet<u32> = crate::processes::processes()?
+        .into_iter()
+        .filter(|process| process.session == session && process.name.eq_ignore_ascii_case(program))
+        .map(|process| process.id)
+        .collect();
+    let foreign: HashSet<u16> = owners
+        .iter()
+        .filter(|(_, process)| !players.contains(process))
+        .map(|(port, _)| *port)
+        .collect();
+    Ok(owners
+        .into_iter()
+        .map(|(port, _)| port)
+        .filter(|port| !foreign.contains(port))
+        .collect())
 }
 
 /// Local port and process of every UDP socket of one address family.
@@ -158,7 +191,9 @@ fn udp_owners<Row: Copy>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
     use std::net::{Ipv6Addr, UdpSocket};
+    use std::rc::Rc;
 
     fn my_session() -> u32 {
         crate::processes::processes()
@@ -209,17 +244,110 @@ mod tests {
         assert!(!ports.allows(port, Direction::Outgoing));
     }
 
+    /// Ports that the test opens and closes, and how often they were listed.
+    #[derive(Clone, Default)]
+    struct Table(Rc<RefCell<(HashSet<u16>, usize, bool)>>);
+
+    impl Table {
+        fn ports(&self) -> PlayerPorts {
+            let table = self.clone();
+            PlayerPorts::from_list(Box::new(move || {
+                let mut table = table.0.borrow_mut();
+                table.1 += 1;
+                if table.2 {
+                    return Err(io::ErrorKind::Other.into());
+                }
+                Ok(table.0.clone())
+            }))
+        }
+
+        fn open(&self, port: u16) {
+            self.0.borrow_mut().0.insert(port);
+        }
+
+        fn lookups(&self) -> usize {
+            self.0.borrow().1
+        }
+    }
+
+    const GAME_PORT: u16 = 50_000;
+
+    fn ms(count: u64) -> Duration {
+        Duration::from_millis(count)
+    }
+
+    #[test]
+    fn another_ports_lookup_does_not_delay_a_refused_port() {
+        let (table, start) = (Table::default(), Instant::now());
+        let mut ports = table.ports();
+        assert!(!ports.allows_at(GAME_PORT, Direction::Outgoing, start));
+        assert!(!ports.allows_at(1, Direction::Outgoing, start + ms(80)));
+        table.open(GAME_PORT);
+        assert!(ports.allows_at(GAME_PORT, Direction::Outgoing, start + ms(81)));
+    }
+
+    #[test]
+    fn busy_ports_of_others_leave_lookups_for_a_new_login() {
+        let (table, start) = (Table::default(), Instant::now());
+        let mut ports = table.ports();
+        // More ports than lookups, all busy for three seconds.
+        for at in 0..3000 {
+            for port in 0..64 {
+                ports.allows_at(port, Direction::Outgoing, start + ms(at));
+            }
+        }
+        // Whatever part of a second a login starts in.
+        for at in 0..1000_u16 {
+            let (port, now) = (GAME_PORT + at, start + ms(3000 + u64::from(at)));
+            for port in 0..64 {
+                ports.allows_at(port, Direction::Outgoing, now);
+            }
+            if at % 40 == 0 {
+                table.open(port);
+                assert!(ports.allows_at(port, Direction::Outgoing, now), "{at}");
+            }
+        }
+    }
+
     #[test]
     fn forged_replies_leave_lookups_for_a_new_login() {
-        let Some(mut ports) = player_ports() else {
-            return;
-        };
+        let (table, start) = (Table::default(), Instant::now());
+        let mut ports = table.ports();
         for port in 1..=10_000 {
-            ports.allows(port, Direction::Incoming);
+            ports.allows_at(port, Direction::Incoming, start);
         }
+        table.open(GAME_PORT);
+        assert!(ports.allows_at(GAME_PORT, Direction::Outgoing, start));
+    }
+
+    #[test]
+    fn a_flood_of_ports_costs_few_lookups_and_delays_a_login_briefly() {
+        let (table, start) = (Table::default(), Instant::now());
+        let mut ports = table.ports();
+        for at in 0..1000 {
+            for port in 0..40 {
+                let port = u16::try_from(at * 40 + port).unwrap();
+                ports.allows_at(port, Direction::Outgoing, start + ms(at));
+            }
+        }
+        assert!(table.lookups() <= 2 * EXTRA + 21, "{}", table.lookups());
         assert!(ports.refused.len() <= MAX_REFUSED);
-        let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
-        assert!(ports.allows(port(&socket), Direction::Outgoing));
+        table.open(GAME_PORT);
+        let opened = start + ms(999);
+        let allowed = |at| ports.allows_at(GAME_PORT, Direction::Outgoing, opened + ms(at));
+        assert!((0..=50).any(allowed));
+    }
+
+    #[test]
+    fn a_failed_lookup_is_repeated_for_the_next_packet() {
+        let (table, start) = (Table::default(), Instant::now());
+        let mut ports = table.ports();
+        table.open(GAME_PORT);
+        assert!(ports.allows_at(GAME_PORT, Direction::Outgoing, start));
+        table.0.borrow_mut().2 = true;
+        assert!(!ports.allows_at(GAME_PORT, Direction::Incoming, start + ms(1000)));
+        table.0.borrow_mut().2 = false;
+        assert!(ports.allows_at(GAME_PORT, Direction::Incoming, start + ms(1001)));
     }
 
     #[test]

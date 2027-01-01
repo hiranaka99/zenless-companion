@@ -54,10 +54,18 @@ impl GameFilter {
             return Vec::new();
         };
         let (direction, port) = (datagram.direction, datagram.local_port);
-        if direction == Direction::Outgoing && !self.peers.is_local(ends.0) {
-            return Vec::new();
-        }
-        if !(self.ports)(port, direction) {
+        let own = match direction {
+            Direction::Outgoing => ends.0,
+            Direction::Incoming => ends.1,
+        };
+        let local = self.peers.is_local(own);
+        // Nobody elsewhere may use up the lookups kept for what this PC sends.
+        let trust = if local {
+            direction
+        } else {
+            Direction::Incoming
+        };
+        if !(self.ports)(port, trust) || !(local || self.peers.is_new_local(own)) {
             return Vec::new();
         }
         self.peers.admit(ends, direction, port, (kind, bytes))
@@ -120,9 +128,12 @@ mod tests {
     use crate::capture::frame::{Decoder, Frame};
     use crate::capture::server::{End, Server};
     use fetcher_core::frame::GAME_PORT;
+    use std::cell::RefCell;
+    use std::collections::HashSet;
     use std::fs::OpenOptions;
     use std::io::Read;
     use std::os::windows::fs::OpenOptionsExt;
+    use std::rc::Rc;
     use std::thread;
 
     const PC: [u8; 4] = [192, 168, 1, 2];
@@ -185,13 +196,45 @@ mod tests {
     }
 
     #[test]
-    fn senders_elsewhere_never_cost_a_port_lookup() {
+    fn senders_elsewhere_never_use_the_lookups_kept_for_this_pc() {
         let mut filter = GameFilter::new(
-            Box::new(|port, _| panic!("looked up {port}")),
+            Box::new(|_, direction| {
+                assert_eq!(direction, Direction::Incoming);
+                true
+            }),
             Box::new(|| Ok([PC.into()].into())),
         );
         let forged = packet((STRANGER, GAME_SOCKET), (PC, GAME_PORT), b"forged");
         assert_eq!(admit(&mut filter, forged), []);
+    }
+
+    #[test]
+    fn packets_for_another_machine_are_dropped() {
+        let mut filter = filter();
+        assert_eq!(admit(&mut filter, sent(GAME_SOCKET)).len(), 1);
+        // Such as one that shares this PC's connection.
+        let other = packet((SERVER, GAME_PORT), (STRANGER, GAME_SOCKET), b"other");
+        assert_eq!(admit(&mut filter, other), []);
+    }
+
+    #[test]
+    fn the_first_packets_from_a_new_address_pass() {
+        const VPN: [u8; 4] = [10, 5, 0, 2];
+        let addresses = Rc::new(RefCell::new(HashSet::from([PC.into()])));
+        let list = addresses.clone();
+        let mut filter = GameFilter::new(
+            Box::new(|port, _| port == GAME_SOCKET),
+            Box::new(move || Ok(list.borrow().clone())),
+        );
+        // Other traffic makes the filter list the addresses right before.
+        assert_eq!(admit(&mut filter, sent(BROWSER)), []);
+        *addresses.borrow_mut() = [VPN.into()].into();
+        let first = packet((VPN, GAME_SOCKET), (SERVER, GAME_PORT), b"hello");
+        assert_eq!(admit(&mut filter, first.clone()), [first]);
+        let answer = packet((SERVER, GAME_PORT), (VPN, GAME_SOCKET), b"answer");
+        assert_eq!(admit(&mut filter, answer.clone()), [answer]);
+        // The old address is no longer this PC's.
+        assert_eq!(admit(&mut filter, sent(GAME_SOCKET)), []);
     }
 
     /// One packet of the game between many others, for as long as it is read.

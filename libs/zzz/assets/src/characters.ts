@@ -11,5 +11,5 @@ export { default as characterSelections } from './gen/chars/select'
  */
 export const portraitSpread: Partial<Record<CharacterKey, number>> = {
   Pyrois: 1.25,
-  Remielle: 1.6,
+  Remielle: 2.15,
 }

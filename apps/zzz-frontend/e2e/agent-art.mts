@@ -66,7 +66,7 @@ export async function agentArtWorkflow(page: Page) {
             }),
           { message: `The art on ${path} should be as tall as a portrait` }
         )
-        .toBeGreaterThan(0.72)
+        .toBeGreaterThan(0.85)
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth

@@ -1,4 +1,9 @@
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type {
+  CharacterKey,
+  DiscMainStatKey,
+  DiscSlotKey,
+  DiscSubStatKey,
+} from '@zenless-companion/zzz/consts'
 import type { RecommendedDiscs } from '@zenless-companion/zzz/stats/recommended-discs'
 
 // The dm entry point needs Node. Both the CLI and the browser can read the ID map.
@@ -56,6 +61,31 @@ const mains: Record<number, string[]> = {
   6: ['atk_', 'impact_', 'enerRegen_', 'anomMas_'],
 }
 const subs = 'crit_ crit_dmg_ atk_ pen anomProf hp_ def_ atk'.split(' ')
+const spareSets = sets.filter((set) => set !== 'YunkuiTales')
+
+// The promo's starting gear and the two drops to try in Disc Review.
+// Counts include the initial roll. See the 3.4 main stats and sets in
+// libs/zzz/stats/src/recommendedDiscs_gen.json (Yixuan).
+const yixuanDiscs: [
+  location: 'Yixuan' | '',
+  slotKey: DiscSlotKey,
+  mainStatKey: DiscMainStatKey,
+  rolls: Partial<Record<DiscSubStatKey, number>>,
+][] = [
+  ['Yixuan', '1', 'hp', { crit_: 1, crit_dmg_: 1, hp_: 1, def_: 5 }],
+  ['Yixuan', '2', 'atk', { crit_: 2, crit_dmg_: 3, hp_: 2, def: 1 }],
+  ['Yixuan', '3', 'def', { crit_: 1, hp_: 1, anomProf: 3, pen: 3 }],
+  ['Yixuan', '4', 'crit_dmg_', { crit_: 2, hp_: 3, pen: 1, def_: 2 }],
+  [
+    'Yixuan',
+    '5',
+    'ether_dmg_',
+    { crit_: 1, crit_dmg_: 2, hp_: 3, anomProf: 2 },
+  ],
+  ['Yixuan', '6', 'hp_', { crit_: 2, crit_dmg_: 3, hp: 1, def_: 2 }],
+  ['', '1', 'hp', { crit_: 3, crit_dmg_: 3, hp_: 2, def_: 1 }],
+  ['', '3', 'def', { crit_: 2, crit_dmg_: 3, hp_: 2, def_: 1 }],
+]
 
 // Shared by the interactive demo and the screenshot script. Only the dates
 // move with the clock, so a new visit starts with the same gear and plans.
@@ -77,9 +107,11 @@ export function sampleAccount(
     zzz_db_ver: 6,
     zzz_dbIndex: 1,
     zzz_dbMeta: { name: 'Sample', lastEdit: 0, optCharKey: 'Yixuan' },
+    zzz_discFarming: { manual: ['Yixuan'] },
   }
   let discs = 0
   let wengines = 0
+  const sharedSets = [...recommended('Yixuan').sets, 'BunnyInWonderland']
   const disc = (
     setKey: string,
     slotKey: number,
@@ -95,7 +127,15 @@ export function sampleAccount(
       key: keys[(start + i) % keys.length],
       upgrades: 1,
     }))
-    for (let i = 0; i < Math.floor(level / 3); i++) pick(substats).upgrades++
+    // Other Agents also need sets that pass Yixuan's filters (including
+    // Bunny's equivalent 2p). Keep their spare rolls off her priority stats.
+    const upgrades =
+      !location && level === 15 && sharedSets.includes(setKey)
+        ? substats.filter(
+            ({ key }) => !['crit_', 'crit_dmg_', 'hp_'].includes(key)
+          )
+        : substats
+    for (let i = 0; i < Math.floor(level / 3); i++) pick(upgrades).upgrades++
     entries[`zzz_disc_${discs++}`] = {
       setKey,
       rarity: 'S',
@@ -109,16 +149,17 @@ export function sampleAccount(
     }
   }
   agents.forEach((key, i) => {
+    const isYixuan = key === 'Yixuan'
     entries[`zzz_character_${key}`] = {
       key,
       level: 60,
       promotion: 5,
-      mindscape: random(3),
-      core: 6 - random(3),
+      mindscape: isYixuan ? 0 : random(3),
+      core: isYixuan ? 6 : 6 - random(3),
       dodge: 4 + random(6),
       basic: 6 + random(6),
       chain: 6 + random(6),
-      special: 6 + random(6),
+      special: isYixuan ? 12 : 6 + random(6),
       assist: 4 + random(6),
       potential: 0,
     }
@@ -129,22 +170,45 @@ export function sampleAccount(
       return
     }
     entries[`zzz_wengine_${wengines++}`] = {
-      key: engines[i % engines.length],
+      key: isYixuan ? 'QingmingBirdcage' : engines[i % engines.length],
       level: 60,
       modification: 5,
-      phase: 1 + random(3),
+      phase: isYixuan ? 1 : 1 + random(3),
       location: key,
       lock: true,
+    }
+    if (isYixuan) {
+      for (const [location, slotKey, mainStatKey, rolls] of yixuanDiscs) {
+        entries[`zzz_disc_${discs++}`] = {
+          setKey:
+            slotKey === '5' || slotKey === '6'
+              ? 'WoodpeckerElectro'
+              : 'YunkuiTales',
+          rarity: 'S',
+          level: 15,
+          slotKey,
+          mainStatKey,
+          substats: Object.entries(rolls).map(([key, upgrades]) => ({
+            key,
+            upgrades,
+          })),
+          location,
+          lock: false,
+          trash: false,
+        }
+      }
+      return
     }
     const [four, two] = [sets[i % 6], sets[(i + 1) % 6]]
     for (let slot = 1; slot <= 6; slot++) disc(slot < 5 ? four : two, slot, key)
   })
   for (let i = 0; i < 120; i++)
-    disc(pick(sets), 1 + random(6), '', pick([0, 3, 9, 15, 15, 15]))
+    disc(pick(spareSets), 1 + random(6), '', pick([0, 3, 9, 15, 15, 15]))
 
   // Give each default search a matching build without borrowing equipped
   // gear. Use the same game recommendations as defaultOptConfig.
   for (const agent of agents) {
+    if (agent === 'Yixuan') continue
     const {
       sets: [four, two],
       slot4,

@@ -42,10 +42,12 @@
     "undo": "Undo"
   },
   "liveImport": {
+    "equipmentLocked": "Equipment locked",
     "gameSyncLocked": "Turn off Game sync in Settings to edit equipment or upload a file. You can still plan and save builds.",
     "gameSyncStale": "Game sync is out of date. Showing the last verified inventory. Check Settings for details.",
     "gameSyncWaiting": "Game sync hasn’t verified this inventory yet. Check Settings before relying on this gear.",
-    "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds."
+    "lockedInventory": "Live Import manages this inventory. Turn off Live Import in Settings to edit equipment or upload a file. You can still plan and save builds.",
+    "openSettings": "Open Settings"
   },
   "unknownGear": {
     "notice_one": "{{items}} from a newer version of Zenless Companion is hidden here and kept unchanged in storage. Reload to get the new version.",

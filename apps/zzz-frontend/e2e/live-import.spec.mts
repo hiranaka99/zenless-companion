@@ -138,9 +138,12 @@ test('Live Import protects linked gear and hands over across tabs and sites', as
     await expect(
       second.getByRole('combobox', { name: /Agents.*Slot/i }).first()
     ).toBeDisabled()
-    await expect(
-      second.getByText(/turn off Live Import in Settings/i)
-    ).toBeVisible()
+    const reason = second.getByText(/turn off Live Import in Settings/i)
+    await expect(reason).toBeHidden()
+    await button(second, 'Equipment locked').click()
+    await expect(reason).toBeVisible()
+    await second.keyboard.press('Escape')
+    await expect(reason).toBeHidden()
     await button(second, 'Unlocked').click()
     await second.goto(`${local.url}#/settings`)
     await status(second, active.origin)

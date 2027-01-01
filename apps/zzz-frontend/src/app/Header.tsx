@@ -15,6 +15,7 @@ import { HeartIcon, MenuIcon, SettingsIcon } from 'lucide-react'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useMatch, useSearchParams } from 'react-router-dom'
+import { InventoryLock } from './InventoryLock'
 import { pageOf, prefetchRoute } from './pages'
 import { SearchField } from './SearchField'
 
@@ -140,6 +141,7 @@ function Navigation() {
       </nav>
       <div className="ml-auto flex items-center gap-1">
         <SearchField />
+        <InventoryLock />
         <SettingsLink className="hidden lg:inline-flex" />
         <SupportLink className="hidden lg:inline-flex" />
         <Button

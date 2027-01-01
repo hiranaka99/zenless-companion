@@ -5,23 +5,19 @@ import {
 import { Notice } from '@zenless-companion/zzz/kit/notice'
 import { useTranslation } from 'react-i18next'
 
+/** Warns when Game sync can't vouch for the gear on the page. */
 export function InventoryNotice() {
   const { t } = useTranslation('ui')
   const managed = useFollowsGameSync()
   const status = useLiveImportStatus()
-  if (managed && status !== 'live')
-    return (
-      <Notice tone="warning" className="mb-6">
-        {t(
-          status === 'outOfDate'
-            ? 'liveImport.gameSyncStale'
-            : 'liveImport.gameSyncWaiting'
-        )}
-      </Notice>
-    )
+  if (!managed || status === 'live') return null
   return (
-    <Notice role="note" className="mb-6">
-      {t(managed ? 'liveImport.gameSyncLocked' : 'liveImport.lockedInventory')}
+    <Notice tone="warning" className="mb-6">
+      {t(
+        status === 'outOfDate'
+          ? 'liveImport.gameSyncStale'
+          : 'liveImport.gameSyncWaiting'
+      )}
     </Notice>
   )
 }

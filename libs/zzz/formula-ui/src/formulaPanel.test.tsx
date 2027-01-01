@@ -571,13 +571,13 @@ describe('stats in the formula panel', () => {
   )
 
   it.each([
-    { src: 'Miyabi', name: 'mercilessJudgmentAbloomDmg', resIgn: false },
-    { src: 'Miyabi', name: 'promeiaM6AbloomDmg', resIgn: false },
-    { src: 'Promeia', name: 'mercilessJudgmentAbloomDmg', resIgn: true },
-    { src: 'Promeia', name: 'promeiaM6AbloomDmg', resIgn: true },
+    { src: 'Miyabi', name: 'mercilessJudgmentAbloomDmg' },
+    { src: 'Miyabi', name: 'promeiaM6AbloomDmg' },
+    { src: 'Promeia', name: 'mercilessJudgmentAbloomDmg' },
+    { src: 'Promeia', name: 'promeiaM6AbloomDmg' },
   ] as const)(
     'names what Promeia adds to $name from the Anomaly of $src',
-    ({ src, name, resIgn }) => {
+    ({ src, name }) => {
       const { sources } = openPanel(
         'Miyabi',
         { ...hitTag('Promeia', name), src },
@@ -593,9 +593,8 @@ describe('stats in the formula panel', () => {
         ),
         expect.stringMatching(/^Promeia · Mindscape 1 .* 20%$/),
       ])
-      expect(sources(/^RES Ignore/)).toEqual(
-        resIgn ? [promeiaM6ResIgn] : ['No sources']
-      )
+      // Promeia deals the hit, so it has her Mindscape 6 on any Anomaly.
+      expect(sources(/^RES Ignore/)).toEqual([promeiaM6ResIgn])
     }
   )
 

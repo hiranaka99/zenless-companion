@@ -120,6 +120,7 @@ it('deals the Embermark that is left at the end of a fight', () => {
     buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
     chainAttacks: 1,
     attackEveryMs: 20000,
+    parryEveryMs: 20000,
   }
   const burst = (mindscape: number, event: CombatEvent) => {
     const squad: SquadAnomalies = {

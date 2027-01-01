@@ -71,6 +71,8 @@ export type Reaction = {
    * counts light hits.
    */
   uses?: number
+  /** Comes with the first hit of these uses instead of the last */
+  atStart?: true
   /** Shortest time between two of them */
   everyMs?: number
   /** Only while the enemy is Stunned, and at most this often in each Stun */
@@ -218,6 +220,26 @@ export const luminize = (row: string, by: Builder): Dealt => ({
       actor: 'Remielle',
       condition: 'voidflareContributor1',
       value: gameId(by.owner),
+    },
+  ],
+})
+
+/**
+ * One special Voidflare, with Remielle's own stats. She only has them before her
+ * first Phase Flow, so the hit doesn't get what that gives.
+ */
+export const specialLuminize = (row: string): Dealt => ({
+  owner: 'Remielle',
+  formula: damageRef(
+    'Remielle',
+    row.replace('_luminize_', '_specialLuminize_')
+  ),
+  settings: [
+    { actor: 'Remielle', condition: 'phaseFlow', value: 0 },
+    {
+      actor: 'Remielle',
+      condition: 'storedSpecialVoidflares',
+      value: maxVoidflares,
     },
   ],
 })
@@ -543,11 +565,12 @@ export const kitReactions: Partial<Record<CharacterKey, readonly Reaction[]>> =
       { row: ['SweepingCyclone_0'], uses: 10, deal: windAbloom('sweeping') },
       { row: ['UltimateHeedTheTempest'], deal: windAbloom('ultimate') },
     ],
-    // Every hit of one Featherbloom together
+    // The first hit of each Featherbloom
     Vivian: [
       {
         row: ['BasicAttackFeatherbloom'],
         uses: 1,
+        atStart: true,
         deal: abloom('Vivian', 'coreAbloomDmg', 'abloom'),
       },
     ],

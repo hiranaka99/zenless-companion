@@ -4,13 +4,15 @@
 // Usage, from the repo root after bundling:
 //   node benchmark.mjs <logs> [--out <file>] [--compare <file>] [--only <text>]
 //     [--groups <number>] [--test <other logs>] [--every <number>]
-//     [--highest] [--generate <number>]
+//     [--highest] [--generate <number>] [--agent <key>] [--cache <file>]
+//     [--hits] [--since <run ID>] [--seeds <number>]
 import assert from 'node:assert/strict'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { availableParallelism, freemem } from 'node:os'
 import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import v8 from 'node:v8'
 import { isMainThread, parentPort, Worker } from 'node:worker_threads'
 import {
   habitsOf,
@@ -30,7 +32,7 @@ import {
   loadFormulaSheets,
   zzzCalculatorWithEntries,
 } from './src'
-import { atMindscape } from './src/combat/agentActions'
+import { actionKind, atMindscape } from './src/combat/agentActions'
 import { availableActions } from './src/combat/availableActions'
 import { rowOfBuild } from './src/combat/damageRef'
 import { isAnomalyHit, recordedEnemy } from './src/combat/enemy'
@@ -53,9 +55,14 @@ const anomalies = {
   ice: 'Shatter',
   wind: 'Windswept',
 }
-/** What an Anomaly's damage is, by a name for both the log and the simulation */
+/**
+ * What an Anomaly's damage is, by a name for both the log and the simulation
+ * @param owner Who triggers it
+ */
 function reactionOf(owner, name) {
   if (name === 'anomalyDmgInst') return anomalies[gaugeOf(owner)]
+  // Kafka's Lightning Surge
+  if (name.includes('lightningSurge')) return `${owner} polaritydisorder`
   const found = /(polarity ?disorder|disorder|vortex|abloom|luminize)/i.exec(
     name
   )
@@ -64,6 +71,41 @@ function reactionOf(owner, name) {
     ? `${owner} ${kind.replace(' ', '')}`
     : kind
 }
+/** Every reaction that a replay deals, like those of the log */
+const reactionsOf = ({ result }) =>
+  result.ledger.flatMap(({ event, hit }) => {
+    if (event.type !== 'hit' || !isAnomalyHit(event.formula)) return []
+    const { owner, formula, settings = [] } = event
+    const { name, sheet } = formula
+    // The row of Yanagi's is the usual Disorder of whoever built it up.
+    const isYanagis = settings.some((s) => s.condition === 'polarityDisorder')
+    return {
+      at: event.atMs / 1000,
+      owner,
+      name: isYanagis
+        ? reactionOf('Yanagi', 'polarity disorder')
+        : (reactionOf(name === 'anomalyDmgInst' ? owner : sheet, name) ?? name),
+      damage: hit?.damage ?? 0,
+    }
+  })
+
+/** Every other hit of a replay, like those of the log */
+const directOf = ({ result }) =>
+  result.ledger.flatMap(({ event, hit }) =>
+    event.type === 'hit' && !isAnomalyHit(event.formula)
+      ? [
+          {
+            at: event.atMs / 1000,
+            owner: event.owner,
+            name: event.formula.name,
+            damage: hit?.damage ?? 0,
+            buildup: hit?.buildup ?? 0,
+            daze: hit?.daze ?? 0,
+          },
+        ]
+      : []
+  )
+
 /** How often each deals damage, and how much */
 function countReactions(list) {
   const found = {}
@@ -97,21 +139,6 @@ function averageDamage(h) {
 const isEmberburst = (h) => h.ability?.startsWith('Attack VoidBlood')
 /** Damage that other hits cause */
 const isAnomaly = (h) => h.skill_id === 'anomaly' || isEmberburst(h)
-/**
- * Attacks without a formula row, by what the log calls them. They are the
- * Mindscape 6 of Harumasa, Dialyn and Norma, and Nekomata's claws.
- */
-const missingAttacks = {
-  Harumasa: 'Attack Talent06',
-  Dialyn: 'Core Passive: Five-Star Service Hotline',
-  Norma: 'Attack Talent 04',
-  Nekomata: 'Core Passive: Stealthy Paws',
-}
-/** Damage that the simulation can't produce yet, as in notSimulated.ts */
-const isMissing = (h, key) =>
-  !isAnomaly(h) &&
-  key in missingAttacks &&
-  h.ability.startsWith(missingAttacks[key])
 
 /** The highest setting of a condition */
 function highest({ actor, sheet, condition }) {
@@ -189,11 +216,11 @@ const damageOf = (keys, { breakdown }, wanted = () => true) =>
   )
 
 /** What the search on the Squads page finds for the same builds and time */
-async function generateFight({ file, learned: learnedOf }) {
+async function generateFight({ file, learned: learnedOf, seed }) {
   const { problems, squad, keys, enemy, learned, end, replayer } =
     await openFight(file, learnedOf)
   if (problems.length) throw new Error(problems[0])
-  const { result } = generateRotation(replayer, {
+  const { result, visits } = generateRotation(replayer, {
     squad: squad.members.map(({ key, mindscape }) => ({
       key,
       mindscape,
@@ -201,9 +228,34 @@ async function generateFight({ file, learned: learnedOf }) {
     })),
     durationMs: end,
     enemy,
+    seed,
   })
-  return damageOf(keys, result)
+  return {
+    damage: damageOf(keys, result),
+    did: {
+      ...countUses(
+        visits.flatMap(({ key, actions }) =>
+          actions.map((id) => [key, actionKind(id.split('.')[1])])
+        )
+      ),
+      ...countCaused(result.caused),
+    },
+  }
 }
+
+/** How often each member used each kind of attack, like `Lucy exSpecial` */
+function countUses(uses) {
+  const found = {}
+  for (const [key, kind] of uses)
+    found[`${key} ${kind}`] = (found[`${key} ${kind}`] ?? 0) + 1
+  return found
+}
+const countCaused = (caused) => ({
+  Stuns: caused.filter((e) => e.type === 'stun').length,
+  Disorders: caused.filter(
+    (e) => e.type === 'hit' && /^disorder/.test(e.formula.name)
+  ).length,
+})
 
 async function playFight({
   file,
@@ -211,6 +263,7 @@ async function playFight({
   learned: learnedOf,
   habits,
   highest: withHighest,
+  hits: onlyHits,
 }) {
   const {
     problems,
@@ -252,8 +305,6 @@ async function playFight({
       )
     )
   const play = pressPlayer({ replayer, presses, end, bangboo })
-  const alone = playAgainst(play, enemy)
-  const withStuns = playAgainst(play, enemy, presses.stuns)
 
   // Only the effects can go wrong with the recorded hits and Stuns.
   const recordedPresses = readPresses({ ...fight, played: learned })
@@ -273,18 +324,7 @@ async function playFight({
 
   const hitsOnly = withHits(replayer)
 
-  const recorded = recordedOf(() => true)
-  /** Moves that the build lacks in Companion, by their part of the damage */
-  const unavailable = {}
-  const rowsOf = Object.assign({}, ...keys.map(skillRows))
-  for (const h of hits) {
-    const [row] = rowsOf[h.skill_id] ?? []
-    if (!row || rowOf(row.key, row.name)) continue
-    const name = `${row.key}.${row.name}`
-    unavailable[name] =
-      (unavailable[name] ?? 0) + averageDamage(h) / total(recorded)
-  }
-  return {
+  const about = {
     run,
     // Such as `CNBetaWin3.4.2`
     version: /[\d.]+$/.exec(log.gameVersion)?.[0],
@@ -299,8 +339,62 @@ async function playFight({
       wengine,
       sets,
     })),
+  }
+  const recordedReactions = hits.filter(isAnomaly).map((h) => ({
+    at: h.time_s,
+    owner: keyOf[h.attacker],
+    name:
+      h.ability === 'Disorder' && (h.disorder_ratio ?? 1) !== 1
+        ? reactionOf(keyOf[h.attacker], 'polarity disorder')
+        : isEmberburst(h)
+          ? 'core_emberburst'
+          : (reactionOf(keyOf[h.attacker], h.ability.split(' (')[0]) ??
+            h.ability),
+    damage: averageDamage(h),
+  }))
+
+  const rowsOf = Object.assign({}, ...keys.map(skillRows))
+  const withStuns = playAgainst(play, enemy, presses.stuns)
+  if (onlyHits)
+    return {
+      ...about,
+      hits: {
+        recorded: hits.flatMap((h) =>
+          isAnomaly(h)
+            ? []
+            : {
+                at: h.time_s,
+                owner: keyOf[h.attacker],
+                name: rowsOf[h.skill_id]?.[0]?.name ?? h.skill_id,
+                damage: averageDamage(h),
+                buildup: Number(h.anomaly_buildup ?? 0),
+                daze: h.daze ?? 0,
+              }
+        ),
+        withHits: directOf(hitsOnly),
+        withStuns: directOf(withStuns),
+      },
+      reactions: {
+        recorded: recordedReactions,
+        withHits: reactionsOf(hitsOnly),
+        withStuns: reactionsOf(withStuns),
+      },
+    }
+
+  const alone = playAgainst(play, enemy)
+  const recorded = recordedOf(() => true)
+  /** Moves that the build lacks in Companion, by their part of the damage */
+  const unavailable = {}
+  for (const h of hits) {
+    const [row] = rowsOf[h.skill_id] ?? []
+    if (!row || rowOf(row.key, row.name)) continue
+    const name = `${row.key}.${row.name}`
+    unavailable[name] =
+      (unavailable[name] ?? 0) + averageDamage(h) / total(recorded)
+  }
+  return {
+    ...about,
     recorded,
-    missing: recordedOf(isMissing),
     simulated: damageOf(keys, alone.result),
     withStuns: damageOf(keys, withStuns.result),
     ...(withHighest && {
@@ -315,9 +409,9 @@ async function playFight({
         ).result
       ),
     }),
-    /** Neither Anomalies nor missing damage, to tell where errors come from */
+    /** Without Anomalies, to tell where errors come from */
     direct: {
-      recorded: recordedOf((h, key) => !isAnomaly(h) && !isMissing(h, key)),
+      recorded: recordedOf((h) => !isAnomaly(h)),
       withHits: damageOf(keys, hitsOnly.result, isDirect),
       ...(withHighest && {
         withHitsHeld: damageOf(
@@ -338,30 +432,19 @@ async function playFight({
     },
     /** With the recorded Stuns */
     reactions: {
-      recorded: countReactions(
-        hits.filter(isAnomaly).map((h) => ({
-          name:
-            h.ability === 'Disorder' && (h.disorder_ratio ?? 1) !== 1
-              ? reactionOf(keyOf[h.attacker], 'polarity disorder')
-              : (reactionOf(keyOf[h.attacker], h.ability.split(' (')[0]) ??
-                h.ability),
-          damage: averageDamage(h),
-        }))
-      ),
-      simulated: countReactions(
-        withStuns.result.ledger.flatMap(({ event, hit }) =>
-          event.type === 'hit' && isAnomalyHit(event.formula)
-            ? [
-                {
-                  name:
-                    reactionOf(event.owner, event.formula.name) ??
-                    event.formula.name,
-                  damage: hit?.damage ?? 0,
-                },
-              ]
-            : []
+      recorded: countReactions(recordedReactions),
+      /** From the recorded hits, so only the rules for Anomalies can be wrong */
+      withHits: countReactions(reactionsOf(hitsOnly)),
+      simulated: countReactions(reactionsOf(withStuns)),
+    },
+    did: {
+      ...countUses(
+        presses.items.flatMap(({ event }) =>
+          event.type === 'action' ? [[event.actor, event.kind]] : []
         )
       ),
+      Stuns: presses.stuns.length,
+      Disorders: recordedReactions.filter((h) => h.name === 'disorder').length,
     },
     settled: alone.settled,
     unknown: presses.unknown,
@@ -392,16 +475,18 @@ const jobs = {
   read: ({ file, habits }) => readFight(file, habits),
 }
 
+/** A worker holds the formulas of a squad, so memory is the limit. */
+const workerMb = 1500
+
 /** @returns the results in the order of the tasks */
 function runAll(tasks, taskOf) {
   if (!tasks.length) return []
-  // Every worker holds the formulas of a squad, so memory is the limit.
   const count = Math.max(
     1,
     Math.min(
       tasks.length,
       availableParallelism() - 4,
-      Math.floor(freemem() / 5e8)
+      Math.floor(freemem() / (workerMb * 1e6))
     )
   )
   const results = []
@@ -410,7 +495,7 @@ function runAll(tasks, taskOf) {
   return new Promise((resolve, reject) => {
     for (let i = 0; i < count; i++) {
       const worker = new Worker(fileURLToPath(import.meta.url), {
-        resourceLimits: { maxOldGenerationSizeMb: 1500 },
+        resourceLimits: { maxOldGenerationSizeMb: workerMb },
       })
       const feed = () => {
         if (next < tasks.length) {
@@ -433,8 +518,6 @@ function runAll(tasks, taskOf) {
     }
   })
 }
-
-const isComplete = (f) => total(f.missing) < 0.02 * total(f.recorded)
 
 /**
  * How often the simulation finds the stronger of two squads, by how far apart it
@@ -526,16 +609,15 @@ function byVersion(fights) {
 
 function summary(fights) {
   const agents = {}
-  for (const { squad, recorded, missing, simulated, direct } of fights)
+  for (const { squad, recorded, simulated, direct } of fights)
     for (const key of squad) {
       const change = (after, before) =>
         before[key] ? after[key] / before[key] - 1 : 0
       /** Anomalies and Disorders of the types that are simulated */
-      const anomalies = recorded[key] - direct.recorded[key] - missing[key]
+      const anomalies = recorded[key] - direct.recorded[key]
       agents[key] ??= []
       agents[key].push({
         error: change(simulated, recorded),
-        missing: missing[key] / recorded[key],
         share: recorded[key] / total(recorded),
         anomalyShare: anomalies / recorded[key],
         anomalies:
@@ -564,17 +646,15 @@ function summary(fights) {
     all: spread(fights, 'simulated'),
     withStuns: spread(fights, 'withStuns'),
     ...(fights.some((f) => f.held) && { held: spread(fights, 'held') }),
-    withoutMissingTypes: spread(fights.filter(isComplete), 'simulated'),
     ...(searched.length && {
       generated: spread(searched, 'generated'),
       /** The same fights from their presses */
       generatedPresses: spread(searched, 'simulated'),
-      rankingGenerated: ranking(searched.filter(isComplete), 'generated'),
-      rankingGeneratedPresses: ranking(searched.filter(isComplete)),
+      rankingGenerated: ranking(searched, 'generated'),
+      rankingGeneratedPresses: ranking(searched),
     }),
     versions: byVersion(fights),
-    ranking: ranking(fights.filter(isComplete)),
-    rankingWithMissingTypes: ranking(fights.filter((f) => !isComplete(f))),
+    ranking: ranking(fights),
     sameStuns:
       fights.filter((f) => f.stuns.recorded.length === f.stuns.simulated.length)
         .length / fights.length,
@@ -600,7 +680,6 @@ function print(report, before) {
     ['all', 'all'],
     ['withStuns', 'with the recorded Stuns'],
     ['held', 'effects without a rule at their highest'],
-    ['withoutMissingTypes', 'without missing damage'],
     ['generated', 'generated rotations'],
     ['generatedPresses', 'the same fights from their presses'],
   ])
@@ -622,8 +701,7 @@ function print(report, before) {
   console.table(rows)
   const right = ({ pairs, right }) => `${part(right / pairs)} of ${pairs}`
   const groups = [
-    ['ranking', 'nothing missing'],
-    ['rankingWithMissingTypes', 'both miss some'],
+    ['ranking', 'recorded presses'],
     ['rankingGenerated', 'generated rotations'],
     ['rankingGeneratedPresses', 'the same fights from their presses'],
   ].flatMap(([name, title]) => [
@@ -673,7 +751,6 @@ function print(report, before) {
           'of squad': part(a.share),
           ...(before && { before: pct(before.agents[key]?.error) }),
           error: pct(a.error),
-          missing: part(a.missing),
           // Few hits of a small part say nothing.
           Anomalies: a.anomalyShare > 0.05 ? pct(a.anomalies) : '',
           effects: pct(a.effects),
@@ -710,6 +787,11 @@ async function main() {
       every = '1',
       highest,
       generate = '0',
+      agent,
+      cache,
+      hits,
+      since = '',
+      seeds = '1',
     },
   } = parseArgs({
     allowPositionals: true,
@@ -722,16 +804,15 @@ async function main() {
       every: { type: 'string' },
       highest: { type: 'boolean' },
       generate: { type: 'string' },
+      agent: { type: 'string' },
+      cache: { type: 'string' },
+      hits: { type: 'boolean' },
+      since: { type: 'string' },
+      seeds: { type: 'string' },
     },
   })
   assert(logs, 'Pass the directory with the logs')
   const files = logFiles(logs)
-  const habits = habitsOf(
-    await runAll(files, (file) => ({ job: 'habits', file }))
-  )
-  const fightsOf = fightsByAgent(
-    await runAll(files, (file) => ({ job: 'read', file, habits }))
-  )
   const runOf = (file) => basename(file, '.json')
   /**
    * Fights that are tested together, and that none of them learns from. A run ID
@@ -743,10 +824,25 @@ async function main() {
       groups ? Math.floor((i * Number(groups)) / files.length) : runOf(file),
     ])
   )
-  let latest
+  /** What a run learns can stay in a file, to test only rules after it */
+  const known =
+    cache && existsSync(cache) ? v8.deserialize(readFileSync(cache)) : undefined
+  const habits =
+    known?.habits ??
+    habitsOf(await runAll(files, (file) => ({ job: 'habits', file })))
+  const read = known
+    ? undefined
+    : await runAll(files, (file) => ({ job: 'read', file, habits }))
+  const fightsOf = read && fightsByAgent(read)
+  const membersOf =
+    known?.membersOf ??
+    new Map(
+      files.map((file, i) => [runOf(file), Object.keys(read[i].mindscapes)])
+    )
+  const byGroup = known?.byGroup ?? new Map()
   function learnedWithout(run) {
     const group = groupOf.get(run)
-    if (latest && latest.group === group) return latest.learned
+    if (byGroup.has(group)) return byGroup.get(group)
     const learned = Object.fromEntries(
       Object.entries(fightsOf).flatMap(([key, fights]) => {
         const others = fights.filter(
@@ -757,11 +853,19 @@ async function main() {
         return others.length && isNeeded ? [[key, learn(key, others)]] : []
       })
     )
-    latest = { group, learned }
+    // Without groups, there is one for every fight.
+    if (!groups) byGroup.clear()
+    byGroup.set(group, learned)
     return learned
   }
+  if (cache && !known) {
+    assert(groups, 'Only groups can be kept')
+    for (const run of groupOf.keys()) learnedWithout(run)
+    writeFileSync(cache, v8.serialize({ habits, membersOf, byGroup }))
+  }
   const tested = logFiles(test ?? logs)
-    .filter((file) => runOf(file).includes(only))
+    .filter((file) => runOf(file).includes(only) && runOf(file) >= since)
+    .filter((file) => !agent || membersOf.get(runOf(file))?.includes(agent))
     .filter((_, i) => i % Number(every) === 0)
   assert(!test || !tested.some((f) => groupOf.has(runOf(f))), 'Not a new fight')
   // Learned from other fights, when a worker needs them
@@ -771,17 +875,33 @@ async function main() {
     run: runOf(file),
     habits,
     highest,
+    hits,
     learned: learnedWithout(runOf(file)),
   }))
+  if (hits) {
+    assert(out, 'Pass a file for the hits')
+    return writeFileSync(out, JSON.stringify({ fights }))
+  }
   const played = fights.filter((f) => !f.problems)
   const chosen = toGenerate(played, Number(generate))
   const fileOf = new Map(tested.map((file) => [runOf(file), file]))
-  const generated = await runAll(chosen, ({ run }) => ({
+  const searches = chosen.flatMap((fight) =>
+    Array.from({ length: Number(seeds) }, (_, i) => ({ fight, seed: i + 1 }))
+  )
+  const generated = await runAll(searches, ({ fight: { run }, seed }) => ({
     job: 'generate',
     file: fileOf.get(run),
     learned: learnedWithout(run),
+    seed,
   }))
-  for (const [i, fight] of chosen.entries()) fight.generated = generated[i]
+  for (const fight of chosen) {
+    const found = generated.filter((_, i) => searches[i].fight === fight)
+    /** The damage that each search found */
+    fight.searches = found.map(({ damage }) => total(damage))
+    const [best] = found.sort((a, b) => total(b.damage) - total(a.damage))
+    fight.generated = best.damage
+    fight.generatedDid = best.did
+  }
   const report = { ...summary(played), fights }
   if (out) writeFileSync(out, `${JSON.stringify(report, null, 1)}\n`)
   print(report, compare && JSON.parse(readFileSync(compare, 'utf8')))

@@ -107,7 +107,10 @@ it.each(kits)('starts %s %s with existing rows', (key, _, rule) => {
           names.some((n) => n === row || n.replace(/_\d+$/, '') === row),
           row
         ).toBe(true)
-    if (trigger.with) expect(kitRules[key]).toHaveProperty(trigger.with)
+    if (trigger.with)
+      expect({ ...kitRules[key], ...kitStates[key] }).toHaveProperty(
+        trigger.with
+      )
   }
 })
 
@@ -130,6 +133,7 @@ const derived = new Set([
   'Manato moltenEdge',
   'Miyabi fallen_frost',
   'NangongYu preciseCharging',
+  'Norma topHat',
   'PanYinhu depleted_qi',
   'Rina minions_onField',
   'Robin accentBeat',
@@ -178,7 +182,12 @@ it.each(Object.entries(kitFollowUps))(
       const needs =
         'on' in followUp ? followUp.on.map((t) => t.with) : [followUp.while]
       for (const need of needs)
-        if (typeof need === 'string') expect(kitRules[key]).toHaveProperty(need)
+        if (typeof need === 'string')
+          expect({ ...kitRules[key], ...kitStates[key] }).toHaveProperty(need)
+      if ('stunRow' in followUp && followUp.stunRow) {
+        const { stunRow } = followUp
+        expect(() => damageRef(key, stunRow)).not.toThrow()
+      }
     }
   }
 )

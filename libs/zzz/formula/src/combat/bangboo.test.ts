@@ -1,5 +1,10 @@
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
-import { type AttackingBangboo, bangbooAttacks, bangbooHits } from './bangboo'
+import {
+  type AttackingBangboo,
+  type BangbooAttack,
+  bangbooAttacks,
+  bangbooHits,
+} from './bangboo'
 
 const squad: CharacterKey[] = ['Soldier11', 'Norma', 'Lucy']
 /** What one use of the Active Skill does */
@@ -7,7 +12,20 @@ const firstUse = (
   key: AttackingBangboo,
   members: CharacterKey[],
   active = members[0]
-) => bangbooHits(key, members)(bangbooAttacks[key].firstMs, active)
+) => {
+  const { firstMs, partsMs = [0] }: BangbooAttack = bangbooAttacks[key]
+  const total = new Map<string, ReturnType<typeof hits>[number]>()
+  const hits = bangbooHits(key, members)
+  for (const hit of hits(firstMs + partsMs[partsMs.length - 1], active)) {
+    const { buildup = 0, daze = 0 } = total.get(hit.attribute) ?? {}
+    total.set(hit.attribute, {
+      ...hit,
+      buildup: buildup + hit.buildup,
+      daze: daze + hit.daze,
+    })
+  }
+  return [...total.values()]
+}
 
 it('attacks again and again, and gives every hit once', () => {
   const { firstMs, everyMs, afterMs } = bangbooAttacks.UltraJake
@@ -19,6 +37,16 @@ it('attacks again and again, and gives every hit once', () => {
   expect(count(firstMs + afterMs[1])).toBe(1)
   // The last hit of the first use and the first one of the second
   expect(count(firstMs + everyMs)).toBe(2)
+})
+
+it('spreads an attack that goes on for seconds', () => {
+  const { firstMs, partsMs } = bangbooAttacks.Ariel
+  const hits = bangbooHits('Ariel', squad)
+  expect(hits(firstMs, 'Lucy')).toHaveLength(0)
+  expect(hits(firstMs + partsMs[0], 'Lucy')).toEqual([
+    { attribute: 'ether', buildup: 462 / 4, daze: 642 / 4 },
+  ])
+  expect(hits(firstMs + partsMs[3], 'Lucy')).toHaveLength(3)
 })
 
 it('uses the values of the game', () => {

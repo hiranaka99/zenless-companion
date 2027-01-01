@@ -15,6 +15,8 @@ import type { DamageType } from '../data/util'
  * - `shield`: a Shield from the member
  * - `backAttacks`: every attack counts as hitting from behind
  * - `refringe`: Remielle's Refringe reaction
+ * - `topHat`: Norma's Top Hat Companion just hit an enemy
+ * - `missileBay`: Norma's turrets fire missiles
  */
 export type KitState =
   | 'etherVeil'
@@ -23,6 +25,8 @@ export type KitState =
   | 'shield'
   | 'backAttacks'
   | 'refringe'
+  | 'topHat'
+  | 'missileBay'
 
 /** `assistSkill` is any Assist Attack, also one such as Burnice's Afterburn */
 export type HitKind = DamageType | 'assistSkill'
@@ -70,10 +74,12 @@ export type EffectTrigger =
     outside?: AttributeKey
     /** Only while the enemy is Windswept with Contamination of this attribute */
     contaminated?: AttributeKey
-    /** Only while this other effect of the owner lasts */
+    /** Only while this other effect or `KitState` of the owner lasts */
     with?: string
     /** Only while the member isn't active */
     offField?: true
+    /** Only events of the active member, whoever that is */
+    byActive?: true
     /** From this Mindscape Cinema on */
     mindscape?: number
     /** Replaces the duration of the rule */
@@ -87,9 +93,10 @@ export type EffectTrigger =
 /**
  * Milliseconds, or until something happens. `stun` lasts until the enemy
  * recovers from the next Stun, `anomaly` until the present Attribute Anomaly
- * ends, and `fight` until the end of the rotation.
+ * ends, `anomalies` until the enemy suffers none, and `fight` until the end of
+ * the rotation.
  */
-export type EffectTime = number | 'stun' | 'anomaly' | 'fight'
+export type EffectTime = number | 'stun' | 'anomaly' | 'anomalies' | 'fight'
 
 /** Points of a kit that its owner starts the fight with a full amount of */
 export type Gauge = {
@@ -167,6 +174,36 @@ export type EffectRule =
 /** A rule for an effect that events start */
 export type TriggeredRule = Extract<EffectRule, { on: unknown }>
 
+/** An action changes points once, or whatever happens again after `everyMs` */
+export type PointChange = {
+  on: EffectTrigger
+  afterMs?: number
+  everyMs?: number
+}
+
+/** Points that follow-ups spend */
+export type Points = {
+  initial: number
+  /** Replaces `initial` from this Mindscape on */
+  atStart?: { mindscape: number; initial: number }
+  max: number
+  gains: readonly (PointChange & { points: number })[]
+  /** They are lost this long after the latest gain */
+  ms?: number
+  /** All of them are used up for something else */
+  empties?: readonly PointChange[]
+  /** Holds other points, which turn into these */
+  reserve?: {
+    initial: number
+    max: number
+    gains: readonly (PointChange & { points: number })[]
+    /** Up to `points` of them turn, or as many as there is room for */
+    turns: readonly (PointChange & { points?: number })[]
+    /** One comes back for every `per` points spent */
+    refund?: { mindscape: number; per: number }
+  }
+}
+
 /** One hit of an attack that starts by itself */
 export type FollowUpHit = {
   afterMs: number
@@ -203,14 +240,7 @@ export type FollowUp = {
       /** What one consists of, if it's more than one hit of its row */
       hits?: readonly FollowUpHit[]
       /** Each one spends a point, and it waits while there is none */
-      points?: {
-        initial: number
-        max: number
-        /** An action gives its points once */
-        gains: readonly { on: EffectTrigger; points: number }[]
-        /** They are lost this long after the latest gain */
-        ms?: number
-      }
+      points?: Points
       /** Counts for its kind of damage, but not as using a skill of that kind */
       notCast?: true
       afterMs?: number
@@ -218,13 +248,21 @@ export type FollowUp = {
       stunEveryMs?: number
       /** Not before one of these happened for the first time */
       since?: readonly EffectTrigger[]
-      /** Doesn't need that from this Mindscape on */
-      atOnceFrom?: number
+      /** Not for a while after one of these */
+      pause?: { on: EffectTrigger; ms: number }
       /** The member who triggers it deals the damage, with their own row */
       dealtByTrigger?: true
     }
-  /** Goes on for as long as this effect of the owner, or this Anomaly */
-  | { while: string | { anomaly: AttributeKey } }
+  /** Goes on for as long as this effect or state of the owner, or this Anomaly */
+  | {
+      while: string | { anomaly: AttributeKey }
+      /** What one consists of, if it's more than one hit of its row */
+      hits?: readonly FollowUpHit[]
+      /** Replaces `row` for hits during a Stun */
+      stunRow?: string
+      /** Its time starts over after these */
+      restarts?: readonly EffectTrigger[]
+    }
 )
 
 export type Rules = Readonly<Record<string, EffectRule>>

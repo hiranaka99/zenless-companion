@@ -17,6 +17,7 @@ const enemy: Enemy = {
   buildup: { physical: [400, 800], wind: [150, 270, 300], other: [300, 600] },
   chainAttacks: 3,
   attackEveryMs: 20000,
+  parryEveryMs: 20000,
 }
 /** Hits with buildup are heavy, so that a full bar doesn't have to wait. */
 const hit = (
@@ -323,6 +324,23 @@ it('ticks Corruption for any attack', () => {
   ])
 })
 
+it("stops Corruption during some of Remielle's attacks, but not Shock", () => {
+  const ticks = (attribute: string, builder: CharacterKey) =>
+    enemyEvents(
+      [
+        hit(0, builder, builds(attribute, 300)),
+        heavy(1500, 'Remielle', 'AssistFlowerFeatherDance_0'),
+        heavy(3000, 'Lucy', 'row'),
+        heavy(4000, 'Remielle', 'BasicAttackFleetingGrace_0'),
+        heavy(4200, 'Lucy', 'row'),
+        heavy(4400, 'Lucy', 'row'),
+      ],
+      enemy
+    ).flatMap((e) => (e.type === 'hit' && Number(e.atMs) > 1 ? [e.atMs] : []))
+  expect(ticks('ether', 'Vivian')).toEqual([4401])
+  expect(ticks('electric', 'Grace')).toEqual([1501, 3001, 4001])
+})
+
 it('gives Decibels to whoever causes something, and half to the others', () => {
   const tracker = trackEnemy(enemy, new Set(['Lucy:decibels']))
   const { event, hit: result } = hit(0, 'Lucy', {
@@ -479,6 +497,22 @@ it('counts whole uses of attacks that are recorded as steady hits', () => {
   ])
 })
 
+it('triggers one Abloom with the first of the five hits of a Featherbloom', () => {
+  const bloom = (atMs: number) => {
+    const { event, hit: result } = heavy(
+      atMs,
+      'Vivian',
+      'BasicAttackFeatherbloom_0'
+    )
+    return { event: { ...event, share: 0.2 }, hit: result }
+  }
+  const ledger = [
+    hit(0, 'Burnice', builds('fire', 300)),
+    ...[1000, 1140, 1295, 1450, 1595, 2000, 2140].map(bloom),
+  ]
+  expect(reacting(ledger, 'Vivian').map((e) => e.atMs)).toEqual([1001, 2001])
+})
+
 it('reacts to the Anomaly that the same hit inflicts', () => {
   const { event, hit: result } = hit(0, 'NangongYu', builds('ether', 300))
   const name = 'EXSpecialAttackTheUnbearableWeightOfLove_0'
@@ -536,6 +570,39 @@ it('stores up to three Voidflares and spends them with some attacks only', () =>
   // It doesn't wait for three.
   expect(flaresAfter(1).map((e) => e.atMs)).toEqual([20001, 21001])
 })
+
+// Mindscapes 1 and 4: https://assets.analytics.moe/runs/run_1797375809967_socfzhu
+it.each([
+  [0, [0, 0, 0]],
+  [1, [3, 0, 0]],
+  [4, [3, 3, 0]],
+])(
+  'starts Remielle at Mindscape %i with special Voidflares',
+  (mindscape, counts) => {
+    const flaresOf = (hits: Parameters<typeof enemyEvents>[0]) =>
+      enemyEvents(hits, enemy, undefined, {
+        ...squad('Remielle'),
+        mindscapes: new Map([['Remielle', mindscape]]),
+      }).flatMap((e) =>
+        e.type === 'hit' && e.formula.name.includes('uminize')
+          ? [`${e.atMs} ${e.formula.name}`]
+          : []
+      )
+    const dances = [2000, 4000, 6000].map((t) =>
+      heavy(t, 'Remielle', 'BasicAttackFleetingGrace_0')
+    )
+    const name = 'basic_fleetingGrace_specialLuminize_dmg'
+    expect(flaresOf(dances)).toEqual(
+      counts.flatMap((count, i) =>
+        Array.from({ length: count }, () => `${2001 + 2000 * i} ${name}`)
+      )
+    )
+    // Phase Flow takes what is left.
+    expect(
+      flaresOf([dances[0], hit(3000, 'Lucy', {}), ...dances.slice(1)])
+    ).toHaveLength(counts[0])
+  }
+)
 
 it('clears Vibrato at four stacks or after the Stun', () => {
   const push = 'EXSpecialAttackTheUnbearableWeightOfLove_0'

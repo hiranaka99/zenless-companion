@@ -203,11 +203,8 @@ const sheet = register(
   ),
   // M6's hook covers all Anomaly damage Promeia deals, and only that:
   // https://git.mero.moe/dimbreath/ZenlessData/src/commit/5683b7f2533e61560378ff27aef418c88034064c/Data/_unsorted/Promeia_Talent_04.json#L150-L165
-  // Unconfirmed, both for Abloom made from another Agent's Anomaly (#406):
-  // - Promeia triggers it from a teammate's Anomaly: the ignore is left out, so
-  //   that Abloom may be too low.
-  // - A teammate triggers it from Promeia's Anomaly: the ignore applies, as all
-  //   of Promeia's bonuses do on that hit, so that Abloom may be too high.
+  // Whoever triggers an Abloom deals it (#11), so the ignore covers those that
+  // Promeia triggers on a teammate's Anomaly, and not the other way round.
   registerDmgTypeBuff(
     'm6_resIgn_',
     ownBuff.combat.resIgn_,

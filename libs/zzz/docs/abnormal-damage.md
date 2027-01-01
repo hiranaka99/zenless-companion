@@ -21,7 +21,13 @@ The first point is a deduction from official text and game data. The second is m
 
 Effects that cover Disorder as well list it as a separate case, as [Promeia's ability](https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Promeia_MathSkill.json#L73-L87) does. Two filters, Feathered Fate's and [Ode of Resurrected Wings'](https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/_unsorted/Weapon_Ability_14158.json#L43-L63), name Disorder in their group list. See the comment on Ode's sheet.
 
+## Whose bonuses an Abloom has
+
+The Anomaly stores ATK, PEN, Anomaly Proficiency, DMG Bonus and level of whoever built it up. Everything else, such as bonuses to Anomaly DMG and RES ignore, comes from the Agent who triggers the Abloom (#11).
+
+- **Game files.** The trigger replaces the attacker: [`OverrideAttackerBySelf`](https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json).
+- **Combat logs** from game version 3.4.4 on list the source of every bonus. Vivian's 312 Ablooms of Promeia's Shatter never had the bonus of Promeia's Drive Discs, and all 72 of Promeia's from Vivian's Corruption did. With this rule, the median Abloom in those squads is within 3% of the game's. It was up to 35% off before.
+
 ## Not covered here
 
 - Whether an Abloom made from Burn passes a filter that names only `Burn`, as Burnice's M6 does.
-- Whose bonuses apply when an Agent triggers Abloom on a teammate's Anomaly (#406).

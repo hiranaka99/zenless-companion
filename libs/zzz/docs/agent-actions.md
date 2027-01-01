@@ -62,14 +62,9 @@ The files are in [actions](../formula/src/combat/actions) and are loaded per Age
 
 **Uses in a row** are those of one action with at most a second between them, without a switch. Some attacks end with a finisher only if no other one follows. Kafka's Aria and Recitative continue each other in the same way (`sameRow` in [kitRules.ts](../formula/src/combat/kitRules.ts)).
 
-**Mindscapes.** Actions are learned from all fights together, because most Mindscapes only change numbers that the formulas already have. Two of them change how many hits an action has, so `upgraded` has another definition from that Mindscape on, and `loadAgentActions` picks the right one:
+**Mindscapes.** Actions are learned from all fights together, because most Mindscapes only change numbers that the formulas already have. Harumasa's Mindscape 1 changes how many hits an action has, with two [Ha-Oto no Ya](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1201.json) for each Electro Quiver instead of one. So `upgraded` has another definition from there on, with 8.1 arrows per use instead of 5.4, and `loadAgentActions` picks the right one. Only two fights have it.
 
-| Agent    | From | What changes                                                                                                                                                 | Hits per use, before and after |
-| -------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| Roxy     | M6   | Two more [Giant Windstorms](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1621.json) after Forgive Me for Not Seeing You Off. Many follow no action, so `background` differs too. | 1.0 and 1.5 Giant Windstorms   |
-| Harumasa | M1   | Two [Ha-Oto no Ya](https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1201.json) for each Electro Quiver. Only two fights have it.                                                    | 5.4 and 8.1 arrows             |
-
-To add one, extend `mindscapeChanges` in [learn-actions.mjs](../formula/learn-actions.mjs). The skill text has to name the extra hits and the recordings have to show them. A difference in the recordings alone isn't enough: players with a high Mindscape also have other squads. In a squad with Banyue and Lucia, Norma's actions give a quarter less than she really deals, with and without Mindscapes. Soldier 0 - Anby's extra Azure Flashes start by themselves, so they are a rule of her kit.
+To add one, extend `mindscapeChanges` in [learn-actions.mjs](../formula/learn-actions.mjs). The skill text has to name the extra hits and the recordings have to show them. A difference in the recordings alone isn't enough: players with a high Mindscape also have other squads. Soldier 0 - Anby's extra Azure Flashes and the two more Giant Windstorms of Roxy's Mindscape 6 start by themselves, so they are rules of their kits.
 
 One difference is unexplained. Ye Shunguang's Soaring Light has one hit in nearly every use at Mindscape 0 and often three or four in the three fights from Mindscape 2 on. Her texts don't say why, so it isn't split.
 
@@ -86,7 +81,7 @@ One difference is unexplained. Ye Shunguang's Soaring Light has one hit in nearl
 
 ## When buffs apply
 
-[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 81 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn, Yuzuha's Hard Candy Shot and Sunna's Cat's Gaze. They aren't part of the recorded actions. A rule names a cause, not an Agent or a teammate, so it works in any squad:
+[effectRules.ts](../formula/src/combat/effectRules.ts) says what starts each condition and for how long, for 28 Drive Disc sets and 81 W-Engines. [kitRules.ts](../formula/src/combat/kitRules.ts) does the same for kits, and lists attacks that start by themselves, such as Lucy's Mindscape 6 explosions, Burnice's Afterburn, Yuzuha's Hard Candy Shot, the missiles of Norma's turrets and Sunna's Cat's Gaze. They aren't part of the recorded actions. A rule names a cause, not an Agent or a teammate, so it works in any squad:
 
 ```ts
 BloodwingNocturne: { launchExSpecialOrChain: cast(exChain, 25000) },
@@ -106,14 +101,14 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 
 | Result                           |       |
 | -------------------------------- | ----: |
-| Median error in total hit power  |  2.1% |
-| Tests within 10%                 | 85.9% |
-| Tests within 20%                 | 96.1% |
-| Hits within two frames at 60 fps | 79.3% |
-| Hits within 0.1 seconds          | 87.6% |
+| Median error in total hit power  |  1.8% |
+| Tests within 10%                 | 91.8% |
+| Tests within 20%                 | 97.9% |
+| Hits within two frames at 60 fps | 79.8% |
+| Hits within 0.1 seconds          | 88.1% |
 
 - Hit times leave out the background streams, which have no exact times.
-- **Weak**, by median error: Billy (36%) and Lucy (28%) with two fights each, Astra Yao (15%), Koleda (12%), Roxy (10%) and Norma (10%).
+- **Weak**, by median error: Billy (36%) and Lucy (28%) with two fights each, Koleda (12%), Roxy (9%) and Robin (7%).
 - **Untested**, with one fight: Anton and Soukaku.
 - **Missing**: Anby, Ben, Caesar, Pulchra, Qingyi, Seth and Zhu Yuan.
 
@@ -121,14 +116,14 @@ To add one, restate the effect text of the game. For gear, [effectRules.test.ts]
 
 | Fight        |  Squad | Members                                     |
 | ------------ | -----: | ------------------------------------------- |
-| [Armorer][c] |  +7.6% | Sunbringer +2.6%, Norma +44.2%, Rina −3.9%  |
-| [Rupture][r] | −11.5% | Yixuan −11.0%, Dialyn −6.6%, Ju Fufu −21.3% |
-| [Attack][a]  |  +0.6% | Soldier 11 −2.2%, Norma −1.0%, Lucy +36.0%  |
-| [Anomaly][b] |  −5.0% | Phoenix −0.3%, Piper +0.5%, Lucy −17.5%     |
+| [Armorer][c] |  +5.6% | Sunbringer +2.7%, Norma +27.4%, Rina −4.0%  |
+| [Rupture][r] | −11.1% | Yixuan −10.8%, Dialyn −5.0%, Ju Fufu −21.2% |
+| [Attack][a]  |  −3.7% | Soldier 11 −2.5%, Norma −8.5%, Lucy −0.2%   |
+| [Anomaly][b] |  −5.3% | Phoenix −1.2%, Piper +0.5%, Lucy −17.9%     |
 
 Four fights are a small sample. The [benchmark](simulation-benchmark.md) covers 471. The largest known causes are hits that depend on more than the action:
 
-- **Norma's turrets** fire at an average rate. Her Target Practice button only places them, so it has no hits of its own. In 27 fights they landed about 0.43 rows per second, with 0.36 in the Armorer fight and 0.47 in the Attack fight. The Armorer fight is her worst test.
+- **Norma's turrets** fire at an average rate. No button fires them. In 27 fights they landed about 0.43 rows per second, with 0.36 in the Armorer fight and 0.47 in the Attack fight. The Armorer fight is her worst test.
 - **Versions of an action.** A held or repeated attack can hit more often than the average use.
 
 So the definitions suit the question of what a gear change does within the same rotation. They aren't good enough to rank squads that are close.
@@ -137,11 +132,11 @@ So the definitions suit the question of what a gear change does within the same 
 
 [combat-log.mjs](../formula/combat-log.mjs) turns a log into presses with their hits. The logs don't list every press, and list some twice or under another name. It corrects these:
 
-- **Missed presses.** Hits that begin like an action, without a press, are one. An action's usual first hit and length come from all logs. This needs a log that lists switches, and it doesn't touch hits that a member deals off the field without the player. During another action, the log's `skillStarts` must confirm it.
+- **Missed presses.** Hits that begin like an action, without a press, are one. An action's usual first hit and length come from all logs. Where a log lists no switches, it has to follow directly on the latest press of the whole squad. It doesn't touch hits that a member deals off the field without the player. During another action, the log's `skillStarts` must confirm it.
 - **Attacks that go on by themselves.** Many follow another one after a fixed time, even after a switch. Vivian's Suspension lands 2.27 seconds after her Assist Follow-Up, for example. If at least five cases agree, they belong to the first press.
 - **Presses in two parts.** Some logs split one use. If the second part goes on where the first stopped, they are one.
-- **Wrong names.** Some logs name a press after its first hit, often one that goes on by itself, such as Ju Fufu's Suppressing Tiger Cauldron. A press that never lands its own attack gets the name of the one it does land. Raw client names of new skills are replaced by those of the game data.
-- **Attacks that nobody presses.** Yuzuha's Sugarburst Sparkles and Ju Fufu's Suppressing Tiger Cauldron start by themselves, as their texts say, and Norma's turrets fire all the time. The logs still name presses after them. Their hits only count as `background`. As actions, a search would use them for free. A test checks these three. After learning from new logs, look for others with `automaticName`.
+- **Wrong names.** Some logs name a press after its first hit, often one that goes on by itself, such as Ju Fufu's Suppressing Tiger Cauldron. A press that never lands its own attack gets the name of the one it does land. Older logs don't say which skill started. There, only an automatic attack or an unpaid EX Special Attack that was already landing is corrected, and a payment of Energy or Decibels tells the kind. Most presses of Norma in those logs were listed as Target Practice, and many of Banyue's Crushing Peaks as Lion's Roar. Raw client names of new skills are replaced by those of the game data.
+- **Attacks that nobody presses.** Yuzuha's Sugarburst Sparkles and Ju Fufu's Suppressing Tiger Cauldron start by themselves, as their texts say, and Norma's turrets fire all the time. The logs still name presses after them. Their hits only count as `background`, or follow a rule of the kit, such as the missiles of Explosive Experiment. As actions, a search would use them for free. A test checks these three. After learning from new logs, look for others with `automaticName`.
 - **Loose hits** that follow an action after the same time in nearly all fights belong to it.
 - **Parries** that show only as a switch, and those that never landed. Of Nangong Yu's, 36 didn't. A parry is how a member comes in, so it is before their next press, even if the log lists that one right before the parry lands.
 - **Ultimates that end at once.** Where a log only knows an Ultimate from its Decibels, it can end it after a few milliseconds, as for most of Lucia's. These last until the next input.

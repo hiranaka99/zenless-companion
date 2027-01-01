@@ -113,7 +113,6 @@ export type LearnedActions = AgentActions & {
   upgraded?: {
     mindscape: number
     actions: Record<string, RecordedAction>
-    background?: RecordedBackground[]
   }
 }
 
@@ -126,7 +125,6 @@ export function atMindscape(
   return {
     ...recorded,
     actions: { ...recorded.actions, ...upgraded.actions },
-    background: upgraded.background ?? recorded.background,
   }
 }
 

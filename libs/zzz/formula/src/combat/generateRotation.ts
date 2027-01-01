@@ -24,6 +24,7 @@ import {
   type PlannedVisit,
   type Walk,
   type WalkRules,
+  waitsFor,
   walkPlan,
 } from './planWalker'
 import { type CombatRecord, type HitResult, sharesOf } from './replay'
@@ -444,11 +445,16 @@ export function* searchRotation(
 
   const isChain = (v: PlannedVisit) =>
     actionKind(v.actions[0].split('.')[1]) === 'chain'
-  const lists = ['normal', 'stunned'] as const
+  /** Visits that wait for an attack of the enemy, or for a resource */
+  const waiting = members.flatMap(({ visits }) =>
+    visits.filter((v) => !isChain(v) && waitsFor(base.actions[v.actions[0]]))
+  )
+  const lists = ['normal', 'stunned', 'first'] as const
   const chainsAnytime = Object.values(rules.openings ?? {}).some((list) =>
     list.some(({ gives }) => gives === 'chain')
   )
   const anyVisit = (list: (typeof lists)[number]): PlannedVisit => {
+    if (list === 'first') return pick(waiting)
     const { visits } = pick(members)
     const fitting = visits.filter(
       (v) => list === 'stunned' || chainsAnytime || !isChain(v)
@@ -482,15 +488,15 @@ export function* searchRotation(
           : [...saved, id],
       }
     }
-    const name = pick(lists)
-    const list = [...plan[name]]
+    const name = pick(waiting.length ? lists : lists.slice(0, 2))
+    const list = [...(plan[name] ?? [])]
     const at = Math.floor(random() * list.length)
     const kind = random()
     if (!list.length || (kind < 0.35 && list.length < longestList))
       list.splice(Math.floor(random() * (list.length + 1)), 0, anyVisit(name))
     else if (kind < 0.6) list[at] = anyVisit(name)
     else if (kind < 0.75) {
-      if (name === 'stunned' || list.length > 1) list.splice(at, 1)
+      if (name !== 'normal' || list.length > 1) list.splice(at, 1)
     } else if (kind < 0.85) list[at] = cut(list[at])
     else {
       const [moved] = list.splice(at, 1)
@@ -516,14 +522,29 @@ export function* searchRotation(
     return {
       normal: normal.length ? normal : members.map((m) => m.visits[0]),
       stunned: members.flatMap(({ visits }) => visits.find(isChain) ?? []),
+      first: ['defensiveAssist', 'ult'].flatMap((kind) =>
+        members.flatMap(
+          ({ key }) =>
+            waiting.find(
+              (v) =>
+                v.key === key && actionKind(v.actions[0].split('.')[1]) === kind
+            ) ?? []
+        )
+      ),
     }
   }
 
   /** Something else to start from */
   function anyPlan(): Plan {
-    const some = (name: (typeof lists)[number]) =>
-      Array.from({ length: 3 + Math.floor(random() * 5) }, () => anyVisit(name))
-    return { normal: some('normal'), stunned: some('stunned') }
+    const some = (name: (typeof lists)[number], least: number) =>
+      Array.from({ length: least + Math.floor(random() * 5) }, () =>
+        anyVisit(name)
+      )
+    return {
+      normal: some('normal', 3),
+      stunned: some('stunned', 3),
+      first: waiting.length ? some('first', 0) : [],
+    }
   }
 
   /**
@@ -563,10 +584,11 @@ export function* searchRotation(
   function mix(one: Plan, two: Plan): Walked {
     const join = (name: (typeof lists)[number]) => {
       const [a, b] = random() < 0.5 ? [one, two] : [two, one]
-      if (random() < 0.5) return a[name]
-      const until = Math.floor(random() * (a[name].length + 1))
-      const from = Math.floor(random() * (b[name].length + 1))
-      return [...a[name].slice(0, until), ...b[name].slice(from)].slice(
+      const [start = [], end = []] = [a[name], b[name]]
+      if (random() < 0.5) return start
+      const until = Math.floor(random() * (start.length + 1))
+      const from = Math.floor(random() * (end.length + 1))
+      return [...start.slice(0, until), ...end.slice(from)].slice(
         0,
         longestList
       )
@@ -576,6 +598,7 @@ export function* searchRotation(
       return walked({
         normal: normal.length ? normal : one.normal,
         stunned: join('stunned'),
+        first: join('first'),
         saved: pick([one, two]).saved,
       })
     })

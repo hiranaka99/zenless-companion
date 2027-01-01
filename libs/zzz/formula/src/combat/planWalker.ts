@@ -18,6 +18,7 @@ import {
   happens,
   placeInRow,
   type Rotation,
+  type RotationAction,
   type RotationStep,
   type ScheduledEvent,
   type Timing,
@@ -40,6 +41,11 @@ export type Plan = {
   normal: readonly PlannedVisit[]
   /** From the start for every Stun */
   stunned: readonly PlannedVisit[]
+  /**
+   * Outside of Stuns, before anything else as soon as it is possible. This is for
+   * visits that have to wait for something, see `waitsFor`
+   */
+  first?: readonly PlannedVisit[]
   /** Actions to save for a Stun */
   saved?: readonly string[]
 }
@@ -109,13 +115,22 @@ export type Walk = {
 const mid = (timing: Timing) =>
   typeof timing === 'number' ? timing : timing.ms
 
-/** These answer an attack of the enemy. */
-const answers: ReadonlySet<DamageType | undefined> = new Set<DamageType>([
+const parries: ReadonlySet<DamageType | undefined> = new Set<DamageType>([
   'defensiveAssist',
   'evasiveAssist',
   'counterAssist',
-  'dodgeCounter',
 ])
+/** These answer an attack of the enemy. */
+const answers: ReadonlySet<DamageType | undefined> = new Set<
+  DamageType | undefined
+>([...parries, 'dodgeCounter'])
+/** Whether the action needs an attack of the enemy, or has a cost */
+export const waitsFor = ({
+  kind,
+  costs = {},
+}: Pick<RotationAction, 'kind' | 'costs'>) =>
+  answers.has(kind) || Object.keys(costs).length > 0
+
 /** These only happen while switching in. */
 const entries: ReadonlySet<DamageType | undefined> = new Set<DamageType>([
   'chain',
@@ -397,6 +412,7 @@ export function walkPlan(
   /** When a state last ended early, by the action that starts it */
   const over = new Map<string, number>()
   let nextAttack = 0
+  let nextParry = 0
 
   type Demand = { balance: Balance | undefined; amount: number }
   const demands = new Map<string, Demand[]>()
@@ -435,6 +451,7 @@ export function walkPlan(
     }
     // A Stunned enemy doesn't attack.
     if (answers.has(kind) && (stunned || at < nextAttack)) return undefined
+    if (parries.has(kind) && at < nextParry) return undefined
     if (
       kind === 'assistFollowUp' &&
       (!before || !answers.has(actions[before].kind))
@@ -570,6 +587,7 @@ export function walkPlan(
         stun.chains++
       open = openingAfter(key, id, at)
       if (answers.has(action.kind)) nextAttack = at + enemy.attackEveryMs
+      if (parries.has(action.kind)) nextParry = at + enemy.parryEveryMs
       schedule(
         id,
         at,
@@ -586,6 +604,7 @@ export function walkPlan(
 
   const next = { normal: 0, stunned: 0 }
   let lastStun = -1
+  let lastRecovery = -1
   /** Play the next possible visit of a list */
   function play(name: 'normal' | 'stunned') {
     const list = plan[name]
@@ -599,7 +618,15 @@ export function walkPlan(
       lastStun = stun.from
       next.stunned = 0
     }
+    if (!isStunned(now) && lastStun !== lastRecovery) {
+      lastRecovery = lastStun
+      // The enemy goes on where the Stun stopped it.
+      const after = (atMs: number) => stun.to + Math.max(0, atMs - stun.from)
+      nextAttack = after(nextAttack)
+      nextParry = after(nextParry)
+    }
     if (isStunned(now) && play('stunned')) continue
+    if (!isStunned(now) && plan.first?.some(visit)) continue
     if (play('normal')) continue
     wait(waitMs)
   }

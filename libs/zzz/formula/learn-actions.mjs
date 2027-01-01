@@ -132,40 +132,6 @@ function automatic(casts) {
   )
 }
 
-/** How much values differ, relative to their average */
-function spread(values) {
-  const mean = values.reduce((sum, v) => sum + v, 0) / values.length
-  const squares = values.reduce((sum, v) => sum + (v - mean) ** 2, 0)
-  return Math.sqrt(squares / values.length) / mean
-}
-
-/**
- * Actions that only place or move a unit that attacks all the time, such as the
- * turrets of Norma. What they deal follows the time, however often they are used.
- */
-function placesUnit(name, fights) {
-  const used = fights.flatMap((f) => {
-    const casts = f.casts.filter((c) => c.action === name)
-    const rows = new Set(casts.flatMap((c) => c.hits.map((h) => h.row)))
-    const dealt = [...f.others, ...f.casts.flatMap((c) => c.hits)]
-    // Fewer uses can look like this by chance.
-    return rows.size && casts.length >= 10
-      ? [
-          {
-            uses: casts.length,
-            power: total(dealt.filter((h) => rows.has(h.row))),
-            seconds: f.seconds,
-          },
-        ]
-      : []
-  })
-  return (
-    used.length >= 8 &&
-    spread(used.map((f) => f.power / f.seconds)) <
-      spread(used.map((f) => f.power / f.uses)) / 2
-  )
-}
-
 const parts = [
   'share',
   'dazeShare',
@@ -505,22 +471,12 @@ function mostPerMinute(fights, name) {
  * Mindscapes that change the hits of an action. The skill text has to say so and
  * the recordings have to show it: players with a high Mindscape also differ in
  * other ways, such as their squads. Leave out what `kitFollowUps` adds, such as
- * the Azure Flashes of Soldier 0 - Anby.
+ * the Azure Flashes of Soldier 0 - Anby and the Giant Windstorms of Roxy.
  * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1201.json
- * https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1621.json
  */
 const mindscapeChanges = {
   // Two Ha-Oto no Ya for each Electro Quiver
   Harumasa: { mindscape: 1, actions: ['BasicAttackHaOtoNoYa'] },
-  // Two more Giant Windstorms, 3s and 6s later. Many belong to no action then.
-  Roxy: {
-    mindscape: 6,
-    actions: [
-      'SpecialAttackForgiveMeForNotSeeingYouOff',
-      'EyeOfTheStormGiantWindstormPerSecond',
-    ],
-    background: true,
-  },
 }
 
 /**
@@ -528,7 +484,7 @@ const mindscapeChanges = {
  * @param casts The uses of each action
  * @returns nothing if either side has too few uses
  */
-function learnChange(key, fights, casts, auto) {
+function learnChange(key, casts) {
   const change = mindscapeChanges[key]
   if (!change) return undefined
   const [before, after] = [false, true].map((isAfter) => {
@@ -538,12 +494,7 @@ function learnChange(key, fights, casts, auto) {
       learnAction((casts.get(name) ?? []).filter(belongs)),
     ])
     return actions.every(([, action]) => action?.casts >= LEAST_USES)
-      ? {
-          actions: Object.fromEntries(actions),
-          ...(change.background && {
-            background: learnBackground(key, fights.filter(belongs), auto),
-          }),
-        }
+      ? { actions: Object.fromEntries(actions) }
       : undefined
   })
   return before && after && { before, after, mindscape: change.mindscape }
@@ -569,14 +520,9 @@ export function learn(key, fights) {
     }
     const action = learnAction(casts)
     if (!action) continue
-    if (action.steady < 0.5 && placesUnit(name, fights)) {
-      auto.add(name)
-      // Using it still starts buffs and takes time.
-      actions[name] = { ...action, hits: [], steady: 1 }
-      if (process.env.DEBUG) console.log('places a unit:', key, name)
-    } else actions[name] = action
+    actions[name] = action
   }
-  const change = learnChange(key, fights, byName, auto)
+  const change = learnChange(key, byName)
   Object.assign(actions, change?.before.actions)
   const runs = fights.map((f) => f.run)
   for (const [name, action] of [
@@ -590,7 +536,7 @@ export function learn(key, fights) {
   return {
     runs,
     actions,
-    background: change?.before.background ?? learnBackground(key, fights, auto),
+    background: learnBackground(key, fights, auto),
     visits: learnVisits(fights, actions),
     ...(change && {
       upgraded: { mindscape: change.mindscape, ...change.after },

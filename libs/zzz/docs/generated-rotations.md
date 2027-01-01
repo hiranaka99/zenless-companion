@@ -48,14 +48,14 @@ A fight of three minutes with 45 tries took 60 to 115 seconds with five searches
 
 - `readSquadSetup` reads the equipped builds. The enemy and the effects that nothing times come from the member whose squad in Optimize is this one, or else from the first member.
 - `bangboo` is who [attacks next to the squad](enemy-reactions.md#bangboo). A Bangboo saved with the squad comes first. Without one, the page starts with Ultra Jake, the most common one in the recordings.
-- `startSimulation` runs a search or replays a rotation in a worker.
+- `startSimulation` runs a search or replays a rotation in a worker. With at least 8 processor cores it runs two searches side by side, with 12 three, and the strongest rotation is the result. A device that reports less than 8 GB of memory runs one.
 - `SimulationReport` is what the page shows. It is plain data and much smaller than the replay.
 
 Results stay in memory until the site is reloaded. The accuracy note on the page repeats numbers of the [benchmark](simulation-benchmark.md), so change both together.
 
 ## How it works
 
-1. **Plan.** A plan has two lists of visits, one to repeat outside of a Stun and one for each Stun. A visit is what a player did between switching to an Agent and switching away. A plan can also save actions for a Stun.
+1. **Plan.** A plan has two lists of visits, one to repeat outside of a Stun and one for each Stun. A visit is what a player did between switching to an Agent and switching away. A third list has visits that wait for an attack of the enemy or for a resource, such as a parry or an Ultimate. Outside of a Stun, they come before anything else as soon as they are possible. A plan can also save actions for a Stun.
 2. **Walk.** [planWalker.ts](../formula/src/combat/planWalker.ts) turns the plan into steps and leaves out what isn't possible at the time. An action takes its usual time if the one that cut it short in the recording is left out. It estimates damage, Daze, buildup and resources with averages from earlier replays.
 3. **Improve.** [generateRotation.ts](../formula/src/combat/generateRotation.ts) changes the plan step by step. It estimates about 250 changes and replays one. Some replays test other changes, because the estimate doesn't know what a buff is worth. A few short searches come first. Their best rotations stay in a pool, where the search improves them and combines parts of two. The last tries all go to the best one.
 4. **Rank.** A replay starts with the Stuns and Anomalies of the walk. Some hits only exist in a replay, such as Vivian's Featherblooms, and what they do to the enemy can be a third of the damage. If the difference matters, the rotation is replayed again with the Anomalies that its hits really caused.
@@ -68,7 +68,7 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 - **Charging.** If a visit starts with a charged attack, the Agent needs the time that players took for it after switching in. For Yidhari's charged smash, that is 1.3 seconds.
 - **States.** Aria's enhanced charged attack only exists for 15 seconds after her Ultimate. Anton's Burst Mode starts with his EX Special Attack at 40 Energy, and each of its hits drains Energy until none is left.
 - **Chain Attacks.** Three members can enter with one in each Stun. In 403 recorded Stuns, only one had more. Norma's Hat Trick opens one at any time, and Dialyn turns one into a free Ultimate, as their skill texts say.
-- **Parries and counters** need an attack of the enemy. There is one every 21 seconds, as often as players answered one on average, and none during a Stun. An Assist Follow-Up needs a parry.
+- **Parries and counters** need an attack of the enemy. Outside of Stuns, there is one every 10.7 seconds, and one to parry every 14.3 seconds. That is how often players answered them on average in 495 fights. The enemy's clock stops during a Stun. An Assist Follow-Up needs a parry.
 - **Everything except paid Ultimates and Chain Attacks** is limited to the most uses per minute in any recorded fight. This stands for conditions that aren't simulated.
 - **Moves of another build.** If a move needs a Potential level that a build lacks, players leave it out. Jane uses her Aerial Sweep: Clearout instead of the Onslaught, because it is on the same button.
 - **EX Special Attacks at the start.** A visit can start with one that players used after at least three kinds of attacks, even if no recorded visit starts with it.
@@ -84,33 +84,33 @@ Results stay in memory until the site is reloaded. The accuracy note on the page
 
 ## How good it is
 
-**Close to what players deal, but not exact.** For 36 squads, the generated rotation had a median of 5% more damage than the recorded player, and 89% were within 25%. The simulation itself is usually too low: in 471 recorded fights with 55 Agents, the same button presses had a median of 6% below the game's, or 4% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
+**Close to what players deal, but not exact.** For 36 squads, the best of three searches had a median of 9% more damage than the recorded player, and 81% were within 25%. The simulation itself is usually a little too low: in 471 recorded fights with 55 Agents, the same button presses had a median of 5% below the game's. In the 113 fights from game version 3.4.4 on, that was 3%, or 1% with the recorded Stuns. The [benchmark](simulation-benchmark.md) has the results for each Agent and the causes.
 
 **The search.** For four recorded fights, the actions were learned without that fight. "Presses" is the recorded player's rotation in the same simulation, with the same rules for buffs and the same Bangboo. The generated ones are the lowest and highest of three seeds, for 180 seconds with 45 tries.
 
 | Squad                                 | Presses | Generated        |
 | ------------------------------------- | ------: | ---------------- |
-| [Attack][a]: Soldier 11, Norma, Lucy  |   54.7M | 61.3M to 63.5M   |
-| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.4M | 22.2M to 27.6M   |
-| [Armorer][c]: Sunbringer, Norma, Rina |   99.1M | 117.8M to 119.2M |
-| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   58.5M | 70.2M to 76.0M   |
+| [Attack][a]: Soldier 11, Norma, Lucy  |   52.1M | 54.4M to 55.9M   |
+| [Anomaly][b]: Phoenix, Piper, Lucy    |   19.9M | 23.2M to 23.8M   |
+| [Armorer][c]: Sunbringer, Norma, Rina |  101.2M | 108.6M to 113.7M |
+| [Rupture][r]: Yixuan, Dialyn, Ju Fufu |   64.4M | 74.3M to 76.2M   |
 
-**One search can miss a lot.** In the Anomaly fight, the weakest seed found a fifth less damage than the strongest. In 27 other squads with 90 seconds, a search with 45 tries reached 96% of the best known rotation on average and 80% at worst. With 15 tries it was 88%, and 53% at worst. More `tries` or a second seed help.
+**One search can miss a lot.** In 18 squads with fights of three minutes, a search with 45 tries reached 94% of the best known rotation on average, and 71% at worst. The best of two seeds reached 97%, and the best of three 98%. The best known one comes from only six searches, so all of this is a little too high.
 
-**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For 31 other squads with 90 seconds and 45 tries, it had a median of 1.21 times the player's damage in the simulation. The most was 1.65 times, for Corin with Roxy and Sunna. That player used one Ultimate of Corin in this time, and other recorded players about four. The rest were between 0.93 and 1.43 times.
+**Being ahead of the player is no proof of a better rotation.** The search looks for whatever is strong in the simulation, including its errors, and it always reacts in time. For the 36 squads above, it had a median of 1.11 times the damage of the player's presses in the simulation. The least was 0.84 times and the most 1.76 times, for Phoenix with Jane and Remielle. In an earlier version, three searches differed by 41% there, and usually by about 6% in the other squads.
 
 **The same four fights in detail.** They are among the better ones. The simulation compares with the recorded hits at average crits like this, with Stuns and Anomalies worked out from the hits:
 
 | Squad   | Direct damage |      From Anomalies | Stuns, recorded and simulated                 |
 | ------- | ------------: | ------------------: | --------------------------------------------- |
-| Attack  |         +1.8% |               +9.7% | 30, 70, 112, 157 s and 31, 70, 114, 158 s     |
-| Anomaly |         −3.7% |               −5.7% | 53, 119 s and 54, 119 s                       |
-| Armorer |         +2.4% |              −12.4% | 33, 74, 120, 163 s and 28, 67, 113, 156 s     |
-| Rupture |        −28.4% | −34.6%, very little | 24, 61, 96, 131, 165 s and 28, 78, 119, 157 s |
+| Attack  |         −2.8% |               +4.6% | 30, 70, 112, 157 s and 30, 71, 115, 161 s     |
+| Anomaly |         −2.4% |               −2.6% | 53, 119 s and 54, 120 s                       |
+| Armorer |         +3.8% |               −7.1% | 33, 74, 120, 163 s and 31, 70, 116, 159 s     |
+| Rupture |        −27.2% | −15.6%, very little | 24, 61, 96, 131, 165 s and 24, 64, 109, 152 s |
 
-In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −11.5%.
+In the Rupture fight, one Stun fewer explains most of the gap. With the recorded Stuns it is −11.3%.
 
-**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, generated rotations with a gap of 1.25× to 1.5× had the right order in 86% of cases, and nearly all with larger ones. Smaller gaps were right in 65%.
+**Use it to** see how a squad plays, what each member adds and what a gear change does. **Don't use it to** rank squads that are within 25% of each other, or that have damage in `notSimulated`. In the benchmark, generated rotations with a gap of 1.25× to 1.5× had the right order in 89% of cases, and nearly all with larger ones. Smaller gaps were right in 64%.
 
 ## What is missing
 

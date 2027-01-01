@@ -60,8 +60,6 @@ it('lists every recorded Agent, and has nothing for the others', async () => {
 })
 
 it.each([
-  // Two more Giant Windstorms after hers
-  ['Roxy', 6, 'SpecialAttackForgiveMeForNotSeeingYouOff', 'EyeOfTheStorm_2'],
   ['Harumasa', 1, 'BasicAttackHaOtoNoYa', 'BasicAttackHaOtoNoYa_0'],
 ] as const)(
   'gives %s the extra hits of Mindscape %i',
@@ -94,14 +92,6 @@ it.each([
     expect(Object.keys(from.actions)).toEqual(Object.keys(without.actions))
   }
 )
-
-it('has the Giant Windstorms of Mindscape 6 that follow no action of Roxy', async () => {
-  const rate = async (mindscape: number) =>
-    (await loadAgentActions('Roxy', mindscape))!.background
-      .filter((b) => b.formula === 'EyeOfTheStorm_2' && !b.stunned)
-      .reduce((sum, b) => sum + b.share / b.everyMs, 0)
-  expect(await rate(6)).toBeGreaterThan(5 * (await rate(0)))
-})
 
 // The search would press them for free, on top of what they deal anyway.
 it.each([

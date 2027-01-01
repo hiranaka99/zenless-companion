@@ -4,6 +4,7 @@ import { ZzzDatabase } from '@zenless-companion/zzz/db'
 import * as validation from '@zenless-companion/zzz/formula/validation'
 import { SolverWorker } from '../../../../tools/testing/SolverWorker.js'
 import {
+  parallelSearches,
   readSquadSetup,
   type SimulationReport,
   type SquadSetup,
@@ -283,3 +284,69 @@ it('runs in a worker, and can finish early', async () => {
   expect('report' in answer && answer.report.damage).toBeGreaterThan(0)
   expect(seen.length).toBeLessThan(20)
 }, 60000)
+
+it('runs more searches on a device that can', () => {
+  const count = (hardwareConcurrency: number, deviceMemory?: number) =>
+    parallelSearches({ hardwareConcurrency, deviceMemory })
+  expect([count(2), count(4), count(8), count(20)]).toEqual([1, 1, 2, 3])
+  expect(count(8, 4)).toBe(1)
+})
+
+describe('several searches', () => {
+  type Post = (data: unknown) => void
+  const { inputs } = ready(setup())
+  /** Each seed answers as given. */
+  function start(answer: (seed: number, post: Post, fail: () => void) => void) {
+    const ended: number[] = []
+    vi.stubGlobal(
+      'Worker',
+      class {
+        seed = 0
+        onmessage?: (event: { data: unknown }) => void
+        onerror?: (event: ErrorEvent) => void
+        postMessage(data: { seed: number }) {
+          this.seed = data.seed
+          answer(
+            data.seed,
+            (data) => queueMicrotask(() => this.onmessage?.({ data })),
+            () => queueMicrotask(() => this.onerror?.(new ErrorEvent('error')))
+          )
+        }
+        terminate() {
+          ended.push(this.seed)
+        }
+      }
+    )
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+    })
+    const seen: unknown[] = []
+    const run = startSimulation(
+      { type: 'search', inputs, durationMs: 30000, tries: 2 },
+      (progress) => seen.push(progress),
+      3
+    )
+    return { run, seen, ended }
+  }
+  const report = (damage: number) => ({ type: 'report', report: { damage } })
+
+  it('keep the strongest rotation', async () => {
+    const { run, seen, ended } = start((seed, post) => {
+      const best = [0, 5, 9, 7][seed]
+      post({ type: 'progress', progress: { done: seed, best } })
+      post(report(best))
+    })
+    expect(await run.result).toEqual({ report: { damage: 9 } })
+    expect(seen).toEqual([{ done: 1, best: 9 }])
+    expect(ended.sort()).toEqual([1, 2, 3])
+  })
+
+  it('go on when one fails, and only fail together', async () => {
+    const { run } = start((seed, post, fail) =>
+      seed === 2 ? fail() : post(report(seed))
+    )
+    expect(await run.result).toEqual({ report: { damage: 3 } })
+    const { run: none } = start((_seed, _post, fail) => fail())
+    await expect(none.result).rejects.toThrow()
+  })
+})

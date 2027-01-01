@@ -185,7 +185,13 @@ testSharedIgnores([
     ],
     direct: [['Promeia', 'standardDmgInst', 1]],
     anomaly: [
-      ['Promeia', 'ultAbloomDmg', defGain(0.8) / defGain(0.4)],
+      // M6 also gives Phoenix 15% RES ignore, also for Ablooms on a teammate's
+      // Anomaly (#11)
+      [
+        'Promeia',
+        'ultAbloomDmg',
+        (defGain(0.8) / defGain(0.4)) * resGain(0.15),
+      ],
       // Phoenix's M6 covers only Phoenix's own Ablooms
       ['Promeia', 'hangingJudgmentAbloomDmg', 1],
       ['Aria', 'perfectPitchAbloomDmg', 1],
@@ -216,10 +222,11 @@ testSharedIgnores([
     direct: [['Piper', 'standardDmgInst', 1]],
     anomaly: [
       ['Promeia', 'hangingJudgmentAbloomDmg', resGain(0.15)],
-      ['Promeia', 'ultAbloomDmg', resGain(0.15)],
+      // Whoever triggers the Abloom deals it, whose Anomaly it was (#11)
+      ['Promeia', 'ultAbloomDmg', 1],
       ['Piper', 'anomalyDmgInst', 1],
       ['Piper', 'disorderDmgInst_physical', 1],
-      ['Piper', 'hangingJudgmentAbloomDmg', 1],
+      ['Piper', 'hangingJudgmentAbloomDmg', resGain(0.15)],
       ['Piper', 'ultAbloomDmg', 1],
     ],
   },

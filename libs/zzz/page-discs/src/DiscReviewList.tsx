@@ -76,6 +76,7 @@ function ConnectionStatus() {
       case 'disconnected':
       case 'reviewRequired':
       case 'waitingForLogin':
+      case 'inventoryDelayed':
       case 'outOfDate':
         return t(`review.connection.${status}`)
       case 'waitingForInventory':

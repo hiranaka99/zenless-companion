@@ -68,6 +68,7 @@
     "syncIncompatible": "Game sync is incompatible. Update Companion and try again.",
     "syncInvalid": "Inventory updates paused. Turn Game sync off and back on. If this keeps happening, check for updates.",
     "captureWaiting": "Waiting for inventory. Keep ZZZ open.",
+    "inventoryDelayed": "No inventory yet. Return to the login screen and log in to ZZZ again.",
     "captureLoss": "Game sync missed data, so updates are paused. Log in to ZZZ again to resume. If this keeps happening, turn Game sync off and upload a ZZZ-Fetcher export.",
     "captureIncomplete": "Game sync couldn’t read your full inventory. Check the details, then log in to ZZZ again.",
     "captureInvalid": "Game sync couldn’t read an update, so updates are paused. Log in to ZZZ again. If this keeps happening, check for a Companion update.",

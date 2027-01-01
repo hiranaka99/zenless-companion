@@ -306,6 +306,7 @@
       "connecting": "Connecting to ZZZ-Fetcher…",
       "waitingForLogin": "Log in to ZZZ to capture your inventory.",
       "waiting": "Waiting for inventory",
+      "inventoryDelayed": "No inventory yet. Return to the login screen and log in to ZZZ again.",
       "outOfDate": "Inventory out of date. Check Live Import in Settings.",
       "reviewRequired": "Link this inventory in Settings to follow new drops.",
       "paused": "Live Import paused. Check Settings.",

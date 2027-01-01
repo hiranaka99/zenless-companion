@@ -125,6 +125,59 @@ function connect(origin = 'http://localhost:4200') {
   }
 }
 
+function startRealLogin() {
+  vi.useFakeTimers()
+  const states: LiveImportState[] = []
+  const stop = connectLiveImport({ ...managed, realCapture: true }, (state) =>
+    states.push(state)
+  )
+  const stream = Fetcher.sockets[0]
+  stream.emit(...managedLogin.slice(0, -2))
+  return { stream, states, stop }
+}
+
+it('never prompts during a normal Game sync login', () => {
+  const { stream, states, stop } = startRealLogin()
+  vi.advanceTimersByTime(1000)
+  stream.emit(...login.slice(-2))
+  vi.advanceTimersByTime(30_000)
+  expect(states.map((state) => state.status)).not.toContain('inventoryDelayed')
+  expect(states.at(-1)?.status).toBe('reviewRequired')
+  stop()
+})
+
+it('times each login once and accepts inventory even after the hint', () => {
+  const { stream, states, stop } = startRealLogin()
+  const capturing = initial.steps[5].message
+  const status = () => states.at(-1)?.status
+  vi.advanceTimersByTime(10_000)
+  stream.emit(capturing)
+  vi.advanceTimersByTime(4999)
+  expect(status()).toBe('waitingForInventory')
+  vi.advanceTimersByTime(1)
+  stream.emit(capturing)
+  expect(status()).toBe('inventoryDelayed')
+  stream.emit({ ...capturing, captureSession: 2 })
+  expect(status()).toBe('waitingForInventory')
+  vi.advanceTimersByTime(15_000)
+  expect(status()).toBe('inventoryDelayed')
+  for (const step of initial.steps.slice(-2))
+    stream.emit({ ...step.message, captureSession: 2 })
+  expect(status()).toBe('reviewRequired')
+  stop()
+})
+
+it('cancels the hint on a status change or when sync stops', () => {
+  const { stream, states, stop } = startRealLogin()
+  stream.emit(stale)
+  vi.advanceTimersByTime(15_000)
+  expect(states.at(-1)?.status).toBe('outOfDate')
+  stream.emit({ ...initial.steps[5].message, captureSession: 2 })
+  stop()
+  vi.advanceTimersByTime(15_000)
+  expect(states.at(-1)?.status).toBe('waitingForInventory')
+})
+
 it('waits for complete verified inventory before offering review', () => {
   const { socket, state } = connect()
   expect(socket().url).toBe('ws://127.0.0.1:23314/ws')

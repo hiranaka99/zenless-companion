@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { expect } from '@playwright/test'
 import { test } from './desktop.mjs'
@@ -31,6 +32,44 @@ test('empty Home offers the import source available on each platform', async ({
   await expect(app.getByRole('link', sync)).toBeVisible()
   await expect(app.getByRole('link', fetcher)).toHaveCount(0)
   await expect(app.getByRole('link', windowsApp)).toHaveCount(0)
+})
+
+test('only an active login can prompt for missing inventory', async ({
+  comparison,
+  desktop,
+  page: site,
+}) => {
+  const example = new URL(
+    '../../../libs/zzz/db/src/lib/liveImport/examples/01-initial-connection.json',
+    import.meta.url
+  )
+  const { steps } = JSON.parse(await readFile(example, 'utf8'))
+  await site.routeWebSocket(/.*/, (socket) => {
+    socket.send(JSON.stringify(steps[0].message))
+    socket.send(
+      JSON.stringify({
+        ...steps[1].message,
+        activeOrigin: new URL(comparison.url).origin,
+      })
+    )
+    socket.send(JSON.stringify(steps[5].message))
+  })
+  await site.clock.install()
+  await site.goto(comparison.url)
+  await settings(site)
+  await site.getByLabel('Live Import', { exact: true }).click()
+  await expect(site.getByText(/Keep ZZZ and ZZZ-Fetcher open/)).toBeVisible()
+  await site.getByRole('link', { name: 'Home', exact: true }).click()
+  await site.clock.fastForward(16_000)
+  await settings(site)
+  const hint = /No inventory yet.*Return to the login screen/
+  await expect(site.getByText(hint)).toBeVisible()
+
+  // The packaged test must leave real capture off.
+  const { page: app } = await desktop.open()
+  await settings(app)
+  await expect(app.getByRole('switch', { name: 'Game sync' })).not.toBeChecked()
+  await expect(app.getByText(hint)).toHaveCount(0)
 })
 
 // Never accept the notice here. That would ask Windows for administrator

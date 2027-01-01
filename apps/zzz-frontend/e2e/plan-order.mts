@@ -46,12 +46,13 @@ async function dragOver(
   over: string,
   beyond: number
 ) {
-  const from = (await handleOf(page, name).boundingBox())!
+  // Waits for the row, which can still be sliding into place after a drop.
+  await handleOf(page, name).hover()
   const to = (await handleOf(page, over).boundingBox())!
-  const x = from.x + from.width / 2
-  await page.mouse.move(x, from.y + from.height / 2)
   await page.mouse.down()
-  await page.mouse.move(x, to.y + to.height / 2 + beyond, { steps: 8 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 + beyond, {
+    steps: 8,
+  })
 }
 
 /** Reorders the plans with the handle, the mouse first and then the keys. */
@@ -83,17 +84,17 @@ export async function planOrder(page: Page) {
   await order(['Ellen', 'Anby', 'Nicole'])
   await expect(menu).toHaveCount(0)
 
-  // An open plan is much taller than the one that passes it.
-  await rows.getByRole('button', { name: /^Anby/ }).click()
-  await drag('Ellen', 'Nicole', 10)
+  // An open plan is much taller than the ones it passes.
+  await rows.getByRole('button', { name: /^Nicole/ }).click()
+  await drag('Nicole', 'Ellen', -10)
   await page.mouse.up()
-  await order(['Anby', 'Nicole', 'Ellen'])
+  await order(['Nicole', 'Ellen', 'Anby'])
 
-  await handle('Nicole').focus()
+  await handle('Anby').focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await order(['Nicole', 'Anby', 'Ellen'])
-  await expect(handle('Nicole')).toBeFocused()
+  await expect(handle('Anby')).toBeFocused()
 
   await handle('Nicole').click()
   await page.getByRole('menuitem', { name: 'Move Nicole down' }).click()

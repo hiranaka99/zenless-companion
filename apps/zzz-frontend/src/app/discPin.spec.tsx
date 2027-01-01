@@ -99,7 +99,8 @@ it('opens Optimize for the chosen twin, shows the equipped Target and other swap
   })
   await within(dialog).findByText(/Equipped .* → pinned /)
   expect(dialog.textContent).toContain(`Copy ${number}`)
-  expect(dialog.textContent).toMatch(/PEN.*Disc 5From Billy/)
+  expect(dialog.textContent).toMatch(/PEN.*Disc 5From/)
+  expect(within(dialog).getByRole('img', { name: 'Billy' })).toBeTruthy()
   fireEvent.click(
     within(dialog).getByRole('button', { name: 'Back to Disc Review' })
   )
@@ -293,7 +294,9 @@ it('opens the same hypothetical combination in Optimize while keeping the curren
   )
   const dialog = within(await screen.findByRole('dialog'))
   await dialog.findByText(/Best eligible roll with this gear/)
-  expect(dialog.getByText('From Billy')).toBeTruthy()
+  expect(
+    within(dialog.getByText('From')).getByRole('img', { name: 'Billy' })
+  ).toBeTruthy()
   expect(db.discs.get(pin)?.level).toBe(12)
 })
 

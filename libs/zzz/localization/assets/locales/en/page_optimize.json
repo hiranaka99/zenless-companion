@@ -715,7 +715,7 @@
     "swap": "Swap",
     "new": "New",
     "pieceUnequipped": "Unequipped",
-    "pieceFrom": "From {{agent}}",
+    "pieceFrom": "From <agent/>",
     "pieceEmpty": "Empty",
     "slotSet": "Slot {{slot}}, {{set}}",
     "setPieces": "<strong>{{count}}×</strong> {{set}}",

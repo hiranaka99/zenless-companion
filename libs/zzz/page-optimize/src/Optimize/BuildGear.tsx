@@ -1,9 +1,11 @@
+import { characterCircles } from '@zenless-companion/zzz/assets/characters'
 import { discCase } from '@zenless-companion/zzz/assets/disc-cases'
 import { discDefIcon } from '@zenless-companion/zzz/assets/discs'
 import wengineIcons from '@zenless-companion/zzz/assets/wengine-icons'
 import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allDiscSlotKeys,
+  type CharacterKey,
   type DiscSetKey,
   discMaxLevel,
   type StatKey,
@@ -194,18 +196,24 @@ export function GearArt({
                   t('discSlot', { slot })
                 )}
               </p>
-              <p className={cn(!swap && 'text-muted-foreground')}>
-                {!item
-                  ? t('results.pieceEmpty')
-                  : !plan
-                    ? level
-                    : !swap
-                      ? swaps && t('results.pieceSame')
-                      : from
-                        ? t('results.pieceFrom', {
-                            agent: t(`charNames_gen:${from}`),
-                          })
-                        : t('results.pieceUnequipped')}
+              <p
+                className={cn(
+                  !swap && 'text-muted-foreground',
+                  // As tall as an Agent's icon, so that the stats line up.
+                  detailed && 'flex min-h-8 items-center gap-1.5'
+                )}
+              >
+                {!item ? (
+                  t('results.pieceEmpty')
+                ) : !plan ? (
+                  level
+                ) : !swap ? (
+                  swaps && t('results.pieceSame')
+                ) : from ? (
+                  <PieceOwner characterKey={from} />
+                ) : (
+                  t('results.pieceUnequipped')
+                )}
               </p>
             </div>
             {detailed &&
@@ -217,6 +225,27 @@ export function GearArt({
         )
       })}
     </ul>
+  )
+}
+
+function PieceOwner({ characterKey }: { characterKey: CharacterKey }) {
+  const { t } = useTranslation(pieceNamespaces)
+  const name = t(`charNames_gen:${characterKey}`)
+  return (
+    <Trans
+      t={t}
+      i18nKey="results.pieceFrom"
+      components={{
+        agent: (
+          <img
+            src={characterCircles[characterKey]}
+            alt={name}
+            title={name}
+            className="inline-block size-8 shrink-0"
+          />
+        ),
+      }}
+    />
   )
 }
 

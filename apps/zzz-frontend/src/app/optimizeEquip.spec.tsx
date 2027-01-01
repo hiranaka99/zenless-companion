@@ -380,10 +380,11 @@ it('shows piece by piece what the best build changes, and says so on the button 
   const pieces = () =>
     within(best().getByRole('list', { name: 'Selected gear' }))
       .getAllByRole('listitem')
-      .map(
-        (piece) =>
-          within(piece).getByText(/^(From |Unequipped|Same)/).textContent
-      )
+      .map((piece) => {
+        const source = within(piece).getByText(/^(From|Unequipped|Same)/)
+        const agent = within(source).queryByRole('img')
+        return agent ? `From ${agent.getAttribute('alt')}` : source.textContent
+      })
   expect(pieces()).toEqual([
     'From Jane',
     'From Billy',
@@ -1397,8 +1398,8 @@ const taken = (name: string) =>
 /** Whose gear the best build takes, as its pieces say in order */
 const takenFrom = () =>
   within(screen.getByRole('group', { name: 'Best Result' }))
-    .queryAllByText(/^From /)
-    .map((piece) => piece.textContent.replace('From ', ''))
+    .queryAllByText(/^From/)
+    .map((piece) => within(piece).getByRole('img').getAttribute('alt'))
 
 it('names every Agent a result takes from, and counts a W-Engine', async () => {
   const setup = setupBuild(true)

@@ -4,7 +4,7 @@ The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-d
 
 | Part | Runs as | Does |
 | --- | --- | --- |
-| [`capture`](src/capture.rs) | Administrator, in a second copy of the app | Reads UDP port 20501 and passes the packets on, unread |
+| [`capture`](src/capture.rs) | Administrator, in a second copy of the app | Reads UDP port 20501 and passes the packets on, undecoded |
 | [`real`](src/real.rs) | The player, in the app | Decodes the packets and keeps the inventory |
 | [`save`](src/save.rs) | The player, in the app | Writes a backup to a file |
 | [`synthetic`](src/synthetic.rs) | The player, in the app | Replays the [Live Import examples](../../libs/zzz/db/src/lib/liveImport/examples). Only with the `synthetic` feature. |
@@ -35,6 +35,8 @@ Call `read_pull_history(true)` before `start()` only if the player asked for it.
 
 PktMon can deliver the game's acknowledgement before the update it belongs to. The decoder gives late packets 500 ms to fill such a gap.
 
+PktMon also skips packets, one at a time and without counting them as lost. On a Windows 11 PC on 1 January 2027 it missed up to 4% of the DNS replies in a run of bursts, and 18% during a download. Other filters, more sessions and other components did not prevent it. [`raw`](src/capture/raw.rs) therefore reads a second copy of the server's packets from Windows' raw sockets, which missed none of them. The decoder drops duplicates. PktMon still supplies what the game sends, IPv6, and everything if a firewall hides packets from raw sockets.
+
 ## Fetcher's code
 
 Decoding, game data, pull history, the export format and the PktMon binding come from [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), pinned to one commit in [`Cargo.toml`](Cargo.toml). A game update can break decoding. Then:
@@ -52,4 +54,4 @@ cargo clippy --all-targets --all-features --locked
 cargo test --locked
 ```
 
-The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs) and rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. Its first lines explain the two addresses it needs. It plays a made-up login over the network adapter and asks for administrator rights twice. Under any other name it must get no snapshot, because only the game's own traffic counts.
+The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs) and rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. Its first lines explain the two addresses it needs. It plays a made-up login over the network adapter and asks for administrator rights twice. Its packets leave the PC, so only PktMon reads them. Under any other name it must get no snapshot, because only the game's own traffic counts.

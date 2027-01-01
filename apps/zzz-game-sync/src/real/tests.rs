@@ -345,6 +345,40 @@ fn check_late_swap(ack_count: usize) {
 }
 
 #[test]
+fn raw_sockets_fill_in_an_update_that_pktmon_missed() {
+    let (feed, packets) = mpsc::channel();
+    let mut client = player(vec![Ok(packets)]);
+    running(&mut client);
+    let mut game = login(68);
+    // Raw sockets only have the replies, and can be first.
+    let twice = |payload: &[u8]| {
+        for _ in 0..2 {
+            feed.send(packet(payload, PLAYER_PORT)).unwrap();
+        }
+    };
+    let mut login = game.complete_packets(Some(42), 100, 200).into_iter();
+    twice(&login.next().unwrap());
+    feed.send(hello(PLAYER_PORT)).unwrap();
+    login.for_each(|payload| twice(&payload));
+    let initial = next_snapshot(&mut client);
+
+    let missed = game.player_sync(&[], &[(201, 12001, 1)], &[(1021, 50, 201, &[100])]);
+    let seen = game.player_sync(&[(100, 31041, 3)], &[], &[]);
+    feed.send(packet(&missed, PLAYER_PORT)).unwrap();
+    feed.send(acknowledged(&game)).unwrap();
+    twice(&seen);
+    // Past the wait for late packets, each update counted once.
+    thread::sleep(Duration::from_millis(700));
+    for seq in [initial.seq + 1, initial.seq + 2] {
+        let ServerMessage::Delta(change) = next(&mut client) else {
+            panic!("expected an update");
+        };
+        assert_eq!(change.seq, seq);
+    }
+    assert!(client.poll_inventory().unwrap().is_none());
+}
+
+#[test]
 fn pktmon_a_missing_change_still_expires_on_a_quiet_stream() {
     let (mut client, _feed, _, _) = pending_swap(1);
     let status = next_state(&mut client, SessionState::OutOfDate);

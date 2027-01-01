@@ -218,7 +218,7 @@ impl Shared {
                 }
                 Ok(Event::Loss(Loss { reads, writes })) => {
                     pipeline.note_capture_loss(format!(
-                        "PktMon capture buffer loss: {reads} missed reads / {writes} missed writes"
+                        "Capture buffer loss: {reads} missed reads / {writes} missed writes"
                     ));
                     false
                 }

@@ -6,6 +6,7 @@ use super::ownership::{GAME, held_by};
 use super::peers::{Peers, endpoints, local_addresses};
 use super::server::Source;
 use fetcher_core::frame::{Direction, FrameKind, from_captured};
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io;
 use std::net::IpAddr;
@@ -14,15 +15,17 @@ use windows_sys::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 
 /// Packets dropped in a row before the reader is checked again.
 const BATCH: usize = 256;
-/// How long a list stands before Windows is asked again.
+/// How long a list stands. After that, every packet waits for a newer one.
 const REFRESH: Duration = Duration::from_secs(1);
-/// The same while Windows gives no answer. After that nothing passes.
-const TRUST: Duration = Duration::from_secs(2);
 /// Time between two lists. One takes a few milliseconds.
 const GAP: Duration = Duration::from_millis(50);
-/// What may wait for the next list, and how much of it is kept for ports with
-/// only a [`FEW`] packets waiting, so that busy ones cannot crowd them out.
+/// How long packets wait while Windows gives no answer.
+const PATIENCE: Duration = Duration::from_secs(2);
+/// What may wait. The last quarter is for packets that the current list
+/// vouches for, and the one before it for ports with only a [`FEW`] waiting,
+/// so that busy ones cannot crowd out a login.
 const MAX_WAITING: usize = 32 * 1024 * 1024;
+const MAX_WAITING_UNKNOWN: usize = MAX_WAITING / 4 * 3;
 const MAX_WAITING_BUSY: usize = MAX_WAITING / 2;
 const FEW: usize = 8;
 /// What a waiting packet takes up besides its bytes, rounded up.
@@ -78,16 +81,19 @@ impl Parsed {
 
 /// A port may have been opened, or an address added, after the last list. The
 /// first packets of a login cannot be recovered later, so a packet is only
-/// refused by a list that is newer than itself. Until then it waits.
+/// refused by a list that is newer than itself. Until then it waits, and so
+/// does everything after it on the same port.
 pub(crate) struct GameFilter {
     list: List,
     player: Player,
     /// When Windows last answered, and when it was last asked.
     listed: Option<Instant>,
     asked: Option<Instant>,
-    waiting: VecDeque<Parsed>,
+    waiting: VecDeque<(Instant, Parsed)>,
     waiting_bytes: usize,
     waiting_ports: HashMap<u16, usize>,
+    /// Packets the current list vouched for that found no room.
+    lost: u64,
     peers: Peers<Packet>,
 }
 
@@ -116,6 +122,7 @@ impl GameFilter {
             waiting: VecDeque::new(),
             waiting_bytes: 0,
             waiting_ports: HashMap::new(),
+            lost: 0,
             peers: Peers::new(),
         }
     }
@@ -123,75 +130,80 @@ impl GameFilter {
     /// Takes a packet and returns those that may be passed on now. Packets of
     /// the same port stay in order.
     pub(crate) fn admit(&mut self, kind: PacketKind, bytes: Vec<u8>, now: Instant) -> Vec<Packet> {
-        let Some(packet) = Parsed::new((kind, bytes)) else {
-            return Vec::new();
-        };
-        let mut admitted = if since(self.listed, now) >= REFRESH {
-            self.settle(now)
-        } else {
-            Vec::new()
-        };
-        if packet.belongs_to(&self.player) {
-            admitted.extend(self.pass(packet));
-        } else {
-            self.wait(packet);
-            admitted.extend(self.settle(now));
+        let mut admitted = Vec::new();
+        if let Some(packet) = Parsed::new((kind, bytes)) {
+            let vouched = since(self.listed, now) < REFRESH && packet.belongs_to(&self.player);
+            if vouched && !self.waiting_ports.contains_key(&packet.port) {
+                admitted = self.pass(packet, now);
+            } else {
+                self.wait(packet, vouched, now);
+            }
         }
+        admitted.extend(self.settled(now));
         admitted
     }
 
-    /// Those that waited and may be passed on now.
-    fn settled(&mut self, now: Instant) -> Vec<Packet> {
-        if self.waiting.is_empty() {
-            return Vec::new();
-        }
-        self.settle(now)
-    }
-
-    fn pass(&mut self, packet: Parsed) -> Vec<Packet> {
-        self.peers
-            .admit(packet.ends, packet.direction, packet.port, packet.packet)
-    }
-
-    fn wait(&mut self, packet: Parsed) {
-        let count = self.waiting_ports.entry(packet.port).or_default();
-        let limit = if *count < FEW {
-            MAX_WAITING
-        } else {
-            MAX_WAITING_BUSY
-        };
-        if self.waiting_bytes + packet.size() <= limit {
-            *count += 1;
-            self.waiting_bytes += packet.size();
-            self.waiting.push_back(packet);
-        }
-    }
-
-    /// Asks Windows again unless it just did, and decides on what waited.
-    fn settle(&mut self, now: Instant) -> Vec<Packet> {
-        if since(self.asked, now) < GAP {
+    /// Decides on what waits, unless Windows was asked just before.
+    pub(crate) fn settled(&mut self, now: Instant) -> Vec<Packet> {
+        if self.waiting.is_empty() || since(self.asked, now) < GAP {
             return Vec::new();
         }
         self.asked = Some(now);
-        match (self.list)() {
-            Ok(player) => {
-                self.player = player;
-                self.listed = Some(now);
+        let Ok(player) = (self.list)() else {
+            while let Some((_, packet)) = self
+                .waiting
+                .pop_front_if(|(at, _)| since(Some(*at), now) >= PATIENCE)
+            {
+                self.waiting_bytes -= packet.size();
+                if let Entry::Occupied(mut count) = self.waiting_ports.entry(packet.port) {
+                    *count.get_mut() -= 1;
+                    if *count.get() == 0 {
+                        count.remove();
+                    }
+                }
             }
-            // The next list may still vouch for what waits.
-            Err(_) if since(self.listed, now) < TRUST => return Vec::new(),
-            Err(_) => self.player = Player::default(),
-        }
+            return Vec::new();
+        };
+        self.player = player;
+        self.listed = Some(now);
         self.peers.keep(&self.player.ports);
         self.waiting_bytes = 0;
         self.waiting_ports.clear();
         let mut admitted = Vec::new();
-        for packet in std::mem::take(&mut self.waiting) {
+        for (_, packet) in std::mem::take(&mut self.waiting) {
             if packet.belongs_to(&self.player) {
-                admitted.extend(self.pass(packet));
+                admitted.extend(self.pass(packet, now));
             }
         }
         admitted
+    }
+
+    fn pass(&mut self, packet: Parsed, now: Instant) -> Vec<Packet> {
+        let Parsed {
+            ends,
+            direction,
+            port,
+            packet,
+        } = packet;
+        self.peers.admit(ends, direction, port, packet, now)
+    }
+
+    fn wait(&mut self, packet: Parsed, vouched: bool, now: Instant) {
+        let count = self.waiting_ports.get(&packet.port).copied().unwrap_or(0);
+        let limit = if vouched {
+            MAX_WAITING
+        } else if count < FEW {
+            MAX_WAITING_UNKNOWN
+        } else {
+            MAX_WAITING_BUSY
+        };
+        if self.waiting_bytes + packet.size() <= limit {
+            self.waiting_ports.insert(packet.port, count + 1);
+            self.waiting_bytes += packet.size();
+            self.waiting.push_back((now, packet));
+        } else if vouched {
+            self.lost += 1;
+        }
     }
 }
 
@@ -251,7 +263,11 @@ impl<S: Source> Source for Filtered<S> {
     }
 
     fn loss(&self) -> Loss {
-        self.source.loss()
+        let loss = self.source.loss();
+        Loss {
+            reads: loss.reads.saturating_add(self.filter.lost),
+            ..loss
+        }
     }
 }
 
@@ -467,37 +483,124 @@ mod tests {
     fn what_was_the_players_stops_passing() {
         let windows = Windows::new(&[GAME_SOCKET], PC);
         let (mut filter, start) = (windows.filter(), Instant::now());
-        let mut passes = |at| {
+        let mut passed = |at| {
             let (kind, bytes) = sent(GAME_SOCKET);
-            !filter.admit(kind, bytes, start + ms(at)).is_empty()
+            filter.admit(kind, bytes, start + ms(at)).len()
         };
-        assert!(passes(0));
+        assert_eq!(passed(0), 1);
         windows.set(&[GAME_SOCKET], STRANGER);
-        assert!(!passes(1000));
+        assert_eq!(passed(1000), 0);
         windows.set(&[GAME_SOCKET], PC);
-        assert!(passes(2000));
+        assert_eq!(passed(2000), 1);
         windows.set(&[BROWSER], PC);
-        assert!(!passes(3000));
-        // Without an answer, the last one holds a little longer.
+        assert_eq!(passed(3000), 0);
+        // Without an answer, packets wait for the next one.
         windows.set(&[GAME_SOCKET], PC);
-        assert!(passes(4000));
+        assert_eq!(passed(4000), 1);
         windows.fail();
-        assert!(passes(5000));
-        assert!(passes(5900));
-        assert!(!passes(6000));
+        assert_eq!(passed(4999), 1);
+        assert_eq!(passed(5000), 0);
+        assert_eq!(passed(5001), 0);
+        windows.set(&[GAME_SOCKET], PC);
+        assert_eq!(passed(5050), 3);
     }
 
     #[test]
-    fn a_failed_list_loses_nothing() {
+    fn failed_lists_lose_nothing_for_a_while() {
+        let windows = Windows::new(&[], PC);
+        windows.fail();
+        let (mut filter, start) = (windows.filter(), Instant::now());
+        let (kind, bytes) = sent(GAME_SOCKET);
+        for at in [0, 50, 100] {
+            assert_eq!(filter.admit(kind, bytes.clone(), start + ms(at)), []);
+        }
+        // The first has waited too long, and the others have not.
+        assert_eq!(filter.settled(start + ms(2000)), []);
+        assert_eq!(filter.waiting_ports[&GAME_SOCKET], 2);
+        windows.set(&[GAME_SOCKET], PC);
+        assert_eq!(filter.settled(start + ms(2050)).len(), 2);
+        windows.fail();
+        assert_eq!(filter.admit(kind, bytes, start + ms(4000)), []);
+        assert_eq!(filter.settled(start + ms(6000)), []);
+        assert!(filter.waiting.is_empty() && filter.waiting_ports.is_empty());
+        assert_eq!(filter.waiting_bytes, 0);
+    }
+
+    #[test]
+    fn a_list_made_for_a_packet_settles_it() {
         let windows = Windows::new(&[], PC);
         let (mut filter, start) = (windows.filter(), Instant::now());
-        let (kind, bytes) = sent(BROWSER);
-        assert_eq!(filter.admit(kind, bytes, start), []);
-        windows.fail();
+        // Another program's, which then leaves the port to the game.
         let (kind, bytes) = sent(GAME_SOCKET);
-        assert_eq!(filter.admit(kind, bytes, start + ms(60)), []);
+        assert_eq!(filter.admit(kind, bytes, start), []);
         windows.set(&[GAME_SOCKET], PC);
-        assert_eq!(filter.settled(start + ms(120)), [sent(GAME_SOCKET)]);
+        let (kind, bytes) = reply(SERVER, GAME_SOCKET, b"web");
+        assert_eq!(filter.admit(kind, bytes, start + ms(60)), []);
+    }
+
+    #[test]
+    fn a_port_stays_in_order_across_addresses() {
+        const VPN: [u8; 4] = [10, 5, 0, 2];
+        let windows = Windows::new(&[GAME_SOCKET], PC);
+        let (mut filter, start) = (windows.filter(), Instant::now());
+        let mut admit = |(kind, bytes): Packet, at| filter.admit(kind, bytes, start + ms(at));
+        let early = reply(SERVER, GAME_SOCKET, b"early");
+        assert_eq!(admit(early.clone(), 0), []);
+        windows.0.borrow_mut().0 = Some(Player {
+            ports: [GAME_SOCKET].into(),
+            addresses: [PC.into(), VPN.into()].into(),
+        });
+        let first = packet((VPN, GAME_SOCKET), (SERVER, GAME_PORT), b"first");
+        let to_vpn = packet((SERVER, GAME_PORT), (VPN, GAME_SOCKET), b"second");
+        let to_pc = reply(SERVER, GAME_SOCKET, b"third");
+        assert_eq!(admit(first.clone(), 1), []);
+        assert_eq!(admit(to_vpn.clone(), 2), []);
+        assert_eq!(admit(to_pc.clone(), 3), []);
+        let last = sent(GAME_SOCKET);
+        let all = [first, early, to_vpn, to_pc, last.clone()];
+        assert_eq!(admit(last, 50), all);
+    }
+
+    #[test]
+    fn other_packets_settle_what_waits() {
+        for other in [
+            sent(GAME_SOCKET),
+            reply(SERVER, BROWSER, b"web"),
+            (PacketKind::Udp, b"no address".to_vec()),
+        ] {
+            let windows = Windows::new(&[GAME_SOCKET], PC);
+            let (mut filter, start) = (windows.filter(), Instant::now());
+            let (kind, bytes) = sent(GAME_SOCKET);
+            assert_eq!(filter.admit(kind, bytes, start).len(), 1);
+            const NEW: u16 = 50_001;
+            windows.set(&[GAME_SOCKET, NEW], PC);
+            let (kind, bytes) = sent(NEW);
+            assert_eq!(filter.admit(kind, bytes, start + ms(10)), []);
+            let passed = filter.admit(other.0, other.1, start + ms(50));
+            assert!(passed.contains(&sent(NEW)));
+        }
+    }
+
+    #[test]
+    fn a_full_queue_keeps_room_for_what_is_vouched_for() {
+        let windows = Windows::new(&[GAME_SOCKET], PC);
+        let (mut filter, start) = (windows.filter(), Instant::now());
+        let (kind, bytes) = sent(GAME_SOCKET);
+        assert_eq!(filter.admit(kind, bytes, start).len(), 1);
+        for number in 0..50_000_u16 {
+            // Also on the game's port, which makes the game's packets wait.
+            let to = if number % 2 == 0 { GAME_SOCKET } else { number };
+            let (kind, bytes) = packet((SERVER, GAME_PORT), (STRANGER, to), &[7; 1200]);
+            assert_eq!(filter.admit(kind, bytes, start + ms(1)), []);
+        }
+        let replies: Vec<_> = (0..1000_u16)
+            .map(|number| reply(SERVER, GAME_SOCKET, &number.to_le_bytes()))
+            .collect();
+        for (kind, bytes) in replies.clone() {
+            assert_eq!(filter.admit(kind, bytes, start + ms(2)), []);
+        }
+        assert_eq!(filter.lost, 0);
+        assert!(filter.settled(start + ms(50)) == replies);
     }
 
     /// One packet of the game between many others, for as long as it is read.

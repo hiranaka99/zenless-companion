@@ -21,11 +21,15 @@ const HOLD: Duration = Duration::from_millis(500);
 const MAX_HELD: usize = 64;
 /// The game writes to its server all the time, so one dropped here returns.
 const MAX_PEERS: usize = 16;
+/// How long a server is heard without being written to. The game answers
+/// within [`HOLD`], so one that is still in use returns without a loss.
+const SILENCE: Duration = Duration::from_secs(30);
 /// A local port and the server it wrote to.
 type Peer = (u16, IpAddr);
 
 pub(super) struct Peers<Packet> {
-    known: VecDeque<Peer>,
+    /// With when it was last written to, the latest at the end.
+    known: VecDeque<(Instant, Peer)>,
     held: VecDeque<(Instant, Peer, Packet)>,
 }
 
@@ -39,7 +43,7 @@ impl<Packet> Peers<Packet> {
 
     /// Forgets who wrote from ports that the game no longer holds.
     pub(super) fn keep(&mut self, ports: &HashSet<u16>) {
-        self.known.retain(|(port, _)| ports.contains(port));
+        self.known.retain(|(_, (port, _))| ports.contains(port));
         self.held.retain(|(_, (port, _), _)| ports.contains(port));
     }
 
@@ -51,32 +55,37 @@ impl<Packet> Peers<Packet> {
         direction: Direction,
         local_port: u16,
         packet: Packet,
+        now: Instant,
     ) -> Vec<Packet> {
-        self.held.retain(|(at, ..)| at.elapsed() < HOLD);
+        let since = |at: &Instant| now.saturating_duration_since(*at);
+        self.held.retain(|(at, ..)| since(at) < HOLD);
+        self.known.retain(|(at, _)| since(at) < SILENCE);
         if direction == Direction::Incoming {
             let peer = (local_port, from);
-            if self.known.contains(&peer) {
+            if self.known.iter().any(|(_, known)| *known == peer) {
                 return vec![packet];
             }
             if self.held.len() == MAX_HELD {
                 self.held.pop_front();
             }
-            self.held.push_back((Instant::now(), peer, packet));
+            self.held.push_back((now, peer, packet));
             return Vec::new();
         }
         let peer = (local_port, to);
         let mut admitted = vec![packet];
-        if !self.known.contains(&peer) {
+        if let Some(at) = self.known.iter().position(|(_, known)| *known == peer) {
+            self.known.remove(at);
+        } else {
             if self.known.len() == MAX_PEERS {
                 self.known.pop_front();
             }
-            self.known.push_back(peer);
             let (early, held) = std::mem::take(&mut self.held)
                 .into_iter()
                 .partition::<VecDeque<_>, _>(|(_, from, _)| *from == peer);
             self.held = held;
             admitted.extend(early.into_iter().map(|(.., packet)| packet));
         }
+        self.known.push_back((now, peer));
         admitted
     }
 }
@@ -152,12 +161,23 @@ mod tests {
 
     /// What is admitted after a packet from one address to another.
     fn pass(peers: &mut Peers<u8>, from: &str, to: &str, port: u16, packet: u8) -> Vec<u8> {
+        pass_at(peers, from, to, port, packet, Instant::now())
+    }
+
+    fn pass_at(
+        peers: &mut Peers<u8>,
+        from: &str,
+        to: &str,
+        port: u16,
+        packet: u8,
+        now: Instant,
+    ) -> Vec<u8> {
         let direction = if from == PC {
             Direction::Outgoing
         } else {
             Direction::Incoming
         };
-        peers.admit((ip(from), ip(to)), direction, port, packet)
+        peers.admit((ip(from), ip(to)), direction, port, packet, now)
     }
 
     #[test]
@@ -168,6 +188,20 @@ mod tests {
         assert!(pass(&mut peers, STRANGER, PC, 5000, 3).is_empty());
         // Another program's port.
         assert!(pass(&mut peers, SERVER, PC, 5001, 4).is_empty());
+    }
+
+    #[test]
+    fn a_server_the_pc_stopped_writing_to_waits_for_an_answer() {
+        let (mut peers, start) = (Peers::new(), Instant::now());
+        let mut pass = |from, to, packet, at| {
+            let now = start + Duration::from_millis(at);
+            pass_at(&mut peers, from, to, 5000, packet, now)
+        };
+        assert_eq!(pass(PC, SERVER, 1, 0), [1]);
+        assert_eq!(pass(PC, SERVER, 2, 20_000), [2]);
+        assert_eq!(pass(SERVER, PC, 3, 49_000), [3]);
+        assert!(pass(SERVER, PC, 4, 50_000).is_empty());
+        assert_eq!(pass(PC, SERVER, 5, 50_100), [5, 4]);
     }
 
     #[test]

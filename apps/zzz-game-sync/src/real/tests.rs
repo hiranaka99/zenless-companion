@@ -33,18 +33,23 @@ impl PacketFeed for Feed {
             if let Some(event) = self.ready.pop_front() {
                 return Ok(event);
             }
-            match self.events.recv_timeout(timeout) {
-                Ok(Event::Packet { kind, bytes }) => {
-                    let admitted = self.filter.admit(kind, bytes, Instant::now()).into_iter();
-                    self.ready
-                        .extend(admitted.map(|(kind, bytes)| Event::Packet { kind, bytes }));
-                }
+            let admitted = match self.events.recv_timeout(timeout) {
+                Ok(Event::Packet { kind, bytes }) => self.filter.admit(kind, bytes, Instant::now()),
                 Ok(event) => return Ok(event),
-                Err(RecvTimeoutError::Timeout) => return Ok(Event::Idle),
+                Err(RecvTimeoutError::Timeout) => {
+                    let settled = self.filter.settled(Instant::now());
+                    if settled.is_empty() {
+                        return Ok(Event::Idle);
+                    }
+                    settled
+                }
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err(io::ErrorKind::BrokenPipe.into());
                 }
-            }
+            };
+            let packets = admitted.into_iter();
+            self.ready
+                .extend(packets.map(|(kind, bytes)| Event::Packet { kind, bytes }));
         }
     }
 }

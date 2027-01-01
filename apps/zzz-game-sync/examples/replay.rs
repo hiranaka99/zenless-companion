@@ -56,6 +56,9 @@ impl Game {
 /// Fails if anything that was sent before counted as a login.
 fn ignored(client: &mut Client) -> Result<()> {
     sleep(Duration::from_secs(1));
+    if client.status() != RunStatus::Running {
+        return Err(Error::other(format!("{:?}", client.status())));
+    }
     while let Some(event) = client.poll_inventory()? {
         if let ServerMessage::Status(status) = event {
             assert_eq!(status.state, SessionState::WaitingForLogin);

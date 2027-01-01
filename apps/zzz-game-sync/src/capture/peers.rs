@@ -21,43 +21,31 @@ const HOLD: Duration = Duration::from_millis(500);
 const MAX_HELD: usize = 64;
 /// The game writes to its server all the time, so one dropped here returns.
 const MAX_PEERS: usize = 16;
-/// How long this PC's addresses stand before Windows is asked again.
-const REFRESH: Duration = Duration::from_secs(1);
-/// How often the game's port makes us ask sooner.
-const REFRESH_FOR_GAME: Duration = Duration::from_millis(50);
-
-/// Lists this PC's own addresses.
-pub(crate) type LocalAddresses = Box<dyn FnMut() -> io::Result<HashSet<IpAddr>>>;
-
 /// A local port and the server it wrote to.
 type Peer = (u16, IpAddr);
 
-pub(crate) struct Peers<Packet> {
-    list: LocalAddresses,
-    local: HashSet<IpAddr>,
-    listed: Option<Instant>,
-    listed_for_game: Option<Instant>,
+pub(super) struct Peers<Packet> {
     known: VecDeque<Peer>,
     held: VecDeque<(Instant, Peer, Packet)>,
 }
 
 impl<Packet> Peers<Packet> {
-    pub(crate) fn new(list: LocalAddresses) -> Self {
+    pub(super) fn new() -> Self {
         Self {
-            list,
-            local: HashSet::new(),
-            listed: None,
-            listed_for_game: None,
             known: VecDeque::new(),
             held: VecDeque::new(),
         }
     }
 
-    /// The packets that may be passed on now, in order. Ask [`is_local`]
-    /// about this PC's end first.
-    ///
-    /// [`is_local`]: Self::is_local
-    pub(crate) fn admit(
+    /// Forgets who wrote from ports that the game no longer holds.
+    pub(super) fn keep(&mut self, ports: &HashSet<u16>) {
+        self.known.retain(|(port, _)| ports.contains(port));
+        self.held.retain(|(_, (port, _), _)| ports.contains(port));
+    }
+
+    /// The packets that may be passed on now, in order. Only for packets of
+    /// the game, from or to an address of this PC.
+    pub(super) fn admit(
         &mut self,
         (from, to): (IpAddr, IpAddr),
         direction: Direction,
@@ -91,39 +79,11 @@ impl<Packet> Peers<Packet> {
         }
         admitted
     }
-
-    /// Whether this PC has the address. Nobody else can speak for the player,
-    /// and packets for another machine are not the player's.
-    pub(crate) fn is_local(&mut self, address: IpAddr) -> bool {
-        if self.listed.is_none_or(|at| at.elapsed() >= REFRESH) {
-            self.refresh();
-        }
-        self.local.contains(&address)
-    }
-
-    /// The same for a packet on the game's port. A VPN may have just given
-    /// this PC the address, and other traffic may have asked right before.
-    pub(crate) fn is_new_local(&mut self, address: IpAddr) -> bool {
-        let last = self.listed_for_game;
-        if last.is_none_or(|at| at.elapsed() >= REFRESH_FOR_GAME) {
-            self.listed_for_game = Some(Instant::now());
-            self.refresh();
-        }
-        self.local.contains(&address)
-    }
-
-    fn refresh(&mut self) {
-        // Without an answer, the addresses known so far still hold.
-        if let Ok(addresses) = (self.list)() {
-            self.local = addresses;
-        }
-        self.listed = Some(Instant::now());
-    }
 }
 
 /// Source and destination of a packet that Fetcher has already parsed. None
 /// for one without an IP header, which nobody can vouch for.
-pub(crate) fn endpoints(kind: PacketKind, bytes: &[u8]) -> Option<(IpAddr, IpAddr)> {
+pub(super) fn endpoints(kind: PacketKind, bytes: &[u8]) -> Option<(IpAddr, IpAddr)> {
     let packet = match kind {
         PacketKind::Udp => return None,
         PacketKind::Ip => bytes,
@@ -146,7 +106,7 @@ pub(crate) fn endpoints(kind: PacketKind, bytes: &[u8]) -> Option<(IpAddr, IpAdd
 }
 
 /// Every IPv4 and IPv6 address assigned to this PC.
-pub(crate) fn local_addresses() -> io::Result<HashSet<IpAddr>> {
+pub(super) fn local_addresses() -> io::Result<HashSet<IpAddr>> {
     let mut table: *mut MIB_UNICASTIPADDRESS_TABLE = null_mut();
     // SAFETY: table is writable and receives a buffer that is freed below.
     let status = unsafe { GetUnicastIpAddressTable(AF_UNSPEC, &mut table) };
@@ -190,26 +150,19 @@ mod tests {
         text.parse().unwrap()
     }
 
-    fn peers() -> Peers<u8> {
-        Peers::new(Box::new(|| Ok([ip(PC), ip("2001:db8::2")].into())))
-    }
-
     /// What is admitted after a packet from one address to another.
     fn pass(peers: &mut Peers<u8>, from: &str, to: &str, port: u16, packet: u8) -> Vec<u8> {
-        let direction = if ip(from) == ip(PC) || to == SERVER {
+        let direction = if from == PC {
             Direction::Outgoing
         } else {
             Direction::Incoming
         };
-        if direction == Direction::Outgoing && !peers.is_local(ip(from)) {
-            return Vec::new();
-        }
         peers.admit((ip(from), ip(to)), direction, port, packet)
     }
 
     #[test]
     fn only_a_server_the_pc_wrote_to_is_heard() {
-        let mut peers = peers();
+        let mut peers = Peers::new();
         assert_eq!(pass(&mut peers, PC, SERVER, 5000, 1), [1]);
         assert_eq!(pass(&mut peers, SERVER, PC, 5000, 2), [2]);
         assert!(pass(&mut peers, STRANGER, PC, 5000, 3).is_empty());
@@ -218,15 +171,18 @@ mod tests {
     }
 
     #[test]
-    fn a_stranger_cannot_vouch_for_itself_or_a_server() {
-        let mut peers = peers();
-        assert!(pass(&mut peers, STRANGER, SERVER, 5000, 1).is_empty());
-        assert!(pass(&mut peers, SERVER, PC, 5000, 2).is_empty());
+    fn a_port_that_changed_hands_starts_over() {
+        let mut peers = Peers::new();
+        assert_eq!(pass(&mut peers, PC, SERVER, 5000, 1), [1]);
+        peers.keep(&[5000].into());
+        assert_eq!(pass(&mut peers, SERVER, PC, 5000, 2), [2]);
+        peers.keep(&[5001].into());
+        assert!(pass(&mut peers, SERVER, PC, 5000, 3).is_empty());
     }
 
     #[test]
     fn a_reply_that_arrives_first_waits_for_what_it_answers() {
-        let mut peers = peers();
+        let mut peers = Peers::new();
         assert!(pass(&mut peers, SERVER, PC, 5000, 2).is_empty());
         assert!(pass(&mut peers, STRANGER, PC, 5000, 9).is_empty());
         assert!(pass(&mut peers, SERVER, PC, 5000, 3).is_empty());
@@ -236,7 +192,7 @@ mod tests {
 
     #[test]
     fn a_flood_from_strangers_stays_bounded() {
-        let mut peers = peers();
+        let mut peers = Peers::new();
         assert_eq!(pass(&mut peers, PC, SERVER, 5000, 1), [1]);
         for port in 0..10_000 {
             assert!(pass(&mut peers, STRANGER, PC, port, 0).is_empty());

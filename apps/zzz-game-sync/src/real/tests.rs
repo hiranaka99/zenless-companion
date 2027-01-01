@@ -1,5 +1,5 @@
 use super::*;
-use crate::capture::filter::GameFilter;
+use crate::capture::filter::{GameFilter, Player};
 use crate::capture::frame::PacketKind;
 use crate::inventory::{SessionState, StatusMessage};
 use crate::{Client, Finish, Source};
@@ -35,7 +35,7 @@ impl PacketFeed for Feed {
             }
             match self.events.recv_timeout(timeout) {
                 Ok(Event::Packet { kind, bytes }) => {
-                    let admitted = self.filter.admit(kind, bytes).into_iter();
+                    let admitted = self.filter.admit(kind, bytes, Instant::now()).into_iter();
                     self.ready
                         .extend(admitted.map(|(kind, bytes)| Event::Packet { kind, bytes }));
                 }
@@ -61,10 +61,12 @@ impl PlayerTraffic for Script {
         let feed = self.feeds.lock().unwrap().pop_front().expect("no feed")?;
         Ok(Box::new(Feed {
             events: feed,
-            filter: GameFilter::new(
-                Box::new(|port, _| port == PLAYER_PORT),
-                Box::new(|| Ok([PC.into()].into())),
-            ),
+            filter: GameFilter::new(Box::new(|| {
+                Ok(Player {
+                    ports: [PLAYER_PORT].into(),
+                    addresses: [PC.into()].into(),
+                })
+            })),
             ready: VecDeque::new(),
             slow_close: self.slow_close,
         }))

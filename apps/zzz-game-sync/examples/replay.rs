@@ -4,7 +4,7 @@
 //! must be ignored, so no snapshot arrives.
 //! Usage: ZenlessZoneZero.exe <server>
 //! The server is another machine, such as the host of the virtual machine,
-//! that runs `node replay-server.mjs <server>` from this folder.
+//! that runs `node replay-server.mjs <server> <this machine>` from this folder.
 use fetcher_core::frame::GAME_PORT;
 use fetcher_core::kcp::ConnectionId;
 use fetcher_core::testutil::LiveSessionBuilder;
@@ -33,6 +33,12 @@ struct Game {
 impl Game {
     fn send(&self, packets: impl IntoIterator<Item = Vec<u8>>) -> Result<()> {
         self.send_to(self.player.local_addr()?.port(), packets)
+    }
+
+    /// The game writes to its server first.
+    fn hello(&self, socket: &UdpSocket) -> Result<()> {
+        socket.send_to(b"hello", (self.server.as_str(), GAME_PORT))?;
+        Ok(())
     }
 
     /// Makes the server send these to a port of this machine.
@@ -104,6 +110,10 @@ fn snapshot(client: &mut Client) -> Result<SnapshotMessage> {
     until("snapshot", || {
         Ok(match client.poll_inventory()? {
             Some(ServerMessage::Snapshot(snapshot)) => Some(snapshot),
+            Some(ServerMessage::Status(status)) => {
+                println!("  {:?} {:?}", status.state, status.message);
+                None
+            }
             _ => None,
         })
     })
@@ -124,7 +134,7 @@ fn main() -> ExitCode {
 }
 
 fn play() -> Result<()> {
-    let game = Game {
+    let mut game = Game {
         server: std::env::args().nth(1).expect("server address"),
         player: UdpSocket::bind("0.0.0.0:0")?,
         relay: UdpSocket::bind("0.0.0.0:0")?,
@@ -137,11 +147,10 @@ fn play() -> Result<()> {
     ignored(&mut client)?;
     println!("PASS: a login from a stranger was ignored");
 
-    for _ in 0..5 {
-        game.player
-            .send_to(b"hello", (game.server.as_str(), GAME_PORT))?;
-        sleep(Duration::from_millis(100));
-    }
+    // Opened while the capture runs, like the game's. Its first packet and
+    // the replies follow at once, and none of them may be lost.
+    game.player = UdpSocket::bind("0.0.0.0:0")?;
+    game.hello(&game.player)?;
     let mut session = login(101);
     game.send(session.complete_packets(Some(42), 100, 200))?;
     let first = snapshot(&mut client)?;
@@ -171,15 +180,18 @@ fn play() -> Result<()> {
     assert_eq!(client.status(), RunStatus::Idle);
     println!("PASS: new login replaced the account, one backup on Stop");
 
-    // No program holds this port.
+    // No program holds this port any more, but its server is known.
     start(&mut client)?;
     let unowned = {
         let socket = UdpSocket::bind("0.0.0.0:0")?;
+        game.hello(&socket)?;
+        sleep(Duration::from_millis(200));
         socket.local_addr()?.port()
     };
+    sleep(Duration::from_millis(1500));
     game.send_to(unowned, login(103).complete_packets(Some(44), 1, 2))?;
     ignored(&mut client)?;
-    println!("PASS: traffic without an owner was ignored");
+    println!("PASS: traffic of a closed port was ignored");
 
     // Leave without Stop. The elevated copy must close with this process.
     println!("PASS: left an active Run");

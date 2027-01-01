@@ -7,6 +7,16 @@ import { discs, seed } from './seed.mjs'
 const inventory = { ...seed }
 // Keep only Thunder Metal in slots 1-3 so the top five include two distinct scores and ties.
 for (const index of [0, 2, 4]) delete inventory[`zzz_disc_${index}`]
+// Every build needs this disc, so each one takes it from Billy.
+inventory.zzz_character_Billy = {
+  ...(seed.zzz_character_Anby as object),
+  key: 'Billy',
+}
+inventory.zzz_disc_1 = { ...discs[1], location: 'Billy' }
+inventory.zzz_optConfig_0 = {
+  ...(seed.zzz_optConfig_0 as object),
+  useEquipped: true,
+}
 
 async function prepare(page: Page, entries: typeof seed) {
   await page.evaluate((data) => {
@@ -81,9 +91,12 @@ async function ranked(page: Page) {
       .textContent()
     const tie = await row.getByText(/^Tied with/).textContent()
     const stats = await items.allInnerTexts()
-    const names = await gear
-      .getByRole('img')
-      .evaluateAll((images) => images.map((image) => image.getAttribute('alt')))
+    const owner = gear.getByRole('img', { name: 'Billy', exact: true })
+    await expect(owner).toHaveCount(1)
+    await expect(items.nth(1).getByRole('img', { name: 'Billy' })).toBeVisible()
+    const names = await items.evaluateAll((pieces) =>
+      pieces.map((piece) => piece.querySelector('img')?.getAttribute('alt'))
+    )
     expect(names).toHaveLength(7)
     builds.push({
       name,

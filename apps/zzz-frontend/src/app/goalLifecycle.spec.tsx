@@ -19,7 +19,7 @@ const trackAnby = (db: ZzzDatabase, minimum: number) =>
     minimum,
   })
 
-it('keeps focus on a usable move button and shows the new priority on Home after reload', async () => {
+it('moves a goal from the menu of its handle and shows the new priority on Home after reload', async () => {
   const app = await testApp()
   const { database } = setupAnby({})
   trackAnby(database, 1)
@@ -32,12 +32,14 @@ it('keeps focus on a usable move button and shows the new priority on Home after
     minimum: 200,
   })
   const plan = render(app(database, <PagePlan />, '/plan'))
-  const down = await screen.findByRole('button', {
-    name: 'Move Anby’s goal down',
-  })
-  down.focus()
-  fireEvent.click(down)
-  expect(document.activeElement).toBe(button('Move Anby’s goal up'))
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Move Anby’s goal' })
+  )
+  const up = screen.getByRole('menuitem', { name: 'Move Anby’s goal up' })
+  expect(up.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(
+    screen.getByRole('menuitem', { name: 'Move Anby’s goal down' })
+  )
   expect(screen.getByText('Anby’s goal is 2 of 2')).toBeTruthy()
   plan.unmount()
 

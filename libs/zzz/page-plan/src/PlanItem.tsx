@@ -4,22 +4,16 @@ import { useDatabaseContext } from '@zenless-companion/zzz/db-ui'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
 import { Button } from '@zenless-companion/zzz/kit/button'
 import { cn } from 'cn'
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  Trash2Icon,
-} from 'lucide-react'
+import { CheckIcon, ChevronDownIcon, Trash2Icon } from 'lucide-react'
 import { memo, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { newAgent, newWengine } from './costs'
+import { dragRowClass } from './dragRow'
 import { coreLetter, Goals } from './Goals'
 import { Materials } from './Materials'
+import { MoveHandle } from './MoveHandle'
 import type { PlanView } from './usePlans'
-
-export type Direction = 'up' | 'down'
 
 function useSummary({ plan, character, wengine }: PlanView) {
   const { t, i18n } = useTranslation('page_plan')
@@ -62,7 +56,7 @@ export const PlanItem = memo(function PlanItem({
   hasStock: boolean
   open: boolean
   onToggle: (agent: CharacterKey) => void
-  onMove: (agent: CharacterKey, index: number, direction: Direction) => void
+  onMove: (agent: CharacterKey, index: number) => void
   onRemove: () => void
   onTrack?: (agent: CharacterKey) => void
 }) {
@@ -75,21 +69,8 @@ export const PlanItem = memo(function PlanItem({
   const summary = useSummary(view)
   const missing = materials.filter(({ missing }) => missing).length
   const isReady = hasStock && materials.length > 0 && !missing
-  const move = (direction: Direction, Icon: typeof ArrowUpIcon) => (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="max-md:size-11"
-      aria-label={t(direction, { agent })}
-      data-move={`${plan.agent}-${direction}`}
-      disabled={direction === 'up' ? !index : index === count - 1}
-      onClick={() => onMove(plan.agent, index, direction)}
-    >
-      <Icon aria-hidden />
-    </Button>
-  )
   return (
-    <li className="border-t">
+    <li data-drag-row className={cn('border-t', dragRowClass)}>
       <div className="flex items-center gap-1 py-3">
         <h2 className="min-w-0 flex-1">
           <button
@@ -136,10 +117,14 @@ export const PlanItem = memo(function PlanItem({
           </button>
         </h2>
         {count > 1 && (
-          <div className="flex shrink-0 max-md:flex-col">
-            {move('up', ArrowUpIcon)}
-            {move('down', ArrowDownIcon)}
-          </div>
+          <MoveHandle
+            label={t('move', { agent })}
+            up={t('up', { agent })}
+            down={t('down', { agent })}
+            index={index}
+            count={count}
+            onMove={(to) => onMove(plan.agent, to)}
+          />
         )}
       </div>
       <div id={id} hidden={!open} className="pt-2 pb-8">

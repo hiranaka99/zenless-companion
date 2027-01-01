@@ -228,7 +228,10 @@ it('assigns the stronger disc by priority, accepts identical separate engines an
     expect(second.getByText(b)).toBeTruthy()
   }
   check('Anby', 'Ellen')
-  fireEvent.click(screen.getByRole('button', { name: 'Move Anby’s goal down' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Move Anby’s goal' }))
+  fireEvent.click(
+    screen.getByRole('menuitem', { name: 'Move Anby’s goal down' })
+  )
   check('Ellen', 'Anby')
   expect(db.discs.get(disc)?.location).toBe('')
   expect(db.wengines.get(engine)?.location).toBe('')

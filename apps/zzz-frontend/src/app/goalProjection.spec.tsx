@@ -149,7 +149,8 @@ it('allocates materials in plan order and jumps to an affordable skill even whil
   expect(goal.getByText(/Battery Charge/)).toBeTruthy()
   expect(goal.getByText(/Notorious Hunt.*4 fights/)).toBeTruthy()
   expect(goal.queryByText('Ready now')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Move Anby up' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Move Anby' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Move Anby up' }))
   expect(goal.getByText('Ready now')).toBeTruthy()
   fireEvent.click(goal.getByRole('button', { name: /Basic Attack/ }))
   expect(document.activeElement).toBe(

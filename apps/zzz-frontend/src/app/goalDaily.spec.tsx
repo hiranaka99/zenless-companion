@@ -196,10 +196,13 @@ it('groups only actionable disc profiles by verified pair and removes stale or m
   expect(agents()).toEqual(['Anby', 'Ellen', 'Billy'])
   expect(hunts().getByText(/Routine Cleanup · ZZZ/)).toBeTruthy()
   fireEvent.click(screen.getByRole('link', { name: 'View plan for Billy' }))
-  fireEvent.click(
-    await screen.findByRole('button', { name: 'Move Billy’s goal up' })
-  )
-  fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal up' }))
+  await screen.findByRole('button', { name: 'Move Billy’s goal' })
+  for (let i = 0; i < 2; i++) {
+    fireEvent.click(screen.getByRole('button', { name: 'Move Billy’s goal' }))
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Move Billy’s goal up' })
+    )
+  }
   back()
   await screen.findByRole('heading', {
     name: 'Branch & Blade Song + Astral Voice',
@@ -281,7 +284,10 @@ it('shares Battery and remaining claims in goal order while Plan keeps its stock
   expect(daily().textContent).not.toContain('Ellen')
   fireEvent.click(screen.getByRole('link', { name: /View plan for Ellen/ }))
   fireEvent.click(
-    await screen.findByRole('button', { name: 'Move Ellen’s goal up' })
+    await screen.findByRole('button', { name: 'Move Ellen’s goal' })
+  )
+  fireEvent.click(
+    screen.getByRole('menuitem', { name: 'Move Ellen’s goal up' })
   )
   back()
   await screen.findByRole('link', { name: /Agent Skill.*Ellen/ })

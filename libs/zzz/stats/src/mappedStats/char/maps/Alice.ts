@@ -45,7 +45,10 @@ const dm = {
   },
   core: {
     cooldown: data_gen.coreParams[0][0],
-    dmg: data_gen.coreParams[1][0],
+    // Share of the original Anomaly in the 3.4 game data, not read from the text:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L13209-L13211
+    // If `textMultipliers.spec.ts` fails, find out what the new number means.
+    dmg: 0.025,
     anomaly_remaining: data_gen.coreParams[2][0],
     addl_disorder_: data_gen.coreParams[3][0],
     blade_etiquette_gained: data_gen.coreParams[6][0],

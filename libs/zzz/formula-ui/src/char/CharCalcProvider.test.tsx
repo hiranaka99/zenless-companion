@@ -1565,7 +1565,8 @@ it('shows Perfect Pitch Abloom’s bonuses, source and damage on the sheet and i
   expect(state.view.queryByRole('button', moment)).toBeNull()
   expect(row('Perfect Pitch Abloom CRIT Rate')).toContain('50.5%')
   expect(row('Perfect Pitch Abloom CRIT DMG')).toContain('25%')
-  expect(row('Share of original Anomaly DMG')).toContain('415.25%')
+  // 151 Mastery × 1.8% ATK, over Corruption's 62.5%
+  expect(row('Share of original Anomaly DMG')).toContain('434.88%')
   act(() => state.database.chars.set('Aria', { mindscape: 2 }))
   reload()
   expect(row(defIgnore)).toContain('16%')

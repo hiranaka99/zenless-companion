@@ -1,7 +1,10 @@
 import { objMap } from '@zenless-companion/common/util'
 import type { NumNode } from '@zenless-companion/pando/engine'
 import { cmpGE, prod, subscript, sum } from '@zenless-companion/pando/engine'
-import type { CharacterKey } from '@zenless-companion/zzz/consts'
+import type {
+  AttributeAnomalyKey,
+  CharacterKey,
+} from '@zenless-companion/zzz/consts'
 import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Vivian'
 import { primaryAnomaly } from '../../common/anomaly'
 import {
@@ -19,6 +22,7 @@ import {
 } from '../../util'
 import { abloomSource, listAbloom, listAbloomShares } from '../abloomSource'
 import {
+  anomalyMultipliers,
   dmgDazeAndAnomOverride,
   entriesForChar,
   gatedHitOverride,
@@ -71,12 +75,18 @@ const m2AbloomMult = percent(cmpGE(char.mindscape, 2, dm.m2.abloom_bonus, 1))
 const potentialAbloomMult = percent(
   sum(1, subscript(char.potential, dm.potential.abloom_ratio_))
 )
-/** Her Core Passive Abloom multiplier for one attribute's ratio `dmg` */
-const coreAbloom = (dmg: readonly number[]) =>
+/** Her Core Passive Abloom as a share of the original Anomaly */
+const coreAbloom = (attribute: AttributeAnomalyKey) =>
   percent(
     prod(
-      percent(subscript(char.core, dmg)),
-      percent(1 / dm.core.anomProf_step),
+      percent(
+        subscript(
+          char.core,
+          dm.core.abloom[attribute].map(
+            (mult) => mult / anomalyMultipliers[attribute]
+          )
+        )
+      ),
       own.final.anomProf,
       m2AbloomMult,
       potentialAbloomMult
@@ -85,12 +95,12 @@ const coreAbloom = (dmg: readonly number[]) =>
 // Wind: https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1331.json#L1718
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json#L313-L328
 const abloomShares = {
-  ether: coreAbloom(dm.core.dmg_ether),
-  electric: coreAbloom(dm.core.dmg_electric),
-  fire: coreAbloom(dm.core.dmg_fire),
-  physical: coreAbloom(dm.core.dmg_physical),
-  ice: coreAbloom(dm.core.dmg_ice),
-  wind: coreAbloom(dm.core.dmg_wind),
+  ether: coreAbloom('ether'),
+  electric: coreAbloom('electric'),
+  fire: coreAbloom('fire'),
+  physical: coreAbloom('physical'),
+  ice: coreAbloom('ice'),
+  wind: coreAbloom('wind'),
 }
 // M2's RES ignore covers only hits tagged `Vivian_TriggerBuffAttack`, Vivian's
 // own trigger, not the squad's Anomaly DMG.

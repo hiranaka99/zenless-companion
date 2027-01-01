@@ -51,8 +51,9 @@ describe('Vivian’s Mindscape 6 Abloom', () => {
     }
   )
 
-  // Text shares per 10 AP at Core F, 118 AP, M2's 130% and 15% RES ignore, and
-  // the Potential's 65%: character/1331.json:1718, :1841 and :1966
+  // 0.54% ATK per AP for Physical at Core F, over Assault's 713%, 118 AP, M2's 130% and 15% RES ignore, and
+  // the Potential's 65%: character/1331.json:1841 and :1966, and
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L11138-L11145
   it.each([
     [0, 1],
     [6, 1.65],
@@ -61,7 +62,7 @@ describe('Vivian’s Mindscape 6 Abloom', () => {
     (potential, bonus) => {
       const dmg = damage(5, { potential })
       expect(dmg('Piper', m6) / dmg('Piper', 'anomalyDmgInst')).toBeCloseTo(
-        5 * 0.0075 * 11.8 * 1.3 * 1.15 * bonus,
+        5 * (0.0054 / 7.13) * 118 * 1.3 * 1.15 * bonus,
         8
       )
     }

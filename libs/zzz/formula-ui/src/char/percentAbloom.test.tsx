@@ -21,13 +21,13 @@ function sheetText(
 }
 
 // Ether, Electric, Fire, Physical, Ice and Wind (3.4 char_<Agent>_gen.json).
-// Vivian: 6.15%, 3.2%, 8%, 0.75%, 1.08% and 0.32% per 10 AP at Core F, with 118
-// AP and Mindscape 2's 130%
+// Vivian: 0.4% ATK per AP at Core F, and 0.54% for Physical and Ice, as a share of
+// each Anomaly, with 118 AP and Mindscape 2's 130%
 it.each([
   [
     'Vivian',
     'Vivian: Core Passive Abloom DMG',
-    ['94.3%', '49.1%', '122.7%', '11.5%', '16.6%', '4.9%'],
+    ['98.2%', '49.1%', '122.7%', '11.6%', '16.6%', '4.9%'],
   ],
   [
     'Burnice',
@@ -72,7 +72,7 @@ it('shows Vivian’s M6 Abloom once Guard Feathers are consumed', () => {
     [...text.matchAll(/Anomaly Damage Multiplier([\d.]+%)/g)].map(
       ([, value]) => value
     )
-  ).toEqual(['471.7%', '245.4%', '613.6%', '57.5%', '82.8%', '24.5%'])
+  ).toEqual(['490.9%', '245.4%', '613.6%', '58.1%', '82.8%', '24.5%'])
   expect(text).toMatch(new RegExp(`24.5%${label}[\\d,.]+`))
   // Mindscape 2's RES ignore covers this hit too, without the other setting
   expect(text).toMatch(/Abloom[^%]*RES Ignore15%/i)

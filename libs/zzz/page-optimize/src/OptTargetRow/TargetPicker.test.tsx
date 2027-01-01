@@ -283,7 +283,8 @@ it.each([
 )
 
 // #402, #403 and #411. Lv1, Core 0, no gear, 0 DEF. The multipliers are from 3.4
-// char_<Agent>_gen.json; Vivian's are 3.07% and 0.37% per 10 AP at Core 0.
+// char_<Agent>_gen.json; Vivian's are 0.2% ATK per AP on Ether and 0.27% on
+// Physical at Core 0 (stats maps/Vivian.ts).
 // stats/Data/Characters/<Agent>.json supply ATK and AP. Phoenix's Core
 // Passive adds 43 AP to their own only (3.4 char_Phoenix_gen.json core), and
 // Vivian's Additional Ability adds 12% to Corruption next to Piper.
@@ -306,12 +307,12 @@ it.each([
   {
     key: 'Vivian',
     ...vivianSource,
-    expected: 127 * 0.625 * 0.0307 * 11.8 * 1.18 * 1.12,
+    expected: 127 * 0.002 * 118 * 1.18 * 1.12,
   },
   {
     key: 'Piper',
     ...vivianSource,
-    expected: 109 * 7.13 * 0.0037 * 11.8 * 1.18,
+    expected: 109 * 0.0027 * 118 * 1.18,
   },
 ] as const)(
   'picks $owner’s $hit on $key’s page and keeps it after a reload',

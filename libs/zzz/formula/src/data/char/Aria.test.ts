@@ -76,7 +76,7 @@ it('keeps M2 on Aria’s direct hits and Abloom while using the contributor’s 
     }
     const def = 794 / (794 + 953 * remaining * 0.8 - 30)
     expect(hit('Aria', 'perfectPitchAbloomDmg')).toBeCloseTo(
-      shock * 2.1593 * 1.12625 * def,
+      shock * 2.1744 * 1.12625 * def,
       6
     )
     for (const [key, name] of [
@@ -126,13 +126,14 @@ it('ignores DEF with M2 on the Cat’s Gaze that Aria triggers', () => {
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L16095-L16112
 it.each([
   // Mindscape, initial Mastery, combat bonus, share, average, forced CRIT
-  [0, 151, 0, 4.1525, 1, 1],
-  [1, 99, 0, 2.7225, 1.0625, 1.25],
-  [1, 100, 0, 2.75, 1.0625, 1.25],
-  [1, 101, 0, 2.7775, 1.06375, 1.25],
-  [1, 151, 50, 4.1525, 1.12625, 1.25],
-  [1, 250, 0, 6.875, 1.25, 1.25],
-  [1, 260, 0, 7.15, 1.25, 1.25],
+  // The share is 1.8% ATK per Mastery, over Corruption's 62.5%.
+  [0, 151, 0, 4.3488, 1, 1],
+  [1, 99, 0, 2.8512, 1.0625, 1.25],
+  [1, 100, 0, 2.88, 1.0625, 1.25],
+  [1, 101, 0, 2.9088, 1.06375, 1.25],
+  [1, 151, 50, 4.3488, 1.12625, 1.25],
+  [1, 250, 0, 7.2, 1.25, 1.25],
+  [1, 260, 0, 7.488, 1.25, 1.25],
 ])(
   'scores M%i Perfect Pitch Abloom in all CRIT modes at %i initial and +%i combat Mastery',
   (mindscape, mastery, combat, share, average, crit) => {
@@ -159,22 +160,32 @@ it.each([
   }
 )
 
-// 3.4 char_Aria_gen.json core, 151 initial Mastery. Each contributor's
+// 151 initial Mastery at 1.8% ATK each (Core F) is 271.8% ATK for every
+// attribute, here as a share of the original Anomaly:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L16040-L16048
+// Each contributor's
 // stats/Data/Characters/<agent>.json:7–34 supplies Lv60 ATK and Core F AP.
 // The fixture gives Fire 10% RES. Give Ice 20% to check both Frost groups.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L706-L722
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369
 it.each([
-  ['Nicole', 4.1525, 0.625, 93 + 59 * 5.3249 + 167 + 75, 93, 1],
-  ['Anby', 2.1593, 1.25, 95 + 59 * 5.423 + 169 + 75, 93, 1],
-  ['Soldier11', 5.3907, 0.5, 128 + 59 * 7.7554 + 228 + 75, 93, 0.9],
+  ['Nicole', (151 * 0.018) / 0.625, 0.625, 93 + 59 * 5.3249 + 167 + 75, 93, 1],
+  ['Anby', (151 * 0.018) / 1.25, 1.25, 95 + 59 * 5.423 + 169 + 75, 93, 1],
+  [
+    'Soldier11',
+    (151 * 0.018) / 0.5,
+    0.5,
+    128 + 59 * 7.7554 + 228 + 75,
+    93,
+    0.9,
+  ],
   // Still reads Burn's 50%, not Genesis Flare's own 500% (#466)
-  ['Sunbringer', 5.3907, 0.5, 101 + 59 * 5.8479 + 180, 77, 0.9],
-  ['Billy', 0.3775, 7.13, 113 + 59 * 6.7335 + 202 + 75, 91, 1],
-  ['Lycaon', 0.5436, 5, 105 + 59 * 6.1287 + 187 + 75, 90, 0.8],
-  ['Miyabi', 0.5436, 5, 127 + 59 * 7.6728 + 226 + 75, 238, 0.8],
-  ['Velina', 0.2114, 12.5, 126 + 59 * 7.586 + 224 + 75, 165, 1],
+  ['Sunbringer', (151 * 0.018) / 0.5, 0.5, 101 + 59 * 5.8479 + 180, 77, 0.9],
+  ['Billy', (151 * 0.018) / 7.13, 7.13, 113 + 59 * 6.7335 + 202 + 75, 91, 1],
+  ['Lycaon', (151 * 0.018) / 5, 5, 105 + 59 * 6.1287 + 187 + 75, 90, 0.8],
+  ['Miyabi', (151 * 0.018) / 5, 5, 127 + 59 * 7.6728 + 226 + 75, 238, 0.8],
+  ['Velina', (151 * 0.018) / 12.5, 12.5, 126 + 59 * 7.586 + 224 + 75, 165, 1],
 ] as const)(
   'uses the active Anomaly supplied by %s',
   (key, share, multiplier, atk, ap, res) => {
@@ -345,15 +356,15 @@ it('uses Anby’s Shock buildup and Aria’s Mastery and hit modifiers', () => {
   const atk = 95 + 59 * 5.423 + 169 + 75 + invitation
   const def = 794 / (794 + 953 * 0.9 * 0.8 - 30)
   const shock = atk * 1.25 * 0.93 * 2 * 1.4 * def * 0.8 * 1.15
-  expect(hit()).toBeCloseTo(shock * 2.1593, 6)
-  expect(hit({ mastery: 3 })).toBeCloseTo(shock * 2.2022, 6)
-  expect(hit({ atk: 100 })).toBeCloseTo((shock * 2.1593 * (atk + 100)) / atk, 6)
-  expect(hit({ ap: 7 })).toBeCloseTo((shock * 2.1593) / 0.93, 6)
-  expect(hit({ mode: 'avg' })).toBeCloseTo(shock * 2.1593 * 1.2, 6)
-  expect(hit({ mode: 'crit' })).toBeCloseTo(shock * 2.1593 * 1.4, 6)
+  expect(hit()).toBeCloseTo(shock * 2.1744, 6)
+  expect(hit({ mastery: 3 })).toBeCloseTo(shock * 2.2176, 6)
+  expect(hit({ atk: 100 })).toBeCloseTo((shock * 2.1744 * (atk + 100)) / atk, 6)
+  expect(hit({ ap: 7 })).toBeCloseTo((shock * 2.1744) / 0.93, 6)
+  expect(hit({ mode: 'avg' })).toBeCloseTo(shock * 2.1744 * 1.2, 6)
+  expect(hit({ mode: 'crit' })).toBeCloseTo(shock * 2.1744 * 1.4, 6)
   // char_Remielle_gen.json core, ability. Two Anomaly agents as in the self
   // case.
-  expect(hit({ refringed: 1 })).toBeCloseTo(shock * 2.1593 * 1.034, 6)
+  expect(hit({ refringed: 1 })).toBeCloseTo(shock * 2.1744 * 1.034, 6)
 })
 
 // OverrideAttackerBySelf does not establish both level terms, so unequal
@@ -419,17 +430,19 @@ it('withholds only Perfect Pitch Abloom when another agent can supply an Anomaly
 })
 
 // 3.4 char_Aria_gen.json core and Aria.json.
-// Core 0: 115 Mastery × 1.38% per point. Core F: 151 (+3) × 2.75%.
+// Core 0: 115 Mastery × 0.9% ATK per point. Core F: 151 (+3) × 1.8%. The shares
+// divide that by Corruption's 62.5%.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L15926-L16048
 // Stun adds 50% to the share before the fixture's separate 150% Stun DMG.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L123-L135
 // Ether_System (Corruption) deals 62.5% per tick:
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/BuffTemplateTb.json#L40-L334
 it.each([
-  [0, 0, 0, 0, 1.587, 1.61, 0],
-  [6, 0, 0, 0, 4.1525, 2.06, 75],
-  [6, 3, 0, 0, 4.235, 2.06, 75],
-  [6, 3, 25, 0, 4.235, 2.06, 75],
-  [6, 3, 25, 1, 6.3525, 2.06, 75],
+  [0, 0, 0, 0, 1.656, 1.61, 0],
+  [6, 0, 0, 0, 4.3488, 2.06, 75],
+  [6, 3, 0, 0, 4.4352, 2.06, 75],
+  [6, 3, 25, 0, 4.4352, 2.06, 75],
+  [6, 3, 25, 1, 6.6528, 2.06, 75],
 ])(
   'scores one Perfect Pitch Abloom at Core %i, +%i initial, +%i combat Mastery, Stun %i',
   (core, initial, combat, stun, share, ap, coreAtk) => {

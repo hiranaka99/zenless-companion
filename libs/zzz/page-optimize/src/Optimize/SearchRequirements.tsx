@@ -183,20 +183,29 @@ export function SearchRequirements({
   gear: ReturnType<typeof useSearchedGear>
   openSetup: (section: string) => void
 }) {
-  const { discs, wengines, keepsGear, eligible, excluded, absent, widen } = gear
+  const {
+    discs,
+    wengines,
+    keepsGear,
+    eligible,
+    excluded,
+    absent,
+    widen,
+    widenWengine,
+  } = gear
   const { t } = useTranslation('page_optimize')
   const { filters: optConfig } = gear
   const { key } = useCharacterContext()!
   const locked = useInventoryLocked()
-  // What the same filters would allow if nobody's gear were left out.
+  // What the same filters would allow, whoever wears it.
   const needDiscs = !!excluded.length
-  const needWengine = !eligible.wengines.length && optConfig.optWengine
+  const needWengine = !!widenWengine
   const withHeldGear = useMemo(
     () =>
       getEligibleEquipment(
         key,
         [],
-        optConfig,
+        { ...optConfig, useEquipped: true, useEquippedWengine: true },
         needDiscs ? discs : [],
         needWengine ? wengines : []
       ),
@@ -205,6 +214,9 @@ export function SearchRequirements({
   /** Who wears the gear, as the end of the message's translation key. */
   function heldBy(gear: readonly (ICachedDisc | ICachedWengine)[]) {
     if (!gear.length) return undefined
+    // Allowing equipped gear is enough to free some of it.
+    if (gear.some(({ location }) => location && !keepsGear.includes(location)))
+      return 'Others'
     // The squad's gear stays out even without the protection.
     const inSquad = gear.filter(
       ({ location }) => location && squad.includes(location)
@@ -229,12 +241,6 @@ export function SearchRequirements({
     return (slot: DiscSlotKey) => !!discsBySlot[slot].length
   }, [key, keepsGear, optConfig, discs, needDiscs])
   const wengineHolder = heldBy(withHeldGear.wengines)
-  const wornWengineHelps = useMemo(() => {
-    if (!needWengine) return false
-    const filters = { ...optConfig, useEquippedWengine: true }
-    return !!getEligibleEquipment(key, [], filters, [], wengines).wengines
-      .length
-  }, [key, optConfig, wengines, needWengine])
   return (
     <div
       role="status"
@@ -274,9 +280,7 @@ export function SearchRequirements({
                 <Button
                   variant="outline"
                   className={actionStyle}
-                  onClick={() =>
-                    openSetting(wornWengineHelps ? 'keepGear' : 'wengine')
-                  }
+                  onClick={() => widenWengine && openSetting(widenWengine)}
                 >
                   {t('adjustWengineFilters')}
                 </Button>
@@ -319,21 +323,21 @@ export function SearchRequirements({
                 })}
               </p>
             )}
-            {(['Squad', 'Protected', 'SquadOrProtected'] as const).map(
-              (holder) => {
-                const slots = slotsHeldBy(holder)
-                return (
-                  !!slots.length && (
-                    <p key={holder}>
-                      {t(`missingDisc${holder}`, {
-                        count: slots.length,
-                        slots: slots.join(', '),
-                      })}
-                    </p>
-                  )
+            {(
+              ['Others', 'Squad', 'Protected', 'SquadOrProtected'] as const
+            ).map((holder) => {
+              const slots = slotsHeldBy(holder)
+              return (
+                !!slots.length && (
+                  <p key={holder}>
+                    {t(`missingDisc${holder}`, {
+                      count: slots.length,
+                      slots: slots.join(', '),
+                    })}
+                  </p>
                 )
-              }
-            )}
+              )
+            })}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"

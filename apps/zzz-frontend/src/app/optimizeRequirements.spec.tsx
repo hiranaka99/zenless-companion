@@ -39,13 +39,16 @@ it('widens the disc rules only when that frees a missing slot', async () => {
     setFilter4: ['AstralVoice'],
   })
   // Another Agent wears the only slot 6 disc, whatever its main stat.
-  expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
+  expect(
+    screen.getByText(/only Drive Discs for slot 6 .* worn by other Agents/)
+  ).toBeTruthy()
   expect(allowAny()).toBeNull()
   act(() => {
     database.optConfigs.set(configId, { slot4: ['atk_'] })
   })
+  expect(screen.getByText(/no eligible Drive Disc in slot 4/i)).toBeTruthy()
   expect(
-    screen.getByText(/no eligible Drive Discs in slots 4, 6/i)
+    screen.getByText(/only Drive Discs for slot 6 .* worn by other Agents/)
   ).toBeTruthy()
   await act(async () => {
     fireEvent.click(allowAny()!)
@@ -55,7 +58,9 @@ it('widens the disc rules only when that frees a missing slot', async () => {
     slot4: discSlotToMainStatKeys['4'],
     useEquipped: false,
   })
-  expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
+  expect(
+    screen.getByText(/only Drive Discs for slot 6 .* worn by other Agents/)
+  ).toBeTruthy()
   expect(allowAny()).toBeNull()
   expect(document.activeElement).toBe(settingRow('Main stats'))
 })
@@ -142,17 +147,20 @@ it('names squad members’ gear as the reason only for gear that they alone hold
   expect(wengine).toMatch(/^The only W-Engines .* worn by other squad members/)
   expect(disc).toMatch(/^No eligible Drive Disc in slot 4 /)
   expect(disc).toMatch(/Drive Discs for slot 6 .* worn by other squad members/)
-  // Without equipped gear, it isn't the squad that rules them out.
+  // Allowing equipped gear wouldn't free what the squad wears.
+  const unequipped = { useEquipped: false, useEquippedWengine: false }
   act(() => {
-    database.optConfigs.set(configId, {
-      useEquipped: false,
-      useEquippedWengine: false,
-    })
+    database.optConfigs.set(configId, unequipped)
   })
+  expect(requirementTexts()).toEqual([wengine, disc])
+  await setTeammate(null)
   expect(requirementTexts()).toEqual([
-    expect.stringMatching(/^No eligible W-Engine /),
-    expect.stringMatching(/^No eligible Drive Discs in slots 4, 6 /),
+    expect.stringMatching(/^The only W-Engines .* worn by other Agents\./),
+    expect.stringMatching(
+      /^No eligible Drive Disc in slot 4 .*Drive Discs for slot 6 .* worn by other Agents\./
+    ),
   ])
+  await setTeammate('Billy')
   // Widening the disc rules can't free a disc that the squad holds back.
   act(() => {
     database.optConfigs.set(configId, { useEquipped: true })
@@ -257,7 +265,7 @@ it('names protected gear as the reason for an empty slot or a missing W-Engine',
     expect.stringMatching(/ worn by other squad members or protected agents\./),
   ])
 
-  // Without equipped gear, it isn't the protection that rules them out.
+  // Allowing equipped gear would free that of an Agent without protection.
   act(() => {
     database.optConfigs.set(configId, {
       useEquipped: false,
@@ -265,8 +273,15 @@ it('names protected gear as the reason for an empty slot or a missing W-Engine',
     })
   })
   expect(requirementTexts()).toEqual([
-    expect.stringMatching(/^No eligible W-Engine /),
-    expect.stringMatching(/^No eligible Drive Disc in slot 6 /),
+    expect.stringMatching(/ worn by other squad members or protected agents\./),
+    expect.stringMatching(/ worn by other squad members or protected agents\./),
+  ])
+  act(() => {
+    database.charMeta.set('Nicole', { keepGear: false })
+  })
+  expect(requirementTexts()).toEqual([
+    expect.stringMatching(/ worn by other Agents\./),
+    expect.stringMatching(/ worn by other Agents\./),
   ])
 })
 
@@ -329,7 +344,7 @@ it('distinguishes missing gear from excluded gear and opens the relevant filters
     requirements.getByText(/no Drive Disc in your inventory for slot 2/i)
   ).toBeTruthy()
   expect(
-    requirements.getByText(/no eligible Drive Disc in slot 6/i)
+    requirements.getByText(/Drive Discs for slot 6 .* worn by other Agents/)
   ).toBeTruthy()
   expect(requirements.getByText(/no eligible W-Engine/i)).toBeTruthy()
   expect(
@@ -347,7 +362,7 @@ it('distinguishes missing gear from excluded gear and opens the relevant filters
   fireEvent.click(
     await screen.findByRole('switch', { name: /use equipped discs/i })
   )
-  expect(requirements.queryByText(/no eligible Drive Disc/i)).toBeNull()
+  expect(requirements.queryByText(/worn by other Agents/)).toBeNull()
   expect(
     requirements.getByText(/no Drive Disc in your inventory for slot 2/i)
   ).toBeTruthy()
@@ -385,6 +400,89 @@ it('opens the setting that rules out the discs of a slot', async () => {
   ).toBeTruthy()
 })
 
+/** What the line below the disabled search button says and does. */
+const blockedReason = () =>
+  document.getElementById(optimizeButton().getAttribute('aria-describedby')!)!
+
+it('says below Optimize what blocks a search and opens the setting to change', async () => {
+  const { database, configId } = await openOptimize({ optWengine: true })
+  const filters = (change: Partial<OptConfig>) =>
+    act(() => {
+      database.optConfigs.set(configId, change)
+    })
+  const follow = () =>
+    act(async () => {
+      fireEvent.click(blockedReason())
+    })
+  // Billy wears the only disc of slot 6.
+  expect(blockedReason().textContent).toBe('Slot 6: no free discs match')
+  await follow()
+  expect(screen.getByRole('dialog', { name: 'Keep gear of' })).toBeTruthy()
+  await closeSetting()
+
+  filters({ useEquipped: true, slot4: ['atk_'], slot6: ['atk_'] })
+  expect(blockedReason().textContent).toBe(
+    'Slots 4, 6: no discs match your filters'
+  )
+  await follow()
+  expect(screen.getByRole('dialog', { name: 'Main stats' })).toBeTruthy()
+  await closeSetting()
+
+  filters({ wEngineTypes: ['attack'] })
+  expect(blockedReason().textContent).toBe(
+    'No W-Engine matches your filters +1 more'
+  )
+  await follow()
+  expect(screen.getByRole('dialog', { name: 'W-Engine' })).toBeTruthy()
+  await closeSetting()
+
+  filters({ optWengine: false })
+  expect(blockedReason().textContent).toBe('No W-Engine equipped +1 more')
+  await follow()
+  expect(
+    document
+      .querySelector('#opt-section-eq button[aria-expanded]')
+      ?.getAttribute('aria-expanded')
+  ).toBe('true')
+
+  filters({
+    optWengine: true,
+    wEngineTypes: ['stun'],
+    slot4: [...discSlotToMainStatKeys['4']],
+    slot6: [...discSlotToMainStatKeys['6']],
+  })
+  expect(optimizeButton().disabled).toBe(false)
+  expect(blockedReason().textContent).toBe('Ctrl+Enter')
+})
+
+it('leads from an empty inventory and a lost target to where each is fixed', async () => {
+  const { database } = setupAnby({})
+  await renderOptimize(database)
+  expect(blockedReason().textContent).toBe(
+    'No W-Engines in your inventory +1 more'
+  )
+  expect(blockedReason().getAttribute('href')).toBe('/wengines')
+  act(() => {
+    database.wengines.new({
+      ...initialWengine('DemaraBatteryMarkII'),
+      location: 'Anby',
+    })
+  })
+  expect(blockedReason().textContent).toBe('No Drive Discs in your inventory')
+  expect(blockedReason().getAttribute('href')).toBe('/discs')
+  // Phoenix isn't in the squad
+  act(() => {
+    database.teams.setTargetHit('Anby', {
+      sheet: 'Phoenix',
+      name: 'basicAbloomDmg',
+      dim: 'anomalyDmg',
+    })
+  })
+  expect(blockedReason().textContent).toBe('Target unavailable +1 more')
+  fireEvent.click(blockedReason())
+  expect(document.activeElement).toBe(currentStatus())
+})
+
 it('explains each missing input and enables Optimize when the last slot is filled', async () => {
   const { database, configId } = await openOptimize()
   expect(optimizeButton().disabled).toBe(true)
@@ -400,13 +498,15 @@ it('explains each missing input and enables Optimize when the last slot is fille
     })
   )
   await closeSetting()
-  expect(screen.getByText(/no eligible Drive Disc in slot 6/i)).toBeTruthy()
+  expect(
+    screen.getByText(/only Drive Discs for slot 6 .* worn by other Agents/)
+  ).toBeTruthy()
   expect(optimizeButton().disabled).toBe(true)
   act(() => {
     database.optConfigs.set(configId, { useEquipped: true })
   })
   expect(optimizeButton().disabled).toBe(false)
-  expect(screen.queryByText(/no eligible Drive Disc/i)).toBeNull()
+  expect(screen.queryByText(/worn by other Agents/)).toBeNull()
   expect(screen.queryByText(/requirements incomplete/i)).toBeNull()
   expect(screen.getByText(/ready to search/i)).toBeTruthy()
 })

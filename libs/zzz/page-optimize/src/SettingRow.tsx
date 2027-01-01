@@ -174,7 +174,7 @@ function InlineRow({
 const belongsToPanel = (target: EventTarget | null) =>
   target instanceof Element &&
   !!target.closest(
-    '[data-slot="modal"], [data-slot="snackbar"], [role="alert"], [role="status"]'
+    '[data-slot="modal"], [data-slot="snackbar"], [data-search-blocked], [role="alert"], [role="status"]'
   )
 
 /** The settings beside the editor stay in use. */

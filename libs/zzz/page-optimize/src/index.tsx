@@ -126,6 +126,7 @@ const OptimizePageContent = memo(function OptimizePageContent({
               <SearchButton
                 resultsShown={wide || tab === 'optimize'}
                 onStart={startSearch}
+                openSetup={openSetup}
               />
             </>
           }

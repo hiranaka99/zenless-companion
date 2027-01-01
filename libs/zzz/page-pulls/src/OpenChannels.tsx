@@ -1,6 +1,6 @@
 import { itemDefIcon } from '@zenless-companion/zzz/assets/common'
 import { getListFormat } from '@zenless-companion/zzz/i18n/formatters'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { channelName } from './channelName'
 import { ItemPortrait, Portrait, useItemName } from './PullItem'
@@ -94,61 +94,22 @@ function ChannelRow({
   lastLost: number | undefined
   now: number
 }) {
-  const { t, i18n } = useTranslation('page_pulls')
+  const { t } = useTranslation('page_pulls')
   const itemName = useItemName()
-  const { type, pullsUntilS, pullsUntilA, selectedBangboo } = group[0]
-  const costImage = costImages[type]
-  const ends = group.map(({ endsAt }) => {
-    const left = timeLeft(endsAt, now)
-    if (!left || typeof left === 'string') return left && t(`now.${left}`)
-    return t(left.unit === 'days' ? 'now.endsInDays' : 'now.endsInHours', {
-      count: left.count,
-    })
-  })
-  const sameEnd = ends.every((end) => end === ends[0])
-  const featured = (sameEnd ? [group] : group.map((c) => [c])).map(
-    (channels, i) => ({
-      key: channels[0].id,
-      names: getListFormat(i18n.language).format(
-        channels.flatMap(shownItems).map(itemName)
-      ),
-      end: ends[i],
-    })
-  )
+  const { type, pullsUntilS, pullsUntilA } = group[0]
   return (
     <li className="grid gap-x-8 gap-y-3 border-t py-5 md:grid-cols-2 md:items-center lg:grid-cols-3">
-      <div className="flex items-center gap-4 md:max-lg:col-span-2">
-        {costImage ? (
-          <Portrait image={costImage} rank={RANK_S} className="size-16" />
-        ) : (
-          group
-            .flatMap(shownItems)
-            .map((id) => (
-              <ItemPortrait
-                key={id}
-                itemId={id}
-                rank={RANK_S}
-                className="size-16"
-              />
-            ))
+      <div className="grid gap-3 md:max-lg:col-span-2">
+        <h2 className="font-semibold text-heading text-lg">
+          {channelName(t, type)}
+        </h2>
+        {group.map((channel) => (
+          <ChannelItems key={channel.id} channel={channel} now={now} />
+        ))}
+        {/* A group ends as a whole, so this needs no repeating. */}
+        {hasEnded(group[0], now) && (
+          <p className="text-muted-foreground">{t('now.ended')}</p>
         )}
-        <div className="min-w-0">
-          <h2 className="font-semibold text-heading text-lg">
-            {channelName(t, type)}
-          </h2>
-          {featured.map(({ key, names, end }) => (
-            <Fragment key={key}>
-              {names && (
-                <p>
-                  {t(selectedBangboo ? 'now.selected' : 'now.featured', {
-                    names,
-                  })}
-                </p>
-              )}
-              {end && <p className="text-muted-foreground">{end}</p>}
-            </Fragment>
-          ))}
-        </div>
       </div>
       <div>
         <p className="font-display text-4xl text-muted-foreground leading-none md:text-5xl">
@@ -185,8 +146,45 @@ function ChannelRow({
   )
 }
 
-const shownItems = ({ selectedBangboo, featuredS }: Channel) =>
-  selectedBangboo ? [selectedBangboo] : featuredS
+/** Each image beside its own name and end. */
+function ChannelItems({ channel, now }: { channel: Channel; now: number }) {
+  const { t } = useTranslation('page_pulls')
+  const itemName = useItemName()
+  const { type, selectedBangboo, featuredS, endsAt } = channel
+  const costImage = costImages[type]
+  const items = selectedBangboo ? [selectedBangboo] : featuredS
+  const left = timeLeft(endsAt, now)
+  const end =
+    left &&
+    left !== 'ended' &&
+    (typeof left === 'string'
+      ? t(`now.${left}`)
+      : t(left.unit === 'days' ? 'now.endsInDays' : 'now.endsInHours', {
+          count: left.count,
+        }))
+  // A channel that features nobody still shows its cost and end.
+  return (items.length ? items : [undefined]).map((id) => (
+    <div key={id ?? 'none'} className="flex items-center gap-4">
+      {costImage ? (
+        <Portrait image={costImage} rank={RANK_S} className="size-16" />
+      ) : (
+        id !== undefined && (
+          <ItemPortrait itemId={id} rank={RANK_S} className="size-16" />
+        )
+      )}
+      <div className="min-w-0">
+        {id !== undefined && (
+          <p>
+            {t(selectedBangboo ? 'now.selected' : 'now.featured', {
+              names: itemName(id),
+            })}
+          </p>
+        )}
+        {end && <p className="text-muted-foreground">{end}</p>}
+      </div>
+    </div>
+  ))
+}
 
 const hasEnded = ({ endsAt }: Channel, now: number) =>
   timeLeft(endsAt, now) === 'ended'

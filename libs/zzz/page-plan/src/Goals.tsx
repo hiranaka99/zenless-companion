@@ -1,4 +1,5 @@
 import { range } from '@zenless-companion/common/util'
+import { commonDefIcon } from '@zenless-companion/zzz/assets/common'
 import { wengineThumbnail } from '@zenless-companion/zzz/assets/wengines'
 import {
   allSkillKeys,
@@ -27,6 +28,7 @@ import { ChevronDownIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { newAgent, newWengine } from './costs'
+import { materialIcon } from './materialIcon'
 import { Picker } from './Picker'
 import type { StepKey } from './planSteps'
 import type { PlanView } from './usePlans'
@@ -56,18 +58,31 @@ function levelOptions(now: Levels, goal: Levels) {
 
 export const coreLetter = (core: number) => 'ABCDEF'[core - 1]
 
+function GoalLabel({ icon, children }: { icon?: string; children: string }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2 max-[22rem]:gap-1">
+      <span className="size-7 shrink-0 max-[22rem]:size-6">
+        {icon && <img src={icon} alt="" className="size-full object-contain" />}
+      </span>
+      {children}
+    </span>
+  )
+}
+
 function GoalRow({
+  icon,
   label,
   now,
   children,
 }: {
+  icon?: string
   label: string
   now: string
   children: ReactNode
 }) {
   return (
     <div className="grid min-h-12 grid-cols-[1fr_4.5rem_7rem] items-center gap-3 border-t py-1.5 max-md:min-h-14">
-      <span>{label}</span>
+      <GoalLabel icon={icon}>{label}</GoalLabel>
       <span className="text-right text-muted-foreground">{now}</span>
       {children}
     </div>
@@ -153,7 +168,12 @@ export function Goals({ view }: { view: PlanView }) {
   const upTo = (from: number, limit: number, goal: number) =>
     range(Math.min(from, goal), Math.max(limit, goal))
   const skillRow = (key: SkillKey) => (
-    <GoalRow key={key} label={t(`goals.${key}`)} now={String(now[key])}>
+    <GoalRow
+      key={key}
+      icon={commonDefIcon(key)}
+      label={t(`goals.${key}`)}
+      now={String(now[key])}
+    >
       <GoalSelect
         step={key}
         label={t(`goals.${key}`)}
@@ -173,6 +193,7 @@ export function Goals({ view }: { view: PlanView }) {
         <span className="pl-3">{t('goals.goal')}</span>
       </div>
       <GoalRow
+        icon={materialIcon('agentExp')}
         label={t('goals.level')}
         now={getLevelString(now.level, now.promotion)}
       >
@@ -185,7 +206,11 @@ export function Goals({ view }: { view: PlanView }) {
         />
       </GoalRow>
       {allSkillKeys.map(skillRow)}
-      <GoalRow label={t('goals.core')} now={core(now.core)}>
+      <GoalRow
+        icon={commonDefIcon('core')}
+        label={t('goals.core')}
+        now={core(now.core)}
+      >
         <GoalSelect
           step="core"
           label={t('goals.core')}
@@ -235,7 +260,9 @@ function WengineGoal({
   return (
     <>
       <div className="flex min-h-12 items-center gap-3 border-t py-1.5 max-md:min-h-14">
-        <span>{t('goals.wengine')}</span>
+        <GoalLabel icon={goal && wengineThumbnail(goal.key)}>
+          {t('goals.wengine')}
+        </GoalLabel>
         <Picker<WengineKey | typeof noWengine>
           data-plan-step="wengine"
           variant="outline"
@@ -271,6 +298,7 @@ function WengineGoal({
       </div>
       {goal && (
         <GoalRow
+          icon={materialIcon('wengineExp')}
           label={t('goals.wengineLevel')}
           now={
             copy

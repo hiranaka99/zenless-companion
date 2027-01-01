@@ -31,6 +31,7 @@ export type LiveImportState = {
     | 'connecting'
     | 'waitingForLogin'
     | 'waitingForInventory'
+    | 'inventoryDelayed'
     | 'reviewRequired'
     | 'paused'
     | 'live'
@@ -72,7 +73,7 @@ export type LiveImportTransport = {
 
 export function connectLiveImport(
   source: string | LiveImportTransport,
-  publish: (state: LiveImportState) => void,
+  notify: (state: LiveImportState) => void,
   onDelta?: (changes: LiveDelta, current: () => LiveImportState) => boolean,
   onAccountData?: (
     received: ReceivedAccountData,
@@ -98,8 +99,31 @@ export function connectLiveImport(
   const initialDelay = managed ? 1000 : 3000
   let delay = initialDelay
   let disconnected = false
+  let inventoryTimer: ReturnType<typeof setTimeout> | undefined
+  let inventoryDelayed = false
+
+  function clearInventoryWait() {
+    clearTimeout(inventoryTimer)
+    inventoryTimer = undefined
+    inventoryDelayed = false
+  }
+
+  function publish(state: LiveImportState) {
+    // A lease can arrive before login. Only time an actual game session.
+    if (state.status !== 'waitingForInventory') clearInventoryWait()
+    else if (session > 0 && (!managed || realCapture)) {
+      if (inventoryDelayed) return notify({ status: 'inventoryDelayed' })
+      if (inventoryTimer === undefined)
+        inventoryTimer = setTimeout(() => {
+          inventoryDelayed = true
+          notify({ status: 'inventoryDelayed' })
+        }, 15_000)
+    }
+    notify(state)
+  }
 
   function resetCapture(id: number) {
+    clearInventoryWait()
     session = id
     accountId = undefined
     blocked = undefined
@@ -378,6 +402,7 @@ export function connectLiveImport(
   }
   connect()
   return () => {
+    clearInventoryWait()
     stopRetry()
     const socket = current
     retire()

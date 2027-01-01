@@ -223,6 +223,7 @@ Turn the switch off to stop. Closing Companion stops it too. Minimizing doesn’
 | **Permission declined** | Turn Game sync on again and approve the Windows prompt. |
 | **Capture unavailable** | Windows refused the capture. Export a JSON file with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory) and **Upload** it instead. |
 | **Capture interrupted** | Turn Game sync on again, then log in to the game again. |
+| **No inventory yet** | Return to the login screen and log in to ZZZ again. This can help after your PC wakes from sleep. |
 | **Port 23314 busy** | Close ZZZ-Fetcher or turn off its Live Import, then turn Game sync on again. |
 | **Out of date** | Log in to the game again. |
 | Nothing arrives after a game update | Game sync may need an update. Check for a [new release](https://github.com/hiranaka99/zenless-companion/releases/latest). |

@@ -1725,13 +1725,22 @@ it('explains why a real capture paused and resumes with a verified inventory', a
   const toggle = await screen.findByRole('switch', { name: 'Game sync' })
   const section = within(toggle.closest('section')!)
   const gap = { ...(stale as object), latestSeq: undefined }
+  vi.useFakeTimers()
   act(() =>
     stream.emit(
       login[0],
       { ...initial.steps[1].message, activeOrigin: origin },
-      gap
+      ...login.slice(2, -2)
     )
   )
+  expect(section.getByText(/Waiting for inventory. Keep ZZZ open/)).toBeTruthy()
+  act(() => {
+    vi.advanceTimersByTime(15_000)
+  })
+  vi.useRealTimers()
+  expect(section.getByText(/Return to the login screen/)).toBeTruthy()
+  act(() => stream.emit(gap))
+  expect(section.queryByText(/Return to the login screen/)).toBeNull()
   expect(section.getByText(/missed data.*Log in to ZZZ again/)).toBeTruthy()
   const message = "This version of ZZZ-Fetcher doesn't know an item yet"
   act(() => stream.emit({ ...gap, reason: 'decode_error', message }))

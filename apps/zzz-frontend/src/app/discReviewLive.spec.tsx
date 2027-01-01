@@ -7,7 +7,7 @@ import {
   loadLiveImportClient,
 } from '@zenless-companion/zzz/db-ui'
 import PageDiscs from '@zenless-companion/zzz/page-discs'
-import { onTestFinished } from 'vitest'
+import { onTestFinished, vi } from 'vitest'
 import { i18n, page } from './inventoryTestUtils'
 import { Fetcher, login, stubFetcher } from './liveImportFetcher'
 
@@ -42,9 +42,16 @@ it('keeps the Farming guide available while waiting for login, drops or a fresh 
   expect(await screen.findByText(/Log in to ZZZ/)).toBeTruthy()
   const guide = /In-game recommendations · Unranked/
   expect(await screen.findByText(guide)).toBeTruthy()
+  vi.useFakeTimers()
   act(() => socket.emit(...login.slice(3, -1)))
   expect(screen.getByText(/Waiting for inventory/)).toBeTruthy()
+  act(() => {
+    vi.advanceTimersByTime(15_000)
+  })
+  expect(screen.getByText(/Return to the login screen/)).toBeTruthy()
+  vi.useRealTimers()
   act(() => socket.emit(baseline))
+  expect(screen.queryByText(/Return to the login screen/)).toBeNull()
   expect(screen.getByText(/Live Import connected/)).toBeTruthy()
   expect(screen.getByText(guide)).toBeTruthy()
   expect(screen.queryByRole('article')).toBeNull()

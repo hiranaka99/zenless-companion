@@ -11,6 +11,8 @@ import {
   allBoolConditionals,
   customShield,
   enemyDebuff,
+  hitBuffs,
+  namedEntries,
   own,
   ownBuff,
   percent,
@@ -19,16 +21,16 @@ import {
   team,
   teamBuff,
 } from '../../util'
+import { partBuffsOverride } from '../partDmg'
 import {
   dmgDazeAndAnomOverride,
   entriesForChar,
-  getBaseTag,
   listHitBonus,
   registerAllDmgDazeAndAnom,
 } from '../util'
 
 const key: CharacterKey = 'Seth'
-const baseTag = getBaseTag(data_gen)
+const baseTag = { attribute: data_gen.attribute }
 
 const { char } = own
 
@@ -43,18 +45,27 @@ const m4_defensiveAssist_dazeInc_ = ownBuff.combat.dazeInc_.addWithDmgType(
   'defensiveAssist',
   cmpGE(char.mindscape, 4, percent(dm.m4.dazeInc_))
 )
-// The game changes the Finishing Move's own hit: it adds the combat ATK
-// (`Atk_Battle`) to its Base DMG (`Actor_AddedAttackDelta`), always crits and
-// raises CRIT DMG:
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_Talent_04.json#L16-L69
-// The 500% and 60% are from HakushinData:
+
+// M2 covers three consecutive strikes and both finishing hits. Only 02_02
+// gains 500% combat ATK, guaranteed CRIT and 60% CRIT DMG at M6.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_Talent_02.json#L24-L41
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_Talent_04.json#L16-L69
 // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1271.json#L1615
-// The game file targets only `..._AttackProperty_02_02`. Whether `02_01` is a
-// part of the Finishing Move that misses these bonuses is unverified (#466).
+// Training (#12 Q39), Basic Lv. 5: 3 × 176, then 117 and 2,034 CRIT.
+// 117 / (3 × 176) × 522 / 578.6 ≈ 20% of the base finisher. Assume the
+// same split for growth. Integer damage cannot establish exact shares.
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1271.json#L487-L525
+const [strikes, finish] = dm.basic.BasicAttackLightningStrikeElectrified
+const parts = [0.2, 0.8].map((share) => ({
+  ...finish,
+  DamagePercentage: finish.DamagePercentage * share,
+  DamagePercentageGrowth: finish.DamagePercentageGrowth * share,
+}))
 const m6_finishingMove_addlMult_ = ownBuff.combat.addlMult_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.dmg))
 )
-const m6_crit_ = ownBuff.combat.crit_.add(cmpGE(char.mindscape, 6, percent(1)))
+const guaranteedCrit = cmpGE(char.mindscape, 6, percent(1))
+const m6_crit_ = ownBuff.combat.crit_.add(guaranteedCrit)
 const m6_crit_dmg_ = ownBuff.combat.crit_dmg_.add(
   cmpGE(char.mindscape, 6, percent(dm.m6.crit_dmg_))
 )
@@ -95,16 +106,26 @@ const sheet = register(
       'atk',
       ...m2_basic_electric_anomBuildup_
     ),
-    dmgDazeAndAnomOverride(
-      dm,
+    partBuffsOverride(
+      {
+        ...dm,
+        basic: {
+          BasicAttackLightningStrikeElectrified: [
+            strikes,
+            { ...finish, parts },
+          ],
+        },
+      },
       'basic',
       'BasicAttackLightningStrikeElectrified',
       1,
       { ...baseTag, damageType1: 'basic' },
-      'atk',
-      ...m2_basic_electric_anomBuildup_,
+      1,
       m6_finishingMove_addlMult_,
-      m6_crit_,
+      ...namedEntries(
+        'm6_crit_',
+        ownBuff.common.guaranteedCrit.add(guaranteedCrit)
+      ),
       m6_crit_dmg_
     ),
     ...[0, 1, 2].map((hit) =>
@@ -118,6 +139,11 @@ const sheet = register(
         ...m4_defensiveAssist_dazeInc_
       )
     )
+  ),
+
+  hitBuffs(
+    'BasicAttackLightningStrikeElectrified_1',
+    m2_basic_electric_anomBuildup_
   ),
 
   // The shield scales on initial ATK (`property(Attack)`):

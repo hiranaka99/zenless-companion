@@ -69,21 +69,22 @@ describe("Seth's Shield of Firm Resolve", () => {
 const finishingMove = 'BasicAttackLightningStrikeElectrified_1:standardDmg'
 
 /**
- * Seth with skill levels of 16 at Mindscapes 5 and 6. The enemy has no DEF and
- * no Electric RES, so without DMG Bonuses a hit deals its Base DMG.
+ * Seth defaults to skill Lv. 16 at M5 and M6. The enemy has no DEF and
+ * no Electric RES, leaving only Base DMG, DMG Bonuses and CRIT.
  */
 const build = (
   mindscape: number,
   stats: TagMapNodeEntries = [],
   extra: TagMapNodeEntries = [],
-  critMode: CritMode = 'nonCrit'
+  critMode: CritMode = 'nonCrit',
+  skills = 12
 ) =>
   squad(
     [
       {
         key,
         mindscape,
-        skills: 12,
+        skills,
         stats,
       },
     ],
@@ -95,39 +96,69 @@ const build = (
 // lands a Finishing Move on an enemy with Basic Attack: Lightning Strike -
 // Electrified, it deals additional damage equal to 500% of his ATK. The attack
 // is guaranteed to trigger a critical hit, and CRIT DMG is increased by 60%."
-// The game changes the Finishing Move's own hit, and reads the combat ATK:
-// https://git.mero.moe/dimbreath/ZenlessData/src/commit/f2c01253e8e48185c532a9cbe848b62e6787305d/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_Talent_04.json#L16-L69
+// Only the last hit reads combat ATK for the M6 bonus.
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/Data/JsonBytes/NewAbility/AvatarAbility/SethAbility/Seth_Talent_04.json#L16-L69
 describe("Seth M6's Finishing Move", () => {
-  // HakushinData c89ce79, character/1271.json:513, at skill level 16
-  const mult = 4.242 + 15 * 0.386
+  // HakushinData c89ce79, character/1271.json:513. M3 and M5 add two
+  // levels each. The 20/80 estimate comes from effective Basic Lv. 5.
+  it.each(['nonCrit', 'avg', 'crit'] as const)(
+    'only guarantees the last hit and adds 5 × combat ATK once in %s mode',
+    (mode) => {
+      for (const skills of [1, 12]) {
+        const mult = 4.242 + (skills + 3) * 0.386
+        for (const stats of [
+          [],
+          [
+            ownBuff.combat.atk_.add(1),
+            ownBuff.combat.crit_.add(0.35),
+            ownBuff.combat.crit_dmg_.add(0.4),
+          ],
+        ]) {
+          const m5 = build(5, stats, [], mode, skills)
+          const m6 = build(6, stats, [], mode, skills)
+          const rate = m6.final(key, 'crit_')
+          const cd = m6.final(key, 'crit_dmg_')
+          const chance = { nonCrit: 0, avg: rate, crit: 1 }[mode]
+          const normal = 1 + chance * cd
+          expect(
+            m5.formula(key, finishingMove) / m5.final(key, 'atk')
+          ).toBeCloseTo(mult * normal, 6)
+          expect(
+            m6.formula(key, finishingMove) / m6.final(key, 'atk')
+          ).toBeCloseTo(
+            0.2 * mult * normal + (0.8 * mult + 5) * (1 + cd + 0.6),
+            6
+          )
+        }
+      }
+    }
+  )
 
-  it('adds 5 × combat ATK to its Base DMG', () => {
-    for (const combatAtk of [0, 1]) {
-      const stats = [ownBuff.combat.atk_.add(combatAtk)]
-      const [m5, m6] = [build(5, stats), build(6, stats)]
-      const atk = m6.final(key, 'atk')
-      expect(atk).toBeCloseTo(m6.initial(key, 'atk') * (1 + combatAtk), 6)
-      expect(m5.formula(key, finishingMove) / atk).toBeCloseTo(mult, 6)
-      expect(m6.formula(key, finishingMove) / atk).toBeCloseTo(mult + 5, 6)
+  it('counts flat DMG once across both hits', () => {
+    for (const mindscape of [5, 6]) {
+      const base = build(mindscape)
+      const buffed = build(mindscape, [ownBuff.combat.flat_dmg.add(1000)])
+      const mult = 4.242 + 15 * 0.386 + (mindscape === 6 ? 5 : 0)
+      const raw = base.final(key, 'atk') * mult
+      expect(
+        buffed.formula(key, finishingMove) / base.formula(key, finishingMove)
+      ).toBeCloseTo((raw + 1000) / raw, 6)
     }
   })
 
-  it('always crits, with 60% more CRIT DMG', () => {
-    const damage = (mindscape: number, critMode: CritMode) =>
-      build(mindscape, [], [], critMode).formula(key, finishingMove)
-    const m6 = build(6)
-    const [crit, critDmg] = [m6.final(key, 'crit_'), m6.final(key, 'crit_dmg_')]
-    expect(crit).toBeLessThan(0.1)
-
-    expect(damage(5, 'avg') / damage(5, 'nonCrit')).toBeCloseTo(
-      1 + crit * critDmg,
-      6
-    )
-    expect(damage(6, 'avg') / damage(6, 'nonCrit')).toBeCloseTo(
-      1 + critDmg + 0.6,
-      6
-    )
-    expect(damage(6, 'avg')).toBeCloseTo(damage(6, 'crit'), 6)
+  // HakushinData c89ce79, character/1271.json:1591
+  it('retains M2 buildup on both rows without changing Daze', () => {
+    const [m1, m2] = [build(1), build(2)]
+    for (const hit of [0, 1] as const) {
+      const row = `BasicAttackLightningStrikeElectrified_${hit}` as const
+      const buildup = `${row}:anomBuildup` as const
+      const daze = `${row}:dazeBuildup` as const
+      expect(m2.formula(key, buildup) / m1.formula(key, buildup)).toBeCloseTo(
+        1.35,
+        6
+      )
+      expect(m2.formula(key, daze)).toBeCloseTo(m1.formula(key, daze), 6)
+    }
   })
 
   it('scales as a whole with Electric and Basic Attack bonuses', () => {
@@ -153,7 +184,7 @@ describe("Seth M6's Finishing Move", () => {
     ).toBeCloseTo(1, 6)
   })
 
-  it.each(['nonCrit', 'avg'] as const)(
+  it.each(['nonCrit', 'avg', 'crit'] as const)(
     'is the only %s value that Mindscape 6 changes',
     (critMode) => {
       const [m5, m6] = [build(5, [], [], critMode), build(6, [], [], critMode)]

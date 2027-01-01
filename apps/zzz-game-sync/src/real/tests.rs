@@ -1,4 +1,6 @@
 use super::*;
+use crate::capture::filter::{GameFilter, Player};
+use crate::capture::frame::PacketKind;
 use crate::inventory::{SessionState, StatusMessage};
 use crate::{Client, Finish, Source};
 use fetcher_core::frame::GAME_PORT;
@@ -17,21 +19,44 @@ struct Script {
     slow_open: Duration,
 }
 
-struct Feed(mpsc::Receiver<Event>, Duration);
+/// Filters like the elevated copy does.
+struct Feed {
+    events: mpsc::Receiver<Event>,
+    filter: GameFilter,
+    ready: VecDeque<Event>,
+    slow_close: Duration,
+}
 
 impl PacketFeed for Feed {
     fn poll(&mut self, timeout: Duration) -> io::Result<Event> {
-        match self.0.recv_timeout(timeout) {
-            Ok(event) => Ok(event),
-            Err(RecvTimeoutError::Timeout) => Ok(Event::Idle),
-            Err(RecvTimeoutError::Disconnected) => Err(io::ErrorKind::BrokenPipe.into()),
+        loop {
+            if let Some(event) = self.ready.pop_front() {
+                return Ok(event);
+            }
+            let admitted = match self.events.recv_timeout(timeout) {
+                Ok(Event::Packet { kind, bytes }) => self.filter.admit(kind, bytes, Instant::now()),
+                Ok(event) => return Ok(event),
+                Err(RecvTimeoutError::Timeout) => {
+                    let settled = self.filter.settled(Instant::now());
+                    if settled.is_empty() {
+                        return Ok(Event::Idle);
+                    }
+                    settled
+                }
+                Err(RecvTimeoutError::Disconnected) => {
+                    return Err(io::ErrorKind::BrokenPipe.into());
+                }
+            };
+            let packets = admitted.into_iter();
+            self.ready
+                .extend(packets.map(|(kind, bytes)| Event::Packet { kind, bytes }));
         }
     }
 }
 
 impl Drop for Feed {
     fn drop(&mut self) {
-        thread::sleep(self.1);
+        thread::sleep(self.slow_close);
     }
 }
 
@@ -39,15 +64,17 @@ impl PlayerTraffic for Script {
     fn open(&self, _: &AtomicBool) -> io::Result<Box<dyn PacketFeed>> {
         thread::sleep(self.slow_open);
         let feed = self.feeds.lock().unwrap().pop_front().expect("no feed")?;
-        Ok(Box::new(Feed(feed, self.slow_close)))
-    }
-
-    fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {
-        Box::new(|port| port == PLAYER_PORT)
-    }
-
-    fn addresses(&self) -> LocalAddresses {
-        Box::new(|| Ok([PC.into()].into()))
+        Ok(Box::new(Feed {
+            events: feed,
+            filter: GameFilter::new(Box::new(|| {
+                Ok(Player {
+                    ports: [PLAYER_PORT].into(),
+                    addresses: [PC.into()].into(),
+                })
+            })),
+            ready: VecDeque::new(),
+            slow_close: self.slow_close,
+        }))
     }
 }
 
@@ -588,14 +615,6 @@ impl PlayerTraffic for WithHistory {
         self.0.open(stop)
     }
 
-    fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {
-        self.0.ports()
-    }
-
-    fn addresses(&self) -> LocalAddresses {
-        self.0.addresses()
-    }
-
     fn history(&self) -> Collector {
         self.1.collector()
     }
@@ -729,14 +748,6 @@ impl PacketFeed for Panicking {
 impl PlayerTraffic for Mutex<Option<Panicking>> {
     fn open(&self, _: &AtomicBool) -> io::Result<Box<dyn PacketFeed>> {
         Ok(Box::new(self.lock().unwrap().take().unwrap()))
-    }
-
-    fn addresses(&self) -> LocalAddresses {
-        Box::new(|| Ok([PC.into()].into()))
-    }
-
-    fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {
-        Box::new(|_| true)
     }
 }
 

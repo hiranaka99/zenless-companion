@@ -4,7 +4,7 @@ The library that reads ZZZ's traffic for [Zenless Companion on Windows](../zzz-d
 
 | Part | Runs as | Does |
 | --- | --- | --- |
-| [`capture`](src/capture.rs) | Administrator, in a second copy of the app | Reads UDP port 20501 and passes the packets on, undecoded |
+| [`capture`](src/capture.rs) | Administrator, in a second copy of the app | Reads UDP port 20501 and passes on the game's packets, undecoded |
 | [`real`](src/real.rs) | The player, in the app | Decodes the packets and keeps the inventory |
 | [`save`](src/save.rs) | The player, in the app | Writes a backup to a file |
 | [`synthetic`](src/synthetic.rs) | The player, in the app | Replays the [Live Import examples](../../libs/zzz/db/src/lib/liveImport/examples). Only with the `synthetic` feature. |
@@ -54,4 +54,4 @@ cargo clippy --all-targets --all-features --locked
 cargo test --locked
 ```
 
-The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs) and rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. Its first lines explain the two addresses it needs. It plays a made-up login over the network adapter and asks for administrator rights twice. Its packets leave the PC, so only PktMon reads them. Under any other name it must get no snapshot, because only the game's own traffic counts.
+The tests use made-up traffic and never ask for rights. To test the elevated copy without the game, build [`replay`](examples/replay.rs), rename it to `ZenlessZoneZero.exe` and run it in a disposable Windows 11 VM. [`replay-server.mjs`](examples/replay-server.mjs) plays the server on the VM's host. The first lines of both explain how to start them. The tool plays a made-up login over the network adapter and asks for administrator rights twice. Under any other name it must get no snapshot, because only the game's own traffic counts.

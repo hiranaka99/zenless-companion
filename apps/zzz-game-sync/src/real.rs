@@ -1,20 +1,18 @@
-//! A real Run. The elevated copy of the app supplies unparsed packets.
+//! A real Run. The elevated copy of the app supplies the game's packets.
 //! Fetcher's decoding turns them into validated inventory here, without
 //! administrator rights. Nothing is logged, recorded or written. Only Pull
 //! history, if the player asked for it, contacts a server.
-use crate::capture::frame::{Loss, PacketKind};
+use crate::capture::frame::Loss;
 use crate::capture::launch::{Event, PacketFeed, Reader};
 use crate::inventory::account_data::ACCOUNT_DATA_FEATURE;
 use crate::inventory::{
     AccountDataMessage, HelloMessage, LeaseMessage, LeaseRole, PROTOCOL_VERSION, ServerMessage,
     validate_server_message,
 };
-use crate::ownership::{self, PlayerPorts};
-use crate::peers::{self, LocalAddresses, Peers};
 use crate::run::{Finished, resync};
 use crate::{NoBackup, PullStatus, RunStatus, invalid};
 use fetcher_core::assets::embedded_pair;
-use fetcher_core::frame::{self, FrameKind};
+use fetcher_core::frame;
 use fetcher_core::inventory::{LiveEvent, LiveHealth, OutOfDateReason};
 use fetcher_core::live::Projection;
 use fetcher_core::pipeline::{CaptureSessionConfig, Pipeline};
@@ -25,9 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use windows_sys::Win32::{
-    Foundation::ERROR_CANCELLED, System::RemoteDesktop::ProcessIdToSessionId,
-};
+use windows_sys::Win32::Foundation::ERROR_CANCELLED;
 
 /// A lease label only. It differs from the synthetic one, so a client made
 /// for synthetic Runs refuses real inventory.
@@ -39,15 +35,10 @@ const ACCOUNT_DATA_DELAY: Duration = Duration::from_secs(1);
 /// How long Stop waits for the last updates to be decoded.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(4);
 
-/// Where packets come from and whose they are.
+/// Where the packets of the player's game come from.
 pub(crate) trait PlayerTraffic: Send + Sync {
     /// Runs on the Run's own thread and gives up once `stop` is set.
     fn open(&self, stop: &AtomicBool) -> io::Result<Box<dyn PacketFeed>>;
-    /// Whether a local UDP port belongs to the player's programs alone.
-    fn ports(&self) -> Box<dyn FnMut(u16) -> bool>;
-    fn addresses(&self) -> LocalAddresses {
-        Box::new(peers::local_addresses)
-    }
     /// What asks HoYoverse for the pulls.
     fn history(&self) -> Collector {
         Collector::new(embedded_pair())
@@ -63,16 +54,6 @@ struct Elevated {
 impl PlayerTraffic for Elevated {
     fn open(&self, stop: &AtomicBool) -> io::Result<Box<dyn PacketFeed>> {
         Reader::open(self.window, stop).map(|feed| Box::new(feed) as Box<dyn PacketFeed>)
-    }
-
-    fn ports(&self) -> Box<dyn FnMut(u16) -> bool> {
-        let mut session = 0;
-        // SAFETY: session is a writable DWORD. On failure it stays 0, which
-        // is never a player's.
-        unsafe { ProcessIdToSessionId(std::process::id(), &mut session) };
-        let mut ports = PlayerPorts::new(session, ownership::GAME);
-        // Traffic nobody can vouch for is not the player's.
-        Box::new(move |port| ports.allows(port).unwrap_or(false))
     }
 }
 
@@ -186,8 +167,6 @@ impl Shared {
             }
         };
         self.state().status = RunStatus::Running;
-        let mut owned = traffic.ports();
-        let mut peers = Peers::new(traffic.addresses());
         let mut pipeline = Pipeline::new(CaptureSessionConfig::default(), true);
         let mut history = pull_history.then(|| {
             pipeline.want_pull_history();
@@ -198,17 +177,12 @@ impl Shared {
         while !self.stop.load(Ordering::Relaxed) {
             let interrupted = match feed.poll(PACKET_WAIT) {
                 Ok(Event::Packet { kind, bytes }) => {
-                    if let Some(datagram) = frame::from_captured(frame_kind(kind), &bytes)
-                        && let Some(ends) = peers::endpoints(kind, &bytes)
-                        && owned(datagram.local_port)
-                    {
-                        for datagram in peers.admit(ends, datagram) {
-                            pipeline.feed_datagram(
-                                datagram.direction,
-                                &datagram.payload,
-                                unix_seconds(),
-                            );
-                        }
+                    if let Some(datagram) = frame::from_captured(kind.into(), &bytes) {
+                        pipeline.feed_datagram(
+                            datagram.direction,
+                            &datagram.payload,
+                            unix_seconds(),
+                        );
                     }
                     false
                 }
@@ -265,15 +239,6 @@ impl Shared {
             state.apply(event);
         }
         state.result = Some(state.finish(&pipeline));
-    }
-}
-
-fn frame_kind(kind: PacketKind) -> FrameKind {
-    match kind {
-        PacketKind::Unknown => FrameKind::Unknown,
-        PacketKind::Ethernet => FrameKind::Ethernet,
-        PacketKind::Ip => FrameKind::Ip,
-        PacketKind::Udp => FrameKind::Udp,
     }
 }
 

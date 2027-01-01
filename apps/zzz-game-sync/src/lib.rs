@@ -1,11 +1,9 @@
 //! Game sync for Zenless Companion on Windows. Decoding runs in the app, as
 //! the player. Only [`capture`] ever runs as an administrator: a second copy
-//! of the same executable that passes unread packets on.
+//! of the same executable that passes the game's packets on, undecoded.
 #![cfg(windows)]
 
 pub mod capture;
-mod ownership;
-mod peers;
 mod processes;
 mod real;
 mod run;

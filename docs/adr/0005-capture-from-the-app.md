@@ -15,7 +15,7 @@ Comparable tools, such as [reliquary-archiver](https://github.com/IceDynamix/rel
 ## Decision
 
 - Companion for Windows is one executable without an installer, services or a paid signature.
-- Turning on Game sync asks Windows for administrator rights. A second copy of the executable then reads the traffic for that run only. It passes packets on unread and exits with the run.
+- Turning on Game sync asks Windows for administrator rights. A second copy of the executable then reads the traffic for that run only. It passes the game's packets on undecoded and exits with the run.
 - The window, the web content and the decoding never run as an administrator.
 - Decoding, game data, pull history, the export format and the PktMon binding still come from one pinned commit of ZZZ-Fetcher. Windows 11 is still required.
 

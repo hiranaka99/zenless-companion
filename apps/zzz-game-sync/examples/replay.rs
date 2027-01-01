@@ -2,10 +2,9 @@
 //! and follows it through an elevated capture, like the app does.
 //! Name the executable ZenlessZoneZero.exe. Under any other name its traffic
 //! must be ignored, so no snapshot arrives.
-//! Usage: ZenlessZoneZero.exe <address of another machine, such as the gateway> <server>
-//! The server is a free address on the same network. Give it the gateway's
-//! hardware address first, so that Windows sends to it. When asked to, assign
-//! it to this machine, which then answers from it.
+//! Usage: ZenlessZoneZero.exe <server>
+//! The server is another machine, such as the host of the virtual machine,
+//! that runs `node replay-server.mjs <server> <this machine>` from this folder.
 use fetcher_core::frame::GAME_PORT;
 use fetcher_core::kcp::ConnectionId;
 use fetcher_core::testutil::LiveSessionBuilder;
@@ -22,31 +21,50 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// Includes answering the administrator prompt.
 const WAIT: Duration = Duration::from_secs(60);
 
+/// Where the server takes what it should send back.
+const RELAY_PORT: u16 = GAME_PORT + 1;
+
 struct Game {
-    // What this socket sends leaves port 20501, so it reads as a reply from
-    // the game server to `player`, which only holds the client's port.
-    server: UdpSocket,
+    server: String,
     player: UdpSocket,
-    peer: String,
+    relay: UdpSocket,
 }
 
 impl Game {
     fn send(&self, packets: impl IntoIterator<Item = Vec<u8>>) -> Result<()> {
-        self.send_from(&self.server, packets)
+        self.send_to(self.player.local_addr()?.port(), packets)
     }
 
-    fn send_from(
-        &self,
-        server: &UdpSocket,
-        packets: impl IntoIterator<Item = Vec<u8>>,
-    ) -> Result<()> {
-        let to = (self.peer.as_str(), self.player.local_addr()?.port());
+    /// The game writes to its server first.
+    fn hello(&self, socket: &UdpSocket) -> Result<()> {
+        socket.send_to(b"hello", (self.server.as_str(), GAME_PORT))?;
+        Ok(())
+    }
+
+    /// Makes the server send these to a port of this machine.
+    fn send_to(&self, port: u16, packets: impl IntoIterator<Item = Vec<u8>>) -> Result<()> {
         for packet in packets {
-            server.send_to(&packet, to)?;
+            let request = [&port.to_be_bytes()[..], &packet].concat();
+            self.relay
+                .send_to(&request, (self.server.as_str(), RELAY_PORT))?;
             sleep(Duration::from_millis(20));
         }
         Ok(())
     }
+}
+
+/// Fails if anything that was sent before counted as a login.
+fn ignored(client: &mut Client) -> Result<()> {
+    sleep(Duration::from_secs(1));
+    if client.status() != RunStatus::Running {
+        return Err(Error::other(format!("{:?}", client.status())));
+    }
+    while let Some(event) = client.poll_inventory()? {
+        if let ServerMessage::Status(status) = event {
+            assert_eq!(status.state, SessionState::WaitingForLogin);
+        }
+    }
+    Ok(())
 }
 
 fn login(conversation: u32) -> LiveSessionBuilder {
@@ -95,6 +113,10 @@ fn snapshot(client: &mut Client) -> Result<SnapshotMessage> {
     until("snapshot", || {
         Ok(match client.poll_inventory()? {
             Some(ServerMessage::Snapshot(snapshot)) => Some(snapshot),
+            Some(ServerMessage::Status(status)) => {
+                println!("  {:?} {:?}", status.state, status.message);
+                None
+            }
             _ => None,
         })
     })
@@ -115,42 +137,23 @@ fn main() -> ExitCode {
 }
 
 fn play() -> Result<()> {
-    let mut args = std::env::args().skip(1);
-    let peer = args.next().expect("peer address");
-    let server = args.next().expect("server address");
-    let player = UdpSocket::bind("0.0.0.0:0")?;
-    // The address this machine had all along.
-    player.connect((peer.as_str(), GAME_PORT))?;
-    let own = player.local_addr()?.ip();
-    let player = UdpSocket::bind("0.0.0.0:0")?;
+    let mut game = Game {
+        server: std::env::args().nth(1).expect("server address"),
+        player: UdpSocket::bind("0.0.0.0:0")?,
+        relay: UdpSocket::bind("0.0.0.0:0")?,
+    };
     let mut client = Client::real(0);
 
     start(&mut client)?;
-    // The game writes to its server first.
-    for _ in 0..5 {
-        player.send_to(b"hello", (server.as_str(), GAME_PORT))?;
-        sleep(Duration::from_millis(100));
-    }
-    println!("NOW: assign {server} to this machine");
-    let game = Game {
-        server: until("server address", || {
-            Ok(UdpSocket::bind((server.as_str(), GAME_PORT)).ok())
-        })?,
-        player,
-        peer,
-    };
-
-    // Nothing wrote to this one.
-    let stranger = UdpSocket::bind((own, GAME_PORT))?;
-    game.send_from(&stranger, login(100).complete_packets(Some(41), 5, 6))?;
-    sleep(Duration::from_secs(1));
-    while let Some(event) = client.poll_inventory()? {
-        if let ServerMessage::Status(status) = event {
-            assert_eq!(status.state, SessionState::WaitingForLogin);
-        }
-    }
+    // The game has not written to this server.
+    game.send(login(100).complete_packets(Some(41), 5, 6))?;
+    ignored(&mut client)?;
     println!("PASS: a login from a stranger was ignored");
 
+    // Opened while the capture runs, like the game's. Its first packet and
+    // the replies follow at once, and none of them may be lost.
+    game.player = UdpSocket::bind("0.0.0.0:0")?;
+    game.hello(&game.player)?;
     let mut session = login(101);
     game.send(session.complete_packets(Some(42), 100, 200))?;
     let first = snapshot(&mut client)?;
@@ -180,24 +183,18 @@ fn play() -> Result<()> {
     assert_eq!(client.status(), RunStatus::Idle);
     println!("PASS: new login replaced the account, one backup on Stop");
 
-    // No program holds this port.
+    // No program holds this port any more, but its server is known.
     start(&mut client)?;
     let unowned = {
         let socket = UdpSocket::bind("0.0.0.0:0")?;
+        game.hello(&socket)?;
+        sleep(Duration::from_millis(200));
         socket.local_addr()?.port()
     };
-    for packet in login(103).complete_packets(Some(44), 1, 2) {
-        game.server
-            .send_to(&packet, (game.peer.as_str(), unowned))?;
-        sleep(Duration::from_millis(20));
-    }
-    sleep(Duration::from_secs(1));
-    while let Some(event) = client.poll_inventory()? {
-        if let ServerMessage::Status(status) = event {
-            assert_eq!(status.state, SessionState::WaitingForLogin);
-        }
-    }
-    println!("PASS: traffic without an owner was ignored");
+    sleep(Duration::from_millis(1500));
+    game.send_to(unowned, login(103).complete_packets(Some(44), 1, 2))?;
+    ignored(&mut client)?;
+    println!("PASS: traffic of a closed port was ignored");
 
     // Leave without Stop. The elevated copy must close with this process.
     println!("PASS: left an active Run");

@@ -9,7 +9,7 @@
 //! Only replies are passed on. An outgoing packet from here could acknowledge
 //! one that PktMon has yet to deliver.
 use super::frame::MAX_PAYLOAD;
-use crate::peers::local_addresses;
+use super::peers::local_addresses;
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, UdpSocket};

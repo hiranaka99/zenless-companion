@@ -48,18 +48,24 @@ impl<Packet> Peers<Packet> {
     }
 
     /// The packets that may be passed on now, in order. Only for packets of
-    /// the game, from or to an address of this PC.
+    /// the game, from or to an address of this PC. `at` is when this one arrived.
     pub(super) fn admit(
         &mut self,
         (from, to): (IpAddr, IpAddr),
         direction: Direction,
         local_port: u16,
         packet: Packet,
-        now: Instant,
+        at: Instant,
     ) -> Vec<Packet> {
-        let since = |at: &Instant| now.saturating_duration_since(*at);
-        self.held.retain(|(at, ..)| since(at) < HOLD);
-        self.known.retain(|(at, _)| since(at) < SILENCE);
+        // Packets of other ports may still wait for the filter's decision, so
+        // what this one's arrival says about the time only counts for its own.
+        let recent = |port: u16, earlier: &Instant, limit: Duration| {
+            port != local_port || at.saturating_duration_since(*earlier) < limit
+        };
+        self.held
+            .retain(|(held, (port, _), _)| recent(*port, held, HOLD));
+        self.known
+            .retain(|(written, (port, _))| recent(*port, written, SILENCE));
         if direction == Direction::Incoming {
             let peer = (local_port, from);
             if self.known.iter().any(|(_, known)| *known == peer) {
@@ -68,13 +74,13 @@ impl<Packet> Peers<Packet> {
             if self.held.len() == MAX_HELD {
                 self.held.pop_front();
             }
-            self.held.push_back((now, peer, packet));
+            self.held.push_back((at, peer, packet));
             return Vec::new();
         }
         let peer = (local_port, to);
         let mut admitted = vec![packet];
-        if let Some(at) = self.known.iter().position(|(_, known)| *known == peer) {
-            self.known.remove(at);
+        if let Some(index) = self.known.iter().position(|(_, known)| *known == peer) {
+            self.known.remove(index);
         } else {
             if self.known.len() == MAX_PEERS {
                 self.known.pop_front();
@@ -85,7 +91,7 @@ impl<Packet> Peers<Packet> {
             self.held = held;
             admitted.extend(early.into_iter().map(|(.., packet)| packet));
         }
-        self.known.push_back((now, peer));
+        self.known.push_back((at, peer));
         admitted
     }
 }
@@ -188,6 +194,16 @@ mod tests {
         assert!(pass(&mut peers, STRANGER, PC, 5000, 3).is_empty());
         // Another program's port.
         assert!(pass(&mut peers, SERVER, PC, 5001, 4).is_empty());
+    }
+
+    #[test]
+    fn another_ports_packet_does_not_expire_an_early_reply() {
+        let (mut peers, start) = (Peers::new(), Instant::now());
+        let at = |ms| start + Duration::from_millis(ms);
+        assert!(pass_at(&mut peers, SERVER, PC, 5000, 2, at(0)).is_empty());
+        assert_eq!(pass_at(&mut peers, PC, SERVER, 5001, 9, at(600)), [9]);
+        // Sent right after the reply, but decided on later.
+        assert_eq!(pass_at(&mut peers, PC, SERVER, 5000, 1, at(10)), [1, 2]);
     }
 
     #[test]

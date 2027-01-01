@@ -41,9 +41,9 @@ The game and server filters used to run in the app. They now run [before anythin
 - [x] Made-up game traffic passed through a real elevated capture in Windows Sandbox. A stranger's login, one of another program and traffic without an owner were ignored.
 - [x] The same while another program sent 23,000 to 34,000 packets of 1,200 bytes per second to the port: the inventory still arrived, in two of two runs. In one run with the filters still in the app, it never did.
 - [x] An automated reviewer read the elevated code, which now also reads packet headers, the process list, and Windows' lists of ports and addresses. It found no memory-safety problem or way to gain rights, and advised merging after fixes.
-- [x] Fixed after three reviews: other programs' traffic could delay the lookup of the game's port or of a new address of this PC, which lost the first packets of a login. Packets now wait for a newer answer instead. Packets for other machines also passed, and a server could stay trusted after its port had changed hands.
+- [x] Fixed after four reviews: other programs' traffic could delay the lookup of the game's port or of a new address of this PC, which lost the first packets of a login. Packets now wait for a newer answer instead. Packets for other machines also passed, and a server could stay trusted after its port had changed hands.
 - [x] With the fixes, the made-up traffic again in Windows Sandbox, now from a second machine and with a port opened during the capture. While another program sent 30,000 to 90,000 packets of 1,200 bytes per second, from 2, 80 or 2,000 ports, the inventory arrived in all 8 runs. An earlier version of the fixes lost 8 of 15 logins at 104,000 to 167,000 per second, in PktMon's own buffer before the filters.
-- [ ] The final fixes reviewed.
+- [x] The fourth review asked for two small timing fixes, which are made. Its own tests pass with them, and nobody reviewed them again.
 - [ ] With the fixes, a run with the real game.
 - [ ] The owner accepts the limits added after the review: a port that changes hands, and replies pushed out before the game's first packet.
 

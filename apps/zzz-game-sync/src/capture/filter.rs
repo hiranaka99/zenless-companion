@@ -19,7 +19,7 @@ const BATCH: usize = 256;
 const REFRESH: Duration = Duration::from_secs(1);
 /// Time between two lists. One takes a few milliseconds.
 const GAP: Duration = Duration::from_millis(50);
-/// How long packets wait while Windows gives no answer.
+/// How long packets wait at most, such as while Windows gives no answer.
 const PATIENCE: Duration = Duration::from_secs(2);
 /// What may wait. The last quarter is for packets that the current list
 /// vouches for, and the one before it for ports with only a [`FEW`] waiting,
@@ -149,19 +149,9 @@ impl GameFilter {
             return Vec::new();
         }
         self.asked = Some(now);
-        let Ok(player) = (self.list)() else {
-            while let Some((_, packet)) = self
-                .waiting
-                .pop_front_if(|(at, _)| since(Some(*at), now) >= PATIENCE)
-            {
-                self.waiting_bytes -= packet.size();
-                if let Entry::Occupied(mut count) = self.waiting_ports.entry(packet.port) {
-                    *count.get_mut() -= 1;
-                    if *count.get() == 0 {
-                        count.remove();
-                    }
-                }
-            }
+        let list = (self.list)();
+        self.give_up(now);
+        let Ok(player) = list else {
             return Vec::new();
         };
         self.player = player;
@@ -170,22 +160,39 @@ impl GameFilter {
         self.waiting_bytes = 0;
         self.waiting_ports.clear();
         let mut admitted = Vec::new();
-        for (_, packet) in std::mem::take(&mut self.waiting) {
+        for (at, packet) in std::mem::take(&mut self.waiting) {
             if packet.belongs_to(&self.player) {
-                admitted.extend(self.pass(packet, now));
+                admitted.extend(self.pass(packet, at));
             }
         }
         admitted
     }
 
-    fn pass(&mut self, packet: Parsed, now: Instant) -> Vec<Packet> {
+    /// Drops what has waited too long. Its port may have changed hands since.
+    fn give_up(&mut self, now: Instant) {
+        while let Some((_, packet)) = self
+            .waiting
+            .pop_front_if(|(at, _)| since(Some(*at), now) >= PATIENCE)
+        {
+            self.waiting_bytes -= packet.size();
+            if let Entry::Occupied(mut count) = self.waiting_ports.entry(packet.port) {
+                *count.get_mut() -= 1;
+                if *count.get() == 0 {
+                    count.remove();
+                }
+            }
+        }
+    }
+
+    /// `at` is when the packet arrived, even if it waited since.
+    fn pass(&mut self, packet: Parsed, at: Instant) -> Vec<Packet> {
         let Parsed {
             ends,
             direction,
             port,
             packet,
         } = packet;
-        self.peers.admit(ends, direction, port, packet, now)
+        self.peers.admit(ends, direction, port, packet, at)
     }
 
     fn wait(&mut self, packet: Parsed, vouched: bool, now: Instant) {
@@ -511,7 +518,7 @@ mod tests {
         windows.fail();
         let (mut filter, start) = (windows.filter(), Instant::now());
         let (kind, bytes) = sent(GAME_SOCKET);
-        for at in [0, 50, 100] {
+        for at in [0, 60, 120] {
             assert_eq!(filter.admit(kind, bytes.clone(), start + ms(at)), []);
         }
         // The first has waited too long, and the others have not.
@@ -524,6 +531,37 @@ mod tests {
         assert_eq!(filter.settled(start + ms(6000)), []);
         assert!(filter.waiting.is_empty() && filter.waiting_ports.is_empty());
         assert_eq!(filter.waiting_bytes, 0);
+    }
+
+    #[test]
+    fn packets_keep_their_arrival_time_while_they_wait() {
+        let windows = Windows::new(&[GAME_SOCKET], PC);
+        let (mut filter, start) = (windows.filter(), Instant::now());
+        let mut admit = |(kind, bytes): Packet, at| filter.admit(kind, bytes, start + ms(at));
+        let answer = |payload| reply(SERVER, GAME_SOCKET, payload);
+        windows.fail();
+        // Too early for what the game sends, and just early enough.
+        assert_eq!(admit(answer(b"old"), 0), []);
+        assert_eq!(admit(answer(b"early"), 990), []);
+        assert_eq!(admit(sent(GAME_SOCKET), 1000), []);
+        windows.set(&[GAME_SOCKET], PC);
+        let passed = admit((PacketKind::Udp, Vec::new()), 1900);
+        assert_eq!(passed, [sent(GAME_SOCKET), answer(b"early")]);
+        // The server was last written to when that packet arrived.
+        assert_eq!(admit(answer(b"late"), 30_999), [answer(b"late")]);
+        assert_eq!(admit(answer(b"silence"), 31_000), []);
+    }
+
+    #[test]
+    fn what_waited_too_long_is_dropped_even_with_an_answer() {
+        let windows = Windows::new(&[], PC);
+        let (mut filter, start) = (windows.filter(), Instant::now());
+        let (kind, bytes) = sent(BROWSER);
+        assert_eq!(filter.admit(kind, bytes, start), []);
+        let (kind, bytes) = sent(GAME_SOCKET);
+        assert_eq!(filter.admit(kind, bytes, start + ms(1)), []);
+        windows.set(&[GAME_SOCKET], PC);
+        assert_eq!(filter.settled(start + ms(2001)), []);
     }
 
     #[test]

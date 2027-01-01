@@ -27,6 +27,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AgentHead } from './AgentHead'
+import { endAtWindow } from './endAtWindow'
 import { UndoEquip } from './Optimize/EquipSession'
 import { GearFiltersJump, SearchSettings } from './Optimize/SearchSettings'
 import { SearchedGearProvider } from './Optimize/useSearchedGear'
@@ -82,7 +83,10 @@ export function CharacterOptDisplay({
       {/* The settings have no box on narrow windows, so that the button can
           stay in view below the results too. */}
       <div className="flex flex-col lg:grid lg:grid-cols-[25rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
-        <div className="contents lg:sticky lg:top-(--zo-header-h) lg:-mt-6 lg:flex lg:h-[calc(100dvh-var(--zo-header-h,0px))] lg:flex-col">
+        <div
+          ref={endAtWindow}
+          className="contents lg:sticky lg:top-(--zo-header-h) lg:-mt-6 lg:flex lg:h-[calc(100dvh-var(--zo-header-h,0px))] lg:flex-col"
+        >
           <div
             data-opt-settings=""
             className="contents lg:-mr-[1.125rem] lg:-ml-2 lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:pl-2 lg:[scrollbar-gutter:stable] lg:[scrollbar-width:thin]"

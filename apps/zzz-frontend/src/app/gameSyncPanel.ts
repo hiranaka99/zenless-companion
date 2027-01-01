@@ -8,15 +8,12 @@ type Action =
   | 'startManually'
   | 'closeWithGame'
   | 'stayOpen'
-  | 'managed'
-  | 'standalone'
   | 'chooseExport'
   | 'disableExport'
   | 'exportDetails'
   | 'readPulls'
   | 'ignorePulls'
 type Panel = {
-  standalone: boolean
   /** Null while there is nothing to explain. */
   status: string | null
   canStart: boolean
@@ -24,7 +21,6 @@ type Panel = {
   startOnLaunch: boolean
   closeWithGame: boolean
   preferenceError: string | null
-  canSwitch: boolean
   canExport: boolean
   exporting: boolean
   result: string | null

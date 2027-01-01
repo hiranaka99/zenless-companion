@@ -94,3 +94,15 @@ export async function paste(page: Page, number: number, data: object) {
   await expect(dialog.getByText(fetcher.source, { exact: true })).toBeVisible()
   return dialog
 }
+
+export async function restore(page: Page, number: number) {
+  const row = slot(page, number)
+  const copy = row.getByRole('group', { name: 'Saved copy' })
+  const question = page.waitForEvent('dialog')
+  const click = button(copy, 'Restore').click()
+  const prompt = await question
+  await prompt.accept()
+  await click
+  expect(prompt.message()).toContain('Replace everything')
+  await expect(button(copy, 'Restore')).toBeEnabled()
+}

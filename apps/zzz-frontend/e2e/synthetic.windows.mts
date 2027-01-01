@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { copyFile, readFile } from 'node:fs/promises'
+import { createServer } from 'node:net'
 import { join } from 'node:path'
 import { expect, type Page, type WebSocketRoute } from '@playwright/test'
 import { test, windows } from './desktop.mjs'
@@ -13,6 +14,7 @@ import {
   fetcher,
   normalized,
   paste,
+  restore,
   settings,
   slot,
 } from './desktop-database.mjs'
@@ -97,6 +99,31 @@ test('Start needs native consent once per profile', async ({ desktop }) => {
   await expect
     .poll(() => menu(reopened.app), { timeout: 5000 })
     .toContain('Running')
+})
+
+test('a busy Live Import port blocks Start and says to close ZZZ-Fetcher', async ({
+  desktop,
+}) => {
+  // Fail before launching the app if a real Fetcher owns this endpoint.
+  const fetcherPort = createServer().listen(23314, '127.0.0.1')
+  await once(fetcherPort, 'listening')
+  try {
+    const { app, page } = await desktop.open()
+    await settings(page)
+    start(app)
+    await expect(
+      page.getByText(/Port 23314 busy.*close ZZZ-Fetcher/)
+    ).toBeVisible()
+    const sync = page.getByRole('switch', { name: 'Game sync' })
+    await expect(sync).not.toBeChecked()
+    fetcherPort.close()
+    await once(fetcherPort, 'close')
+    await sync.click()
+    await expect(sync).toBeChecked()
+    await expect(button(page, 'Review inventory')).toBeVisible()
+  } finally {
+    fetcherPort.close()
+  }
 })
 
 test('minimizing keeps a run and Stop releases it', async ({ desktop }) => {
@@ -242,7 +269,43 @@ test('a managed mirror backs up first, follows the run, and pauses for a differe
   expect(await download(1, 'unverified')).toEqual(current)
 })
 
-test('manual matches, missing flags and Account data match a standalone download', async ({
+test('the Pre-sync backup stays separate from a replacement and its Saved copy', async ({
+  desktop,
+}) => {
+  const { app, page } = await desktop.open()
+  await settings(page)
+  const download = desktopDownloads(app, page)
+  await confirm(await paste(page, 1, fetcher))
+  const original = await download(1, 'original')
+  start(app)
+  await button(page, 'Back up, link and mirror').click()
+  const row = slot(page, 1)
+  await expect(row).toContainText('Linked to America:10000001')
+  // The account data follows the gear.
+  await expect(row).toContainText('1 Bangboo')
+  const backup = 'Download pre-sync backup'
+  expect(await download(1, 'pre-sync', backup)).toEqual(original)
+  menu(app, 'S&top')
+  await expect.poll(() => menu(app), { timeout: 5000 }).toContain('Stopped')
+  const mirrored = await download(1, 'mirrored')
+  expect(mirrored.discs).toHaveLength(4)
+  await confirm(await paste(page, 1, fetcher))
+  expect((await download(1, 'replaced')).discs).toHaveLength(1)
+  expect(await download(1, 'after-upload', backup)).toEqual(original)
+  await restore(page, 1)
+  await expect(row).not.toContainText('Linked to')
+  expect(await download(1, 'restored')).toEqual(mirrored)
+  expect(await download(1, 'after-restore', backup)).toEqual(original)
+
+  await desktop.close()
+  const { app: next, page: reopened } = await desktop.open()
+  await settings(reopened)
+  const again = desktopDownloads(next, reopened)
+  expect(await again(1, 'after-restart', backup)).toEqual(original)
+  expect(await again(1, 'current')).toEqual(mirrored)
+})
+
+test('manual matches, missing flags and Account data match a ZZZ-Fetcher import', async ({
   comparison,
   desktop,
   page: site,
@@ -310,7 +373,7 @@ test('manual matches, missing flags and Account data match a standalone download
   }
   const download = desktopDownloads(app, page)
   const original = await download(1, 'managed')
-  expect(original).toEqual(await expected('standalone'))
+  expect(original).toEqual(await expected('fetcher'))
   expect(original.discs).toHaveLength(5)
   expect(original.accountData).toEqual(data)
   expect(original.discs).toContainEqual(

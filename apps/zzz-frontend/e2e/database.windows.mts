@@ -9,6 +9,7 @@ import {
   fetcher,
   normalized,
   paste,
+  restore,
   settings,
   slot,
   upload,
@@ -239,18 +240,6 @@ test('a reviewed browser download survives a desktop edit and restart in slot 2'
   )
 })
 
-async function restore(page: Page, number: number) {
-  const row = slot(page, number)
-  const copy = row.getByRole('group', { name: 'Saved copy' })
-  const question = page.waitForEvent('dialog')
-  const click = button(copy, 'Restore').click()
-  const prompt = await question
-  await prompt.accept()
-  await click
-  expect(prompt.message()).toContain('Replace everything')
-  await expect(button(copy, 'Restore')).toBeEnabled()
-}
-
 test('a dropped Fetcher file can be cancelled, replaced and restored independently', async ({
   desktop,
 }) => {
@@ -374,51 +363,3 @@ for (const restart of [false, true]) {
     expect(await again(1, 'recovered')).toEqual(previous)
   })
 }
-
-test('the Pre-sync backup stays separate from a replacement and its Saved copy', async ({
-  desktop,
-}) => {
-  const { app, page } = await desktop.open()
-  const steps = await example('01-initial-connection')
-  const origin = new URL(page.url()).origin
-  // Install the route before loading the document that can enable Live Import.
-  // Never connect to a real Fetcher or depend on a particular user account.
-  await page.routeWebSocket(/.*/, (socket) => {
-    expect(socket.url()).toBe('ws://127.0.0.1:23314/ws')
-    for (const { message } of steps) {
-      if (message.type === 'lease') message.activeOrigin = origin
-      if (['hello', 'lease', 'status', 'snapshot'].includes(message.type))
-        socket.send(JSON.stringify(message))
-    }
-  })
-  await page.reload()
-  await settings(page)
-  const download = desktopDownloads(app, page)
-  await confirm(await paste(page, 1, fetcher))
-  const original = await download(1, 'original')
-  await page.getByRole('radio', { name: 'Standalone Fetcher' }).click()
-  const live = page.getByLabel('Live Import', { exact: true })
-  await live.click()
-  await button(page, 'Back up, link and mirror').click()
-  const row = slot(page, 1)
-  await expect(row).toContainText('Linked to America:10000001')
-  const backup = 'Download pre-sync backup'
-  expect(await download(1, 'pre-sync', backup)).toEqual(original)
-  await live.click()
-  const mirrored = await download(1, 'mirrored')
-  expect(mirrored.discs).toHaveLength(4)
-  await confirm(await paste(page, 1, fetcher))
-  expect((await download(1, 'replaced')).discs).toHaveLength(1)
-  expect(await download(1, 'after-upload', backup)).toEqual(original)
-  await restore(page, 1)
-  await expect(row).not.toContainText('Linked to')
-  expect(await download(1, 'restored')).toEqual(mirrored)
-  expect(await download(1, 'after-restore', backup)).toEqual(original)
-
-  await desktop.close()
-  const { app: next, page: reopened } = await desktop.open()
-  await settings(reopened)
-  const again = desktopDownloads(next, reopened)
-  expect(await again(1, 'after-restart', backup)).toEqual(original)
-  expect(await again(1, 'current')).toEqual(mirrored)
-})

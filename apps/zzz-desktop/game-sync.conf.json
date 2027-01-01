@@ -16,7 +16,7 @@
         }
       ],
       "csp": {
-        "connect-src": "'self' https://api.github.com https://static.nanoka.cc https://labz55.com ws://127.0.0.1:23314 https://ipc.localhost"
+        "connect-src": "'self' https://api.github.com https://static.nanoka.cc https://labz55.com https://ipc.localhost"
       }
     }
   }

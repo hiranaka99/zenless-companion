@@ -250,7 +250,7 @@ _Avoid_: Transfer, change
 
 **Game sync**:
 Reading the player's gear from the game while Companion for Windows is open, without a separate ZZZ-Fetcher window. An optional part of the Windows app.
-_Avoid_: Live Import (the connection that delivers the gear, also from standalone ZZZ-Fetcher)
+_Avoid_: Live Import (the connection that delivers the gear, on the website from ZZZ-Fetcher)
 
 **Run**:
 One capture for **Game sync**, from Start to Stop. It belongs to the player who started it and ends when their Companion closes. A **Real Run** reads the game's traffic, a **Synthetic Run** replays built-in examples.

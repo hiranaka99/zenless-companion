@@ -17,6 +17,6 @@ Zenless Companion supports Windows 11 x64 for the desktop app, installer and opt
 ## Consequences
 
 - Test installation, upgrades, recovery, removal and the release pilot on Windows 11 x64. Windows 10 testing is outside the release criteria.
-- On Windows 11, players who decline Game sync can still use file import, Search and standalone Fetcher.
+- On Windows 11, players who decline Game sync can still use Search and file import, including ZZZ-Fetcher exports.
 - Keep the service setup check that explains why an older Windows version cannot install Game sync.
 - The website and standalone ZZZ-Fetcher have independent platform requirements.

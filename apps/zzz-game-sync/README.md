@@ -22,7 +22,7 @@ Call `capture::run_if_requested()` before anything else in `main` and return its
 | `Starting` | The Windows prompt is open, or Windows is opening the capture |
 | `Running` | Capturing. The player can log in. |
 | `Declined` | The player turned the Windows prompt down |
-| `Unavailable` | Windows refused the capture. Offer standalone Fetcher. |
+| `Unavailable` | Windows refused the capture. Suggest uploading a ZZZ-Fetcher export. |
 | `Interrupted` | The capture ended on its own. `finish()` may still return the last complete inventory. |
 
 A failed run stays failed until `stop()` or `finish()`. Nothing retries. `ResourceBusy` from `start()` means the last capture is still closing.

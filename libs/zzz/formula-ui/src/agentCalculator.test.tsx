@@ -998,6 +998,22 @@ describe('another squad member’s setup', () => {
     }
   )
 
+  it('scores a generic DMG Bonus target using the resolved attribute for either gear search', async () => {
+    const ref = { sheet: 'stat', name: 'dmg_', dim: 'final' } as const
+    const { database } = squad([{ ref, count: 1 }])
+    const { calc, target, value } = (await calculateAgent(database, 'Ellen'))!
+    expect(target.hits[0].ref).toEqual(ref)
+    expect(value).toBeGreaterThan(0)
+    for (const geared of ['Ellen', 'Soukaku'] as const) {
+      const [{ tag }] = targetFrames(target, [], geared)!
+      expect(tag.attribute).toBe(target.hits[0].calcRead!.tag.attribute)
+      expect(tag.src).toBe(geared === 'Ellen' ? undefined : 'Ellen')
+      expect(tag.dst).toBe(tag.src)
+      expect(tag.preset).toBeUndefined()
+      expect(calc.compute(new Read(tag, undefined)).val).toBe(value)
+    }
+  })
+
   it('names the Agent of a hit in a search for a member’s gear', async () => {
     const { database } = squad(targets[1][1])
     const { target } = (await calculateAgent(database, 'Ellen'))!

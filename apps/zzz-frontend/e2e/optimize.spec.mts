@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test'
+import { reachLastSetting } from './optimize-settings.mjs'
 import { expect, test } from './site.mjs'
 
 // A viewport assertion alone also passes for a heading behind a sticky bar.
@@ -70,6 +71,14 @@ test('Jumping to gear filters keeps the desktop result in place', async ({
     page.getByRole('heading', { name: 'Gear filters' })
   ).toBeInViewport({ ratio: 0.98 })
   expect((await result.boundingBox())?.y).toBe(before?.y)
+})
+
+test('A notice above the page leaves the last setting in reach', async ({
+  site,
+}) => {
+  await site.open('Optimize')
+  await reachLastSetting(site.page)
+  await site.settle()
 })
 
 test('Keyboard focus stays between the phone bars and follows the visible build order', async ({

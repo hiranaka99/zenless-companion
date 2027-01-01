@@ -180,7 +180,10 @@ it('uses supported Trial changes across all watches', async () => {
   })
   act(() => review.focus())
   expect(await within(row).findByText(/Consider.*Ellen/)).toBeTruthy()
-  expect(row.textContent).toMatch(/Trial.*ATK%.*Also fits Billy/)
+  // The Swap can already say so before the Trial is done.
+  await waitFor(() =>
+    expect(row.textContent).toMatch(/Trial.*ATK%.*Also fits Billy/)
+  )
   expect(row.textContent).not.toContain('Lock')
   expect(document.activeElement).toBe(review)
   act(() => target('pen'))
@@ -355,7 +358,7 @@ it('shows the upgrade chance while the Agent still lacks most discs of the requi
   const low = await within(worn).findByText(
     '25% chance to beat equipped gear at max level'
   )
-  expect(worn.textContent).toContain('required set incomplete')
+  await within(worn).findByText(/required set incomplete/)
   expect(worn.textContent).not.toContain('empty slot')
   const high = await within(empty).findByText(
     '100% upgrade chance at max level · Fills an empty slot'

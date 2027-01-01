@@ -245,6 +245,17 @@ test('a managed mirror backs up first, follows the run, and pauses for a differe
   await page.reload()
   await expect(page.getByText(/Live\. Syncing to slot 1/)).toBeVisible()
   expect(await download(1, 'resubscribed')).toEqual(current)
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Agents', exact: true })
+    .click()
+  const reason = page.getByText(/Turn off Game sync in Settings/)
+  await expect(button(page, 'Equipment locked')).toBeVisible()
+  await expect(reason).toBeHidden()
+  await button(page, 'Equipment locked').click()
+  await expect(reason).toBeVisible()
+  await page.getByRole('link', { name: 'Open Settings' }).click()
+  await expect(page.getByText(/Live\. Syncing to slot 1/)).toBeVisible()
   menu(app, '&Next')
   await expect(
     page.getByText(/Waiting for test inventory.*Next synthetic update/)

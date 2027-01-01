@@ -37,6 +37,7 @@ import PageSettings from '@zenless-companion/zzz/page-settings'
 import { createInstance } from 'i18next'
 import type { PropsWithChildren, ReactNode } from 'react'
 import { I18nextProvider } from 'react-i18next'
+import { MemoryRouter } from 'react-router-dom'
 import {
   afterEach,
   beforeAll,
@@ -51,6 +52,7 @@ import wengineNames_gen from '../../../../libs/zzz/dm-localization/assets/locale
 import page_settings from '../../../../libs/zzz/localization/assets/locales/en/page_settings.json'
 import ui from '../../../../libs/zzz/localization/assets/locales/en/ui.json'
 import DesktopSettingsPage from './DesktopSettingsPage'
+import { InventoryLock } from './InventoryLock'
 import { InventoryNotice } from './InventoryNotice'
 import {
   Fetcher,
@@ -1766,6 +1768,9 @@ it('warns on the gear page when a desktop capture gap blocks an equipment swap',
         >
           <PageSettings />
           <InventoryNotice />
+          <MemoryRouter>
+            <InventoryLock />
+          </MemoryRouter>
         </LiveImportProvider>
       </DatabaseProvider>
     </I18nextProvider>
@@ -1777,8 +1782,10 @@ it('warns on the gear page when a desktop capture gap blocks an equipment swap',
       ...login.slice(2)
     )
   )
+  expect(screen.queryByRole('button', { name: 'Equipment locked' })).toBeNull()
   click('Review inventory')
   click('Link and import')
+  expect(screen.queryByRole('alert')).toBeNull()
   const db = activeDatabase()
   const locations = () => db.wengines.values.map((w) => w.location)
   const before = locations()
@@ -1798,5 +1805,12 @@ it('warns on the gear page when a desktop capture gap blocks an equipment swap',
     )
   )
   expect(screen.queryByText(/Showing the last verified inventory/)).toBeNull()
-  expect(screen.getByRole('note').textContent).toContain('Game sync')
+  expect(screen.queryByRole('alert')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Equipment locked' }))
+  const reason = within(
+    screen.getByRole('dialog', { name: 'Equipment locked' })
+  )
+  expect(reason.getByText(/Turn off Game sync in Settings/)).toBeTruthy()
+  fireEvent.click(reason.getByRole('link', { name: 'Open Settings' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

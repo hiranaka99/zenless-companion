@@ -140,6 +140,19 @@ export const conditionalSchema = z.object({
 
 export type TeamConditional = z.infer<typeof conditionalSchema>
 
+// The old switch boosted the landing and Subduing Axe together. It never
+// boosted the throw, so there is no saved count of axe hits after a dodge.
+export function splitClaretDodge(rows: TeamConditional[]) {
+  return rows.flatMap((row) =>
+    row.sheet === 'Claret' && row.condKey === 'perfectDodge'
+      ? [
+          { ...row, condKey: 'leapDodge' },
+          { ...row, condKey: 'subduingAxeDodge' },
+        ]
+      : row
+  )
+}
+
 // An unknown name loses only that qualifier. A non-string still invalidates the row.
 function optionalStatKey<T extends string>(keys: readonly T[]) {
   return z
@@ -195,7 +208,7 @@ const optFrameSchema = z.object({
   multiplier: z.number().positive().catch(1),
   critMode: zodEnumWithDefault(critModeKeys, 'avg'),
   bonusStats: zodReadableRows(bonusStatSchema),
-  conditionals: zodReadableRows(conditionalSchema),
+  conditionals: zodReadableRows(conditionalSchema).transform(splitClaretDodge),
   enemyStats: zodReadableRows(enemyStatSchema),
   /** The name of the target, if this is its first entry. */
   description: z.string().optional().catch(undefined),

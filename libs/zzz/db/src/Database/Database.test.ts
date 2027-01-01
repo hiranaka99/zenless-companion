@@ -15,6 +15,7 @@ import { zzzSource } from '../Interfaces'
 import { applyBuildEquip, planBuildEquip } from './buildEquip'
 import { ZzzDatabase } from './Database'
 import { initialWengine } from './DataManagers/WengineDataManager'
+import { hitGoalSetup } from './hitGoalSetup'
 import { currentDBVersion } from './migrate'
 import { deleteData, replaceWith } from './slotCopy'
 import { importZOOD, prepareZOODPreview, previewZOOD } from './upload'
@@ -1139,6 +1140,65 @@ describe('Drive Disc import previews', () => {
 })
 
 describe('Database import/export round trip', () => {
+  it('splits Claret’s saved dodge once across squads, goals and previous results', () => {
+    const storage = createTestSandboxStorage()
+    const key = 'Claret'
+    const ref = {
+      sheet: key,
+      name: 'BasicAttackBloodbloomOathStarforging_3',
+      dim: 'sharpDmg',
+    } as const
+    const dodge = {
+      sheet: key,
+      src: key,
+      dst: null,
+      condKey: 'perfectDodge',
+      condValue: 1,
+    } as const
+    const setup = hitGoalSetup(new ZzzDatabase(1, storage), key, ref)
+    const goal = { ...setup, minimum: 10 }
+    goal.team.frames[0].conditionals = [dodge]
+    storage.set('zzz_team_Claret', goal.team)
+    storage.set('zzz_optimizationGoals', {
+      goals: [goal],
+      archived: [{ ...goal, futureField: true }],
+    })
+    storage.set('zzz_generatedBuildList_run', {
+      builds: [],
+      buildDate: 1,
+      target: ref,
+      conditionals: [dodge],
+    })
+    const db = new ZzzDatabase(1, storage)
+    db.enableFormulaValidation(validation)
+    const split = [
+      { ...dodge, condKey: 'leapDodge' },
+      { ...dodge, condKey: 'subduingAxeDodge' },
+    ]
+    expect(db.teams.get(key)?.frames[0]).toMatchObject({
+      ref,
+      conditionals: split,
+    })
+    expect(
+      db.generatedBuildList.get('zzz_generatedBuildList_run')
+    ).toMatchObject({
+      target: ref,
+      conditionals: split,
+    })
+    const goals = db.optimizationGoals.get()
+    expect(goals.goals[0]?.team.frames[0].conditionals).toEqual(split)
+    expect(goals.unknownArchived).toEqual([{ ...goal, futureField: true }])
+
+    db.teams.setConditional(key, key, 'leapDodge', key, null, 0)
+    db.teams.setConditional(key, key, 'retreatHits', key, null, 3)
+    const loaded = new ZzzDatabase(1, storage)
+    loaded.enableFormulaValidation(validation)
+    expect(loaded.teams.get(key)?.frames[0].conditionals).toEqual([
+      split[1],
+      { ...dodge, condKey: 'retreatHits', condValue: 3 },
+    ])
+  })
+
   it('keeps saved choices until catalog validation repairs teams and build targets', () => {
     const storage = createTestSandboxStorage()
     const ref = { sheet: 'Claret', name: 'standardDmgInst', dim: 'standardDmg' }

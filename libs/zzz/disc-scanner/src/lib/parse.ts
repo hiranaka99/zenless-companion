@@ -19,13 +19,17 @@ function findSubstatKey(text: string, isPercent: boolean) {
   let best = keys[0]
   let distance = Number.POSITIVE_INFINITY
   for (const key of keys) {
-    const score = levenshteinDistance(text, statMapEngMap[key])
+    const score = levenshteinDistance(
+      text.toLowerCase(),
+      statMapEngMap[key].toLowerCase()
+    )
     if (score < distance) {
       best = key
       distance = score
     }
   }
-  return best
+  // A damaged footer or set name must not become the nearest stat.
+  return distance <= (text.length <= 3 ? 1 : 2) ? best : undefined
 }
 
 // Only letters and digits count. The game and the keys differ in case, as in
@@ -99,7 +103,7 @@ export function parseLvlRarity(texts: string[]): {
 } {
   // Both numbers as the game shows them. Stray characters around them don't matter.
   for (const text of texts) {
-    const match = /Lv.\s*([01][0-9])\/([01][0-9])/.exec(text)
+    const match = /L[vy].\s*([01][0-9])\/([01][0-9])/.exec(text)
     const rarity = match && findRarity(Number.parseInt(match[2]))
     if (rarity) return { level: Number.parseInt(match[1]), rarity }
   }
@@ -124,7 +128,8 @@ export function parseMainStatKeys(texts: string[], slotKey?: DiscSlotKey) {
     const isPercent = text.includes('%')
     const filteredKeys = keys.filter((key) => isPercent === key.endsWith('_'))
     for (const key of filteredKeys) {
-      if (text.includes(statMapEngMap[key])) return key
+      if (text.toLowerCase().includes(statMapEngMap[key].toLowerCase()))
+        return key
     }
   }
   return undefined
@@ -133,14 +138,18 @@ export function parseMainStatKeys(texts: string[], slotKey?: DiscSlotKey) {
 export function parseSubstats(texts: string[]): ISubstat[] {
   const substats: ISubstat[] = []
   for (const text of texts) {
-    // OCR sometimes reads the upgrade plus sign as a hash.
-    const match = /([a-zA-Z\s]+)\s*(\+(\d))?/.exec(text.replace('#', '+'))
-    if (!match) continue
-    substats.push({
-      key: findSubstatKey(match[1].trim(), text.includes('%')),
-      upgrades: match[3] ? Number.parseInt(match[3]) + 1 : 1,
-    })
-    if (substats.length === 4) break
+    // The expanded view puts two stats on a line. Consume each label,
+    // upgrade marker and value together so % applies only to its own stat.
+    const stat =
+      /\s*([a-z]+(?:\s+[a-z]+)*)\s*(?:[+#]\s*(\d)\s*)?\d+(?:[.,]\d+)?(\s*%)?/iy
+    for (let column = 0; column < 2; column++) {
+      const match = stat.exec(text)
+      if (!match) break
+      const key = findSubstatKey(match[1].trim(), !!match[3])
+      if (!key) break
+      substats.push({ key, upgrades: match[2] ? Number(match[2]) + 1 : 1 })
+      if (substats.length === 4) return substats
+    }
   }
   return substats
 }

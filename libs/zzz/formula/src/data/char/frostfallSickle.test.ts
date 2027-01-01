@@ -14,12 +14,11 @@ function wearing(key: CharacterKey, stacks: number, phase: 1 | 5 = 1) {
           ...gearEntries('FrostfallSickle', phase),
           ownBuff.combat.common_dmg_.add(0.5),
         ],
+        ...(key === 'Promeia' && { conds: { hangingJudgmentAbloom: 1 } }),
       },
       // Featherbloom triggers Abloom on Ice Anomaly, including Miyabi's Frost
-      // (3.4 char_Vivian_gen.json core). The calculator gives that Abloom the
-      // Anomaly owner's bonuses, Frostfall Sickle's included. In game, Vivian's
-      // may apply instead:
-      // https://github.com/hiranaka99/zzz-optimizer/issues/406
+      // (3.4 char_Vivian_gen.json core). Vivian deals that Abloom, so the bonus
+      // of a teammate's W-Engine doesn't cover it (#11).
       ...(key === 'Vivian' ? [] : [{ key: 'Vivian' as const }]),
       {
         key: 'Phoenix',
@@ -34,12 +33,16 @@ function wearing(key: CharacterKey, stacks: number, phase: 1 | 5 = 1) {
   )
 }
 
-const listedBuffs = (key: CharacterKey, stacks: number) => {
+const listedBuffs = (
+  key: CharacterKey,
+  stacks: number,
+  sheet: CharacterKey | 'FrostfallSickle' = 'FrostfallSickle'
+) => {
   const view = wearing(key, stacks).withTag({ src: key, dst: key })
   return Object.fromEntries(
     view
       .listFormulas(own.listing.buffs)
-      .filter(({ tag }) => tag.sheet === 'FrostfallSickle')
+      .filter(({ tag }) => tag.sheet === sheet)
       .map((buff) => [buff.tag.name, view.compute(buff).val])
   )
 }
@@ -70,8 +73,17 @@ it.each([
       const first = listedTargetValue(one, source, name)
       expect(first, name).toBeGreaterThan(0)
       expect(listedTargetValue(two, source, name), name).toBe(first)
-      expect(ratio(name), name).toBeCloseTo(iceDmg * (1 + abloom), 8)
+      expect(ratio(name), name).toBeCloseTo(iceDmg, 8)
     }
+    // Promeia's Core gives Ablooms a bonus too, which this one adds to.
+    const [first, second] = [1, 2].map((stacks) => {
+      const view = wearing('Promeia', stacks, phase)
+      const damage = (name: string) => listedTargetValue(view, 'Promeia', name)
+      return damage('hangingJudgmentAbloomDmg') / damage('anomalyDmgInst')
+    })
+    const core = listedBuffs('Promeia', 0, 'Promeia')['core_abloom_buff_']
+    expect(core).toBeGreaterThan(0)
+    expect(second / first).toBeCloseTo(1 + abloom / (1 + core), 8)
   }
 )
 

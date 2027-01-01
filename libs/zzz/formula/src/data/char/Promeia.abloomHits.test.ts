@@ -72,7 +72,8 @@ describe('Promeia’s Abloom hits', () => {
     const mates = key === 'Promeia' ? [] : [{ key }]
     const expectMultipliers = (
       mindscape: number,
-      expected: Record<string, number>
+      expected: Record<string, number>,
+      resGain = 1
     ) => {
       const { listed, multiplier } = squad([
         promeia(allSettings, mindscape),
@@ -83,13 +84,20 @@ describe('Promeia’s Abloom hits', () => {
         expect(
           multiplier(key, attribute, name),
           `M${mindscape} ${name}`
-        ).toBeCloseTo(value, 8)
+        ).toBeCloseTo(value * resGain, 8)
     }
     expectMultipliers(1, multipliers)
     // M2 adds 120% to the Abloom from Trial by Cold, which is Merciless Judgment's
     const m2 = { ...multipliers, mercilessJudgmentAbloomDmg: 7.55 }
     expectMultipliers(2, m2)
-    expectMultipliers(6, { ...m2, promeiaM6AbloomDmg: 2 })
+    // M6's 15% RES ignore also covers the Abloom of a teammate's Anomaly, but not
+    // that Anomaly (#11). The enemy has 10% Fire RES.
+    const res = attribute === 'fire' ? 0.9 : 1
+    expectMultipliers(
+      6,
+      { ...m2, promeiaM6AbloomDmg: 2 },
+      key === 'Promeia' ? 1 : (res + 0.15) / res
+    )
   })
 
   it.each(

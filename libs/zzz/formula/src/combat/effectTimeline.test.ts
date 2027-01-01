@@ -244,6 +244,7 @@ it('counts what Anomalies and Embermark keep from attacks with the buff', async 
       buildup: { physical: [1, 1e9], wind: [1e9], other: [1e9] },
       chainAttacks: 1,
       attackEveryMs: 20000,
+      parryEveryMs: 20000,
     },
     actions: {},
     steps: [],

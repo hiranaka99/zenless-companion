@@ -347,8 +347,9 @@ const misnamed = {
     ability: "Ultimate: The Queen's Attendants",
   },
 }
-/** Vivian only uses it by herself, so it is never a press */
-const neverPressed = /^Basic Attack: Featherbloom$/
+/** Vivian and Norma's turrets use these by themselves, so they are no presses. */
+const neverPressed =
+  /^Basic Attack: Featherbloom$|^Special Attack: Target Practice$|^EX Special Attack: Explosive Experiment/
 
 const stateOf = (cast) =>
   /^skill start \((.+)\)$/.exec(cast.activated_by)?.[1] ?? ''
@@ -370,6 +371,11 @@ const performs = [
   [/_QTE$/, /^Chain Attack/],
   [/_ExQTE$/, /^Ultimate/],
 ]
+/** What a cost pays for, in logs without the states */
+const pays = [
+  [/^Decibels spend/, /^Ultimate/],
+  [/^Energy spend/, /^EX Special Attack/],
+]
 /** These go on by themselves, so they often hit first after another press. */
 const automaticName = new RegExp(
   [
@@ -381,10 +387,38 @@ const automaticName = new RegExp(
     'Sugarburst Sparkles',
     'Tanuki Helper',
     'Target Practice$',
+    'Explosive Experiment',
     'Chord - Tone Cluster$',
   ].join('|'),
   'i'
 )
+
+/**
+ * Older logs never tell the state. What was paid does, or else the first hit
+ * that isn't left over from the press before.
+ * @param hits Of what the player presses, before the member's next press
+ */
+function landedWithoutState(cast, hits, before) {
+  const paid = pays.find(([cost]) => cost.test(cast.activated_by))?.[1]
+  const own = hits.filter(
+    (h) =>
+      !isFromKit(
+        skillOwner(h.skill_id),
+        skillRows(skillOwner(h.skill_id))[h.skill_id]?.[0].name
+      )
+  )
+  // One press can have hits of several parts of its skill.
+  if (own.some((h) => cast.ability?.startsWith(h.ability))) return undefined
+  const isLeftOver = (h) => h.ability === before?.ability
+  // An Ultimate can land later than this looks.
+  if (paid?.test('Ultimate')) return own.find((h) => paid.test(h.ability))
+  const fits = paid ? own.filter((h) => paid.test(h.ability)) : []
+  return (
+    fits.find((h) => !isLeftOver(h)) ??
+    fits[0] ??
+    own.find((h) => !isLeftOver(h))
+  )
+}
 
 /**
  * Logs name a press after its first hit, which can come from something else that
@@ -399,30 +433,56 @@ function byOwnHits(casts, hits) {
     next.set(cast, last.get(cast.member)?.time_s ?? Number.POSITIVE_INFINITY)
     last.set(cast.member, cast)
   }
-  return casts.map((cast) => {
+  /** The previous press of each member, with its corrected name */
+  const before = new Map()
+  const corrected = (cast) => {
     const state = stateOf(cast)
-    if (!state) return cast
     const isAutomatic = !cast.ability || automaticName.test(cast.ability)
+    const all = hitsOf.get(cast.member) ?? []
+    const last = before.get(cast.member)
+    // Without a payment, it can't be the EX Special Attack that already hits.
+    const wasGoingOn =
+      !state &&
+      last &&
+      last.ability !== cast.ability &&
+      /^EX Special Attack/.test(cast.ability) &&
+      !/ spend/.test(cast.activated_by) &&
+      all.some(
+        (h) =>
+          h.ability === cast.ability &&
+          h.time_s >= last.time_s &&
+          h.time_s < cast.time_s - FRAME
+      )
+    if (!state && !isAutomatic && !wasGoingOn) return cast
     const kind = performs.find(([name]) => name.test(state))?.[1]
-    if (!isAutomatic && (!kind || kind.test(cast.ability))) return cast
+    if (state && !isAutomatic && (!kind || kind.test(cast.ability))) return cast
     const until = Math.min(cast.time_s + LANDS, next.get(cast))
-    const own = (hitsOf.get(cast.member) ?? []).filter(
+    const own = all.filter(
       (h) =>
         h.time_s >= cast.time_s &&
         h.time_s < until &&
         skillOwner(h.skill_id) &&
         h.ability
     )
-    if (!isAutomatic && own.some((h) => h.ability === cast.ability)) return cast
-    const hit = own.find(
+    if (state && !isAutomatic && own.some((h) => h.ability === cast.ability))
+      return cast
+    const pressed = own.filter(
       (h) =>
         !automaticName.test(h.ability) &&
         !isCyclone(h.ability) &&
-        (kind?.test(h.ability) ?? true)
+        !(wasGoingOn && h.ability === cast.ability)
     )
+    const hit = state
+      ? pressed.find((h) => kind?.test(h.ability) ?? true)
+      : landedWithoutState(cast, pressed, last)
     return hit
       ? { ...cast, ability: hit.ability, skill_id: hit.skill_id }
       : cast
+  }
+  return casts.map((cast) => {
+    const named = corrected(cast)
+    before.set(cast.member, named)
+    return named
   })
 }
 
@@ -432,9 +492,27 @@ function byOwnHits(casts, hits) {
  */
 const isFromKit = (key, row) =>
   kitFollowUps[key]?.some(
-    (f) => f.row === row && !f.on?.every((trigger) => trigger.mindscape)
+    (f) =>
+      (f.row === row || f.stunRow === row) &&
+      !f.on?.every((trigger) => trigger.mindscape)
   ) || isCyclone(row)
 const isCyclone = (name) => /^(Sweeping|Condensed) ?Cyclone/.test(name)
+
+/**
+ * Mindscape 6 of Roxy adds two Giant Windstorms to each throw of her hammer, and
+ * `kitFollowUps` does too. So keep only the first one, which has seven hits.
+ */
+function withoutExtraStorms(hits) {
+  let left = 0
+  let last = Number.NEGATIVE_INFINITY
+  return hits.filter((h) => {
+    if (/: Forgive Me for Not Seeing You Off$/.test(h.ability)) {
+      if (h.time_s - last > 1) left = 7
+      last = h.time_s
+    }
+    return !/^Eye of the Storm Giant/.test(h.ability) || left-- > 0
+  })
+}
 
 /** What the states of Velina's attacks perform */
 const velinaStates = {
@@ -613,7 +691,8 @@ function missingCasts(casts, hits, starts, elsewhere, isActive, isShown) {
   return [...hitsOf].flatMap(([action, own]) => {
     const start =
       usualStart(starts[key]?.[action] ?? []) ?? elsewhere[key]?.starts[action]
-    if (!start) return []
+    // Without hits of its own, it can't be told from anything else.
+    if (!(start?.hits >= 1)) return []
     const known = casts.filter((c) => c.action === action)
     const { after, lasts, name, skillId } = start
     for (const h of own) {
@@ -921,6 +1000,7 @@ export function readCasts(file, elsewhere = {}) {
         switches
       )
     : []
+  const pressOrder = [...listed].sort((a, b) => a.time_s - b.time_s)
   const casts = []
   const assigned = {}
   /** Hits without an action, by Agent */
@@ -934,7 +1014,7 @@ export function readCasts(file, elsewhere = {}) {
     const isSpecial = ({ ability, time_s }) =>
       /Torch of Eternal Day$/.test(ability) &&
       torches.some((t) => time_s >= t.from && time_s <= t.to)
-    const own = all.filter(
+    const mostly = all.filter(
       (h) =>
         h.attacker === name &&
         !isSpecial(h) &&
@@ -943,6 +1023,7 @@ export function readCasts(file, elsewhere = {}) {
         // The simulation starts these by itself.
         !isFromKit(key, rows[h.skill_id][0].name)
     )
+    const own = key === 'Roxy' ? withoutExtraStorms(mostly) : mostly
     const pressed = listed.filter(
       (c) =>
         c.member === name && skillOwner(c.skill_id) === key && !isSpecial(c)
@@ -1009,33 +1090,38 @@ export function readCasts(file, elsewhere = {}) {
       const lasts = Math.min(...inputs) - cast.at
       cast.lasts = lasts < REACH ? lasts : undefined
     }
-    if (switched) {
-      starts[key] = startsOf(mine, own)
-      const missing = missingCasts(
-        mine,
-        own,
-        starts,
-        elsewhere,
-        (time) => activeAt(time) === name,
-        (time) =>
-          skillStarts.some(
-            (s) =>
-              s.member === name &&
-              Math.abs(s.time_s - time) <= 0.1 &&
-              !mine.some((c) => Math.abs(c.at - s.time_s) <= 0.1)
-          )
-      )
-      // The log can list the end of an action that it misses.
-      const isEnd = (c) =>
-        missing.some(
-          (m) =>
-            m.action === c.action &&
-            c.at > m.at &&
-            c.at < m.at + (m.lasts ?? 0) - FRAME
-        )
-      mine.splice(0, mine.length, ...mine.filter((c) => !isEnd(c)), ...missing)
-      mine.sort((a, b) => a.at - b.at)
+    // Without switches, only what goes on from the latest press of anyone is sure
+    // to come from the member on the field.
+    const isActive = (time) => {
+      if (switched) return activeAt(time) === name
+      const latest = pressOrder.findLast((c) => c.time_s <= time)
+      return latest?.member === name && time - latest.end_s <= 0.5
     }
+    if (switched) starts[key] = startsOf(mine, own)
+    const missing = missingCasts(
+      mine,
+      own,
+      starts,
+      elsewhere,
+      isActive,
+      (time) =>
+        skillStarts.some(
+          (s) =>
+            s.member === name &&
+            Math.abs(s.time_s - time) <= 0.1 &&
+            !mine.some((c) => Math.abs(c.at - s.time_s) <= 0.1)
+        )
+    ).map((c) => (switched ? c : { ...c, byPlayer: undefined }))
+    // The log can list the end of an action that it misses.
+    const isEnd = (c) =>
+      missing.some(
+        (m) =>
+          m.action === c.action &&
+          c.at > m.at &&
+          c.at < m.at + (m.lasts ?? 0) - FRAME
+      )
+    mine.splice(0, mine.length, ...mine.filter((c) => !isEnd(c)), ...missing)
+    mine.sort((a, b) => a.at - b.at)
     // After a switch, the previous member finishes what the player started.
     for (const [i, cast] of mine.entries()) {
       const last = mine[i - 1]

@@ -108,11 +108,14 @@ export function abloomSource(source: AbloomSource): TagMapNodeEntries {
     qt: 'formula',
     q: 'anomalyDmg',
   })
-  // The member whose Anomaly was triggered supplies everything: the stats the
-  // Anomaly stored, and the modifiers of the hit itself. #406 may take those
-  // from `owner` instead, as Velina's Wind Abloom does.
+  // The member whose Anomaly was triggered supplies the stats that it stored.
+  // Bonuses to Anomaly DMG and RES ignore are those of `owner`, who deals the hit
+  // (`OverrideAttackerBySelf`). In logs of game version 3.4.4 and later, Vivian's
+  // Abloom of Promeia's Shatter never had the bonus of Promeia's Drive Discs, and
+  // Promeia's of Vivian's Corruption always did.
+  // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json
   const damage = anomalyDamage(
-    undefined,
+    owner,
     // Names the product, so the damage tooltip shows it as Base DMG
     tag(prod(hitDmgMult(multiplier), own.final.atk, anomalyEffectMult), {
       et: 'own',

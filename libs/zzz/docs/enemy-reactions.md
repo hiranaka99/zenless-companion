@@ -10,7 +10,7 @@ A [simulation](generated-rotations.md) works out Anomalies from the buildup of e
 - **Another attribute** than that of the Agent builds nothing up. None of 5,900 recorded hits did, except for tinted cyclones with Velina's Mindscape 2.
 - **After a Disorder**, no other Anomaly follows for 3 seconds. 95% of 988 heavy attacks on a full bar did nothing then. Windswept, Ultimates and Nangong Yu's Chain Attack don't wait. A Vortex or a Polarity Disorder doesn't make others wait.
 - **Bars of their own.** Miyabi, Yixuan, Ye Shunguang and Sunbringer don't share their buildup with others of their attribute, and their Anomaly causes a Disorder with the plain one.
-- **Damage over time.** Burn deals damage at once and then every 0.5 seconds. Shock also deals it at once, and then for heavy attacks, at most once a second. Corruption needs any hit, about every 0.9 seconds. The game files don't give these times, so they are what the recordings show.
+- **Damage over time.** Burn deals damage at once and then every 0.5 seconds. Shock also deals it at once, and then for heavy attacks, at most once a second. Corruption needs any hit, about every 0.9 seconds. None comes during some of Remielle's attacks, which `enemy.ts` lists. The game files don't give these times, so they are what the recordings show.
 - **Assault, Shatter and Windswept** deal their damage at once. During Assault, the enemy also takes 7.5% more Daze.
 - **Vortex contaminates** the enemy with its own attribute, even if another one did before.
 - **Strength.** An Anomaly keeps the ATK, Anomaly Proficiency, DMG Bonus and DEF multiplier of the hits that built it up, averaged by buildup. A bonus of the hit itself counts too, such as Miyabi's 60% for Shimotsuki. What happens later doesn't change it, so a buff that ends in between still counts and a new one doesn't. That held for about 99.5% of 6,000 ticks and for 466 of 467 Disorders. Vortex, Abloom, Polarity Disorder and Luminize use the same strength. Only the Stun and bonuses to Anomaly DMG are those of the moment.
@@ -29,6 +29,14 @@ A Stun has 12 seconds. The time stands still for a second at its start and at ea
 They need the last, heavy hit of an attack, as in the table below. Some attacks have no such hit in the [recorded actions](agent-actions.md), because the Agent goes on with them without the player. Then a whole use of the skill counts (`uses`). A hit inflicts its own Anomaly before a kit reacts to it. If a new Agent's reactions hardly ever happen in a generated rotation, check this first.
 
 **Velina's cyclones.** Every Vortex that gives Windbite summons a Condensed Cyclone, and the one that spends two summons a Sweeping Cyclone. Eye of the Storm summons a Sweeping one too, about a second after its first hit. Windbite also comes from Windswept with Mindscape 2, and from spending it with Mindscape 6. All 1,163 recorded cyclones had the same hits.
+
+**Vivian.** Her Guard Feathers, Featherblooms and Vivian's Prophecy follow the hits of the whole squad. The Prophecy stays until the enemy suffers no Anomaly at all, so a Disorder doesn't end it. An Abloom has the Anomaly DMG and RES ignore of [who triggers it](abnormal-damage.md#whose-bonuses-an-abloom-has), not of who caused the Anomaly.
+
+**Remielle.** Lumiflux Buildup isn't simulated, so these rules stand for it:
+
+- **Prismatic** starts with her first EX Special Attack or Fleeting Grace, or when she leaves the field, and then stays. Rainbow's End doesn't start it. That was so in all six fights we checked that open with it.
+- **A Refringe** comes with every Attribute Anomaly of the squad. So the bonus of her W-Engine starts with the first one, as in all 101 recorded fights, within 0.1 seconds.
+- **Special Voidflares.** She starts a fight with three from Mindscape 1 on, and gets three more once from Mindscape 4 on. They are gone when she enters Phase Flow. Their damage at the start is exactly the recorded one in a fight with Mindscape 1 and one with Mindscape 6.
 
 ## Bangboo
 
@@ -54,27 +62,28 @@ Sunbringer's Core skills and any member's Maim leave Embermark on the enemy, a p
 
 | Damage               | Recorded count | Simulated | Recorded damage | Simulated |
 | -------------------- | -------------: | --------: | --------------: | --------: |
-| Remielle's Luminize  |          5,048 |     4,406 |          7,987M |    7,285M |
-| Abloom of all Agents |          7,488 |     7,653 |          4,244M |    4,397M |
-| Emberburst           |            310 |       285 |          3,740M |    3,550M |
-| Vortex               |          1,467 |     1,390 |          3,105M |    2,874M |
-| Disorder             |          2,930 |     2,834 |          2,937M |    2,602M |
-| Polarity Disorder    |          2,885 |     2,774 |          2,088M |    1,899M |
-| Windswept            |            942 |       919 |            985M |      929M |
-| Shock                |          6,816 |     6,253 |            687M |      649M |
-| Burn                 |         20,550 |    19,421 |            579M |      537M |
-| Assault              |          1,787 |     885\* |            456M |      428M |
-| Corruption           |          7,965 |     8,113 |            369M |      388M |
-| Shatter              |            579 |       543 |            206M |      188M |
+| Remielle's Luminize  |          5,048 |     4,503 |          7,987M |    7,528M |
+| Abloom of all Agents |          7,488 |     7,401 |          4,244M |    4,232M |
+| Emberburst           |            310 |       285 |          3,740M |    3,563M |
+| Vortex               |          1,467 |     1,400 |          3,105M |    2,924M |
+| Disorder             |          2,930 |     2,587 |          2,937M |    2,460M |
+| Polarity Disorder    |          2,885 |     3,027 |          2,088M |    2,085M |
+| Windswept            |            942 |       921 |            985M |      921M |
+| Shock                |          6,816 |     6,678 |            687M |      684M |
+| Burn                 |         20,550 |    19,687 |            579M |      543M |
+| Assault              |          1,787 |     880\* |            456M |      426M |
+| Corruption           |          7,965 |     7,653 |            369M |      360M |
+| Shatter              |            579 |       549 |            206M |      192M |
 
 \* The log splits one Assault into several hits.
 
-The median error of this damage is 7% in the 251 squads with more than 3M. Most of it comes from Anomalies that shift by some seconds and [miss a Disorder](simulation-benchmark.md#results).
+The median error of this damage is 6% in the 251 squads with more than 3M. Most of it comes from Anomalies that shift by some seconds and [miss a Disorder](simulation-benchmark.md#results).
 
 ## What is still off
 
 - **Bangboo** attack at usual times, not when they did in the fight.
-- **Disorders** deal 11% too little in total, and Luminize 9%. They are also a few percent too few.
-- **Vivian's** squads have about 14% too much of this damage. The reason isn't known.
+- **Disorders** deal 16% too little in total and are 12% too few, and Luminize deals 6% too little. Most of that is in fights up to 3.4.4, where Vivian's Potential gave more Anomaly Mastery and so made more Disorders. From 3.4.5 on, the recorded hits give 98% of them and the presses 92%. The buildup is right there, so only the moment of an Anomaly is off.
+- **Older versions** had other numbers for Vivian, Phoenix, Kafka and Remielle's teammates. That is right for the simulation, which uses the released ones, but it shows in the table.
 - **Lumiflux Buildup** isn't simulated. Every Anomaly gives Remielle a Voidflare instead.
+- **Distance.** Rina's Mindscape 1 gives more to members within 10 metres. The simulation always counts that, but teammates who shoot from off the field, such as Norma, often don't get it. That is about 0.3% too much for their squads.
 - **Extra effects of some Mindscapes** are missing. [notSimulated.ts](../formula/src/combat/notSimulated.ts) lists them.

@@ -12,6 +12,7 @@ const enemy: Enemy = {
   buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
   chainAttacks: 2,
   attackEveryMs: 3000,
+  parryEveryMs: 3000,
 }
 const rows = {
   Soldier11: damageRef('Soldier11', 'BasicAttackFireSuppression_0'),
@@ -33,7 +34,14 @@ const action = (
   ...extra,
 })
 const members: Member[] = ['Soldier11', 'Norma', 'Lucy']
-const kinds = ['basic', 'chain', 'ult', 'defensiveAssist', 'assistFollowUp']
+const kinds = [
+  'basic',
+  'chain',
+  'ult',
+  'defensiveAssist',
+  'dodgeCounter',
+  'assistFollowUp',
+]
 const actions = Object.fromEntries(
   members.flatMap((key) =>
     kinds.map((kind) => [
@@ -163,6 +171,62 @@ it('answers an attack only when there is one, and follows up only then', () => {
   expect(parries.length).toBeGreaterThan(1)
   for (const [i, { atMs }] of parries.entries())
     if (i) expect(atMs - parries[i - 1].atMs).toBeGreaterThanOrEqual(3000)
+})
+
+it('does what waits for something as soon as it is possible', () => {
+  const plan = {
+    normal: [visit('Soldier11', ['basic']), visit('Norma', ['basic'])],
+    stunned: [],
+  }
+  const first = [visit('Lucy', ['defensiveAssist']), visit('Norma', ['ult'])]
+  const calm = walkPlan({ ...plan, first }, rules(0, {}, 3000))
+  // Lucy parries every attack, and Norma has the Decibels at the start.
+  const parries = played(calm, 'defensiveAssist')
+  expect(parries.map((v) => v.key)).toEqual(['Lucy', 'Lucy', 'Lucy', 'Lucy'])
+  expect(played(calm, 'ult')).toHaveLength(1)
+  expect(played(walkPlan(plan, rules(0, {}, 3000)), 'ult')).toEqual([])
+  // A Stun has a list of its own.
+  const stunned = walkPlan({ ...plan, first }, rules(100, {}, 3000))
+  for (const visit of stunned.visits.filter((v) => v.stunned))
+    expect(visit.actions).toEqual([`${visit.key}.basic`])
+})
+
+it('leaves some attacks that nobody can parry, and none during a Stun', () => {
+  const plan = {
+    normal: [
+      visit('Norma', ['defensiveAssist']),
+      visit('Norma', ['dodgeCounter']),
+      visit('Lucy', ['basic']),
+    ],
+    stunned: [],
+  }
+  const { base } = rules(0)
+  const walk = (daze: number) =>
+    walkPlan(
+      plan,
+      rules(daze, {
+        base: { ...base, durationMs: 30000 },
+        enemy: { ...enemy, daze: 500, parryEveryMs: 5000 },
+      })
+    )
+  const calm = walk(0)
+  const parries = played(calm, 'defensiveAssist').map((v) => v.atMs)
+  const counters = played(calm, 'dodgeCounter').map((v) => v.atMs)
+  const answers = [...parries, ...counters].sort((a, b) => a - b)
+  expect(counters.length).toBeGreaterThan(0)
+  for (const [i, at] of answers.entries())
+    if (i) expect(at - answers[i - 1]).toBeGreaterThanOrEqual(3000)
+  for (const [i, at] of parries.entries())
+    if (i) expect(at - parries[i - 1]).toBeGreaterThanOrEqual(5000)
+
+  const stunned = walk(100)
+  const stun = stunned.caused.find((e) => e.type === 'stun')
+  const from = Number(stun?.atMs)
+  const later = played(stunned, 'defensiveAssist').map((v) => v.atMs)
+  const before = later.filter((at) => at < from).at(-1)
+  const after = later.find((at) => at > from)
+  // The wait goes on after the Stun.
+  expect(Number(after) - Number(before)).toBeGreaterThanOrEqual(5000 + 6000)
 })
 
 it('saves actions for a Stun, and spends only what there is', () => {

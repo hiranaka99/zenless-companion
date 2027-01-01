@@ -14,6 +14,7 @@ import {
   exUlt,
   type FollowUp,
   type KitState,
+  type Points,
   type Rules,
   type TriggeredRule,
 } from './effectRules'
@@ -100,6 +101,86 @@ const vivianAttacks = [
   'BasicAttackFeatherbloom',
 ]
 
+/**
+ * The texts give the numbers, and the game data the frames. They're counted from
+ * the first hit here, which recorded fights have the usual times of. Flight
+ * Feathers are the reserve. It holds five, and three more as Overflow.
+ * https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_BranchManager.json
+ */
+const guardFeathers: Points = {
+  initial: 0,
+  atStart: { mindscape: 4, initial: 5 },
+  max: 5,
+  gains: [],
+  empties: [
+    {
+      on: {
+        row: [
+          'BasicAttackFlutteringFrockSuspension',
+          'EXSpecialAttackFlutteringFrockPlunge',
+        ],
+        mindscape: 6,
+      },
+    },
+  ],
+  reserve: {
+    initial: 2,
+    max: 8,
+    gains: [
+      { on: { row: ['BasicAttackNoblewomanWaltz'] }, points: 1 },
+      {
+        on: { row: ['EXSpecialAttackVioletRequiem'] },
+        points: 3,
+        afterMs: 400,
+      },
+      {
+        on: { row: ['EXSpecialAttackVioletRequiem'], mindscape: 6 },
+        points: 1,
+        afterMs: 400,
+      },
+      { on: { row: ['EXSpecialAttackFlutteringFrockPlunge'] }, points: 1 },
+      { on: { row: ['EXSpecialAttackNoblewomanTwirl'] }, points: 1 },
+      {
+        on: { row: ['ChainAttackChorusOfCelestialWings'] },
+        points: 2,
+        afterMs: 650,
+      },
+      {
+        on: { row: ['UltimateSoaringBirdsSong'] },
+        points: 5,
+        afterMs: 1100,
+      },
+      {
+        on: { row: ['AssistFollowUpFeatherbladeExecution'] },
+        points: 2,
+        afterMs: 400,
+      },
+      {
+        on: { cast: ['defensiveAssist', 'evasiveAssist'], by: 'others' },
+        points: 1,
+        everyMs: 10000,
+      },
+    ],
+    turns: [
+      // They turn with its first heavy hit, 1.40s into it. That goes for 1,121
+      // times in 77 recorded fights.
+      {
+        on: { row: ['BasicAttackFlutteringFrockSuspension'], heavy: true },
+      },
+      {
+        on: { row: ['EXSpecialAttackFlutteringFrockPlunge'] },
+        afterMs: 240,
+      },
+      {
+        on: { cast: ex, by: 'others', during: 'any' },
+        points: 1,
+        everyMs: 1500,
+      },
+    ],
+    refund: { mindscape: 1, per: 4 },
+  },
+}
+
 /** Whenever one of the skills costs HP, for as long as effects ask for */
 const hpLoss = (names: readonly string[]) => ({
   on: [{ row: names }],
@@ -149,6 +230,13 @@ const frostbiteEmbrace = [
   'BasicAttackCrushingStrike',
 ]
 
+/** Attacks of Remielle that apply Lumiflux Buildup, or make her attack by herself */
+const lumifluxBuildup: readonly EffectTrigger[] = [
+  { cast: anySpecial },
+  { row: ['BasicAttackFleetingGrace'] },
+  { leave: true },
+]
+
 /** What gear and other effects react to. See `KitState` */
 export const kitStates: Partial<
   Record<CharacterKey, Partial<Record<KitState, TriggeredRule>>>
@@ -182,9 +270,29 @@ export const kitStates: Partial<
   Nekomata: {
     backAttacks: rows(['DodgeCounterFluffyPiercingClaw'], 40000),
   },
-  // Lumiflux Buildup isn't simulated. The effects of a Refringe were on for at
-  // least 94% of her damage in 12 recorded fights.
-  Remielle: { refringe: hits('any', 0) },
+  // "When any squad member Stuns an enemy, or when Norma consumes Preheated
+  // Chamber to trigger a Chain Attack". A Hat Trick does that when it hits.
+  Norma: {
+    topHat: { ...rows(['BasicAttackHatTrick'], 1500), everyMs: 5000 },
+    missileBay: {
+      on: [
+        { stun: true, mindscape: 1, ms: 12000 },
+        {
+          cast: ['chain'],
+          by: 'others',
+          with: 'topHat',
+          mindscape: 1,
+          ms: 12000,
+        },
+        { stun: true },
+        { cast: ['chain'], by: 'others', with: 'topHat' },
+      ],
+      ms: 8000,
+    },
+  },
+  // Lumiflux Buildup isn't simulated, so every Attribute Anomaly counts as
+  // Refringed. In recorded fights, the first one starts these effects.
+  Remielle: { refringe: { on: [{ anomaly: 'any', by: 'squad' }], ms: 0 } },
   Robin: { shield: rows(harmonicShield, 20000) },
   StarlightBilly: { hpLoss: hpLoss(['SpecialAttackDriveSuppression']) },
   Sunna: {
@@ -830,8 +938,10 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
       ms: 'fight',
     },
     frostburn: { on: [{ anomaly: 'ice' }], ms: 'anomaly' },
+    // The hit that starts it already builds up more.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/UnagiAbility/Unagi_UniqueSkill.json
     icefire: {
-      on: [{ hit: 'any', attribute: 'ice', outside: 'ice' }],
+      on: [{ hit: 'any', attribute: 'ice', outside: 'ice', needsIt: true }],
       ms: 30000,
       end: { on: [{ anomaly: 'ice', by: 'squad' }] },
     },
@@ -1044,9 +1154,11 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
     },
     // Lumiflux Buildup isn't simulated. She nearly always keeps some on the
     // enemy, so every Anomaly is Refringed. In twelve recorded fights, 92% of the
-    // other members' hits had the buildup bonus of Prismatic.
-    prismatic: { on: [{ opening: true }], ms: 'fight' },
-    refringed: { on: [{ opening: true }], ms: 'fight' },
+    // other members' hits had the buildup bonus of Prismatic. Rainbow's End
+    // doesn't apply any: in six fights that open with it, the next EX Special
+    // Attack or Fleeting Grace started Prismatic.
+    prismatic: { on: lumifluxBuildup, ms: 'fight' },
+    refringed: { on: lumifluxBuildup, ms: 'fight' },
   },
   Rina: {
     active_char: { on: [{ enter: true }], ms: 12000, everyMs: 18000 },
@@ -1279,18 +1391,24 @@ export const kitRules: Partial<Record<CharacterKey, Rules>> = {
   },
   Vivian: {
     featherbloom_stacks: {
-      on: [{ row: ['BasicAttackFeatherbloom'] }],
+      // It hits five times.
+      on: [{ row: ['BasicAttackFeatherbloom'], stacks: 0.2 }],
       ms: 30000,
       max: 3,
     },
     fluttering_featherbloom_used: rows(vivianAttacks, 12000),
+    // It only ends if no Anomaly is left 0.05s after the last one.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/VivianAbility/Vivian_UniqueSkill.json
     prophecy: {
       on: [{ row: vivianAttacks, during: 'any' }],
-      ms: 'anomaly',
+      ms: 'anomalies',
     },
   },
   Yanagi: {
-    basic_hit: hits(['basic'], 8000),
+    // It starts with a stance change, not with the Basic Attack that profits. In
+    // 14 recorded fights, these attacks changed the stance, and Ultimates didn't.
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/YanagiAbility/Yanagi_MathSkill.json
+    basic_hit: cast([...anySpecial, 'chain', 'assistFollowUp'], 8000),
     clarity: { on: [{ anomaly: 'any', by: 'squad' }], ms: 15000 },
     exSpecial_used: hits(ex, 15000),
     exposed: { on: [{ anomaly: 'any' }, { hit: ['anomaly'] }], ms: 15000 },
@@ -1414,7 +1532,9 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
       {
         row: 'core_afterburn_dmg',
         on: [{ hit: 'any', by: 'others' }],
-        since: [{ hit: 'any' }],
+        // These give Scorched.
+        // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/JsonBytes/NewAbility/AvatarAbility/BurniceAbility/Burnice_UniqueSkill.json
+        since: [{ hit: exChainUlt }, { row: ['BasicAttackMixedFlameBlend'] }],
         everyMs: 1500,
         faster: { potential: 2, everyMs: 1350 },
       },
@@ -1517,8 +1637,43 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
         everyMs: 30000,
         burst: { times: 9, gapMs: 750 },
       },
+      // In 156 recorded fights, volleys started 2.0s, 4.1s, 6.0s and 7.7s after a
+      // Stun or Chain Attack. Each has four missiles, 19 or 20 frames apart, whose
+      // kind depends on the Stun:
+      // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/_unsorted/Norma_WeaponWhite_MissileManager.json
+      {
+        row: 'EXSpecialAttackExplosiveExperiment_0',
+        stunRow: 'EXSpecialAttackExplosiveExperiment_1',
+        while: 'missileBay',
+        everyMs: 1900,
+        hits: [0, 320, 650, 980].map((afterMs) => ({
+          afterMs,
+          share: 0.25,
+          heavy: true,
+        })),
+      },
     ],
     Phoenix: [{ row: 'core_dmg', while: 'sear', everyMs: 8000 }],
+    // "A Giant Windstorm is generated at the target's location every 3s, for a total
+    // of 2 additional Giant Windstorms." In 13 recorded fights, 81 throws of the
+    // hammer had 243 of them, each with seven hits.
+    Roxy: [
+      {
+        row: 'EyeOfTheStorm_2',
+        on: [
+          { row: ['SpecialAttackForgiveMeForNotSeeingYouOff'], mindscape: 6 },
+        ],
+        oncePerAction: true,
+        everyMs: 0,
+        hits: [3250, 6250].flatMap((from) =>
+          Array.from({ length: 7 }, (_, i) => ({
+            afterMs: from + 150 * i,
+            share: 1 / 7,
+          }))
+        ),
+        notCast: true,
+      },
+    ],
     // How often depends on marks and Claws that nothing here tracks. These are
     // the median times between two of them in 16 recorded fights.
     Sunna: [
@@ -1539,23 +1694,30 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
       },
     ],
     Vivian: [
-      { row: 'core_prophecy_dmg', while: 'prophecy', everyMs: 550 },
+      {
+        row: 'core_prophecy_dmg',
+        while: 'prophecy',
+        everyMs: 550,
+        restarts: [{ row: vivianAttacks }],
+      },
       // The first heavy hit of an EX Special Attack or an Anomaly came with 2,405
-      // of 2,458 in 51 recorded fights. This doesn't count her Guard Feathers.
+      // of 2,458 in 51 recorded fights.
       {
         row: 'BasicAttackFeatherbloom_0',
         on: [
           { hit: ex, by: 'squad', heavy: true },
-          // Recorded actions list this one as steady hits.
-          { row: ['EXSpecialAttackExecutionMercilessJudgment'], by: 'squad' },
           { anomaly: 'any', by: 'others' },
         ],
         except: secondParts,
         oncePerAction: true,
-        since: [{ row: vivianAttacks }],
-        atOnceFrom: 4,
         everyMs: 0,
-        heavy: true,
+        // The median times of 528 recorded ones
+        hits: [0, 140, 295, 450, 595].map((afterMs) => ({
+          afterMs,
+          share: 0.2,
+          heavy: true,
+        })),
+        points: guardFeathers,
       },
     ],
     // One for each attack, or two for those with a second part. The text gives
@@ -1707,9 +1869,21 @@ export const kitFollowUps: Partial<Record<CharacterKey, readonly FollowUp[]>> =
     // these times.
     // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1411.json
     Yuzuha: [
+      // In 100 recorded fights, 1,875 of 1,880 came with a heavy hit of the
+      // active Agent. None does while her EX Special Attack goes on.
+      // https://git.mero.moe/dimbreath/ZenlessData/src/commit/c0d035bd99029bf7006a36a10859075ce461cb07/Data/_unsorted/Yuzuha_MapleScar.json
       {
         row: 'BasicAttackHardCandyShot_0',
-        on: [{ hit: 'any', by: 'others', offField: true }],
+        on: [
+          {
+            hit: 'any',
+            heavy: true,
+            by: 'others',
+            byActive: true,
+            offField: true,
+          },
+        ],
+        pause: { on: { cast: ex }, ms: 1800 },
         everyMs: 8000,
         faster: { mindscape: 2, everyMs: 6000 },
         points: {

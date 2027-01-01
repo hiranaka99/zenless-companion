@@ -29,6 +29,8 @@ export type SimulationRequest = {
       durationMs: number
       /** Rotations to try. More take longer and find better ones */
       tries: number
+      /** Another number searches in another order */
+      seed?: number
     }
   /** Play a rotation again, for example with other gear */
   | { type: 'replay'; rotation: Rotation }
@@ -107,6 +109,7 @@ export async function* simulate(
     })),
     durationMs: request.durationMs,
     tries: request.tries,
+    seed: request.seed,
     enemy: { ...recordedEnemy, bangboo },
   })
   let step = search.next()

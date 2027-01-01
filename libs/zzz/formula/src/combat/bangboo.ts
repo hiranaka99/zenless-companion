@@ -8,7 +8,7 @@ type BangbooHit = {
   buildup: number
   daze: number
 }
-type BangbooAttack = {
+export type BangbooAttack = {
   /** In the game's files */
   id: string
   /** When it first uses its Active Skill, and how often from then on */
@@ -16,6 +16,11 @@ type BangbooAttack = {
   everyMs: number
   /** One use can hit several times. Without this, it does so once and at once */
   afterMs?: readonly number[]
+  /**
+   * When each quarter of a hit's buildup comes, for an attack that goes on for
+   * seconds. Medians of the recorded ones
+   */
+  partsMs?: readonly number[]
   /**
    * What each of these does, in this squad, with this active member, and to an
    * enemy with this Attribute Anomaly
@@ -68,6 +73,7 @@ export const bangbooAttacks = {
     id: '54023',
     firstMs: 11000,
     everyMs: 31100,
+    partsMs: [750, 1500, 1600, 1650],
     hits: always('ether', 462, 642),
   },
   Bangvolver: {
@@ -102,6 +108,7 @@ export const bangbooAttacks = {
     id: '53002',
     firstMs: 16700,
     everyMs: 26700,
+    partsMs: [650, 2100, 3500, 5400],
     hits: (squad) =>
       squad.filter(isPhysical).length >= 2
         ? always('physical', 575, 510)()
@@ -111,12 +118,14 @@ export const bangbooAttacks = {
     id: '54019',
     firstMs: 17400,
     everyMs: 28600,
+    partsMs: [200, 700, 1300, 2250],
     hits: always('fire', 413, 573),
   },
   Penguinboo: {
     id: '53001',
     firstMs: 22300,
     everyMs: 22900,
+    partsMs: [450, 1500, 2700, 3900],
     hits: always('ice', 415, 462),
   },
   Plugboo: {
@@ -147,6 +156,7 @@ export const bangbooAttacks = {
     id: '54016',
     firstMs: 12900,
     everyMs: 29000,
+    partsMs: [900, 4100, 5200, 5500],
     // With a Mockingbird member, the Specialty of the active one picks the card.
     // Otherwise, each of the three comes as often.
     hits: (squad, active) => {
@@ -168,6 +178,7 @@ export const bangbooAttacks = {
     id: '54001',
     firstMs: 16500,
     everyMs: 18700,
+    partsMs: [150, 1200, 1200, 1200],
     hits: always('ice', 238, 263),
   },
   Sleepwalkerboo: {
@@ -198,12 +209,17 @@ export const attackingBangboos = Object.keys(
 ) as AttackingBangboo[]
 
 const timeOf = (
-  { firstMs, everyMs, afterMs = [0] }: BangbooAttack,
+  { firstMs, everyMs, afterMs = [0], partsMs = [0] }: BangbooAttack,
   count: number
-) =>
-  firstMs +
-  Math.floor(count / afterMs.length) * everyMs +
-  afterMs[count % afterMs.length]
+) => {
+  const hit = Math.floor(count / partsMs.length)
+  return (
+    firstMs +
+    Math.floor(hit / afterMs.length) * everyMs +
+    afterMs[hit % afterMs.length] +
+    partsMs[count % partsMs.length]
+  )
+}
 
 /** When the Bangboo hits in a fight of this length */
 export function bangbooTimes(key: AttackingBangboo, durationMs: number) {
@@ -221,12 +237,14 @@ export function bangbooHits(
   squad: readonly CharacterKey[]
 ) {
   const bangboo: BangbooAttack = bangbooAttacks[key]
-  const { hits } = bangboo
+  const { hits, partsMs: { length: parts } = [0] } = bangboo
   let count = 0
   const next = () => timeOf(bangboo, count)
   return (atMs: number, active: CharacterKey, anomaly?: Gauge) => {
     const due: BangbooHit[] = []
-    for (; next() <= atMs; count++) due.push(...hits(squad, active, anomaly))
+    for (; next() <= atMs; count++)
+      for (const { buildup, daze, attribute } of hits(squad, active, anomaly))
+        due.push({ attribute, buildup: buildup / parts, daze: daze / parts })
     return due
   }
 }

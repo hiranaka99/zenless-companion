@@ -206,7 +206,12 @@ export const anomalyDamage = (
   prod(
     sum(
       prod(base, ofBuilder(own.dmg.anom_base_mult_)),
-      own.final.anom_flat_dmg
+      // The base has Refringe already. It raises the flat part too, as in all 816
+      // recorded hits of Kafka and Yanagi that had both.
+      prod(
+        own.final.anom_flat_dmg,
+        sum(percent(1), ofBuilder(own.final.anomEffect_))
+      )
     ),
     own.dmg.anomaly_crit_mult_,
     ...sharedDamageFactors({ owner, ofBuilder }),

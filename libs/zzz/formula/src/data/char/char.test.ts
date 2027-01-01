@@ -3378,7 +3378,8 @@ describe('Remielle', () => {
             squad([
               { key: 'Remielle', mindscape, conds: phaseFlowOn },
               { key: mate, stats },
-              { key: 'Phoenix', conds: { basicAbloom: 1 } },
+              // Deals the Abloom of the mate's Anomaly
+              { key: 'Phoenix', stats, conds: { basicAbloom: 1 } },
             ]).calc
           const [m1, m0, base] = [
             withPhoenix(1, []),

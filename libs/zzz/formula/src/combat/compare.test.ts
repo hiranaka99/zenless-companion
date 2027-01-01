@@ -425,6 +425,7 @@ it('repeats a part of the damage as Emberburst, with the gear of each build', ()
       buildup: { physical: [1e9], wind: [1e9], other: [1e9] },
       chainAttacks: 1,
       attackEveryMs: 20000,
+      parryEveryMs: 20000,
     },
     actions: {},
     steps: [],
@@ -529,4 +530,18 @@ it('lengthens Windswept with Roxy and times it on the enemy', async () => {
     'contaminatedAttribute',
   ])
   expect(timed('Lucy', 'Soldier11')).toEqual([])
+})
+
+it("gives the enemy's effects the Mindscape of the member who owns them", async () => {
+  await loadFormulaSheets(['Roxy', 'Lucy'], [])
+  const owned = squadReplayer(
+    squadEntries([{ key: 'Roxy', mindscape: 6 }, { key: 'Lucy' }]),
+    zzzCalculatorWithEntries
+  ).conditions()
+  const levels = (key: CharacterKey) =>
+    new Set(owned.flatMap((c) => (c.actor === key ? [c.mindscape] : [])))
+  expect(owned.some((c) => c.sheet === 'anomaly')).toBe(true)
+  // The timeline keeps one level per member, so a 0 here would hide Mindscapes.
+  expect(levels('Roxy')).toEqual(new Set([6]))
+  expect(levels('Lucy')).toEqual(new Set([0]))
 })

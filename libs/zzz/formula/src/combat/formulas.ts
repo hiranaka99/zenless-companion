@@ -81,7 +81,11 @@ export const conditionId = ({
 }: Pick<CombatEffect, 'actor' | 'sheet' | 'condition'>) =>
   `${actor}:${sheet}:${condition}`
 
-function validateEffect({ actor, sheet, condition, value }: CombatSetting) {
+/** @param least A hit can turn a list off for itself with 0 */
+function validateSetting(
+  { actor, sheet, condition, value }: CombatSetting,
+  least = 1
+) {
   if (
     sheet &&
     sheet !== actor &&
@@ -98,7 +102,9 @@ function validateEffect({ actor, sheet, condition, value }: CombatSetting) {
     !Number.isFinite(value) ||
     (rule.type === 'bool' && value !== 1) ||
     (rule.type === 'list' &&
-      (!Number.isInteger(value) || value < 1 || value > rule.list.length)) ||
+      (!Number.isInteger(value) ||
+        value < least ||
+        value > rule.list.length)) ||
     (rule.type === 'num' &&
       ((rule.int_only && !Number.isInteger(value)) ||
         value < (rule.min ?? Number.NEGATIVE_INFINITY) ||
@@ -150,7 +156,7 @@ function settingsOf({ events }: CombatTrial) {
         const id = conditionId(setting)
         const value = settingKey(setting)
         if (values.has(value)) continue
-        validateEffect(setting)
+        validateSetting(setting, 0)
         values.add(value)
         found.set(id, setting)
       }
@@ -422,12 +428,17 @@ export function squadReplayer(
   function conditions() {
     if (owned) return owned
     const calc = makeCalculator(entries)
+    const viewOf = (actor: CharacterKey) =>
+      calc.withTag({ src: actor, dst: actor, preset: 'preset0' })
+    const levels = (actor: CharacterKey) => ({
+      mindscape: viewOf(actor).compute(own.char.mindscape).val,
+      potential: viewOf(actor).compute(own.char.potential).val,
+    })
     owned = members.flatMap((actor) => {
-      const view = calc.withTag({ src: actor, dst: actor, preset: 'preset0' })
+      const view = viewOf(actor)
       const wears = (sheet: Sheet, count: number) =>
         view.compute(own.common.count.sheet(sheet)).val >= count
-      const mindscape = view.compute(own.char.mindscape).val
-      const potential = view.compute(own.char.potential).val
+      const level = levels(actor)
       return [
         { sheet: actor, rules: kitRules[actor] },
         ...allWengineKeys
@@ -443,8 +454,7 @@ export function squadReplayer(
             actor,
             sheet,
             condition,
-            mindscape,
-            potential,
+            ...level,
             rule: ruleFor(actor, rules?.[condition]),
           }))
       )
@@ -455,7 +465,13 @@ export function squadReplayer(
         (key) => getCharacterMeta(key).attribute === attribute
       )
       if (actor)
-        owned.push({ actor, sheet: 'anomaly', condition, mindscape: 0, rule })
+        owned.push({
+          actor,
+          sheet: 'anomaly',
+          condition,
+          ...levels(actor),
+          rule,
+        })
     }
     return owned
   }
@@ -613,7 +629,12 @@ export function squadReplayer(
     }
     /** @param hit One that brings its own settings or time */
     function readerOf({ stunned, effects }: CombatState, hit?: CombatHit) {
-      const timed = [...effects, ...(hit?.settings ?? [])].map((setting) => ({
+      const { settings = [] } = hit ?? {}
+      const own = new Set(settings.map(conditionId))
+      const timed = [
+        ...effects.filter((effect) => !own.has(conditionId(effect))),
+        ...settings,
+      ].map((setting) => ({
         key: settingKey(setting),
         entries: () => settingEntries(setting),
       }))
@@ -645,7 +666,7 @@ export function squadReplayer(
     }
 
     const result = replayCombat(members, trial, {
-      validateEffect,
+      validateEffect: (effect) => validateSetting(effect),
       evaluate: (hit, state) => {
         const { owner, formula, elapsedMs, settings, built, stored } = hit
         if (stored !== undefined) return { damage: stored }

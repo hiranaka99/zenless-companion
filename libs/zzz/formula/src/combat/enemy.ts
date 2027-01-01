@@ -20,6 +20,7 @@ import {
   maxVoidflares,
   type Reaction,
   type Suffered,
+  specialLuminize,
   vibrato as vibratoAbloom,
   vortex,
 } from './reactions'
@@ -48,8 +49,13 @@ export type Enemy = {
   buildup: Record<'physical' | 'wind' | 'other', readonly number[]>
   /** Members who can switch in with a Chain Attack during each Stun */
   chainAttacks: number
-  /** How often an attack gives the chance to answer it, for example to parry */
+  /**
+   * How often an attack gives the chance to answer it, outside of Stuns. A
+   * member can parry it, or dodge and counter
+   */
   attackEveryMs: number
+  /** How often one of them can be parried */
+  parryEveryMs: number
   /** It attacks by itself, next to what a rotation plays */
   bangboo?: AttackingBangboo
 }
@@ -85,8 +91,10 @@ export const recordedEnemy: Enemy = {
   },
   // Never more than this in 402 of 403 Stuns with a listed switch
   chainAttacks: 3,
-  // Players answered 1,144 attacks in 135 fights of about three minutes.
-  attackEveryMs: 21000,
+  // Outside of Stuns, players answered 5,642 attacks in 495 fights of about three
+  // minutes and parried 4,200 of them.
+  attackEveryMs: 10700,
+  parryEveryMs: 14300,
 }
 
 /** What the builds of a squad do to the Anomalies on an enemy */
@@ -134,6 +142,21 @@ const hitTicks: Partial<
   },
   ether: { everyMs: 900 },
 }
+
+/**
+ * Corruption deals no damage while Remielle uses these, whoever hits the enemy.
+ * In 32 recorded fights, 6 of their hits came with it, and about 416 would have
+ * at the usual rate. Shock and Burn go on. This is how long after a hit that
+ * lasts. Fleeting Grace follows the other two.
+ */
+const quietMs = ({ formula: { name }, heavy }: HitEvent) =>
+  name.startsWith('AssistFlowerFeatherDance')
+    ? 2500
+    : /^(UltimateDazzlingCurtainCall|BasicAttackFleetingGrace)/.test(name)
+      ? heavy
+        ? 300
+        : 800
+      : 0
 
 /**
  * Once the bar is full, the Anomaly waits for the next heavy attack of its
@@ -358,12 +381,35 @@ export function trackEnemy(
   const sunbringer = mindscapes.get('Sunbringer')
   const embermark =
     sunbringer === undefined ? undefined : trackEmbermark(sunbringer)
-  /** Who built the Anomalies behind the latest Voidflares up */
-  let voidflares: Builder[] = []
+  /**
+   * Who built the Anomalies behind the latest Voidflares up. Remielle starts with
+   * special ones from Mindscape 1 on. From Mindscape 4 on, she gets them again
+   * once she has used them. Entering Phase Flow, which she does by leaving the
+   * field, takes them and this chance away. All 15 recorded fights with these
+   * Mindscapes began like that.
+   * https://assets.analytics.moe/runs/run_1797375809967_socfzhu
+   */
+  let voidflares: (Builder | 'special')[] = []
+  const remielle = mindscapes.get('Remielle') ?? 0
+  const special = Array.from(
+    { length: maxVoidflares },
+    () => 'special' as const
+  )
+  if (remielle >= 1) voidflares = special
+  let refills = remielle >= 4
+  let hasRemielleEntered = false
+  function clearSpecial(onField: CharacterKey) {
+    if (onField === 'Remielle') hasRemielleEntered = true
+    else if (hasRemielleEntered) {
+      voidflares = voidflares.filter((by) => by !== 'special')
+      refills = false
+    }
+  }
   /** Nangong Yu's stacks on a Stunned enemy, until they are cleared */
   let vibrato: number | undefined
   /** Those of her Mindscape 6, until the enemy is Stunned */
   let vibratoModified = 0
+  let quietUntil = 0
   const modifies = (mindscapes.get('NangongYu') ?? 0) >= 6
   /** Yuzuha's Sweet Scare, and the Flavor Match since the first hit in it */
   let sweetScare: {
@@ -768,10 +814,12 @@ export function trackEnemy(
       if (atMs - state.last > 3000) state.since = atMs
       state.last = atMs
       if (uses) {
+        const isFirst = state.used < uses * 0.02
         state.used += share
         // Shares are rounded.
-        if (state.used < uses * 0.98) return []
-        state.used = Math.max(0, state.used - uses)
+        const isLast = state.used >= uses * 0.98
+        if (isLast) state.used = Math.max(0, state.used - uses)
+        if (!(reaction.atStart ? isFirst : isLast)) return []
       } else if (!heavy && row !== 'any') return []
       if (atMs < state.ready) return []
       if (perStun) {
@@ -799,8 +847,15 @@ export function trackEnemy(
         return events
       }
       if ('luminize' in reaction) {
-        const dealt = voidflares.map((by) => luminize(reaction.luminize, by))
-        if (reaction.spends) voidflares = []
+        const dealt = voidflares.map((by) =>
+          by === 'special'
+            ? specialLuminize(reaction.luminize)
+            : luminize(reaction.luminize, by)
+        )
+        if (reaction.spends) {
+          voidflares = refills ? special : []
+          refills = false
+        }
         return place(dealt, at, actor)
       }
       if ('vibratoModified' in reaction) {
@@ -874,6 +929,7 @@ export function trackEnemy(
       onField: CharacterKey = event.owner
     ): ScheduledEvent[] {
       const { atMs, owner, formula, creditTo = owner } = event
+      clearSpecial(onField)
       const events = assist(atMs, onField)
       // Only Disorders have any.
       if (isAnomalyHit(formula))
@@ -884,9 +940,14 @@ export function trackEnemy(
         events.push(...clearVibrato(atMs))
         vibrato = undefined
       }
+      quietUntil = Math.max(quietUntil, atMs + quietMs(event))
       if (active && atMs < active.to && atMs >= active.ready) {
         const ticks = hitTicks[active.gauge]
-        if (ticks && (!ticks.on || ticks.on(event))) {
+        if (
+          ticks &&
+          (!ticks.on || ticks.on(event)) &&
+          (active.gauge !== 'ether' || atMs >= quietUntil)
+        ) {
           events.push(...deal(active, 'anomalyDmgInst', at))
           active.ready = atMs + ticks.everyMs
         }

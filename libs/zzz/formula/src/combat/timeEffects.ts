@@ -14,6 +14,8 @@ import type {
   Gauge,
   HitKind,
   KitState,
+  PointChange,
+  Points,
   TriggeredRule,
 } from './effectRules'
 import { cleansing, countsAs, kitStates, summonRows } from './kitRules'
@@ -300,7 +302,10 @@ function stacksFrom(
       )
     )
       return false
-    if (offField && fields.some((f) => f.member === actor && covers(f, atMs)))
+    const isActive = (member: CharacterKey) =>
+      fields.some((f) => f.member === member && covers(f, atMs))
+    if (offField && isActive(actor)) return false
+    if (trigger.byActive && !(event.type === 'hit' && isActive(event.owner)))
       return false
     return !trigger.with || isOn(actor, trigger.with, index)
   }
@@ -456,6 +461,91 @@ function fillGauge(
   }
 }
 
+/** Follow the points of a follow-up from one event to the next */
+function countPoints(
+  { initial, atStart, max, gains, ms, empties = [], reserve }: Points,
+  owned: Pick<OwnedRule, 'actor' | 'mindscape'>,
+  { events }: CombatTrial,
+  origins: readonly (number | undefined)[],
+  past: History
+) {
+  const { mindscape } = owned
+  let left =
+    atStart && mindscape >= atStart.mindscape ? atStart.initial : initial
+  let stored = reserve?.initial ?? 0
+  let spent = 0
+  let lostAt = Number.POSITIVE_INFINITY
+  const store = (points: number) => {
+    stored = Math.min(reserve!.max, stored + points)
+  }
+  const use = (points: number) => {
+    left -= points
+    if (!reserve?.refund || mindscape < reserve.refund.mindscape) return
+    spent += points
+    store(Math.floor(spent / reserve.refund.per))
+    spent %= reserve.refund.per
+  }
+  const track = (
+    { on, afterMs = 0, everyMs }: Points['gains'][number] | PointChange,
+    change: (atMs: number) => void
+  ) => ({
+    on,
+    afterMs,
+    everyMs,
+    change,
+    ready: 0,
+    counted: new Set<number>(),
+  })
+  const changes = [
+    ...empties.map((empty) => track(empty, () => use(left))),
+    ...gains.map((gain) =>
+      track(gain, (atMs) => {
+        left = Math.min(max, left + gain.points)
+        if (ms) lostAt = atMs + ms
+      })
+    ),
+    ...(reserve?.gains ?? []).map((gain) =>
+      track(gain, () => store(gain.points))
+    ),
+    ...(reserve?.turns ?? []).map((turn) =>
+      track(turn, () => {
+        const points = Math.min(stored, max - left, turn.points ?? max)
+        stored -= points
+        left += points
+      })
+    ),
+  ]
+  let waiting: { atMs: number; change: (atMs: number) => void }[] = []
+  return {
+    /** The points at an event. Call it for each event in turn */
+    at(index: number) {
+      const event = events[index]
+      const { atMs } = event
+      const origin = origins[index]
+      for (const tracked of changes) {
+        const { on, afterMs, everyMs, change, counted } = tracked
+        if (atMs < tracked.ready || !stacksFrom(on, event, index, owned, past))
+          continue
+        if (everyMs) tracked.ready = atMs + everyMs
+        else if (origin !== undefined) {
+          if (counted.has(origin)) continue
+          counted.add(origin)
+        }
+        waiting.push({ atMs: atMs + afterMs, change })
+      }
+      const due = waiting.filter((w) => w.atMs <= atMs)
+      if (due.length) waiting = waiting.filter((w) => w.atMs > atMs)
+      for (const { atMs: at, change } of due.sort((a, b) => a.atMs - b.atMs)) {
+        if (at >= lostAt) left = 0
+        change(at)
+      }
+      if (atMs >= lostAt) left = 0
+      return left
+    },
+    spend: () => use(1),
+  }
+}
+
 /** What starts and changes an effect, and until when */
 function startsOf(
   owned: OwnedRule & { rule: TriggeredRule },
@@ -472,6 +562,12 @@ function startsOf(
     if (ms === 'fight') return durationMs
     if (ms === 'stun') return stuns.find((s) => s.to > at)?.to ?? durationMs
     if (ms === 'anomaly') return anomalies.find((a) => covers(a, at))?.to ?? at
+    if (ms === 'anomalies') {
+      let to = at
+      // The next one can come a moment after the Disorder.
+      for (const a of anomalies) if (a.from <= to + 50) to = Math.max(to, a.to)
+      return to
+    }
     if (!onField) return at + ms
     let left = ms
     for (const { member, from, to } of fields) {
@@ -712,8 +808,9 @@ function look(
         (r) =>
           r.actor === actor && r.sheet === actor && r.condition === condition
       )
-      if (owned)
-        return levelsFor(owned).some(
+      const state = owned ?? stateOf(actor, condition as KitState)
+      if (state)
+        return levelsFor(state).some(
           (level) =>
             covers(level, atMs) &&
             (level.from < atMs || (level.after ?? -1) < index)
@@ -831,38 +928,60 @@ function answer(
             ? past.anomalies.filter((a) => a.attribute === during.anomaly)
             : owned
               ? levelsFor(owned)
-              : []
-        for (const { from, to } of windows)
-          for (let at = from + everyMs; at < to; at += everyMs)
-            place(actor, row, at)
+              : past.during(actor, during as KitState)
+        const { restarts = [], hits = [{ afterMs: 0 }], stunRow } = followUp
+        const again = trial.events.flatMap((event, i) =>
+          restarts.some(
+            (on) => stacksFrom(on, event, i, { actor, mindscape }, past) > 0
+          )
+            ? [event.atMs]
+            : []
+        )
+        for (const { from, to } of windows) {
+          const starts = [from, ...again.filter((at) => from < at && at < to)]
+          for (const [i, start] of starts.entries()) {
+            const until = starts[i + 1] ?? to
+            for (let at = start + everyMs; at < until; at += everyMs)
+              for (const hit of hits) {
+                const lands = at + hit.afterMs
+                const stunned =
+                  stunRow && past.stuns.some((s) => covers(s, lands))
+                place(
+                  actor,
+                  hit.row ?? (stunned ? stunRow : row),
+                  lands,
+                  undefined,
+                  hit
+                )
+              }
+          }
+        }
         continue
       }
-      const { on, since, atOnceFrom, afterMs = 0 } = followUp
+      const { on, since, pause, afterMs = 0 } = followUp
       const { stunEveryMs = everyMs } = followUp
       const { dealtByTrigger, except, oncePerAction, heavy, notCast } = followUp
       const { nth = 1, burst = { times: 1, gapMs: 0 }, points } = followUp
       const { hits = [{ afterMs, heavy }] } = followUp
-      let left = points?.initial ?? Number.POSITIVE_INFINITY
-      let lostAt = Number.POSITIVE_INFINITY
+      const purse =
+        points &&
+        countPoints(points, { actor, mindscape }, trial, origins, past)
       let count = 0
       const startsUse = countUses()
       const answered = new Set<number>()
       let ready = 0
-      let started =
-        !since || mindscape >= (atOnceFrom ?? Number.POSITIVE_INFINITY)
+      let started = !since
+      let pausedUntil = 0
       const isFrom = (trigger: EffectTrigger, event: CombatEvent, i: number) =>
         stacksFrom(trigger, event, i, { actor, mindscape }, past) > 0
       for (const [index, event] of trial.events.entries()) {
         const { atMs } = event
         started ||= since!.some((trigger) => isFrom(trigger, event, index))
-        if (atMs >= lostAt) left = 0
-        if (points && event.type === 'action')
-          for (const gain of points.gains)
-            if (isFrom(gain.on, event, index)) {
-              left = Math.min(points.max, left + gain.points)
-              if (points.ms) lostAt = atMs + points.ms
-            }
-        if (!started || atMs < ready || left < 1) continue
+        if (pause && isFrom(pause.on, event, index))
+          pausedUntil = atMs + pause.ms
+        const left = purse?.at(index) ?? 1
+        if (!started || atMs < Math.max(ready, pausedUntil) || left < 1)
+          continue
         if (!on.some((trigger) => isFrom(trigger, event, index))) continue
         if (event.type === 'hit') {
           if (except && isRow(except, event.formula.name)) continue
@@ -878,7 +997,7 @@ function answer(
         ready = atMs + (stunned ? stunEveryMs : everyMs)
         const owner =
           dealtByTrigger && event.type === 'hit' ? event.owner : actor
-        left--
+        purse?.spend()
         for (let i = 0; i < burst.times; i++)
           for (const hit of hits) {
             const at = atMs + hit.afterMs + i * burst.gapMs

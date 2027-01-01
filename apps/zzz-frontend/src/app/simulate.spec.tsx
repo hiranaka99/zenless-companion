@@ -99,7 +99,7 @@ it('simulates a squad, and plays the rotation again with other gear', async () =
 
   await screen.findByRole('heading', { name: 'Damage by Agent' }, run)
   expect(damage()).toMatch(/^[\d.]+K damage in 1:00, or [\d.]+K per second$/)
-  screen.getByText(/^A rough estimate: .* within 25%/)
+  screen.getByText(/^A rough estimate .* within 25%/)
   screen.getByRole('heading', { name: 'Rotation' })
   const coverage = screen.getByText(/recorded moves excluded for Soldier 11/)
   fireEvent.click(coverage)

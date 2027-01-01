@@ -12,7 +12,6 @@ const ofMindscape = (what: string, mindscape: number): Gap => ({
  * come out too low. No recorded fight shows how large they are.
  */
 const gaps: Partial<Record<CharacterKey, readonly Gap[]>> = {
-  Remielle: [ofMindscape('the special Voidflares', 1)],
   Vivian: [ofMindscape('the special Abloom', 6)],
   Yanagi: [ofMindscape('the extra thrusts', 2)],
   Yidhari: ['Decibels from lost HP', 'Ether Veil: Wellspring'],

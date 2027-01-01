@@ -3747,15 +3747,20 @@ describe('Vivian', () => {
 
   describe('Core Passive Abloom', () => {
     const abloomOn = { [Vivian.conditionals.abloom.name]: 1 }
-    // Teammate, M1 ratio and M2 ratio at Core F and 428 combat AP
-    const ratios = [
-      ['ZhuYuan', 2.6322, 3.42186],
-      ['Yanagi', 1.3696, 1.78048],
-      ['Soldier11', 3.424, 4.4512],
-      ['Piper', 0.321, 0.4173],
-      ['Ellen', 0.46224, 0.600912],
-      ['Roxy', 0.13696, 0.178048],
-    ] as const
+    // Core F gives 0.4% ATK per AP, and 0.54% for Physical and Ice. The ratio is
+    // that over the Anomaly's own multiplier:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L11138-L11145
+    // Teammate and ratio at 428 combat AP, before and from M2
+    const ratios = (
+      [
+        ['ZhuYuan', (0.004 * 428) / 0.625],
+        ['Yanagi', (0.004 * 428) / 1.25],
+        ['Soldier11', (0.004 * 428) / 0.5],
+        ['Piper', (0.0054 * 428) / 7.13],
+        ['Ellen', (0.0054 * 428) / 5],
+        ['Roxy', (0.004 * 428) / 12.5],
+      ] as const
+    ).map(([mate, ratio]) => [mate, ratio, ratio * 1.3] as const)
     type Mate = (typeof ratios)[number][0]
     const baseAP = squad([{ key: 'Vivian' }]).final('Vivian', 'anomProf')
     type VivianBuild = Pick<SquadMember, 'mindscape' | 'potential' | 'core'> & {
@@ -3804,7 +3809,7 @@ describe('Vivian', () => {
       (potential, before, after) => {
         for (let mindscape = 0; mindscape <= 6; mindscape++) {
           const ratio = ratioFor('Piper', { mindscape, potential })
-          expect(ratio / 0.321, `M${mindscape}`).toBeCloseTo(
+          expect(ratio / ((0.0054 * 428) / 7.13), `M${mindscape}`).toBeCloseTo(
             mindscape < 2 ? before : after * m2ResIgn('Piper'),
             6
           )
@@ -3814,6 +3819,7 @@ describe('Vivian', () => {
 
     it("uses Vivian's Core level and combat AP, independently of Piper's AP", () => {
       const res = m2ResIgn('Piper')
+      const base = (0.0054 * 400) / 7.13
       const physical = (member: SquadMember, piperBuff = 0) =>
         abloomRatio(
           squad([
@@ -3822,22 +3828,25 @@ describe('Vivian', () => {
           ]),
           'Piper'
         )
-      expect(physical(vivian({ ap: 400, mindscape: 1 }))).toBeCloseTo(0.3, 6)
+      expect(physical(vivian({ ap: 400, mindscape: 1 }))).toBeCloseTo(base, 6)
       expect(physical(vivian({ ap: 400, mindscape: 2 }))).toBeCloseTo(
-        0.39 * res,
+        base * 1.3 * res,
         6
       )
       expect(
         physical(vivian({ ap: 400, mindscape: 2, potential: 6 }))
-      ).toBeCloseTo(0.6435 * res, 6)
-      // Core C gives 0.58% per 10 AP.
+      ).toBeCloseTo(base * 1.3 * 1.65 * res, 6)
+      // Core C gives 0.414% per AP
       expect(physical(vivian({ ap: 400, mindscape: 2, core: 3 }))).toBeCloseTo(
-        0.3016 * res,
+        ((0.00414 * 400) / 7.13) * 1.3 * res,
         6
       )
-      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(0.4173 * res, 6)
+      expect(physical(vivian({ mindscape: 2 }))).toBeCloseTo(
+        ((0.0054 * 428) / 7.13) * 1.3 * res,
+        6
+      )
       expect(physical(vivian({ mindscape: 2 }), 100)).toBeCloseTo(
-        0.4173 * res,
+        ((0.0054 * 428) / 7.13) * 1.3 * res,
         6
       )
     })

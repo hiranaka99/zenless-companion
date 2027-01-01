@@ -3,6 +3,18 @@ import type { AllStats } from '../../../allStats'
 
 export const data_gen = stats as unknown as AllStats['char']['Vivian']
 
+// The Core Passive's Abloom, as a multiplier of ATK per point of Anomaly
+// Proficiency. The game sets these as the final multiplier, for 3.4:
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L11024-L11145
+// The skill text rounds them to shares of the original Anomaly, so don't read
+// them from it. `textMultipliers.spec.ts` compares the two.
+const abloomPerAnomProf = [
+  0.002, 0.00234, 0.00268, 0.003, 0.00332, 0.00365, 0.004,
+]
+const strongAbloomPerAnomProf = [
+  0.0027, 0.00315, 0.00365, 0.00414, 0.00465, 0.005, 0.0054,
+]
+
 const dm = {
   basic: {
     BasicAttackFeatheredStrike:
@@ -48,13 +60,14 @@ const dm = {
       data_gen.skillParams['assist']['AssistFollowUpFeatherbladeExecution'],
   },
   core: {
-    dmg_ether: data_gen.coreParams[0],
-    dmg_electric: data_gen.coreParams[1],
-    dmg_fire: data_gen.coreParams[2],
-    dmg_physical: data_gen.coreParams[3],
-    dmg_ice: data_gen.coreParams[4],
-    dmg_wind: data_gen.coreParams[5],
-    anomProf_step: data_gen.coreParams[6][0],
+    abloom: {
+      ether: abloomPerAnomProf,
+      electric: abloomPerAnomProf,
+      fire: abloomPerAnomProf,
+      physical: strongAbloomPerAnomProf,
+      ice: strongAbloomPerAnomProf,
+      wind: abloomPerAnomProf,
+    },
     dmg: data_gen.coreParams[7][0],
     cooldown: data_gen.coreParams[8][0],
     flight_feathers: data_gen.coreParams[9][0],

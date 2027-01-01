@@ -47,7 +47,10 @@ const dm = {
   },
   ability: {
     crit_hits: data_gen.abilityParams[0],
-    dmg: data_gen.abilityParams[1],
+    // Share of the original Shock in the 3.4 game data, not read from the text:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L4507-L4511
+    // If `textMultipliers.spec.ts` fails, find out what the new number means.
+    dmg: 0.45,
     cooldown: data_gen.abilityParams[2],
   },
   m1: {

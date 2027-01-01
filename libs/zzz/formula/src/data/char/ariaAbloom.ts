@@ -68,12 +68,12 @@ export function ariaAbloomTeamData(
     // OverrideAttackerBySelf does not establish which level supplies
     // either level factor. Both agree for same-level squad members.
     const supported = cmpEq(own.char.lvl, own.char.lvl.withTag({ src }), 1)
-    // 3.4 char_Aria_gen.json `core`. The runtime ratios are per Mastery
-    // point. Frost and Freeze both use Ice, including Miyabi's Frost.
+    // The runtime multipliers are per Mastery point. Frost and Freeze both use
+    // Ice, including Miyabi's Frost.
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L73-L147
     // https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/Data/_unsorted/Aria_UniqueSkill.json#L300-L369
-    const perPoint = core.abloom[attribute].map(
-      (ratio, i) => ratio / core.masteryDivisor[i]
+    const perPoint = core.abloom.map(
+      (mult) => mult / anomalyMultipliers[attribute]
     )
     const share = prod(
       own.initial.anomMas,

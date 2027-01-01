@@ -233,7 +233,7 @@ const sheet = register(
   ...anomalyShareDmg(
     'm6_burn_dmg',
     'fire',
-    percent(dm.m6.additional_burn_dmg),
+    percent(dm.m6.additional_burn_dmg / anomalyMultipliers.fire),
     { cond: cmpGE(char.mindscape, 6, 'infer', '') },
     // Gate the final hit, since flat DMG is added after Base DMG
     ownBuff.formula.anomalyDmg.add(cmpGE(char.mindscape, 6, 1))

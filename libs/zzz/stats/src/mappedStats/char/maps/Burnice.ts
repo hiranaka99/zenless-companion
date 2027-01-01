@@ -97,7 +97,11 @@ const dm = {
     special_cooldown: data_gen.mindscapeParams[5][1],
     exSpecial_specialAfterburn_burn_fire_resIgn_:
       data_gen.mindscapeParams[5][2],
-    additional_burn_dmg: data_gen.mindscapeParams[5][3],
+    // Multiplier of ATK, which the game sets as the final multiplier, for 3.4:
+    // https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/FileCfg/AbilityConfigTemplateTb.json#L6255-L6259
+    // The skill text shows it as 1,800% of Burn's 50% tick.
+    // `textMultipliers.spec.ts` compares the two.
+    additional_burn_dmg: 9,
     additional_cooldown: data_gen.mindscapeParams[5][4],
   },
 } as const

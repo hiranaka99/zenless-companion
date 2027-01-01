@@ -20,7 +20,7 @@ async function openEditor(page: Page) {
   await expect(button(page, 'Close disc editor')).toBeFocused()
 }
 
-async function scan(page: Page) {
+async function scan(page: Page, compact?: Buffer) {
   const models: string[] = []
   page.context().on('response', (response) => {
     if (response.url().endsWith('/eng.traineddata.gz'))
@@ -29,9 +29,15 @@ async function scan(page: Page) {
   await openEditor(page)
   const chooser = page.waitForEvent('filechooser')
   await button(page, 'Upload screenshot (or Ctrl+V)').press('Enter')
-  await (await chooser).setFiles(screenshot)
+  await (await chooser).setFiles(
+    compact
+      ? { name: 'compact.png', mimeType: 'image/png', buffer: compact }
+      : screenshot
+  )
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByAltText('full-sc.png')).toBeVisible()
+  await expect(
+    dialog.getByAltText(compact ? 'compact.png' : 'full-sc.png')
+  ).toBeVisible()
   expect(models).toEqual([new URL(page.url()).origin])
   await expect(
     dialog.getByText('Branch & Blade Song', { exact: true })
@@ -58,6 +64,39 @@ async function scan(page: Page) {
   await expect(page.getByText('No Drive Discs yet')).toBeVisible()
   return preview
 }
+
+test('compact card keeps the bottom two stats in both editors', async ({
+  comparison,
+  desktop,
+  page,
+}) => {
+  await page.goto(comparison.url)
+  // Shorten the existing card below the stats so the last two rows fall
+  // outside the old OCR band. No player screenshots are needed.
+  const card = await readFile(
+    resolve(
+      import.meta.dirname,
+      '../../../libs/zzz/ui/src/Disc/DiscEditor/card-sc.png'
+    ),
+    'base64'
+  )
+  const compact = Buffer.from(
+    await page.evaluate(async (data) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = Math.round(image.height * 0.8)
+      canvas.getContext('2d')!.drawImage(image, 0, 0)
+      return canvas.toDataURL().split(',')[1]
+    }, card),
+    'base64'
+  )
+  const reference = await scan(page, compact)
+  expect(reference.map(({ value }) => value)).toEqual(['9%', '38', '9', '7.2%'])
+  expect(await scan((await desktop.open()).page, compact)).toEqual(reference)
+})
 
 for (const scale of [1, 1.25, 1.5])
   test(`offline scan matches the browser and Cancel restores focus at ${scale * 100}%`, async ({

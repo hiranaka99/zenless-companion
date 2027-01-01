@@ -5,7 +5,10 @@ an image element. Frames at least 1.6 times as wide as they are tall use the
 right third of a viewport capped at 16:9, so ultrawide captures keep the
 detail panel. Smaller aspect ratios use the whole image. The scanner scales
 panels to at most 640 pixels wide before reading pixels and caps the final
-card at 520 pixels. The queue presents results in selection order.
+inventory card at 520 pixels. For uploaded or pasted expanded detail views,
+the scanner checks for the two-column gutter and assembles a 640-pixel
+preview from the title, level and stats. Live capture still expects the
+inventory layout. The queue presents results in selection order.
 
 Opening the upload editor or starting capture warms one OCR worker. Parallel
 scans wait for it to populate IndexedDB before starting more workers, up to
@@ -42,7 +45,9 @@ startup, decoding or offscreen rendering fails, the same pipeline runs on
 the page. In development builds, enable **Capture debug images** before a
 scan to collect intermediate images for the debug modal.
 
-The first OCR pass reads a thresholded 1-bit BMP of the top 66% of the card.
+The first OCR pass reads a thresholded 1-bit BMP of the top 84% of the
+inventory card or 80% of the assembled detail preview. The inventory set
+name stays at 66–77% of the card, independent of the longer stats pass.
 The scanner transfers it before encoding the color JPEG preview and a second
 small BMP. If the header gives no known set, a second pass reads the
 Set Effect title band. The scanner offsets its line and word boxes to match

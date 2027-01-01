@@ -16,17 +16,10 @@ function scan(
   title: string[],
   setEffect: string[],
   mainStat = 'CRIT Rate 19.2%',
-  level = 'Lv. 12/15'
+  level = 'Lv. 12/15',
+  rows = [mainStat.startsWith('ATK') ? 'DEF +2 14.4%' : 'ATK +2 9%', 'PEN 9']
 ) {
-  const card = [
-    ...title,
-    level,
-    'Main Stat',
-    mainStat,
-    'Sub-Stats',
-    mainStat.startsWith('ATK') ? 'DEF +2 14.4%' : 'ATK +2 9%',
-    'PEN 9',
-  ]
+  const card = [...title, level, 'Main Stat', mainStat, 'Sub-Stats', ...rows]
   const cardImage = new ArrayBuffer(1)
   const effect = new ArrayBuffer(2)
   const processor = {
@@ -133,6 +126,7 @@ describe('level and rarity', () => {
     ['Lv. 09/12', 9, 'A'],
     ['Lv. 03/09', 3, 'B'],
     ['Lv.03/15', 3, 'S'],
+    ['Ly. 00/15', 0, 'S'],
     ['x Lv. 03/15S', 3, 'S'],
     ['Lv. 03/150', 3, 'S'],
   ])('reads %s without a message', async (text, level, rarity) => {
@@ -186,4 +180,52 @@ describe('level and rarity', () => {
       ])
     }
   )
+})
+
+describe('inventory and expanded detail stats', () => {
+  for (const rows of [
+    ['DEF 15', 'DEF 4.8%', 'CRIT DMG 4.8%', 'CRIT Rate 2.4%'],
+    ['DEF 15 DEF 4.8%', 'CRIT DMG 4.8% GRIT Rate 2.4%'],
+  ])
+    it(`reads ${rows.join(' / ')}`, async () => {
+      const { disc, texts } = await scan(
+        ['Notes From the Chained [5]'],
+        [],
+        'ice DMG Bonus 7.5%',
+        'Lv. 00/15',
+        rows
+      )
+      expect(disc).toMatchObject({
+        mainStatKey: 'ice_dmg_',
+        level: 0,
+        rarity: 'S',
+        slotKey: '5',
+        substats: ['def', 'def_', 'crit_dmg_', 'crit_'].map((key) => ({
+          key,
+          upgrades: 1,
+        })),
+      })
+      expect(texts).toEqual([])
+    })
+
+  it('ignores footer text after a short list even if the heading is illegible', async () => {
+    const { disc } = await scan(
+      ['Swing Jazz [6]'],
+      [],
+      'ATK 30%',
+      'Lv. 00/15',
+      [
+        'DEF #1 9.6% PEN 9',
+        'HP 112',
+        '5et Effec',
+        'Swing Jazz',
+        '2-Piece Set: ATK +10%',
+      ]
+    )
+    expect(disc?.substats).toEqual([
+      { key: 'def_', upgrades: 2 },
+      { key: 'pen', upgrades: 1 },
+      { key: 'hp', upgrades: 1 },
+    ])
+  })
 })

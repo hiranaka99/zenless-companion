@@ -91,10 +91,16 @@ export class ImageProcessor {
       : undefined
 
     // Finish reading and scaling before yielding the shared panel to another job.
-    const crop = (panel: ImageData) => {
+    const crop = (panel: ImageData, detail = false) => {
+      if (detail)
+        return {
+          panel,
+          bounds: { left: 0, top: 0, width: panel.width, height: panel.height },
+          detail,
+        }
       capture?.('panel crop', panel)
       const bounds = cropInnerDiscCard(panel, capture)
-      if (bounds.width <= maxCardWidth) return { panel, bounds }
+      if (bounds.width <= maxCardWidth) return { panel, bounds, detail }
       // An ImageData frame was read by the capture fallback on a separate canvas.
       if (source instanceof ImageData) {
         resize(this.panel, panel.width, panel.height)
@@ -105,10 +111,11 @@ export class ImageProcessor {
       const scaled = readScaled(this.panel, bounds, maxCardWidth, this.card)
       return {
         panel: scaled,
+        detail,
         bounds: { left: 0, top: 0, width: scaled.width, height: scaled.height },
       }
     }
-    const { panel, bounds } =
+    const { panel, bounds, detail } =
       source instanceof File
         ? await readUpload(source, this.panel, crop, signal)
         : crop(readFrame(source, this.panel))
@@ -117,8 +124,15 @@ export class ImageProcessor {
       signal.throwIfAborted()
     }
     const { left, top, width, height } = bounds
-    const effectTop = Math.floor(height * 0.66)
-    const header = monochromeBmp(panel, bounds, 0, Math.max(1, effectTop))
+    // The compact inventory card ends lower than the storage card.
+    // Keep the storage set-name band independent of the longer stats pass.
+    const effectTop = Math.floor(height * (detail ? 0.87 : 0.66))
+    const header = monochromeBmp(
+      panel,
+      bounds,
+      0,
+      Math.ceil(height * (detail ? 0.8 : 0.84))
+    )
     // The preprocessing worker transfers ownership to the page immediately.
     if (debug)
       captures['bwHeader'] = Promise.resolve(
@@ -136,7 +150,7 @@ export class ImageProcessor {
       panel,
       bounds,
       effectTop,
-      Math.ceil(height * 0.77)
+      detail ? height : Math.ceil(height * 0.77)
     )
     if (debug) captures['innerCard cropped'] = preview
     const [image, debugImgs] = await Promise.all([
@@ -422,7 +436,7 @@ function readFrame(frame: CaptureFrame, canvas: Canvas) {
 async function readUpload<T>(
   file: File,
   canvas: Canvas,
-  crop: (panel: ImageData) => T,
+  crop: (panel: ImageData, detail?: boolean) => T,
   signal?: AbortSignal
 ) {
   const bitmap =
@@ -432,7 +446,7 @@ async function readUpload<T>(
   if (bitmap) {
     try {
       signal?.throwIfAborted()
-      return crop(readDiscPanel(bitmap, bitmap.width, bitmap.height, canvas))
+      return readScreenshot(bitmap, bitmap.width, bitmap.height, canvas, crop)
     } finally {
       bitmap.close()
     }
@@ -447,8 +461,12 @@ async function readUpload<T>(
     image.src = url
     await image.decode()
     signal?.throwIfAborted()
-    return crop(
-      readDiscPanel(image, image.naturalWidth, image.naturalHeight, canvas)
+    return readScreenshot(
+      image,
+      image.naturalWidth,
+      image.naturalHeight,
+      canvas,
+      crop
     )
   } finally {
     URL.revokeObjectURL(url)
@@ -491,4 +509,96 @@ function readScaled(
   if (!resized) context.clearRect(0, 0, w, h)
   context.drawImage(source, left, top, panelWidth, height, 0, 0, w, h)
   return context.getImageData(0, 0, w, h)
+}
+
+// The expanded view has a continuous dark gutter between the two stat
+// columns and a matching margin on the right. Check both before using the
+// title from the opposite side of the screen. Coordinates use a 960x540 UI.
+function readScreenshot<T>(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  canvas: Canvas,
+  crop: (panel: ImageData, detail?: boolean) => T
+) {
+  const panel = readDiscPanel(source, width, height, canvas)
+  if (width / height < 1.6 || height < 270) return crop(panel)
+  const scale = panel.height / 540
+  for (const x of [737, 898]) {
+    const column = panel.width - Math.round((960 - x) * scale)
+    for (let y = 135; y < 270; y += 5) {
+      const value =
+        panel.data[4 * (Math.round(y * scale) * panel.width + column)]
+      if (value < 23 || value > 36) return crop(panel)
+    }
+  }
+
+  // The gutter separates the darker stat cells. A flat background alone
+  // is insufficient evidence of this layout.
+  const cell = panel.width - Math.round(110 * scale)
+  if (panel.data[4 * (Math.round(204 * scale) * panel.width + cell)] > 20)
+    return crop(panel)
+  // Assemble a single preview in reading order, leaving the artwork out.
+  // Read the two halves of the level separately to exclude the icon and
+  // arrows and match the taller, black level cap to the white digits.
+  const unit = height / 540
+  const w = 640
+  const h = 480
+  resize(canvas, w, h)
+  const ctx = canvas.getContext('2d')!
+  ctx.fillStyle = 'black'
+  ctx.fillRect(0, 0, w, h)
+  ctx.drawImage(
+    source,
+    42 * unit,
+    55 * unit,
+    420 * unit,
+    34 * unit,
+    0,
+    0,
+    w,
+    54
+  )
+  ctx.drawImage(
+    source,
+    width - 382 * unit,
+    127 * unit,
+    320 * unit,
+    170 * unit,
+    0,
+    130,
+    w,
+    340
+  )
+
+  ctx.drawImage(
+    source,
+    width - 351 * unit,
+    101 * unit,
+    42 * unit,
+    21 * unit,
+    10,
+    80,
+    84,
+    42
+  )
+  ctx.drawImage(
+    source,
+    width - 309 * unit,
+    100 * unit,
+    36 * unit,
+    24 * unit,
+    98,
+    85,
+    48,
+    32
+  )
+  const card = ctx.getImageData(0, 0, w, h)
+  for (let y = 85; y < 117; y++)
+    for (let x = 98; x < 146; x++) {
+      const i = 4 * (y * w + x)
+      const v = card.data[i] < 14 ? 255 : 0
+      card.data.fill(v, i, i + 3)
+    }
+  return crop(card, true)
 }

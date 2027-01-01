@@ -25,7 +25,7 @@ import {
   readAgentSetup,
   targetFrames,
 } from '../agentCalculator'
-import { hasDynamicAttribute } from '../hooks/useDynamicAttribute'
+import { squadChangesLabel } from '../hooks/useDynamicAttribute'
 
 /** Everything that decides what some discs would do for an Agent. */
 export type AgentCheck = {
@@ -109,7 +109,7 @@ export async function* findAgentUpgrades(
     check,
     target,
     bangboo: bangbooEffect(calc, check.setup.squad, check.key, target),
-    calc: target.hits.some(({ tag }) => tag && hasDynamicAttribute(tag))
+    calc: target.hits.some(({ tag }) => tag && squadChangesLabel(tag))
       ? calc
       : undefined,
   }

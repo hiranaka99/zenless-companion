@@ -101,6 +101,24 @@ beforeAll(async () => {
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('finds an Ice disc upgrade for a DMG Bonus target without a saved attribute', async () => {
+  const { database, add } = setup('Ellen')
+  database.wengines.set(database.wengines.keys[0], {
+    ...initialWengine('DeepSeaVisitor'),
+    location: 'Ellen',
+  })
+  database.teams.setTargetHit('Ellen', {
+    sheet: 'stat',
+    name: 'dmg_',
+    dim: 'final',
+  })
+  add('5', { mainStatKey: 'ice_dmg_', level: 15 })
+  await renderDiscs(database)
+  await openCheck('5')
+  await upgradesChecked(/^1 disc checked for 1 agent/)
+  expect(row('Ellen, Slot 5')).toMatch(/Ice DMG Bonus 30\.0%/)
+})
+
 it('checks the selected discs against every Agent, and starts with the one who gains most', async () => {
   // Their recommended targets are hits that scale with ATK.
   const { database, add } = setup('Miyabi', 'Billy')

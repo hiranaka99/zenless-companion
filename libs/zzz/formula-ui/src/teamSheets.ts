@@ -58,7 +58,7 @@ export const loadedDiscs = discs.sheets
 type TeamSheetRequest = Parameters<typeof loadSheets>
 
 export function loadTeamSheets(...request: TeamSheetRequest) {
-  const members = loadMembers(request)
+  const members = loadMemberSheets(...request)
   const documents = discs.request('disc')
   return documents ? Promise.all([members, documents]) : members
 }
@@ -73,7 +73,8 @@ export function resetTeamSheets() {
   resetFormulaSheets()
 }
 
-function loadMembers(request: TeamSheetRequest) {
+/** Load the requested UI and formula sheets without the Drive Disc documents. */
+export function loadMemberSheets(...request: TeamSheetRequest) {
   const [characterKeys, wengineKeys, bangbooKeys = []] = request
   const pending = loadSheets(...request)
   // Start the whole squad's text alongside the imports. Let useTranslation
@@ -102,7 +103,7 @@ export function readTeamSheets(...request: TeamSheetRequest) {
  * equipment documents never render here, so leave those out. */
 export function loadRosterSheets(...request: TeamSheetRequest) {
   const [characterKeys, wengineKeys, bangbooKeys, discSetKeys] = request
-  const main = loadMembers([characterKeys.slice(0, 1), []])
+  const main = loadMemberSheets(characterKeys.slice(0, 1), [])
   const teammates = loadSheets(characterKeys.slice(1), [])
   const engines = loadFormulaSheets([], wengineKeys, bangbooKeys, discSetKeys)
   return main || teammates || engines

@@ -1175,6 +1175,18 @@ it('matches visible substats and resets a failed phone search from the filter sh
   drawer.getByRole('heading', { name: 'Disc filters 4 discs' })
 })
 
+it('clears selection when another database in the same slot reuses disc IDs', () => {
+  const view = render(page(inventory(), <PageDiscs />))
+  fireEvent.click(screen.getByRole('button', { name: 'Select discs' }))
+  fireEvent.click(screen.getAllByRole('checkbox')[0])
+  expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(1)
+
+  view.rerender(page(inventory(), <PageDiscs />))
+  fireEvent.click(screen.getByRole('button', { name: 'Select discs' }))
+  expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0)
+  expect(screen.queryAllByRole('checkbox', { checked: true })).toHaveLength(0)
+})
+
 it('restores a search and selection across tabs without selecting a reused ID', () => {
   const db = inventory()
   const { unmount } = render(page(db, <PageDiscs />))

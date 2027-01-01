@@ -477,12 +477,17 @@ export function hitFrames(
 }
 
 function hitFrame(
-  { ref, tag: live, count, preset }: ResolvedTargetHit,
+  { ref, tag: display, calcRead, count, preset }: ResolvedTargetHit,
   agent: CharacterKey,
   wengines: readonly { key: WengineKey }[],
   geared: CharacterKey
 ): TargetFrame | undefined {
   const other = preset !== 'preset0' && { preset }
+  // A generic DMG Bonus label can omit the attribute that the calculation uses.
+  const live =
+    display && !display.attribute && calcRead?.tag.attribute
+      ? { ...display, attribute: calcRead.tag.attribute }
+      : display
   // The solver reads a tag without an Agent for the one whose gear it varies.
   // The W-Engine of any other Agent stays, and so do the hits that it deals.
   if (agent !== geared) {

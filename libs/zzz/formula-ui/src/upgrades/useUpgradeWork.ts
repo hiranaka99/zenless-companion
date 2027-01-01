@@ -30,19 +30,22 @@ export function useUpgradeWork<Input extends object, Found>(
       const result = latest.current.get(input)
       if (result?.state === 'done') results.set(input, result)
     }
+    // Keep completed work across edits even between two screen updates.
+    latest.current = results
     let shownAt = 0
     function show() {
-      latest.current = new Map(results)
-      setShown(latest.current)
+      setShown(new Map(results))
       shownAt = performance.now()
     }
     async function work() {
       const pending = inputs.filter((input) => !results.has(input))
+      if (!pending.length && results.size) show()
       for (const input of pending) {
         const found: Found[] = []
         let state: Result<Found>['state'] = 'done'
         try {
           for await (const step of find(input, signal)) {
+            if (signal.aborted) return
             found.push(...step)
             if (performance.now() - shownAt < showEveryMs) continue
             results.set(input, { found: [...found], state: 'working' })

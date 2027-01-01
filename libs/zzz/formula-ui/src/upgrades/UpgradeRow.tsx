@@ -10,6 +10,7 @@ import { isMaxLevel, type Upgrade } from '@zenless-companion/zzz/solver'
 import { StatDisplay } from '@zenless-companion/zzz/ui/character'
 import {
   DiscSetName,
+  discMainValue,
   UpgradeChance,
   upgradeOdds,
 } from '@zenless-companion/zzz/ui/disc'
@@ -114,7 +115,7 @@ function DiscDetails({ disc }: { disc: ICachedDisc }) {
         </span>
         {' · '}
         <strong>
-          <StatDisplay statKey={mainStatKey} showPercent />
+          <StatDisplay statKey={mainStatKey} /> {discMainValue(disc)}
         </strong>
         {location && ` · ${t('row.wornBy', { agent: agentName(location) })}`}
       </p>

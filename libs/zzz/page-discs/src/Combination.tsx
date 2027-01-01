@@ -16,7 +16,6 @@ import {
   upgradeOdds,
 } from '@zenless-companion/zzz/ui/disc'
 import { useDiscComparisons } from '@zenless-companion/zzz/ui/disc-advice'
-import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { useTranslation } from 'react-i18next'
 import { TryInOptimize } from './DiscPin'
 
@@ -140,16 +139,8 @@ export function Combination({
                 ? [
                     t('slotName', { slotKey: incoming.slotKey }),
                     t(`discNames_gen:${incoming.setKey}`),
-                    t('duplicateCopy', {
-                      number: gearCopyNumber(incoming.id),
-                    }),
                   ].join(' · ')
-                : [
-                    t(`wengineNames_gen:${incoming.key}`),
-                    t('duplicateCopy', {
-                      number: gearCopyNumber(incoming.id),
-                    }),
-                  ].join(' · ')}
+                : t(`wengineNames_gen:${incoming.key}`)}
               {' · '}
               {incoming.location
                 ? t('combinations.from', {
@@ -173,7 +164,7 @@ export function Combination({
             <>
               <p className="text-muted-foreground">{t('combinations.fixed')}</p>
               {odds && (
-                <p>
+                <p className={odds.tone}>
                   {t(odds.bestFourth ? 'advice.fourthRange' : 'advice.chance', {
                     chance: odds.text,
                   })}

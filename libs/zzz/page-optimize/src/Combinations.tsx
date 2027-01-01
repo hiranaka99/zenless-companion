@@ -176,10 +176,15 @@ export function CombinationProvider({ children }: { children: ReactNode }) {
           })
           continue
         }
-        const swap = comparison.upgrade?.swap
+        const { swap, unfinished } = comparison.upgrade ?? {}
         if (copy === selected) explicit = key
         else if (!possible || !swap || swap.blocked === 'main') continue
-        else if (swap.lostSet || swap.blocked === 'sets') group.broken.push(key)
+        else if (
+          swap.lostSet ||
+          swap.blocked === 'sets' ||
+          unfinished === 'sets'
+        )
+          group.broken.push(key)
         else if (verdict || swap.blocked) group.others.push(key)
         else continue
         candidates.set(key, { agent, disc, copy })

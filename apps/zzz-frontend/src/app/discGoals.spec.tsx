@@ -299,17 +299,19 @@ it('varies only the Geared Agent in a saved teammate fight, using fourth-stat od
   await within(row).findByText(/Same chance with any fourth substat/)
   expect(row.textContent).toMatch(/Consider.*Soukaku/)
   expect(row.textContent).toContain('100% chance to reach the minimum')
-  expect(row.textContent).toContain('100% chance to beat equipped gear')
+  expect(row.textContent).toContain(
+    '100% upgrade chance at max level · Fills an empty slot'
+  )
   act(() => {
     db.discs.set(copy, { location: 'Ellen' })
   })
   await within(row).findByText(/Search excludes this wearer/)
-  expect(row.textContent).not.toContain('This Swap improves')
+  expect(row.textContent).not.toContain('Fills an empty slot')
   act(() => {
     db.chars.getOrCreate('Billy')
     db.discs.set(copy, { location: 'Billy' })
   })
-  await within(row).findByText(/This Swap improves/)
+  await within(row).findByText(/Fills an empty slot/)
   act(() => {
     db.charMeta.set('Billy', { keepGear: true })
   })

@@ -12,6 +12,10 @@ import PageDiscs from '@zenless-companion/zzz/page-discs'
 import { i18n, renderPage } from './characterTestUtils'
 import { addDisc } from './gearTestUtils'
 
+/** An estimate's whole line. Its odds are a separate element with a color. */
+const line = (text: RegExp) => (_: string, element: Element | null) =>
+  element?.tagName === 'P' && text.test(element.textContent)
+
 // Synthetic PEN comparison as in discAdvice.spec. The four known substats
 // follow the equal-weight assumption in solver/src/discRolls.ts.
 function observation(level: number) {
@@ -95,8 +99,8 @@ it('compares consecutive estimates after reload, and recalculates both if the Ta
   act(() => compare.focus())
   fireEvent.click(compare)
   // Two independent chances of hitting PEN, then one after a miss.
-  expect(await screen.findByText(/Level 9.*44%/)).toBeTruthy()
-  expect(screen.getByText(/Level 12.*25%/)).toBeTruthy()
+  expect(await screen.findByText(line(/Level 9.*44%/))).toBeTruthy()
+  expect(screen.getByText(line(/Level 12.*25%/))).toBeTruthy()
   expect(screen.queryByText(/current Target, equipment and filters/)).toBeNull()
   expect(screen.getByText('Past setup unavailable')).toBeTruthy()
   act(() => {
@@ -106,10 +110,10 @@ it('compares consecutive estimates after reload, and recalculates both if the Ta
       dim: 'final',
     })
   })
-  expect(screen.queryByText(/Level 9.*44%/)).toBeNull()
+  expect(screen.queryByText(line(/Level 9.*44%/))).toBeNull()
   // Either of the two ATK lines improves this Target.
-  expect(await screen.findByText(/Level 9.*75%/)).toBeTruthy()
-  expect(screen.getByText(/Level 12.*50%/)).toBeTruthy()
+  expect(await screen.findByText(line(/Level 9.*75%/))).toBeTruthy()
+  expect(screen.getByText(line(/Level 12.*50%/))).toBeTruthy()
   expect(screen.getByText(/setup changed/i)).toBeTruthy()
   expect(document.activeElement).toBe(compare)
 })
@@ -127,15 +131,15 @@ it('compares another owned candidate outside Review and refreshes when it leaves
     })
   )
   const alternative = await screen.findByText(
-    /Astral Voice.*Slot 1.*Level 9.*44%/
+    line(/Astral Voice.*Slot 1.*Level 9.*44%/)
   )
-  expect(alternative.textContent).toMatch(/Copy .*PEN.*CRIT Rate/)
+  expect(alternative.textContent).toMatch(/PEN.*CRIT Rate/)
   act(() => {
     db.discs.remove(spare)
   })
   expect(screen.queryByText(/Astral Voice/)).toBeNull()
   expect(await screen.findByText(/No other owned disc/)).toBeTruthy()
-  expect(screen.getByText(/Level 12.*25%/)).toBeTruthy()
+  expect(screen.getByText(line(/Level 12.*25%/))).toBeTruthy()
 })
 
 it('shows zero chance for a guide match that can only tie the equipped build', async () => {
@@ -198,7 +202,7 @@ it('shows the fourth-substat range and replaces it with the revealed outcome', a
       name: /Compare leveling options · Ellen/,
     })
   )
-  const previous = await screen.findByText(/Previous.*Level 0.*0%–68%/)
+  const previous = await screen.findByText(line(/Previous.*Level 0.*0%–68%/))
   expect(previous.parentElement!.textContent).toContain(
     'Best fourth substat · PEN'
   )
@@ -251,8 +255,8 @@ it('shows one estimate if every fourth stat gives the same odds and updates afte
       name: /Compare leveling options · Ellen/,
     })
   )
-  expect(await screen.findByText(/Previous.*Level 0.*68%/)).toBeTruthy()
-  expect(screen.getByText(/Level 3.*68%/)).toBeTruthy()
+  expect(await screen.findByText(line(/Previous.*Level 0.*68%/))).toBeTruthy()
+  expect(screen.getByText(line(/Level 3.*68%/))).toBeTruthy()
   act(() => {
     db.discs.set(id, {
       level: 6,
@@ -261,8 +265,8 @@ it('shows one estimate if every fourth stat gives the same odds and updates afte
       ),
     })
   })
-  expect(await screen.findByText(/Previous.*Level 3.*68%/)).toBeTruthy()
-  expect(screen.getByText(/Now.*Level 6.*58%/)).toBeTruthy()
+  expect(await screen.findByText(line(/Previous.*Level 3.*68%/))).toBeTruthy()
+  expect(screen.getByText(line(/Now.*Level 6.*58%/))).toBeTruthy()
   expect(screen.queryByText(/New substat odds are unknown/)).toBeNull()
   expect(screen.queryByText(/setup changed/i)).toBeNull()
 })
@@ -285,14 +289,14 @@ it('uses an automatic Plan watch and separates its reached goal from improvement
       name: /Compare leveling options · Ellen/,
     })
   )
-  const earlier = await screen.findByText(/Previous.*75%/)
+  const earlier = await screen.findByText(line(/Previous.*75%/))
   expect(earlier.textContent).toContain('100% chance to reach the minimum')
   expect(
-    screen.getByText(/Now.*50%.*100% chance to reach the minimum/)
+    screen.getByText(line(/Now.*50%.*100% chance to reach the minimum/))
   ).toBeTruthy()
   expect(
     await screen.findByText(
-      /Astral Voice.*75%.*100% chance to reach the minimum/
+      line(/Astral Voice.*75%.*100% chance to reach the minimum/)
     )
   ).toBeTruthy()
 })

@@ -8,7 +8,6 @@ import {
   discSubstats,
 } from '@zenless-companion/zzz/ui/disc'
 import { useDiscAdvice } from '@zenless-companion/zzz/ui/disc-advice'
-import { gearCopyNumber } from '@zenless-companion/zzz/util'
 import { type ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
@@ -20,7 +19,7 @@ export function CopyPreview({
   rule: DiscRule
   children: (disc: ICachedDisc, saved: DiscAdvice) => ReactNode
 }) {
-  const { t } = useTranslation(['disc', 'discNames_gen'])
+  const { t } = useTranslation(['disc', 'discNames_gen', 'statKey_gen'])
   const { database } = useDatabaseContext()
   const { rows } = useDataEntryBase(database.discReviews)
   const [params] = useSearchParams()
@@ -55,9 +54,7 @@ export function CopyPreview({
                 {t(`discNames_gen:${copy.setKey}`)} ·{' '}
                 {t('slotName', { slotKey: copy.slotKey })} ·{' '}
                 {t('review.stats', { rank: copy.rarity, level: copy.level })} ·{' '}
-                {t('duplicateCopy', {
-                  number: gearCopyNumber(item.id),
-                })}
+                {t(`statKey_gen:${copy.mainStatKey}`)}
               </option>
             )
           })}

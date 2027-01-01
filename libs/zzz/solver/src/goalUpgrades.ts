@@ -1,3 +1,4 @@
+import { notEmpty } from '@zenless-companion/common/util'
 import {
   allDiscSlotKeys,
   type CharacterKey,
@@ -52,6 +53,8 @@ export type DiscUpgrade = Upgrade & {
   meetsGoal?: boolean
   goalChance?: number
   blocked?: 'level' | 'sets' | 'main' | 'limits' | 'engine'
+  /** The build already missed this filter, so it doesn't block the Swap. */
+  unfinished?: 'sets' | 'main'
 }
 
 export type GoalUpgrade = DiscUpgrade & {
@@ -61,34 +64,82 @@ export type GoalUpgrade = DiscUpgrade & {
 
 // Unlike a full Search the fixed build can have empty slots. With rainbow
 // enabled only explicit set requirements apply, and a four can meet both.
+function setRequirements({
+  allowRainbow,
+  setFilter2,
+  setFilter4,
+}: DiscGoal['filters']) {
+  const four = !allowRainbow || setFilter4.length ? 4 : 0
+  const two = !allowRainbow || setFilter2.length ? 2 : 0
+  // Trading a finished set for a piece of the other one is a step back.
+  const finished = (pieces: number) => (pieces ? pieces + 1 : 0)
+  const fits = (sets: readonly DiscSetKey[], key: DiscSetKey) =>
+    !sets.length || sets.includes(key)
+  return {
+    required: finished(four) + finished(two),
+    counts: (key: DiscSetKey) =>
+      (four > 0 && fits(setFilter4, key)) || (two > 0 && fits(setFilter2, key)),
+    /** The required pieces that these discs have, and one more per finished set. */
+    progress(discs: readonly ICachedDisc[]) {
+      const counts = new Map<DiscSetKey, number>()
+      for (const { setKey } of discs)
+        counts.set(setKey, (counts.get(setKey) ?? 0) + 1)
+      // Without a set, the other requirement counts by itself.
+      const sets = [undefined, ...counts.keys()]
+      const pieces = (
+        most: number,
+        filter: readonly DiscSetKey[],
+        key?: DiscSetKey
+      ) => {
+        const n = key && fits(filter, key) ? counts.get(key)! : 0
+        return n >= most ? finished(most) : n
+      }
+      let best = 0
+      for (const a of sets)
+        for (const b of sets)
+          if (allowRainbow || a !== b)
+            best = Math.max(
+              best,
+              pieces(four, setFilter4, a) + pieces(two, setFilter2, b)
+            )
+      return best
+    },
+  }
+}
+
+/** The filter that the build misses after this Swap. */
 function fixedRestriction(
   { characterKey, equipped }: UpgradeSetup,
   filters: DiscGoal['filters'],
   candidate: ICachedDisc
-): GoalUpgrade['blocked'] {
-  const { allowRainbow, setFilter2, setFilter4 } = filters
-  const counts = new Map<DiscSetKey, number>()
-  for (const slot of allDiscSlotKeys) {
-    const disc = slot === candidate.slotKey ? candidate : equipped[slot]
-    if (!disc) continue
-    if (!mayUseDisc(characterKey, [], filters, disc)) return 'main'
-    counts.set(disc.setKey, (counts.get(disc.setKey) ?? 0) + 1)
+): { missed?: 'sets' | 'main'; unfinished?: boolean } {
+  const sets = setRequirements(filters)
+  const worn = allDiscSlotKeys.map((slot) => equipped[slot]).filter(notEmpty)
+  const build = [
+    ...worn.filter(({ slotKey }) => slotKey !== candidate.slotKey),
+    candidate,
+  ]
+  const allowed = (disc: ICachedDisc) =>
+    mayUseDisc(characterKey, [], filters, disc)
+  const after = sets.progress(build)
+  const missed = !build.every(allowed)
+    ? 'main'
+    : after < sets.required
+      ? 'sets'
+      : undefined
+  if (!missed) return {}
+  // No single Swap can finish a build that is still being collected. The disc
+  // must suit the filters itself and not undo any progress toward the sets.
+  const before = sets.progress(worn)
+  return {
+    missed,
+    unfinished:
+      allowed(candidate) &&
+      (after >= sets.required ||
+        (before < sets.required &&
+          after >= before &&
+          sets.counts(candidate.setKey))),
   }
-  const four = [...counts].find(
-    ([key, n]) => n >= 4 && (!setFilter4.length || setFilter4.includes(key))
-  )?.[0]
-  if ((!allowRainbow || setFilter4.length) && !four) return 'sets'
-  if (
-    (!allowRainbow || setFilter2.length) &&
-    ![...counts].some(
-      ([key, n]) =>
-        n >= 2 &&
-        (allowRainbow || key !== four) &&
-        (!setFilter2.length || setFilter2.includes(key))
-    )
-  )
-    return 'sets'
-  return undefined
 }
 
 /** Hold all other slots fixed. A companion build can still compare with today's value. */
@@ -107,14 +158,22 @@ export function createGoalDiscScorer(
   rules: { filters: DiscGoal['filters']; minimum?: number },
   baseline?: number
 ): (disc: ICachedDisc) => DiscUpgrade {
-  return createScorer(setup, rules, false, baseline)
+  return createScorer(setup, rules, { baseline })
 }
 
 function createScorer(
   setup: UpgradeSetup,
   { filters, minimum }: { filters: DiscGoal['filters']; minimum?: number },
-  checkLevel: boolean,
-  baseline?: number
+  {
+    checkLevel,
+    allowUnfinished,
+    baseline,
+  }: {
+    checkLevel?: boolean
+    /** Compare with a build that misses its set or main stat filters already. */
+    allowUnfinished?: boolean
+    baseline?: number
+  }
 ): (disc: ICachedDisc) => DiscUpgrade {
   const outside = (level: number) =>
     checkLevel && (level < filters.levelLow || level > filters.levelHigh)
@@ -133,9 +192,13 @@ function createScorer(
     minimum === undefined ? undefined : minimum - scoreTolerance(minimum)
   return (disc) => {
     const evaluator = slot(disc.slotKey)
-    const restriction = engineBlocked
+    const { missed, unfinished } = fixedRestriction(setup, filters, disc)
+    const tolerated = allowUnfinished && unfinished ? missed : undefined
+    const restriction: DiscUpgrade['blocked'] = engineBlocked
       ? 'engine'
-      : fixedRestriction(setup, filters, disc)
+      : tolerated
+        ? undefined
+        : missed
     const current = baseline ?? evaluator.current
     const now = outside(disc.level) ? ('level' as const) : restriction
     const maximum = outside(discMaxLevel[disc.rarity])
@@ -163,7 +226,7 @@ function createScorer(
       blocked: now ?? (meetsLimits(today) ? undefined : ('limits' as const)),
       meetsGoal:
         threshold !== undefined
-          ? !now && meetsLimits(today) && today[0] >= threshold
+          ? !missed && !now && meetsLimits(today) && today[0] >= threshold
           : undefined,
     }
     let best = Number.NEGATIVE_INFINITY
@@ -192,7 +255,9 @@ function createScorer(
             value
           )
         const improves = allowed && isBetter(value, current)
-        const meets = threshold !== undefined && allowed && value >= threshold
+        // A goal is a finished build, so it always needs every filter.
+        const meets =
+          threshold !== undefined && !missed && allowed && value >= threshold
         if (givenFourth) {
           fourth.add(givenFourth, improves)
           fourthGoal?.add(givenFourth, meets)
@@ -214,9 +279,10 @@ function createScorer(
       blocked:
         maximum ??
         (eligibleBest === undefined ? ('limits' as const) : undefined),
+      unfinished: tolerated,
       meetsGoal:
         threshold !== undefined
-          ? eligibleBest !== undefined && eligibleBest >= threshold
+          ? !missed && eligibleBest !== undefined && eligibleBest >= threshold
           : undefined,
     }
     if (kind === 'exact') return { ...result, kind, value: best }
@@ -279,7 +345,10 @@ export function createDiscComparison(
       return { disc, status: 'reserved' }
     // Tracked goals use Search eligibility at each measured level. Manual
     // watches and Plan's Upgrade candidates still include unfinished gear.
-    score ??= createScorer(setup, rules, rules.minimum !== undefined)
+    score ??= createScorer(setup, rules, {
+      checkLevel: rules.minimum !== undefined,
+      allowUnfinished: true,
+    })
     const upgrade = score(disc)
     if (
       ![

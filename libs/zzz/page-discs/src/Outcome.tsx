@@ -14,11 +14,14 @@ import { StatLabel } from '@zenless-companion/zzz/svgicons/stat'
 import { joinLabels } from '@zenless-companion/zzz/ui/components'
 import {
   BestFourth,
+  blockedReason,
+  chanceTone,
   DiscStatList,
   fourthChanceText,
   goalOdds,
   upgradeOdds,
 } from '@zenless-companion/zzz/ui/disc'
+import { cn } from 'cn'
 import { useTranslation } from 'react-i18next'
 
 function FourthChances({
@@ -27,23 +30,23 @@ function FourthChances({
   chances: NonNullable<DiscUpgrade['fourthChances']>
 }) {
   const { t } = useTranslation('disc')
-  const groups = new Map<string, DiscSubStatKey[]>()
+  const groups = new Map<string, { stats: DiscSubStatKey[]; tone: string }>()
   for (const { key, chance } of [...chances].sort(
     (a, b) => b.chance - a.chance
   )) {
     const label = fourthChanceText(chance, chances)
-    const stats = groups.get(label) ?? []
-    stats.push(key)
-    groups.set(label, stats)
+    const group = groups.get(label) ?? { stats: [], tone: chanceTone(chance) }
+    group.stats.push(key)
+    groups.set(label, group)
   }
   if (groups.size === 1) return <p>{t('advice.fourthSame')}</p>
   return (
     <div>
       <p>{t('advice.fourthBreakdown')}</p>
       <ul>
-        {Array.from(groups, ([label, stats]) => (
+        {Array.from(groups, ([label, { stats, tone }]) => (
           <li className="flex gap-2" key={label}>
-            <span className="w-12 shrink-0 text-right font-medium text-heading">
+            <span className={cn('w-12 shrink-0 text-right font-medium', tone)}>
               {label}
             </span>
             <span>
@@ -59,16 +62,19 @@ function FourthChances({
 export function Outcome({
   target,
   upgrade,
-  showChance,
+  primary,
   minimum,
 }: {
   target: ResolvedOptTarget
   upgrade: DiscUpgrade
-  showChance: boolean
+  /** The row above already shows the odds, or why there are none. */
+  primary: boolean
   minimum?: number
 }) {
   const { t } = useTranslation(['disc', 'discNames_gen', 'page_optimize'])
-  const { equipped, current, swap, eligibleBest } = upgrade
+  const { equipped, current, swap, eligibleBest, unfinished } = upgrade
+  const missed = swap.blocked ?? unfinished
+  const reason = blockedReason(upgrade)
   const odds = upgradeOdds(upgrade)
   const goal = goalOdds(upgrade)
   const format = (n: number) => groupedValue(n, targetUnit(target))
@@ -89,7 +95,7 @@ export function Outcome({
           current: format(current),
           value: format(swap.value),
         })}
-        {!equipped && <> · {t('advice.emptySlot')}</>}
+        {!equipped && !primary && <> · {t('advice.emptySlot')}</>}
       </p>
       {swap.lostSet && (
         <p>
@@ -99,7 +105,9 @@ export function Outcome({
           })}
         </p>
       )}
-      {swap.blocked && <p>{t(`advice.${swap.blocked}`)}</p>}
+      {missed && !(primary && reason === `advice.${missed}`) && (
+        <p>{t(`advice.${missed}`)}</p>
+      )}
       {!!swap.missedLimits?.length && (
         <p>
           {joinLabels(
@@ -137,14 +145,23 @@ export function Outcome({
           {eligibleBest !== undefined ? (
             <p>
               {t('advice.maximum', { best: format(eligibleBest) })}
-              {showChance && odds && (
-                <> · {t('advice.chance', { chance: odds.text })}</>
+              {!primary && odds && (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span className={odds.tone}>
+                    {t('advice.chance', { chance: odds.text })}
+                  </span>
+                </>
               )}
             </p>
           ) : (
+            !primary &&
             upgrade.blocked === 'limits' && <p>{t('advice.noEligible')}</p>
           )}
-          {upgrade.blocked === 'level' && <p>{t('advice.maximumLevel')}</p>}
+          {!primary && upgrade.blocked === 'level' && (
+            <p>{t('advice.maximumLevel')}</p>
+          )}
           {upgrade.fourthChances && (
             <FourthChances chances={upgrade.fourthChances} />
           )}

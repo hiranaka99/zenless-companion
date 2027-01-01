@@ -5,6 +5,7 @@ import { Skeleton } from '@zenless-companion/zzz/kit/skeleton'
 import { useCombinationFailed } from '@zenless-companion/zzz/page-optimize/combinations'
 import type { DiscAdvice } from '@zenless-companion/zzz/solver/disc-advice'
 import {
+  blockedReason,
   DiscStat,
   DiscStatList,
   UpgradeChance,
@@ -244,13 +245,16 @@ function MatchReason({ check, primary }: { check: Check; primary?: boolean }) {
   const { matchedRule, gain, comparison } = check
   const upgrade = primary ? comparison.upgrade : undefined
   const odds = upgradeOdds(upgrade)
+  const reason = !odds && upgrade && blockedReason(upgrade)
+  const fillsSlot = !!upgrade && !upgrade.equipped
   return (
     <>
       {matchedRule ? (
         <p className="wrap-anywhere">
           {t('advice.rule', { name: matchedRule.name })}
         </p>
-      ) : gain === 'potential' && odds ? (
+      ) : gain === 'immediate' && fillsSlot ? null : gain === 'potential' &&
+        odds ? (
         !odds.possible && <p>{t('advice.combinationPotential')}</p>
       ) : !gain && check.useful.length ? (
         <p>
@@ -263,7 +267,20 @@ function MatchReason({ check, primary }: { check: Check; primary?: boolean }) {
       ) : (
         <p>{t(`advice.${gain ?? 'guideMatch'}`)}</p>
       )}
-      {odds && <UpgradeChance odds={odds} />}
+      {odds ? (
+        <UpgradeChance odds={odds} fillsSlot={fillsSlot} />
+      ) : (
+        fillsSlot && (
+          <p
+            className={
+              gain === 'immediate' ? 'font-semibold text-positive' : undefined
+            }
+          >
+            {t('advice.fillsSlot')}
+          </p>
+        )
+      )}
+      {reason && <p>{t(reason)}</p>}
       {!odds &&
         upgrade?.eligibleBest !== undefined &&
         upgrade.kind === 'unknown' && <p>{t('advice.pendingSubstat')}</p>}
@@ -318,7 +335,7 @@ function Reason({ check, primary }: { check: Check; primary?: boolean }) {
             <Outcome
               target={work.target}
               upgrade={comparison.upgrade}
-              showChance={!primary}
+              primary={!!primary}
               minimum={work.setup.minimum}
             />
           </Suspense>

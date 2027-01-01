@@ -198,6 +198,7 @@ it('groups channels of a type that share their counts', () => {
       // These have a count or an end of their own.
       ending(6, { id: 3, featuredS: [GRACE], pullsUntilA: 2 }),
       ending(-1, { id: 4 }),
+      ending(-2, { id: 7, featuredS: [LYCAON] }),
       channel(3, 111, { id: 5, featuredS: [14102], endsAt: now + 1.5 * day }),
       channel(3, 111, { id: 6, featuredS: [14104], endsAt: now + 9.5 * day }),
     ],
@@ -210,9 +211,20 @@ it('groups channels of a type that share their counts', () => {
       )
     )
   expect(left).toEqual([
-    ['Exclusive Channel', 'Featured: Ellen and Lycaon', 'Ends in 6 days'],
+    [
+      'Exclusive Channel',
+      'Featured: Ellen',
+      'Ends in 6 days',
+      'Featured: Lycaon',
+      'Ends in 6 days',
+    ],
     ['Exclusive Channel', 'Featured: Grace', 'Ends in 6 days'],
-    ['Exclusive Channel', 'Featured: Ellen', expect.stringMatching(/^Ended/)],
+    [
+      'Exclusive Channel',
+      'Featured: Ellen',
+      'Featured: Lycaon',
+      expect.stringMatching(/^Ended/),
+    ],
     [
       'W-Engine Channel',
       'Featured: Steel Cushion',

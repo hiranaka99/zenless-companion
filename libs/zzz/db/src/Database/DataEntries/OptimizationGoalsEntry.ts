@@ -12,6 +12,7 @@ import {
   getTeamTarget,
   goalFrameSchema,
   maxTargetHits,
+  splitClaretDodge,
   type Team,
 } from '../DataManagers/TeamDataManager'
 import {
@@ -128,33 +129,45 @@ export class OptimizationGoalsEntry extends DataEntry<
       initial
     )
   }
-  private read(raw: unknown): OptimizationGoal | undefined {
+  private read(raw: unknown, fromBackup = false): OptimizationGoal | undefined {
     const row = goalRow.safeParse(raw).data
     if (!row) return
     const { agent, minimum } = row
     const owner = row.team.teammates[0].characterKey
     const team = this.database.teams.validateGoal(row.team, owner)
     const rules = this.database.optConfigs.validate(row.filters)
+    const frames = row.team.frames.map((frame) => ({
+      ...frame,
+      conditionals: splitClaretDodge(frame.conditionals),
+    }))
     if (
       !team ||
       !rules ||
       team.teammates.length !== row.team.teammates.length ||
       !team.teammates.some((member) => member.characterKey === agent) ||
-      !sameData(team.frames, row.team.frames)
+      !sameData(team.frames, frames)
     )
       return
     if (getTeamTarget(team).hits.length !== team.frames.length) return
     const { generatedBuildListId, ...filters } = rules
     const history = readGoalHistory(row.history)
-    return { agent, minimum, team, filters, ...(history && { history }) }
+    const goal = { agent, minimum, team, filters, ...(history && { history }) }
+    // Compare the backup with its original switches so the migration above
+    // cannot hide unknown fields or other changes to the saved comparison.
+    if (
+      fromBackup &&
+      !sameData(raw, { ...goal, team: { ...team, frames: row.team.frames } })
+    )
+      return
+    return goal
   }
   private readRows(rows: unknown[], active: boolean) {
     const known: OptimizationGoal[] = []
     const unknown: unknown[] = []
     const seen = new Set<CharacterKey>()
     for (const rawGoal of rows) {
-      const goal = this.read(rawGoal)
-      if (goal && sameData(rawGoal, goal)) {
+      const goal = this.read(rawGoal, true)
+      if (goal) {
         if (active && seen.has(goal.agent)) continue
         // Check the whole backup row for future fields before pruning history.
         if (goal.history && goal.history.entries.length > goalHistoryLimit)

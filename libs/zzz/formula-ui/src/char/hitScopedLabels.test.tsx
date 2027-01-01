@@ -48,8 +48,13 @@ it.each<[CharacterKey, Omit<Setup, 'mindscape'>, string[], string[]?]>([
   // character/1611.json:2102 and 2140
   [
     'Claret',
-    { conds: { perfectDodge: 1 } },
-    ['core_basic_dmg_', 'm4_basic_dmg_'],
+    { conds: { retreatHits: 4, leapDodge: 1, subduingAxeDodge: 1 } },
+    [
+      'core_retreat_dmg_',
+      'core_leap_dmg_',
+      'core_subduingAxe_dmg_',
+      'm4_basic_dmg_',
+    ],
     ['Chain DMG Bonus', 'Ultimate DMG Bonus'],
   ],
   // character/1191.json:2308 and 2358

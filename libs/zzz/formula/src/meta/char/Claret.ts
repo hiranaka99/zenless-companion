@@ -33,16 +33,40 @@ export const buffs = {
       name: 'core_gashBuildup_',
     },
   },
-  core_basic_dmg_: {
+  core_retreat_dmg_: {
     sheet: 'Claret',
-    name: 'core_basic_dmg_',
+    name: 'core_retreat_dmg_',
     tag: {
       et: 'display',
       qt: 'combat',
       q: 'dmg_',
       sheet: 'Claret',
       damageType1: 'basic',
-      name: 'core_basic_dmg_',
+      name: 'core_retreat_dmg_',
+    },
+  },
+  core_leap_dmg_: {
+    sheet: 'Claret',
+    name: 'core_leap_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Claret',
+      damageType1: 'basic',
+      name: 'core_leap_dmg_',
+    },
+  },
+  core_subduingAxe_dmg_: {
+    sheet: 'Claret',
+    name: 'core_subduingAxe_dmg_',
+    tag: {
+      et: 'display',
+      qt: 'combat',
+      q: 'dmg_',
+      sheet: 'Claret',
+      damageType1: 'basic',
+      name: 'core_subduingAxe_dmg_',
     },
   },
   ability_laceration_dmg_: {
@@ -139,8 +163,17 @@ export const conditionals = {
     name: 'lacerationTriggered',
     type: 'bool',
   },
-  perfectDodge: { sheet: 'Claret', name: 'perfectDodge', type: 'bool' },
+  leapDodge: { sheet: 'Claret', name: 'leapDodge', type: 'bool' },
   remnantEdge: { sheet: 'Claret', name: 'remnantEdge', type: 'bool' },
+  retreatHits: {
+    sheet: 'Claret',
+    name: 'retreatHits',
+    type: 'num',
+    int_only: true,
+    min: 0,
+    max: 8,
+  },
+  subduingAxeDodge: { sheet: 'Claret', name: 'subduingAxeDodge', type: 'bool' },
 } as const
 export const formulas = {
   sharpDmgInst: {

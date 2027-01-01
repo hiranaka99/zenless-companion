@@ -20,6 +20,7 @@ import {
   correctTargetName,
   critModeKeys,
   maxTargetHits,
+  splitClaretDodge,
   type TargetHit,
 } from './TeamDataManager'
 
@@ -111,7 +112,11 @@ const searchResultsSchema = buildSearchSchema.extend({
   // What the search assumed. Lists from before these were saved lack them.
   critMode: z.enum(critModeKeys).optional().catch(undefined),
   /** Only those that were on. */
-  conditionals: z.array(conditionalSchema).optional().catch(undefined),
+  conditionals: z
+    .array(conditionalSchema)
+    .transform(splitClaretDodge)
+    .optional()
+    .catch(undefined),
   /** Only if the squad had one. */
   bangboo: bangbooEffectSchema.optional().catch(undefined),
   /** The player ended the search early, so better builds may exist. */

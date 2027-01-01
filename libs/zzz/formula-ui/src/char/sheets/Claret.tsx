@@ -29,9 +29,25 @@ const sheet = createBaseSheet(key, dm, {
     {
       type: 'conditional',
       conditional: {
-        label: ch('perfectDodge'),
-        metadata: cond.perfectDodge,
-        fields: [agentField(buff.core_basic_dmg_)],
+        label: ch('retreatHits'),
+        metadata: cond.retreatHits,
+        fields: [agentField(buff.core_retreat_dmg_)],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('leapDodge'),
+        metadata: cond.leapDodge,
+        fields: [agentField(buff.core_leap_dmg_)],
+      },
+    },
+    {
+      type: 'conditional',
+      conditional: {
+        label: ch('subduingAxeDodge'),
+        metadata: cond.subduingAxeDodge,
+        fields: [agentField(buff.core_subduingAxe_dmg_)],
       },
     },
   ],

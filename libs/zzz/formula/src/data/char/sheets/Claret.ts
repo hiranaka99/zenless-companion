@@ -10,11 +10,13 @@ import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import dm, { data_gen } from '@zenless-companion/zzz/stats/char/Claret'
 import {
   allBoolConditionals,
+  allNumConditionals,
   own,
   ownBuff,
   percent,
   register,
   registerBuff,
+  type TagMapNodeEntries,
   target,
   team,
   teamBuff,
@@ -32,12 +34,34 @@ const baseTag = getBaseTag(data_gen)
 
 const { char } = own
 
-const { crimsonInscription, lacerationTriggered, perfectDodge, remnantEdge } =
-  allBoolConditionals(key)
+const {
+  crimsonInscription,
+  lacerationTriggered,
+  leapDodge,
+  remnantEdge,
+  subduingAxeDodge,
+} = allBoolConditionals(key)
 
-const core_basic_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
+// Each dodge listener removes its own bonus. In the matched Hati trials
+// (#12 Q6) neither window boosted the consecutive slashes. A late retreat
+// left earlier axe hits unchanged. Weight the total by the remaining hits
+// using the eight equal shares in combat/actions/Claret_gen.json (Starforging2ndHit).
+// https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1611.json#L2102
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/Data/_unsorted/Claret_UniqueSkill.json#L21-L58
+// https://git.mero.moe/dimbreath/ZenlessData/src/commit/1be2b6eb2629aa62fca00dced05bb6f3e299f070/Data/_unsorted/Claret_UniqueSkill.json#L223-L247
+const axeHits = 8
+const { retreatHits } = allNumConditionals(key, true, 0, axeHits)
+const core_retreat_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'basic',
-  perfectDodge.ifOn(percent(dm.core.dmg_))
+  prod(retreatHits, percent(dm.core.dmg_ / axeHits))
+)
+const core_leap_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
+  'basic',
+  leapDodge.ifOn(percent(dm.core.dmg_))
+)
+const core_subduingAxe_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
+  'basic',
+  subduingAxeDodge.ifOn(percent(dm.core.dmg_))
 )
 const m4_basic_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   'basic',
@@ -52,6 +76,17 @@ const m4_ult_dmg_ = ownBuff.combat.dmg_.addWithDmgType(
   cmpGE(char.mindscape, 4, percent(dm.m4.dmg_))
 )
 
+const starforging = (hit: number, ...bonuses: TagMapNodeEntries) =>
+  dmgDazeAndAnomOverride(
+    dm,
+    'basic',
+    'BasicAttackBloodbloomOathStarforging',
+    hit,
+    { ...baseTag, damageType1: 'basic' },
+    'def',
+    ...bonuses
+  )
+
 const sheet = register(
   key,
   entriesForChar(data_gen),
@@ -59,18 +94,9 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    ...[2, 3].map((hit) =>
-      dmgDazeAndAnomOverride(
-        dm,
-        'basic',
-        'BasicAttackBloodbloomOathStarforging',
-        hit,
-        { ...baseTag, damageType1: 'basic' },
-        'def',
-        ...core_basic_dmg_,
-        ...m4_basic_dmg_
-      )
-    ),
+    starforging(1, ...core_retreat_dmg_),
+    starforging(2, ...m4_basic_dmg_),
+    starforging(3, ...m4_basic_dmg_, ...core_leap_dmg_),
     dmgDazeAndAnomOverride(
       dm,
       'basic',
@@ -78,7 +104,7 @@ const sheet = register(
       0,
       { ...baseTag, damageType1: 'basic' },
       'def',
-      ...core_basic_dmg_
+      ...core_subduingAxe_dmg_
     ),
     dmgDazeAndAnomOverride(
       dm,
@@ -128,7 +154,9 @@ const sheet = register(
       )
     )
   ),
-  listHitBonus('core_basic_dmg_', core_basic_dmg_),
+  listHitBonus('core_retreat_dmg_', core_retreat_dmg_),
+  listHitBonus('core_leap_dmg_', core_leap_dmg_),
+  listHitBonus('core_subduingAxe_dmg_', core_subduingAxe_dmg_),
   // "all Armorer Agents in the squad enter Remnant Edge". The game checks the
   // specialty of each squad member, not only of Claret:
   // https://github.com/genshin-optimizer/zzz-hakushin-data/blob/c89ce79abd9abf83c8e90df0a22bbc9ca4df860f/character/1611.json#L2103

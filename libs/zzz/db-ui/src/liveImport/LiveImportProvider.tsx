@@ -105,14 +105,12 @@ export function useLiveImport() {
   return context
 }
 
-/** Only a native selection has a window-scoped opt-in token. */
+/** The website connects to ZZZ-Fetcher, the Windows app to its own Game sync. */
 export type LiveImportSource =
   | { kind: 'hosted' }
   | { kind: 'pending' }
-  | { kind: 'standalone'; session: string }
   | {
       kind: 'managed'
-      session: string
       transport: LiveImportTransport
       syncing: boolean
     }
@@ -126,24 +124,22 @@ export function LiveImportProvider({
 }) {
   const supported =
     source.kind !== 'pending' && isLiveImportOrigin(window.origin)
-  // A native Run owns its subscription. Never inherit a saved switch from
-  // standalone Fetcher, or persist the Run as consent for a later session.
+  // A native Run owns its subscription. Never follow the saved switch, or
+  // persist the Run as consent for a later session.
   const syncing = source.kind === 'managed' ? source.syncing : undefined
   const followsGameSync = syncing !== undefined || source.kind === 'pending'
   const transport = source.kind === 'managed' ? source.transport : undefined
   const managed = !!transport && (transport.realCapture ? 'real' : 'synthetic')
   const { database, databases, setBackgroundSync } = useDatabaseContext()
-  const storage = source.kind === 'hosted' ? localStorage : sessionStorage
-  const token = 'session' in source ? source.session : 'true'
   // Read again at commit time. A storage event can arrive after a write.
   const isLiveImportEnabled = useCallback(
-    () => supported && (syncing ?? storage.getItem(preference) === token),
-    [storage, supported, token, syncing]
+    () => supported && (syncing ?? localStorage.getItem(preference) === 'true'),
+    [supported, syncing]
   )
   const [optIn, setOptIn] = useState(() =>
-    supported ? storage.getItem(preference) : null
+    supported ? localStorage.getItem(preference) : null
   )
-  const enabled = supported && (syncing ?? optIn === token)
+  const enabled = supported && (syncing ?? optIn === 'true')
   // The setting is shared with the newer tab, so leave it as it is.
   const outdated = useOutdated()
   const connected = enabled && !outdated
@@ -176,7 +172,7 @@ export function LiveImportProvider({
 
   useEffect(() => {
     if (!supported) return
-    const refresh = () => setOptIn(storage.getItem(preference))
+    const refresh = () => setOptIn(localStorage.getItem(preference))
     function sync(event: StorageEvent) {
       if (event.key === preference || event.key === null) refresh()
     }
@@ -187,7 +183,7 @@ export function LiveImportProvider({
       window.removeEventListener('storage', sync)
       window.removeEventListener('pageshow', refresh)
     }
-  }, [supported, storage])
+  }, [supported])
   const { isActive, linkedSlot } = useMemo(() => {
     function isActive() {
       return connected && database.isActive() && isLiveImportEnabled()
@@ -361,9 +357,9 @@ export function LiveImportProvider({
   const value = useMemo<LiveImportContextValue>(() => {
     function toggle(next: boolean) {
       if (followsGameSync || !supported || isOutdated()) return
-      if (next) storage.setItem(preference, token)
-      else storage.removeItem(preference)
-      setOptIn(next ? token : null)
+      if (next) localStorage.setItem(preference, 'true')
+      else localStorage.removeItem(preference)
+      setOptIn(next ? 'true' : null)
     }
     const confirm: LiveImportContextValue['confirm'] = async (review) => {
       const { snapshot } = state
@@ -411,8 +407,6 @@ export function LiveImportProvider({
     }
   }, [
     managed,
-    storage,
-    token,
     followsGameSync,
     enabled,
     connected,

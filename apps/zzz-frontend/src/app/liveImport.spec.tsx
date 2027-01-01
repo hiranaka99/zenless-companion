@@ -1623,9 +1623,7 @@ it('follows a desktop run without a second opt-in and drops its review on Stop',
   const view = (syncing: boolean) => (
     <I18nextProvider i18n={i18n}>
       <DatabaseProvider>
-        <LiveImportProvider
-          source={{ kind: 'managed', session: '1', transport, syncing }}
-        >
+        <LiveImportProvider source={{ kind: 'managed', transport, syncing }}>
           <PageSettings />
         </LiveImportProvider>
       </DatabaseProvider>
@@ -1649,7 +1647,7 @@ it('follows a desktop run without a second opt-in and drops its review on Stop',
   page.rerender(view(false))
   expect(stream.closed).toBeDefined()
   expect(screen.queryByText('Review inventory')).toBeNull()
-  expect(sessionStorage.getItem('zzzLiveImportEnabled')).toBeNull()
+  expect(localStorage.getItem('zzzLiveImportEnabled')).toBeNull()
 })
 
 it('keeps review, live updates and gap recovery under one desktop Game sync heading', async () => {
@@ -1659,9 +1657,7 @@ it('keeps review, live updates and gap recovery under one desktop Game sync head
     status: 'Running — test inventory',
     canStop: true,
     canStart: false,
-    canSwitch: true,
     canExport: false,
-    standalone: false,
     exporting: false,
     result: null,
   })
@@ -1673,7 +1669,7 @@ it('keeps review, live updates and gap recovery under one desktop Game sync head
     <I18nextProvider i18n={i18n}>
       <DatabaseProvider>
         <LiveImportProvider
-          source={{ kind: 'managed', session: '1', transport, syncing: true }}
+          source={{ kind: 'managed', transport, syncing: true }}
         >
           <DesktopSettingsPage />
         </LiveImportProvider>
@@ -1707,9 +1703,7 @@ it('explains why a real capture paused and resumes with a verified inventory', a
     status: 'Running — capture active',
     canStop: true,
     canStart: false,
-    canSwitch: true,
     canExport: false,
-    standalone: false,
     exporting: false,
     result: null,
   })
@@ -1721,7 +1715,7 @@ it('explains why a real capture paused and resumes with a verified inventory', a
     <I18nextProvider i18n={i18n}>
       <DatabaseProvider>
         <LiveImportProvider
-          source={{ kind: 'managed', session: '1', transport, syncing: true }}
+          source={{ kind: 'managed', transport, syncing: true }}
         >
           <DesktopSettingsPage />
         </LiveImportProvider>
@@ -1759,7 +1753,7 @@ it('warns on the gear page when a desktop capture gap blocks an equipment swap',
     <I18nextProvider i18n={i18n}>
       <DatabaseProvider>
         <LiveImportProvider
-          source={{ kind: 'managed', session: '1', transport, syncing: true }}
+          source={{ kind: 'managed', transport, syncing: true }}
         >
           <PageSettings />
           <InventoryNotice />

@@ -14,7 +14,7 @@ The synthetic build goes to its own folder under `target`, so it can't replace t
 ## How it behaves
 
 - **Start:** the **Game sync** switch in Settings or the tray icon. The first start shows a notice about the account risk, private data and linked databases. Cancel is the default, and only accepting it is remembered. Every start needs administrator rights. Windows asks for approval unless the PC is set to approve administrators without asking.
-- **Start syncing when Companion opens** is off by default. Enabling it requires native confirmation. Each new app launch tries the usual Start action once, including the port check and administrator prompt. Reloading the page, restoring the window and changing the setting leave the current run alone. Standalone Fetcher is a choice for the current session.
+- **Start syncing when Companion opens** is off by default. Enabling it requires native confirmation. Each new app launch tries the usual Start action once, including the port check and administrator prompt. Reloading the page, restoring the window and changing the setting leave the current run alone.
 - **Status:** wait for **Running** before logging in to ZZZ. Declining the Windows prompt, a capture that Windows refuses and one that ends early each say what to do next. Nothing retries automatically.
 - **Live Import:** starts and stops with Game sync. The player still reviews the account and slot before anything is linked.
 - **Gaps:** updates pause and Settings says why. They resume only after a complete, verified inventory for the same account.
@@ -22,9 +22,9 @@ The synthetic build goes to its own folder under `target`, so it can't replace t
 - **Pull history:** off until the player turns on **Save pull history**. Settings and the Pulls page show how far it got. Opening Search History in the game during a run then makes Companion ask HoYoverse for the pulls, as [ZZZ-Fetcher does](https://github.com/hiranaka99/ZZZ-Fetcher/blob/main/docs/adr/0006-fetch-pull-history-with-the-game-access-key.md). They join the ones already in the linked slot. Opening it again reads them again.
 - **Close Companion when ZZZ closes** is off by default and independent of capture. Every two seconds the app checks for the game in its own Windows session. It closes only after seeing the game running and then absent. Failed checks are ignored. Both automatic and manual close end capture and wait up to one second for an export.
 
-Players can choose **Standalone Fetcher** instead, which works as it does on the website. The [v1 origin policy](https://github.com/hiranaka99/ZZZ-Fetcher/blob/v2.0.0/docs/live-import-contract.md#1-endpoint-transport-and-origins) requires `--allow-origin https://tauri.localhost`. Start refuses to run while port 23314 is taken. It cannot detect a Fetcher run whose server is off or starts later.
+Game sync is the app's only live source and feeds only the app. It opens no port, so the website can't receive its inventory. It builds the same decoding as [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher), so the app doesn't connect to Fetcher's Live Import, and its content security policy blocks that address. **Upload** still accepts Fetcher's JSON files. Start refuses to run while port 23314 is taken. It cannot detect a Fetcher run whose server is off or starts later.
 
-The page can only read the source, read the inventory stream and request one of the fixed actions in [`panel.rs`](src/sync/panel.rs). It never sees a file path. The two builds use different lease labels, `https://managed.invalid` and `https://synthetic.invalid`, so neither accepts the other's inventory.
+The page can only ask whether a run is syncing, read the inventory stream and request one of the fixed actions in [`panel.rs`](src/sync/panel.rs). It never sees a file path. The two builds use different lease labels, `https://managed.invalid` and `https://synthetic.invalid`, so neither accepts the other's inventory.
 
 ## Export on stop
 
@@ -49,7 +49,7 @@ yarn vite build apps/zzz-frontend --mode production
 cargo test --manifest-path apps/zzz-desktop/Cargo.toml --locked --features synthetic
 .\apps\zzz-desktop\check-loads.ps1 apps\zzz-desktop\target\release\zenless-companion.exe
 $env:ZZZ_SYNTHETIC = '1'
-yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts real synthetic standalone export
+yarn playwright test -c apps/zzz-frontend/e2e/windows.config.mts real synthetic export
 ```
 
 Close other Companion windows first and keep port 23314 free. The packaged tests use temporary profiles. With the released app they always cancel the notice, so they never ask for rights or read traffic. The synthetic build watches only `CompanionTestGame.exe` for the close test. Its extra **Game sync** window menu steps through a fixed scenario of updates, a new login, a gap and an unverifiable account. CI lints both builds, runs the unit tests and tests the released app, but not the synthetic one.

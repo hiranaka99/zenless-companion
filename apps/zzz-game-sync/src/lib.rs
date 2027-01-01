@@ -38,7 +38,7 @@ pub enum RunStatus {
     /// The player turned the administrator prompt down.
     Declined,
     /// Windows refused the capture. The Run stays failed until Stop.
-    /// Standalone Fetcher may still work.
+    /// ZZZ-Fetcher may still work.
     Unavailable,
     /// The capture ended on its own. Nothing resumes. `finish` may still
     /// return the last complete inventory.

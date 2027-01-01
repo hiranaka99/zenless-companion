@@ -33,8 +33,6 @@ const idle = {
   startOnLaunch: false,
   closeWithGame: false,
   preferenceError: null,
-  standalone: false,
-  canSwitch: true,
   canExport: true,
   exporting: false,
   result: null,
@@ -130,16 +128,9 @@ it('follows tray changes and only asks to stop after the player clicks Stop', as
   ])
 })
 
-it('retains the last export warning and hides it in standalone mode', async () => {
+it('retains the last export warning without offering another source', async () => {
   const result = 'Export saved — last complete inventory before a gap'
-  const invoke = vi
-    .fn()
-    .mockResolvedValueOnce({ ...idle, result })
-    .mockResolvedValueOnce({
-      ...idle,
-      standalone: true,
-      result,
-    })
+  const invoke = vi.fn().mockResolvedValue({ ...idle, result })
   vi.stubGlobal('__COMPANION_GAME_SYNC__', 'synthetic')
   vi.stubGlobal('__TAURI_INTERNALS__', { invoke })
   openSettings()
@@ -147,12 +138,8 @@ it('retains the last export warning and hides it in standalone mode', async () =
     'Last export saved — last complete inventory before a gap'
   )
   expect(screen.getByText(/test inventory only/i)).toBeTruthy()
-  fireEvent.click(screen.getByText('Standalone Fetcher'))
-  await screen.findByText(/Start Live Import in Fetcher/)
-  expect(screen.queryByText(/before a gap/)).toBeNull()
-  expect(screen.queryByRole('switch', { name: 'Game sync' })).toBeNull()
-  expect(screen.getByRole('switch', { name: 'Live Import' })).toBeTruthy()
-  expect(invoke).toHaveBeenLastCalledWith('game_sync', { action: 'standalone' })
+  expect(screen.queryByRole('radio')).toBeNull()
+  expect(screen.queryByText('Live Import')).toBeNull()
 })
 
 it('keeps a pending save and its details separate from previous results', async () => {

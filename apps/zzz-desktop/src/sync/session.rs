@@ -47,7 +47,9 @@ fn phase(status: RunStatus) -> io::Result<State> {
         RunStatus::Starting => Ok(State::Starting),
         RunStatus::Running => Ok(State::Running),
         RunStatus::Declined => stopped("Permission declined — turn Game sync back on to try again"),
-        RunStatus::Unavailable => stopped("Capture unavailable — use standalone Fetcher"),
+        RunStatus::Unavailable => {
+            stopped("Capture unavailable — upload a ZZZ-Fetcher export instead")
+        }
         RunStatus::Interrupted => {
             stopped("Capture interrupted — turn Game sync back on, then log in again")
         }
@@ -387,7 +389,7 @@ mod tests {
         assert_eq!(phase(RunStatus::Running).unwrap(), State::Running);
         for (status, expected) in [
             (RunStatus::Declined, "try again"),
-            (RunStatus::Unavailable, "standalone"),
+            (RunStatus::Unavailable, "ZZZ-Fetcher export"),
             (RunStatus::Interrupted, "log in again"),
         ] {
             assert!(

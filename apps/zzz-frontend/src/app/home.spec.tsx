@@ -212,7 +212,6 @@ it('links to Game sync even before it is turned on in Companion', () => {
       <LiveImportProvider
         source={{
           kind: 'managed',
-          session: '1',
           transport: { origin: 'https://managed.invalid', open: vi.fn() },
           syncing: false,
         }}

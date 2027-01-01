@@ -28,15 +28,14 @@ class Desktop {
     await copyFile(binary, this.exe)
   }
 
-  launch(scale = 1, env: NodeJS.ProcessEnv = {}, loopback = false) {
-    const rules = `MAP * ~NOTFOUND${loopback ? ', EXCLUDE 127.0.0.1' : ''}`
+  launch(scale = 1, env: NodeJS.ProcessEnv = {}) {
     const app = spawn(this.exe, [], {
       cwd: this.dir,
       env: {
         ...process.env,
         LOCALAPPDATA: this.dir,
         WEBVIEW2_USER_DATA_FOLDER: this.profile,
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=0 --host-resolver-rules="${rules}" --force-device-scale-factor=${scale}`,
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=0 --host-resolver-rules="MAP * ~NOTFOUND" --force-device-scale-factor=${scale}`,
         ...env,
       },
     })
@@ -44,11 +43,11 @@ class Desktop {
     return app
   }
 
-  async open(scale = 1, { loopback = false } = {}) {
+  async open(scale = 1) {
     // Read the ephemeral port only from our own fresh WebView2 profile.
     const portFile = join(this.profile, 'EBWebView', 'DevToolsActivePort')
     await rm(portFile, { force: true })
-    const app = this.launch(scale, {}, loopback)
+    const app = this.launch(scale)
     const port = await expectPort(app, portFile, this.profile)
     this.browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, {
       noDefaults: true,

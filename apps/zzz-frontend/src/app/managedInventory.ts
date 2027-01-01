@@ -62,7 +62,7 @@ const managedInventory: LiveImportTransport = {
 }
 
 // The host invalidates our selection. The notification carries no authority:
-// only the host can tell us which source and opt-in session are current.
+// only the host can tell us whether a Run is syncing.
 const listeners = new Set<() => void>()
 function subscribe(notify: () => void) {
   listeners.add(notify)
@@ -81,22 +81,11 @@ async function refresh() {
   publish({ kind: 'pending' })
   const ipc = (window as InventoryWindow).__TAURI_INTERNALS__
   try {
-    const [standalone, generation, syncing] =
-      await ipc.invoke<[boolean, number, boolean]>('inventory_source')
+    const syncing = await ipc.invoke<boolean>('inventory_source')
     if (revision !== request) return
-    const session = String(generation)
-    publish(
-      standalone
-        ? { kind: 'standalone', session }
-        : {
-            kind: 'managed',
-            session,
-            transport: managedInventory,
-            syncing,
-          }
-    )
+    publish({ kind: 'managed', transport: managedInventory, syncing })
   } catch {
-    // Reloading retries the read without choosing another source.
+    // Reloading retries the read.
   }
 }
 if (!demoMode && '__COMPANION_GAME_SYNC__' in window) {

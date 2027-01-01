@@ -14,14 +14,14 @@ it.each([
 ])('binds the %s build to %s', async (mode, origin, realCapture) => {
   vi.stubGlobal('__COMPANION_GAME_SYNC__', mode)
   vi.stubGlobal('__TAURI_INTERNALS__', {
-    invoke: vi.fn().mockResolvedValue([false, 3, false]),
+    invoke: vi.fn().mockResolvedValue(true),
   })
   const { useInventorySource } = await import('./managedInventory.js')
   const { result } = renderHook(() => useInventorySource())
   await waitFor(() =>
     expect(result.current).toMatchObject({
       kind: 'managed',
-      session: '3',
+      syncing: true,
       transport: { origin, realCapture },
     })
   )

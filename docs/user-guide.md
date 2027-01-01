@@ -204,7 +204,7 @@ The app and your browser keep separate databases. In the browser, choose **Setti
 > [!WARNING]
 > Game sync reads ZZZ’s network traffic on your PC. That may break the game’s terms and put your account at risk. It is off until you turn it on, and the rest of the app works without it.
 
-1. Close standalone ZZZ-Fetcher and leave the game at its login screen.
+1. Close ZZZ-Fetcher and leave the game at its login screen.
 2. Turn on **Settings → Game sync**, or use the tray icon. Windows asks for administrator rights each time, for an unknown publisher. Only a hidden copy of the app that reads the traffic gets them. Some PCs approve without asking. Don’t open Companion itself as an administrator.
 3. Wait for **Running**, then log in to ZZZ. If you were already playing, return to the login screen first.
 4. Check the account and slot before linking. [Live Import](live-import.md#link-once-and-mirror-game-gear) explains mirroring and the backup it makes.
@@ -221,15 +221,15 @@ Turn the switch off to stop. Closing Companion stops it too. Minimizing doesn’
 | What you see | What to do |
 | --- | --- |
 | **Permission declined** | Turn Game sync on again and approve the Windows prompt. |
-| **Capture unavailable** | Windows refused the capture. Use standalone Fetcher. |
+| **Capture unavailable** | Windows refused the capture. Export a JSON file with [ZZZ-Fetcher](https://github.com/hiranaka99/ZZZ-Fetcher#export-your-inventory) and **Upload** it instead. |
 | **Capture interrupted** | Turn Game sync on again, then log in to the game again. |
-| **Port 23314 busy** | Close standalone Fetcher or turn off its Live Import. |
+| **Port 23314 busy** | Close ZZZ-Fetcher or turn off its Live Import, then turn Game sync on again. |
 | **Out of date** | Log in to the game again. |
 | Nothing arrives after a game update | Game sync may need an update. Check for a [new release](https://github.com/hiranaka99/zenless-companion/releases/latest). |
 
-### Standalone Fetcher
+### ZZZ-Fetcher
 
-To keep using ZZZ-Fetcher with the app, choose **Standalone Fetcher** under **Settings → Game sync** and start Fetcher with `--gui --allow-origin https://tauri.localhost`. You still need Fetcher to sync with the website, on Windows 10, from the command line, or to start capturing when the game opens.
+Game sync updates only the databases in the Windows app, never the website. It replaces ZZZ-Fetcher there, so the app doesn’t connect to Fetcher’s Live Import. **Upload** still accepts its JSON exports. You need Fetcher to sync with the website, on Windows 10, from the command line, or to start capturing when the game opens.
 
 ### Update or remove it
 

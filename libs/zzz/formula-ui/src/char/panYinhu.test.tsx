@@ -2,11 +2,17 @@ import { own, ownBuff } from '@zenless-companion/zzz/formula'
 import { describe, expect, it } from 'vitest'
 import english from '../../../localization/assets/locales/en/char_PanYinhu.json'
 import { calc } from '../formulaTestUtils'
-import { renderSheet, rows, setupSheets } from './sheetTestUtils'
+import {
+  renderSheet,
+  rows,
+  sectionRows,
+  setupSheets,
+  Sheet,
+} from './sheetTestUtils'
 
 const key = 'PanYinhu'
 
-setupSheets(key, 'JuFufu')
+setupSheets(key, 'JuFufu', 'Yixuan', 'Miyabi')
 
 /** Pan Yinhu's sheet at level 60 and Core F */
 const panYinhuSheet = (setup: Parameters<typeof calc>[1]) =>
@@ -30,6 +36,45 @@ describe('Pan Yinhu — Depleted Qi', () => {
 
 // HakushinData c89ce79, character/1421.json:970 and :1570
 describe('Pan Yinhu — Ultimate heal over time', () => {
+  it('updates named HP/s rows as the squad and Pan’s skills change', () => {
+    const hp = (agent: typeof key | 'Yixuan' | 'Miyabi', value: number) => [
+      ownBuff.combat.hp.add(value - calc(agent, {}).compute(own.final.hp).val),
+    ]
+    const setup = {
+      skillLevel: 9,
+      mindscape: 6,
+      member: hp(key, 10_000),
+      squadMember: {
+        Yixuan: hp('Yixuan', 20_000),
+        Miyabi: hp('Miyabi', 12_000),
+      },
+    }
+    const view = panYinhuSheet({ ...setup, squad: ['Yixuan', 'Miyabi'] })
+    const recovery = () =>
+      sectionRows(view, 'Ultimate: A Feast Fit for an Emperor!').filter((row) =>
+        row.includes('HP/s')
+      )
+    expect(recovery()).toEqual([
+      'Ultimate recovery · Pan Yinhu (HP/s)181.25',
+      'Ultimate recovery · Yixuan (HP/s)362.50',
+      'Ultimate recovery · Miyabi (HP/s)217.50',
+    ])
+    view.rerender(
+      <Sheet
+        agent={key}
+        setup={{ ...setup, squad: ['Miyabi'], mindscape: 3 }}
+      />
+    )
+    expect(recovery()).toEqual([
+      'Ultimate recovery · Pan Yinhu (HP/s)135',
+      'Ultimate recovery · Miyabi (HP/s)162',
+    ])
+    view.rerender(
+      <Sheet agent={key} setup={{ ...setup, skillLevel: 1, mindscape: 0 }} />
+    )
+    expect(recovery()).toEqual(['Ultimate recovery · Pan Yinhu (HP/s)85'])
+  })
+
   /** The shown heal per second at 20,000 final Max HP */
   const shownHeal = (mindscape: number) => {
     const setup = { mindscape, skillLevel: 11 }

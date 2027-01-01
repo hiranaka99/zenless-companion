@@ -1,7 +1,11 @@
+import { TagFieldDisplay } from '@zenless-companion/game-opt/sheet-ui'
 import type { CharacterKey } from '@zenless-companion/zzz/consts'
 import * as PanYinhu from '@zenless-companion/zzz/formula/meta/char/PanYinhu'
 import dm from '@zenless-companion/zzz/stats/char/PanYinhu'
+import { useTranslation } from 'react-i18next'
+import { useZzzCalcContext } from '../../hooks/useZzzCalcContext'
 import { fieldForBuff, trans } from '../../util'
+import { agentLabels, squadMembers } from '../agentOptions'
 import { agentField, createBaseSheet } from '../sheetUtil'
 
 const key: CharacterKey = 'PanYinhu'
@@ -9,6 +13,29 @@ const [, ch] = trans('char', key)
 const cond = PanYinhu.conditionals
 const buff = PanYinhu.buffs
 const formula = PanYinhu.formulas
+
+function TeammateRecovery() {
+  const calc = useZzzCalcContext()
+  const { t } = useTranslation(['char_PanYinhu', 'charNames_gen'])
+  if (!calc) return null
+  const { agentName } = agentLabels(t)
+  return squadMembers(calc)
+    .filter((member) => member !== key)
+    .map((dst) => (
+      <TagFieldDisplay
+        key={dst}
+        field={{
+          title: t('teammateRecovery', { agent: agentName(dst) }),
+          fieldRef: {
+            ...formula.ultimate_healOverTime.tag,
+            et: 'display',
+            src: key,
+            dst,
+          },
+        }}
+      />
+    ))
+}
 
 const sheet = createBaseSheet(key, dm, {
   perSkillAbility: {
@@ -20,6 +47,7 @@ const sheet = createBaseSheet(key, dm, {
             agentField(formula.ultimate_heal),
             agentField(formula.ultimate_healOverTime),
           ],
+          extraRows: <TeammateRecovery />,
         },
       ],
     },

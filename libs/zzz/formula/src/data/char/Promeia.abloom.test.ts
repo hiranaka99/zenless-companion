@@ -10,7 +10,6 @@ import {
 
 const key = 'Promeia'
 
-/** Promeia at `anomMas` initial Anomaly Mastery */
 const promeia = (anomMas: number, combat = 0): SquadMember => ({
   key,
   stats: [

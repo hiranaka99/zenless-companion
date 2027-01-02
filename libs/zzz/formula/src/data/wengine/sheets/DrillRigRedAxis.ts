@@ -17,7 +17,6 @@ const electric_dmg_ = gate(
 const sheet = registerWengine(
   key,
 
-  // Conditional buffs
   dmgTypeBuff(
     'basic_dash_electric_dmg_',
     ownBuff.combat.dmg_.electric,

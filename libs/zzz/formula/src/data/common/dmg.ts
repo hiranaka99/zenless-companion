@@ -227,20 +227,16 @@ const data: TagMapNodeEntries = [
     stunned_mult_: ownBuff.dmg.direct_stunned_mult_,
   }).map((buff) => ownBuff.dmg.shared.add(buff)),
 
-  // Level Factor of the DEF Multiplier
   ownBuff.dmg.level_factor.add(subscript(own.char.lvl, defLevelFactor)),
-  // AP Multiplier
   ownBuff.dmg.ap_mult_.add(prod(own.final.anomProf, 0.01)),
   // Anomaly Level Multiplier: 1 + 1/59 * (level - 1)
   ownBuff.dmg.anom_lvl_mult_.add(sum(1, prod(1 / 59, sum(own.char.lvl, -1)))),
 
-  // DMG Bonus Multiplier
   ownBuff.dmg.dmg_mult_.add(
     sum(percent(1), own.final.dmg_, own.final.common_dmg_)
   ),
   // Buff Multiplier (e.g. Timeweaver Disorder DMG Bonus)
   ownBuff.dmg.buff_mult_.add(sum(percent(1), own.final.buff_)),
-  // Independent DMG Multiplier
   ownBuff.dmg.indep_dmg_mult_.add(sum(percent(1), own.final.indep_dmg_)),
   // DEF Multiplier of anomaly dmg
   ownBuff.dmg.def_mult_.add(defMult()),
@@ -260,7 +256,6 @@ const data: TagMapNodeEntries = [
   ownBuff.dmg.direct_res_mult_.add(
     resMult(own.final.resIgn_, own.final.direct_resIgn_)
   ),
-  // DMG Taken Multiplier
   ownBuff.dmg.dmg_taken_mult_.add(
     sum(percent(1), enemy.common.dmgInc_, prod(-1, enemy.common.dmgRed_))
   ),
@@ -277,7 +272,6 @@ const data: TagMapNodeEntries = [
     )
   ),
 
-  // Standard dmg Crit Multiplier
   ownBuff.dmg.crit_mult_.add(
     critMult(
       cmpGT(own.common.guaranteedCrit, 0, 'crit', own.common.critMode),
@@ -311,16 +305,12 @@ const data: TagMapNodeEntries = [
     })
   ),
 
-  // Sheer dmg Sheer Multiplier
   ownBuff.dmg.sheer_mult_.add(sum(percent(1), own.final.sheer_dmg_)),
 
-  // Sharp dmg Sharp Multiplier
   ownBuff.dmg.sharp_mult_.add(sum(percent(1), own.final.sharp_dmg_)),
 
-  // Anomaly Base DMG Multiplier
   ownBuff.dmg.anom_base_mult_.add(sum(percent(1), own.final.anom_base_)),
 
-  // Anomaly Crit Multiplier
   ownBuff.dmg.anomaly_crit_mult_.add(
     lookup(own.common.critMode, {
       crit: sum(percent(1), own.final.anom_crit_dmg_),

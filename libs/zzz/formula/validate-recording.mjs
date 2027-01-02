@@ -464,7 +464,6 @@ function playPresses() {
         ])
     )
   )
-  // Average stacks over the fight
   const average = (list, id) =>
     list
       .filter((e) => e.type === 'effect' && idOf(e) === id)
@@ -484,7 +483,6 @@ function playPresses() {
     )
   )
 
-  // Now without the recorded Stuns and Anomalies
   const {
     result: predicted,
     caused,

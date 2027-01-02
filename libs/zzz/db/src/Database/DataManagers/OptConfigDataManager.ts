@@ -182,7 +182,6 @@ export class OptConfigDataManager extends DataManager<
       ...rest
     } = result.data
 
-    // Validate statFilters with business logic
     const statFilters = rawStatFilters.map((statFilter) => {
       const { tag, value, isMax, disabled } = statFilter
       return {

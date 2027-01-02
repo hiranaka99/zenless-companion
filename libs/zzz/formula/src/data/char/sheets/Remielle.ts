@@ -105,12 +105,7 @@ function luminizeMult(skillLevel: NumNode, skillMult: LevelScaling) {
   )
 }
 
-/**
- * Luminize DMG, triggered after a skill ends
- * @param skillLevel Level of the skill that triggers it
- * @param skillMult Luminize multiplier of that skill
- * @param triggers How often the skill triggers Luminize
- */
+/** Luminize DMG, triggered after a skill ends */
 function luminizeDmg(
   skillLevel: NumNode,
   skillMult: LevelScaling,
@@ -130,7 +125,6 @@ function luminizeDmg(
  * https://git.mero.moe/dimbreath/ZenlessData/src/commit/e3945772bb3b498399f898d27d2ac4addbeac3c4/FileCfg/AbilityConfigTemplateTb.json#L18072-L18080
  */
 const specialVoidflare_dmg_per_level = 0.025
-/** Anomaly Effect Strength of one Special Voidflare */
 const specialVoidflareStrength = prod(
   own.final.atk,
   // Inferred, unmeasured with Joyau Dore: a granted Special Voidflare
@@ -362,14 +356,12 @@ const sheet = register(
       )
     )
   ),
-  // Invitation to Bloom: Remielle's Daze in Phase Flow
   registerBuff(
     'ability_dazeInc_',
     ownBuff.combat.dazeInc_.add(
       invitationToBloom(inPhaseFlow(byAnomalyAgents(dm.ability.dazeInc_)))
     )
   ),
-  // Invitation to Bloom: squad Anomaly Buildup Rate
   registerBuff(
     'ability_anomBuildup_',
     teamBuff.combat.anomBuildup_.add(

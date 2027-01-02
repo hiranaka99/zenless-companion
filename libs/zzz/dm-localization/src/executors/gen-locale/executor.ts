@@ -11,7 +11,6 @@ const runExecutor: PromiseExecutor<GenLocaleExecutorSchema> = async (
 ) => {
   console.log('Executor ran for GenLocale', options)
 
-  // currently only dump english translations
   const fileDir = `${process.env['NX_WORKSPACE_ROOT']}/libs/zzz/dm-localization/assets/locales/en`
 
   dumpChars(fileDir)

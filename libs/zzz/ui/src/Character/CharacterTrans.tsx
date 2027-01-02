@@ -6,7 +6,6 @@ import {
   elementalData,
 } from '@zenless-companion/zzz/consts'
 import { getCollator } from '@zenless-companion/zzz/i18n/formatters'
-// use client due to hydration difference between client rendering and server in translation
 import { Translate } from '@zenless-companion/zzz/i18n/translate'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -34,6 +33,5 @@ export function CharacterName({
 }
 
 export function AttributeName({ attribute }: { attribute: AttributeKey }) {
-  // TODO: L10n
   return elementalData[attribute]
 }

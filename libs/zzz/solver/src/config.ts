@@ -178,7 +178,6 @@ export function buildDetachedSolverBase(
         undefined // undefined as 'infer'
       ).with('preset', frame.preset ?? 'preset0')
     )
-  // only apply src as tag for stats, undefined as 'infer'
   const stat = (tag: StatFilterTag) =>
     new Read(
       { ...StatFilterTagToTag(tag), src: characterKey, preset: 'preset0' },

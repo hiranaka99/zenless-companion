@@ -36,7 +36,6 @@ const data: TagMapNodeEntries = [
   // sheet:<disc> is reread in src/util.ts:discTagMapNodeEntries()
   reader.sheet('agg').reread(reader.sheet('char')),
 
-  // For stats with a flat and percent variant
   // initial x += base x * initial x%
   ...flatAndPercentStats.map((s) =>
     ownBuff.initial[s].add(
@@ -44,7 +43,6 @@ const data: TagMapNodeEntries = [
     )
   ),
 
-  // For stats with a flat and percent variant
   // final x += initial X * combat X% + combat X
   ...flatAndPercentStats.map((s) =>
     ownBuff.final[s].add(
@@ -100,12 +98,10 @@ const data: TagMapNodeEntries = [
       )
     )
   ),
-  // final sheerForce = initial + combat
   ownBuff.final.sheerForce.add(
     sum(own.initial.sheerForce, own.combat.sheerForce)
   ),
 
-  // Capped CR = Max(Min(Final CR, 1), 0)
   ownBuff.common.cappedCrit_.add(
     max(min(own.final.crit_, percent(1)), percent(0))
   ),
@@ -113,7 +109,6 @@ const data: TagMapNodeEntries = [
     max(min(own.final.anom_crit_, percent(1)), percent(0))
   ),
 
-  // Default conditionals to 0
   reader.with('qt', 'cond').add(0),
 ]
 export default data

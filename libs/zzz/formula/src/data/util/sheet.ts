@@ -326,7 +326,6 @@ const noDmgTag: Required<DmgTag> = {
  * including its attribute, damage types and the buffs that only apply to that hit.
  * @param entries Entries containing the hit's registration, e.g., the result of `registerAllDmgDazeAndAnom` or `customDmg`
  * @param name Name the hit is registered under, e.g., `BasicAttackXXX_0`
- * @returns Node representing the final damage of the hit
  */
 export function hitDmg(
   entries: (TagMapNodeEntry | TagMapNodeEntries)[],

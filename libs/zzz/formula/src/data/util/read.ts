@@ -126,9 +126,6 @@ export class Read extends BaseRead<Tag> {
     return tagStr(this.tag, this.ex)
   }
 
-  // Optional Modifiers
-
-  // Attribute
   get fire() {
     return super.with('attribute', 'fire')
   }
@@ -152,12 +149,10 @@ export class Read extends BaseRead<Tag> {
   }
 
   // For `count` usage, use lighter footprint so it doesn't pollute autocomplete
-  // Specialty
   withSpecialty(specialty: Specialty): Read {
     return super.with('specialty', specialty)
   }
 
-  // Faction
   withFaction(faction: Faction): Read {
     return super.with('faction', faction)
   }

@@ -159,7 +159,6 @@ export const DiscRowCard = memo(function DiscRowCard(props: DiscRowProps) {
 export const discTableColumns =
   'grid gap-x-3 [--actions:4.75rem] pointer-coarse:[--actions:5.75rem] grid-cols-[4.5rem_13.5rem_3.5rem_minmax(12.25rem,0.8fr)_minmax(34.25rem,3fr)_var(--owner)_var(--actions)] md:grid-cols-[minmax(13.5rem,1fr)_2.75rem_3.5rem_minmax(12.25rem,0.8fr)_minmax(34.25rem,3fr)_9.5rem_var(--actions)]'
 
-/** The cells for one disc in the table. */
 export const DiscTableRow = memo(function DiscTableRow(
   props: DiscRowProps & { phone: boolean }
 ) {

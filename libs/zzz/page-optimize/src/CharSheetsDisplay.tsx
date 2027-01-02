@@ -35,7 +35,6 @@ export function CharSheetSection() {
 
 const DeferredMechanics = memo(CharMechanicsGroupedDisplay)
 
-// TODO: translation
 function IncompleteSheetAlert({
   incomplete: { note, issues },
 }: {

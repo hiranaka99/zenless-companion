@@ -17,9 +17,8 @@ export type RawTagMapKeys = {
   >
 }
 
-/** Uncompiled entry for `TagMap<V>` */
+/** Uncompiled entry for `TagMapSubset<V>` */
 export type TagMapEntry<V, T = Tag> = { tag: T; value: V }
-/** Uncompiled entries for `TagMap<V>` */
 export type TagMapEntries<V, T = Tag> = TagMapEntry<V, T>[]
 
 /** Supply a previous snapshot only for append-only value sets with fixed layouts. */

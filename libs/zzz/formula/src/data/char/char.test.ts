@@ -111,7 +111,6 @@ describe('Gash Buildup Rate', () => {
   }
 
   describe('Sunbringer', () => {
-    /** Final Gash Buildup Rate of one of Sunbringer's Assist Follow-Up hits */
     function assistFollowUpGash(mindscape: number, hit: string) {
       return testCalculator('Sunbringer', mindscape)
         .withTag({ src: 'Sunbringer', dst: 'Sunbringer', name: hit })
@@ -1155,7 +1154,6 @@ describe('Robin', () => {
         { key: 'Sunbringer' },
       ])
     }
-    /** Flat DEF that Guardian Aria gives `member` */
     function guardianAriaDef(
       hp: number,
       conds: Record<string, number>,
@@ -1653,7 +1651,6 @@ describe('Kafka', () => {
         expect(on.formula('Kafka', name), hit).toBeCloseTo(
           1.5 * off.formula('Kafka', name)
         )
-        // DMG is unchanged
         expect(on.formula('Kafka', formulaName(hit)), hit).toEqual(
           off.formula('Kafka', formulaName(hit))
         )
@@ -2954,9 +2951,7 @@ describe('Remielle', () => {
       conds = {},
     }: {
       mindscape?: number
-      /** Saved ordinary count, unset when omitted */
       ordinary?: number
-      /** Saved Special count, unset when omitted */
       special?: number
       source?: keyof typeof sources
       conds?: Record<string, number>
@@ -2994,10 +2989,8 @@ describe('Remielle', () => {
         listed: (name: string) => listing.some(({ tag }) => tag.name === name),
       }
     }
-    /** Ordinary-only hits of `n` ordinary Voidflares */
     const ordinaryOnly = (n: number, args: Parameters<typeof cast>[0] = {}) =>
       cast({ ...args, ordinary: n })
-    /** Special-only hits of `n` Special Voidflares */
     const specialOnly = (n: number, args: Parameters<typeof cast>[0] = {}) =>
       cast({ ...args, special: n })
 
@@ -3485,7 +3478,6 @@ describe('Vivian', () => {
   const enhancedHits = [plunge, twirl]
   const qs = ['standardDmg', 'dazeBuildup', 'anomBuildup']
 
-  /** Names of the formulas in Vivian's formula list */
   const listedFormulas = ({ calc }: ReturnType<typeof squad>) =>
     listedTargetNames(calc, 'Vivian')
 
@@ -3853,7 +3845,6 @@ describe('Vivian', () => {
           stats: [ownBuff.combat.anomBuildup_.add(bonus)],
         },
       ]).formula('Vivian', featherbloom)
-    /** Squad of Vivian alone at `potential` and `mindscape` */
     const vivianAt = (potential: number, mindscape = 0) =>
       squad([{ key: 'Vivian', potential, mindscape }])
 

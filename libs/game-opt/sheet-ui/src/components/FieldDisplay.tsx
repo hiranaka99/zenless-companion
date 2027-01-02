@@ -425,8 +425,6 @@ export function TagFieldDisplay({
   aligned,
 }: {
   field: TagField
-
-  // Show field, even if the value is zero
   showZero?: TagField['showZero']
   /** Use when `listFormulas` returns a full `Read`. */
   calcRead?: Read

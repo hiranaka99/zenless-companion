@@ -27,7 +27,6 @@ const levelsPerRoll = 3
  * sub-stat, and its tables have neither the number nor the order. Both are from
  * a guide: https://beebom.com/zenless-zone-zero-how-get-upgrade-drive-discs
  * (texts: https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/TextMap/TextMap_ENTemplateTb.json#L126091-L126098).
- * `method.assumeOrder` in upgrades.json tells the player about the order.
  */
 const maxSubstats = 4
 
@@ -36,8 +35,7 @@ const maxSubstats = 4
  *
  * Unverified assumption: they are all equally likely. The game says only that a
  * roll "enhances a random sub-stat", and no reliable source has the odds. This is
- * the one place to correct if one turns up. `method.assumeOdds` in
- * upgrades.json tells the player about it.
+ * the one place to correct if one turns up.
  */
 const rollWeight = (_key: DiscSubStatKey) => 1
 

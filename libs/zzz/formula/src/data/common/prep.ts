@@ -6,7 +6,6 @@ import { anomalyDamage } from './dmg'
 import { vortexInputs, withVortexAttribution } from './vortexAttribution'
 
 const data: TagMapNodeEntries = [
-  // Formula calculations
   ownBuff.formula.standardDmg.add(
     sum(own.formula.standardDmgBase, own.final.flat_dmg)
   ),
@@ -19,14 +18,12 @@ const data: TagMapNodeEntries = [
 
   ownBuff.formula.sheerDmg.add(own.formula.sheerDmgBase),
   ownBuff.formula.sheerDmg.add(own.dmg.crit_mult_),
-  // Reread to flatten the formula
   ownBuff.formula.sheerDmg.reread(ownBuff.dmg.shared),
   ownBuff.formula.sheerDmg.add(own.dmg.direct_dmg_mult_),
   ownBuff.formula.sheerDmg.add(own.dmg.sheer_mult_),
 
   ownBuff.formula.sharpDmg.add(own.formula.sharpDmgBase),
   ownBuff.formula.sharpDmg.add(own.dmg.laceration_mult_),
-  // Reread to flatten the formula
   ownBuff.formula.sharpDmg.reread(ownBuff.dmg.shared),
   ownBuff.formula.sharpDmg.add(own.dmg.direct_dmg_mult_),
   ownBuff.formula.sharpDmg.add(own.dmg.sharp_def_mult_),

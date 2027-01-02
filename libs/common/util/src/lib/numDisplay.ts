@@ -1,7 +1,5 @@
 export type Unit = '' | '%' | 's' | '/s'
-/**
- * Print out a number in percent with fixed decimal places
- */
+/** With the unit '%', `value` is a fraction. */
 export function valueString(
   value: number,
   unit: Unit = '',

@@ -609,8 +609,6 @@ const kits: Kits = {
         },
         UltimateFinalActCrossingTheRiverOfRegret: { decibels: 3000 },
       },
-      // Every 1% of HP that she loses gives 10. This is the average of
-      // recordings.
       decibels: { perSecond: 30 },
     }
   },

@@ -126,10 +126,8 @@ const exSpecial_flat_dmg = ownBuff.combat.flat_dmg.add(
 const m6_exSpecial_crit_ = ownBuff.combat.crit_.add(
   cmpGE(char.mindscape, 6, percent(1))
 )
-// Buffs that apply to the Seismic Chorus hit only
 const seismicChorusBuffs = [exSpecial_flat_dmg, m6_exSpecial_crit_]
 
-// Harmonic Shield: a share of Robin's initial Max HP
 const harmonicShield = (share: number) => prod(own.initial.hp, percent(share))
 
 // Maximum Harmonic Shield. The game raises each shield Robin grants by her
@@ -156,7 +154,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Songs in Harmony, Seismic Chorus and Perfect Rhythm are Aftershocks
     dmgDazeAndAnomOverride(
       dm,
       'special',

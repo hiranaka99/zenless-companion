@@ -135,7 +135,6 @@ const sheet = register(
       'atk'
     ),
     dashHuWei.override,
-    // Chain Attack Suppressing Tiger Cauldron is an aftershock
     dmgDazeAndAnomOverride(
       dm,
       'chain',

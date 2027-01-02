@@ -88,7 +88,7 @@ const sheet = register(
         'atk'
       )
     ),
-    // Dash attack is electric
+    // Dash attack is physical
     dmgDazeAndAnomOverride(
       dm,
       'dodge',

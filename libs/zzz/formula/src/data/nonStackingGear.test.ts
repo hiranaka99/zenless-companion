@@ -144,7 +144,6 @@ describe('squad effects that do not stack', () => {
       for (const [name, read, value] of effects) {
         const base = none(read)
         expect(one(read) - base, `${name}, one wearer`).toBeCloseTo(value, 8)
-        // Every member gets it, wearers included
         expect(two(read) - base, `${name}, two wearers`).toBeCloseTo(value, 8)
       }
     }

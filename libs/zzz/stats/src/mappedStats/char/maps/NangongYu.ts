@@ -53,7 +53,6 @@ const dm = {
     common_dmg_: data_gen.coreParams[14],
     /** Buff duration in seconds */
     duration: data_gen.coreParams[15][0],
-    /** Downbeats restored per second in combat */
     downbeats_perSecond: data_gen.coreParams[16][0],
     /** Downbeats restored when the squad inflicts an Attribute Anomaly */
     downbeats_perAnomaly: data_gen.coreParams[17][0],

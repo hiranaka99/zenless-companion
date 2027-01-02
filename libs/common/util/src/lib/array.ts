@@ -15,7 +15,6 @@ export function toggleArr<T>(arr: T[], value: T) {
   return arr.includes(value) ? arr.filter((a) => a !== value) : [...arr, value]
 }
 
-// Transpose a 2D array
 export function transposeArray<T>(arr: T[][]): T[][] {
   return arr[0].map((_, i) => arr.map((row) => row[i]))
 }
@@ -26,7 +25,8 @@ export function notEmpty<T>(value: T | null | undefined | ''): value is T {
 }
 
 /**
- * Allow a "smart" toggling of elements within an array.
+ * Toggles one key. With all keys selected, it picks only that one. Clearing the
+ * last one selects all.
  */
 export function handleMultiSelect<T>(allKeys: T[]) {
   return (arr: T[], v: T): T[] => {

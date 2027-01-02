@@ -43,7 +43,6 @@ type AddlDocuments = {
 
 type GeneratedText = ReturnType<typeof trans>[0]
 
-// Creates the base sheet for a character, including all skill dmg, daze and anom values
 export function createBaseSheet(
   key: CharacterKey,
   dm: Record<SkillKey, object>,

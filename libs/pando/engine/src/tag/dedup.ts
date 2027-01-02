@@ -2,16 +2,12 @@ import type { TagId, TagMapKeys } from './keys'
 import type { Tag } from './type'
 
 export type DedupTag<V = never> = Leaf<V>
-/**
- * A group of deduplicated tags. `DedupTag`s of the same `Tag`
- * are guaranteed to be the same reference.
- */
+/** `DedupTag`s of the same `Tag` are guaranteed to be the same reference. */
 export class DedupTags<V = never> {
   private readonly buckets = new Map<number, Leaf<V>>()
 
   constructor(readonly keys: TagMapKeys) {}
 
-  /** Object associated with `tag` */
   at(tag: Tag): Leaf<V> {
     return this.lookup(this.keys.get(tag), tag)
   }

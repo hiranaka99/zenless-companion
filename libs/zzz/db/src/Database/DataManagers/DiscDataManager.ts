@@ -166,7 +166,6 @@ export class DiscDataManager extends EquipmentDataManager<
       const newChar = newDisc.location
         ? this.database.chars.getOrCreate(newDisc.location)
         : undefined
-      // previously equipped disc at new location
       const prevDisc = super.get(newChar?.equippedDiscs[slotKey])
 
       //current prevDisc <-> newChar  && newDisc <-> prevChar

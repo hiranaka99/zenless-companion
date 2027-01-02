@@ -29,7 +29,6 @@ function gains(
   }
 }
 
-/** Astra Yao with `atk` initial ATK */
 function withInitialAtk(atk: number) {
   const base = squad([{ key }]).initial(key, 'atk')
   return { stats: [ownBuff.initial.atk.add(atk - base)] }

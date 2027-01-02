@@ -72,7 +72,7 @@ export const activeWindows = {
   Pyrois: { sunflare: 1 },
   Qingyi: { subjugation: 20 },
   // Both lists use choice 1 for active. Invitation to Bloom is automatic.
-  // Remielle.ts:58-64,316-342. Never supply an extra ATK bonus here.
+  // Never supply an extra ATK bonus here.
   Remielle: { phaseFlow: 1, prismatic: 1, refringed: 1 },
   Rina: { minions_onField: 1 },
   Robin: { guardianAria: 1, accentBeat: 1, rousingAria: 1 },
@@ -86,7 +86,6 @@ export const activeWindows = {
   Soukaku: { flyTheFlag: 1, vortexConsumed: 1 },
   StarlightBilly: { driveSuppression: 1 },
   Sunbringer: { eternalDay: 1, allWishesUnited: { additional: 1 } },
-  // Sunna.ts:67-80 gates the effect separately for each enemy state.
   Sunna: {
     angelicChordination: 1,
     etherVeil: 1,

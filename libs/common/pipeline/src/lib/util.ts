@@ -10,12 +10,7 @@ import {
 import { dirname, extname, join } from 'node:path'
 import { type Tree, workspaceRoot } from '@nx/devkit'
 
-/**
- * Formats text, returns formatted text. This function does not write directly to the provided file path.
- * File path is only used for determining type of parser
- * @param path Full path to file to get formatted, used for formatter to determine parser type
- * @param text Contents to be formatted
- */
+/** Only uses `path` to pick the parser. Writes nothing. */
 export async function formatText(path: string, text: string): Promise<string> {
   // Use a synthetic filename even for paths excluded by the repository config.
   const stdinFilePath = join(workspaceRoot, `temp${extname(path)}`)
@@ -107,11 +102,7 @@ export function dumpFile(filename: string, obj: unknown) {
   writeFileIfChanged(filename, JSON.stringify(obj, undefined, 2))
 }
 
-/**
- * Generate index file(index.ts) using a object as the directory structure, starting from a path.
- * @param obj That defines the structure, with leaves being strings for filenames.
- * @param path The starting path
- */
+/** Writes an index.ts per folder. `obj` is the folder tree, with file names as leaves. */
 export async function generateIndexFromObj(obj: object, path: string) {
   const files: Record<string, string> = {}
   collectIndexes(obj, path, files)
@@ -127,7 +118,6 @@ function collectIndexes(
   const keys = Object.keys(obj)
   if (!keys.length) return
   const isImg = typeof Object.values(obj)[0] === 'string'
-  // generate a index.ts using keys
   const imports = Object.entries(obj)
     .map(([k, v]) => `import ${k} from './${isImg ? `${v}.png` : k}'`)
     .join('\n')

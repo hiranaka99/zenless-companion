@@ -52,7 +52,7 @@ export type TagMapNodeEntries<Tag_ extends Tag> = TagMapEntries<
 
 export class Read<Tag_ extends Tag = Tag> extends TypedRead<Tag_> {
   override register<C extends keyof Tag_ & string>(cat: C, val: Tag_[C]): void {
-    if (val == null) return // null | undefined
+    if (val == null) return
     if (cat === 'name') usedNames.add(val)
     else if (cat === 'q') usedQ.add(val)
   }

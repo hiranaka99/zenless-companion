@@ -223,7 +223,6 @@ function GroupColumns({ children }: { children: ReactNode }) {
   )
 }
 
-/** A titled list of input rows */
 function InputGroup({
   iconSrc,
   title,

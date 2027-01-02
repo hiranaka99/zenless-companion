@@ -344,7 +344,6 @@ export function teamData(
     members.map((src) => membersBySource[src].enemy),
     ...(nonStackingTeamDataEntries(members) as TagMapNodeEntries),
 
-    // Total Team Stat
     members.map((src) => membersBySource[src].total),
   ].flat()
 }

@@ -32,7 +32,6 @@ function documentStartsSection(doc: Document): boolean {
   return (doc.type === 'text' || doc.type === 'fields') && doc.header != null
 }
 
-/** Split flat sheet documents into subsections */
 function groupDocumentsBySection(documents: Document[]): Document[][] {
   const groups: Document[][] = []
   for (const doc of documents) {

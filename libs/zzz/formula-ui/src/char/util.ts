@@ -9,7 +9,6 @@ export function getDmgType({ q, damageType1, damageType2 }: Tag) {
   return types
 }
 
-// TODO: translation
 export const damageTypeKeysMap: Record<DamageType, string> = {
   basic: 'Basic',
   dash: 'Dash',

@@ -36,7 +36,6 @@ const dm = {
     preheatedChamber_consumed: data_gen.coreParams[14][0],
   },
   ability: {
-    /** Tech Divide stacks applied per hit */
     stacksPerHit: data_gen.abilityParams[0],
     /** Enemy Stun DMG Multiplier per Tech Divide stack */
     stun_: data_gen.abilityParams[1],

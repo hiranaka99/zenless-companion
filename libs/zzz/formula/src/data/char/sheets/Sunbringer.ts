@@ -136,9 +136,6 @@ const embermark_mult_ = sum(
 
 /**
  * Embermark built up by `count` uses of a skill, as a share of the DMG it deals
- * @param count Number of times the skill is used
- * @param share Share of the DMG that is built up as Embermark
- * @param dmg DMG dealt by one use of the skill
  * @param bonus_ Accumulation bonus that only applies to one of the uses
  */
 function embermark(

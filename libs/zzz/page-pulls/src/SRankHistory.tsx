@@ -57,11 +57,9 @@ function Channel({
       className="grid gap-x-8 gap-y-4 border-t py-6 first:border-t-0 first:pt-0 lg:grid-cols-[17rem_minmax(0,1fr)]"
     >
       <div>
-        <div className="flex items-center gap-1">
-          <h2 id={titleId} className="font-semibold text-heading text-lg">
-            {channelName(t, channelType)}
-          </h2>
-        </div>
+        <h2 id={titleId} className="font-semibold text-heading text-lg">
+          {channelName(t, channelType)}
+        </h2>
         {average && (
           <p className="my-2 font-display text-4xl text-muted-foreground leading-none">
             <Trans
@@ -134,8 +132,6 @@ function Channel({
     </section>
   )
 }
-
-/** What the numbers and marks of a channel mean, as far as it has them. */
 
 const BAR_HEIGHT = 64
 

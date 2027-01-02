@@ -1,7 +1,4 @@
-/**
- * Filter the object to only have key:value for a correspoding array of keys
- * Assumes that `keys` is a superset of Object.keys(obj)
- */
+/** Every one of `keys` must be in `obj`. */
 export function objFilterKeys<K extends string, K2 extends string, V>(
   obj: Record<K, V>,
   keys: K2[]
@@ -11,12 +8,6 @@ export function objFilterKeys<K extends string, K2 extends string, V>(
   ) as Record<K2, V>
 }
 
-/**
- * Filter an object's entries based on a predicate function
- * @param obj The object to filter
- * @param f Predicate function that takes (value, key, index)
- * @returns A new object containing only the entries that pass the predicate
- */
 export function objFilter<K extends string | number, V>(
   obj: Record<K, V>,
   f: (v: V, k: K, i: number) => boolean
@@ -51,9 +42,6 @@ export function objMap<K extends string | number, V, V2>(
   ) as Record<K, V2>
 }
 
-/**
- * Generate an object from an array of keys, and a function that maps the key to a value
- */
 export function objKeyMap<K extends string | number, V>(
   keys: readonly K[],
   map: (key: K, i: number) => V
@@ -110,10 +98,8 @@ export function shallowCompareObj<T extends Record<string, any>>(
   const keys1 = Object.keys(obj1)
   const keys2 = Object.keys(obj2)
 
-  // Check if the objects have the same number of keys
   if (keys1.length !== keys2.length) return false
 
-  // Check if all keys and their values are the same
   for (const key of keys1) if (obj1[key] !== obj2[key]) return false
 
   return true
@@ -123,13 +109,7 @@ export function prettify(obj: object | undefined) {
   return JSON.stringify(obj, undefined, 2)
 }
 
-/**
- * Removes all fields from an object whose values are `undefined`, in place.
- *
- * @param obj - The object from which `undefined` fields should be removed.
- * @returns `obj` with all `undefined` fields removed.
- */
-
+/** Changes `obj` in place. */
 export function removeUndefinedFields<K extends string, V>(
   obj: Record<K, V>
 ): Record<K, V> {

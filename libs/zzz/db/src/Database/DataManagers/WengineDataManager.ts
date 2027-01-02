@@ -52,7 +52,6 @@ export class WengineDataManager extends EquipmentDataManager<
         ? this.database.chars.getOrCreate(newWengine.location)
         : undefined
 
-      // previously equipped wengine at new location
       const prevWengine = super.get(newChar?.equippedWengine)
 
       //current prevWengine <-> newChar  && newWengine <-> prevChar

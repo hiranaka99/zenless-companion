@@ -66,7 +66,6 @@ const sheet = register(
       { damageType1: 'basic' },
       'atk'
     ),
-    // Basic hit 6 is aftershock
     dmgDazeAndAnomOverride(
       dm,
       'basic',

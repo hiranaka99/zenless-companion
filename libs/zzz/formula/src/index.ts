@@ -293,9 +293,6 @@ export function zzzCalculatorWithEntries(
   return calc
 }
 
-/**
- * Create a Tag Map that allows looking up a value using a tag
- */
 export function createTagMap<V>(values: Array<{ tag: Tag; value: V }>) {
   // Sheets load on demand, so an entry can name a formula that no loaded sheet
   // declares. An unregistered name would be filed as if the tag had none.

@@ -146,8 +146,6 @@ function TeammateBuffs({
   teammateKey: CharacterKey
   mainCharacterKey: CharacterKey
 }) {
-  // Pull teammate loadout. We only display buffs that would apply to the
-  // currently-optimized (main) character.
   const character = useCharacter(teammateKey)
   const discs = useDiscs(character?.equippedDiscs)
   const sets = useDiscSets(discs)
@@ -190,7 +188,6 @@ function TeammateBuffsContent({
   wengine: ReturnType<typeof useWengine>
 }) {
   const { t } = useTranslation(['page_optimize', 'charNames_gen'])
-  // Filtered kit / wengine / disc documents for teammate team buffs.
   const {
     kitDocuments,
     wengineDocuments,

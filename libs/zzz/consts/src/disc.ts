@@ -118,7 +118,6 @@ export const discSlotToMainStatKeys: Record<DiscSlotKey, DiscMainStatKey[]> = {
 // The values of one roll in ZZZ 3.4, from libraries 2000 (B-Rank), 3000 (A) and
 // 4000 (S). Discs store their number of rolls, never a value from here.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L453-L633
-// TODO: use dm values
 const subData = {
   hp: { B: 37, A: 75, S: 112 },
   atk: { B: 6, A: 13, S: 19 },
@@ -144,7 +143,6 @@ const m123 = { B: 0.1, A: 0.2, S: 0.3 }
 // libraries 201-206 (B-Rank), 301-306 (A) and 401-406 (S), one for each slot.
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/RandPropertyLibraryTemplateTb.json#L3-L452
 // https://git.mero.moe/dimbreath/ZenlessData/src/commit/eb8d56d0fb7ad00a3b4cfc3fbf8dd95fcc2c6f8e/FileCfg/EquipmentLevelTemplateTb.json#L75-L314
-// TODO: use dm values across all level
 const mainData = {
   atk_: m123,
   hp_: m123,

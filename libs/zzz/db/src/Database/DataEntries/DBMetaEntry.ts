@@ -142,7 +142,6 @@ export class DBMetaEntry extends DataEntry<'dbMeta', IDBMeta> {
   override importZOOD(zoodDb: IZenlessObjectDescription): void {
     const data = zoodDb[this.dataKey]
     if (data) {
-      // Don't copy over lastEdit data
       const { lastEdit, ...rest } = data as IDBMeta
       if (this.batch) this.batch.patch = rest
       else this.set(rest)

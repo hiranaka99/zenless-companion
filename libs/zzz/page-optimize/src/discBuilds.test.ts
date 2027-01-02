@@ -25,7 +25,6 @@ async function inventory() {
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.chars.getOrCreate('Anby')
   db.teams.getOrCreate('Anby')
-  // Same saved hit and sets as the owned-build Search fixture.
   const ref = {
     sheet: 'Anby',
     name: 'BasicAttackTurboVolt_0',

@@ -27,7 +27,6 @@ it('matches exhaustive equipped scores at the exact minimum and excludes protect
   db.teams.set('Anby', {
     teammates: [{ characterKey: 'Anby' }, { characterKey: 'Billy' }],
   })
-  // As in the Turbo Volt fixture in optimizeTestUtils.
   const ref = {
     sheet: 'Anby',
     name: 'BasicAttackTurboVolt_0',
@@ -114,7 +113,6 @@ it('keeps every hit of a mixed target even when dropping its W-Engine would rais
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   db.chars.getOrCreate('Billy')
   db.teams.getOrCreate('Billy')
-  // The Cannon Rotor and Billy hits exercised by agentCalculator.test.tsx.
   const cannon = db.wengines.new({
     ...initialWengine('CannonRotor'),
     level: 1,
@@ -178,7 +176,6 @@ it('uses a teammate’s saved fight for both Stunned states but only searches th
   vi.stubGlobal('Worker', SolverWorker)
   const db = new ZzzDatabase(1, createTestSandboxStorage(), validation)
   for (const key of ['Ellen', 'Soukaku'] as const) db.chars.getOrCreate(key)
-  // Same setup and hit references as the member build comparison in agentCalculator.test.tsx.
   db.teams.getOrCreate('Ellen')
   db.teams.setTeammate('Ellen', 'Soukaku', 0)
   db.teams.setConditional('Ellen', 'Soukaku', 'flyTheFlag', 'Soukaku', null, 1)

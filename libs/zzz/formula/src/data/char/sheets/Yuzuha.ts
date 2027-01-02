@@ -120,7 +120,6 @@ const sheet = register(
   ...registerAllDmgDazeAndAnom(
     key,
     dm,
-    // Basic Attack Hard Candy Shot is aftershock
     dmgDazeAndAnomOverride(
       dm,
       'basic',

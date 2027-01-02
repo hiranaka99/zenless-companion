@@ -100,7 +100,6 @@ export function CommandBarSearch({
   )
 }
 
-/** Muted "N of M" count, shown in the command bar. */
 export function CommandBarCount({
   count,
   total,

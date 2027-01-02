@@ -6,10 +6,7 @@ import { squad } from './testSquad'
 const key = 'Nekomata'
 const exSpecial = 'EXSpecialAttackSuperSurpriseAttack_0:standardDmg'
 
-/**
- * How much the Additional Ability multiplies the DMG of Nekomata's `target`
- * @param dmg_ Extra DMG Bonus
- */
+/** How much the Additional Ability multiplies the DMG of Nekomata's `target` */
 function gain(
   mate: CharacterKey,
   potential: number,

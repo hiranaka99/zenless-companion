@@ -75,7 +75,6 @@ export type SquadMember = {
   extraRolls?: readonly DiscSubStatKey[]
 }
 
-/** The settings of a squad that its calculator reads */
 export type SquadSettings = ReturnType<typeof squadSettings>
 
 export type CalculatorInputs = {
@@ -141,7 +140,6 @@ export function squadInputs(
   return { agent, teammates, squad }
 }
 
-/** The W-Engines that squad members wear */
 export function equippedEngines(members: readonly SquadMember[]): WengineKey[] {
   return members.flatMap(({ wengine }) => (wengine ? [wengine.key] : []))
 }

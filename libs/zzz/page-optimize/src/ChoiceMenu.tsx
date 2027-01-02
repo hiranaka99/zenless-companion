@@ -16,7 +16,6 @@ type MenuButtonProps = Pick<
   'id' | 'className' | 'aria-label' | 'variant'
 > & { title: ReactNode }
 
-/** A button with a menu below it. */
 function MenuButton({
   title,
   className,

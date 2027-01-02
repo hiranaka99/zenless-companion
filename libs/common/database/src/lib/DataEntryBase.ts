@@ -49,9 +49,6 @@ export class DataEntryBase<
 
   private readonly listeners = new Set<Callback<CacheValue>>()
 
-  /**
-   * Going from cache key to storage key
-   */
   toStorageKey(): string {
     return this.key
   }

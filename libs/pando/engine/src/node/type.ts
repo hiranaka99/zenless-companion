@@ -29,16 +29,12 @@ export interface Const<V> extends Base<'const', never> {
 
 // Arithmetics
 
-/** x0 + x1 + ... */
 export interface Sum<PermitOP extends OP = OP>
   extends Base<'sum' & PermitOP, NumNode<PermitOP>> {}
-/** x0 * x1 * ... */
 export interface Prod<PermitOP extends OP = OP>
   extends Base<'prod' & PermitOP, NumNode<PermitOP>> {}
-/** min( x0, x1, ... ) */
 export interface Min<PermitOP extends OP = OP>
   extends Base<'min' & PermitOP, NumNode<PermitOP>> {}
-/** max( x0, x1, ... ) */
 export interface Max<PermitOP extends OP = OP>
   extends Base<'max' & PermitOP, NumNode<PermitOP>> {}
 /** x0 / ( x0 + x1 ) */

@@ -7,7 +7,7 @@
     "elapsed": "Elapsed Anomaly time (s)",
     "windsweptFirst": "Windswept was applied first",
     "windsweptDuration": "Windswept lasts {{seconds}}s.",
-    "explanation": "Disorder and Vortex use the time that the earlier Anomaly has left. The user guide lists the exceptions.",
+    "explanation": "Disorder and Vortex use the time that the earlier Anomaly has left, or its full duration for Vortex if Windswept came first. Sunbringer’s Genesis Flare ignores it.",
     "vortexDamage": "{{attribute}} Vortex Damage"
   },
   "contaminatedAttribute": {

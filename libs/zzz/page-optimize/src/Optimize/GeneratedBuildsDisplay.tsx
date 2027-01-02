@@ -483,21 +483,25 @@ function VsPinned({
   pinned: PinnedBuild
 }) {
   const { t } = useTranslation('page_optimize')
-  if (pinned.value === undefined)
-    // The scores of a search don't compare with a saved build's.
+  if (previous && pinned.value === undefined)
+    // The scores of an old search don't compare with a saved build's.
     return (
       <BuildCalculation
         fallback={<Skeleton aria-busy="true" className="h-5 w-36" />}
       >
-        <CurrentScore pinned={pinned} show={previous ? 'now' : 'change'} />
+        <CurrentScore pinned={pinned} now />
       </BuildCalculation>
     )
+  const base = pinned.value ?? pinned.currentValue
   return (
-    <Comparison
-      value={build.value}
-      base={pinned.value}
-      label={t('vsBuild', { name: pinned.name })}
-    />
+    base !== undefined &&
+    Number.isFinite(base) && (
+      <Comparison
+        value={build.value}
+        base={base}
+        label={t('vsBuild', { name: pinned.name })}
+      />
+    )
   )
 }
 

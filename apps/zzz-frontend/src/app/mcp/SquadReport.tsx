@@ -387,6 +387,9 @@ function TargetDetails({
               .join(' · ') || 'None'}
           </p>
         )}
+        <p className="mt-2">
+          Lineup requirements alone do not guarantee buff uptime.
+        </p>
       </details>
     </>
   )

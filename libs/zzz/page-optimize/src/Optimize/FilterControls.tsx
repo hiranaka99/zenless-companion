@@ -131,7 +131,7 @@ export function FilterToggle({
   )
 }
 
-/** Something that is on or off, with what it means. */
+/** Something that is on or off. */
 export function FilterSwitch({
   label,
   checked,

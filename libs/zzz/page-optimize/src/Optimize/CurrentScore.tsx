@@ -33,11 +33,12 @@ export function CurrentMetric() {
 
 /** The row’s calculator scores it for the current target. */
 export function CurrentScore({
-  show = 'value',
+  now = false,
   pinned,
   equippedValue,
 }: {
-  show?: 'value' | 'now' | 'change'
+  /** Say that it is today's score, next to one from an older setup. */
+  now?: boolean
   pinned?: PinnedBuild
   equippedValue?: number
 }) {
@@ -58,7 +59,7 @@ export function CurrentScore({
     )
       return (
         <p className="text-muted-foreground">
-          {show === 'now' && `${t('scoreNow')} `}
+          {now && `${t('scoreNow')} `}
           {t('buildTargetUnavailable')}
         </p>
       )
@@ -67,13 +68,11 @@ export function CurrentScore({
   const unit = targetUnit(target)
   return (
     <>
-      {show !== 'change' && (
-        <div>
-          {show === 'now' && `${t('scoreNow')} `}
-          <CurrentMetric /> <strong>{groupedValue(value, unit)}</strong>
-        </div>
-      )}
-      {show !== 'change' && agent && <EquippedSecondStat />}
+      <div>
+        {now && `${t('scoreNow')} `}
+        <CurrentMetric /> <strong>{groupedValue(value, unit)}</strong>
+      </div>
+      {agent && <EquippedSecondStat />}
       {base !== undefined && Number.isFinite(base) && (
         <Comparison
           value={value}
